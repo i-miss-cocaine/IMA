@@ -10039,6 +10039,8 @@ function getAcademicOfferDepartmentIndex_(ss) {
     const offerSheet=ss&&ss.getSheetByName("OfertaAcademica"), subjectSheet=ss&&ss.getSheetByName("CatalogoAsignaturas");
     const areaSheet=ss&&ss.getSheetByName("AreasCurricularesExtensiones"), departmentSheet=ss&&ss.getSheetByName("DepartamentosAcademicos");
     if(!offerSheet||!subjectSheet||!areaSheet||!departmentSheet)return deny("ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
+    if(offerSheet.getLastRow()<=0)return {authorized:true,code:"OK",offers:[],byId:Object.create(null)};
+    if([subjectSheet,areaSheet,departmentSheet].some(sheet=>sheet.getLastRow()<=0||sheet.getLastColumn()<=0))return deny("ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
     const values=offerSheet.getDataRange().getValues();if(!values||!values.length)return deny("ACADEMIC_SCOPE_SCHEMA_INVALID");
     const columns=getAcademicOfferColumnMap(offerSheet,false),required=["ofertaId","anoId","grado","seccion","asignaturaId","planId","estado"];
     if(required.some(key=>columns[key]===undefined||columns[key]<0))return deny("ACADEMIC_SCOPE_SCHEMA_INVALID");
