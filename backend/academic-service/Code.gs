@@ -4310,9 +4310,6 @@ function assertAcademicAdmissionRequestScopeAccess_(ss, scope, solicitudId, payl
   const rows=ownershipSheet.getDataRange().getValues().slice(1);
   const historical=rows.filter(row=>String(row[2]||"").trim().toUpperCase()==="SOLICITUD_ADMISION"&&
     String(row[3]||"").trim()===String(solicitudId).trim());
-  if(!historical.length&&scope.institutionWide===true){
-    return {authorized:true,code:"INSTITUTION_UNASSIGNED",accessType:"INSTITUTION",resourceType:"SOLICITUD_ADMISION",resourceId:String(solicitudId)};
-  }
   return assertResourceOwnershipForScope_(ss,scope,"SOLICITUD_ADMISION",solicitudId,operation||"READ",payload);
 }
 
@@ -5882,174 +5879,48 @@ function exportBulkClassSchedules(payload) {
 }
 
 
-function importBulkClassSchedules(payload) {
-  const lock = LockService.getScriptLock();
-  let acquired = false;
-  try {
-    acquired = lock.tryLock(15000);
-    if (!acquired) {
-      throw new Error("El sistema de planificación se encuentra procesando otra importación masiva en este momento. Intente de nuevo.");
-    }
-
-  const { filas, previsualizar } = payload || {};
-  if (!Array.isArray(filas) || filas.length === 0) {
-    throw new Error("El arreglo de 'filas' para importar es requerido y no debe estar vacío.");
-  }
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HorariosClase");
-  const existingData = sheet.getDataRange().getValues().slice(1);
-  const existingMap = new Map(existingData.map(r => [String(r[0]).trim(), r]));
-
-  const validos = [];
-  const conflictos = [];
-  const duplicados = [];
-
-  filas.forEach((f, idx) => {
-    const horarioId = f.horarioId || f.HorarioID || ("HOR-IMP-" + (idx + 1));
-    const ofertaId = f.ofertaId || f.OfertaID || "OFE-DEFAULT";
-    const diaSemana = f.diaSemana || f.DiaSemana;
-    const horaInicio = f.horaInicio || f.HoraInicio;
-    const horaFin = f.horaFin || f.HoraFin;
-    const aulaCodigo = f.aulaCodigo || f.AulaCodigo || "AULA-1";
-    const docenteUserId = f.docenteUserId || f.DocenteUserId || "";
-    const estado = f.estado || f.Estado || "Borrador";
-
-    if (!diaSemana || !horaInicio || !horaFin) {
-      conflictos.push({ filaIdx: idx + 1, horarioId, reason: "Día, horaInicio y horaFin son requeridos." });
-      return;
-    }
-
-    if (existingMap.has(horarioId)) {
-      duplicados.push({ horarioId, ofertaId });
-    }
-
-    const c = checkScheduleConflict({
-      diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, ofertaId, excludeHorarioId: horarioId
-    });
-
-    if (c.hasConflict) {
-      conflictos.push({ filaIdx: idx + 1, horarioId, diaSemana, horaInicio, horaFin, reason: c.reason });
-    } else {
-      validos.push({ horarioId, ofertaId, diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, estado });
-    }
+function importBulkClassSchedules(payload){
+ const p=payload||{},lock=LockService.getScriptLock();let held=false;
+ try{
+  held=lock.tryLock(15000);if(!held)throw Error("SCHEDULE_IMPORT_LOCK_TIMEOUT");
+  const actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)throw Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);if(!scope||scope.authorized!==true||!scope.institutionId)throw Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const ix=getAcademicOfferDepartmentIndex_(ss);if(!ix||ix.authorized!==true)throw Error("RESOURCE_SCOPE_DENIED");if(!Array.isArray(p.filas)||!p.filas.length)throw Error("IMPORT_ROWS_REQUIRED");
+  const role=String(actor.role||"").toUpperCase().replace(/[^A-Z0-9]/g,""),teacher=role==="PROFESOR"||role==="DOCENTE",sh=getOrCreateSheet(ss,"HorariosClase");
+  if(sh.getLastRow()===0)sh.appendRow(["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserId","Estado","UltimaModificacion"]);
+  const info=getAcademicScheduleColumnMap_(sh);if(!info||info.authorized!==true)throw Error("SCHEDULE_SCHEMA_INVALID");const m=info.map,rows=info.data.slice(1),counts=Object.create(null);rows.forEach(r=>{const id=String(r[m.horarioid]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+  const valid=[],conflicts=[],duplicates=[],seen=Object.create(null),pending=[],mins=v=>{const x=/^([01]\d|2[0-3]):[0-5]\d$/.exec(String(v||""));return x?Number(x[1])*60+Number(x[2]):-1;};
+  p.filas.forEach((f,i)=>{f=f||{};const id=String(f.horarioId||f.HorarioID||("HOR-IMP-"+(i+1))).trim(),offerId=String(f.ofertaId||f.OfertaID||"").trim(),o=ix.byId[offerId],day=f.diaSemana||f.DiaSemana,start=f.horaInicio||f.HoraInicio,end=f.horaFin||f.HoraFin,room=f.aulaCodigo||f.AulaCodigo||"AULA-1";let doc=String(f.docenteUserId||f.DocenteUserId||"").trim(),state=f.estado||f.Estado||"Borrador";
+   if(!id||!o||!academicDepartmentScopeAllows_(scope,o.departmentId)||!isAcademicOfferActive(o.estado)){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}
+   if(teacher){const a=getAcademicTeacherAssignedOfferIds_(ss,actor.userId);if(!a||a.authorized!==true||a.offerIds[offerId]!==true||(doc&&doc!==String(actor.userId).trim())){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}doc=String(actor.userId).trim();}
+   const sm=mins(start),em=mins(end);if(!day||sm<0||em<=sm){conflicts.push({filaIdx:i+1,horarioId:id,reason:"SCHEDULE_TIME_INVALID"});return;}
+   if(seen[id]){duplicates.push({horarioId:id,ofertaId:offerId});conflicts.push({filaIdx:i+1,horarioId:id,reason:"DUPLICATE_IMPORT_ID"});return;}seen[id]=true;
+   const old=rows.map((r,j)=>({r,j})).filter(x=>String(x.r[m.horarioid]||"").trim()===id);if(old.length>1){conflicts.push({filaIdx:i+1,horarioId:id,reason:"SCHEDULE_ID_AMBIGUOUS"});return;}if(old.length){const prev=ix.byId[String(old[0].r[m.ofertaid]||"").trim()];if(!prev||!academicDepartmentScopeAllows_(scope,prev.departmentId)){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}}
+   const c=checkScheduleConflict({diaSemana:day,horaInicio:start,horaFin:end,aulaCodigo:room,docenteUserId:doc,ofertaId:offerId,excludeHorarioId:id,authRole:actor.role});if(c&&c.hasConflict){conflicts.push({filaIdx:i+1,horarioId:id,reason:c.reason});return;}
+   if(pending.some(x=>x.day===day&&sm<mins(x.end)&&em>mins(x.start)&&((room&&room===x.room)||(doc&&doc===x.doc)||(offerId&&offerId===x.offer)))){conflicts.push({filaIdx:i+1,horarioId:id,reason:"IMPORT_BATCH_SCHEDULE_CONFLICT"});return;}
+   pending.push({day,start,end,room,doc,offer:offerId});valid.push({id,offerId,day,start,end,room,doc,state});
   });
-
-  if (previsualizar || conflictos.length > 0) {
-    return {
-      status: conflictos.length > 0 ? "warning" : "success",
-      esPrevisualización: true,
-      resumen: {
-        totalRecibidos: filas.length,
-        validosCount: validos.length,
-        conflictosCount: conflictos.length,
-        duplicadosCount: duplicados.length
-      },
-      validos,
-      conflictos,
-      duplicados
-    };
-  }
-
-  let countInserted = 0;
-  validos.forEach(item => {
-    const existingIdx = existingData.findIndex(r => String(r[0]).trim() === String(item.horarioId).trim());
-    const rowVal = [item.horarioId, item.ofertaId, item.diaSemana, item.horaInicio, item.horaFin, item.aulaCodigo, item.docenteUserId, item.estado];
-
-    if (existingIdx !== -1) {
-      sheet.getRange(existingIdx + 2, 1, 1, 8).setValues([rowVal]);
-    } else {
-      sheet.appendRow(rowVal);
-    }
-    countInserted++;
-  });
-
-  logStructuredEvent("ACADEMIC", "importBulkClassSchedules", "INFO", "BULK_SCHEDULE_IMPORTED", `Importación masiva completada exitosamente. Se aplicaron ${countInserted} registros.`, { totalRecibidos: filas.length, countInserted }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    message: `Importación masiva completada. Se guardaron/actualizaron ${countInserted} bloques de horario.`,
-    countInserted
-  };
-  } finally {
-    if (acquired) lock.releaseLock();
-  }
+  if(p.previsualizar===true||conflicts.length)return{status:conflicts.length?"warning":"success",esPrevisualizacion:true,resumen:{totalRecibidos:p.filas.length,validosCount:valid.length,conflictosCount:conflicts.length,duplicadosCount:duplicates.length},validos:valid,conflictos,duplicados:duplicates};
+  const now=new Date().toISOString();valid.forEach(x=>{const at=rows.findIndex(r=>String(r[m.horarioid]||"").trim()===x.id),values=[x.offerId,x.day,x.start,x.end,x.room,x.doc,x.state,now];if(at>=0)sh.getRange(at+2,m.ofertaid+1,1,8).setValues([values]);else sh.appendRow([x.id].concat(values));});
+  logStructuredEvent("ACADEMIC","importBulkClassSchedules","INFO","BULK_SCHEDULE_IMPORTED","Importación limitada al ámbito departamental verificado.",{institutionId:scope.institutionId,actorUserId:actor.userId,countInserted:valid.length},actor.role);return{status:"success",countInserted:valid.length};
+ }finally{if(held)lock.releaseLock();}
 }
-
-// [TAREA-F7-IMP-12] [Fase 7: Planificación Académica, Horarios y Recursos] - Reportes ejecutivos de calidad de planificación, ocupación de aulas e indicadores de carga.
-function getPlanningQualityAndOccupancyReport(payload) {
-  const { anoLectivo } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-
-  const horRows = getOrCreateSheet(ss, "HorariosClase").getDataRange().getValues().slice(1);
-  const aulaRows = getOrCreateSheet(ss, "SedesAulas").getDataRange().getValues().slice(1);
-
-  const activeHorarios = horRows.filter(r => r[7] !== "Inactivo");
-
-  const aulaOccupancyMap = {};
-  aulaRows.forEach(a => {
-    if (a[6] !== "Inactivo") {
-      aulaOccupancyMap[a[2]] = { codigo: a[2], nombre: a[3], capacidad: a[4], tipo: a[5], bloquesAsignados: 0, horasSemanales: 0 };
-    }
-  });
-
-  let totalActivos = 0;
-  let totalBorradores = 0;
-  let totalCancelados = 0;
-
-  activeHorarios.forEach(h => {
-    const estado = h[7] || "Activo";
-    if (estado === "Activo") totalActivos++;
-    else if (estado === "Borrador") totalBorradores++;
-    else if (estado === "Cancelado") totalCancelados++;
-
-    const aulaCod = h[5];
-    if (aulaCod && aulaOccupancyMap[aulaCod]) {
-      aulaOccupancyMap[aulaCod].bloquesAsignados++;
-      try {
-        const startMins = Number(h[3].split(":")[0]) * 60 + Number(h[3].split(":")[1]);
-        const endMins = Number(h[4].split(":")[0]) * 60 + Number(h[4].split(":")[1]);
-        if (endMins > startMins) {
-          aulaOccupancyMap[aulaCod].horasSemanales += (endMins - startMins) / 60;
-        }
-      } catch (e) {}
-    }
-  });
-
-  const totalCapacidadAulas = Object.keys(aulaOccupancyMap).length * 40;
-  let totalHorasOcupadas = 0;
-  Object.values(aulaOccupancyMap).forEach(a => {
-    a.porcentajeOcupacion = Math.min(100, Math.round((a.horasSemanales / 40) * 100));
-    totalHorasOcupadas += a.horasSemanales;
-  });
-
-  const porcentajeGlobalOcupacion = totalCapacidadAulas > 0 ? Math.round((totalHorasOcupadas / totalCapacidadAulas) * 100) : 0;
-
-  let csvData = "AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\n";
-  Object.values(aulaOccupancyMap).forEach(a => {
-    csvData += `"${a.codigo}","${a.nombre}",${a.capacidad},${a.bloquesAsignados},${a.horasSemanales},${a.porcentajeOcupacion}%\n`;
-  });
-
-  logStructuredEvent("ACADEMIC", "getPlanningQualityAndOccupancyReport", "INFO", "QUALITY_REPORT_GENERATED", `Reporte de calidad e indicadores generado para ${anoLectivo || 'Global'}`, { porcentajeGlobalOcupacion, totalActivos, totalBorradores }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    report: {
-      anoLectivo: anoLectivo || "2026",
-      indicadores: {
-        totalBloques: activeHorarios.length,
-        totalActivos,
-        totalBorradores,
-        totalCancelados,
-        porcentajeGlobalOcupacion: `${porcentajeGlobalOcupacion}%`
-      },
-      aulasOcupacion: Object.values(aulaOccupancyMap),
-      csvData
-    }
-  };
+function getPlanningQualityAndOccupancyReport(payload){
+ const p=payload||{},actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+ const ix=getAcademicOfferDepartmentIndex_(ss);if(!ix||ix.authorized!==true)return{status:"error",code:"RESOURCE_SCOPE_DENIED"};
+ const sh=ss.getSheetByName("HorariosClase"),info=sh?getAcademicScheduleColumnMap_(sh):null;if(sh&&(!info||info.authorized!==true))return{status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
+ const m=info&&info.map,rows=info&&info.data.length>1?info.data.slice(1):[],counts=Object.create(null);rows.forEach(r=>{const id=String(r[m.horarioid]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+ const schedules=rows.filter(r=>{const id=String(r[m.horarioid]||"").trim(),o=ix.byId[String(r[m.ofertaid]||"").trim()];return id&&counts[id]===1&&o&&academicDepartmentScopeAllows_(scope,o.departmentId)&&(!p.anoLectivo||String(o.anoId||"").trim()===String(p.anoLectivo).trim())&&String(r[m.estado]||"Activo").toUpperCase()!=="INACTIVO";});
+ const used=Object.create(null);schedules.forEach(r=>{const c=String(r[m.aulacodigo]||"").trim();if(c)used[c]=true;});const rs=ss.getSheetByName("SedesAulas"),rr=rs?rs.getDataRange().getValues().slice(1):[],rooms=Object.create(null);
+ rr.forEach(r=>{const c=String(r[2]||"").trim();if(c&&used[c]&&String(r[6]||"").toUpperCase()!=="INACTIVO")rooms[c]={codigo:r[2],nombre:r[3],capacidad:r[4],tipo:r[5],bloquesAsignados:0,horasSemanales:0};});
+ let active=0,draft=0,cancelled=0;schedules.forEach(r=>{const st=String(r[m.estado]||"Activo").toUpperCase();if(st==="ACTIVO")active++;else if(st==="BORRADOR")draft++;else if(st==="CANCELADO")cancelled++;const room=rooms[String(r[m.aulacodigo]||"").trim()];if(room){room.bloquesAsignados++;const a=String(r[m.horainicio]||"").split(":").map(Number),b=String(r[m.horafin]||"").split(":").map(Number);if(a.length===2&&b.length===2&&a.every(Number.isFinite)&&b.every(Number.isFinite)){const d=b[0]*60+b[1]-a[0]*60-a[1];if(d>0)room.horasSemanales+=d/60;}}});
+ const list=Object.values(rooms);let capacity=0,hours=0;list.forEach(r=>{const c=Number(r.capacidad);capacity+=(Number.isFinite(c)&&c>0?c:1)*40;r.porcentajeOcupacion=Math.min(100,Math.round(r.horasSemanales/40*100));hours+=r.horasSemanales;});
+ const pct=capacity?Math.round(hours/capacity*100):0,cell=v=>{const x=String(v==null?"":v);return '"'+(/^[\s\u0000-\u001F]*[=+\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
+ const csv="AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\n"+list.map(r=>[r.codigo,r.nombre,r.capacidad,r.bloquesAsignados,r.horasSemanales,r.porcentajeOcupacion+"%"].map(cell).join(",")+"\n").join("");
+ logStructuredEvent("ACADEMIC","getPlanningQualityAndOccupancyReport","INFO","QUALITY_REPORT_GENERATED","Reporte limitado al ámbito departamental verificado.",{institutionId:scope.institutionId,totalBloques:schedules.length,porcentajeGlobalOcupacion:pct},actor.role);
+ return{status:"success",report:{anoLectivo:p.anoLectivo||"2026",indicadores:{totalBloques:schedules.length,totalActivos:active,totalBorradores:draft,totalCancelados:cancelled,porcentajeGlobalOcupacion:pct+"%"},aulasOcupacion:list,csvData:csv}};
 }
-
-// [TAREA-F6-021] [Fase 6: Expediente Institucional y Ciclo de Vida] - Consola de conciliación e integridad entre los módulos institucionales (Expedientes, Matrículas, Usuarios, Finanzas y Asistencia)
 function reconcileInstitutionalModulesMatrix(payload) {
   const { autoFix, correlationId } = payload || {};
   const corrId = correlationId || ("RECON-MOD-" + Date.now());
@@ -10099,7 +9970,6 @@ function getAcademicTeacherAssignedOfferIds_(ss,userId){
 function getAcademicScheduleColumnMap_(sheet){
   if(!sheet)return{authorized:false,code:"SCHEDULE_SHEET_NOT_FOUND",data:[],map:{}};
   const data=sheet.getDataRange().getValues();if(!data||!data.length)return{authorized:false,code:"SCHEDULE_SCHEMA_INVALID",data:[],map:{}};
-  if(data.length<=1)return{authorized:true,code:"OK",data,map:{}};
   const headers=data[0].map(v=>String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
   const names=["horarioid","ofertaid","diasemana","horainicio","horafin","aulacodigo","docenteuserid","estado"],map=Object.create(null),counts=Object.create(null);
   headers.forEach(n=>{if(n)counts[n]=(counts[n]||0)+1;});
@@ -10875,114 +10745,48 @@ function getScheduleCalendarConflicts(payload) {
 }
 
 // [TAREA-F7-IMP-15] [Fase 7: Planificación Académica, Horarios y Recursos] - Control de concurrencia y prevención de escrituras sobre datos obsoletos mediante LockService.
-function createClassSchedule(payload) {
-  const lock = LockService.getScriptLock();
-  let acquired = false;
-  try {
-    acquired = lock.tryLock(10000);
-    if (!acquired) {
-      throw new Error("El sistema está procesando cambios concurrentes en la matriz de horarios. Por favor reintente en unos momentos.");
-    }
-
-    const { ofertaId, diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, borrador, horarioId, estudiantesCount, excepcionJustificacion, lastUpdated } = payload || {};
-    if (!diaSemana || !horaInicio || !horaFin) throw new Error("Día, hora de inicio y hora de fin son requeridos.");
-    if (horaInicio >= horaFin) throw new Error("La hora de inicio debe ser anterior a la hora de finalización.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "HorariosClase");
-    const data = sheet.getDataRange().getValues();
-
-    const authRole = (payload && payload.authRole) || "";
-
-    // Validación de versión/timestamp previo a la edición (Optimistic Concurrency Control)
-    if (horarioId && lastUpdated && data.length > 1) {
-      const existingRow = data.find(r => String(r[0]).trim() === String(horarioId).trim());
-      if (existingRow && existingRow[8] && new Date(existingRow[8]).getTime() > new Date(lastUpdated).getTime()) {
-        throw new Error(`El horario ${horarioId} ha sido modificado por otro usuario en ${existingRow[8]}. Recargue los datos antes de guardar.`);
-      }
-    }
-
-    // Motor de prevención de conflictos por solapamiento de docente, aula u oferta académica y validación de capacidad
-    const conflict = checkScheduleConflict({ diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, ofertaId, excludeHorarioId: horarioId, estudiantesCount, excepcionJustificacion, authRole });
-    if (conflict.hasConflict) {
-      throw new Error(`Conflicto de horario detectado: ${conflict.reason}`);
-    }
-
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(["HorarioID", "OfertaID", "DiaSemana", "HoraInicio", "HoraFin", "AulaCodigo", "DocenteUserId", "Estado", "UltimaModificacion"]);
-    }
-
-    let horId = horarioId;
-    const targetEstado = borrador ? "Borrador" : "Activo";
-    const nowIso = new Date().toISOString();
-
-    if (horId) {
-      const idx = data.findIndex(r => String(r[0]).trim() === String(horId).trim());
-      if (idx !== -1) {
-        sheet.getRange(idx + 1, 2, 1, 8).setValues([[
-          ofertaId || "OFE-DEFAULT",
-          diaSemana,
-          horaInicio,
-          horaFin,
-          aulaCodigo || "AULA-1",
-          docenteUserId || "",
-          targetEstado,
-          nowIso
-        ]]);
-      } else {
-        sheet.appendRow([horId, ofertaId || "OFE-DEFAULT", diaSemana, horaInicio, horaFin, aulaCodigo || "AULA-1", docenteUserId || "", targetEstado, nowIso]);
-      }
-    } else {
-      horId = "HOR-" + Date.now();
-      sheet.appendRow([horId, ofertaId || "OFE-DEFAULT", diaSemana, horaInicio, horaFin, aulaCodigo || "AULA-1", docenteUserId || "", targetEstado, nowIso]);
-    }
-
-    logStructuredEvent("ACADEMIC", "createClassSchedule", "INFO", "SCHEDULE_SAVED", `Horario ${horId} guardado (${targetEstado}) para oferta ${ofertaId}`, { horId, diaSemana, horaInicio, horaFin, aulaCodigo }, authRole);
-
-    // [TAREA-F7-IMP-10] Despachar e invocar notificación de cambio de horario
-    try {
-      const notifSheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-      const notifId = "NTF-SCHED-" + Utilities.getUuid().substring(0, 8).toUpperCase();
-      notifSheet.appendRow([
-        notifId,
-        docenteUserId || "DOCENTE",
-        "CambioHorarioAcademico",
-        `Cambio en Horario de Clase (${horId})`,
-        `Horario ${horId} asignado para ${diaSemana} ${horaInicio}-${horaFin} en Aula ${aulaCodigo || 'General'}.`,
-        new Date(),
-        false,
-        "Horarios",
-        "",
-        `NOTIF_SCHED_${horId}_${diaSemana}`,
-        "Entregado",
-        docenteUserId && docenteUserId.includes("@") ? docenteUserId : ""
-      ]);
-    } catch (errNotif) {
-      logStructuredEvent("ACADEMIC", "createClassSchedule", "WARN", "SCHEDULE_NOTIF_FAILED", `Fallo al registrar notificación de cambio de horario: ${errNotif.message}`, { horId }, authRole);
-    }
-
-    return { status: "success", message: borrador ? "Borrador de horario guardado." : "Horario asignado y publicado correctamente.", data: { horarioId: horId, lastUpdated: nowIso } };
-  } finally {
-    if (acquired) lock.releaseLock();
-  }
+function createClassSchedule(payload){
+ const p=payload||{},lock=LockService.getScriptLock();let held=false;
+ try{
+  held=lock.tryLock(10000);if(!held)throw Error("SCHEDULE_LOCK_TIMEOUT");
+  const actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)throw Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);
+  if(!scope||scope.authorized!==true||!scope.institutionId)throw Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const ix=getAcademicOfferDepartmentIndex_(ss),offerId=String(p.ofertaId||"").trim(),offer=ix&&ix.byId&&ix.byId[offerId];
+  if(!ix||ix.authorized!==true||!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId)||!isAcademicOfferActive(offer.estado))throw Error("RESOURCE_SCOPE_DENIED");
+  const role=String(actor.role||"").toUpperCase().replace(/[^A-Z0-9]/g,""),teacher=role==="PROFESOR"||role==="DOCENTE";
+  let teacherId=String(p.docenteUserId||"").trim();
+  if(teacher){const a=getAcademicTeacherAssignedOfferIds_(ss,actor.userId);if(!a||a.authorized!==true||a.offerIds[offerId]!==true||(teacherId&&teacherId!==String(actor.userId).trim()))throw Error("RESOURCE_SCOPE_DENIED");teacherId=String(actor.userId).trim();}
+  const {diaSemana,horaInicio,horaFin,aulaCodigo,borrador,horarioId,lastUpdated}=p,time=/^([01]\d|2[0-3]):[0-5]\d$/;
+  if(!diaSemana||!time.test(String(horaInicio||""))||!time.test(String(horaFin||""))||String(horaInicio)>=String(horaFin))throw Error("SCHEDULE_TIME_INVALID");
+  const sh=getOrCreateSheet(ss,"HorariosClase");if(sh.getLastRow()===0)sh.appendRow(["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserId","Estado","UltimaModificacion"]);
+  const info=getAcademicScheduleColumnMap_(sh);if(!info||info.authorized!==true)throw Error("SCHEDULE_SCHEMA_INVALID");const m=info.map,id=String(horarioId||"").trim();
+  const found=info.data.map((row,i)=>({row,i})).filter(x=>id&&String(x.row[m.horarioid]||"").trim()===id);
+  if(found.length>1)throw Error("SCHEDULE_ID_AMBIGUOUS");
+  if(found.length){const old=ix.byId[String(found[0].row[m.ofertaid]||"").trim()];if(!old||!academicDepartmentScopeAllows_(scope,old.departmentId))throw Error("RESOURCE_SCOPE_DENIED");if(lastUpdated&&found[0].row[8]&&new Date(found[0].row[8]).getTime()>new Date(lastUpdated).getTime())throw Error("SCHEDULE_VERSION_CONFLICT");}
+  const c=checkScheduleConflict({diaSemana,horaInicio,horaFin,aulaCodigo,docenteUserId:teacherId,ofertaId:offerId,excludeHorarioId:id,authRole:actor.role});if(c&&c.hasConflict)throw Error("SCHEDULE_CONFLICT: "+c.reason);
+  const target=id||("HOR-"+Utilities.getUuid().replace(/-/g,"").substring(0,16).toUpperCase()),now=new Date().toISOString(),values=[offerId,diaSemana,horaInicio,horaFin,aulaCodigo||"AULA-1",teacherId,borrador?"Borrador":"Activo",now];
+  if(found.length)sh.getRange(found[0].i+1,m.ofertaid+1,1,8).setValues([values]);else sh.appendRow([target].concat(values));
+  logStructuredEvent("ACADEMIC","createClassSchedule","INFO","SCHEDULE_SAVED","Horario guardado dentro del ámbito departamental verificado.",{horarioId:target,ofertaId,institutionId:scope.institutionId,actorUserId:actor.userId},actor.role);
+  try{const ns=getOrCreateSheet(ss,"BandejaNotificaciones"),nid="NTF-SCHED-"+Utilities.getUuid().substring(0,8).toUpperCase();ns.appendRow([nid,teacherId||"DOCENTE","CambioHorarioAcademico","Cambio en Horario de Clase ("+target+")","Horario "+target+" asignado para "+diaSemana+" "+horaInicio+"-"+horaFin+" en Aula "+(aulaCodigo||"General")+".",new Date(),false,"Horarios","","NOTIF_SCHED_"+target+"_"+diaSemana,"Entregado",teacherId&&teacherId.includes("@")?teacherId:""]);}catch(e){logStructuredEvent("ACADEMIC","createClassSchedule","WARN","SCHEDULE_NOTIF_FAILED",String(e&&e.message||e),{horarioId:target},actor.role);}
+  return{status:"success",data:{horarioId:target,lastUpdated:now}};
+ }finally{if(held)lock.releaseLock();}
 }
-
-function deleteClassSchedule(payload) {
-  const { horarioId } = payload || {};
-  if (!horarioId) throw new Error("horarioId es requerido.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HorariosClase");
-  const data = sheet.getDataRange().getValues();
-
-  const idx = data.findIndex(r => String(r[0]).trim() === String(horarioId).trim());
-  if (idx === -1) throw new Error("Horario no encontrado.");
-
-  sheet.getRange(idx + 1, 8).setValue("Inactivo");
-  return { status: "success", message: "Bloque de horario desactivado correctamente." };
+function deleteClassSchedule(payload){
+ const p=payload||{},id=String(p.horarioId||"").trim();if(!id)throw Error("horarioId es requerido.");const lock=LockService.getScriptLock();let held=false;
+ try{
+  held=lock.tryLock(10000);if(!held)throw Error("SCHEDULE_LOCK_TIMEOUT");
+  const actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)throw Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor),ix=getAcademicOfferDepartmentIndex_(ss);
+  if(!scope||scope.authorized!==true||!scope.institutionId)throw Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");if(!ix||ix.authorized!==true)throw Error("RESOURCE_SCOPE_DENIED");
+  const sh=ss.getSheetByName("HorariosClase");if(!sh)throw Error("Horario no encontrado.");const info=getAcademicScheduleColumnMap_(sh);if(!info||info.authorized!==true)throw Error("SCHEDULE_SCHEMA_INVALID");
+  const m=info.map,found=info.data.map((row,i)=>({row,i})).filter(x=>String(x.row[m.horarioid]||"").trim()===id);if(found.length!==1)throw Error(found.length?"SCHEDULE_ID_AMBIGUOUS":"Horario no encontrado.");
+  const offer=ix.byId[String(found[0].row[m.ofertaid]||"").trim()];if(!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId))throw Error("RESOURCE_SCOPE_DENIED");
+  if(String(found[0].row[m.estado]||"").toUpperCase()==="INACTIVO")return{status:"success",message:"El horario ya estaba desactivado."};
+  sh.getRange(found[0].i+1,m.estado+1).setValue("Inactivo");logStructuredEvent("ACADEMIC","deleteClassSchedule","INFO","SCHEDULE_DEACTIVATED","Horario desactivado dentro del ámbito verificado.",{horarioId:id,offerId:offer.ofertaId,institutionId:scope.institutionId},actor.role);
+  return{status:"success",message:"Bloque de horario desactivado correctamente."};
+ }finally{if(held)lock.releaseLock();}
 }
-
-// [TAREA-F7-IMP-15] [Fase 7: Planificación Académica, Horarios y Recursos] - Publicación de horarios con bloqueo de concurrencia y prevención de publicaciones parciales.
 function publishClassSchedules(payload) {
   const lock = LockService.getScriptLock();
   let acquired = false;
@@ -11500,75 +11304,19 @@ function assignDepartmentHead(payload) {
   }finally{lock.releaseLock();}
 }
 
-function getDepartmentAcademicPlanning(payload) {
-  const { departamentoId, anoId } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-
-  const deptSheet = getOrCreateSheet(ss, "DepartamentosAcademicos");
-  const deptData = deptSheet.getDataRange().getValues();
-  const departamentos = deptData.length > 1 ? deptData.slice(1).map(r => ({
-    departamentoId: r[0],
-    nombre: r[1],
-    jefeUserId: r[2],
-    estado: r[3]
-  })) : [];
-
-  const offerSheet = getOrCreateSheet(ss, "OfertasAcademicas");
-  const offerData = offerSheet.getDataRange().getValues();
-
-  // Función local auxiliar de comparación diacrítica segura para evitar depender del alcance externo de normalizeString
-  const normStr = (str) => (!str ? "" : str.toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
-
-  const offers = offerData.length > 1 ? offerData.slice(1).filter(r => {
-    if (r[8] === "Inactivo") return false;
-    if (anoId && String(r[1]).trim() !== String(anoId).trim()) return false;
-    if (departamentoId && normStr(r[7] || r[2]) !== normStr(departamentoId)) return false;
-    return true;
-  }).map(r => ({
-    ofertaId: r[0],
-    anoId: r[1],
-    asignatura: r[2],
-    grado: r[3],
-    seccion: r[4],
-    cupoMaximo: r[5],
-    departamento: r[7] || "General"
-  })) : [];
-
-  const asigSheet = getOrCreateSheet(ss, "AsignacionesDocentes");
-  const asigData = asigSheet.getDataRange().getValues();
-  const offerIds = new Set(offers.map(o => String(o.ofertaId).trim()));
-  const asignaciones = asigData.length > 1 ? asigData.slice(1).filter(r => r[6] === "Activo" && offerIds.has(String(r[1]).trim())).map(r => ({
-    asignacionId: r[0],
-    ofertaId: r[1],
-    docenteUserId: r[2],
-    rolDocente: r[3]
-  })) : [];
-
-  const offerAssignedMap = {};
-  asignaciones.forEach(a => {
-    offerAssignedMap[a.ofertaId] = a.docenteUserId;
-  });
-
-  const vacantes = [];
-  offers.forEach(o => {
-    if (!offerAssignedMap[o.ofertaId]) {
-      vacantes.push(o);
-    }
-  });
-
-  return {
-    status: "success",
-    data: {
-      departamentos,
-      ofertasCount: offers.length,
-      vacantesCount: vacantes.length,
-      vacantes,
-      asignaciones
-    }
-  };
+function getDepartmentAcademicPlanning(payload){
+ const p=payload||{},actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+ const ix=getAcademicOfferDepartmentIndex_(ss);if(!ix||ix.authorized!==true)return{status:"error",code:"RESOURCE_SCOPE_DENIED"};
+ const requested=String(p.departamentoId||"").trim().toUpperCase();if(requested&&!academicDepartmentScopeAllows_(scope,requested))return{status:"error",code:"RESOURCE_SCOPE_DENIED"};
+ const ds=ss.getSheetByName("DepartamentosAcademicos"),dr=ds?ds.getDataRange().getValues():[];
+ const departamentos=(dr.length>1?dr.slice(1):[]).filter(r=>{const id=String(r[0]||"").trim().toUpperCase();return id&&academicDepartmentScopeAllows_(scope,id)&&(!requested||requested===id);}).map(r=>({departamentoId:r[0],nombre:r[1],jefeUserId:r[2],estado:r[3]}));
+ const offers=ix.offers.filter(o=>academicDepartmentScopeAllows_(scope,o.departmentId)&&(!requested||requested===String(o.departmentId).trim().toUpperCase())&&(!p.anoId||String(o.anoId||"").trim()===String(p.anoId).trim())&&isAcademicOfferActive(o.estado)).map(o=>({ofertaId:o.ofertaId,anoId:o.anoId,asignatura:o.materia,grado:o.grado,seccion:o.seccion,cupoMaximo:o.capacidadMax,departamento:o.departmentId}));
+ const allowed=Object.create(null);offers.forEach(o=>allowed[o.ofertaId]=true);const as=ss.getSheetByName("AsignacionesDocentes"),ar=as?as.getDataRange().getValues():[],ids=Object.create(null);(ar.length>1?ar.slice(1):[]).forEach(r=>{const id=String(r[0]||"").trim();if(id)ids[id]=(ids[id]||0)+1;});
+ const asignaciones=(ar.length>1?ar.slice(1):[]).filter(r=>String(r[6]||"").toUpperCase()==="ACTIVO"&&allowed[String(r[1]||"").trim()]===true&&String(r[0]||"").trim()&&ids[String(r[0]).trim()]===1).map(r=>({asignacionId:r[0],ofertaId:r[1],docenteUserId:r[2],rolDocente:r[3]}));
+ const assigned=Object.create(null);asignaciones.forEach(a=>assigned[a.ofertaId]=true);const vacantes=offers.filter(o=>!assigned[o.ofertaId]);
+ return{status:"success",data:{departamentos,ofertasCount:offers.length,vacantesCount:vacantes.length,vacantes,asignaciones}};
 }
-
-// [TAREA-F7-IMP-01] [Fase 7: Planificación Académica, Horarios y Recursos] - Validación integral de horarios, detección de traslapes exactos/parciales y gestión de excepciones justificadas.
 function checkScheduleConflict(params) {
   const { diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, ofertaId, excludeHorarioId, estudiantesCount, fechaEspecifica, maxHorasDocente, excepcionJustificacion } = params || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
