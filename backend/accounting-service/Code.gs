@@ -3488,7 +3488,10 @@ function verifyPaymentVoucherEvidence_(ss, record, operation, actor) {
   try {
     var file = DriveApp.getFileById(fileId);
     if (!file || file.isTrashed()) return { status: "error", code: "VOUCHER_FILE_UNAVAILABLE" };
-    if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: "error", code: "VOUCHER_FILE_NOT_PRIVATE" };
+    if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+      if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: "error", code: "VOUCHER_FILE_NOT_PRIVATE" };
+    }
     if (String(file.getName() || "") !== String(record.NombreOriginal || "")) throw new Error("EVIDENCE_TAMPERING_DETECTED");
     var blob = file.getBlob(), bytes = blob.getBytes();
     if (!bytes || !bytes.length) return { status: "error", code: "VOUCHER_FILE_EMPTY" };
@@ -3709,6 +3712,89 @@ function getPaymentVouchers(payload) {
     comprobanteUrl:"",tieneComprobante:!!String(item.ComprobanteUrl||""),versionNumero:Number(item.VersionNumero||1),esVersionActual:item.EsVersionActual===true,estadoIntegridad:String(item.EstadoIntegridad||"")
   };})};
   }finally{lock.releaseLock();}
+}
+
+function revokeLegacyPaymentVoucherPublicLinks(payload) {
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "revokeLegacyPaymentVoucherPublicLinks", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
+  try {
+    var verifiedActor = getVerifiedAccountingIdentity_(input);
+    if (!verifiedActor || verifiedActor.authorized !== true ||
+        String(verifiedActor.userId || "") !== String(actor.userId || "") ||
+        String(verifiedActor.role || "") !== String(actor.role || "")) {
+      return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    }
+    var lockedPermission = validateRolePermission(verifiedActor, "revokeLegacyPaymentVoucherPublicLinks", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) {
+      return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
+    }
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var scope = getVerifiedAccountingDepartmentScope_(input, ss, verifiedActor);
+    if (!scope || scope.valid !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+    var sheet = ss.getSheetByName("ComprobantesPago");
+    if (!sheet || sheet.getLastRow() <= 1) {
+      return { status: "success", dryRun: input.execute !== true, scanned: 0, wouldRevoke: 0, revoked: 0,
+        alreadyPrivate: 0, skippedOutOfScope: 0, skippedInvalid: 0, skippedAmbiguous: 0,
+        skippedUnavailable: 0, failed: 0, nextOffset: null, hasMore: false };
+    }
+    var rows = sheet.getDataRange().getValues();
+    var headers = (rows[0] || []).map(function(value) { return String(value || "").trim(); });
+    var index = {
+      id: headers.indexOf("ComprobanteID"), user: headers.indexOf("UserId"),
+      driveFile: headers.indexOf("DriveFileID"), url: headers.indexOf("ComprobanteUrl")
+    };
+    if ([index.id, index.user, index.driveFile, index.url].some(function(value) { return value < 0; })) {
+      return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+    }
+    var idCounts = Object.create(null);
+    rows.slice(1).forEach(function(row) {
+      var id = String(row[index.id] || "").trim();
+      if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+    });
+    var offset = Math.max(0, parseInt(input.offset, 10) || 0);
+    var limit = Math.min(20, Math.max(1, parseInt(input.limit, 10) || 20));
+    var batch = rows.slice(1 + offset, 1 + offset + limit);
+    var execute = input.execute === true, seenFileIds = Object.create(null);
+    var result = {
+      status: "success", dryRun: !execute, offset: offset, limit: limit, totalRows: Math.max(0, rows.length - 1),
+      scanned: batch.length, wouldRevoke: 0, revoked: 0, alreadyPrivate: 0,
+      skippedOutOfScope: 0, skippedInvalid: 0, skippedAmbiguous: 0,
+      skippedUnavailable: 0, skippedDuplicateFile: 0, failed: 0
+    };
+    batch.forEach(function(row) {
+      var voucherId = String(row[index.id] || "").trim();
+      var userId = String(row[index.user] || "").trim();
+      if (!voucherId || !userId) { result.skippedInvalid++; return; }
+      if (idCounts[voucherId] !== 1) { result.skippedAmbiguous++; return; }
+      var owner = assertPaymentVoucherOwnerAccess_(input, userId, { requireStaff: true });
+      if (!owner || owner.authorized !== true) { result.skippedOutOfScope++; return; }
+      var fileId = extractDriveFileId(row[index.driveFile] || row[index.url]);
+      if (!fileId) { result.skippedInvalid++; return; }
+      if (seenFileIds[fileId]) { result.skippedDuplicateFile++; return; }
+      seenFileIds[fileId] = true;
+      try {
+        var file = DriveApp.getFileById(fileId);
+        if (!file || file.isTrashed()) { result.skippedUnavailable++; return; }
+        if (file.getSharingAccess() === DriveApp.Access.PRIVATE) { result.alreadyPrivate++; return; }
+        if (!execute) { result.wouldRevoke++; return; }
+        file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+        if (file.getSharingAccess() === DriveApp.Access.PRIVATE) result.revoked++;
+        else result.failed++;
+      } catch (_) { result.failed++; }
+    });
+    var next = offset + batch.length;
+    result.nextOffset = next < result.totalRows ? next : null;
+    result.hasMore = result.nextOffset !== null;
+    return result;
+  } catch (_) {
+    return { status: "error", code: "PAYMENT_VOUCHER_LINK_MIGRATION_FAILED" };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function getPaymentVoucherFile(payload) {
