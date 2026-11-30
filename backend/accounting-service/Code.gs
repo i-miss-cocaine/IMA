@@ -855,31 +855,17 @@ function accountingHasInstitutionalImportPermission_(actor) {
     String(verified.role || "") === String(actor.roleId || ""));
 }
 
-function accountingHasInstitutionalAuditReadPermission_(actor) {
-  if (!actor || !actor.sessionToken || String(actor.role || actor.roleId || "") !== "Auditor") return false;
-  var verified = requestAccountingUserAuthorization_("authorizeAccountingAuditRead", {
-    sessionToken: String(actor.sessionToken), institutionId: String(actor.institutionId || "")
-  });
-  return !!(verified && verified.status === "success" && verified.authorized === true &&
-    verified.auditReadPermissionVerified === true &&
-    String(verified.userId || "") === String(actor.userId || "") &&
-    String(verified.role || "") === "Auditor" &&
-    String(verified.institutionId || "") === String(actor.institutionId || ""));
-}
 
 function getAccountingMigrationFileAudit(payload) {
   var input = payload || {};
-  var actor = getVerifiedAccountingIdentity_({ sessionToken: input.sessionToken });
+  // Reutiliza la identidad verificada en validateRolePermission para esta misma petición.
+  var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) {
     return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED",
       message: "No fue posible verificar el acceso al registro de auditoría." };
   }
   if (actor.role !== "Auditor" || !accountingHasRolePermission_(actor, "getAccountingMigrationFileAudit") ||
-      (input.institutionId && String(input.institutionId) !== String(actor.institutionId)) ||
-      !accountingHasInstitutionalAuditReadPermission_({
-        sessionToken: input.sessionToken, userId: actor.userId, role: actor.role,
-        institutionId: actor.institutionId
-      })) {
+      (input.institutionId && String(input.institutionId) !== String(actor.institutionId))) {
     return { status: "error", code: "AUDIT_READ_PERMISSION_DENIED",
       message: "No tiene alcance institucional de solo lectura para consultar esta auditoría." };
   }
@@ -914,7 +900,6 @@ function getAccountingMigrationFileAudit(payload) {
   return { status: "success", institutionId: actor.institutionId,
     total: entries.length, limit: limit, data: entries.slice(0, limit) };
 }
-
 function resolveAccountingImportRowDepartmentSnapshot_(payload, ss, actor) {
   var batchId = String(payload && payload.importBatchId || "").trim();
   if (!batchId) return { valid: false, code: "DEPARTMENT_IMPORT_ROW_SNAPSHOT_NOT_FOUND" };

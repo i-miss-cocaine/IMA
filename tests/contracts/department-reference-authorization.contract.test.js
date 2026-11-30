@@ -35,6 +35,26 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).userId, "U-1");
 });
 
+test("getAccountingMigrationFileAudit reutiliza la identidad del mismo request sin segunda consulta USER", () => {
+  const payload = { sessionToken: "SESSION" };
+  const actor = { authorized: true, userId: "U-AUD", role: "Auditor", institutionId: "INST-1" };
+  let identityCalls = 0, receivedPayload = null, permissionCalls = 0;
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    getVerifiedAccountingIdentity_(input) { identityCalls++; receivedPayload = input; return actor; },
+    accountingHasRolePermission_() { permissionCalls++; return true; },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) }
+  };
+  run(accountingSource, ["getAccountingMigrationFileAudit"], context);
+  const result = context.getAccountingMigrationFileAudit(payload);
+  assert.equal(result.status, "success");
+  assert.equal(identityCalls, 1);
+  assert.strictEqual(receivedPayload, payload);
+  assert.equal(permissionCalls, 1);
+  const helper = extractFunction(accountingSource, "getAccountingMigrationFileAudit");
+  assert.doesNotMatch(helper, /requestAccountingUserAuthorization_|accountingHasInstitutionalAuditReadPermission_|getVerifiedAccountingIdentity_\(\s*\{/);
+});
+
 test("ACCOUNTING mantiene Auditor en solo lectura aunque la matriz dinámica conceda mutaciones", () => {
   const context = {
     ROLE_PERMISSIONS: { Auditor: ["getAccountingMigrationFileAudit"] },
