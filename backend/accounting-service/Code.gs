@@ -4855,7 +4855,7 @@ function getEmployeeDocumentFile(payload) {
         return String(row[expedienteIndex] || "").trim() === expedienteId;
       });
       if (employeeMatches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      referenceDownload = authorizeAccountingDepartmentReferenceDownloadViaUser_(input, expedienteId, documentId);
+      referenceDownload = authorizeAccountingDepartmentReferenceDownloadViaUser_(input, expedienteId, [documentId]);
       if (!referenceDownload || referenceDownload.status !== "success" ||
           referenceDownload.approvedDocumentIds.length !== 1 ||
           referenceDownload.approvedDocumentIds[0] !== documentId) {
