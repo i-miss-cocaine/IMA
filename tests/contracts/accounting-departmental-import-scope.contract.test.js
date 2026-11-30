@@ -24,6 +24,7 @@ function makeContext(options = {}) {
     ["BATCH-1","SNAP-1","ROW-2","INST-1","ACCOUNTING","DEP-B","VERIFIED","U-ADMIN","2026-11-29","1"]
   ];
   const sheet = { getDataRange: () => ({ getValues: () => { snapshotReads++; return rows.map(row => row.slice()); } }) };
+  const spreadsheet = { getSheetByName: name => name === "AsignacionesImportacionDepartamental" ? sheet : null };
   const context = {
     ACCOUNTING_IMPORT_ROW_DEPARTMENT_SNAPSHOT_HEADERS_: snapshotHeaders,
     getVerifiedAccountingDepartmentScope_: () => options.scope || ({
@@ -44,6 +45,7 @@ function makeContext(options = {}) {
   }
   context.getLastContract = () => lastContract;
   context.getSnapshotReads = () => snapshotReads;
+  context.getSpreadsheet = () => spreadsheet;
   return context;
 }
 
@@ -51,19 +53,19 @@ test("la importación departamental asigna el departamento activo y rechaza mezc
   const context = makeContext();
   const payload = { tipoEntidad:"empleado", activeDepartmentId:"DEP-A", sessionToken:"SESSION",
     filasData:[{RowID:"ROW-1",Nombre:"Ana"},{RowID:"ROW-2",Departamento:"DEP-A",Nombre:"Luis"}] };
-  const result = context.buildAccountingDepartmentalImportPreflight_(payload, {}, { departmentScoped:true });
+  const result = context.buildAccountingDepartmentalImportPreflight_(payload, context.getSpreadsheet(), { departmentScoped:true });
   assert.equal(result.valid, true);
   assert.equal(result.departmentId, "DEP-A");
   assert.deepEqual(Array.from(result.rows, row => row.Departamento), ["DEP-A","DEP-A"]);
   assert.equal(context.getLastContract().institutionWide, false);
   const mixed = context.buildAccountingDepartmentalImportPreflight_({
     ...payload, filasData:[{RowID:"ROW-1",Departamento:"DEP-B"}]
-  }, {}, { departmentScoped:true });
+  }, context.getSpreadsheet(), { departmentScoped:true });
   assert.equal(mixed.valid, false);
   assert.equal(mixed.code, "DEPARTMENT_IMPORT_MIXED_DEPARTMENTS");
   const unknown = context.buildAccountingDepartmentalImportPreflight_({
     ...payload, filasData:[{RowID:"ROW-1",Departamento:"DEP-UNKNOWN"}]
-  }, {}, { departmentScoped:true });
+  }, context.getSpreadsheet(), { departmentScoped:true });
   assert.equal(unknown.valid, false);
   assert.equal(unknown.code, "DEPARTMENT_IMPORT_DEPARTMENT_UNKNOWN");
 });
@@ -74,7 +76,7 @@ test("la importación institucional transversal requiere permiso y snapshot por 
   const context = makeContext({ scope });
   const payload = { tipoEntidad:"empleado", importBatchId:"BATCH-1", sessionToken:"SESSION",
     filasData:[{RowID:"ROW-1",Nombre:"Ana"},{RowID:"ROW-2",Nombre:"Luis"}] };
-  const result = context.buildAccountingDepartmentalImportPreflight_(payload, {}, { departmentScoped:true });
+  const result = context.buildAccountingDepartmentalImportPreflight_(payload, context.getSpreadsheet(), { departmentScoped:true });
   assert.equal(result.valid, true);
   assert.equal(result.institutionWide, true);
   assert.deepEqual(Array.from(result.departmentIds), ["DEP-A","DEP-B"]);
@@ -92,7 +94,7 @@ test("un ámbito institucional sin permiso explícito no consulta el snapshot ni
   const result = context.buildAccountingDepartmentalImportPreflight_({
     tipoEntidad:"empleado", importBatchId:"BATCH-1", sessionToken:"SESSION",
     filasData:[{RowID:"ROW-1"},{RowID:"ROW-2"}]
-  }, {}, { departmentScoped:true });
+  }, context.getSpreadsheet(), { departmentScoped:true });
   assert.equal(result.valid, false);
   assert.equal(result.code, "DEPARTMENT_IMPORT_INSTITUTION_WIDE_UNAUTHORIZED");
   assert.equal(context.getSnapshotReads(), 0);
@@ -104,18 +106,18 @@ test("snapshot institucional rechaza tenant, dominio, filas o destinos inconsist
   const wrongTenant = makeContext({ snapshotRows:[snapshotHeaders,
     ["BATCH-1","SNAP-1","ROW-1","INST-2","ACCOUNTING","DEP-A","VERIFIED","U","2026-11-29","1"],
     ["BATCH-1","SNAP-1","ROW-2","INST-2","ACCOUNTING","DEP-B","VERIFIED","U","2026-11-29","1"]] });
-  assert.equal(wrongTenant.resolveAccountingImportRowDepartmentSnapshot_(payload, {}, actor).code, "DEPARTMENT_IMPORT_TENANT_MISMATCH");
+  assert.equal(wrongTenant.resolveAccountingImportRowDepartmentSnapshot_(payload, wrongTenant.getSpreadsheet(), actor).code, "DEPARTMENT_IMPORT_TENANT_MISMATCH");
   const wrongDomain = makeContext({ snapshotRows:[snapshotHeaders,
     ["BATCH-1","SNAP-1","ROW-1","INST-1","USER","DEP-A","VERIFIED","U","2026-11-29","1"],
     ["BATCH-1","SNAP-1","ROW-2","INST-1","USER","DEP-B","VERIFIED","U","2026-11-29","1"]] });
-  assert.equal(wrongDomain.resolveAccountingImportRowDepartmentSnapshot_(payload, {}, actor).code, "DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED");
+  assert.equal(wrongDomain.resolveAccountingImportRowDepartmentSnapshot_(payload, wrongDomain.getSpreadsheet(), actor).code, "DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED");
   const incomplete = makeContext({ snapshotRows:[snapshotHeaders,
     ["BATCH-1","SNAP-1","ROW-1","INST-1","ACCOUNTING","DEP-A","VERIFIED","U","2026-11-29","1"]] });
-  assert.equal(incomplete.resolveAccountingImportRowDepartmentSnapshot_(payload, {}, actor).code, "DEPARTMENT_IMPORT_ROW_SNAPSHOT_INCOMPLETE");
+  assert.equal(incomplete.resolveAccountingImportRowDepartmentSnapshot_(payload, incomplete.getSpreadsheet(), actor).code, "DEPARTMENT_IMPORT_ROW_SNAPSHOT_INCOMPLETE");
   const mismatch = makeContext();
   const mismatchResult = mismatch.resolveAccountingImportRowDepartmentSnapshot_({
     importBatchId:"BATCH-1", filasData:[{RowID:"ROW-1",Departamento:"DEP-B"},{RowID:"ROW-2"}]
-  }, {}, actor);
+  }, mismatch.getSpreadsheet(), actor);
   assert.equal(mismatchResult.code, "DEPARTMENT_IMPORT_ROW_TARGET_MISMATCH");
 });
 
