@@ -2199,7 +2199,7 @@ function validateRolePermission(action, payload) {
   }
   if (action === "authorizeDepartmentReferenceRead") {
     var referenceActorId = String(payload && payload._verifiedUserId || "").trim();
-    return { authorized: !!referenceActorId && getDynamicPermissionsForRole(userRole, "readDepartmentReference") === true,
+    return { authorized: !!referenceActorId && getDynamicPermissionsForRole(userRole, "authorizeDepartmentReferenceRead") === true,
       role: userRole, userId: referenceActorId };
   }
   var accountingBridgeActions = ["verifyAccountingSession","authorizeAccountingImport","authorizeAccountingAuditRead","getMigrationIdentityMapSnapshot","getMigrationTargetExistenceSnapshot","writeMigratedEntity","compensateMigratedEntity","registerMigratedResourceOwnership","compensateMigratedResourceOwnership","getSaceStudentIdentityDirectory"];
@@ -15318,7 +15318,7 @@ function setDepartmentReferencePolicy(payload) {
     var role = getUserVerifiedRole(payload);
     var actorId = String((payload && payload._verifiedUserId) || "").trim();
     if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-    if (getDynamicPermissionsForRole(role, "manageDepartmentReferencePolicy") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    if (getDynamicPermissionsForRole(role, "setDepartmentReferencePolicy") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
     var context = getUserContextScope(payload);
     if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     if (context.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
@@ -15497,7 +15497,7 @@ function requireDepartmentReferenceGrantAdmin_(payload, action) {
 function createDepartmentReferenceGrant(payload) {
   var lock = null;
   try {
-    var admin = requireDepartmentReferenceGrantAdmin_(payload, "manageDepartmentReferenceGrants");
+    var admin = requireDepartmentReferenceGrantAdmin_(payload, "createDepartmentReferenceGrant");
     if (admin.status !== "success") return admin;
     var resourceType = String((payload && payload.resourceType) || "").trim().toUpperCase();
     var resourceId = String((payload && payload.resourceId) || "").trim();
@@ -15600,7 +15600,7 @@ function getDepartmentReferenceGrants(payload) {
 function revokeDepartmentReferenceGrant(payload) {
   var lock = null;
   try {
-    var admin = requireDepartmentReferenceGrantAdmin_(payload, "manageDepartmentReferenceGrants");
+    var admin = requireDepartmentReferenceGrantAdmin_(payload, "revokeDepartmentReferenceGrant");
     if (admin.status !== "success") return admin;
     var grantId = String((payload && payload.grantId) || "").trim();
     if (!grantId || grantId.length > 200) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_ID_REQUIRED" };
@@ -15648,7 +15648,7 @@ function authorizeDepartmentReferenceRead(payload) {
   var role = getUserVerifiedRole(payload);
   var actorId = String((payload && payload._verifiedUserId) || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(role, "readDepartmentReference") !== true) {
+  if (getDynamicPermissionsForRole(role, "authorizeDepartmentReferenceRead") !== true) {
     return { status: "error", authorized: false, code: "AUTH_PERMISSION_DENIED" };
   }
   var referenceLock = null;
@@ -15727,7 +15727,7 @@ function authorizeDepartmentReferenceRead(payload) {
         membershipId: String(context.membershipId || ""), roleId: role,
         institutionId: institutionId, activeDepartmentId: activeDepartmentId,
         institutionWide: context.institutionWide === true,
-        institutionWideAuthorized: getDynamicPermissionsForRole(role, "readInstitutionWideDepartmentReferences") === true
+        institutionWideAuthorized: getDynamicPermissionsForRole(role, "authorizeDepartmentReferenceRead") === true
       },
       resourceOwnership: ownership,
       institutionalConfig: institutionalConfig,

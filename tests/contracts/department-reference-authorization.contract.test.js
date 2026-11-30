@@ -27,7 +27,7 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   const context = {
     PUBLIC_ACTIONS: [],
     getUserVerifiedRole(payload) { payload._verifiedUserId = "U-1"; return payload.role; },
-    getDynamicPermissionsForRole: (role, action) => role === "Importador" && action === "readDepartmentReference"
+    getDynamicPermissionsForRole: (role, action) => role === "Importador" && action === "authorizeDepartmentReferenceRead"
   };
   run(userSource, ["validateRolePermission"], context);
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).authorized, true);
@@ -78,7 +78,7 @@ test("USER ya no acepta sobres HMAC para autorizar referencias departamentales",
   assert.match(doPost, /case "authorizeDepartmentReferenceRead": result = authorizeDepartmentReferenceRead\(payload\); break;/);
   const permission = extractFunction(userSource, "validateRolePermission");
   assert.match(permission, /action === "authorizeDepartmentReferenceRead"/);
-  assert.match(permission, /readDepartmentReference/);
+  assert.match(permission, /authorizeDepartmentReferenceRead/);
 });
 
 
@@ -435,4 +435,35 @@ test("authorizeDepartmentReferenceRead falla cerrado si una revocación mantiene
   assert.equal(result.code, "DEPARTMENT_REFERENCE_READ_LOCK_TIMEOUT");
   assert.equal(sheetReads, 0);
   assert.equal(lockReleases, 0);
+});
+
+
+test("las referencias interdepartamentales usan permisos incluidos en el catálogo dinámico", () => {
+  const marker = "const PERMISSION_MATRIX_ACTION_CATALOG_=";
+  const start = userSource.indexOf(marker);
+  assert.notEqual(start, -1, "Falta el catálogo de acciones de permisos");
+  const valueStart = start + marker.length;
+  const end = userSource.indexOf(";", valueStart);
+  assert.notEqual(end, -1, "El catálogo de acciones no está cerrado");
+  const catalog = JSON.parse(userSource.slice(valueStart, end));
+  const actions = [
+    "authorizeDepartmentReferenceRead", "createDepartmentReferenceGrant",
+    "getDepartmentReferenceGrants", "getDepartmentReferencePolicy",
+    "revokeDepartmentReferenceGrant", "setDepartmentReferencePolicy"
+  ];
+  for (const action of actions) assert.ok(catalog.USER.includes(action), "Acción ausente del catálogo: " + action);
+  assert.match(extractFunction(userSource, "validateRolePermission"),
+    /getDynamicPermissionsForRole\(userRole, "authorizeDepartmentReferenceRead"\)/);
+  assert.match(extractFunction(userSource, "authorizeDepartmentReferenceRead"),
+    /getDynamicPermissionsForRole\(role, "authorizeDepartmentReferenceRead"\)/);
+  assert.match(extractFunction(userSource, "authorizeDepartmentReferenceRead"),
+    /institutionWideAuthorized: getDynamicPermissionsForRole\(role, "authorizeDepartmentReferenceRead"\) === true/);
+  assert.match(extractFunction(userSource, "setDepartmentReferencePolicy"),
+    /getDynamicPermissionsForRole\(role, "setDepartmentReferencePolicy"\)/);
+  assert.match(extractFunction(userSource, "createDepartmentReferenceGrant"),
+    /requireDepartmentReferenceGrantAdmin_\(payload, "createDepartmentReferenceGrant"\)/);
+  assert.match(extractFunction(userSource, "getDepartmentReferenceGrants"),
+    /requireDepartmentReferenceGrantAdmin_\(payload, "getDepartmentReferenceGrants"\)/);
+  assert.match(extractFunction(userSource, "revokeDepartmentReferenceGrant"),
+    /requireDepartmentReferenceGrantAdmin_\(payload, "revokeDepartmentReferenceGrant"\)/);
 });
