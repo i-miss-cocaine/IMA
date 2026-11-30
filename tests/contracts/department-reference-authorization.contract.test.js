@@ -538,7 +538,7 @@ test("ACCOUNTING solicita permiso independiente y falla cerrado ante respuesta s
   } };
   run(accountingSource, ["authorizeAccountingDepartmentReferenceDownloadViaUser_"], context);
   const result = context.authorizeAccountingDepartmentReferenceDownloadViaUser_(
-    { sessionToken: "SESSION", activeDepartmentId: "DEP-2" }, "EXP-1", "DOC-1");
+    { sessionToken: "SESSION", activeDepartmentId: "DEP-2" }, "EXP-1", ["contenidoDocumento"], ["DOC-1"]);
   assert.equal(result.status, "success");
   assert.equal(calls[0].service, "USER");
   assert.equal(calls[0].action, "authorizeDepartmentReferenceDownload");
@@ -547,7 +547,7 @@ test("ACCOUNTING solicita permiso independiente y falla cerrado ante respuesta s
   context.requestAccountingService_ = () => ({ status: "success", authorized: true, requiresStandardAuthorization: true,
     approvedFields: ["contenidoDocumento"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "" });
   assert.equal(context.authorizeAccountingDepartmentReferenceDownloadViaUser_(
-    { sessionToken: "SESSION" }, "EXP-1", "DOC-1").status, "error");
+    { sessionToken: "SESSION" }, "EXP-1", ["contenidoDocumento"], ["DOC-1"]).status, "error");
 });
 
 test("getEmployeeDocumentFile no abre Drive si la descarga interdepartamental no está concedida", () => {
