@@ -11,7 +11,7 @@ test("el catálogo central permite configurar las acciones de expedientes labora
   assert.notEqual(start,-1,"Falta el catálogo central");
   assert.notEqual(end,-1,"Fin del catálogo no encontrado");
   const catalog=JSON.parse(source.slice(start+marker.length,end));
-  const required=["getEmployeeDocuments","getEmployeeDocumentFile","getEmployeeContracts","getEmployeeContractAlerts","getEmployeeTrainingHistory","uploadEmployeeDocument","getLaborIncidentsHistory","getWorkShiftsAndSubstitutionsHistory"];
+  const required=["getEmployeeDocuments","getEmployeeDocumentFile","getEmployeeContracts","getEmployeeContractAlerts","getEmployeeTrainingHistory","uploadEmployeeDocument","getLaborIncidentsHistory","getWorkShiftsAndSubstitutionsHistory","revokeLegacyPaymentVoucherPublicLinks"];
   for(const action of required) assert.ok(catalog.ACCOUNTING.includes(action),"Acción ausente: "+action);
   assert.equal(new Set(catalog.ACCOUNTING).size,catalog.ACCOUNTING.length,"Acciones duplicadas en ACCOUNTING");
 });
