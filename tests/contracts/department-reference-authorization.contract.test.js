@@ -486,3 +486,92 @@ test("las operaciones administrativas de referencias toman el lock antes de leer
     assert.match(fn, /finally[\s\S]*releaseLock\(\)/, name + " debe liberar el lock");
   }
 });
+
+
+test("USER separa permiso dinámico de descarga respecto a lectura de metadatos", () => {
+  const context = {
+    PUBLIC_ACTIONS: [],
+    getUserVerifiedRole(payload) { payload._verifiedUserId = "U-1"; return "Importador"; },
+    getDynamicPermissionsForRole: (role, action) => action === "authorizeDepartmentReferenceDownload"
+  };
+  run(userSource, ["validateRolePermission"], context);
+  assert.equal(context.validateRolePermission("authorizeDepartmentReferenceDownload", { role: "Importador" }).authorized, true);
+  assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).authorized, false);
+});
+
+test("el evaluador solo permite descarga con allowlist de contenido y un documento exacto", () => {
+  const context = run(userSource, ["evaluateDepartmentReferenceAccess_"], {});
+  const grant = {
+    InstitutionID: "INST-1", GrantID: "GRANT-DL", ResourceType: "EXPEDIENTE_LABORAL", ResourceID: "EXP-1",
+    OwnerDepartmentID: "DEP-1", TargetDepartmentID: "DEP-2",
+    AllowedFieldsJSON: '["contenidoDocumento"]', AllowedDocumentIDsJSON: '["DOC-1"]',
+    AuthorizedBy: "ADMIN-1", AuthorizedAt: "2026-11-01T00:00:00Z",
+    ValidFrom: "2026-11-01T00:00:00Z", ExpiresAt: "2026-12-01T00:00:00Z",
+    Status: "ACTIVE", RevokedAt: ""
+  };
+  const base = {
+    actorContext: { status: "success", verified: true, userId: "U-1", membershipId: "MEM-1",
+      roleId: "Director", institutionId: "INST-1", activeDepartmentId: "DEP-2" },
+    resourceOwnership: { authorized: true, institutionId: "INST-1", departmentId: "DEP-1",
+      resourceType: "EXPEDIENTE_LABORAL", resourceId: "EXP-1" },
+    institutionalConfig: { institutionId: "INST-1", key: "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL",
+      value: "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL" },
+    referenceGrants: [grant], operation: "DOWNLOAD_REFERENCE",
+    requestedFields: ["contenidoDocumento"], requestedDocumentIds: ["DOC-1"], now: "2026-11-26T12:00:00Z"
+  };
+  assert.equal(context.evaluateDepartmentReferenceAccess_(base).authorized, true);
+  assert.equal(context.evaluateDepartmentReferenceAccess_({ ...base, requestedFields: ["categoriaDoc"] }).code,
+    "DEPARTMENT_REFERENCE_DOWNLOAD_SCOPE_INVALID");
+  assert.equal(context.evaluateDepartmentReferenceAccess_({ ...base, requestedDocumentIds: ["DOC-1", "DOC-2"] }).code,
+    "DEPARTMENT_REFERENCE_DOWNLOAD_SCOPE_INVALID");
+  assert.equal(context.evaluateDepartmentReferenceAccess_({ ...base,
+    referenceGrants: [{ ...grant, AllowedFieldsJSON: '["categoriaDoc"]' }] }).code,
+    "DEPARTMENT_REFERENCE_SCOPE_EXCEEDED");
+});
+
+test("ACCOUNTING solicita permiso independiente y falla cerrado ante respuesta sin auditoría", () => {
+  const calls = [];
+  const context = { requestAccountingService_: (service, action, payload) => {
+    calls.push({ service, action, payload });
+    return { status: "success", authorized: true, requiresStandardAuthorization: true,
+      approvedFields: ["contenidoDocumento"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1" };
+  } };
+  run(accountingSource, ["authorizeAccountingDepartmentReferenceDownloadViaUser_"], context);
+  const result = context.authorizeAccountingDepartmentReferenceDownloadViaUser_(
+    { sessionToken: "SESSION", activeDepartmentId: "DEP-2" }, "EXP-1", "DOC-1");
+  assert.equal(result.status, "success");
+  assert.equal(calls[0].service, "USER");
+  assert.equal(calls[0].action, "authorizeDepartmentReferenceDownload");
+  assert.deepEqual(Array.from(calls[0].payload.requestedFields), ["contenidoDocumento"]);
+  assert.deepEqual(Array.from(calls[0].payload.requestedDocumentIds), ["DOC-1"]);
+  context.requestAccountingService_ = () => ({ status: "success", authorized: true, requiresStandardAuthorization: true,
+    approvedFields: ["contenidoDocumento"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "" });
+  assert.equal(context.authorizeAccountingDepartmentReferenceDownloadViaUser_(
+    { sessionToken: "SESSION" }, "EXP-1", "DOC-1").status, "error");
+});
+
+test("getEmployeeDocumentFile no abre Drive si la descarga interdepartamental no está concedida", () => {
+  let driveReads = 0;
+  const documentValues = [["DocumentoID","ExpedienteID","ArchivoUrl"],["DOC-1","EXP-1","https://drive.google.com/file/d/FILE-1/view"]];
+  const employeeValues = [["ExpedienteID","UserId"],["EXP-1","U-OWNER"]];
+  const context = {
+    getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director" }),
+    validateRolePermission: () => ({ authorized: true }),
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "DocumentosLaborales"
+      ? { getDataRange: () => ({ getValues: () => documentValues }) }
+      : name === "ExpedientesLaborales" ? { getDataRange: () => ({ getValues: () => employeeValues }) }
+      : null }) },
+    getVerifiedAccountingDepartmentScope_: () => ({ valid: true }),
+    assertEmployeeExpedienteScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
+    authorizeAccountingDepartmentReferenceDownloadViaUser_: () => ({ status: "error", code: "RESOURCE_NOT_FOUND" }),
+    enforcePrivateEmployeeDocumentFile_: () => { driveReads++; return true; },
+    extractDriveFileId: () => "FILE-1",
+    DriveApp: { Access: { PRIVATE: "PRIVATE" }, getFileById: () => { driveReads++; throw new Error("No debe leer Drive"); } }
+  };
+  run(accountingSource, ["getEmployeeDocumentFile"], context);
+  const result = context.getEmployeeDocumentFile({ documentoId: "DOC-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(driveReads, 0);
+});
