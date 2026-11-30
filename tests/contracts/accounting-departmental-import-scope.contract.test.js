@@ -57,7 +57,7 @@ test("la importación departamental asigna el departamento activo y rechaza mezc
   assert.equal(result.valid, true);
   assert.equal(result.departmentId, "DEP-A");
   assert.deepEqual(Array.from(result.rows, row => row.Departamento), ["DEP-A","DEP-A"]);
-  assert.equal(context.getLastContract().institutionWide, false);
+  assert.equal(context.getLastContract().actorContext.institutionWide, false);
   const mixed = context.buildAccountingDepartmentalImportPreflight_({
     ...payload, filasData:[{RowID:"ROW-1",Departamento:"DEP-B"}]
   }, context.getSpreadsheet(), { departmentScoped:true });
