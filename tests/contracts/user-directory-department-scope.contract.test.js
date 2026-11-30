@@ -19,8 +19,8 @@ function extractFunction(code, name) {
 function makeEnvironment(options = {}) {
   const users = [
     ["UserID","Nombre","","","Email","","Rol","","DNI","PersonaID","EstadoCuenta","NumeroLista"],
-    ["STU-1","Ana López","","","ana@example.test","","Estudiante","","1234567890123","P-1","Activa","1"],
-    ["STU-2","Luis Pérez","","","luis@example.test","","Estudiante","","9876543210987","P-2","Activa","2"],
+    ["STU-1","Ana López","Primero","A","ana@example.test","","Estudiante","","1234567890123","P-1","Activa","1"],
+    ["STU-2","Luis Pérez","Primero","A","luis@example.test","","Estudiante","","9876543210987","P-2","Activa","2"],
     ["EMP-1","Empleado Uno","","","staff1@example.test","","Profesor","","","P-3","Activa",""],
     ["EMP-2","Empleado Dos","","","staff2@example.test","","Profesor","","","P-4","Activa",""]
   ];
@@ -112,6 +112,12 @@ test("los usuarios estudiantes y tutores conservan su acceso propio o vinculado"
 test("la ausencia o ambigüedad de ResourceOwnership no amplía el directorio", () => {
   const noOwnership = makeEnvironment({ ownershipRows: [ownershipHeaders] });
   const result = noOwnership.getStudents({ sessionToken: "SESSION" });
-  assert.equal(result.status, "error");
+  assert.equal(result.status, "success");
   assert.equal(result.data.length, 0);
+  const duplicateOwnership = makeEnvironment({ ownershipRows: [ownershipHeaders,
+    ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE","SYS","2026-01-01",""],
+    ["OWN-2","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-2","ACTIVE","SYS","2026-01-01",""]] });
+  const duplicateResult = duplicateOwnership.getStudents({ sessionToken: "SESSION" });
+  assert.equal(duplicateResult.status, "success");
+  assert.equal(duplicateResult.data.length, 0);
 });
