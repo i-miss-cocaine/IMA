@@ -3493,40 +3493,106 @@ function identityReadOptionalRows_(ss, sheetName) {
   return sheet ? sheet.getDataRange().getValues().slice(1) : [];
 }
 function findPersonMatches(payload) {
-  requireIdentityManager_(payload);
-  const query=payload||{}, ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  const people=getSheetOrThrow(ss,"Personas").getDataRange().getValues().slice(1);
-  const expedientes=identityReadOptionalRows_(ss,"ExpedientesEstudiantes");
-  const responsables=identityReadOptionalRows_(ss,"ResponsablesTutores");
-  const relations=identityReadOptionalRows_(ss,"RelacionesFamiliares");
-  const users=identityReadOptionalRows_(ss,"Usuarios");
-  const enrollments=identityReadOptionalRows_(ss,"Matriculas");
-  const queryName=normalizeString(`${query.nombres||""} ${query.apellidos||""}`).replace(/\s+/g," ").trim();
-  const now=Date.now();
-  const activeRelations=relations.filter(function(r){
-    const state=String(r[4]||"").trim(), from=r[5]?new Date(r[5]).getTime():0, to=r[6]?new Date(r[6]).getTime():Infinity;
-    return ["Verificada","Activa","Aprobada"].indexOf(state)!==-1&&(!from||from<=now)&&(!to||to>=now);
+  const identityActor = requireIdentityManager_(payload);
+  const query = payload || {};
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getUserContextScope(payload);
+  if (!scope || scope.status !== "success" || scope.authorized !== true ||
+      String(scope.userId || "").trim() !== String(identityActor.actorId || "").trim() ||
+      !String(scope.institutionId || "").trim()) {
+    throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  }
+  if (getDynamicPermissionsForRole(identityActor.role, "findPersonMatches") !== true) {
+    throw new Error("AUTH_PERMISSION_DENIED");
+  }
+  const departmentIds = Array.isArray(scope.departmentIds)
+    ? scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
+  if (scope.institutionWide !== true && !departmentIds.length) throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const ownershipSheet = ss.getSheetByName("ResourceOwnership");
+  if (!ownershipSheet) throw new Error("RESOURCE_OWNERSHIP_NOT_CONFIGURED");
+  const ownershipValues = ownershipSheet.getDataRange().getValues();
+  const ownershipHeaders = ownershipValues.length ? ownershipValues[0].map(String) : [];
+  if (JSON.stringify(ownershipHeaders) !== JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_)) {
+    throw new Error("RESOURCE_OWNERSHIP_SCHEMA_INVALID");
+  }
+  const ownerByExpediente = Object.create(null), ownerCountByExpediente = Object.create(null);
+  for (let i = 1; i < ownershipValues.length; i++) {
+    const row = ownershipValues[i] || [];
+    if (String(row[1] || "").trim() !== String(scope.institutionId).trim() ||
+        String(row[2] || "").trim().toUpperCase() !== "EXPEDIENTE_ESTUDIANTE" ||
+        String(row[5] || "").trim().toUpperCase() !== "ACTIVE") continue;
+    const expedienteId = String(row[3] || "").trim();
+    const departmentId = String(row[4] || "").trim();
+    if (!expedienteId || !departmentId) continue;
+    ownerCountByExpediente[expedienteId] = (ownerCountByExpediente[expedienteId] || 0) + 1;
+    ownerByExpediente[expedienteId] = departmentId;
+  }
+  const people = getSheetOrThrow(ss, "Personas").getDataRange().getValues().slice(1);
+  const expedientes = identityReadOptionalRows_(ss, "ExpedientesEstudiantes");
+  const responsables = identityReadOptionalRows_(ss, "ResponsablesTutores");
+  const relations = identityReadOptionalRows_(ss, "RelacionesFamiliares");
+  const users = identityReadOptionalRows_(ss, "Usuarios");
+  const enrollments = identityReadOptionalRows_(ss, "Matriculas");
+  const expedienteCounts = Object.create(null), personaCounts = Object.create(null);
+  expedientes.forEach(function(row) {
+    const expedienteId = String(row[0] || "").trim(), personaId = String(row[1] || "").trim();
+    if (expedienteId) expedienteCounts[expedienteId] = (expedienteCounts[expedienteId] || 0) + 1;
+    if (personaId) personaCounts[personaId] = (personaCounts[personaId] || 0) + 1;
   });
-  const matches=[];
-  people.forEach(function(r){
-    const personaId=String(r[0]||"").trim();
-    const expediente=expedientes.find(function(x){return String(x[1]||"").trim()===personaId;});
-    const responsibleIds=activeRelations.filter(function(x){return String(x[1]||"").trim()===personaId;}).map(function(x){return String(x[2]||"").trim();});
-    const responsibleIdentifications=responsables.filter(function(x){return responsibleIds.indexOf(String(x[1]||"").trim())!==-1;}).map(function(x){return x[4];});
-    const userIds=users.filter(function(x){return String(x[9]||"").trim()===personaId;}).map(function(x){return String(x[0]||"").trim();});
-    const enrollmentIds=enrollments.filter(function(x){return userIds.indexOf(String(x[2]||"").trim())!==-1;}).map(function(x){return x[0];});
-    const candidate={identificacion:r[3],emailContacto:r[4],fullName:normalizeString(`${r[1]||""} ${r[2]||""}`).replace(/\s+/g," ").trim(),
-      codigoInstitucional:expediente&&expediente[2],fechaNacimiento:expediente&&expediente[3],
-      responsibleIdentifications:responsibleIdentifications,enrollmentIds:enrollmentIds};
-    const match=identityClassifyCandidate_(candidate,{identificacion:query.identificacion,codigoInstitucional:query.codigoInstitucional,
-      emailContacto:query.emailContacto,fechaNacimiento:query.fechaNacimiento,responsableIdentificacion:query.responsableIdentificacion,
-      matriculaId:query.matriculaId,fullName:queryName});
-    if(match) matches.push({personaId:personaId,nombres:r[1],apellidos:r[2],identificacion:r[3],emailContacto:r[4],estadoPersona:r[6],
-      codigoInstitucional:candidate.codigoInstitucional||"",fechaNacimiento:candidate.fechaNacimiento||"",tipoCoincidencia:match.tipoCoincidencia,
-      clasificacionIdentidad:match.clasificacionIdentidad,nivelConfianza:match.nivelConfianza,requiereRevisionHumana:true,
-      fusionAutomaticaPermitida: false,evidencia:match.evidencia});
+  const allowedPersonIds = Object.create(null);
+  expedientes.forEach(function(row) {
+    const expedienteId = String(row[0] || "").trim(), personaId = String(row[1] || "").trim();
+    if (!expedienteId || !personaId || expedienteCounts[expedienteId] !== 1 ||
+        personaCounts[personaId] !== 1 || ownerCountByExpediente[expedienteId] !== 1) return;
+    const ownerDepartmentId = ownerByExpediente[expedienteId];
+    if (scope.institutionWide === true || departmentIds.indexOf(ownerDepartmentId) !== -1) {
+      allowedPersonIds[personaId] = true;
+    }
   });
-  return {status:"success",matches:matches,clasificacionGeneral:matches.length?"COINCIDENCIAS_REQUIEREN_REVISION":"COINCIDENCIA_INSUFICIENTE"};
+  const queryName = normalizeString(String(query.nombres || "") + " " + String(query.apellidos || "")).replace(/\s+/g, " ").trim();
+  const now = Date.now();
+  const activeRelations = relations.filter(function(row) {
+    const state = String(row[4] || "").trim(), from = row[5] ? new Date(row[5]).getTime() : 0,
+      to = row[6] ? new Date(row[6]).getTime() : Infinity;
+    return ["Verificada", "Activa", "Aprobada"].indexOf(state) !== -1 && (!from || from <= now) && (!to || to >= now);
+  });
+  const matches = [];
+  people.forEach(function(row) {
+    const personaId = String(row[0] || "").trim();
+    if (!personaId || allowedPersonIds[personaId] !== true) return;
+    const expediente = expedientes.find(function(item) { return String(item[1] || "").trim() === personaId; });
+    const responsibleIds = activeRelations.filter(function(item) {
+      return String(item[1] || "").trim() === personaId;
+    }).map(function(item) { return String(item[2] || "").trim(); });
+    const responsibleIdentifications = responsables.filter(function(item) {
+      return responsibleIds.indexOf(String(item[1] || "").trim()) !== -1;
+    }).map(function(item) { return item[4]; });
+    const userIds = users.filter(function(item) { return String(item[9] || "").trim() === personaId; })
+      .map(function(item) { return String(item[0] || "").trim(); });
+    const enrollmentIds = enrollments.filter(function(item) {
+      return userIds.indexOf(String(item[2] || "").trim()) !== -1;
+    }).map(function(item) { return item[0]; });
+    const candidate = {
+      identificacion: row[3], emailContacto: row[4],
+      fullName: normalizeString(String(row[1] || "") + " " + String(row[2] || "")).replace(/\s+/g, " ").trim(),
+      codigoInstitucional: expediente && expediente[2], fechaNacimiento: expediente && expediente[3],
+      responsibleIdentifications: responsibleIdentifications, enrollmentIds: enrollmentIds
+    };
+    const match = identityClassifyCandidate_(candidate, {
+      identificacion: query.identificacion, codigoInstitucional: query.codigoInstitucional,
+      emailContacto: query.emailContacto, fechaNacimiento: query.fechaNacimiento,
+      responsableIdentificacion: query.responsableIdentificacion, matriculaId: query.matriculaId, fullName: queryName
+    });
+    if (match) matches.push({
+      personaId: personaId, nombres: row[1], apellidos: row[2], identificacion: row[3],
+      emailContacto: row[4], estadoPersona: row[6], codigoInstitucional: candidate.codigoInstitucional || "",
+      fechaNacimiento: candidate.fechaNacimiento || "", tipoCoincidencia: match.tipoCoincidencia,
+      clasificacionIdentidad: match.clasificacionIdentidad, nivelConfianza: match.nivelConfianza,
+      requiereRevisionHumana: true, fusionAutomaticaPermitida: false, evidencia: match.evidencia
+    });
+  });
+  return { status: "success", matches: matches,
+    clasificacionGeneral: matches.length ? "COINCIDENCIAS_REQUIEREN_REVISION" : "COINCIDENCIA_INSUFICIENTE" };
 }
 function createPerson(payload) {
   const { nombres, apellidos, identificacion, tipoIdentificacion, emailContacto, telefonoContacto, observaciones } = payload || {};

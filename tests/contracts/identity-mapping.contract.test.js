@@ -554,10 +554,19 @@ test("la búsqueda de coincidencias conserva las relaciones familiares y de matr
   const before = JSON.stringify({ people, related });
   const context = run(userSource, ["identityClassifyCandidate_", "findPersonMatches"], {
     SPREADSHEET_ID: "SS-1",
-    SpreadsheetApp: { openById: () => ({}) },
+    SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "ResourceOwnership" ? {
+      getDataRange: () => ({ getValues: () => [
+        ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
+        ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE"]
+      ] })
+    } : null }) },
     getSheetOrThrow: (ss, name) => ({ getDataRange: () => ({ getValues: () => people }) }),
     identityReadOptionalRows_: (ss, name) => related[name].slice(1),
     requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador" }),
+    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
+      institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
+    getDynamicPermissionsForRole: () => true,
+    RESOURCE_OWNERSHIP_HEADERS_: ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
     normalizeString: value => String(value || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(),
     identityDateKey_: value => String(value || "").slice(0, 10)
   });
@@ -606,4 +615,51 @@ test("la vinculación cuenta-persona conserva el historial y las relaciones exis
   assert.equal(audit[0].actorId, "HR-1");
   assert.equal(revisions, 1);
   assert.equal(lockWaits, lockReleases);
+});
+
+
+test("findPersonMatches excluye personas con ownership de otro departamento", () => {
+  const people = [["PersonaID","Nombres","Apellidos","Identificacion","EmailContacto","TelefonoContacto","EstadoPersona"],
+    ["P-OTHER","Persona","Ajena","0801-OTHER","","","ACTIVA"]];
+  const related = { ExpedientesEstudiantes: [["EXP-OTHER","P-OTHER","CODE-OTHER","2000-01-01"]],
+    ResponsablesTutores: [], RelacionesFamiliares: [], Usuarios: [], Matriculas: [] };
+  const context = run(userSource, ["identityClassifyCandidate_", "findPersonMatches"], {
+    SPREADSHEET_ID: "SS-1",
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => ({ getDataRange: () => ({ getValues: () => [
+      ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
+      ["OWN","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-OTHER","DEP-2","ACTIVE"]
+    ] }) }) }) },
+    getSheetOrThrow: () => ({ getDataRange: () => ({ getValues: () => people }) }),
+    identityReadOptionalRows_: (ss, name) => related[name].slice(1),
+    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Secretaría" }),
+    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
+      institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
+    getDynamicPermissionsForRole: () => true,
+    RESOURCE_OWNERSHIP_HEADERS_: ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
+    normalizeString: value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+  });
+  const result = context.findPersonMatches({ identificacion: "0801-OTHER" });
+  assert.equal(result.matches.length, 0);
+});
+
+test("findPersonMatches falla cerrado si falta ownership o permiso institucional explícito", () => {
+  let peopleReads = 0;
+  const base = {
+    SPREADSHEET_ID: "SS-1",
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) },
+    getSheetOrThrow: () => { peopleReads++; throw new Error("No debe leer Personas"); },
+    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador" }),
+    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
+      institutionId: "INST-1", departmentIds: [], institutionWide: true }),
+    getDynamicPermissionsForRole: () => false
+  };
+  const denied = run(userSource, ["findPersonMatches"], base);
+  assert.throws(() => denied.findPersonMatches({}), /AUTH_PERMISSION_DENIED/);
+  assert.equal(peopleReads, 0);
+  const noOwnership = run(userSource, ["findPersonMatches"], {
+    ...base, getDynamicPermissionsForRole: () => true,
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) }
+  });
+  assert.throws(() => noOwnership.findPersonMatches({}), /RESOURCE_OWNERSHIP_NOT_CONFIGURED/);
+  assert.equal(peopleReads, 0);
 });
