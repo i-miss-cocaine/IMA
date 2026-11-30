@@ -15933,11 +15933,21 @@ function mergeStudentFiles(payload) {
 
 // [TAREA-F6-025] [Fase 6: Expediente Institucional y Ciclo de Vida] - Cuadro comparativo previo a fusión con resaltado de contradicciones e inventario de entidades a transferir
 function getMergePreviewComparison(payload) {
-  const { targetExpedienteId, sourceExpedienteId } = payload || {};
+  const request = payload || {};
+  const { targetExpedienteId, sourceExpedienteId } = request;
   if (!targetExpedienteId || !sourceExpedienteId) throw new Error("targetExpedienteId y sourceExpedienteId son requeridos.");
+  if (String(targetExpedienteId).trim() === String(sourceExpedienteId).trim()) throw new Error("EXPEDIENTE_MERGE_TARGET_MUST_DIFFER");
 
-  const targetRes = getStudentFile({ expedienteId: targetExpedienteId });
-  const sourceRes = getStudentFile({ expedienteId: sourceExpedienteId });
+  // Reutiliza la sesión verificada y fuerza que cada lectura se resuelva por el ID del expediente.
+  // No propaga selectores alternativos del cliente que puedan alterar la resolución del recurso.
+  const targetRequest = Object.assign({}, request, {
+    expedienteId: String(targetExpedienteId).trim(), userId: "", codigoInstitucional: ""
+  });
+  const sourceRequest = Object.assign({}, request, {
+    expedienteId: String(sourceExpedienteId).trim(), userId: "", codigoInstitucional: ""
+  });
+  const targetRes = getStudentFile(targetRequest);
+  const sourceRes = getStudentFile(sourceRequest);
 
   if (targetRes.status !== "success" || sourceRes.status !== "success") {
     throw new Error("Uno o ambos expedientes no pudieron ser recuperados para la pre-visualización.");
