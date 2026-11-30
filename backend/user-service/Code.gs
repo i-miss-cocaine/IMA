@@ -15651,18 +15651,18 @@ function authorizeDepartmentReferenceRead(payload) {
   if (getDynamicPermissionsForRole(role, "readDepartmentReference") !== true) {
     return { status: "error", authorized: false, code: "AUTH_PERMISSION_DENIED" };
   }
-  var context = getUserContextScope(payload);
-  if (!context || context.status !== "success" || context.authorized !== true) {
-    return { status: "error", authorized: false, code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-  }
-  var institutionId = String(context.institutionId || "").trim();
-  if (!institutionId) return { status: "error", authorized: false, code: "IDENTITY_CONFIGURATION_REQUIRED" };
   var referenceLock = null;
   var referenceLockAcquired = false;
   try {
     referenceLock = LockService.getScriptLock();
     referenceLockAcquired = referenceLock.tryLock(10000);
     if (!referenceLockAcquired) return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_READ_LOCK_TIMEOUT" };
+    var context = getUserContextScope(payload);
+    if (!context || context.status !== "success" || context.authorized !== true) {
+      return { status: "error", authorized: false, code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+    var institutionId = String(context.institutionId || "").trim();
+    if (!institutionId) return { status: "error", authorized: false, code: "IDENTITY_CONFIGURATION_REQUIRED" };
   var activeDepartmentId = String(context.activeDepartmentId || "").trim();
   var departmentIds = Array.isArray(context.departmentIds) ? context.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
   if (!activeDepartmentId && !context.institutionWide && departmentIds.length === 1) activeDepartmentId = departmentIds[0];

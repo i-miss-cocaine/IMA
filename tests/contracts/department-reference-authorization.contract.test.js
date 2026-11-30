@@ -382,18 +382,18 @@ test("el export heredado de calificaciones falla cerrado y no queda expuesto por
 
 
 test("authorizeDepartmentReferenceRead serializa la autorización con creación/revocación y libera el lock", () => {
-  let lockAttempts = 0, lockReleases = 0, sheetReads = 0, auditWrites = 0;
+  let lockAttempts = 0, lockReleases = 0, sheetReads = 0, auditWrites = 0, lockHeld = false;
   const context = {
     SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: payload => { payload._verifiedUserId = "U-READER"; return "Director"; },
     getDynamicPermissionsForRole: () => true,
-    getUserContextScope: () => ({ status: "success", authorized: true, institutionId: "INST-1",
-      activeDepartmentId: "DEP-2", departmentIds: ["DEP-2"], institutionWide: false, membershipId: "MEM-1" }),
+    getUserContextScope: () => { assert.equal(lockHeld, true, "el ámbito debe leerse dentro del lock compartido"); return { status: "success", authorized: true, institutionId: "INST-1",
+      activeDepartmentId: "DEP-2", departmentIds: ["DEP-2"], institutionWide: false, membershipId: "MEM-1" }; },
     DEPARTMENT_REFERENCE_GRANT_SHEET_: "DepartmentReferenceGrants",
     DEPARTMENT_REFERENCE_GRANT_HEADERS_: ["InstitutionID","GrantID","ResourceType","ResourceID","OwnerDepartmentID","TargetDepartmentID","AllowedFieldsJSON","AllowedDocumentIDsJSON","AuthorizedBy","AuthorizedAt","ValidFrom","ExpiresAt","Status","RevokedAt","RevokedBy"],
     LockService: { getScriptLock: () => ({
-      tryLock: timeout => { lockAttempts++; assert.equal(timeout, 10000); return true; },
-      releaseLock: () => { lockReleases++; }
+      tryLock: timeout => { lockAttempts++; assert.equal(timeout, 10000); lockHeld = true; return true; },
+      releaseLock: () => { lockReleases++; lockHeld = false; }
     }) },
     SpreadsheetApp: { openById: () => { sheetReads++; return { getSheetByName: () => null }; } },
     getDepartmentReferenceOwner_: () => ({ status: "success", departmentId: "DEP-1" }),
@@ -423,8 +423,7 @@ test("authorizeDepartmentReferenceRead falla cerrado si una revocación mantiene
   const context = {
     getUserVerifiedRole: payload => { payload._verifiedUserId = "U-READER"; return "Director"; },
     getDynamicPermissionsForRole: () => true,
-    getUserContextScope: () => ({ status: "success", authorized: true, institutionId: "INST-1",
-      activeDepartmentId: "DEP-2", departmentIds: ["DEP-2"], institutionWide: false, membershipId: "MEM-1" }),
+    getUserContextScope: () => { throw new Error("No debe leer el ámbito mientras el lock está ocupado"); },
     DEPARTMENT_REFERENCE_GRANT_SHEET_: "DepartmentReferenceGrants",
     DEPARTMENT_REFERENCE_GRANT_HEADERS_: ["InstitutionID","GrantID","ResourceType","ResourceID","OwnerDepartmentID","TargetDepartmentID","AllowedFieldsJSON","AllowedDocumentIDsJSON","AuthorizedBy","AuthorizedAt","ValidFrom","ExpiresAt","Status","RevokedAt","RevokedBy"],
     LockService: { getScriptLock: () => ({ tryLock: () => false, releaseLock: () => { lockReleases++; } }) },
