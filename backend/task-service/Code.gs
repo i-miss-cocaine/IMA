@@ -615,7 +615,7 @@ function createTask(payload) {
   assignedClassroom=classes.find(r=>normalizeString(r[7]||"Activa")!=="desactivada"&&normalizeString(r[3])===normalizeString(gradoAsignado)&&(!r[4]||normalizeString(r[4])===normalizeString(seccionAsignada||""))&&normalizeString(r[5])===normalizeString(asignatura)&&String(r[6]||"").trim()===owner);
   if(!assignedClassroom)throw new Error("No existe aula asignada para el ámbito de la tarea.");assertTaskServiceTeacherAssignedToOffer(owner,assignedClassroom[1],assignedClassroom);
  }else if(payload.profesorId)owner=String(payload.profesorId).trim();
- if(tareaOriginalId){const orig=taskSheet.getDataRange().getValues().slice(1).find(r=>String(r[0]).trim()===String(tareaOriginalId).trim());if(!orig)throw new Error("Tarea original no encontrada.");assertTaskServiceTeacherCanManageTask(payload,orig,"CREATE_DERIVED");}
+ if(tareaOriginalId){const originalMatches=taskSheet.getDataRange().getValues().slice(1).filter(r=>String(r[0]||"").trim()===String(tareaOriginalId).trim());if(originalMatches.length!==1)throw new Error(originalMatches.length?"RESOURCE_AMBIGUOUS":"Tarea original no encontrada.");assertTaskServiceTeacherCanManageTask(payload,originalMatches[0],"CREATE_DERIVED");}
  const scope=getVerifiedTaskDepartmentScope_(payload,ss,identity);if(!scope.authorized)throw new Error(scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
  let classroomOwnership=null;
  if(assignedClassroom){classroomOwnership=assertTaskServiceResourceOwnership_(payload,"AULA_VIRTUAL",assignedClassroom[0],"CREATE_TASK",ss,identity,scope);if(!classroomOwnership.authorized)throw new Error(classroomOwnership.code||"RESOURCE_SCOPE_DENIED");}
@@ -670,9 +670,11 @@ function updateTask(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getSheetOrThrow(ss, "Tareas");
     const data = sheet.getDataRange().getValues();
-    const index = data.findIndex(row => String(row[0] || "").trim() === taskId);
-    if (index < 1) throw new Error("Tarea no encontrada.");
-    const originalRow = data[index].slice();
+    const taskMatches = data.map((row, rowIndex) => ({ row, rowIndex }))
+      .filter(item => item.rowIndex > 0 && String(item.row[0] || "").trim() === taskId);
+    if (taskMatches.length !== 1) throw new Error(taskMatches.length ? "RESOURCE_AMBIGUOUS" : "Tarea no encontrada.");
+    const index = taskMatches[0].rowIndex;
+    const originalRow = taskMatches[0].row.slice();
     assertTaskServiceTeacherCanManageTask(request, originalRow);
 
     if (identity.role === "Profesor" &&
@@ -735,8 +737,13 @@ function updateTask(payload) {
   }
 }
 function deleteTask(payload) {
- const id=payload&&payload.tareaId;if(!id)throw new Error("tareaId requerido.");const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=getSheetOrThrow(ss,"Tareas"),data=sh.getDataRange().getValues(),i=data.findIndex(r=>String(r[0]).trim()===String(id).trim());if(i<1)throw new Error("Tarea no encontrada.");
- assertTaskServiceTeacherCanManageTask(payload,data[i]);const has=getSheetOrThrow(ss,"Entregas").getDataRange().getValues().slice(1).some(r=>String(r[1]).trim()===String(id).trim());
+ const id=String(payload&&payload.tareaId||"").trim();if(!id)throw new Error("tareaId requerido.");
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=getSheetOrThrow(ss,"Tareas"),data=sh.getDataRange().getValues();
+ const matches=data.map((row,index)=>({row,index})).filter(item=>item.index>0&&String(item.row[0]||"").trim()===id);
+ if(matches.length!==1)throw new Error(matches.length?"RESOURCE_AMBIGUOUS":"Tarea no encontrada.");
+ const i=matches[0].index,task=matches[0].row;
+ assertTaskServiceTeacherCanManageTask(payload,task);
+ const has=getSheetOrThrow(ss,"Entregas").getDataRange().getValues().slice(1).some(r=>String(r[1]).trim()===id);
  if(has){sh.getRange(i+1,12).setValue("Inactiva");return {status:"success",message:"Tarea marcada como inactiva (existen entregas)."};}
  const revoked=deactivateTaskServiceResourceOwnership_(payload,"TAREA",id,ss);if(!revoked.authorized)throw new Error("RESOURCE_NOT_FOUND");
  sh.deleteRow(i+1);return {status:"success",message:"Tarea eliminada."};
@@ -2011,8 +2018,13 @@ function getStudentTasks(payload) {
     if (task[1] === "Credito Extra") {
       const originalId = String(task[9] || "").trim();
       if (!originalId || seenOriginalTasksForEC.has(originalId)) return false;
-      const original = entregasData.find(row => String(row[1]).trim() === originalId && String(row[2]).trim() === userId);
-      const state = String(original && original[6] || "").trim().toLowerCase();
+      if (taskIdCounts[originalId] !== 1) return false;
+      const originalTaskMatches = tasksData.filter(row => String(row[0] || "").trim() === originalId);
+      if (originalTaskMatches.length !== 1) return false;
+      const originalDeliveryMatches = entregasData.filter(row => String(row[1] || "").trim() === originalId && String(row[2] || "").trim() === userId);
+      if (originalDeliveryMatches.length !== 1) return false;
+      const original = originalDeliveryMatches[0];
+      const state = String(original[6] || "").trim().toLowerCase();
       const rejected = ["rechazada", "revisada_rechazada", "tarea incompleta"].indexOf(state) !== -1;
       if (rejected) seenOriginalTasksForEC.add(originalId);
       return rejected;
@@ -2026,8 +2038,9 @@ function getStudentTasks(payload) {
     const entrega = matching.length ? matching[matching.length - 1] : null;
     let fechaLimite = task[8] ? new Date(task[8]).toISOString() : null;
     if (task[1] === "Credito Extra") {
-      const original = tasksData.find(row => String(row[0]).trim() === String(task[9] || "").trim());
-      if (original && original[8]) fechaLimite = new Date(original[8]).toISOString();
+      const originalMatches = tasksData.filter(row => String(row[0] || "").trim() === String(task[9] || "").trim());
+      if (originalMatches.length !== 1) return null;
+      if (originalMatches[0][8]) fechaLimite = new Date(originalMatches[0][8]).toISOString();
     }
     return { tareaId:task[0],tipo:task[1],titulo:task[2],descripcion:task[3],parcial:task[4],grado:task[6],seccion:task[7],
       asignatura:task[5],fechaLimite:fechaLimite,fechaDisponible:task[14]?new Date(task[14]).toISOString():null,
@@ -2141,9 +2154,11 @@ function assertTaskServiceStudentCanAccessTask(ss, userId, taskRow, payload, ver
   if (String(taskRow[1] || "").trim() === "Credito Extra") {
     const originalId = String(taskRow[9] || "").trim();
     const deliveries = getSheetOrThrow(ss, "Entregas").getDataRange().getValues().slice(1);
-    const original = deliveries.find(r => String(r[1]).trim() === originalId && String(r[2]).trim() === targetId);
-    const state = String(original && original[6] || "").trim().toLowerCase();
-    if (!original || ["rechazada", "revisada_rechazada", "tarea incompleta"].indexOf(state) === -1) {
+    const originalMatches = deliveries.filter(r => String(r[1]).trim() === originalId && String(r[2]).trim() === targetId);
+    if (originalMatches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
+    const original = originalMatches[0];
+    const state = String(original[6] || "").trim().toLowerCase();
+    if (["rechazada", "revisada_rechazada", "tarea incompleta"].indexOf(state) === -1) {
       throw new Error("Acceso denegado: crédito extra sin entrega original rechazada.");
     }
   }

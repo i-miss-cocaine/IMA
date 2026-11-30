@@ -176,3 +176,21 @@ test("getStudentTasks omite tareas duplicadas y entregas ambiguas también para 
   assert.match(tasksFn, /taskIdCounts\[taskId\] !== 1/);
   assert.match(tasksFn, /if \(matching\.length > 1\) return null/);
 });
+
+
+test("las mutaciones y derivaciones de tareas rechazan identificadores ambiguos", () => {
+  const del = extractFunction(source,"deleteTask");
+  const upd = extractFunction(source,"updateTask");
+  const create = extractFunction(source,"createTask");
+  assert.match(del,/matches\.length!==1/);
+  assert.match(upd,/taskMatches\.length !== 1/);
+  assert.match(create,/originalMatches\.length!==1/);
+});
+
+test("los créditos extra requieren una única tarea y entrega original verificable", () => {
+  const accessFn = extractFunction(source,"assertTaskServiceStudentCanAccessTask");
+  const listFn = extractFunction(source,"getStudentTasks");
+  assert.match(accessFn,/originalMatches\.length !== 1/);
+  assert.match(listFn,/originalTaskMatches\.length !== 1/);
+  assert.match(listFn,/originalDeliveryMatches\.length !== 1/);
+});
