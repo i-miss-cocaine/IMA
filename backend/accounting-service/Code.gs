@@ -1712,44 +1712,6 @@ function authorizeAccountingDepartmentReferenceReadViaUser_(payload, resourceId,
     approvedDocumentIds: approvedDocuments, grantId: body.grantId, auditEventId: body.auditEventId };
 }
 
-function authorizeAccountingDepartmentReferenceDownloadViaUser_(payload, resourceId, requestedFields, requestedDocumentIds) {
-  var input = payload || {};
-  var allowedFields = ["contenidoDocumento"];
-  var fields = Array.isArray(requestedFields) ? requestedFields.slice() : [];
-  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.slice() : [];
-  if (!fields.length || !documents.length ||
-      fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
-      documents.some(function(id, index) { return !String(id || "").trim() || documents.indexOf(id) !== index; })) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  var referencePayload = {
-    resourceType: "EXPEDIENTE_LABORAL",
-    resourceId: String(resourceId || "").trim(),
-    sessionToken: String(input.sessionToken || ""),
-    requestedFields: fields,
-    requestedDocumentIds: documents
-  };
-  if (Object.prototype.hasOwnProperty.call(input, "activeDepartmentId") && input.activeDepartmentId !== undefined) {
-    referencePayload.activeDepartmentId = input.activeDepartmentId;
-  }
-  if (!referencePayload.resourceId || !referencePayload.sessionToken) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  var body = requestAccountingService_("USER", "authorizeDepartmentReferenceDownload", referencePayload);
-  var approvedFields = body && body.approvedFields;
-  var approvedDocuments = body && body.approvedDocumentIds;
-  if (!body || body.status !== "success" || body.authorized !== true || body.requiresStandardAuthorization !== true ||
-      !Array.isArray(approvedFields) || !Array.isArray(approvedDocuments) ||
-      fields.some(function(field) { return approvedFields.indexOf(field) === -1; }) ||
-      approvedFields.length !== fields.length ||
-      documents.some(function(id) { return approvedDocuments.indexOf(id) === -1; }) ||
-      approvedDocuments.length !== documents.length ||
-      !String(body.grantId || "").trim() || !String(body.auditEventId || "").trim()) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  return { status: "success", authorized: true, approvedFields: approvedFields,
-    approvedDocumentIds: approvedDocuments, grantId: body.grantId, auditEventId: body.auditEventId };
-}
-
-
 function assertEmployeeExpedienteScopeAccess_(payload, ss, expedienteId, verifiedActor, verifiedScope, employeeSnapshot, ownershipSnapshot) {
   var input = payload || {}, actor = verifiedActor || getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
@@ -4846,22 +4808,7 @@ function getEmployeeDocumentFile(payload) {
     var access = assertEmployeeExpedienteScopeAccess_(
       input, ss, expedienteId, verifiedActor, scope, employeeSnapshot, ownershipSnapshot
     );
-    var referenceDownload = null;
-    if (!access || access.authorized !== true) {
-      if (isSelfRole || !access || access.code !== "RESOURCE_SCOPE_DENIED") {
-        return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      }
-      var employeeMatches = employeeValues.slice(1).filter(function(row) {
-        return String(row[expedienteIndex] || "").trim() === expedienteId;
-      });
-      if (employeeMatches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      referenceDownload = authorizeAccountingDepartmentReferenceDownloadViaUser_(input, expedienteId, ["contenidoDocumento"], [documentId]);
-      if (!referenceDownload || referenceDownload.status !== "success" ||
-          referenceDownload.approvedDocumentIds.length !== 1 ||
-          referenceDownload.approvedDocumentIds[0] !== documentId) {
-        return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      }
-    }
+    if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     var fileUrl = String(documentRow[documentIndex.file] || "").trim();
     if (!fileUrl || !enforcePrivateEmployeeDocumentFile_(fileUrl)) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     var fileId = extractDriveFileId(fileUrl);
@@ -4885,10 +4832,7 @@ function getEmployeeDocumentFile(payload) {
       fileName: String(file.getName() || "documento"),
       mimeType: mimeType,
       sizeBytes: bytes.length,
-      fileData: Utilities.base64Encode(bytes),
-      referenceOnly: !!referenceDownload,
-      grantId: referenceDownload ? referenceDownload.grantId : "",
-      auditEventId: referenceDownload ? referenceDownload.auditEventId : ""
+      fileData: Utilities.base64Encode(bytes)
     };
   } catch (_) {
     return { status: "error", code: "RESOURCE_NOT_FOUND" };

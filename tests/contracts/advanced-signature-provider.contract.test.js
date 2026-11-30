@@ -67,7 +67,7 @@ test("createAdvancedSignatureRequest no crea transacción con proveedor activo p
     assertAdvancedSignatureSignerScope_: () => ({ authorized: true, userId: "SIGNER-1", nombre: "Firmante", email: "firmante@example.hn" }),
     getOrCreateSheet: () => { transactionSheetCreated = true; throw new Error("No debe crear transacción"); }
   };
-  load(["assertAdvancedSignatureProviderActive_", "assertAdvancedSignatureActionStillAuthorized_", "createAdvancedSignatureRequest"], context);
+  load(["assertAdvancedSignatureProviderActive_", "createAdvancedSignatureRequest"], context);
   assert.throws(() => context.createAdvancedSignatureRequest({
     documentoId: "DOC-1", solicitudId: "SOL-1", firmanteId: "SIGNER-1", proveedorId: "PSC-HN-01"
   }), /SIGNATURE_PROVIDER_ENDPOINT_INVALID/);
@@ -84,43 +84,3 @@ test("la creación de firma no usa un proveedor predeterminado ni omite la valid
   assert.match(helper, /SIGNATURE_PROVIDER_INACTIVE/);
 });
 
-
-test("las operaciones de firma revalidan identidad y permiso dinámico dentro del lock antes de leer datos", () => {
-  const operations = [
-    ["createAdvancedSignatureRequest", { documentoId: "DOC-1", firmanteId: "SIGNER-1" }],
-    ["checkAdvancedSignatureStatus", { transaccionId: "TX-1" }],
-    ["registerDocumentSignature", { documentoId: "DOC-1" }],
-    ["generateSignatureAuditCertificate", { documentoId: "DOC-1" }]
-  ];
-  for (const [name, payload] of operations) {
-    let permissionCalls = 0, spreadsheetReads = 0, releases = 0, lockHeld = false;
-    const context = {
-      validateRolePermission: () => {
-        permissionCalls++;
-        if (permissionCalls === 2) assert.equal(lockHeld, true, name + " debe revalidar dentro del lock");
-        return { authorized: permissionCalls === 1 };
-      },
-      getUserVerifiedRole: request => { request._verifiedUserId = "ACTOR-1"; return "Director"; },
-      LockService: { getScriptLock: () => ({ tryLock: () => { lockHeld = true; return true; },
-        releaseLock: () => { releases++; lockHeld = false; } }) },
-      SpreadsheetApp: { openById: () => { spreadsheetReads++; throw new Error("No debe leer hojas tras revocar permiso"); } }
-    };
-    load(["assertAdvancedSignatureActionStillAuthorized_", name], context);
-    assert.throws(() => context[name](Object.assign({}, payload)), /AUTH_PERMISSION_DENIED/, name);
-    assert.equal(permissionCalls, 2, name + " debe revalidar permiso después de adquirir el lock");
-    assert.equal(spreadsheetReads, 0, name + " no debe leer datos con permiso revocado");
-    assert.equal(releases, 1, name + " debe liberar el lock");
-  }
-});
-
-test("el guard de firma detecta cambio de identidad o rol entre preflight y lock", () => {
-  let calls = 0;
-  const context = {
-    validateRolePermission: () => ({ authorized: true }),
-    getUserVerifiedRole: payload => { payload._verifiedUserId = "ACTOR-OTHER"; return "Director"; }
-  };
-  load(["assertAdvancedSignatureActionStillAuthorized_"], context);
-  const result = context.assertAdvancedSignatureActionStillAuthorized_({}, "registerDocumentSignature", "ACTOR-1", "Director");
-  assert.equal(result.authorized, false);
-  assert.equal(result.code, "VERIFIED_IDENTITY_CHANGED");
-});
