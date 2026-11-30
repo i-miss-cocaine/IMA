@@ -618,6 +618,7 @@ test("USER endpoint de descarga registra la decisión antes de autorizar el cont
 
 test("getEmployeeDocumentFile entrega el archivo solo después de aprobar y auditar la referencia exacta", () => {
   let driveReads = 0, requested = null;
+  const spreadsheetId = "SS-1";
   const documentValues = [
     ["DocumentoID","ExpedienteID","ArchivoUrl"],
     ["DOC-1","EXP-1","https://drive.google.com/file/d/FILE-1/view"]
@@ -629,6 +630,7 @@ test("getEmployeeDocumentFile entrega el archivo solo después de aprobar y audi
     getMimeType: () => "application/pdf", getName: () => "contrato.pdf"
   };
   const context = {
+    SPREADSHEET_ID: spreadsheetId,
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director" }),
     validateRolePermission: () => ({ authorized: true }),
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
