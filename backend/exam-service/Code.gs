@@ -2524,6 +2524,48 @@ function getVerifiedGuardianStudentIds_(ss, tutorUserId) {
   // Legacy links lack explicit academic-domain permission and cannot authorize access.
   return Array.from(new Set(studentIds));
 }
+function getExamStudentResourceScope_(payload, ss, studentUserId, actor) {
+  const targetUserId = String(studentUserId || "").trim();
+  if (!targetUserId || !actor || actor.authorized !== true || !actor.userId || !actor.role) {
+    return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  const claims = getVerifiedRequestSessionClaims_(payload);
+  if (!claims || String(claims.userId || "").trim() !== String(actor.userId).trim() ||
+      String(claims.role || "").trim() !== String(actor.role).trim()) {
+    return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  const configuredInstitutionId = String(getPermissionMatrixInstitutionId_() || "").trim();
+  const claimsInstitutionId = String(claims.institutionId || "").trim();
+  if (!configuredInstitutionId || (claimsInstitutionId && claimsInstitutionId !== configuredInstitutionId)) {
+    return { authorized: false, code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH" };
+  }
+  const expedienteSheet = ss && ss.getSheetByName("ExpedientesEstudiantes");
+  const ownershipSheet = ss && ss.getSheetByName("ResourceOwnership");
+  if (!expedienteSheet || !ownershipSheet) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
+  const expedienteRows = expedienteSheet.getDataRange().getValues().slice(1);
+  const expedienteMatches = expedienteRows.filter(row => String(row[1] || "").trim() === targetUserId);
+  if (expedienteMatches.length !== 1) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  const expedienteId = String(expedienteMatches[0][0] || "").trim();
+  if (!expedienteId) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  const ownershipData = ownershipSheet.getDataRange().getValues();
+  if (!ownershipData.length || ownershipData[0].length !== EXAM_RESOURCE_OWNERSHIP_HEADERS_.length ||
+      EXAM_RESOURCE_OWNERSHIP_HEADERS_.some((name, index) => String(ownershipData[0][index] || "").trim() !== name)) {
+    return { authorized: false, code: "RESOURCE_OWNERSHIP_SCHEMA_INVALID" };
+  }
+  const owners = ownershipData.slice(1).filter(row =>
+    String(row[1] || "").trim() === configuredInstitutionId &&
+    String(row[2] || "").trim().toUpperCase() === "EXPEDIENTE_ESTUDIANTE" &&
+    String(row[3] || "").trim() === expedienteId &&
+    String(row[5] || "").trim().toUpperCase() === "ACTIVE"
+  );
+  if (owners.length !== 1) return { authorized: false, code: owners.length ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_OWNERSHIP_UNVERIFIED" };
+  const departmentId = String(owners[0][4] || "").trim();
+  if (!departmentId) return { authorized: false, code: "RESOURCE_DEPARTMENT_UNRESOLVED" };
+  return { authorized: true, userId: String(actor.userId).trim(), role: String(actor.role).trim(),
+    institutionId: configuredInstitutionId, departmentIds: [departmentId], activeDepartmentId: departmentId,
+    institutionWide: false, studentUserId: targetUserId, expedienteId: expedienteId };
+}
+
 function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   const actor = verifiedActor || getVerifiedExamIdentity_(payload);
   if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
@@ -2538,11 +2580,24 @@ function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   if (guardianActor && getVerifiedGuardianStudentIds_(ss, actor.userId).indexOf(targetStudentId) === -1) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
-  const scopeIdentity = studentActor || guardianActor
-    ? { authorized: true, userId: profile.userId, role: profile.role || "Estudiante" }
-    : actor;
-  const scope = getVerifiedExamDepartmentScope_(payload, ss, scopeIdentity);
-  if (!scope.authorized) throw new Error("RESOURCE_NOT_AVAILABLE");
+  if ((studentActor || guardianActor) && ["Estudiante", "Alumno"].indexOf(String(profile.role || "").trim()) === -1) {
+    throw new Error("RESOURCE_NOT_AVAILABLE");
+  }
+  let scope;
+  if (studentActor || guardianActor) {
+    scope = getExamStudentResourceScope_(payload, ss, targetStudentId, actor);
+  } else {
+    scope = getVerifiedExamDepartmentScope_(payload, ss, actor);
+    if (scope && scope.authorized && targetStudentId) {
+      const studentScope = getExamStudentResourceScope_(payload, ss, targetStudentId, actor);
+      const studentDepartmentId = studentScope && studentScope.departmentIds && studentScope.departmentIds[0];
+      if (!studentScope || !studentScope.authorized || (!scope.institutionWide &&
+          (scope.departmentIds || []).indexOf(studentDepartmentId) === -1)) {
+        throw new Error("RESOURCE_NOT_AVAILABLE");
+      }
+    }
+  }
+  if (!scope || !scope.authorized) throw new Error("RESOURCE_NOT_AVAILABLE");
   return { actor, ss, role, studentActor, guardianActor, profile, scope };
 }
 
