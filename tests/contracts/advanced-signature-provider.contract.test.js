@@ -67,7 +67,7 @@ test("createAdvancedSignatureRequest no crea transacción con proveedor activo p
     assertAdvancedSignatureSignerScope_: () => ({ authorized: true, userId: "SIGNER-1", nombre: "Firmante", email: "firmante@example.hn" }),
     getOrCreateSheet: () => { transactionSheetCreated = true; throw new Error("No debe crear transacción"); }
   };
-  load(["assertAdvancedSignatureProviderActive_", "createAdvancedSignatureRequest"], context);
+  load(["assertAdvancedSignatureProviderActive_", "assertAdvancedSignatureActionStillAuthorized_", "createAdvancedSignatureRequest"], context);
   assert.throws(() => context.createAdvancedSignatureRequest({
     documentoId: "DOC-1", solicitudId: "SOL-1", firmanteId: "SIGNER-1", proveedorId: "PSC-HN-01"
   }), /SIGNATURE_PROVIDER_ENDPOINT_INVALID/);
@@ -93,11 +93,16 @@ test("las operaciones de firma revalidan identidad y permiso dinámico dentro de
     ["generateSignatureAuditCertificate", { documentoId: "DOC-1" }]
   ];
   for (const [name, payload] of operations) {
-    let permissionCalls = 0, spreadsheetReads = 0, releases = 0;
+    let permissionCalls = 0, spreadsheetReads = 0, releases = 0, lockHeld = false;
     const context = {
-      validateRolePermission: () => ({ authorized: ++permissionCalls === 1 }),
+      validateRolePermission: () => {
+        permissionCalls++;
+        if (permissionCalls === 2) assert.equal(lockHeld, true, name + " debe revalidar dentro del lock");
+        return { authorized: permissionCalls === 1 };
+      },
       getUserVerifiedRole: request => { request._verifiedUserId = "ACTOR-1"; return "Director"; },
-      LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => { releases++; } }) },
+      LockService: { getScriptLock: () => ({ tryLock: () => { lockHeld = true; return true; },
+        releaseLock: () => { releases++; lockHeld = false; } }) },
       SpreadsheetApp: { openById: () => { spreadsheetReads++; throw new Error("No debe leer hojas tras revocar permiso"); } }
     };
     load(["assertAdvancedSignatureActionStillAuthorized_", name], context);
