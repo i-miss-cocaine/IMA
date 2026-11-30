@@ -8392,7 +8392,28 @@ function getStudentExtracurricularEnrollments(payload) {
       throw new Error("EXTRACURRICULAR_GUARDIAN_NOT_FOUND_OR_INACTIVE");
     }
     const permittedStudentIds = new Set(extracurricularGuardianStudentUserIds_(ss, guardianId));
-    const children = users.slice(1).filter(row => permittedStudentIds.has(String(row[0] || "").trim()))
+    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    const expRows = expSheet ? expSheet.getDataRange().getValues().slice(1) : [];
+    const personIdByUserId = Object.create(null), personIdCount = Object.create(null);
+    users.slice(1).forEach(row => {
+      const userId = String(row[0] || "").trim(), personId = String(row[9] || "").trim();
+      if (!userId || !personId) return;
+      personIdCount[userId] = (personIdCount[userId] || 0) + 1;
+      personIdByUserId[userId] = personId;
+    });
+    const authorizedStudentIds = new Set();
+    if (expSheet) {
+      permittedStudentIds.forEach(studentUserId => {
+        const studentId = String(studentUserId || "").trim();
+        if (!studentId || personIdCount[studentId] !== 1) return;
+        const personId = personIdByUserId[studentId];
+        const expedienteMatches = expRows.filter(row => String(row[1] || "").trim() === personId);
+        if (expedienteMatches.length !== 1) return;
+        const access = assertStudentExpedienteScopeAccess_(payload, ss, expSheet, expedienteMatches[0], "permisoAcademico", "READ");
+        if (access && access.authorized === true) authorizedStudentIds.add(studentId);
+      });
+    }
+    const children = users.slice(1).filter(row => authorizedStudentIds.has(String(row[0] || "").trim()))
       .map(row => ({ userId: String(row[0] || "").trim(), nombre: String(row[1] || row[0] || "").trim() }));
     const childIds = new Set(children.map(item => item.userId));
     const enrollmentSheet = ss.getSheetByName("ServiciosInscripciones");
