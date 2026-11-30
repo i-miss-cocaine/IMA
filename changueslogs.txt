@@ -4873,3 +4873,14 @@ C1.718 — IMA-ITER-20261130-018 — ALCANCE AUDITOR Y REFERENCIAS
 - Commit e44927003378f8d1e7e72fc99085381d8348bc17; GitHub Actions run 46534770047 SUCCESS: 267/267 Node.js, nueve node --check y git diff --check.
 - TASK-153 sigue En ejecución; no se crea checkpoint de cierre.
 ===============================================================================
+
+
+===============================================================================
+C1.719 — IMA-ITER-20261130-019 — CONSOLIDACIÓN DE AUTORIZACIÓN DE IMPORTACIÓN
+===============================================================================
+- applyTrustedAccountingMigrationWrite_ ahora usa una sola llamada USER authorizeAccountingImport para obtener identidad y permiso, en lugar de verifyAccountingSession + authorizeAccountingImport.
+- buildImportPreview_ también autoriza una vez y entrega el actor/permiso al preflight local; se evita repetir verificación de identidad y permiso en el mismo flujo.
+- Código: 3d9251f9eb2d2dcfc6538e1f8842ee66e2325861; seguimiento de pruebas/limpieza: a0e438b17611a35e67d13ab9759854c7c0424c29.
+- GitHub Actions run 46535647815 SUCCESS: 271/271 pruebas Node.js, nueve node --check y git diff --check PASS.
+- TASK-153 continúa En ejecución. Rama base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================

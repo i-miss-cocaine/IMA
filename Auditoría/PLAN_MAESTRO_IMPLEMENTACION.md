@@ -6691,3 +6691,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - ACADEMIC: Auditor conserva consultas de metadatos/listados permitidos, pero ya no puede descargar ni previsualizar documentos ni usar el camino de referencias interdepartamentales.
 - Commit: e44927003378f8d1e7e72fc99085381d8348bc17. GitHub Actions run 46534770047 SUCCESS: 267/267 pruebas Node.js, nueve node --check y git diff --check PASS.
 - TASK-153 continúa En ejecución. Quedan abiertos los criterios de referencias compartidas por concesión/revocación y auditoría de lectura, así como los filtros restantes de búsqueda/importación y cobertura integral de ámbito.
+
+
+### Ejecución C1.719 — TASK-153 — autorización de importación en una sola llamada
+- applyTrustedAccountingMigrationWrite_ sustituye la verificación de sesión + autorización de importación separadas por una única acción USER authorizeAccountingImport, que devuelve identidad, membership, institución y permiso ya evaluados.
+- buildImportPreview_ usa la misma autorización única y pasa el actor/permiso ya autorizado al preflight local. getVerifiedDepartmentScopeForSession_ y getVerifiedAccountingDepartmentScope_ aceptan el actor interno para no volver a verificar sesión; el preflight evita una segunda llamada de permiso cuando recibe el contexto confiable. La ruta independiente sin contexto conserva su fallback.
+- Commits: 3d9251f9eb2d2dcfc6538e1f8842ee66e2325861 y ajuste de contratos a0e438b17611a35e67d13ab9759854c7c0424c29. GitHub Actions run 46535647815 SUCCESS: 271/271 pruebas, nueve node --check y git diff --check PASS.
+- TASK-153 permanece En ejecución; quedan referencias compartidas por concesión/revocación y auditoría de lectura, además de cobertura restante de búsquedas/importaciones.
+- HEAD antes de esta nota: a0e438b17611a35e67d13ab9759854c7c0424c29; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.

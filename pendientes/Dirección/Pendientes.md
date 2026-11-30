@@ -5405,3 +5405,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.718 — límites de Auditor:** ACCOUNTING exige ámbito institucional amplio para leer su auditoría de migración usando scope local, sin segundo POST a USER; si el Auditor solo tiene departamento asignado se deniega porque el registro aún no guarda DepartmentID. ACADEMIC bloquea a Auditor la descarga, vista previa y referencias interdepartamentales; conserva metadatos/listados permitidos. CI run 46534770047 PASS: 267/267 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
+
+
+- **Avance C1.719 — menos llamadas para importación:** la escritura de migración y la vista previa usan una sola acción USER authorizeAccountingImport para recibir identidad + permiso. El preflight departamental reutiliza ese actor verificado y deja de volver a consultar USER; si se ejecuta de forma independiente mantiene su fallback. CI run 46535647815 PASS: 271/271 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
