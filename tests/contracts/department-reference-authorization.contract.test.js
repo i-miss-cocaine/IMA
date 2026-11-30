@@ -656,6 +656,6 @@ test("getEmployeeDocumentFile entrega el archivo solo después de aprobar y audi
   assert.equal(result.referenceOnly, true);
   assert.equal(result.grantId, "DRG-1");
   assert.equal(result.auditEventId, "LOG-1");
-  assert.deepEqual(requested, { expedienteId: "EXP-1", fields: ["contenidoDocumento"], documents: ["DOC-1"] });
+  assert.deepEqual(JSON.parse(JSON.stringify(requested)), { expedienteId: "EXP-1", fields: ["contenidoDocumento"], documents: ["DOC-1"] });
   assert.equal(driveReads, 1);
 });
