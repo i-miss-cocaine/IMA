@@ -43,6 +43,7 @@ function makeContext(role, userId) {
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized:true, userId, role }),
+    getDynamicPermissionsForRole: () => true,
     getVerifiedAccountingDepartmentScope_: () => {
       scopeReads++;
       return { valid:true, userId, roleId:role, institutionId:"INST-1", departmentIds:["DEP-A"], institutionWide:false };
@@ -59,7 +60,7 @@ function makeContext(role, userId) {
     enforcePrivateEmployeeDocumentFile_: () => true,
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) }
   };
-  vm.runInNewContext(extractFunction(source, "getEmployeeDocuments"), context);
+  vm.runInNewContext(extractFunction(source, "normalizeVacationRole_") + "\n" + extractFunction(source, "validateRolePermission") + "\n" + extractFunction(source, "getEmployeeDocuments"), context);
   return { context, getScopeReads: () => scopeReads };
 }
 

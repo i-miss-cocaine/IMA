@@ -103,6 +103,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director", institutionId: "INST-1" }),
+    getDynamicPermissionsForRole: () => true,
     getVerifiedAccountingDepartmentScope_: () => {
       scopeCalls++;
       return { valid: true, institutionId: "INST-1", departmentIds: ["DEP-READER"], institutionWide: false };
@@ -118,7 +119,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
         approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1" };
     }
   };
-  run(accountingSource, ["getEmployeeDocuments"], context);
+  run(accountingSource, ["normalizeVacationRole_", "validateRolePermission", "getEmployeeDocuments"], context);
   const result = context.getEmployeeDocuments({
     sessionToken: "SESSION", expedienteId: "EXP-1", activeDepartmentId: "DEP-READER",
     referenceRequestedFields: ["categoriaDoc"], referenceDocumentIds: ["DOC-1"]
