@@ -6720,3 +6720,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - El preflight de la ruta normal reutiliza actor y permiso ya evaluados; la ruta interna independiente conserva comprobación local, sin POST a USER. La identidad de sesión sigue resolviéndose una vez para no aceptar userId/role manipulables desde el cliente.
 - Commit: dd88eda74a26980dbeeaee53647ac129f02c6d7d. GitHub Actions run 46536896759 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS.
 - TASK-153 permanece En ejecución; quedan referencias compartidas y revocación, además de auditoría de lectura de referencias y cobertura restante.
+
+
+### Ejecución C1.723 — TASK-153 — eliminación de autorización remota de importación
+- ACCOUNTING deja de llamar a USER con authorizeAccountingImport. Los flujos de preview, escritura de migración, perfiles y preflight usan una sola resolución de sesión para obtener identidad y consultan localmente MatrizPermisosRoles para importDataWithColumnMapping.
+- El preflight principal recibe el actor ya verificado y no repite la resolución; el fallback interno sin contexto también usa la matriz local. La verificación de sesión en el límite permanece como única llamada de identidad, no como consulta de autoridad a USER.
+- Commit: dd88eda74a26980dbeeaee53647ac129f02c6d7d. GitHub Actions run 46536896759 SUCCESS: 277/277 pruebas, nueve node --check y git diff --check PASS.
+- Se preservó en la misma rama el commit paralelo 3c83179d7a9e289bc3adc70c245598a1476992b6 (vista previa de fusión académica con ámbito verificado); CI run 46536621759 SUCCESS.
+- TASK-153 permanece En ejecución; referencias compartidas y revocación siguen abiertas.

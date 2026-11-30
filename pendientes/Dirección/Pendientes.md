@@ -5417,3 +5417,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.722 — permisos locales:** ACCOUNTING deja de llamar a USER para autorizar importaciones. Preview, escritura y perfiles resuelven una identidad de sesión y verifican el permiso en MatrizPermisosRoles local; el preflight reutiliza el contexto. CI run 46536896759 PASS: 277/277 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
+
+
+- **Avance C1.723 — importaciones sin autorización remota:** ACCOUNTING ya no consulta a USER para decidir el permiso de importación. Obtiene la identidad de sesión una vez y verifica el permiso en MatrizPermisosRoles local; preview, escritura, perfiles y preflight reutilizan ese contexto. CI run 46536896759 PASS: 277/277 pruebas, nueve node --check y git diff --check. Se preservó el commit paralelo 3c83179 (Academic merge preview con ámbito verificado), también con CI PASS. TASK-153 sigue En ejecución.

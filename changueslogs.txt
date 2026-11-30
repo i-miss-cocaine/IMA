@@ -4912,3 +4912,13 @@ C1.722 — IMA-ITER-20261130-022 — PERMISOS DE IMPORTACIÓN LOCALES
 - Commit dd88eda74a26980dbeeaee53647ac129f02c6d7d; GitHub Actions run 46536896759 SUCCESS: 277/277 Node.js, nueve node --check y git diff --check.
 - TASK-153 continúa En ejecución. La identidad de sesión se sigue resolviendo una vez; no se aceptan roles o IDs suministrados por el cliente.
 ===============================================================================
+
+
+===============================================================================
+C1.723 — IMA-ITER-20261130-023 — IMPORTACIONES SIN AUTORIZACIÓN REMOTA
+===============================================================================
+- ACCOUNTING elimina las llamadas USER authorizeAccountingImport. Preview, escritura, perfiles y preflight resuelven una sesión una vez y usan MatrizPermisosRoles local para importDataWithColumnMapping.
+- Commit dd88eda74a26980dbeeaee53647ac129f02c6d7d; CI 46536896759 SUCCESS: 277/277 Node.js, nueve node --check y git diff --check.
+- Se conserva commit paralelo 3c83179d7a9e289bc3adc70c245598a1476992b6 (Academic merge preview con scope verificado), CI 46536621759 SUCCESS.
+- TASK-153 continúa En ejecución.
+===============================================================================
