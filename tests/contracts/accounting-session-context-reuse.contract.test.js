@@ -40,6 +40,26 @@ test("ACCOUNTING reutiliza la identidad verificada dentro de una misma petición
   assert.equal(verificationCalls, 1);
 });
 
+test("importMappingProfileContext combina identidad y permiso en una sola llamada USER", () => {
+  const calls = [];
+  const context = {
+    requestAccountingUserAuthorization_(action, payload) {
+      calls.push({ action, payload });
+      return { status:"success", authorized:true, importPermissionVerified:true,
+        userId:"U-1", role:"Director", membershipId:"MEM-1", institutionId:"INST-1" };
+    },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => "INST-1" }) }
+  };
+  run(accountingSource, ["importMappingProfileContext_"], context);
+  const result = context.importMappingProfileContext_({ sessionToken:"SESSION" });
+  assert.equal(result.actor.userId, "U-1");
+  assert.equal(result.institutionId, "INST-1");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].action, "authorizeAccountingImport");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload)), { sessionToken:"SESSION" });
+  assert.doesNotMatch(extractFunction(accountingSource, "importMappingProfileContext_"), /getVerifiedAccountingIdentity_|accountingHasInstitutionalImportPermission_/);
+});
+
 test("applyTrustedAccountingMigrationWrite combina identidad y permiso en una sola llamada USER", () => {
   const calls = [];
   const context = {

@@ -1456,11 +1456,15 @@ function ensureImportMappingProfilesSheet_(ss,create){
  return sh;
 }
 function importMappingProfileContext_(payload){
- var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
- if(!actor||actor.authorized!==true)return{error:{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"}};
- if(typeof accountingHasInstitutionalImportPermission_==="function"&&!accountingHasInstitutionalImportPermission_({roleId:actor.role||actor.roleId,userId:actor.userId,sessionToken:input.sessionToken}))return{error:{status:"error",code:"IMPORT_PERMISSION_DENIED"}};
+ var input=payload||{};
+ var authorization=requestAccountingUserAuthorization_("authorizeAccountingImport",{sessionToken:String(input.sessionToken||"")});
+ if(!authorization||authorization.status!=="success"||authorization.authorized!==true||
+     authorization.importPermissionVerified!==true||!authorization.userId||!authorization.role||
+     !authorization.membershipId||!authorization.institutionId)return{error:{status:"error",code:"IMPORT_PERMISSION_DENIED"}};
  var institutionId=String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID")||PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID")||"").trim();
- if(!institutionId)return{error:{status:"error",code:"INSTITUTION_CONTEXT_REQUIRED"}};
+ if(!institutionId||String(authorization.institutionId)!==institutionId)return{error:{status:"error",code:"INSTITUTION_CONTEXT_REQUIRED"}};
+ var actor={authorized:true,userId:String(authorization.userId),role:String(authorization.role),
+   membershipId:String(authorization.membershipId),institutionId:String(authorization.institutionId)};
  return{actor:actor,institutionId:institutionId};
 }
 function normalizeImportMappingProfile_(input){
