@@ -255,6 +255,17 @@ test("el evaluador de referencias aplica revocación, vigencia, allowlists y sol
   assert.equal(exceeded.code, "DEPARTMENT_REFERENCE_SCOPE_EXCEEDED");
   const write = context.evaluateDepartmentReferenceAccess_({ ...base, operation: "WRITE" });
   assert.equal(write.code, "CROSS_DEPARTMENT_OPERATION_DENIED");
+  const institutionWideAllowed = context.evaluateDepartmentReferenceAccess_({ ...base,
+    actorContext: { ...base.actorContext, activeDepartmentId: "", institutionWide: true, institutionWideAuthorized: true },
+    institutionalConfig: { ...base.institutionalConfig, value: "BLOQUEO_TOTAL_CROSS_DEPARTAMENTO" }
+  });
+  assert.equal(institutionWideAllowed.authorized, true);
+  assert.equal(institutionWideAllowed.code, "INSTITUTIONAL_SCOPE_ALLOWED");
+  const institutionWideDenied = context.evaluateDepartmentReferenceAccess_({ ...base,
+    actorContext: { ...base.actorContext, activeDepartmentId: "", institutionWide: true, institutionWideAuthorized: false }
+  });
+  assert.equal(institutionWideDenied.authorized, false);
+  assert.equal(institutionWideDenied.code, "INSTITUTION_WIDE_SCOPE_UNVERIFIED");
 });
 
 
@@ -367,4 +378,60 @@ test("el export heredado de calificaciones falla cerrado y no queda expuesto por
   assert.equal(result.code, "DEPARTMENT_SCOPED_EXPORT_REQUIRED");
   const dispatcher = extractFunction(academicSource, "doPost");
   assert.doesNotMatch(dispatcher, /case "exportAcademicGradesData"/);
+});
+
+
+test("authorizeDepartmentReferenceRead serializa la autorización con creación/revocación y libera el lock", () => {
+  let lockAttempts = 0, lockReleases = 0, sheetReads = 0, auditWrites = 0;
+  const context = {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "U-READER"; return "Director"; },
+    getDynamicPermissionsForRole: () => true,
+    getUserContextScope: () => ({ status: "success", authorized: true, institutionId: "INST-1",
+      activeDepartmentId: "DEP-2", departmentIds: ["DEP-2"], institutionWide: false, membershipId: "MEM-1" }),
+    DEPARTMENT_REFERENCE_GRANT_SHEET_: "DepartmentReferenceGrants",
+    DEPARTMENT_REFERENCE_GRANT_HEADERS_: ["InstitutionID","GrantID","ResourceType","ResourceID","OwnerDepartmentID","TargetDepartmentID","AllowedFieldsJSON","AllowedDocumentIDsJSON","AuthorizedBy","AuthorizedAt","ValidFrom","ExpiresAt","Status","RevokedAt","RevokedBy"],
+    LockService: { getScriptLock: () => ({
+      tryLock: timeout => { lockAttempts++; assert.equal(timeout, 10000); return true; },
+      releaseLock: () => { lockReleases++; }
+    }) },
+    SpreadsheetApp: { openById: () => { sheetReads++; return { getSheetByName: () => null }; } },
+    getDepartmentReferenceOwner_: () => ({ status: "success", departmentId: "DEP-1" }),
+    getDepartmentReferencePolicy_: () => ({ status: "success", institutionId: "INST-1",
+      key: "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL",
+      value: "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL" }),
+    evaluateDepartmentReferenceAccess_: input => ({ authorized: true, code: "DEPARTMENT_REFERENCE_ALLOWED",
+      auditEvent: { actorUserId: input.actorContext.userId, institutionId: input.actorContext.institutionId,
+        grantId: "DRG-1", decision: "ALLOW" } }),
+    appendDepartmentReferenceAuditEvent_: () => { auditWrites++; return { status: "success", id: "LOG-1" }; }
+  };
+  run(userSource, ["authorizeDepartmentReferenceRead"], context);
+  const result = context.authorizeDepartmentReferenceRead({
+    sessionToken: "SESSION", requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
+  });
+  assert.equal(result.status, "success");
+  assert.equal(result.auditEventId, "LOG-1");
+  assert.equal(lockAttempts, 1);
+  assert.equal(lockReleases, 1);
+  assert.equal(sheetReads, 1);
+  assert.equal(auditWrites, 1);
+});
+
+test("authorizeDepartmentReferenceRead falla cerrado si una revocación mantiene el lock", () => {
+  let sheetReads = 0, lockReleases = 0;
+  const context = {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "U-READER"; return "Director"; },
+    getDynamicPermissionsForRole: () => true,
+    getUserContextScope: () => ({ status: "success", authorized: true, institutionId: "INST-1",
+      activeDepartmentId: "DEP-2", departmentIds: ["DEP-2"], institutionWide: false, membershipId: "MEM-1" }),
+    DEPARTMENT_REFERENCE_GRANT_SHEET_: "DepartmentReferenceGrants",
+    DEPARTMENT_REFERENCE_GRANT_HEADERS_: ["InstitutionID","GrantID","ResourceType","ResourceID","OwnerDepartmentID","TargetDepartmentID","AllowedFieldsJSON","AllowedDocumentIDsJSON","AuthorizedBy","AuthorizedAt","ValidFrom","ExpiresAt","Status","RevokedAt","RevokedBy"],
+    LockService: { getScriptLock: () => ({ tryLock: () => false, releaseLock: () => { lockReleases++; } }) },
+    SpreadsheetApp: { openById: () => { sheetReads++; throw new Error("No debe leer una concesión sin lock"); } }
+  };
+  run(userSource, ["authorizeDepartmentReferenceRead"], context);
+  const result = context.authorizeDepartmentReferenceRead({ sessionToken: "SESSION" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "DEPARTMENT_REFERENCE_READ_LOCK_TIMEOUT");
+  assert.equal(sheetReads, 0);
+  assert.equal(lockReleases, 0);
 });

@@ -15657,6 +15657,12 @@ function authorizeDepartmentReferenceRead(payload) {
   }
   var institutionId = String(context.institutionId || "").trim();
   if (!institutionId) return { status: "error", authorized: false, code: "IDENTITY_CONFIGURATION_REQUIRED" };
+  var referenceLock = null;
+  var referenceLockAcquired = false;
+  try {
+    referenceLock = LockService.getScriptLock();
+    referenceLockAcquired = referenceLock.tryLock(10000);
+    if (!referenceLockAcquired) return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_READ_LOCK_TIMEOUT" };
   var activeDepartmentId = String(context.activeDepartmentId || "").trim();
   var departmentIds = Array.isArray(context.departmentIds) ? context.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
   if (!activeDepartmentId && !context.institutionWide && departmentIds.length === 1) activeDepartmentId = departmentIds[0];
@@ -15753,6 +15759,9 @@ function authorizeDepartmentReferenceRead(payload) {
     approvedFields: Array.isArray(payload && payload.requestedFields) ? payload.requestedFields.slice() : [],
     approvedDocumentIds: Array.isArray(payload && payload.requestedDocumentIds) ? payload.requestedDocumentIds.slice() : []
   };
+  } finally {
+    if (referenceLockAcquired && referenceLock) { try { referenceLock.releaseLock(); } catch (releaseError) {} }
+  }
 }
 
 function evaluateDepartmentReferenceAccess_(input) {
