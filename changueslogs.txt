@@ -4884,3 +4884,13 @@ C1.719 — IMA-ITER-20261130-019 — CONSOLIDACIÓN DE AUTORIZACIÓN DE IMPORTAC
 - GitHub Actions run 46535647815 SUCCESS: 271/271 pruebas Node.js, nueve node --check y git diff --check PASS.
 - TASK-153 continúa En ejecución. Rama base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
 ===============================================================================
+
+
+===============================================================================
+C1.720 — IMA-ITER-20261130-020 — AUDITORÍA DE MIGRACIÓN POR DEPARTAMENTO
+===============================================================================
+- AuditoriaMigracionesArchivos incorpora DepartmentIDs; el escritor migra el esquema legado y registra el alcance del preflight.
+- getAccountingMigrationFileAudit filtra para Auditor departamental por pertenencia completa de los departamentos de cada fila. Las filas mixtas no se revelan parcialmente; las históricas sin DepartmentIDs quedan solo para ámbito institucional amplio.
+- Commit 6be502aa53890cf04c3af10c945fb726293f149d; CI run 46536087928 SUCCESS: 273/273 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución; no se crea checkpoint de cierre.
+===============================================================================

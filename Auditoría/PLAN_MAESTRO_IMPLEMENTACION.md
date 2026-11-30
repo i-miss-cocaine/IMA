@@ -6699,3 +6699,10 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Commits: 3d9251f9eb2d2dcfc6538e1f8842ee66e2325861 y ajuste de contratos a0e438b17611a35e67d13ab9759854c7c0424c29. GitHub Actions run 46535647815 SUCCESS: 271/271 pruebas, nueve node --check y git diff --check PASS.
 - TASK-153 permanece En ejecución; quedan referencias compartidas por concesión/revocación y auditoría de lectura, además de cobertura restante de búsquedas/importaciones.
 - HEAD antes de esta nota: a0e438b17611a35e67d13ab9759854c7c0424c29; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+
+### Ejecución C1.720 — TASK-153 — auditoría de migración filtrada por departamento
+- Se amplía AuditoriaMigracionesArchivos con DepartmentIDs. El escritor migra automáticamente el encabezado legado de 13 columnas y guarda los departamentos del preflight en cada nuevo registro.
+- getAccountingMigrationFileAudit acepta ámbito institucional amplio o departamental. Para Auditor departamental solo devuelve filas cuyos departamentos estén todos dentro de su asignación; las importaciones mixtas entre departamentos no se exponen parcialmente. Las filas históricas sin DepartmentIDs quedan visibles solo para ámbito institucional amplio.
+- Commit: 6be502aa53890cf04c3af10c945fb726293f149d. GitHub Actions run 46536087928 SUCCESS: 273/273 pruebas Node.js, nueve node --check y git diff --check PASS.
+- TASK-153 permanece En ejecución; quedan concesiones/revocación para referencias compartidas y auditoría de lecturas de referencias, además de filtros pendientes de búsqueda/importación.
