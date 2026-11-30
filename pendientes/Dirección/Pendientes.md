@@ -5414,3 +5414,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.721 — perfiles de mapeo:** importMappingProfileContext_ obtiene identidad y permiso con una sola llamada USER; el preflight de la ruta normal reutiliza el actor autorizado. El fallback queda solo para invocaciones internas sin contexto. CI run 46536406460 PASS: 274/274 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
+
+
+- **Avance C1.722 — permisos locales:** ACCOUNTING deja de llamar a USER para autorizar importaciones. Preview, escritura y perfiles resuelven una identidad de sesión y verifican el permiso en MatrizPermisosRoles local; el preflight reutiliza el contexto. CI run 46536896759 PASS: 277/277 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.

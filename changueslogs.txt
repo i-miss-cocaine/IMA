@@ -4903,3 +4903,12 @@ C1.721 — IMA-ITER-20261130-021 — PERFILES DE MAPEO CON UNA SOLA AUTORIZACIÓ
 - Commit 3d7bc28a5d39f39ae8f428f67925a324d5f5771e; GitHub Actions run 46536406460 SUCCESS: 274/274 Node.js, nueve node --check y git diff --check.
 - TASK-153 continúa En ejecución; no se crea checkpoint de cierre.
 ===============================================================================
+
+
+===============================================================================
+C1.722 — IMA-ITER-20261130-022 — PERMISOS DE IMPORTACIÓN LOCALES
+===============================================================================
+- ACCOUNTING elimina la consulta remota authorizeAccountingImport. Los flujos de preview, escritura de migración y perfiles resuelven sesión una vez y verifican importDataWithColumnMapping en MatrizPermisosRoles local; el preflight reutiliza el actor ya autorizado.
+- Commit dd88eda74a26980dbeeaee53647ac129f02c6d7d; GitHub Actions run 46536896759 SUCCESS: 277/277 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución. La identidad de sesión se sigue resolviendo una vez; no se aceptan roles o IDs suministrados por el cliente.
+===============================================================================
