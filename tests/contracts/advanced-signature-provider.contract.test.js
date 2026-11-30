@@ -83,4 +83,3 @@ test("la creación de firma no usa un proveedor predeterminado ni omite la valid
   assert.match(helper, /SIGNATURE_PROVIDER_ENDPOINT_INVALID/);
   assert.match(helper, /SIGNATURE_PROVIDER_INACTIVE/);
 });
-
