@@ -4580,70 +4580,174 @@ function loginUser(payload) {
   return { status: "error", message: "Credenciales incorrectas o cuenta no disponible." };
 }
 
-function getStudents(payload) {
-  const data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues().slice(1);
-  return { status: "success", data: data.filter(r => r[6] === 'Estudiante' && r[10] !== 'Desactivada').map(r => ({ userId: r[0], nombre: r[1], numeroLista: r[8] || "" })) };
+function getDepartmentScopedUserIds_(payload, ss, scope) {
+  const actorId = String(payload && payload._verifiedUserId || "").trim();
+  const institutionId = String(scope && scope.institutionId || "").trim();
+  const departmentIds = Array.isArray(scope && scope.departmentIds)
+    ? scope.departmentIds.map(value => String(value || "").trim()).filter(Boolean) : [];
+  if (!actorId || !scope || scope.status !== "success" || scope.authorized !== true ||
+      String(scope.userId || "").trim() !== actorId || !institutionId ||
+      (scope.institutionWide !== true && !departmentIds.length)) {
+    return { authorized: false, code: "DEPARTMENT_SCOPE_NOT_ASSIGNED", userIds: Object.create(null) };
+  }
+
+  const ownershipSheet = ss.getSheetByName("ResourceOwnership");
+  if (!ownershipSheet) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED", userIds: Object.create(null) };
+  const ownershipValues = ownershipSheet.getDataRange().getValues();
+  const headers = ownershipValues.length ? ownershipValues[0].map(String) : [];
+  if (JSON.stringify(headers) !== JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_)) {
+    return { authorized: false, code: "RESOURCE_OWNERSHIP_SCHEMA_INVALID", userIds: Object.create(null) };
+  }
+
+  const ownerByResource = Object.create(null), ownerCountByResource = Object.create(null);
+  for (let i = 1; i < ownershipValues.length; i++) {
+    const row = ownershipValues[i] || [];
+    const rowInstitution = String(row[1] || "").trim();
+    const resourceType = String(row[2] || "").trim().toUpperCase();
+    const resourceId = String(row[3] || "").trim();
+    const departmentId = String(row[4] || "").trim();
+    const status = String(row[5] || "").trim().toUpperCase();
+    if (rowInstitution !== institutionId || status !== "ACTIVE" ||
+        ["EXPEDIENTE_ESTUDIANTE", "EXPEDIENTE_LABORAL"].indexOf(resourceType) === -1 ||
+        !resourceId || !departmentId) continue;
+    const key = resourceType + "::" + resourceId;
+    ownerCountByResource[key] = (ownerCountByResource[key] || 0) + 1;
+    ownerByResource[key] = departmentId;
+  }
+
+  const userIds = Object.create(null);
+  function includeUser(resourceType, resourceId, userId) {
+    const key = resourceType + "::" + String(resourceId || "").trim();
+    const targetUserId = String(userId || "").trim();
+    if (!targetUserId || ownerCountByResource[key] !== 1) return;
+    const departmentId = ownerByResource[key];
+    if (scope.institutionWide === true || departmentIds.indexOf(departmentId) !== -1) userIds[targetUserId] = true;
+  }
+
+  const studentSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (studentSheet) {
+    const rows = studentSheet.getDataRange().getValues().slice(1), counts = Object.create(null);
+    rows.forEach(row => { const id = String(row[0] || "").trim(); if (id) counts[id] = (counts[id] || 0) + 1; });
+    rows.forEach(row => {
+      const expedienteId = String(row[0] || "").trim();
+      if (expedienteId && counts[expedienteId] === 1) includeUser("EXPEDIENTE_ESTUDIANTE", expedienteId, row[1]);
+    });
+  }
+
+  const employeeSheet = ss.getSheetByName("ExpedientesLaborales");
+  if (employeeSheet) {
+    const values = employeeSheet.getDataRange().getValues();
+    if (values.length) {
+      const employeeHeaders = values[0].map(value => String(value || "").trim());
+      const expedienteIndex = employeeHeaders.indexOf("ExpedienteID");
+      const userIndex = employeeHeaders.indexOf("UserId");
+      if (expedienteIndex >= 0 && userIndex >= 0) {
+        const rows = values.slice(1), counts = Object.create(null);
+        rows.forEach(row => { const id = String(row[expedienteIndex] || "").trim(); if (id) counts[id] = (counts[id] || 0) + 1; });
+        rows.forEach(row => {
+          const expedienteId = String(row[expedienteIndex] || "").trim();
+          if (expedienteId && counts[expedienteId] === 1) includeUser("EXPEDIENTE_LABORAL", expedienteId, row[userIndex]);
+        });
+      }
+    }
+  }
+  return { authorized: true, userIds: userIds, institutionWide: scope.institutionWide === true };
 }
 
+function getStudents(payload) {
+  const request = payload || {};
+  const permission = validateRolePermission("getStudents", request);
+  if (!permission || permission.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  const actorRole = getUserVerifiedRole(request);
+  if (!request._verifiedUserId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getUserContextScope(request);
+  const directory = getDepartmentScopedUserIds_(request, ss, scope);
+  if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
+  return { status: "success", data: data.filter(row =>
+    row[6] === "Estudiante" && row[10] !== "Desactivada" && directory.userIds[String(row[0] || "").trim()] === true
+  ).map(row => ({ userId: row[0], nombre: row[1], numeroLista: row[8] || "" })) };
+}
 function getStudentsByGradoSeccion(payload) {
-  const { grado, seccion } = payload;
-  const data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues().slice(1);
-  const sGrado = normalizeString(grado);
-  const sSeccion = normalizeString(seccion);
-  const students = data.filter(r => String(r[6]).trim() === 'Estudiante' && normalizeString(r[2]) === sGrado && (!seccion || normalizeString(r[3]) === sSeccion) && r[10] !== 'Desactivada').map(r => ({ userId: r[0], nombre: r[1], grado: r[2], seccion: r[3], email: r[4], telefono: r[7] || "", numeroLista: r[8] || "" }));
+  const request = payload || {};
+  const permission = validateRolePermission("getStudentsByGradoSeccion", request);
+  if (!permission || permission.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  const actorRole = getUserVerifiedRole(request);
+  if (!request._verifiedUserId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getUserContextScope(request);
+  const directory = getDepartmentScopedUserIds_(request, ss, scope);
+  if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  const grado = request.grado, seccion = request.seccion;
+  const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
+  const sGrado = normalizeString(grado), sSeccion = normalizeString(seccion);
+  const students = data.filter(row => row[6] === "Estudiante" &&
+    normalizeString(row[2]) === sGrado && (!seccion || normalizeString(row[3]) === sSeccion) &&
+    row[10] !== "Desactivada" && directory.userIds[String(row[0] || "").trim()] === true
+  ).map(row => ({ userId: row[0], nombre: row[1], grado: row[2], seccion: row[3],
+    email: row[4], telefono: row[7] || "", numeroLista: row[8] || "" }));
   students.sort((a, b) => (parseInt(a.numeroLista) || 999) - (parseInt(b.numeroLista) || 999));
   return { status: "success", data: students };
 }
-
-// [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto de datos personales y prevención de IDOR en la consulta de usuario
 function getUserInfo(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  if (callerRole === "NO_ACCESS") {
+  const request = payload || {};
+  const callerRole = getUserVerifiedRole(request);
+  const callerId = String(request._verifiedUserId || "").trim();
+  if (callerRole === "NO_ACCESS" || !callerId) {
     throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
   }
-  let targetUserId = payload && (payload.userId || payload.targetUserId || payload.studentId);
+  let targetUserId = request.userId || request.targetUserId || request.studentId || "";
+  let guardianAuthorized = false;
 
-  if ((callerRole === "Estudiante" || callerRole === "Alumno") && payload._verifiedUserId) {
-    targetUserId = payload._verifiedUserId;
-  } else if ((callerRole === "Padre" || callerRole === "Tutor") && payload._verifiedUserId) {
-    if (targetUserId && String(targetUserId) !== String(payload._verifiedUserId)) {
-      const guardianRes = getGuardianStudents({ userId: payload._verifiedUserId, sessionToken: payload.sessionToken });
-      const linkedStudents = (guardianRes.data || []).map(s => String(s.studentUserId || s.userId).trim());
+  if (callerRole === "Estudiante" || callerRole === "Alumno") {
+    targetUserId = callerId;
+  } else if (callerRole === "Padre" || callerRole === "Tutor" || callerRole === "Responsable") {
+    if (targetUserId && String(targetUserId).trim() !== callerId) {
+      const guardianRes = getGuardianStudents({ userId: callerId, sessionToken: request.sessionToken });
+      const linkedStudents = (guardianRes.data || []).map(student => String(student.studentUserId || student.userId).trim());
       if (linkedStudents.indexOf(String(targetUserId).trim()) === -1) {
         throw new Error("Acceso denegado: No tiene autorización para consultar los datos del estudiante solicitado.");
       }
+      guardianAuthorized = true;
     } else {
-      targetUserId = payload._verifiedUserId;
+      targetUserId = callerId;
+    }
+  }
+  if (!targetUserId) targetUserId = callerId;
+  targetUserId = String(targetUserId).trim();
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (targetUserId !== callerId && !guardianAuthorized) {
+    if (getDynamicPermissionsForRole(callerRole, "getUserInfo") !== true) {
+      throw new Error("Acceso denegado: No tiene autorización para consultar este usuario.");
+    }
+    const scope = getUserContextScope(request);
+    if (!scope || scope.status !== "success" || scope.authorized !== true ||
+        String(scope.userId || "").trim() !== callerId) {
+      throw new Error("Usuario no encontrado.");
+    }
+    if (scope.institutionWide !== true) {
+      const directory = getDepartmentScopedUserIds_(request, ss, scope);
+      if (!directory.authorized || directory.userIds[targetUserId] !== true) {
+        throw new Error("Usuario no encontrado.");
+      }
     }
   }
 
-  if (!targetUserId && payload && payload._verifiedUserId) {
-    targetUserId = payload._verifiedUserId;
+  const rows = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues();
+  const matches = rows.filter(row => String(row[0] || "").trim() === targetUserId);
+  if (matches.length !== 1) throw new Error("Usuario no encontrado.");
+  const row = matches[0];
+  const isTargetAdmin = row[6] === "Administrador" || row[6] === "Desarrollador";
+  if (isTargetAdmin && callerRole !== "Administrador" && callerId !== String(row[0])) {
+    return { status: "success", data: { userId: row[0], nombre: "Administrador del Sistema",
+      email: "***PROTEGIDO***", rol: row[6], telefono: "***PROTEGIDO***",
+      personaId: "***PROTEGIDO***", estadoCuenta: "Activa" } };
   }
-
-  const r = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues().find(r => String(r[0]).trim() === String(targetUserId).trim());
-  if (!r) throw new Error("Usuario no encontrado.");
-  const callerId = payload._verifiedUserId || (payload && payload.currentUser && payload.currentUser.userId);
-  const isTargetAdmin = (r[6] === "Administrador" || r[6] === "Desarrollador");
-
-  if (isTargetAdmin && callerRole !== "Administrador" && String(callerId) !== String(r[0])) {
-    return {
-      status: "success",
-      data: {
-        userId: r[0],
-        nombre: "Administrador del Sistema",
-        email: "***PROTEGIDO***",
-        rol: r[6],
-        telefono: "***PROTEGIDO***",
-        personaId: "***PROTEGIDO***",
-        estadoCuenta: "Activa"
-      }
-    };
-  }
-
-  return { status: "success", data: { userId: r[0], nombre: r[1], email: r[4], rol: r[6], telefono: r[7] || "", personaId: r[9] || "", estadoCuenta: r[10] || "Activa" } };
+  return { status: "success", data: { userId: row[0], nombre: row[1], email: row[4], rol: row[6],
+    telefono: row[7] || "", personaId: row[9] || "", estadoCuenta: row[10] || "Activa" } };
 }
-
 function requestPasswordRecovery(payload) {
   const { email } = payload;
   const data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues();
