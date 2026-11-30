@@ -309,6 +309,7 @@ function verifySessionToken(tokenString) {
 
 // [TASK-153 / T153-S05-S06] Identidad, ámbito y propiedad departamental del recurso EXAM.
 var EXAM_RESOURCE_OWNERSHIP_REQUEST_CACHE_ = new WeakMap();
+var EXAM_RESOURCE_OWNERSHIP_HEADERS_ = ["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status", "RegisteredBy", "CreatedAt", "UpdatedAt"];
 function getVerifiedExamIdentity_(payload) {
   const token=getRequestSessionToken_(payload),cached=payload&&payload._imaVerifiedExamIdentity;
   if(cached&&cached.token===token&&cached.actor)return Object.assign({},cached.actor);
@@ -466,6 +467,11 @@ function assertExamResourceOwnershipForScope_(ss, scope, resourceType, resourceI
       }
     }
     if (!data || data.length <= 1) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
+    const header = data[0] || [];
+    if (header.length !== EXAM_RESOURCE_OWNERSHIP_HEADERS_.length ||
+        EXAM_RESOURCE_OWNERSHIP_HEADERS_.some((name, index) => String(header[index] || "").trim() !== name)) {
+      return { authorized: false, code: "RESOURCE_OWNERSHIP_SCHEMA_INVALID" };
+    }
     const matches = [];
     for (let i = 1; i < data.length; i++) {
       const row = data[i] || [];
