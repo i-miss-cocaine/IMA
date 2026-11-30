@@ -2218,17 +2218,20 @@ function resolveVacationEmployeeAccess_(payload, ss, expedienteId, actor) {
     return { authorized: true, actor: identity, role: role, expedienteId: targetId, employee: row, employeeIndex: idx, accessType: "SELF" };
   }
   var scope = getVerifiedAccountingDepartmentScope_(payload || {}, ss, identity);
-  if (!scope || scope.valid !== true) {
-    if (scope && scope.institutionWide === true) return { authorized: true, actor: identity, role: role, expedienteId: targetId, employee: row, employeeIndex: idx, scope: scope, accessType: "INSTITUTION" };
+  if (!scope || scope.valid !== true) return { authorized: false, code: "RESOURCE_NOT_FOUND" };
+  var ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_LABORAL", targetId, "READ");
+  if (!ownership || ownership.authorized !== true) return { authorized: false, code: "RESOURCE_NOT_FOUND" };
+  var employeeDepartment = String(row[idx.department] || "").trim();
+  if (!employeeDepartment || employeeDepartment !== String(ownership.departmentId || "").trim()) {
     return { authorized: false, code: "RESOURCE_NOT_FOUND" };
   }
-  if (scope.institutionWide === true) return { authorized: true, actor: identity, role: role, expedienteId: targetId, employee: row, employeeIndex: idx, scope: scope, accessType: "INSTITUTION" };
-  var department = String(row[idx.department] || "").trim();
-  var permitted = (scope.departmentIds || []).map(function(value) { return String(value || "").trim(); });
-  if (!department || permitted.indexOf(department) === -1) return { authorized: false, code: "RESOURCE_NOT_FOUND" };
-  return { authorized: true, actor: identity, role: role, expedienteId: targetId, employee: row, employeeIndex: idx, scope: scope, accessType: "DEPARTMENT" };
+  return {
+    authorized: true, actor: identity, role: role, expedienteId: targetId,
+    employee: row, employeeIndex: idx, scope: scope,
+    departmentId: ownership.departmentId,
+    accessType: scope.institutionWide === true ? "INSTITUTION" : "DEPARTMENT"
+  };
 }
-
 function assertVacationWriteAccess_(payload, ss, expedienteId, actor, allowedRoles) {
   var access = resolveVacationEmployeeAccess_(payload, ss, expedienteId, actor);
   if (!access.authorized) return access;
@@ -2881,31 +2884,47 @@ function manageProfessionalDevelopmentPlan(payload) {
 }
 
 function getTrainingAnalyticsReport(payload) {
-  var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
-  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
-  var role=normalizeVacationRole_(actor.role);
-  if(["recursoshumanos","administrador"].indexOf(role)===-1)return {status:"error",code:"ROLE_NOT_ALLOWED"};
-  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),courseSheet=ss.getSheetByName("CatalogoCursosCapacitacion"),enrollmentSheet=ss.getSheetByName("InscripcionesCapacitacion");
-  var courseValues=courseSheet?courseSheet.getDataRange().getValues():[],enrollmentValues=enrollmentSheet?enrollmentSheet.getDataRange().getValues():[];
-  if(courseValues.length&&courseValues[0][0]!=="CursoID")return {status:"error",code:"RESOURCE_SCHEMA_INVALID"};
-  if(enrollmentValues.length&&enrollmentValues[0][0]!=="InscripcionID")return {status:"error",code:"RESOURCE_SCHEMA_INVALID"};
-  var employees=ss.getSheetByName("ExpedientesLaborales"),employeeValues=employees?employees.getDataRange().getValues():[],departmentByUser=Object.create(null);
-  if(employeeValues.length){var h=employeeValues[0].map(function(v){return String(v||"").trim();}),u=h.indexOf("UserId"),d=h.indexOf("Departamento");employeeValues.slice(1).forEach(function(row){if(u>=0&&d>=0)departmentByUser[String(row[u]||"").trim()]=String(row[d]||"").trim();});}
-  var allowedDepartments=null;
-  if(role==="recursoshumanos"){
-    var scope=getVerifiedAccountingDepartmentScope_(input,ss,actor);
-    if(!scope||scope.valid!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
-    allowedDepartments=scope.institutionWide?null:(scope.departmentIds||[]).map(String);
-  }
-  var enrollments=enrollmentValues.slice(1).filter(function(row){
-    if(!allowedDepartments)return true;
-    return allowedDepartments.indexOf(departmentByUser[String(row[2]||"").trim()]||"")!==-1;
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var role = normalizeVacationRole_(actor.role);
+  if (["recursoshumanos", "administrador"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var courseSheet = ss.getSheetByName("CatalogoCursosCapacitacion");
+  var enrollmentSheet = ss.getSheetByName("InscripcionesCapacitacion");
+  var courseValues = courseSheet ? courseSheet.getDataRange().getValues() : [];
+  var enrollmentValues = enrollmentSheet ? enrollmentSheet.getDataRange().getValues() : [];
+  if (courseValues.length && courseValues[0][0] !== "CursoID") return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+  if (enrollmentValues.length && enrollmentValues[0][0] !== "InscripcionID") return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+  var scope = getVerifiedAccountingDepartmentScope_(input, ss, actor);
+  if (!scope || scope.valid !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+  var employeeSheet = ss.getSheetByName("ExpedientesLaborales");
+  var employeeValues = employeeSheet ? employeeSheet.getDataRange().getValues() : [];
+  if (!employeeValues.length) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+  var employeeHeaders = employeeValues[0].map(function(value) { return String(value || "").trim(); });
+  var expedienteIndex = employeeHeaders.indexOf("ExpedienteID");
+  var userIndex = employeeHeaders.indexOf("UserId");
+  if (expedienteIndex < 0 || userIndex < 0) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+  var ownershipSheet = ss.getSheetByName("ResourceOwnership");
+  if (!ownershipSheet) return { status: "error", code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
+  var ownershipValues = ownershipSheet.getDataRange().getValues();
+  var employeesByUser = Object.create(null);
+  employeeValues.slice(1).forEach(function(row) {
+    var userId = String(row[userIndex] || "").trim();
+    var id = String(row[expedienteIndex] || "").trim();
+    if (!userId || !id) return;
+    (employeesByUser[userId] || (employeesByUser[userId] = [])).push(id);
   });
-  var completed=enrollments.filter(function(row){return String(row[4]||"").toLowerCase()==="finalizado";}).length;
-  return {status:"success",data:{totalCursos:courseValues.length?Math.max(0,courseValues.length-1):0,totalInscripciones:enrollments.length,completados:completed}};
+  var ownershipSnapshot = { resourceRows: employeeValues, ownershipRows: ownershipValues };
+  var enrollments = enrollmentValues.slice(1).filter(function(row) {
+    var userId = String(row[2] || "").trim();
+    var employeeIds = employeesByUser[userId] || [];
+    if (!userId || employeeIds.length !== 1) return false;
+    var ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_LABORAL", employeeIds[0], "READ", ownershipSnapshot);
+    return !!ownership && ownership.authorized === true;
+  });
+  var completed = enrollments.filter(function(row) { return String(row[4] || "").toLowerCase() === "finalizado"; }).length;
+  return { status: "success", data: { totalCursos: courseValues.length ? Math.max(0, courseValues.length - 1) : 0, totalInscripciones: enrollments.length, completados: completed } };
 }
-
-
 function resolveStaffAttendanceEmployeeAccess_(payload, ss, employeeId, actor) {
   var input=payload||{},identity=actor||getVerifiedAccountingIdentity_(input);
   if(!identity||identity.authorized!==true)return {authorized:false,code:identity&&identity.code||"VERIFIED_IDENTITY_REQUIRED"};
