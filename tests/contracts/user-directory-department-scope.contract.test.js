@@ -121,3 +121,14 @@ test("la ausencia o ambigüedad de ResourceOwnership no amplía el directorio", 
   assert.equal(duplicateResult.status, "success");
   assert.equal(duplicateResult.data.length, 0);
 });
+
+
+test("el ámbito institucional no omite la propiedad activa del perfil consultado", () => {
+  const rows = [
+    ownershipHeaders,
+    ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE","SYS","2026-01-01",""],
+    ["OWN-3","INST-1","EXPEDIENTE_LABORAL","EMP-EXP-1","DEP-1","ACTIVE","SYS","2026-01-01",""]
+  ];
+  const context = makeEnvironment({ institutionWide:true, ownershipRows:rows });
+  assert.throws(() => context.getUserInfo({ userId:"STU-2" }), /Usuario no encontrado/);
+});
