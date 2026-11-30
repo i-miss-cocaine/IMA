@@ -5874,7 +5874,7 @@ function exportBulkClassSchedules(payload) {
   if(!id||idCounts[id]!==1||!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId))return false;
   return["CANCELADO","INACTIVO"].indexOf(String(row[map.estado]||"").trim().toUpperCase())===-1;
  }).map(row=>({horarioId:row[map.horarioid],ofertaId:row[map.ofertaid],diaSemana:row[map.diasemana],horaInicio:row[map.horainicio],horaFin:row[map.horafin],aulaCodigo:row[map.aulacodigo],docenteUserId:row[map.docenteuserid],estado:row[map.estado]||"Activo"}));
- const cell=value=>'"'+String(value===null||value===undefined?"":value).replace(/"/g,'""')+'"';
+ const cell=value=>{let text=String(value===null||value===undefined?"":value);if(/^[\s\u0000-\u001F]*[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
  const csvData=csvHeader+schedules.map(row=>[row.horarioId,row.ofertaId,row.diaSemana,row.horaInicio,row.horaFin,row.aulaCodigo,row.docenteUserId,row.estado].map(cell).join(",")+"\n").join("");
  logStructuredEvent("ACADEMIC","exportBulkClassSchedules","INFO","ACADEMIC_SCHEDULES_EXPORTED","Exportación de horarios académicos limitada al ámbito departamental verificado.",
   {actorUserId:actor.userId,institutionId:scope.institutionId,departmentIds:(scope.departmentIds||[]).slice(),institutionWide:scope.institutionWide===true,totalRecords:schedules.length,anoLectivo:input.anoLectivo||null},actor.role);

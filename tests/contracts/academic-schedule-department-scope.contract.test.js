@@ -35,7 +35,7 @@ test("una asignación docente vencida no habilita la oferta",()=>{
 });
 test("IDs de horario duplicados se excluyen del listado",()=>{
  const duplicated=scheduleRows.concat([scheduleRows[1].slice()]);
- const c=makeContext({scheduleRows:duplicated}),r=c.getClassSchedules({});
+ const c=makeContext({scheduleRows:duplicated,scope:{authorized:true,institutionId:"INST-1",departmentIds:[],institutionWide:true}}),r=c.getClassSchedules({});
  assert.equal(r.status,"success");assert.deepEqual(Array.from(r.data,x=>x.horarioId),["SCH-B"]);
 });
 test("un catálogo vacío no se inicializa como efecto secundario de una consulta",()=>{
@@ -50,4 +50,12 @@ test("los resultados se recalculan al cambiar el ámbito y no reutilizan caché 
 test("el rol docente no puede ejecutar la exportación reservada a Dirección",()=>{
  const c=makeContext({role:"Profesor",userId:"TEACHER-1"}),r=c.exportBulkClassSchedules({});
  assert.equal(r.status,"error");assert.equal(r.code,"ROLE_PERMISSION_DENIED");
+});
+
+test("la exportación neutraliza celdas CSV que podrían ejecutar fórmulas",()=>{
+ const malicious=[scheduleHeaders,["SCH-F","OFE-A","Lunes","08:00","09:00",'=HYPERLINK("https://example.invalid","x")',"TEACHER-1","Activo"]];
+ const c=makeContext({scheduleRows:malicious}),r=c.exportBulkClassSchedules({});
+ assert.equal(r.status,"success");assert.equal(r.totalRecords,1);
+ assert.equal(r.csvData.includes("\"'=HYPERLINK"),true);
+ assert.equal(r.csvData.includes('""https://example.invalid""'),true);
 });
