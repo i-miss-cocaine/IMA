@@ -49,6 +49,26 @@ function makeContext(options = {}) {
   return context;
 }
 
+test("preflight reutiliza identidad y permiso ya autorizados sin segunda llamada USER", () => {
+  const scope = { valid:true, institutionWide:false, institutionId:"INST-1", userId:"U-1", roleId:"Contador",
+    membershipId:"MEM-A", departmentIds:["DEP-A"], allDepartmentIds:["DEP-A","DEP-B"] };
+  const context = makeContext({ scope });
+  const actor = { authorized:true, userId:"U-1", role:"Contador", membershipId:"MEM-A", institutionId:"INST-1" };
+  context.getVerifiedAccountingDepartmentScope_ = (payload, ss, identityOverride) => {
+    assert.strictEqual(identityOverride, actor);
+    return scope;
+  };
+  context.accountingHasInstitutionalImportPermission_ = () => { throw new Error("No debe consultar USER otra vez"); };
+  const payload = { tipoEntidad:"empleado", activeDepartmentId:"DEP-A", sessionToken:"SESSION",
+    filasData:[{RowID:"ROW-1",Nombre:"Ana"}] };
+  const result = context.buildAccountingDepartmentalImportPreflight_(
+    payload, context.getSpreadsheet(), { departmentScoped:true },
+    { actor, importPermissionVerified:true }
+  );
+  assert.equal(result.valid, true);
+  assert.equal(result.departmentId, "DEP-A");
+});
+
 test("la importación departamental asigna el departamento activo y rechaza mezcla", () => {
   const context = makeContext();
   const payload = { tipoEntidad:"empleado", activeDepartmentId:"DEP-A", sessionToken:"SESSION",

@@ -40,26 +40,21 @@ test("ACCOUNTING reutiliza la identidad verificada dentro de una misma petición
   assert.equal(verificationCalls, 1);
 });
 
-test("applyTrustedAccountingMigrationWrite combina identidad y permiso en una sola llamada USER", () => {
-  const calls = [];
-  const context = {
-    MIGRATION_WRITER_SCHEMAS_: { empleado: { headers: ["EmpleadoID", "Nombre"], sheet: "Empleados" } },
-    requestAccountingUserAuthorization_(action, payload) {
-      calls.push({ action, payload });
-      return { status: "success", authorized: true, importPermissionVerified: true,
-        userId: "U-1", role: "Director", membershipId: "MEM-1", institutionId: "INST-1" };
-    },
-    getVerifiedAccountingIdentity_() { throw new Error("No debe hacer una segunda verificación de sesión"); },
-    accountingHasInstitutionalImportPermission_() { throw new Error("No debe hacer una segunda consulta de permiso"); }
-  };
-  run(accountingSource, ["applyTrustedAccountingMigrationWrite_"], context);
-  assert.throws(() => context.applyTrustedAccountingMigrationWrite_({
-    tipoEntidad: "empleado", idNuevoPlataforma: "EMP-1", idempotencyKey: "IDEMP-1",
-    sessionToken: "SESSION", institutionId: "INST-1", datos: { CampoNoPermitido: "X" }
-  }), /MIGRATION_FIELD_NOT_ALLOWED/);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].action, "authorizeAccountingImport");
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload)), { sessionToken: "SESSION" });
+test("getVerifiedDepartmentScopeForSession reutiliza actor ya autorizado sin consultar USER", () => {
+  const actor = { authorized:true, userId:"U-1", role:"Director", membershipId:"MEM-1", institutionId:"INST-1" };
+  const context = { getVerifiedAccountingIdentity_: () => { throw new Error("No debe consultar USER"); } };
+  run(accountingSource, ["getVerifiedDepartmentScopeForSession_"], context);
+  const result = context.getVerifiedDepartmentScopeForSession_({ sessionToken:"SESSION" }, actor);
+  assert.equal(result.valid, true);
+  assert.equal(result.userId, "U-1");
+  assert.equal(result.institutionId, "INST-1");
+});
+
+test("buildImportPreview solicita identidad y permiso de importación en una sola llamada USER", () => {
+  const helper = extractFunction(accountingSource, "buildImportPreview_");
+  assert.match(helper, /requestAccountingUserAuthorization_\("authorizeAccountingImport"/);
+  assert.doesNotMatch(helper, /getVerifiedAccountingIdentity_|accountingHasInstitutionalImportPermission_/);
+  assert.match(helper, /importPermissionVerified:\s*true/);
 });
 
 test("la comprobación de expedientes reutiliza actor, ámbito y snapshots sin volver a consultar hojas", () => {

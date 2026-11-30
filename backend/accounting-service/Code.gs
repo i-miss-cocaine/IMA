@@ -700,8 +700,8 @@ function resolveInternalResponsibilityForRoleScope_(ss, responsibilityId) {
   return {responsibilityId:id,name:String(r[2]||""),department:String(r[4]||""),academicArea:String(r[5]||""),responsibilityType:String(r[6]||""),institutionalResponsibilityId:institutionalId||null,institutionalResponsibility:institutional};
 }
 
-function getVerifiedDepartmentScopeForSession_(payload) {
-  var identity = getVerifiedAccountingIdentity_(payload || {});
+function getVerifiedDepartmentScopeForSession_(payload, identityOverride) {
+  var identity = identityOverride && identityOverride.authorized === true ? identityOverride : getVerifiedAccountingIdentity_(payload || {});
   if (!identity || identity.authorized !== true) return { valid: false, code: identity && identity.code || "VERIFIED_IDENTITY_REQUIRED" };
   if (!identity.membershipId || !identity.userId || !identity.role || !identity.institutionId) {
     return { valid: false, code: "DEPARTMENT_IMPORT_MEMBERSHIP_SCOPE_UNVERIFIED" };
@@ -714,7 +714,7 @@ function getVerifiedDepartmentScopeForSession_(payload) {
 }
 
 function getVerifiedAccountingDepartmentScope_(payload, ss, identityOverride) {
-  var actor = getVerifiedDepartmentScopeForSession_(payload);
+  var actor = getVerifiedDepartmentScopeForSession_(payload, identityOverride);
   if (!actor.valid || !ss) return actor.valid ? { valid: false, authorized: false, code: "DEPARTMENT_IMPORT_MEMBERSHIP_SCOPE_UNVERIFIED" } : actor;
   if (identityOverride && (String(identityOverride.userId || "") !== actor.userId ||
       String(identityOverride.role || "") !== actor.roleId)) {
@@ -961,14 +961,15 @@ function resolveAccountingImportRowDepartmentSnapshot_(payload, ss, actor) {
     departmentIds: Array.from(new Set(assignments.map(function(item) { return item.departmentId; }))).sort() };
 }
 
-function buildAccountingDepartmentalImportPreflight_(payload, ss, schema) {
+function buildAccountingDepartmentalImportPreflight_(payload, ss, schema, authorizationContext) {
   var input = payload || {};
   var type = String(input.tipoEntidad || "").toLowerCase();
   var departmentScoped = type === "empleado" || !!(schema && schema.departmentScoped === true);
   if (!departmentScoped) return { valid: true, applicable: false, rows: input.filasData || [] };
-  var scope = getVerifiedAccountingDepartmentScope_(input, ss);
+  var preauthorizedActor = authorizationContext && authorizationContext.actor && authorizationContext.actor.authorized === true && authorizationContext.importPermissionVerified === true ? authorizationContext.actor : null;
+  var scope = getVerifiedAccountingDepartmentScope_(input, ss, preauthorizedActor);
   if (!scope.valid) return { valid: false, code: scope.code };
-  var hasImportPermission = accountingHasInstitutionalImportPermission_({ roleId: scope.roleId, userId: scope.userId, sessionToken: input.sessionToken });
+  var hasImportPermission = !!preauthorizedActor || accountingHasInstitutionalImportPermission_({ roleId: scope.roleId, userId: scope.userId, sessionToken: input.sessionToken });
   if (!hasImportPermission) {
     return { valid: false, code: scope.institutionWide ?
       "DEPARTMENT_IMPORT_INSTITUTION_WIDE_UNAUTHORIZED" : "DEPARTMENT_IMPORT_PERMISSION_DENIED" };
@@ -1024,13 +1025,20 @@ function requestAccountingIdentityMapSnapshot_(payload) {
 
 function buildImportPreview_(payload) {
   var input = payload || {};
-  var auth = getVerifiedAccountingIdentity_(input);
-  if (!auth || auth.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", validForImport: false, errores: [] };
-  if (typeof accountingHasInstitutionalImportPermission_ === "function" &&
-      !accountingHasInstitutionalImportPermission_({ roleId: auth.role || auth.roleId, userId: auth.userId, sessionToken: input.sessionToken })) {
+  var authorization = requestAccountingUserAuthorization_("authorizeAccountingImport", {
+    sessionToken: String(input.sessionToken || "")
+  });
+  if (!authorization || authorization.status !== "success" || authorization.authorized !== true ||
+      authorization.importPermissionVerified !== true || !authorization.userId || !authorization.role ||
+      !authorization.membershipId || !authorization.institutionId) {
     return { status: "error", code: "IMPORT_PERMISSION_DENIED", validForImport: false, errores: [] };
   }
+  var auth = { authorized: true, userId: String(authorization.userId), role: String(authorization.role),
+    membershipId: String(authorization.membershipId), institutionId: String(authorization.institutionId) };
   var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
+  if (!institutionId || auth.institutionId !== institutionId) {
+    return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED", validForImport: false, errores: [] };
+  }
   if (!institutionId) return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED", validForImport: false, errores: [] };
   var fileValidation = validateImportWorkbookBinary_(input);
   if (!fileValidation || fileValidation.valid !== true) {
@@ -1046,7 +1054,7 @@ function buildImportPreview_(payload) {
     return { status: "error", code: "MIGRATION_DESTINATION_MISMATCH", validForImport: false, errores: [] };
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var departmentPreflight = buildAccountingDepartmentalImportPreflight_(input, ss, schema);
+  var departmentPreflight = buildAccountingDepartmentalImportPreflight_(input, ss, schema, { actor: auth, importPermissionVerified: true });
   if (!departmentPreflight || departmentPreflight.valid !== true) {
     return { status: "error", code: departmentPreflight && departmentPreflight.code || "DEPARTMENT_IMPORT_SCOPE_DENIED", validForImport: false, errores: [] };
   }
