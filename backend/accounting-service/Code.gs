@@ -2009,6 +2009,13 @@ function validateRolePermission(actorOrPayload, action, payloadContext) {
     ? actorOrPayload : getVerifiedAccountingIdentity_(actorOrPayload || {});
   var requestContext = payloadContext || actorOrPayload || {};
   if (!actor || actor.authorized !== true) return { authorized: false, code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  if (String(actor.role || "").trim().toLowerCase() === "auditor") {
+    var auditorReadOnlyActions = typeof ROLE_PERMISSIONS !== "undefined" &&
+      ROLE_PERMISSIONS && Array.isArray(ROLE_PERMISSIONS.Auditor) ? ROLE_PERMISSIONS.Auditor : [];
+    if (auditorReadOnlyActions.indexOf(String(action || "")) === -1) {
+      return { authorized: false, actor: actor, code: "ROLE_NOT_ALLOWED" };
+    }
+  }
   var matrixDecision=typeof getDynamicPermissionsForRole==="function"?getDynamicPermissionsForRole(actor.role,"ACCOUNTING",String(action||""),actor.institutionId):null;if(matrixDecision!==true)return {authorized:false,actor:actor,code:"ROLE_PERMISSION_DENIED"};
   var staffingActions = ["manageStaffingNeeds", "getStaffingNeedsPlanning", "manageWorkShiftAndSubstitution"];
   if (staffingActions.indexOf(String(action || "")) !== -1) {

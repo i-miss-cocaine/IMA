@@ -35,6 +35,22 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).userId, "U-1");
 });
 
+test("ACCOUNTING mantiene Auditor en solo lectura aunque la matriz dinámica conceda mutaciones", () => {
+  const context = {
+    ROLE_PERMISSIONS: { Auditor: ["getAccountingMigrationFileAudit"] },
+    getDynamicPermissionsForRole: () => true,
+    accountingHasRolePermission_: () => true
+  };
+  run(accountingSource, ["validateRolePermission"], context);
+  const actor = { authorized: true, userId: "U-AUD", role: "Auditor", institutionId: "INST-1" };
+  assert.equal(context.validateRolePermission(actor, "getAccountingMigrationFileAudit").authorized, true);
+  for (const action of ["approvePurchaseOrder", "deletePurchaseOrder", "manageAssetItem", "saveBudgetPlan"]) {
+    const decision = context.validateRolePermission(actor, action);
+    assert.equal(decision.authorized, false, action + " no debe estar disponible para Auditor");
+    assert.equal(decision.code, "ROLE_NOT_ALLOWED");
+  }
+});
+
 test("ACCOUNTING autoriza referencias localmente sin llamada interservicio", () => {
   const context = { requestAccountingService_: () => { throw new Error("No debe llamar USER"); } };
   run(accountingSource, ["authorizeAccountingDepartmentReferenceReadLocally_"], context);
