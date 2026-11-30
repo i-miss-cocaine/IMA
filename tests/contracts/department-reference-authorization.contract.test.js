@@ -362,6 +362,7 @@ test("una referencia interdepartamental de metadatos no autoriza descargar el ar
       return null;
     } }) },
     assertStudentDocumentScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
+    authorizeAcademicDepartmentReferenceDownloadViaUser_: () => ({ status: "error", code: "RESOURCE_NOT_FOUND" }),
     DriveApp: { getFileById: () => { driveReads++; throw new Error("No debe abrirse el archivo"); } }
   };
   run(academicSource, ["getStudentDocumentFile_"], context);
