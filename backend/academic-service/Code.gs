@@ -384,7 +384,7 @@ const ROLE_PERMISSIONS = {
     "savePedagogicalPlanning", "getPedagogicalPlannings", "submitPlanningForReview", "getPlanningReviewHistory", "getSupervisionRubrics"
   ],
   "Asistente": ["getAcademicConfig", "getAsignaturasActivas", "getWhatsAppLink", "getQuestionBank", "getAcademicCalendar", "getClassSchedules", "getStudentSchedule", "getStudentTimeline", "getClassAttendance", "getBatchAttendanceRecords", "getStudentAttendanceSummary", "auditAssistantDelegatedAction"],
-  "Estudiante": ["getAcademicConfig", "getAsignaturasActivas", "getWhatsAppLink", "getQuestionBank", "getStudentEnrollmentHistory", "getAcademicCalendar", "getClassSchedules", "getStudentSchedule", "getStudentFile", "getStudentFileSummary", "getStudentTimeline", "getStudentDocuments", "getStudentDocumentFile", "previewStudentDocument", "getClassAttendance", "getDailyAttendance", "submitAttendanceJustification", "getStudentAttendanceSummary", "getAttendanceIncidents", "calculateUnifiedAcademicGrade", "generateStudentReportCard", "validateAcademicResponsibilityAndScopeAccess"],
+  "Estudiante": ["getAcademicConfig", "getAsignaturasActivas", "getWhatsAppLink", "getQuestionBank", "getStudentEnrollmentHistory", "getAcademicCalendar", "getStudentSchedule", "getStudentFile", "getStudentFileSummary", "getStudentTimeline", "getStudentDocuments", "getStudentDocumentFile", "previewStudentDocument", "getClassAttendance", "getDailyAttendance", "submitAttendanceJustification", "getStudentAttendanceSummary", "getAttendanceIncidents", "calculateUnifiedAcademicGrade", "generateStudentReportCard", "validateAcademicResponsibilityAndScopeAccess"],
   "Alumno": ["getAcademicConfig", "getAcademicHistory", "getAsignaturasActivas", "getWhatsAppLink", "getStudentEnrollmentHistory", "getAcademicYears", "getAcademicPeriods", "getAcademicOffers", "getAcademicCalendar", "getClassSchedules", "getStudentSchedule", "getStudentFile", "getStudentTimeline", "getStudentDocuments", "getStudentDocumentFile", "previewStudentDocument", "getStudentEnrollments", "submitAttendanceJustification", "getStudentAttendanceSummary", "getAttendanceIncidents", "generateStudentReportCard", "validateAcademicResponsibilityAndScopeAccess"]
  ,
   "Auditor": [
@@ -5854,32 +5854,34 @@ function previewPublishImpact(payload) {
 
 // [TAREA-F7-IMP-13] [Fase 7: Planificación Académica, Horarios y Recursos] - Exportación masiva de matriz de horarios en formato CSV/JSON.
 function exportBulkClassSchedules(payload) {
-  const { anoLectivo } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HorariosClase");
-  const data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) {
-    return { status: "success", csvData: "HorarioID,OfertaID,DiaSemana,HoraInicio,HoraFin,AulaCodigo,DocenteUserId,Estado\n", totalRecords: 0 };
-  }
-
-  const rows = data.slice(1).filter(r => r[7] !== "Inactivo");
-  let csvData = "HorarioID,OfertaID,DiaSemana,HoraInicio,HoraFin,AulaCodigo,DocenteUserId,Estado\n";
-
-  rows.forEach(r => {
-    csvData += `"${r[0]}","${r[1]}","${r[2]}","${r[3]}","${r[4]}","${r[5]}","${r[6]}","${r[7]}"\n`;
-  });
-
-  return {
-    status: "success",
-    anoLectivo: anoLectivo || "2026",
-    totalRecords: rows.length,
-    csvData,
-    schedules: rows.map(r => ({ horarioId: r[0], ofertaId: r[1], diaSemana: r[2], horaInicio: r[3], horaFin: r[4], aulaCodigo: r[5], docenteUserId: r[6], estado: r[7] }))
-  };
+ const input=payload||{},actor=getVerifiedAcademicIdentity_(input);
+ if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+ const role=String(actor.role||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(role!=="DIRECTOR"&&role!=="ADMINISTRADOR")return{status:"error",code:"ROLE_PERMISSION_DENIED"};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+ if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+ const index=getAcademicOfferDepartmentIndex_(ss);
+ if(!index||index.authorized!==true)return{status:"error",code:index&&index.code||"RESOURCE_SCOPE_DENIED"};
+ const csvHeader="HorarioID,OfertaID,DiaSemana,HoraInicio,HoraFin,AulaCodigo,DocenteUserId,Estado\n",sheet=ss.getSheetByName("HorariosClase");
+ if(!sheet)return{status:"success",csvData:csvHeader,totalRecords:0,schedules:[]};
+ const schedule=getAcademicScheduleColumnMap_(sheet);
+ if(!schedule||schedule.authorized!==true)return{status:"error",code:schedule&&schedule.code||"SCHEDULE_SCHEMA_INVALID"};
+ if(schedule.data.length<=1)return{status:"success",anoLectivo:input.anoLectivo||"2026",totalRecords:0,csvData:csvHeader,schedules:[]};
+ const map=schedule.map,rows=schedule.data.slice(1),idCounts=Object.create(null);
+ rows.forEach(row=>{const id=String(row[map.horarioid]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+ const schedules=rows.filter(row=>{
+  const id=String(row[map.horarioid]||"").trim(),offer=index.byId[String(row[map.ofertaid]||"").trim()];
+  if(!id||idCounts[id]!==1||!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId))return false;
+  return["CANCELADO","INACTIVO"].indexOf(String(row[map.estado]||"").trim().toUpperCase())===-1;
+ }).map(row=>({horarioId:row[map.horarioid],ofertaId:row[map.ofertaid],diaSemana:row[map.diasemana],horaInicio:row[map.horainicio],horaFin:row[map.horafin],aulaCodigo:row[map.aulacodigo],docenteUserId:row[map.docenteuserid],estado:row[map.estado]||"Activo"}));
+ const cell=value=>'"'+String(value===null||value===undefined?"":value).replace(/"/g,'""')+'"';
+ const csvData=csvHeader+schedules.map(row=>[row.horarioId,row.ofertaId,row.diaSemana,row.horaInicio,row.horaFin,row.aulaCodigo,row.docenteUserId,row.estado].map(cell).join(",")+"\n").join("");
+ logStructuredEvent("ACADEMIC","exportBulkClassSchedules","INFO","ACADEMIC_SCHEDULES_EXPORTED","Exportación de horarios académicos limitada al ámbito departamental verificado.",
+  {actorUserId:actor.userId,institutionId:scope.institutionId,departmentIds:(scope.departmentIds||[]).slice(),institutionWide:scope.institutionWide===true,totalRecords:schedules.length,anoLectivo:input.anoLectivo||null},actor.role);
+ return{status:"success",anoLectivo:input.anoLectivo||"2026",totalRecords:schedules.length,csvData,schedules};
 }
 
-// [TAREA-F7-IMP-15] [Fase 7: Planificación Académica, Horarios y Recursos] - Importación masiva de matriz de horarios con validación atómica de traslapes y cerrojo de concurrencia.
+
 function importBulkClassSchedules(payload) {
   const lock = LockService.getScriptLock();
   let acquired = false;
@@ -10030,6 +10032,80 @@ function getAcademicOfferValue(row, columnMap, key, fallback) {
   return row[index];
 }
 
+
+function getAcademicOfferDepartmentIndex_(ss) {
+  const deny = code => ({ authorized:false, code:code, offers:[], byId:Object.create(null) });
+  try {
+    const offerSheet=ss&&ss.getSheetByName("OfertaAcademica"), subjectSheet=ss&&ss.getSheetByName("CatalogoAsignaturas");
+    const areaSheet=ss&&ss.getSheetByName("AreasCurricularesExtensiones"), departmentSheet=ss&&ss.getSheetByName("DepartamentosAcademicos");
+    if(!offerSheet||!subjectSheet||!areaSheet||!departmentSheet)return deny("ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
+    const values=offerSheet.getDataRange().getValues();if(!values||!values.length)return deny("ACADEMIC_SCOPE_SCHEMA_INVALID");
+    const columns=getAcademicOfferColumnMap(offerSheet,false),required=["ofertaId","anoId","grado","seccion","asignaturaId","planId","estado"];
+    if(required.some(key=>columns[key]===undefined||columns[key]<0))return deny("ACADEMIC_SCOPE_SCHEMA_INVALID");
+    if(values.length<=1)return {authorized:true,code:"OK",offers:[],byId:Object.create(null)};
+    const areas=getInstitutionalAreaRecords_(ss),subjects=getInstitutionalSubjectRecords_(ss,areas),departments=getInstitutionalDepartmentRecords_(ss);
+    const subjectById=Object.create(null),departmentById=Object.create(null),offerIdCounts=Object.create(null);
+    subjects.forEach(x=>{const id=String(x.asignaturaId||"").trim().toUpperCase();if(id)(subjectById[id]||(subjectById[id]=[])).push(x);});
+    departments.forEach(x=>{const id=String(x.departmentId||"").trim().toUpperCase();if(id)(departmentById[id]||(departmentById[id]=[])).push(x);});
+    values.slice(1).forEach(row=>{const id=String(getAcademicOfferValue(row,columns,"ofertaId","")||"").trim();if(id)offerIdCounts[id]=(offerIdCounts[id]||0)+1;});
+    const offers=[],byId=Object.create(null);
+    values.slice(1).forEach(row=>{
+      const ofertaId=String(getAcademicOfferValue(row,columns,"ofertaId","")||"").trim(),asignaturaId=String(getAcademicOfferValue(row,columns,"asignaturaId","")||"").trim().toUpperCase();
+      if(!ofertaId||offerIdCounts[ofertaId]!==1||!asignaturaId)return;
+      const sm=subjectById[asignaturaId]||[];if(sm.length!==1)return;
+      const subject=sm[0],departmentId=String(subject.departmentId||"").trim().toUpperCase(),dm=departmentById[departmentId]||[];
+      if(!departmentId||dm.length!==1)return;
+      const offer={ofertaId,departmentId,asignaturaId,materia:String(subject.nombreOficial||asignaturaId),
+        anoId:getAcademicOfferValue(row,columns,"anoId",""),periodoId:getAcademicOfferValue(row,columns,"periodoId",""),
+        sedeId:getAcademicOfferValue(row,columns,"sedeId",""),grado:getAcademicOfferValue(row,columns,"grado",""),
+        seccion:getAcademicOfferValue(row,columns,"seccion",""),planId:getAcademicOfferValue(row,columns,"planId",""),
+        modalidad:getAcademicOfferValue(row,columns,"modalidad",""),capacidadMax:getAcademicOfferValue(row,columns,"capacidadMax",35),
+        estado:getAcademicOfferValue(row,columns,"estado","Activa")||"Activa",codigoClase:getAcademicOfferValue(row,columns,"codigoClase","")};
+      offers.push(offer);byId[ofertaId]=offer;
+    });
+    return {authorized:true,code:"OK",offers,byId};
+  }catch(_){return deny("ACADEMIC_SCOPE_CATALOG_INVALID");}
+}
+function academicDepartmentScopeAllows_(scope,departmentId){
+  if(!scope||scope.authorized!==true||!String(scope.institutionId||"").trim())return false;
+  const department=String(departmentId||"").trim().toUpperCase();if(!department)return false;
+  if(scope.institutionWide===true)return true;
+  return Array.isArray(scope.departmentIds)&&scope.departmentIds.some(value=>String(value||"").trim().toUpperCase()===department);
+}
+function getAcademicTeacherAssignedOfferIds_(ss,userId){
+  const deny=code=>({authorized:false,code,offerIds:Object.create(null)}),actorId=String(userId||"").trim();
+  if(!actorId)return deny("VERIFIED_IDENTITY_REQUIRED");
+  const sheet=ss&&ss.getSheetByName("AsignacionesDocentes");if(!sheet)return deny("TEACHER_ASSIGNMENTS_NOT_CONFIGURED");
+  const values=sheet.getDataRange().getValues();if(!values||!values.length)return deny("TEACHER_ASSIGNMENT_SCHEMA_INVALID");
+  if(values.length<=1)return {authorized:true,code:"OK",offerIds:Object.create(null)};
+  const headers=values[0].map(v=>String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"")),idx=n=>headers.indexOf(n);
+  const ai=idx("asignacionid"),oi=idx("ofertaid"),ti=idx("docenteuserid"),si=idx("estado"),bi=idx("fechainicio"),ei=idx("fechafin");
+  if([ai,oi,ti,si].some(x=>x<0))return deny("TEACHER_ASSIGNMENT_SCHEMA_INVALID");
+  const idCounts=Object.create(null),pairCounts=Object.create(null),candidates=[],now=Date.now();
+  values.slice(1).forEach(row=>{const id=String(row[ai]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+  const parseDate=(v,end)=>{if(v===""||v===null||v===undefined)return{valid:true,time:null};const d=v instanceof Date?new Date(v.getTime()):new Date(v);if(!Number.isFinite(d.getTime()))return{valid:false,time:null};if(end&&d.getHours()===0&&d.getMinutes()===0&&d.getSeconds()===0&&d.getMilliseconds()===0)d.setHours(23,59,59,999);return{valid:true,time:d.getTime()};};
+  values.slice(1).forEach(row=>{
+    const id=String(row[ai]||"").trim(),offerId=String(row[oi]||"").trim();
+    if(!id||idCounts[id]!==1||!offerId||String(row[ti]||"").trim()!==actorId||["ACTIVO","ACTIVA","ACTIVE"].indexOf(String(row[si]||"").trim().toUpperCase())<0)return;
+    const start=bi>=0?parseDate(row[bi],false):{valid:true,time:null},end=ei>=0?parseDate(row[ei],true):{valid:true,time:null};
+    if(!start.valid||!end.valid||(start.time!==null&&start.time>now)||(end.time!==null&&end.time<now)||(start.time!==null&&end.time!==null&&start.time>end.time))return;
+    const key=offerId+"::"+actorId;pairCounts[key]=(pairCounts[key]||0)+1;candidates.push({offerId,key});
+  });
+  const offerIds=Object.create(null);candidates.forEach(x=>{if(pairCounts[x.key]===1)offerIds[x.offerId]=true;});
+  return {authorized:true,code:"OK",offerIds};
+}
+function getAcademicScheduleColumnMap_(sheet){
+  if(!sheet)return{authorized:false,code:"SCHEDULE_SHEET_NOT_FOUND",data:[],map:{}};
+  const data=sheet.getDataRange().getValues();if(!data||!data.length)return{authorized:false,code:"SCHEDULE_SCHEMA_INVALID",data:[],map:{}};
+  if(data.length<=1)return{authorized:true,code:"OK",data,map:{}};
+  const headers=data[0].map(v=>String(v||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+  const names=["horarioid","ofertaid","diasemana","horainicio","horafin","aulacodigo","docenteuserid","estado"],map=Object.create(null),counts=Object.create(null);
+  headers.forEach(n=>{if(n)counts[n]=(counts[n]||0)+1;});
+  if(names.some(n=>counts[n]!==1))return{authorized:false,code:"SCHEDULE_SCHEMA_INVALID",data,map};
+  names.forEach(n=>map[n]=headers.indexOf(n));return{authorized:true,code:"OK",data,map};
+}
+
+
 function isAcademicOfferActive(state) {
   const normalizedState = String(state || "").trim().toLowerCase();
   return normalizedState === "activa" || normalizedState === "activo";
@@ -10054,30 +10130,28 @@ function bumpAcademicOffersCacheRevision_() {
 }
 
 function getAcademicOffers(payload) {
-  const { anoId, periodoId, grado, seccion } = payload || {};
-  const cacheKey = `offers_v4_${getAcademicOffersCacheRevision_()}_${anoId || "ALL"}_${periodoId || "ALL"}_${grado || "ALL"}_${seccion || "ALL"}`;
-  try { const cache=CacheService.getScriptCache(); const cached=cache.get(cacheKey); if(cached) return {status:"success",data:JSON.parse(cached),_cached:true}; } catch (_) {}
-  const sheet=getOrCreateSheet(SpreadsheetApp.openById(SPREADSHEET_ID),"OfertaAcademica");
-  const columns=getAcademicOfferColumnMap(sheet,false), rows=sheet.getDataRange().getValues();
-  if(rows.length<=1)return {status:"success",data:[]};
-  const offers=rows.slice(1).filter(row=>{
-    if(anoId&&String(getAcademicOfferValue(row,columns,"anoId","")).trim()!==String(anoId).trim())return false;
-    if(periodoId&&String(getAcademicOfferValue(row,columns,"periodoId","")).trim()!==String(periodoId).trim())return false;
-    if(grado&&normalizeString(getAcademicOfferValue(row,columns,"grado",""))!==normalizeString(grado))return false;
-    if(seccion&&String(getAcademicOfferValue(row,columns,"seccion","")).trim()!==String(seccion).trim())return false;
-    return true;
-  }).map(row=>{
-    const capacity=Number(getAcademicOfferValue(row,columns,"capacidadMax",35));
-    return {ofertaId:getAcademicOfferValue(row,columns,"ofertaId",""),anoId:getAcademicOfferValue(row,columns,"anoId",""),
-      periodoId:getAcademicOfferValue(row,columns,"periodoId",""),sedeId:getAcademicOfferValue(row,columns,"sedeId",""),
-      grado:getAcademicOfferValue(row,columns,"grado",""),seccion:getAcademicOfferValue(row,columns,"seccion",""),
-      asignaturaId:getAcademicOfferValue(row,columns,"asignaturaId",""),planId:getAcademicOfferValue(row,columns,"planId",""),
-      modalidad:getAcademicOfferValue(row,columns,"modalidad",""),capacidadMax:Number.isInteger(capacity)&&capacity>=0?capacity:35,
-      estado:getAcademicOfferValue(row,columns,"estado","Activa")||"Activa",codigoClase:getAcademicOfferValue(row,columns,"codigoClase","")};
-  });
-  try{CacheService.getScriptCache().put(cacheKey,JSON.stringify(offers),600);}catch(_){}
-  return {status:"success",data:offers};
+ const input=payload||{},actor=getVerifiedAcademicIdentity_(input);
+ if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED",data:[]};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+ if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED",data:[]};
+ const index=getAcademicOfferDepartmentIndex_(ss);
+ if(!index||index.authorized!==true)return{status:"error",code:index&&index.code||"RESOURCE_SCOPE_DENIED",data:[]};
+ const role=String(actor.role||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,""),teacher=role==="PROFESOR"||role==="DOCENTE";
+ if(["ESTUDIANTE","ALUMNO","PADRE","MADRE","TUTOR","RESPONSABLE"].indexOf(role)!==-1)return{status:"error",code:"ACADEMIC_SCHEDULE_ENDPOINT_NOT_ALLOWED",data:[]};
+ const assignments=teacher?getAcademicTeacherAssignedOfferIds_(ss,actor.userId):null;
+ if(teacher&&(!assignments||assignments.authorized!==true))return{status:"error",code:assignments&&assignments.code||"TEACHER_ASSIGNMENT_UNVERIFIED",data:[]};
+ const data=index.offers.filter(o=>{
+  if(!academicDepartmentScopeAllows_(scope,o.departmentId))return false;
+  if(teacher&&assignments.offerIds[o.ofertaId]!==true)return false;
+  if(input.anoId&&String(o.anoId||"").trim()!==String(input.anoId).trim())return false;
+  if(input.periodoId&&String(o.periodoId||"").trim()!==String(input.periodoId).trim())return false;
+  if(input.grado&&normalizeString(o.grado)!==normalizeString(input.grado))return false;
+  if(input.seccion&&String(o.seccion||"").trim()!==String(input.seccion).trim())return false;
+  return true;
+ }).map(o=>{const capacity=Number(o.capacidadMax);return{ofertaId:o.ofertaId,anoId:o.anoId,periodoId:o.periodoId,sedeId:o.sedeId,grado:o.grado,seccion:o.seccion,asignaturaId:o.asignaturaId,planId:o.planId,modalidad:o.modalidad,capacidadMax:Number.isInteger(capacity)&&capacity>=0?capacity:35,estado:o.estado,codigoClase:o.codigoClase};});
+ return{status:"success",data};
 }
+
 
 function validateAcademicOfferReferences_(input,references) {
   const data=input||{},refs=references||{};
@@ -10637,60 +10711,41 @@ function createCalendarEvent(payload) {
 
 // [TAREA-F7-IMP-20] [Fase 7: Planificación Académica, Horarios y Recursos] - Optimización de rendimiento y caché de consultas de horarios de clase
 function getClassSchedules(payload) {
-  const { ofertaId, docenteUserId, aulaCodigo, anolectivo, grado, seccion, bypassCache } = payload || {};
-  const cacheKey = "schedules_" + (anolectivo || "all") + "_" + (grado || "all") + "_" + (seccion || "all") + "_" + (docenteUserId || "all") + "_" + (ofertaId || "all") + "_" + (aulaCodigo || "all");
-
-  if (!bypassCache) {
-    try {
-      var cache = CacheService.getScriptCache();
-      var cached = cache.get(cacheKey);
-      if (cached) {
-        var parsed = JSON.parse(cached);
-        return { status: "success", data: parsed, fromCache: true };
-      }
-    } catch (errCache) {
-      Logger.log("Error al consultar CacheService: " + errCache.message);
-    }
-  }
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HorariosClase");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [] };
-
-  const schedules = data.slice(1).filter(r => {
-    if (r[9] === "Cancelado" || r[10] === "Cancelado") return false;
-    if (ofertaId && String(r[1]).trim() !== String(ofertaId).trim()) return false;
-    if (docenteUserId && String(r[6] || r[7]).trim() !== String(docenteUserId).trim()) return false;
-    if (aulaCodigo && String(r[5] || r[2]).trim() !== String(aulaCodigo).trim()) return false;
-    if (grado && String(r[7]).trim().toLowerCase() !== String(grado).trim().toLowerCase()) return false;
-    if (seccion && String(r[8]).trim().toLowerCase() !== String(seccion).trim().toLowerCase()) return false;
-    return true;
-  }).map(r => ({
-    horarioId: r[0],
-    ofertaId: r[1],
-    materia: r[1],
-    diaSemana: r[2],
-    horaInicio: r[3],
-    horaFin: r[4],
-    aulaCodigo: r[5],
-    docenteUserId: r[6],
-    grado: r[7] || "",
-    seccion: r[8] || "",
-    estado: r[9] || "Activo"
-  }));
-
-  try {
-    var cacheStore = CacheService.getScriptCache();
-    cacheStore.put(cacheKey, JSON.stringify(schedules), 600);
-  } catch (errPut) {
-    Logger.log("Error al guardar en CacheService: " + errPut.message);
-  }
-
-  return { status: "success", data: schedules, fromCache: false };
+ const input=payload||{},actor=getVerifiedAcademicIdentity_(input);
+ if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED",data:[]};
+ const role=String(actor.role||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(["ESTUDIANTE","ALUMNO","PADRE","MADRE","TUTOR","RESPONSABLE"].indexOf(role)!==-1)return{status:"error",code:"ACADEMIC_SCHEDULE_ENDPOINT_NOT_ALLOWED",data:[]};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+ if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED",data:[]};
+ const index=getAcademicOfferDepartmentIndex_(ss);
+ if(!index||index.authorized!==true)return{status:"error",code:index&&index.code||"RESOURCE_SCOPE_DENIED",data:[]};
+ const teacher=role==="PROFESOR"||role==="DOCENTE",assignments=teacher?getAcademicTeacherAssignedOfferIds_(ss,actor.userId):null;
+ if(teacher&&(!assignments||assignments.authorized!==true))return{status:"error",code:assignments&&assignments.code||"TEACHER_ASSIGNMENT_UNVERIFIED",data:[]};
+ const sheet=ss.getSheetByName("HorariosClase");if(!sheet)return{status:"success",data:[],fromCache:false};
+ const schedule=getAcademicScheduleColumnMap_(sheet);
+ if(!schedule||schedule.authorized!==true)return{status:"error",code:schedule&&schedule.code||"SCHEDULE_SCHEMA_INVALID",data:[]};
+ if(schedule.data.length<=1)return{status:"success",data:[],fromCache:false};
+ const map=schedule.map,rows=schedule.data.slice(1),idCounts=Object.create(null);
+ rows.forEach(row=>{const id=String(row[map.horarioid]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+ const teacherId=teacher?String(actor.userId).trim():String(input.docenteUserId||"").trim(),result=[];
+ rows.forEach(row=>{
+  const horarioId=String(row[map.horarioid]||"").trim(),ofertaId=String(row[map.ofertaid]||"").trim();
+  if(!horarioId||idCounts[horarioId]!==1)return;
+  const offer=index.byId[ofertaId];if(!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId))return;
+  if(teacher&&(assignments.offerIds[ofertaId]!==true||String(row[map.docenteuserid]||"").trim()!==teacherId))return;
+  if(!teacher&&teacherId&&String(row[map.docenteuserid]||"").trim()!==teacherId)return;
+  if(input.ofertaId&&ofertaId!==String(input.ofertaId).trim())return;
+  if(input.aulaCodigo&&String(row[map.aulacodigo]||"").trim()!==String(input.aulaCodigo).trim())return;
+  if(input.grado&&normalizeString(offer.grado)!==normalizeString(input.grado))return;
+  if(input.seccion&&String(offer.seccion||"").trim().toLowerCase()!==String(input.seccion).trim().toLowerCase())return;
+  if(input.anolectivo&&String(offer.anoId||"").trim()!==String(input.anolectivo).trim())return;
+  const state=String(row[map.estado]||"Activo").trim()||"Activo";if(["CANCELADO","INACTIVO"].indexOf(state.toUpperCase())!==-1)return;
+  result.push({horarioId,ofertaId,materia:offer.materia,diaSemana:row[map.diasemana],horaInicio:row[map.horainicio],horaFin:row[map.horafin],aulaCodigo:row[map.aulacodigo],docenteUserId:row[map.docenteuserid],grado:offer.grado||"",seccion:offer.seccion||"",estado:state});
+ });
+ return{status:"success",data:result,fromCache:false};
 }
 
-// [TAREA-F7-IMP-05] [Fase 7: Planificación Académica, Horarios y Recursos] - Ampliación del control de carga laboral docente por contrato y configuración de preferencias horarias.
+
 function getTeacherTeachingLoad(payload) {
   const { docenteUserId, maxHorasSemanales, anoId, excludeHorarioId } = payload || {};
   if (!docenteUserId) throw new Error("docenteUserId es requerido.");
