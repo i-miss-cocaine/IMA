@@ -67,8 +67,8 @@
 ## BETA-FUNC-056 — TASK-153: descarga documental interdepartamental con concesión granular
 
 - **Estado:** Pendiente beta; no bloquea el cierre de implementación local.
-- **Objetivo:** comprobar en USER y ACCOUNTING desplegados que una descarga entre departamentos requiere permiso dinámico específico, ownership activo, concesión exacta y vigente, allowlist explícita de contenido/documento y auditoría previa a la lectura de Drive.
-- **Precondiciones:** deployments privados de USER y ACCOUNTING; institución y dos departamentos sintéticos; cuentas de prueba con membresía activa; permisos dinámicos separados para `authorizeDepartmentReferenceRead` y `authorizeDepartmentReferenceDownload`; hojas `ResourceOwnership`, `DepartmentReferenceGrants` y `LogsSistema` aisladas; documento PDF de prueba almacenado en Drive con acceso privado.
+- **Objetivo:** comprobar en USER, ACCOUNTING y ACADEMIC desplegados que una descarga entre departamentos requiere permiso dinámico específico, ownership activo, concesión exacta y vigente, allowlist explícita de contenido/documento y auditoría previa a la lectura de Drive.
+- **Precondiciones:** deployments privados de USER, ACCOUNTING y ACADEMIC; institución y dos departamentos sintéticos; cuentas de prueba con membresía activa; permisos dinámicos separados para `authorizeDepartmentReferenceRead` y `authorizeDepartmentReferenceDownload`; hojas `ResourceOwnership`, `DepartmentReferenceGrants` y `LogsSistema` aisladas; documento PDF de prueba almacenado en Drive con acceso privado.
 - **Pasos:
   1. Configurar política `PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL` y crear una concesión que autorice únicamente metadatos y un documento determinado.
   2. Consultar metadatos desde el departamento destino; confirmar que solo se devuelven los campos incluidos en `AllowedFieldsJSON` y los IDs de `AllowedDocumentIDsJSON`.
@@ -78,6 +78,7 @@
   6. Intentar descargar un documento distinto, un ID duplicado, un recurso de otro tenant y un expediente sin ownership; verificar denegación genérica sin revelar existencia ni abrir Drive.
   7. Revocar la concesión y repetir la descarga; confirmar revocación inmediata aunque la sesión siga vigente. Repetir con concesión expirada, aún no vigente, duplicada o con esquema inválido.
   8. Cambiar la política institucional a `BLOQUEO_TOTAL_CROSS_DEPARTAMENTO`; confirmar que tanto metadatos como descarga se deniegan entre departamentos.
-  9. Verificar que la descarga propia/del departamento propietario conserva el flujo normal y que la referencia compartida no permite editar, eliminar, firmar, compartir ni exportar otros recursos.
+  9. Repetir la descarga compartida de documentos laborales desde ACCOUNTING y documentos estudiantiles/admisión desde ACADEMIC; verificar que cada servicio usa el tipo de recurso propietario correcto y que ambos consumen la misma decisión USER sin login adicional.
+  10. Verificar que la descarga propia/del departamento propietario conserva el flujo normal y que la referencia compartida no permite editar, eliminar, firmar, compartir ni exportar otros recursos.
 - **Resultado esperado:** metadatos y descarga usan permisos distintos; la descarga solo se autoriza para un único documento expresamente concedido y campo `contenidoDocumento`; la decisión se vuelve a evaluar en cada petición y queda auditada antes del acceso a Drive; los archivos permanecen privados.
 - **Evidencia requerida:** fecha, versiones de deployment, IDs sintéticos anonimizados, concesión/operación/decisión, `auditEventId`, comprobación de lectura o no lectura de Drive y resultados de cada escenario. No incluir tokens, URLs sensibles, nombres reales ni bytes/documentos institucionales.
