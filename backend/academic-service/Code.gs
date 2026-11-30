@@ -16708,6 +16708,62 @@ function getStudentDocuments(payload) {
   return { status: "success", documents: mapped };
 }
 
+function authorizeAcademicDepartmentReferenceDownloadViaUser_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
+  const input = request || {};
+  const token = String(getRequestSessionToken_(input) || "");
+  const type = String(resourceType || "").trim().toUpperCase();
+  const id = String(resourceId || "").trim();
+  const allowedFields = ["contenidoDocumento"];
+  const fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
+  const documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
+  if (!token || !id || ["EXPEDIENTE_ESTUDIANTE", "SOLICITUD_ADMISION"].indexOf(type) === -1 ||
+      !fields.length || fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
+      !documents.length || documents.some(function(documentId, index) { return !documentId || documents.indexOf(documentId) !== index; })) {
+    return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  }
+  if (typeof UrlFetchApp === "undefined") return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  const endpoint = String(ACADEMIC_USER_SERVICE_ENDPOINT_ || "").trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint)) {
+    return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  }
+  const referencePayload = {
+    resourceType: type, resourceId: id, sessionToken: token,
+    requestedFields: fields, requestedDocumentIds: documents
+  };
+  if (Object.prototype.hasOwnProperty.call(input, "activeDepartmentId") && input.activeDepartmentId !== undefined) {
+    referencePayload.activeDepartmentId = input.activeDepartmentId;
+  }
+  if (input.correlationId) referencePayload.correlationId = String(input.correlationId);
+  try {
+    const response = UrlFetchApp.fetch(endpoint, {
+      method: "post", contentType: "text/plain",
+      payload: JSON.stringify({ action: "authorizeDepartmentReferenceDownload", payload: referencePayload }),
+      muteHttpExceptions: true
+    });
+    const httpStatus = response.getResponseCode();
+    let body = {};
+    try { body = JSON.parse(response.getContentText() || "{}"); } catch (ignored) {}
+    const result = body && body.data && typeof body.data === "object" ? body.data : body;
+    const approvedFields = result && result.approvedFields;
+    const approvedDocuments = result && result.approvedDocumentIds;
+    if (httpStatus < 200 || httpStatus >= 300 || !result || result.status !== "success" ||
+        result.authorized !== true || result.requiresStandardAuthorization !== true ||
+        !Array.isArray(approvedFields) || !Array.isArray(approvedDocuments) ||
+        fields.some(function(field) { return approvedFields.indexOf(field) === -1; }) ||
+        approvedFields.length !== fields.length ||
+        documents.some(function(documentId) { return approvedDocuments.indexOf(documentId) === -1; }) ||
+        approvedDocuments.length !== documents.length ||
+        !String(result.grantId || "").trim() || !String(result.auditEventId || "").trim()) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
+    return { status: "success", authorized: true, approvedFields: approvedFields,
+      approvedDocumentIds: approvedDocuments, grantId: result.grantId, auditEventId: result.auditEventId };
+  } catch (error) {
+    return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  }
+}
+
+
 function getStudentDocumentFile_(payload) {
   const p = payload || {};
   const documentId = String(p.documentoId || "").trim();
@@ -16726,7 +16782,22 @@ function getStudentDocumentFile_(payload) {
   if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
   if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
   const access = assertStudentDocumentScopeAccess_(p,ss,sheet,row,expSheet);
-  if (!access || access.authorized !== true) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+  let referenceDownload = null;
+  if (!access || access.authorized !== true) {
+    if (!access || access.code !== "RESOURCE_SCOPE_DENIED") {
+      return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+    }
+    const referenceResourceType = String(row[2] || "").trim() ? "SOLICITUD_ADMISION" : "EXPEDIENTE_ESTUDIANTE";
+    const referenceResourceId = String(row[2] || row[1] || "").trim();
+    referenceDownload = authorizeAcademicDepartmentReferenceDownloadViaUser_(
+      p, referenceResourceType, referenceResourceId, ["contenidoDocumento"], [documentId]
+    );
+    if (!referenceDownload || referenceDownload.status !== "success" ||
+        referenceDownload.approvedDocumentIds.length !== 1 ||
+        referenceDownload.approvedDocumentIds[0] !== documentId) {
+      return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+    }
+  }
   const version = String(row[13] || "").trim();
   const fileId=String(row[5] || "").trim();
   if(!fileId)return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",message:"El documento no tiene un archivo asociado."};
@@ -16738,7 +16809,8 @@ function getStudentDocumentFile_(payload) {
     if(!bytes||!bytes.length)return {status:"error",code:"DOCUMENT_FILE_EMPTY",message:"El documento no está disponible."};
     return {status:"success",documentoId:documentId,fileName:file.getName(),mimeType:(blob.getContentType?blob.getContentType():file.getMimeType()),
       fileData:Utilities.base64Encode(bytes),sizeBytes:bytes.length,versionDocumento:version,
-      documentoReferenciaId:String(row[17] || ""),esReferenciaSinCopia:!!String(row[17] || "")};
+      documentoReferenciaId:String(row[17] || ""),esReferenciaSinCopia:!!String(row[17] || ""),
+      referenceOnly:!!referenceDownload,grantId:referenceDownload?referenceDownload.grantId:"",auditEventId:referenceDownload?referenceDownload.auditEventId:""};
   } catch (error) {
     return {status:"error",code:String(error && error.message || "DOCUMENT_FILE_UNAVAILABLE"),message:"El documento no está disponible."};
   }

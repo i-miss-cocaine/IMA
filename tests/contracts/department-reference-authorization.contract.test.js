@@ -659,3 +659,69 @@ test("getEmployeeDocumentFile entrega el archivo solo después de aprobar y audi
   assert.deepEqual(JSON.parse(JSON.stringify(requested)), { expedienteId: "EXP-1", fields: ["contenidoDocumento"], documents: ["DOC-1"] });
   assert.equal(driveReads, 1);
 });
+
+
+test("ACADEMIC solicita descarga separada de USER para un documento estudiantil", () => {
+  const requests = [];
+  const context = {
+    ACADEMIC_USER_SERVICE_ENDPOINT_: "https://script.google.com/macros/s/USER/exec",
+    getRequestSessionToken_: payload => payload.sessionToken,
+    UrlFetchApp: { fetch(url, options) {
+      requests.push({ url, options });
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify({
+        status: "success", authorized: true, requiresStandardAuthorization: true,
+        approvedFields: ["contenidoDocumento"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1"
+      }) };
+    } }
+  };
+  run(academicSource, ["authorizeAcademicDepartmentReferenceDownloadViaUser_"], context);
+  const result = context.authorizeAcademicDepartmentReferenceDownloadViaUser_(
+    { sessionToken: "SESSION", activeDepartmentId: "DEP-2" },
+    "SOLICITUD_ADMISION", "SOL-1", ["contenidoDocumento"], ["DOC-1"]
+  );
+  assert.equal(result.status, "success");
+  const sent = JSON.parse(requests[0].options.payload);
+  assert.equal(sent.action, "authorizeDepartmentReferenceDownload");
+  assert.equal(sent.payload.resourceType, "SOLICITUD_ADMISION");
+  assert.deepEqual(Array.from(sent.payload.requestedFields), ["contenidoDocumento"]);
+  assert.deepEqual(Array.from(sent.payload.requestedDocumentIds), ["DOC-1"]);
+});
+
+test("getStudentDocumentFile_ entrega contenido interdepartamental solo tras autorización auditada", () => {
+  const documents = [
+    ["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileId","DriveUrl",
+      "FechaRecepcion","FechaVencimiento","EstadoRevision","SubidoPor","ValidadoPor","Observaciones",
+      "VersionDocumento","Columna14","Columna15","ImportBatchID","DocumentoReferenciaID"],
+    ["DOC-1","EXP-1","SOL-1","Acta","Acta.pdf","FILE-1","", "2026-01-01","","Validado","U-1","U-2","", "v1","","","",""]
+  ];
+  let driveReads = 0, request = null;
+  const file = {
+    isTrashed: () => false, getSharingAccess: () => "PRIVATE",
+    getBlob: () => ({ getBytes: () => [1,2,3], getContentType: () => "application/pdf" }),
+    getName: () => "Acta.pdf", getMimeType: () => "application/pdf"
+  };
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    getVerifiedAcademicIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director" }),
+    SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "DocumentosEstudiante"
+      ? { getDataRange: () => ({ getValues: () => documents }) }
+      : name === "ExpedientesEstudiantes" ? {} : null }) },
+    assertStudentDocumentScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
+    authorizeAcademicDepartmentReferenceDownloadViaUser_: (payload, type, id, fields, ids) => {
+      request = { type, id, fields, ids };
+      return { status: "success", approvedDocumentIds: ids, grantId: "DRG-1", auditEventId: "LOG-1" };
+    },
+    DriveApp: { Access: { PRIVATE: "PRIVATE" }, getFileById: () => { driveReads++; return file; } },
+    Utilities: { base64Encode: () => "AQID" }
+  };
+  run(academicSource, ["getStudentDocumentFile_"], context);
+  const result = context.getStudentDocumentFile_({ documentoId: "DOC-1", sessionToken: "SESSION" });
+  assert.equal(result.status, "success");
+  assert.equal(result.referenceOnly, true);
+  assert.equal(result.grantId, "DRG-1");
+  assert.equal(result.auditEventId, "LOG-1");
+  assert.deepEqual(JSON.parse(JSON.stringify(request)), {
+    type: "SOLICITUD_ADMISION", id: "SOL-1", fields: ["contenidoDocumento"], ids: ["DOC-1"]
+  });
+  assert.equal(driveReads, 1);
+});
