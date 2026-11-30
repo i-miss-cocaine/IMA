@@ -60,29 +60,29 @@ function makeContext(role, userId) {
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) }
   };
   vm.runInNewContext(extractFunction(source, "getEmployeeDocuments"), context);
-  return { context, scopeReads };
+  return { context, getScopeReads: () => scopeReads };
 }
 
 test("Profesor consulta solo su propio expediente laboral cuando no especifica expedienteId", () => {
-  const { context, scopeReads } = makeContext("Profesor", "PROF-1");
+  const { context, getScopeReads } = makeContext("Profesor", "PROF-1");
   const result = context.getEmployeeDocuments({});
   assert.equal(result.status, "success");
   assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
-  assert.equal(scopeReads, 0, "El rol Profesor no debe activar el listado administrativo por departamento");
+  assert.equal(getScopeReads(), 0, "El rol Profesor no debe activar el listado administrativo por departamento");
 });
 
 test("Empleado conserva acceso propio y no recibe documentos de otros empleados", () => {
-  const { context, scopeReads } = makeContext("Empleado", "PROF-1");
+  const { context, getScopeReads } = makeContext("Empleado", "PROF-1");
   const result = context.getEmployeeDocuments({});
   assert.equal(result.status, "success");
   assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
-  assert.equal(scopeReads, 0);
+  assert.equal(getScopeReads(), 0);
 });
 
 test("Dirección conserva el listado limitado por ResourceOwnership y ámbito departamental", () => {
-  const { context, scopeReads } = makeContext("Director", "DIR-1");
+  const { context, getScopeReads } = makeContext("Director", "DIR-1");
   const result = context.getEmployeeDocuments({});
   assert.equal(result.status, "success");
   assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
-  assert.equal(scopeReads, 1);
+  assert.equal(getScopeReads(), 1);
 });
