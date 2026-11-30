@@ -555,6 +555,7 @@ test("getEmployeeDocumentFile no abre Drive si la descarga interdepartamental no
   const documentValues = [["DocumentoID","ExpedienteID","ArchivoUrl"],["DOC-1","EXP-1","https://drive.google.com/file/d/FILE-1/view"]];
   const employeeValues = [["ExpedienteID","UserId"],["EXP-1","U-OWNER"]];
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director" }),
     validateRolePermission: () => ({ authorized: true }),
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
