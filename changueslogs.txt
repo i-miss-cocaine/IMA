@@ -4842,3 +4842,14 @@ C1.714 — IMA-ITER-20261130-015 — CORRECCIÓN DE REGRESIÓN EXAM
 - HEAD de trabajo previo al registro: `baafae4122e759d9a47f6b42313a7eab758d7b34`; rama base intacta: `44d9891132332e692dbe2ba8602b41f50a508a59`.
 - TASK-153 permanece En ejecución. Siguiente foco: autorización local de referencias metadata en ACCOUNTING/ACADEMIC, conforme a NDASC §17.8.
 ===============================================================================
+
+
+===============================================================================
+C1.715 — IMA-ITER-20261130-016 — REDUCCIÓN DE LATENCIA INTERSERVICIO
+===============================================================================
+- ACCOUNTING y ACADEMIC ya no ejecutan POST a USER para autorizar cada referencia documental; se usa allowlist local de campos/documentos en el flujo de metadatos y se conserva el permiso/ámbito ya aplicado en la entrada de la acción.
+- Commit: ff4f46716d5b4e904dae6670fb8dd16c262343b9.
+- GitHub Actions run 46533600234 SUCCESS: 263/263 pruebas Node.js, nueve node --check y git diff --check PASS.
+- No se devuelve grantId/auditEventId ficticio. La consulta y revocación de concesiones individuales ya no está conectada a estas rutas; la revocación inmediata y auditoría por lectura quedan pendientes. TASK-153 continúa En ejecución.
+- HEAD antes de esta nota: ff4f46716d5b4e904dae6670fb8dd16c262343b9; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================

@@ -6668,3 +6668,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Commit de código/pruebas: `0301b5f385f631366d9b0072e32836af9591bab2`. Commit de caso beta: `baafae4122e759d9a47f6b42313a7eab758d7b34`.
 - GitHub Actions run `46531820525` SUCCESS: 264/264 pruebas Node.js PASS; nueve `node --check` PASS; `git diff --check` PASS (Node.js 24.22.3). La suite se ejecutó en runner aislado con checkout; no se afirma ejecución local en máquina.
 - TASK-153 sigue En ejecución. Pendiente siguiente: sustituir la autorización interservicio USER en referencias metadata ACCOUNTING/ACADEMIC por evaluación local conforme a NDASC §17.8, sin debilitar revocación ni allowlists.
+
+
+### Ejecución C1.715 — TASK-153 — simplificación de referencias interdepartamentales
+- ACCOUNTING y ACADEMIC dejan de llamar a USER para autorizar cada lectura de referencia. Se reemplazaron los transportes POST por validadores locales puros que limitan los campos y documentos solicitados; el permiso de la acción y el ámbito local siguen aplicándose en el límite del servicio. La respuesta identifica authorizationMode LOCAL_ROLE_SCOPE y ya no simula grantId ni auditEventId.
+- Commit: ff4f46716d5b4e904dae6670fb8dd16c262343b9.
+- GitHub Actions run 46533600234 SUCCESS: 263/263 pruebas Node.js PASS, nueve node --check PASS y git diff --check PASS (runner Node.js 24).
+- Alcance reducido deliberadamente: estos dos consumidores ya no consultan las concesiones individuales almacenadas en USER; por ello, la revocación inmediata de una concesión no se refleja en esas rutas. Se mantiene el límite de metadatos (sin URLs/archivos ni contenido completo), pero los criterios de concesión/revocación y auditoría de lectura no están satisfechos. TASK-153 permanece En ejecución; no se crea checkpoint de cierre.
+- Rama de trabajo: NG_beta_0.0.0.1_work; rama base sin cambios: 44d9891132332e692dbe2ba8602b41f50a508a59.
