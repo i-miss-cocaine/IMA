@@ -11581,6 +11581,8 @@ function registerDocumentSignature(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado registrando conformidades. Por favor reintente.");
+    const lockedAuthorization = assertAdvancedSignatureActionStillAuthorized_(payload, "registerDocumentSignature", actorUserId, actorRole);
+    if (!lockedAuthorization.authorized) throw new Error(lockedAuthorization.code || "AUTH_PERMISSION_DENIED");
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
     if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
@@ -11688,6 +11690,8 @@ function generateSignatureAuditCertificate(payload) {
       }
     }
 
+    const lockedAuthorization = assertAdvancedSignatureActionStillAuthorized_(payload, "generateSignatureAuditCertificate", actorUserId, actorRole);
+    if (!lockedAuthorization.authorized) throw new Error(lockedAuthorization.code || "AUTH_PERMISSION_DENIED");
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     // La consulta es de solo lectura: no crear hojas al generar un resumen.
     const firmSheet = ss.getSheetByName("FirmasConformidades");
@@ -12188,6 +12192,21 @@ function assertAdvancedSignatureProviderActive_(ss, providerId) {
   return id;
 }
 
+
+function assertAdvancedSignatureActionStillAuthorized_(payload, action, expectedUserId, expectedRole) {
+  const permission = validateRolePermission(action, payload);
+  if (!permission || permission.authorized !== true) {
+    return { authorized: false, code: permission && permission.code || "AUTH_PERMISSION_DENIED" };
+  }
+  const role = String(getUserVerifiedRole(payload) || "").trim();
+  const userId = String(payload && payload._verifiedUserId || "").trim();
+  if (!userId || userId !== String(expectedUserId || "").trim() ||
+      !role || role !== String(expectedRole || "").trim() || role === "NO_ACCESS") {
+    return { authorized: false, code: "VERIFIED_IDENTITY_CHANGED" };
+  }
+  return { authorized: true, userId: userId, role: role };
+}
+
 function createAdvancedSignatureRequest(payload) {
   const {
     documentoId,
@@ -12215,6 +12234,8 @@ function createAdvancedSignatureRequest(payload) {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado creando solicitudes de firma. Por favor reintente.");
 
+    const lockedAuthorization = assertAdvancedSignatureActionStillAuthorized_(payload, "createAdvancedSignatureRequest", actorUserId, actorRole);
+    if (!lockedAuthorization.authorized) throw new Error(lockedAuthorization.code || "AUTH_PERMISSION_DENIED");
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const documentAccess = assertAdvancedSignatureDocumentScope_(
       payload, ss, documentoId, solicitudId, "UPDATE"
@@ -12364,6 +12385,8 @@ function checkAdvancedSignatureStatus(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado consultando el estado de firma. Por favor reintente.");
+    const lockedAuthorization = assertAdvancedSignatureActionStillAuthorized_(payload, "checkAdvancedSignatureStatus", actorUserId, actorRole);
+    if (!lockedAuthorization.authorized) throw new Error(lockedAuthorization.code || "AUTH_PERMISSION_DENIED");
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const txSheet = getOrCreateSheet(ss, "TransaccionesFirmaAvanzada");
     const lastRow = txSheet.getLastRow();
