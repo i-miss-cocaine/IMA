@@ -4727,11 +4727,9 @@ function getUserInfo(payload) {
         String(scope.userId || "").trim() !== callerId) {
       throw new Error("Usuario no encontrado.");
     }
-    if (scope.institutionWide !== true) {
-      const directory = getDepartmentScopedUserIds_(request, ss, scope);
-      if (!directory.authorized || directory.userIds[targetUserId] !== true) {
-        throw new Error("Usuario no encontrado.");
-      }
+    const directory = getDepartmentScopedUserIds_(request, ss, scope);
+    if (!directory.authorized || directory.userIds[targetUserId] !== true) {
+      throw new Error("Usuario no encontrado.");
     }
   }
 
