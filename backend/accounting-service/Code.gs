@@ -10434,13 +10434,17 @@ function applyTrustedAccountingMigrationWrite_(payload) {
   if (!schema || !id || !key || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("MIGRATION_WRITE_CONTRACT_INVALID");
   }
-  var actor = getVerifiedAccountingIdentity_({ sessionToken: input.sessionToken });
-  if (!actor || actor.authorized !== true || String(input.institutionId || "") !== actor.institutionId) {
+  // Una sola llamada a USER devuelve identidad y permiso de importación para esta acción.
+  var authorization = requestAccountingUserAuthorization_("authorizeAccountingImport", {
+    sessionToken: String(input.sessionToken || "")
+  });
+  if (!authorization || authorization.status !== "success" || authorization.authorized !== true ||
+      authorization.importPermissionVerified !== true || !authorization.userId || !authorization.role ||
+      !authorization.institutionId || String(input.institutionId || "") !== String(authorization.institutionId)) {
     throw new Error("AUTH_PERMISSION_DENIED");
   }
-  if (!accountingHasInstitutionalImportPermission_({
-    roleId: actor.role, userId: actor.userId, sessionToken: input.sessionToken
-  })) throw new Error("IMPORT_PERMISSION_DENIED");
+  var actor = { authorized: true, userId: String(authorization.userId), role: String(authorization.role),
+    membershipId: String(authorization.membershipId || ""), institutionId: String(authorization.institutionId) };
 
   var allowed = schema.headers.slice(1);
   Object.keys(data).forEach(function(field) {
