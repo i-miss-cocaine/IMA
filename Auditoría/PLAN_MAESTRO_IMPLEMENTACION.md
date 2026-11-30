@@ -6586,6 +6586,18 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Pendiente beta: prueba del panel RR. HH. contra USER Apps Script y persistencia real en Sheets; ver `beta_test.txt`.
 - Siguiente acción: ejecutar localmente el contrato de TASK-004 y regresiones; solo después cerrar y recuperar el bloque original completo de TASK-505.
 
+
+### Ejecución C1.708 — TASK-153 — Aislamiento de horarios académicos
+- Se protegieron `getAcademicOffers`, `getClassSchedules` y `exportBulkClassSchedules` con identidad firmada, ámbito departamental verificado y resolución de propietario mediante la relación oferta → asignatura → departamento. Ofertas sin propietario, IDs ambiguos y horarios duplicados quedan excluidos.
+- Los docentes solo consultan ofertas/horarios con asignación activa vinculada a su identidad firmada; se ignoran identificadores de docente enviados por el cliente. Se retiró `getClassSchedules` del permiso de autoservicio estudiantil; el flujo de estudiante permanece en `getStudentSchedule`.
+- Las consultas ya no reutilizan caché transversal por ámbito. La lectura de catálogos no inicializa hojas ausentes/vacías. La exportación CSV registra evento de auditoría y neutraliza celdas con fórmulas potenciales.
+- Contrato nuevo `academic-schedule-department-scope.contract.test.js`: 12 casos; CI final run 46476948103 SUCCESS, 238/238 pruebas Node.js, 9 comprobaciones `node --check` y `git diff --check` PASS (runner Node.js 24.22.2). Run intermedio 46476234569 falló por expectativa incorrecta en fixture de ámbito; corregido sin reducir aserciones, rerun 46476524587 SUCCESS 236/236.
+- Intento de checkout local no ejecutable por fallo DNS al resolver github.com; no se declara Node CLI local. GitHub Actions sí ejecutó Node CLI real sobre checkout aislado del commit.
+- Revisión adicional encontró pendientes en `createClassSchedule`, `deleteClassSchedule`, `importBulkClassSchedules`, `getDepartmentAcademicPlanning` y `getPlanningQualityAndOccupancyReport`; no se consideran protegidos ni se cierra TASK-153.
+- Se mantiene abierto el hallazgo de solicitudes de admisión sin expediente/propietario: `assertAcademicAdmissionRequestScopeAccess_` permite acceso institucional a registros no asignados. No se ha demostrado aislamiento por tenant de esas filas; no se infiere que el ID de hoja compartido las aísle.
+- HEAD de trabajo verificado: `9b31c6cad64d55b4965d4d1a6588c2fdc09c2600`. Rama base `NG_beta_0.0.0.1` permanece en `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- TASK-153 continúa En ejecución. No emitir C3.018 hasta revisar las mutaciones/consultas restantes y resolver el límite de tenant de admisiones.
+
 ## C3.016 — cierre TASK-505 / AUD-NG-225 y continuidad PM-01
 
 - Sesión: IMA-ITER-20261125-013.
