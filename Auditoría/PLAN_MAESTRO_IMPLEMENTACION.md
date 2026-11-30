@@ -6684,3 +6684,10 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Revisión final de comentario/contrato: commit 74ecd2dd70f2989183dbb6f2155a376c72b409b6; CI run 46534417638 SUCCESS: 265/265 pruebas, nueve node --check y git diff --check.
 - TASK-153 permanece En ejecución; no se crea checkpoint de cierre. La verificación de identidad de sesión una vez en el límite de ACCOUNTING se conserva; se retiró la verificación remota adicional y se impide que la matriz dinámica otorgue mutaciones a Auditor.
 - HEAD antes de esta nota: 74ecd2dd70f2989183dbb6f2155a376c72b409b6; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+
+### Ejecución C1.718 — TASK-153 — alcance Auditor sin llamadas adicionales
+- ACCOUNTING: getAccountingMigrationFileAudit exige scope institucional amplio mediante getVerifiedAccountingDepartmentScope_ local. Se conserva la verificación de sesión en el límite y el permiso local; no se hace el segundo POST a USER. Los auditores con solo ámbito departamental no acceden a este registro institucional porque su esquema no contiene DepartmentID para filtrar de forma fiable.
+- ACADEMIC: Auditor conserva consultas de metadatos/listados permitidos, pero ya no puede descargar ni previsualizar documentos ni usar el camino de referencias interdepartamentales.
+- Commit: e44927003378f8d1e7e72fc99085381d8348bc17. GitHub Actions run 46534770047 SUCCESS: 267/267 pruebas Node.js, nueve node --check y git diff --check PASS.
+- TASK-153 continúa En ejecución. Quedan abiertos los criterios de referencias compartidas por concesión/revocación y auditoría de lectura, así como los filtros restantes de búsqueda/importación y cobertura integral de ámbito.

@@ -4863,3 +4863,13 @@ C1.716–C1.717 — IMA-ITER-20261130-017 — AUDITOR SOLO LECTURA Y MENOS POST
 - Ajuste de comentario: 74ecd2dd70f2989183dbb6f2155a376c72b409b6; CI 46534417638 PASS, 265/265, nueve node --check y git diff --check.
 - TASK-153 continúa En ejecución. No se crea checkpoint de cierre. Rama base sin cambios: 44d9891132332e692dbe2ba8602b41f50a508a59.
 ===============================================================================
+
+
+===============================================================================
+C1.718 — IMA-ITER-20261130-018 — ALCANCE AUDITOR Y REFERENCIAS
+===============================================================================
+- ACCOUNTING exige ámbito institucional amplio en getAccountingMigrationFileAudit usando la verificación local getVerifiedAccountingDepartmentScope_; se elimina la dependencia del segundo POST a USER. El registro no tiene DepartmentID, por lo que el Auditor departamental sin alcance institucional amplio queda denegado.
+- ACADEMIC elimina para Auditor las acciones de descarga y vista previa y bloquea su uso del camino de referencias interdepartamentales; conserva metadatos y listados permitidos.
+- Commit e44927003378f8d1e7e72fc99085381d8348bc17; GitHub Actions run 46534770047 SUCCESS: 267/267 Node.js, nueve node --check y git diff --check.
+- TASK-153 sigue En ejecución; no se crea checkpoint de cierre.
+===============================================================================

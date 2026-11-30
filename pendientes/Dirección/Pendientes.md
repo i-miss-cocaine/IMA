@@ -5402,3 +5402,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.716–C1.717 — ACCOUNTING / Auditor y latencia:** se agregó un guard de solo lectura para Auditor antes de la matriz dinámica, de modo que los permisos dinámicos no habiliten mutaciones. En getAccountingMigrationFileAudit se eliminó la segunda llamada POST a USER; se conserva una sola resolución de identidad y un permiso local, reutilizando el payload original. CI: 46534059037 (264/264), 46534261299 (265/265) y 46534417638 (265/265; nueve node --check y git diff --check). TASK-153 permanece En ejecución.
+
+
+- **Avance C1.718 — límites de Auditor:** ACCOUNTING exige ámbito institucional amplio para leer su auditoría de migración usando scope local, sin segundo POST a USER; si el Auditor solo tiene departamento asignado se deniega porque el registro aún no guarda DepartmentID. ACADEMIC bloquea a Auditor la descarga, vista previa y referencias interdepartamentales; conserva metadatos/listados permitidos. CI run 46534770047 PASS: 267/267 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
