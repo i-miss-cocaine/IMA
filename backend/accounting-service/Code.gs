@@ -858,7 +858,7 @@ function accountingHasInstitutionalImportPermission_(actor) {
 
 function getAccountingMigrationFileAudit(payload) {
   var input = payload || {};
-  // Reutiliza la identidad verificada en validateRolePermission para esta misma petición.
+  // Conserva el payload original para que el verificador reutilice su caché dentro de la petición.
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) {
     return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED",
