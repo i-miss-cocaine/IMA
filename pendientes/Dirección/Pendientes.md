@@ -5411,3 +5411,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.720 — auditoría de migraciones por departamento:** se añadió DepartmentIDs a AuditoriaMigracionesArchivos con migración automática del encabezado anterior. Auditor departamental solo ve filas cuyos departamentos estén todos dentro de su ámbito; filas mixtas no se muestran parcialmente y las históricas sin departamento quedan para ámbito institucional amplio. CI run 46536087928 PASS: 273/273 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.
+
+
+- **Avance C1.721 — perfiles de mapeo:** importMappingProfileContext_ obtiene identidad y permiso con una sola llamada USER; el preflight de la ruta normal reutiliza el actor autorizado. El fallback queda solo para invocaciones internas sin contexto. CI run 46536406460 PASS: 274/274 pruebas, nueve node --check y git diff --check. TASK-153 sigue En ejecución.

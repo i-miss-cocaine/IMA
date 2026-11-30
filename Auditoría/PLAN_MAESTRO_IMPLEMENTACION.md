@@ -6706,3 +6706,10 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - getAccountingMigrationFileAudit acepta ámbito institucional amplio o departamental. Para Auditor departamental solo devuelve filas cuyos departamentos estén todos dentro de su asignación; las importaciones mixtas entre departamentos no se exponen parcialmente. Las filas históricas sin DepartmentIDs quedan visibles solo para ámbito institucional amplio.
 - Commit: 6be502aa53890cf04c3af10c945fb726293f149d. GitHub Actions run 46536087928 SUCCESS: 273/273 pruebas Node.js, nueve node --check y git diff --check PASS.
 - TASK-153 permanece En ejecución; quedan concesiones/revocación para referencias compartidas y auditoría de lecturas de referencias, además de filtros pendientes de búsqueda/importación.
+
+
+### Ejecución C1.721 — TASK-153 — perfiles de mapeo con autorización consolidada
+- importMappingProfileContext_ ahora usa una sola acción USER authorizeAccountingImport para recibir identidad y permiso; elimina la pareja de llamadas verifyAccountingSession + authorizeAccountingImport en el flujo de perfiles de mapeo.
+- El preflight independiente conserva fallback para llamadas internas sin contexto; la ruta normal buildImportPreview_ ya le entrega el actor/permiso verificados y no hace otra consulta.
+- Commit: 3d7bc28a5d39f39ae8f428f67925a324d5f5771e. GitHub Actions run 46536406460 SUCCESS: 274/274 pruebas, nueve node --check y git diff --check PASS.
+- TASK-153 sigue En ejecución; continúan pendientes los criterios de concesión/revocación de referencias compartidas y la auditoría de esas lecturas.

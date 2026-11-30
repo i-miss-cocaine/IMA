@@ -4894,3 +4894,12 @@ C1.720 — IMA-ITER-20261130-020 — AUDITORÍA DE MIGRACIÓN POR DEPARTAMENTO
 - Commit 6be502aa53890cf04c3af10c945fb726293f149d; CI run 46536087928 SUCCESS: 273/273 Node.js, nueve node --check y git diff --check.
 - TASK-153 continúa En ejecución; no se crea checkpoint de cierre.
 ===============================================================================
+
+
+===============================================================================
+C1.721 — IMA-ITER-20261130-021 — PERFILES DE MAPEO CON UNA SOLA AUTORIZACIÓN
+===============================================================================
+- importMappingProfileContext_ consolida identidad y permiso mediante una única acción USER authorizeAccountingImport; el flujo normal de importación reutiliza el contexto autorizado en el preflight.
+- Commit 3d7bc28a5d39f39ae8f428f67925a324d5f5771e; GitHub Actions run 46536406460 SUCCESS: 274/274 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución; no se crea checkpoint de cierre.
+===============================================================================
