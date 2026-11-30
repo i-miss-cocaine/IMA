@@ -3289,10 +3289,28 @@ function getIdentityInstitutionId_() {
   if (!id) throw new Error("IDENTITY_CONFIGURATION_REQUIRED: configure IMA_INSTITUTION_ID en Script Properties.");
   return id;
 }
-function requireIdentityManager_(payload) {
-  const role = getUserVerifiedRole(payload), actorId = payload && payload._verifiedUserId;
-  if (IDENTITY_MANAGER_ROLES_.indexOf(role) === -1 || !actorId) throw new Error("AUTH_PERMISSION_DENIED: solo Secretaría o Administrador con sesión verificada.");
-  return { actorId: String(actorId), role: role };
+function requireIdentityManager_(payload, action, allowDepartmentScope) {
+  const role = getUserVerifiedRole(payload), actorId = String(payload && payload._verifiedUserId || "").trim();
+  const actionName = String(action || "").trim();
+  if (IDENTITY_MANAGER_ROLES_.indexOf(role) === -1 || !actorId || !actionName) {
+    throw new Error("AUTH_PERMISSION_DENIED: solo identidad institucional autorizada con sesión verificada.");
+  }
+  const scope = getUserContextScope(payload);
+  const institutionId = getIdentityInstitutionId_();
+  if (!scope || scope.status !== "success" || scope.authorized !== true ||
+      String(scope.userId || "").trim() !== actorId ||
+      String(scope.institutionId || "").trim() !== institutionId) {
+    throw new Error("INSTITUTIONAL_SCOPE_UNVERIFIED");
+  }
+  if (getDynamicPermissionsForRole(role, actionName) !== true) throw new Error("AUTH_PERMISSION_DENIED");
+  const departments = Array.isArray(scope.departmentIds)
+    ? scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
+  if (allowDepartmentScope === true) {
+    if (scope.institutionWide !== true && !departments.length) throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  } else if (scope.institutionWide !== true) {
+    throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
+  }
+  return { actorId: actorId, role: role, scope: scope, institutionId: institutionId };
 }
 function validateIdentitySheetSchema_(sheet, headers, errorCode) {
   const actual = sheet.getRange(1, 1, 1, headers.length).getValues()[0].map(String);
@@ -3374,7 +3392,7 @@ function appendIdentityDecisionAudit_(sheet, e) {
     identityTextCell_(e.idNuevoPlataformaNuevo || ""), e.decision, identityTextCell_(String(e.motivo || "").slice(0, 2000)), identityTextCell_(e.actorId || ""), identityTextCell_(e.actorRole || ""), new Date(), identityTextCell_(e.institucionId || "")]);
 }
 function registerLegacyIdentifierMapping(payload) {
-  const actor = requireIdentityManager_(payload), source = String(payload && payload.sistemaOrigen || "").trim();
+  const actor = requireIdentityManager_(payload, "registerLegacyIdentifierMapping"), source = String(payload && payload.sistemaOrigen || "").trim();
   const type = String(payload && payload.tipoEntidad || "").trim().toLowerCase(), legacy = String(payload && payload.idOriginalLegado || "").trim();
   const target = String(payload && payload.idNuevoPlataforma || "").trim();
   if (!source || !type || !legacy) throw new Error("sistemaOrigen, tipoEntidad e idOriginalLegado son obligatorios.");
@@ -3402,8 +3420,8 @@ function registerLegacyIdentifierMapping(payload) {
     return {status:"success",idMapeo:mapId,estadoCorrespondencia:"PENDIENTE_REVISION",idempotent:false};
   } finally { lock.releaseLock(); }
 }
-function resolveInternalIdFromLegacy(payload) {
-  requireIdentityManager_(payload);
+function resolveInternalIdFromLegacy(payload, actionOverride) {
+  requireIdentityManager_(payload, actionOverride || "resolveInternalIdFromLegacy");
   const s=String(payload && payload.sistemaOrigen || "").trim(), t=String(payload && payload.tipoEntidad || "").trim().toLowerCase(), l=String(payload && payload.idOriginalLegado || "").trim();
   if(!s||!t||!l) throw new Error("sistemaOrigen, tipoEntidad e idOriginalLegado son obligatorios.");
   const institution=getIdentityInstitutionId_(), rows=getIdentityMappingSheet_().getDataRange().getValues();
@@ -3416,7 +3434,7 @@ function resolveInternalIdFromLegacy(payload) {
   return {status:"success",idMapeo:mapId,idNuevoPlataforma:internalId,institucionId:institution};
 }
 function resolveLegacyIdFromInternal(payload) {
-  requireIdentityManager_(payload);
+  requireIdentityManager_(payload, "resolveLegacyIdFromInternal");
   const t=String(payload && payload.tipoEntidad || "").trim().toLowerCase(), id=String(payload && payload.idNuevoPlataforma || "").trim(), s=String(payload && payload.sistemaOrigen || "").trim();
   if(!t||!id) throw new Error("tipoEntidad e idNuevoPlataforma son obligatorios.");
   const institution=getIdentityInstitutionId_(), rows=getIdentityMappingSheet_().getDataRange().getValues().slice(1);
@@ -3424,9 +3442,9 @@ function resolveLegacyIdFromInternal(payload) {
     .map(r=>({idMapeo:r[0],sistemaOrigen:r[1],tipoEntidad:r[2],idOriginalLegado:r[3],idNuevoPlataforma:r[4],institucionId:r[5]}));
   return {status:"success",referencias:refs};
 }
-function resolveUserByLegacyId(payload) { const p=Object.assign({},payload||{}); p.tipoEntidad=p.tipoEntidad||"usuario"; return resolveInternalIdFromLegacy(p); }
+function resolveUserByLegacyId(payload) { const p=Object.assign({},payload||{}); p.tipoEntidad=p.tipoEntidad||"usuario"; return resolveInternalIdFromLegacy(p,"resolveUserByLegacyId"); }
 function reviewLegacyIdentifierMapping(payload) {
-  const actor=requireIdentityManager_(payload), mapId=String(payload && payload.idMapeo || "").trim(), decision=String(payload && payload.decision || "").trim().toUpperCase(), reason=String(payload && payload.motivo || "").trim();
+  const actor=requireIdentityManager_(payload, "reviewLegacyIdentifierMapping"), mapId=String(payload && payload.idMapeo || "").trim(), decision=String(payload && payload.decision || "").trim().toUpperCase(), reason=String(payload && payload.motivo || "").trim();
   if(!mapId||["CONFIRMAR","RECHAZAR"].indexOf(decision)===-1||!reason) throw new Error("idMapeo, decision y motivo son obligatorios.");
   const institution=getIdentityInstitutionId_(), lock=LockService.getScriptLock(); lock.waitLock(10000);
   try {
@@ -3444,7 +3462,7 @@ function reviewLegacyIdentifierMapping(payload) {
   } finally { lock.releaseLock(); }
 }
 function getIdentityDecisionHistory(payload) {
-  requireIdentityManager_(payload);
+  requireIdentityManager_(payload, "getIdentityDecisionHistory");
   const institution=getIdentityInstitutionId_(), mapId=String(payload && payload.idMapeo || "").trim();
   const history=getIdentityDecisionSheet_().getDataRange().getValues().slice(1).filter(r=>String(r[12])===institution&&(!mapId||String(r[1])===mapId))
     .map(r=>({decisionId:r[0],idMapeo:r[1],sistemaOrigen:r[2],tipoEntidad:r[3],idOriginalLegado:r[4],idNuevoPlataformaAnterior:r[5],idNuevoPlataformaNuevo:r[6],decision:r[7],motivo:r[8],actorUserId:r[9],actorRole:r[10],fechaDecision:r[11]}));
@@ -3493,17 +3511,14 @@ function identityReadOptionalRows_(ss, sheetName) {
   return sheet ? sheet.getDataRange().getValues().slice(1) : [];
 }
 function findPersonMatches(payload) {
-  const identityActor = requireIdentityManager_(payload);
+  const identityActor = requireIdentityManager_(payload, "findPersonMatches", true);
   const query = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const scope = getUserContextScope(payload);
+  const scope = identityActor.scope;
   if (!scope || scope.status !== "success" || scope.authorized !== true ||
       String(scope.userId || "").trim() !== String(identityActor.actorId || "").trim() ||
       !String(scope.institutionId || "").trim()) {
     throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
-  }
-  if (getDynamicPermissionsForRole(identityActor.role, "findPersonMatches") !== true) {
-    throw new Error("AUTH_PERMISSION_DENIED");
   }
   const departmentIds = Array.isArray(scope.departmentIds)
     ? scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
@@ -3652,7 +3667,7 @@ function createPerson(payload) {
   return { status: "success", personaId: personaId, message: "Registro central de Persona creado exitosamente." };
 }
 function linkPersonAccount(payload) {
-  const actor=requireIdentityManager_(payload), institution=getIdentityInstitutionId_();
+  const actor=requireIdentityManager_(payload, "linkPersonAccount"), institution=getIdentityInstitutionId_();
   const {userId,personaId}=payload||{}, reason=String(payload && payload.motivo || "").trim();
   if(!userId||!personaId||reason.length<10) throw new Error("userId, personaId y motivo (mínimo 10 caracteres) requeridos.");
   const lock=LockService.getScriptLock(); lock.waitLock(10000);

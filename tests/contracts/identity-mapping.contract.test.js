@@ -562,10 +562,8 @@ test("la búsqueda de coincidencias conserva las relaciones familiares y de matr
     } : null }) },
     getSheetOrThrow: (ss, name) => ({ getDataRange: () => ({ getValues: () => people }) }),
     identityReadOptionalRows_: (ss, name) => related[name].slice(1),
-    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador" }),
-    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
-      institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
-    getDynamicPermissionsForRole: () => true,
+    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador", scope: { status: "success", authorized: true,
+      userId: "HR-1", institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false } }),
     RESOURCE_OWNERSHIP_HEADERS_: ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
     normalizeString: value => String(value || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(),
     identityDateKey_: value => String(value || "").slice(0, 10)
@@ -631,10 +629,8 @@ test("findPersonMatches excluye personas con ownership de otro departamento", ()
     ] }) }) }) },
     getSheetOrThrow: () => ({ getDataRange: () => ({ getValues: () => people }) }),
     identityReadOptionalRows_: (ss, name) => related[name].slice(1),
-    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Secretaría" }),
-    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
-      institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
-    getDynamicPermissionsForRole: () => true,
+    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Secretaría", scope: { status: "success", authorized: true,
+      userId: "HR-1", institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false } }),
     RESOURCE_OWNERSHIP_HEADERS_: ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
     normalizeString: value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
   });
@@ -648,18 +644,34 @@ test("findPersonMatches falla cerrado si falta ownership o permiso institucional
     SPREADSHEET_ID: "SS-1",
     SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) },
     getSheetOrThrow: () => { peopleReads++; throw new Error("No debe leer Personas"); },
-    requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador" }),
-    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
-      institutionId: "INST-1", departmentIds: [], institutionWide: true }),
-    getDynamicPermissionsForRole: () => false
+    requireIdentityManager_: () => { throw new Error("AUTH_PERMISSION_DENIED"); },
   };
   const denied = run(userSource, ["findPersonMatches"], base);
   assert.throws(() => denied.findPersonMatches({}), /AUTH_PERMISSION_DENIED/);
   assert.equal(peopleReads, 0);
   const noOwnership = run(userSource, ["findPersonMatches"], {
-    ...base, getDynamicPermissionsForRole: () => true,
+    ...base, requireIdentityManager_: () => ({ actorId: "HR-1", role: "Administrador", scope: { status: "success",
+      authorized: true, userId: "HR-1", institutionId: "INST-1", departmentIds: [], institutionWide: true } }),
     SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) }
   });
   assert.throws(() => noOwnership.findPersonMatches({}), /RESOURCE_OWNERSHIP_NOT_CONFIGURED/);
   assert.equal(peopleReads, 0);
+});
+
+
+test("requireIdentityManager exige permiso dinámico y alcance institucional para cambios de correspondencia", () => {
+  const context = run(userSource, ["getIdentityInstitutionId_", "requireIdentityManager_"], {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "HR-1"; return "Administrador"; },
+    getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
+      institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
+    getIdentityInstitutionId_: () => "INST-1",
+    getDynamicPermissionsForRole: () => true,
+    IDENTITY_MANAGER_ROLES_: ["Administrador","Secretaría"]
+  });
+  assert.throws(() => context.requireIdentityManager_({}, "reviewLegacyIdentifierMapping"), /INSTITUTION_WIDE_SCOPE_REQUIRED/);
+  const allowed = context.requireIdentityManager_({}, "findPersonMatches", true);
+  assert.equal(allowed.actorId, "HR-1");
+  assert.equal(allowed.scope.departmentIds[0], "DEP-1");
+  context.getDynamicPermissionsForRole = () => false;
+  assert.throws(() => context.requireIdentityManager_({}, "findPersonMatches", true), /AUTH_PERMISSION_DENIED/);
 });
