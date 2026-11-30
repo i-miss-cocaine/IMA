@@ -76,6 +76,7 @@ test("USER ya no acepta sobres HMAC para autorizar referencias departamentales",
   const doPost = extractFunction(userSource, "doPost");
   assert.doesNotMatch(doPost, /handleTrustedDepartmentReferenceEnvelope_/);
   assert.match(doPost, /case "authorizeDepartmentReferenceRead": result = authorizeDepartmentReferenceRead\(payload\); break;/);
+  assert.match(doPost, /case "authorizeDepartmentReferenceDownload": result = authorizeDepartmentReferenceDownload\(payload\); break;/);
   const permission = extractFunction(userSource, "validateRolePermission");
   assert.match(permission, /action === "authorizeDepartmentReferenceRead"/);
   assert.match(permission, /authorizeDepartmentReferenceRead/);
@@ -449,13 +450,15 @@ test("las referencias interdepartamentales usan permisos incluidos en el catálo
   assert.notEqual(end, -1, "El catálogo de acciones no está cerrado");
   const catalog = JSON.parse(userSource.slice(valueStart, end));
   const actions = [
-    "authorizeDepartmentReferenceRead", "createDepartmentReferenceGrant",
+    "authorizeDepartmentReferenceRead", "authorizeDepartmentReferenceDownload", "createDepartmentReferenceGrant",
     "getDepartmentReferenceGrants", "getDepartmentReferencePolicy",
     "revokeDepartmentReferenceGrant", "setDepartmentReferencePolicy"
   ];
   for (const action of actions) assert.ok(catalog.USER.includes(action), "Acción ausente del catálogo: " + action);
   assert.match(extractFunction(userSource, "validateRolePermission"),
     /getDynamicPermissionsForRole\(userRole, "authorizeDepartmentReferenceRead"\)/);
+  assert.match(extractFunction(userSource, "validateRolePermission"),
+    /getDynamicPermissionsForRole\(userRole, "authorizeDepartmentReferenceDownload"\)/);
   assert.match(extractFunction(userSource, "authorizeDepartmentReferenceRead"),
     /getDynamicPermissionsForRole\(role, "authorizeDepartmentReferenceRead"\)/);
   assert.match(extractFunction(userSource, "authorizeDepartmentReferenceRead"),
