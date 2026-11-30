@@ -13585,6 +13585,7 @@ function searchGlobalOmnibox(payload) {
     const canReadStudentDocuments = getDynamicPermissionsForRole(verifiedRole, "getStudentDocuments") === true;
     const canReadUserDirectory = institutionWide &&
       getDynamicPermissionsForRole(verifiedRole, "getUserInfo") === true;
+    const userDirectory = canReadUserDirectory ? getDepartmentScopedUserIds_(payload, ss, scope) : null;
     const isPrivileged = institutionWide &&
       ["Administrador", "Director", "Secretaría", "Secretaria", "Subdirector"].indexOf(verifiedRole) !== -1;
 
@@ -13638,19 +13639,25 @@ function searchGlobalOmnibox(payload) {
 
     results.sort((a, b) => (b.exactMatch ? 1 : 0) - (a.exactMatch ? 1 : 0));
 
-    if (canReadUserDirectory) {
+    if (canReadUserDirectory && userDirectory && userDirectory.authorized === true) {
       for (let i = 0; i < uData.length; i++) {
         const row = uData[i];
-        const uid = String(row[0] || "");
+        const uid = String(row[0] || "").trim();
+        if (!uid || userDirectory.userIds[uid] !== true || String(row[10] || "").trim() === "Desactivada") continue;
         const name = String(row[1] || "");
         const email = String(row[4] || "");
         const role = String(row[6] || "");
-        if (normalizeString(name).indexOf(normQuery) !== -1 ||
-            normalizeString(email).indexOf(normQuery) !== -1 ||
-            normalizeString(uid).indexOf(normQuery) !== -1) {
+        const targetIsAdmin = role === "Administrador" || role === "Desarrollador";
+        const protectTargetAdmin = targetIsAdmin && verifiedRole !== "Administrador" && verifiedUserId !== uid;
+        const displayName = protectTargetAdmin ? "Administrador del Sistema" : name;
+        const displayEmail = protectTargetAdmin ? "***PROTEGIDO***" : email;
+        const matchesName = normalizeString(displayName).indexOf(normQuery) !== -1;
+        const matchesEmail = !protectTargetAdmin && normalizeString(email).indexOf(normQuery) !== -1;
+        const matchesId = normalizeString(uid).indexOf(normQuery) !== -1;
+        if (matchesName || matchesEmail || matchesId) {
           results.push({
-            id: uid, title: name || email, category: "Usuarios & Personal",
-            subtitle: "Rol: " + role + " | Email: " + email,
+            id: uid, title: displayName || displayEmail, category: "Usuarios & Personal",
+            subtitle: "Rol: " + role + " | Email: " + displayEmail,
             icon: "fa-user", type: "user", targetModule: "student_file"
           });
           if (results.length >= 35) break;
