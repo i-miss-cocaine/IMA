@@ -1,0 +1,99 @@
+# Registro de verificaciones beta — IMA
+
+## TASK-047 / AUD-NG-090 — comunicación entre cuentas y deployments Apps Script
+
+- Estado: Pendiente beta.
+- Motivo: requiere dos cuentas Google institucionales autorizadas y deployments reales independientes. No se dispone en esta iteración de acceso aprobado a esas cuentas/proyectos; no se publican endpoints ni se solicitan secretos.
+- Alcance por verificar:
+  1. Registrar desde la consola de Desarrollador un servicio alojado bajo cada cuenta institucional, con su proyecto Apps Script, URL, Spreadsheet, carpeta Drive, dominio, rol/puesto y modalidad.
+  2. Confirmar que cada cuenta puede desplegar su servicio y que el endpoint conserva la privacidad institucional configurada, sin hacerlo público.
+  3. Iniciar sesión una sola vez en el portal y comprobar que el enrutador selecciona el servicio individual correcto según rol/identidad; verificar el servicio compartido Padres/Estudiantes donde aplique.
+  4. Ejecutar acciones permitidas y denegadas para verificar permisos por acción y que el servicio suspendido/retirado no recibe nuevas solicitudes.
+  5. Cambiar responsable, endpoint y recursos; comprobar historial y autorización efectiva actualizados.
+  6. Verificar con Google Workspace que las restricciones de dominio son efectivas y que el acceso a Sheets/Drive corresponde a la cuenta propietaria.
+  7. Confirmar que los permisos de almacenamiento no se confunden con privilegios institucionales de la plataforma.
+- Evidencia requerida: resultados de cada escenario, identificadores de despliegue redactados, estado de acceso y fecha de prueba; nunca copiar tokens, secretos ni URLs sensibles al repositorio.
+- No bloqueante para implementación local: los contratos, fixtures y pruebas locales del registro/enrutamiento ya pasan. La prueba beta no se declara aprobada ni ejecutada.
+
+## TASK-004 / F16-TASK01 — integración desplegada del catálogo de responsabilidades de RR. HH.
+
+- Estado: Pendiente beta.
+- Motivo: requiere el servicio USER Apps Script y una cuenta institucional de prueba con permisos de RR. HH.; las pruebas de contrato no validan persistencia real en Sheets ni la interacción del navegador con el deployment.
+- Precondiciones: deployment USER institucional disponible; usuario de prueba autorizado; empleados y departamentos sintéticos; Spreadsheet de prueba aislada. No usar datos productivos.
+- Pasos:
+  1. Abrir el panel de RR. HH. y consultar catálogo, empleados, departamentos y asignaciones.
+  2. Crear y editar una responsabilidad; confirmar persistencia, unicidad de nombre/código y estado.
+  3. Asignar dos responsabilidades distintas a un empleado activo y una responsabilidad a dos empleados; comprobar fechas y ámbito.
+  4. Registrar una suplencia dentro de la vigencia del titular y rechazar una suplencia con período solapado.
+  5. Revocar una asignación y comprobar que la fila y el historial de auditoría conservan actor y motivo.
+  6. Confirmar que la responsabilidad no modifica los permisos RBAC del rol de acceso ni permite acciones administrativas no concedidas.
+  7. Consultar historial tras desactivar una responsabilidad o revocar una membresía y comprobar que no se pierde la trazabilidad.
+  8. Comprobar que las fechas de fin de mes y años bisiestos se conservan al persistir y volver a consultar.
+- Resultado esperado: UI y servicio USER mantienen el catálogo y asignaciones coherentes; errores se muestran sin duplicar escrituras; historial íntegro; RBAC permanece separado.
+- Evidencia requerida: fecha, versión del deployment, resultados por escenario y registros de prueba redactados. No incluir tokens, datos personales reales ni URLs sensibles.
+- No bloqueante para implementación local: esta validación depende de Apps Script/Sheets desplegados y se ejecutará en beta.
+
+## TASK-505 / AUD-NG-225 — dashboard dinámico y navegación por rol
+
+- Estado: Pendiente beta.
+- Motivo: los contratos actuales verifican la lectura del rol desde la columna real de Usuarios y que cada tarjeta tenga una ruta a un dashboard existente, pero no sustituyen la validación del USER Apps Script desplegado ni la navegación real en navegador.
+- Precondiciones: deployment USER institucional disponible; Spreadsheet de prueba aislada; dos cuentas sintéticas activas con roles Docente y Secretaría; dashboards destino desplegados; permisos RBAC de prueba configurados.
+- Pasos:
+  1. Iniciar sesión como Docente y abrir el dashboard dinámico; comprobar que rolPrincipal coincide con Usuarios.Rol y que las tarjetas corresponden al catálogo de ese rol.
+  2. Repetir con Secretaría y confirmar que no se reutilizan módulos del usuario anterior.
+  3. Abrir cada tarjeta y comprobar que navega al dashboard existente correcto; volver atrás y repetir tras cambiar de usuario/rol.
+  4. Intentar una acción backend no autorizada para cada rol mediante llamada directa; comprobar denegación RBAC aunque el módulo o enlace se manipule desde el cliente.
+  5. Verificar que una cuenta inexistente/inactiva no recibe datos de otra cuenta ni una navegación privilegiada.
+- Resultado esperado: el rol y las tarjetas reflejan el usuario autenticado; cada ruta existe y navega al destino previsto; la navegación no concede permisos backend adicionales.
+- Evidencia requerida: fecha, versión del deployment, rol sintético, rutas probadas, resultado de acciones permitidas/denegadas y capturas redactadas. No incluir tokens, datos personales reales ni URLs sensibles.
+- No bloqueante para implementación local: contratos Node.js y revisión de rutas pasan; la validación requiere despliegue institucional y navegador.
+
+
+## BETA-FUNC-008 — TASK-068: correspondencia de identidades entre servicios
+- **Estado:** Pendiente beta; no bloquea el cierre de código/CI.
+- **Objetivo:** validar con deployments Apps Script privados y hojas aisladas la correspondencia persistente, la resolución bidireccional, la importación idempotente y la compensación entre ACCOUNTING, USER y ACADEMIC.
+- **Precondiciones:** deployments institucionales disponibles y accesibles en modalidad privada; hojas de cálculo de prueba aisladas; cuentas sintéticas con permisos dinámicos explícitos; dos archivos de origen sintéticos con identificadores diferentes que correspondan al mismo registro interno. No usar datos personales reales.
+- **Pasos:**
+  1. Iniciar sesión una sola vez y ejecutar una consulta de correspondencia desde ACCOUNTING; confirmar que USER responde por POST directo usando el contexto de sesión firmado existente, sin login adicional ni secreto HMAC interservicio.
+  2. Importar una fila sintética desde SACE y otra desde ERP hacia el mismo ID interno; verificar dos referencias externas, una sola entidad destino y aislamiento por institución.
+  3. Repetir el mismo lote y confirmar idempotencia, sin duplicar filas ni alterar el historial.
+  4. Crear un candidato ambiguo/homónimo; verificar que queda pendiente de revisión y no se fusiona automáticamente; confirmar o rechazar mediante Secretaría/Administrador y revisar la bitácora.
+  5. Intentar resolver o escribir desde otra institución y con rol sin permiso; comprobar denegación sin revelar datos del otro tenant.
+  6. Provocar un fallo controlado después de escribir en el propietario; verificar compensación inversa, journal y ausencia de titularidad huérfana.
+  7. En navegador, confirmar que IndexedDB solo almacena mappings confirmados y separa institución, sistema de origen, tipo e ID legado; comprobar limpieza selectiva por institución.
+- **Resultado esperado:** persistencia y transporte interservicio funcionan con la sesión existente y el acceso institucional privado; los reintentos son idempotentes; la compensación deja un estado recuperable; ninguna coincidencia ambigua se fusiona sin revisión.
+- **Evidencia requerida:** fecha, versiones de deployments, institución sintética, IDs anonimizados, conteos antes/después, resultados por escenario y capturas redactadas. No incluir tokens, secretos, URLs sensibles ni datos personales reales.
+- **Límite:** si las restricciones de Apps Script impiden la comunicación privada entre cuentas con configuración ordinaria, registrar el error concreto y la modalidad efectiva; no abrir endpoints públicos ni introducir secretos interservicio para forzar el resultado.
+## BETA-FUNC-056 — TASK-153: descarga documental interdepartamental con concesión granular
+
+- **Estado:** Pendiente beta; no bloquea el cierre de implementación local.
+- **Objetivo:** comprobar en USER, ACCOUNTING y ACADEMIC desplegados que una descarga entre departamentos requiere permiso dinámico específico, ownership activo, concesión exacta y vigente, allowlist explícita de contenido/documento y auditoría previa a la lectura de Drive.
+- **Precondiciones:** deployments privados de USER, ACCOUNTING y ACADEMIC; institución y dos departamentos sintéticos; cuentas de prueba con membresía activa; permisos dinámicos separados para `authorizeDepartmentReferenceRead` y `authorizeDepartmentReferenceDownload`; hojas `ResourceOwnership`, `DepartmentReferenceGrants` y `LogsSistema` aisladas; documento PDF de prueba almacenado en Drive con acceso privado.
+- **Pasos:
+  1. Configurar política `PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL` y crear una concesión que autorice únicamente metadatos y un documento determinado.
+  2. Consultar metadatos desde el departamento destino; confirmar que solo se devuelven los campos incluidos en `AllowedFieldsJSON` y los IDs de `AllowedDocumentIDsJSON`.
+  3. Intentar descargar el mismo documento sin permiso dinámico `authorizeDepartmentReferenceDownload`; verificar denegación y que Drive no se lee.
+  4. Conceder el permiso dinámico de descarga, pero retirar `contenidoDocumento` de la allowlist; verificar denegación sin lectura de Drive.
+  5. Crear concesión explícita con `contenidoDocumento` y el ID exacto del documento; verificar que USER registra ALLOW antes de que ACCOUNTING lea los bytes privados y que la respuesta identifica `referenceOnly`, `grantId` y `auditEventId`.
+  6. Intentar descargar un documento distinto, un ID duplicado, un recurso de otro tenant y un expediente sin ownership; verificar denegación genérica sin revelar existencia ni abrir Drive.
+  7. Revocar la concesión y repetir la descarga; confirmar revocación inmediata aunque la sesión siga vigente. Repetir con concesión expirada, aún no vigente, duplicada o con esquema inválido.
+  8. Cambiar la política institucional a `BLOQUEO_TOTAL_CROSS_DEPARTAMENTO`; confirmar que tanto metadatos como descarga se deniegan entre departamentos.
+  9. Repetir la descarga compartida de documentos laborales desde ACCOUNTING y documentos estudiantiles/admisión desde ACADEMIC; verificar que cada servicio usa el tipo de recurso propietario correcto y que ambos consumen la misma decisión USER sin login adicional.
+  10. Verificar que la descarga propia/del departamento propietario conserva el flujo normal y que la referencia compartida no permite editar, eliminar, firmar, compartir ni exportar otros recursos.
+- **Resultado esperado:** metadatos y descarga usan permisos distintos; la descarga solo se autoriza para un único documento expresamente concedido y campo `contenidoDocumento`; la decisión se vuelve a evaluar en cada petición y queda auditada antes del acceso a Drive; los archivos permanecen privados.
+- **Evidencia requerida:** fecha, versiones de deployment, IDs sintéticos anonimizados, concesión/operación/decisión, `auditEventId`, comprobación de lectura o no lectura de Drive y resultados de cada escenario. No incluir tokens, URLs sensibles, nombres reales ni bytes/documentos institucionales.
+## BETA-FUNC-057 — TASK-153: aislamiento de búsqueda y correspondencia de identidades
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar en USER desplegado que la búsqueda de posibles coincidencias personales respeta ownership activo y alcance departamental, y que las operaciones de correspondencia global requieren membresía institucional amplia y permiso dinámico explícito.
+- **Precondiciones:** deployment USER privado; institución de prueba con dos departamentos; una cuenta sintética Secretaría con ámbito DEP-A y otra cuenta con ámbito institucional; matriz dinámica con permisos explícitos; Personas, ExpedientesEstudiantes y ResourceOwnership con registros sintéticos y ownership activo; historial de correspondencia aislado.
+- **Pasos:
+  1. Como Secretaría con ámbito DEP-A y permiso findPersonMatches, buscar por identificación/código una persona con expediente y ownership activo en DEP-A; verificar que puede aparecer para revisión humana y que no se permite fusión automática.
+  2. Repetir la búsqueda con persona cuyo expediente pertenece a DEP-B; verificar cero coincidencias y que no se revelan datos personales ni la existencia del expediente.
+  3. Retirar ownership, duplicar el ID de expediente o alterar el esquema ResourceOwnership; verificar que los candidatos afectados se excluyen o la operación falla cerrada.
+  4. Intentar findPersonMatches sin permiso dinámico explícito; verificar denegación antes de leer Personas.
+  5. Intentar registrar, confirmar, resolver o consultar historial de correspondencia desde un rol con alcance solo departamental; verificar INSTITUTION_WIDE_SCOPE_REQUIRED y ninguna escritura/lectura sensible.
+  6. Repetir operaciones globales con cuenta institucional amplia y permiso dinámico específico; confirmar que el acceso se limita al tenant configurado.
+  7. Cambiar el tenant de la sesión o revocar el permiso dinámico durante una operación; confirmar que no se reutiliza contexto anterior ni se produce una escritura parcial.
+- **Resultado esperado:** la búsqueda de candidatos devuelve únicamente personas con relación única a expedientes cuya titularidad activa pertenece al departamento autorizado; la correspondencia global requiere alcance institucional y permiso por acción.
+- **Evidencia requerida:** fecha, versión de deployment, roles/ámbitos sintéticos, permisos consultados, conteos de resultados, decisiones ALLOW/DENY y auditoría redactada. No incluir identificaciones, datos personales reales, tokens ni URLs sensibles.
