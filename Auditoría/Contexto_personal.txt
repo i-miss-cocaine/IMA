@@ -3,26 +3,41 @@ IMA — CONTEXTO ACTIVO DEL CICLO 3
 
 Rama exclusiva: NG_beta_0.0.0.1_work
 Rama base de solo lectura: NG_beta_0.0.0.1
-Sesión: IMA-ITER-20261125-013
-Checkpoint: C3.016
-HEAD de código de cierre TASK-505: b4def610da72ffa4b04f0a03b515ac036c8963c7
-Tarea cerrada: PM-00A / TASK-505 / AUD-NG-225.
-Tarea siguiente: PM-01 / TASK-068 (P0, orden 1), revalidación de evidencia histórica.
+Sesión de continuidad: IMA-ITER-20261130-015
+Último checkpoint de tarea cerrado: C3.017 (IMA-ITER-20261126-014)
+HEAD de código funcional verificado en esta iteración: 855d9015c42544c7118200b4616ede6241988144
+HEAD de rama antes de esta actualización documental: bb355cbb1c21c15e4b7d20551625586b4e62b6e0
+Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios).
 
-TASK-505 — RESULTADO
-- Se reutilizó la implementación vigente posterior a C3.015; no se duplicó TASK-004.
-- Cobertura verificada: FK a responsabilidad activa; unicidad; actualización parcial no destructiva; fechas y vigencias; consultas activas/históricas; suplencias; historial/revocación; IDs y códigos; consola HR; rol leído desde la columna real de Usuarios; tarjetas con rutas existentes; separación de RBAC.
-- Se añadieron dos contratos de concurrencia serializada por LockService: asignaciones sin duplicados y altas con IDs/códigos únicos.
-- GitHub Actions run 45746285013 SUCCESS: 96/96 pruebas Node.js PASS, nueve node --check PASS y git diff --check PASS; Node.js 24.22.3.
-- Run intermedio 45746207831 falló solo por una línea vacía al final del archivo de prueba; se corrigió en b4def610da72ffa4b04f0a03b515ac036c8963c7 y se repitió la suite completa con PASS.
-- Verificación en runner GitHub Actions con checkout del commit; no se declara ejecución local.
-- Beta: deployment USER Apps Script/Sheets y navegación real del dashboard siguen Pendiente beta; ver beta_test.txt. No bloquea el cierre de código/CI.
+ESTADO OPERATIVO
+- Plan Maestro: versión 1.6, 2026-11-25.
+- Última tarea cerrada: PM-01 / TASK-068, checkpoint C3.017.
+- Tarea actual: PM-01 / TASK-153 (P0, orden 1), Aislamiento departamental estricto y autorización por ámbito institucional.
+- TASK-153 está En ejecución. No se crea C3.018 hasta completar y verificar todos sus criterios de aceptación.
+- El índice de checkpoints continúa correctamente en C3.017. El contexto anterior C3.016 queda supersedido por C3.017 y este estado activo.
 
-TASK-068 — SIGUIENTE
-- PM-01, P0, orden 1, sin dependencias declaradas.
-- El bloque de Dirección mantiene criterios marcados y evidencia histórica, pero su estado operativo actual es Pendiente. Revalidar la implementación actual de CorrespondenciaIdentificadores, resolvers bidireccionales, detección/revisión humana e idempotencia antes de modificar o cerrar.
-- No asumir que un run histórico sigue vigente sin comprobar el código y los tests actuales.
+CAMBIOS DE ESTA ITERACIÓN
+- Se corrigió `getUserInfo`: el acceso `institutionWide` ya no omite la resolución única y activa de `ResourceOwnership`. El alcance global amplía departamentos autorizados, pero no permite perfiles sin propiedad verificable.
+- Se agregó prueba de regresión para un perfil sin ownership consultado por un actor institucional.
+- El contrato de importación ACCOUNTING comprueba `actorContext.institutionWide`, propiedad real del contrato.
+- Commits de código/prueba: 7b6d5e5b986fad475818099cd75a1284d6316a7e y 855d9015c42544c7118200b4616ede6241988144.
+- Registro de progreso TASK-153: C1.688, commit bb355cbb1c21c15e4b7d20551625586b4e62b6e0.
+- Esta actualización de contexto es documental; no cambia código ni cierra TASK-153.
+
+VERIFICACIÓN DISPONIBLE
+- 47/47 contratos focalizados PASS en runner V8 aislado con APIs de Node simuladas: USER directory 6; ACCOUNTING import 5; referencias interdepartamentales 16; ACADEMIC schedule/guardian 6; TASK delegated student scope 5; ACCOUNTING session context 2; firma avanzada 3; Omnibox 4.
+- Compilación sintáctica V8 de los cuatro archivos Code.gs (USER, ACCOUNTING, ACADEMIC, TASK): PASS.
+- No se ejecutó Node CLI real (`node --test` / `node --check`) en esta iteración.
+- No se verificó GitHub Actions para el HEAD actual. No declarar PASS de CI ni del runner Node.
+- Las pruebas son sintéticas/contractuales; no se declara validación real de Apps Script, Sheets, Drive ni despliegues.
+
+CONTINUIDAD TASK-153
+- Continuar la revisión de todos los puntos de entrada y consumidores, sin repetir las pruebas ya acreditadas.
+- Confirmar la cobertura restante de expedientes/documentos institucionales, solicitudes de firma, descargas, firmas, exportaciones, búsquedas/listados, importaciones, errores no reveladores, referencias compartidas y permisos por operación.
+- Revisar especialmente las rutas que usan alcance institucional global: deben conservar permiso explícito, tenant e identificación/propiedad verificable.
+- Verificar las pruebas restantes en Node CLI y GitHub Actions antes de declarar cierre de código/CI.
+- Mantener pendiente cualquier validación beta real separada; no convertir actividades institucionales externas en bloqueos técnicos.
 
 NORMATIVA
-- Normas_Desarollo.md versión 1.6; aplicar §§2.1, 10, 11 y 17.6.
-- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59; sin modificaciones.
+- Fuente única: Normas_Desarollo.md, versión 1.6.
+- Aplicar las secciones pertinentes, incluidas §§2.1, 10, 11 y 17.6. No crear normativa paralela.
