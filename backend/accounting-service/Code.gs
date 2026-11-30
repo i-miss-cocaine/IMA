@@ -1763,6 +1763,8 @@ function enforcePrivateEmployeeDocumentFile_(fileUrl) {
 function getEmployeeDocuments(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getEmployeeDocuments", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var documentSheet = ss.getSheetByName("DocumentosLaborales"), employeeSheet = ss.getSheetByName("ExpedientesLaborales");
   if (!documentSheet || !employeeSheet) return { status: "success", documentos: [] };
@@ -2060,7 +2062,7 @@ function validateRolePermission(actorOrPayload, action, payloadContext) {
     return voucherSelfRoles.indexOf(voucherRole) !== -1
       ? { authorized: true, actor: actor } : { authorized: false, code: "ROLE_NOT_ALLOWED" };
   }
-  var employeeScopeActions = ["getEmployeeDocuments", "getEmployeeContracts", "getEmployeeContractAlerts", "getEmployeeTrainingHistory", "getStaffAttendanceLogs", "getStaffPayrollReceipt", "getEmployeeLoansAdvances", "uploadEmployeeDocument", "getEmployeeSelfServicePortal", "recordStaffCheckIn", "generatePayrollReceiptPDF", "getPayrollReceiptPDFFile", "submitLeaveVacationRequest", "submitVacationRequest", "getLeaveVacationRequests", "getVacationRequests", "getLaborIncidentsHistory", "getWorkShiftsAndSubstitutionsHistory", "manageProfessionalDevelopmentPlan", "getLoanAmortizationSchedule"];
+  var employeeScopeActions = ["getEmployeeDocuments", "getEmployeeDocumentFile", "getEmployeeContracts", "getEmployeeContractAlerts", "getEmployeeTrainingHistory", "getStaffAttendanceLogs", "getStaffPayrollReceipt", "getEmployeeLoansAdvances", "uploadEmployeeDocument", "getEmployeeSelfServicePortal", "recordStaffCheckIn", "generatePayrollReceiptPDF", "getPayrollReceiptPDFFile", "submitLeaveVacationRequest", "submitVacationRequest", "getLeaveVacationRequests", "getVacationRequests", "getLaborIncidentsHistory", "getWorkShiftsAndSubstitutionsHistory", "manageProfessionalDevelopmentPlan", "getLoanAmortizationSchedule"];
   if (employeeScopeActions.indexOf(String(action || "")) !== -1) {
     var role = normalizeVacationRole_(actor.role), staffRoles = ["recursoshumanos","director","subdirector","administrador"];
     var selfRoles = ["empleado","profesor"], staffOnly = ["manageProfessionalDevelopmentPlan","getLaborIncidentsHistory","getWorkShiftsAndSubstitutionsHistory"];
@@ -4645,6 +4647,104 @@ function getWorkShiftsAndSubstitutionsHistory(payload) {
   return { status: "success", data: { turnos: turnos, sustituciones: sustituciones, horasExtras: horasExtras,
     totalTurnos: turnos.length, totalSustituciones: sustituciones.length, totalHorasExtras: horasExtras.length } };
 }
+function getEmployeeDocumentFile(payload) {
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getEmployeeDocumentFile", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var documentId = String(input.documentoId || "").trim();
+  if (!documentId) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
+  try {
+    var verifiedActor = getVerifiedAccountingIdentity_(input);
+    if (!verifiedActor || verifiedActor.authorized !== true ||
+        String(verifiedActor.userId || "") !== String(actor.userId || "") ||
+        String(verifiedActor.role || "") !== String(actor.role || "")) {
+      return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    }
+    var lockedPermission = validateRolePermission(verifiedActor, "getEmployeeDocumentFile", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) {
+      return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
+    }
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var documentSheet = ss.getSheetByName("DocumentosLaborales");
+    var employeeSheet = ss.getSheetByName("ExpedientesLaborales");
+    if (!documentSheet || !employeeSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var documentValues = documentSheet.getDataRange().getValues();
+    var employeeValues = employeeSheet.getDataRange().getValues();
+    if (!documentValues.length || !employeeValues.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var documentHeaders = documentValues[0].map(function(value) { return String(value || "").trim(); });
+    var employeeHeaders = employeeValues[0].map(function(value) { return String(value || "").trim(); });
+    var documentIndex = {
+      id: documentHeaders.indexOf("DocumentoID"),
+      expediente: documentHeaders.indexOf("ExpedienteID"),
+      file: documentHeaders.indexOf("ArchivoUrl")
+    };
+    var expedienteIndex = employeeHeaders.indexOf("ExpedienteID");
+    var userIndex = employeeHeaders.indexOf("UserId");
+    if (documentIndex.id < 0 || documentIndex.expediente < 0 || documentIndex.file < 0 ||
+        expedienteIndex < 0 || userIndex < 0) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+    var matches = documentValues.slice(1).filter(function(row) {
+      return String(row[documentIndex.id] || "").trim() === documentId;
+    });
+    if (matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var documentRow = matches[0];
+    var expedienteId = String(documentRow[documentIndex.expediente] || "").trim();
+    if (!expedienteId) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var role = String(verifiedActor.role || "").trim().toLowerCase();
+    var isSelfRole = role === "empleado" || role === "profesor";
+    var scope = null, ownershipSnapshot = null;
+    if (!isSelfRole) {
+      scope = getVerifiedAccountingDepartmentScope_(input, ss, verifiedActor);
+      if (!scope || scope.valid !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      var ownershipSheet = ss.getSheetByName("ResourceOwnership");
+      ownershipSnapshot = {
+        resourceRows: employeeValues,
+        ownershipRows: ownershipSheet ? ownershipSheet.getDataRange().getValues() : []
+      };
+    }
+    var employeeSnapshot = {
+      values: employeeValues,
+      expedienteIndex: expedienteIndex,
+      userIndex: userIndex
+    };
+    var access = assertEmployeeExpedienteScopeAccess_(
+      input, ss, expedienteId, verifiedActor, scope, employeeSnapshot, ownershipSnapshot
+    );
+    if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var fileUrl = String(documentRow[documentIndex.file] || "").trim();
+    if (!fileUrl || !enforcePrivateEmployeeDocumentFile_(fileUrl)) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var fileId = extractDriveFileId(fileUrl);
+    if (!fileId) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var file = DriveApp.getFileById(fileId);
+    if (!file || file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
+    var sizeBytes = Number(file.getSize() || 0);
+    if (sizeBytes < 1 || sizeBytes > 10 * 1024 * 1024) return { status: "error", code: "DOCUMENT_FILE_TOO_LARGE" };
+    var fileBlob = file.getBlob(), bytes = fileBlob.getBytes();
+    var mimeType = String(fileBlob.getContentType() || file.getMimeType() || "").trim().toLowerCase();
+    if (!bytes || !bytes.length || bytes.length !== sizeBytes) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    if (["application/pdf", "image/png", "image/jpeg"].indexOf(mimeType) === -1) {
+      return { status: "error", code: "DOCUMENT_FILE_TYPE_NOT_ALLOWED" };
+    }
+    return {
+      status: "success",
+      documentoId: documentId,
+      expedienteId: expedienteId,
+      fileName: String(file.getName() || "documento"),
+      mimeType: mimeType,
+      sizeBytes: bytes.length,
+      fileData: Utilities.base64Encode(bytes)
+    };
+  } catch (_) {
+    return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function uploadEmployeeDocument(payload) {
   var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
   if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
