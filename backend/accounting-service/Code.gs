@@ -871,24 +871,45 @@ function getAccountingMigrationFileAudit(payload) {
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var scope = getVerifiedAccountingDepartmentScope_(input, ss, actor);
-  if (!scope || scope.valid !== true || scope.institutionWide !== true) {
+  if (!scope || scope.valid !== true ||
+      (scope.institutionWide !== true && (!Array.isArray(scope.departmentIds) || !scope.departmentIds.length))) {
     return { status: "error", code: "INSTITUTION_SCOPE_DENIED",
-      message: "No tiene alcance institucional para consultar esta auditoría." };
+      message: "No tiene alcance institucional o departamental para consultar esta auditoría." };
   }
   var sheet = ss.getSheetByName("AuditoriaMigracionesArchivos");
   if (!sheet) return { status: "success", institutionId: actor.institutionId, total: 0, data: [] };
   var values = sheet.getDataRange().getValues();
   var headers = values.length ? values[0].map(function(value) { return String(value || "").trim(); }) : [];
-  var expected = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
+  var legacyExpected = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
     "TipoEntidad","DestinoModulo","ActorUserId","Fecha","Estado","RegistrosEscritos","CorrelationId"];
-  if (JSON.stringify(headers.slice(0, expected.length)) !== JSON.stringify(expected)) {
+  var expected = legacyExpected.concat(["DepartmentIDs"]);
+  var legacySchema = JSON.stringify(headers) === JSON.stringify(legacyExpected);
+  var currentSchema = JSON.stringify(headers) === JSON.stringify(expected);
+  if (!legacySchema && !currentSchema) {
     return { status: "error", code: "MIGRATION_FILE_HASH_AUDIT_SCHEMA_MISMATCH",
       message: "El registro de auditoría no tiene un esquema verificable." };
   }
+  var departmentIndex = currentSchema ? expected.length - 1 : -1;
+  var allowedDepartments = Array.isArray(scope.departmentIds) ? scope.departmentIds.map(function(id) { return String(id || "").trim(); }) : [];
   var entries = values.slice(1).filter(function(row) {
-    return String(row[1] || "").trim() === String(actor.institutionId);
+    if (String(row[1] || "").trim() !== String(actor.institutionId)) return false;
+    if (scope.institutionWide === true) return true;
+    if (departmentIndex < 0) return false;
+    var rowDepartments = [];
+    try {
+      var parsed = JSON.parse(String(row[departmentIndex] || "[]"));
+      if (Array.isArray(parsed)) rowDepartments = parsed.map(function(id) { return String(id || "").trim(); });
+    } catch (ignored) {}
+    return rowDepartments.length > 0 && rowDepartments.every(function(id) { return allowedDepartments.indexOf(id) !== -1; });
   }).map(function(row) {
     var createdAt = row[9] instanceof Date ? row[9].toISOString() : String(row[9] || "");
+    var rowDepartments = [];
+    if (departmentIndex >= 0) {
+      try {
+        var parsedDepartments = JSON.parse(String(row[departmentIndex] || "[]"));
+        if (Array.isArray(parsedDepartments)) rowDepartments = parsedDepartments.map(function(id) { return String(id || "").trim(); });
+      } catch (ignored) {}
+    }
     return {
       runId: String(row[0] || ""), fileName: String(row[2] || ""),
       hashSHA256: String(row[3] || ""), previewHash: String(row[4] || ""),
@@ -896,7 +917,7 @@ function getAccountingMigrationFileAudit(payload) {
       destination: String(row[7] || ""), actorUserId: String(row[8] || ""),
       createdAt: createdAt, status: String(row[10] || ""),
       recordsWritten: row[11] === "" ? null : Number(row[11] || 0),
-      correlationId: String(row[12] || "")
+      correlationId: String(row[12] || ""), departmentIds: rowDepartments
     };
   });
   entries.sort(function(a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
@@ -1364,8 +1385,9 @@ function buildImportPreview_(payload) {
 function appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, status, recordsWritten) {
   var fileHash = String(preview && preview.fileHash || "").toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new Error("MIGRATION_FILE_HASH_REQUIRED");
-  var headers = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
+  var legacyHeaders = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
     "TipoEntidad","DestinoModulo","ActorUserId","Fecha","Estado","RegistrosEscritos","CorrelationId"];
+  var headers = legacyHeaders.concat(["DepartmentIDs"]);
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -1376,16 +1398,22 @@ function appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, stat
       sheet.appendRow(headers);
     } else if (lastRow === 1 && (!rows[0] || !rows[0].some(function(value) { return String(value || "").trim(); }))) {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-    } else if (!rows[0] || JSON.stringify(rows[0].map(String).slice(0, headers.length)) !== JSON.stringify(headers)) {
+    } else if (rows[0] && JSON.stringify(rows[0].map(function(value) { return String(value || "").trim(); })) === JSON.stringify(legacyHeaders)) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    } else if (!rows[0] || JSON.stringify(rows[0].map(function(value) { return String(value || "").trim(); }).slice(0, headers.length)) !== JSON.stringify(headers)) {
       throw new Error("MIGRATION_FILE_HASH_AUDIT_SCHEMA_MISMATCH");
     }
+    var departmentIds = Array.isArray(preview && preview.departamentosDestino) ? preview.departamentosDestino.map(function(id) { return String(id || "").trim(); }).filter(Boolean) : [];
+    var singleDepartmentId = String(preview && preview.departamentoDestino || "").trim();
+    if (singleDepartmentId && departmentIds.indexOf(singleDepartmentId) === -1) departmentIds.push(singleDepartmentId);
+    departmentIds = Array.from(new Set(departmentIds)).sort();
     sheet.appendRow([
       String(preview.runId || ""), String(actor && actor.institutionId || ""),
       String(input && input.nombreArchivo || ""), fileHash, String(preview.previewHash || ""),
       String(input && input.sistemaOrigen || ""), String(input && input.tipoEntidad || ""),
       String(input && input.destinoModulo || ""), String(actor && actor.userId || ""),
       new Date(), String(status || ""), recordsWritten === null ? "" : Number(recordsWritten || 0),
-      String(input && input.correlationId || "")
+      String(input && input.correlationId || ""), JSON.stringify(departmentIds)
     ]);
   } finally {
     lock.releaseLock();

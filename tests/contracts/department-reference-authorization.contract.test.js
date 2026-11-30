@@ -35,6 +35,56 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).userId, "U-1");
 });
 
+test("la auditoría de migración filtra por departamentos del Auditor sin POST a USER", () => {
+  const headers = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
+    "TipoEntidad","DestinoModulo","ActorUserId","Fecha","Estado","RegistrosEscritos","CorrelationId","DepartmentIDs"];
+  const rows = [
+    headers,
+    ["RUN-A","INST-1","a.xlsx","a".repeat(64),"p","SRC","empleado","ACCOUNTING","U-1",new Date("2026-01-01"),"SUCCESS",1,"C-A",'["DEP-A"]'],
+    ["RUN-B","INST-1","b.xlsx","b".repeat(64),"p","SRC","empleado","ACCOUNTING","U-2",new Date("2026-01-02"),"SUCCESS",1,"C-B",'["DEP-B"]'],
+    ["RUN-MIXED","INST-1","mixed.xlsx","d".repeat(64),"p","SRC","empleado","ACCOUNTING","U-4",new Date("2026-01-03"),"SUCCESS",2,"C-M",'["DEP-A","DEP-B"]'],
+    ["RUN-C","INST-2","c.xlsx","c".repeat(64),"p","SRC","empleado","ACCOUNTING","U-3",new Date("2026-01-04"),"SUCCESS",1,"C-C",'["DEP-A"]']
+  ];
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    getVerifiedAccountingIdentity_: () => ({ authorized:true, userId:"U-AUD", role:"Auditor", institutionId:"INST-1" }),
+    accountingHasRolePermission_: () => true,
+    getVerifiedAccountingDepartmentScope_: () => ({ valid:true, institutionWide:false, departmentIds:["DEP-A"] }),
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => ({ getDataRange: () => ({ getValues: () => rows }) }) }) }
+  };
+  run(accountingSource, ["getAccountingMigrationFileAudit"], context);
+  const result = context.getAccountingMigrationFileAudit({ sessionToken:"SESSION" });
+  assert.equal(result.status, "success");
+  assert.equal(result.total, 1);
+  assert.equal(result.data[0].runId, "RUN-A");
+  assert.deepEqual(JSON.parse(JSON.stringify(result.data[0].departmentIds)), ["DEP-A"]);
+});
+
+test("el escritor migra el esquema de auditoría legado y guarda los departamentos del preflight", () => {
+  const legacyHeaders = ["RunId","InstitutionID","NombreArchivo","HashSHA256","PreviewHash","SistemaOrigen",
+    "TipoEntidad","DestinoModulo","ActorUserId","Fecha","Estado","RegistrosEscritos","CorrelationId"];
+  const sheetRows = [legacyHeaders.slice()];
+  const sheet = {
+    getDataRange: () => ({ getValues: () => sheetRows.map(row => row.slice()) }),
+    getLastRow: () => sheetRows.length,
+    getRange: (row, col, numRows, numCols) => ({ setValues(values) {
+      sheetRows[row - 1] = values[0].slice();
+    }})
+    ,
+    appendRow: row => sheetRows.push(row.slice())
+  };
+  const context = {
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    getOrCreateSheet: () => sheet
+  };
+  run(accountingSource, ["appendAccountingMigrationFileHashAudit_"], context);
+  context.appendAccountingMigrationFileHashAudit_({}, { nombreArchivo:"a.xlsx", sistemaOrigen:"SRC", tipoEntidad:"empleado",
+    destinoModulo:"ACCOUNTING", correlationId:"C-1" }, { fileHash:"a".repeat(64), previewHash:"P-1", runId:"RUN-1",
+    departamentosDestino:["DEP-B","DEP-A"] }, { institutionId:"INST-1", userId:"U-1" }, "SUCCESS", 2);
+  assert.equal(sheetRows[0][13], "DepartmentIDs");
+  assert.equal(sheetRows[1][13], '["DEP-A","DEP-B"]');
+});
+
 test("getAccountingMigrationFileAudit reutiliza identidad y exige alcance institucional local", () => {
   const payload = { sessionToken: "SESSION" };
   const actor = { authorized: true, userId: "U-AUD", role: "Auditor", institutionId: "INST-1" };
