@@ -6661,3 +6661,10 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Contratos añadidos: derivación de ámbito estudiantil, denegación por expediente/ownership ambiguo o tenant distinto, acceso de tutor mediante relación y denegación de docente a estudiante de otro departamento. BETA-FUNC-058 registra validación desplegada pendiente.
 - CI run 46499870089 SUCCESS: 264/264 pruebas Node.js PASS; seis servicios backend y tres archivos JS con `node --check` PASS; `git diff --check` PASS (Node.js 24.22.3).
 - **Pendiente transversal:** los consumidores de referencias metadata en ACCOUNTING/ACADEMIC todavía usan USER para la decisión de concesión; NDASC 1.6 §17.8 requiere sustituir esa autorización interservicio por evaluación local del contexto, ownership y grant. TASK-153 sigue En ejecución; no emitir C3.018.
+
+
+### Ejecución C1.714 — TASK-153 — restauración de guard EXAM
+- Se detectó que C1.713 documentaba `getExamStudentResourceScope_`, pero el commit documental posterior lo había eliminado junto con cuatro pruebas. Se restauraron desde el commit anterior el guard de sesión/tenant/ownership y los contratos de estudiante, tutor y personal; se recuperó el caso beta BETA-FUNC-058.
+- Commit de código/pruebas: `0301b5f385f631366d9b0072e32836af9591bab2`. Commit de caso beta: `baafae4122e759d9a47f6b42313a7eab758d7b34`.
+- GitHub Actions run `46531820525` SUCCESS: 264/264 pruebas Node.js PASS; nueve `node --check` PASS; `git diff --check` PASS (Node.js 24.22.3). La suite se ejecutó en runner aislado con checkout; no se afirma ejecución local en máquina.
+- TASK-153 sigue En ejecución. Pendiente siguiente: sustituir la autorización interservicio USER en referencias metadata ACCOUNTING/ACADEMIC por evaluación local conforme a NDASC §17.8, sin debilitar revocación ni allowlists.

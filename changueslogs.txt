@@ -4831,3 +4831,14 @@ C3.016 — IMA-ITER-20261125-013 — CIERRE TASK-505 / INICIO TASK-068
 - Siguiente tarea elegible: TASK-068 / PM-01 / P0 / orden 1; revalidar código y evidencia histórica antes de cambios.
 - Rama base: 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
 ===============================================================================
+
+===============================================================================
+C1.714 — IMA-ITER-20261130-015 — CORRECCIÓN DE REGRESIÓN EXAM
+===============================================================================
+- Se restauró `getExamStudentResourceScope_` y `getExamReadContext_` desde el commit previo a la regresión, junto con cuatro pruebas conductuales eliminadas por `313cc15b`.
+- Se restauró BETA-FUNC-058, eliminado en el mismo cambio documental.
+- Commit código/pruebas: `0301b5f385f631366d9b0072e32836af9591bab2`; commit beta: `baafae4122e759d9a47f6b42313a7eab758d7b34`.
+- GitHub Actions run 46531820525 — SUCCESS: 264/264 Node.js PASS, nueve node --check PASS, git diff --check PASS; Node.js 24.22.3.
+- HEAD de trabajo previo al registro: `baafae4122e759d9a47f6b42313a7eab758d7b34`; rama base intacta: `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- TASK-153 permanece En ejecución. Siguiente foco: autorización local de referencias metadata en ACCOUNTING/ACADEMIC, conforme a NDASC §17.8.
+===============================================================================
