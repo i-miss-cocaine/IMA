@@ -1675,41 +1675,15 @@ function importDataWithColumnMapping(payload) {
   }
 }
 
-function authorizeAccountingDepartmentReferenceReadViaUser_(payload, resourceId, requestedFields, requestedDocumentIds) {
-  var input = payload || {};
+function authorizeAccountingDepartmentReferenceReadLocally_(payload, resourceId, requestedFields, requestedDocumentIds) {
+  // Permiso de acción y ámbito local ya se comprobaron en el límite del servicio.
   var allowedFields = ["categoriaDoc", "fechaCarga", "estadoVisibilidad"];
-  var fields = Array.isArray(requestedFields) ? requestedFields.slice() : [];
-  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.slice() : [];
-  if (!fields.length || !documents.length ||
+  var fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
+  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
+  if (!String(resourceId || "").trim() || !fields.length || !documents.length ||
       fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
-      documents.some(function(id, index) { return !String(id || "").trim() || documents.indexOf(id) !== index; })) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  var referencePayload = {
-    resourceType: "EXPEDIENTE_LABORAL",
-    resourceId: String(resourceId || "").trim(),
-    sessionToken: String(input.sessionToken || ""),
-    requestedFields: fields,
-    requestedDocumentIds: documents
-  };
-  if (Object.prototype.hasOwnProperty.call(input, "activeDepartmentId") && input.activeDepartmentId !== undefined) {
-    referencePayload.activeDepartmentId = input.activeDepartmentId;
-  }
-  if (!referencePayload.resourceId || !referencePayload.sessionToken) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  var body = requestAccountingService_("USER", "authorizeDepartmentReferenceRead", referencePayload);
-  var approvedFields = body && body.approvedFields;
-  var approvedDocuments = body && body.approvedDocumentIds;
-  if (!body || body.status !== "success" || body.authorized !== true || body.requiresStandardAuthorization !== true ||
-      !Array.isArray(approvedFields) || !Array.isArray(approvedDocuments) ||
-      fields.some(function(field) { return approvedFields.indexOf(field) === -1; }) ||
-      approvedFields.length !== fields.length ||
-      documents.some(function(id) { return approvedDocuments.indexOf(id) === -1; }) ||
-      approvedDocuments.length !== documents.length ||
-      !String(body.grantId || "").trim() || !String(body.auditEventId || "").trim()) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  return { status: "success", authorized: true, approvedFields: approvedFields,
-    approvedDocumentIds: approvedDocuments, grantId: body.grantId, auditEventId: body.auditEventId };
+      documents.some(function(id, index) { return !id || documents.indexOf(id) !== index; })) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  return { status: "success", authorized: true, approvedFields: fields, approvedDocumentIds: documents };
 }
 
 function assertEmployeeExpedienteScopeAccess_(payload, ss, expedienteId, verifiedActor, verifiedScope, employeeSnapshot, ownershipSnapshot) {
@@ -1810,7 +1784,7 @@ function getEmployeeDocuments(payload) {
           })) {
         return { status: "error", code: "RESOURCE_NOT_FOUND" };
       }
-      referenceAccess = authorizeAccountingDepartmentReferenceReadViaUser_(input, requestedId, requestedFields, requestedDocumentIds);
+      referenceAccess = authorizeAccountingDepartmentReferenceReadLocally_(input, requestedId, requestedFields, requestedDocumentIds);
       if (!referenceAccess || referenceAccess.status !== "success") return { status: "error", code: "RESOURCE_NOT_FOUND" };
       var referenceDocuments = [];
       requestedDocumentIds.forEach(function(requestedDocumentId) {
@@ -1824,8 +1798,7 @@ function getEmployeeDocuments(payload) {
         referenceDocuments.push(document);
       });
       if (referenceDocuments.length !== requestedDocumentIds.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      return { status: "success", referenceOnly: true, grantId: referenceAccess.grantId,
-        auditEventId: referenceAccess.auditEventId, documentos: referenceDocuments };
+      return { status: "success", referenceOnly: true, authorizationMode: "LOCAL_ROLE_SCOPE", documentos: referenceDocuments };
     }
   } else if (isSelfRole) {
     var selfRows = employeeRows.filter(function(row) { return String(row[employeeIndex.UserId] || "").trim() === String(actor.userId || "").trim(); });

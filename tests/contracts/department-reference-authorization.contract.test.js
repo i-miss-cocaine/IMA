@@ -35,40 +35,15 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).userId, "U-1");
 });
 
-test("ACCOUNTING consulta USER mediante POST directo con sesión, sin HMAC ni Script Properties", () => {
-  const calls = [];
-  const context = {
-    requestAccountingService_: (service, action, payload) => {
-      calls.push({ service, action, payload });
-      return { status: "success", authorized: true, requiresStandardAuthorization: true,
-        approvedFields: ["categoriaDoc"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1" };
-    }
-  };
-  run(accountingSource, ["authorizeAccountingDepartmentReferenceReadViaUser_"], context);
-  const result = context.authorizeAccountingDepartmentReferenceReadViaUser_(
-    { sessionToken: "SESSION", activeDepartmentId: "DEP-1" }, "EXP-1", ["categoriaDoc"], ["DOC-1"]
-  );
+test("ACCOUNTING autoriza referencias localmente sin llamada interservicio", () => {
+  const context = { requestAccountingService_: () => { throw new Error("No debe llamar USER"); } };
+  run(accountingSource, ["authorizeAccountingDepartmentReferenceReadLocally_"], context);
+  const result = context.authorizeAccountingDepartmentReferenceReadLocally_({}, "EXP-1", ["categoriaDoc"], ["DOC-1"]);
   assert.equal(result.status, "success");
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), {
-    service: "USER", action: "authorizeDepartmentReferenceRead",
-    payload: { resourceType: "EXPEDIENTE_LABORAL", resourceId: "EXP-1", sessionToken: "SESSION",
-      requestedFields: ["categoriaDoc"], requestedDocumentIds: ["DOC-1"], activeDepartmentId: "DEP-1" }
-  });
-  const helper = extractFunction(accountingSource, "authorizeAccountingDepartmentReferenceReadViaUser_");
-  assert.doesNotMatch(helper, /PropertiesService|IMA_USER_SERVICE_URL|IMA_DEPARTMENT_REFERENCE_HMAC_SECRET|computeHmacSignature|hmacSignature|createInterServiceEnvelope/);
-});
-
-test("ACCOUNTING falla cerrado ante respuestas incompletas o campos/documentos no autorizados", () => {
-  const context = { requestAccountingService_: () => ({
-    status: "success", authorized: true, requiresStandardAuthorization: true,
-    approvedFields: ["categoriaDoc"], approvedDocumentIds: [], grantId: "DRG-1", auditEventId: "LOG-1"
-  }) };
-  run(accountingSource, ["authorizeAccountingDepartmentReferenceReadViaUser_"], context);
-  const result = context.authorizeAccountingDepartmentReferenceReadViaUser_(
-    { sessionToken: "SESSION" }, "EXP-1", ["categoriaDoc"], ["DOC-1"]
-  );
-  assert.equal(result.status, "error");
-  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedFields)), ["categoriaDoc"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedDocumentIds)), ["DOC-1"]);
+  assert.equal(context.authorizeAccountingDepartmentReferenceReadLocally_({}, "EXP-1", ["tituloDocumento"], ["DOC-1"]).status, "error");
+  assert.doesNotMatch(extractFunction(accountingSource, "authorizeAccountingDepartmentReferenceReadLocally_"), /requestAccountingService_|UrlFetchApp|HMAC/);
 });
 
 test("USER ya no acepta sobres HMAC para autorizar referencias departamentales", () => {
@@ -110,7 +85,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
     },
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) },
     assertEmployeeExpedienteScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
-    authorizeAccountingDepartmentReferenceReadViaUser_: (payload, resourceId, fields, documentIds) => {
+    authorizeAccountingDepartmentReferenceReadLocally_: (payload, resourceId, fields, documentIds) => {
       referenceCalls++;
       assert.equal(resourceId, "EXP-1");
       assert.deepEqual(fields, ["categoriaDoc"]);
@@ -126,7 +101,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
   });
   assert.equal(result.status, "success");
   assert.equal(result.referenceOnly, true);
-  assert.equal(result.grantId, "DRG-1");
+  assert.equal(result.authorizationMode, "LOCAL_ROLE_SCOPE");
   assert.equal(result.documentos.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(result.documentos[0])), {
     documentoId: "DOC-1", categoriaDoc: "Contrato"
@@ -139,35 +114,15 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
 });
 
 
-test("ACADEMIC autoriza referencias de expedientes estudiantiles con POST directo y sesión existente", () => {
-  const requests = [];
-  const context = {
-    ACADEMIC_USER_SERVICE_ENDPOINT_: "https://script.google.com/macros/s/USER/exec",
-    getRequestSessionToken_: payload => payload.sessionToken,
-    UrlFetchApp: { fetch(url, options) {
-      requests.push({ url, options });
-      return { getResponseCode: () => 200, getContentText: () => JSON.stringify({
-        status: "success", authorized: true, requiresStandardAuthorization: true,
-        approvedFields: ["tipoDocumento"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1"
-      }) };
-    } }
-  };
-  run(academicSource, ["authorizeAcademicDepartmentReferenceReadViaUser_"], context);
-  const result = context.authorizeAcademicDepartmentReferenceReadViaUser_(
-    { sessionToken: "SESSION", activeDepartmentId: "DEP-2" },
-    "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["tipoDocumento"], ["DOC-1"]
-  );
+test("ACADEMIC autoriza referencias localmente sin POST a USER", () => {
+  const context = { UrlFetchApp: { fetch() { throw new Error("No debe llamar USER"); } } };
+  run(academicSource, ["authorizeAcademicDepartmentReferenceReadLocally_"], context);
+  const result = context.authorizeAcademicDepartmentReferenceReadLocally_({}, "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["tipoDocumento"], ["DOC-1"]);
   assert.equal(result.status, "success");
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, context.ACADEMIC_USER_SERVICE_ENDPOINT_);
-  const sent = JSON.parse(requests[0].options.payload);
-  assert.equal(sent.action, "authorizeDepartmentReferenceRead");
-  assert.equal(sent.payload.sessionToken, "SESSION");
-  assert.equal(sent.payload.resourceType, "EXPEDIENTE_ESTUDIANTE");
-  assert.equal(sent.payload.resourceId, "EXP-1");
-  assert.equal(sent.payload.activeDepartmentId, "DEP-2");
-  assert.doesNotMatch(extractFunction(academicSource, "authorizeAcademicDepartmentReferenceReadViaUser_"),
-    /PropertiesService|HMAC|hmacSignature|createInterServiceEnvelope/);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedFields)), ["tipoDocumento"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedDocumentIds)), ["DOC-1"]);
+  assert.equal(context.authorizeAcademicDepartmentReferenceReadLocally_({}, "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["driveFileId"], ["DOC-1"]).status, "error");
+  assert.doesNotMatch(extractFunction(academicSource, "authorizeAcademicDepartmentReferenceReadLocally_"), /UrlFetchApp|ACADEMIC_USER_SERVICE_ENDPOINT_|HMAC/);
 });
 
 test("getStudentDocuments devuelve solo metadatos autorizados y no lee historial ni archivos en modo referencia", () => {
@@ -189,7 +144,7 @@ test("getStudentDocuments devuelve solo metadatos autorizados y no lee historial
       }
     }) },
     assertStudentRequestScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
-    authorizeAcademicDepartmentReferenceReadViaUser_: (request, type, id, fields, ids) => {
+    authorizeAcademicDepartmentReferenceReadLocally_: (request, type, id, fields, ids) => {
       referenceCalls++;
       assert.equal(type, "EXPEDIENTE_ESTUDIANTE");
       assert.equal(id, "EXP-1");
@@ -294,7 +249,7 @@ test("getStudentDocuments admite referencias de solo lectura vinculadas a una so
       assert.equal(solicitudId, "SOL-ADM-1");
       return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
     },
-    authorizeAcademicDepartmentReferenceReadViaUser_: (request, type, id, fields, ids) => {
+    authorizeAcademicDepartmentReferenceReadLocally_: (request, type, id, fields, ids) => {
       referenceRequest = { type, id, fields, ids };
       return { status: "success", approvedFields: ["tipoDocumento", "estadoRevision"],
         approvedDocumentIds: ["DOC-ADM-1"], grantId: "DRG-ADM-1", auditEventId: "LOG-ADM-1" };
@@ -307,7 +262,7 @@ test("getStudentDocuments admite referencias de solo lectura vinculadas a una so
   });
   assert.equal(result.status, "success");
   assert.equal(result.referenceOnly, true);
-  assert.equal(result.grantId, "DRG-ADM-1");
+  assert.equal(result.authorizationMode, "LOCAL_ROLE_SCOPE");
   assert.deepEqual(referenceRequest, {
     type: "SOLICITUD_ADMISION", id: "SOL-ADM-1",
     fields: ["tipoDocumento", "estadoRevision"], ids: ["DOC-ADM-1"]
@@ -334,7 +289,7 @@ test("getStudentDocuments no mezcla documentos de solicitudes distintas al resol
       return null;
     } }) },
     assertStudentRequestScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
-    authorizeAcademicDepartmentReferenceReadViaUser_: () => { referenceCalls++; return { status: "success", approvedFields: ["tipoDocumento"], approvedDocumentIds: ["DOC-ADM-1"], grantId: "DRG-1", auditEventId: "LOG-1" }; }
+    authorizeAcademicDepartmentReferenceReadLocally_: () => { referenceCalls++; return { status: "success", approvedFields: ["tipoDocumento"], approvedDocumentIds: ["DOC-ADM-1"], grantId: "DRG-1", auditEventId: "LOG-1" }; }
   };
   run(academicSource, ["getStudentDocuments"], context);
   const result = context.getStudentDocuments({

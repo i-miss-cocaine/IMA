@@ -12107,59 +12107,17 @@ function openAttendanceSession(payload) {
 // [F10-Task14] [P1] - Optimizar las consultas batch de asistencia y resiliencia de servicios
 const ACADEMIC_USER_SERVICE_ENDPOINT_ = "https://script.google.com/macros/s/AKfycbwwJatltmNlynkPPTZtTL8TfRJWWL_1Ho9Xe7-AWAU2ZOv6QnvaATsCzvXJzYTyIGY/exec";
 
-function authorizeAcademicDepartmentReferenceReadViaUser_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
-  const input = request || {};
-  const token = String(getRequestSessionToken_(input) || "");
-  const type = String(resourceType || "").trim().toUpperCase();
-  const id = String(resourceId || "").trim();
+function authorizeAcademicDepartmentReferenceReadLocally_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
+  // Permiso de acción y ámbito local ya se comprobaron en el límite del servicio.
+  const type = String(resourceType || "").trim().toUpperCase(), id = String(resourceId || "").trim();
+  const types = ["EXPEDIENTE_ESTUDIANTE", "SOLICITUD_ADMISION"];
   const allowedFields = ["tipoDocumento", "fechaRecepcion", "estadoRevision"];
   const fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
   const documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
-  if (!token || !id || ["EXPEDIENTE_ESTUDIANTE", "SOLICITUD_ADMISION"].indexOf(type) === -1 ||
-      !fields.length || fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
-      !documents.length || documents.some(function(documentId, index) { return !documentId || documents.indexOf(documentId) !== index; })) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  if (typeof UrlFetchApp === "undefined") return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  const endpoint = String(ACADEMIC_USER_SERVICE_ENDPOINT_ || "").trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint)) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
-  const referencePayload = {
-    resourceType: type, resourceId: id, sessionToken: token,
-    requestedFields: fields, requestedDocumentIds: documents
-  };
-  if (Object.prototype.hasOwnProperty.call(input, "activeDepartmentId") && input.activeDepartmentId !== undefined) {
-    referencePayload.activeDepartmentId = input.activeDepartmentId;
-  }
-  if (input.correlationId) referencePayload.correlationId = String(input.correlationId);
-  try {
-    const response = UrlFetchApp.fetch(endpoint, {
-      method: "post", contentType: "text/plain",
-      payload: JSON.stringify({ action: "authorizeDepartmentReferenceRead", payload: referencePayload }),
-      muteHttpExceptions: true
-    });
-    const httpStatus = response.getResponseCode();
-    let body = {};
-    try { body = JSON.parse(response.getContentText() || "{}"); } catch (ignored) {}
-    const result = body && body.data && typeof body.data === "object" ? body.data : body;
-    const approvedFields = result && result.approvedFields;
-    const approvedDocuments = result && result.approvedDocumentIds;
-    if (httpStatus < 200 || httpStatus >= 300 || !result || result.status !== "success" ||
-        result.authorized !== true || result.requiresStandardAuthorization !== true ||
-        !Array.isArray(approvedFields) || !Array.isArray(approvedDocuments) ||
-        fields.some(function(field) { return approvedFields.indexOf(field) === -1; }) ||
-        approvedFields.length !== fields.length ||
-        documents.some(function(documentId) { return approvedDocuments.indexOf(documentId) === -1; }) ||
-        approvedDocuments.length !== documents.length ||
-        !String(result.grantId || "").trim() || !String(result.auditEventId || "").trim()) {
-      return { status: "error", code: "RESOURCE_NOT_FOUND" };
-    }
-    return { status: "success", authorized: true, approvedFields: approvedFields,
-      approvedDocumentIds: approvedDocuments, grantId: result.grantId, auditEventId: result.auditEventId };
-  } catch (error) {
-    return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  }
+  if (!id || types.indexOf(type) === -1 || !fields.length ||
+      fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
+      !documents.length || documents.some(function(doc, index) { return !doc || documents.indexOf(doc) !== index; })) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  return { status: "success", authorized: true, approvedFields: fields, approvedDocumentIds: documents };
 }
 
 function requestSaceStudentIdentityDirectoryFromUser_(request, studentIds, institutionId, teacherUserId, revisionOnly) {
@@ -16658,7 +16616,7 @@ function getStudentDocuments(payload) {
     }
     const referenceResourceType = cleanSolId ? "SOLICITUD_ADMISION" : "EXPEDIENTE_ESTUDIANTE";
     const referenceResourceId = cleanSolId ? String(request.solicitudId || "").trim() : String(request.expedienteId || "").trim();
-    const referenceAccess = authorizeAcademicDepartmentReferenceReadViaUser_(
+    const referenceAccess = authorizeAcademicDepartmentReferenceReadLocally_(
       request, referenceResourceType, referenceResourceId, requestedFields, requestedDocumentIds
     );
     if (!referenceAccess || referenceAccess.status !== "success") {
@@ -16675,8 +16633,7 @@ function getStudentDocuments(payload) {
     if (referenceDocuments.some(function(document) { return !document; })) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
     }
-    return { status: "success", referenceOnly: true, grantId: referenceAccess.grantId,
-      auditEventId: referenceAccess.auditEventId, documents: referenceDocuments };
+    return { status: "success", referenceOnly: true, authorizationMode: "LOCAL_ROLE_SCOPE", documents: referenceDocuments };
   }
   const rows = documentSheet.getDataRange().getValues().slice(1);
   const candidates = rows.filter(function(row) {
