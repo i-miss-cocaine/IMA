@@ -2202,6 +2202,11 @@ function validateRolePermission(action, payload) {
     return { authorized: !!referenceActorId && getDynamicPermissionsForRole(userRole, "authorizeDepartmentReferenceRead") === true,
       role: userRole, userId: referenceActorId };
   }
+  if (action === "searchGlobalOmnibox") {
+    var searchActorId = String(payload && payload._verifiedUserId || "").trim();
+    return { authorized: !!searchActorId && getDynamicPermissionsForRole(userRole, "searchGlobalOmnibox") === true,
+      role: userRole, userId: searchActorId };
+  }
   var accountingBridgeActions = ["verifyAccountingSession","authorizeAccountingImport","authorizeAccountingAuditRead","getMigrationIdentityMapSnapshot","getMigrationTargetExistenceSnapshot","writeMigratedEntity","compensateMigratedEntity","registerMigratedResourceOwnership","compensateMigratedResourceOwnership","getSaceStudentIdentityDirectory"];
   if (accountingBridgeActions.indexOf(action) !== -1) {
     var accountingActorId = String(payload && payload._verifiedUserId || "").trim();
@@ -2252,7 +2257,7 @@ function validateRolePermission(action, payload) {
     return { authorized: TICKET_ADMIN_ROLES_.indexOf(userRole) !== -1, role: userRole };
   }
 
-  if (["searchGlobalOmnibox", "getNotificationAuditLogs", "getServiceHealthReport", "submitPrivacyRightsRequest", "getPrivacyRightsRequests", "getUIMetadataCatalog"].indexOf(action) !== -1) {
+  if (["getNotificationAuditLogs", "getServiceHealthReport", "submitPrivacyRightsRequest", "getPrivacyRightsRequests", "getUIMetadataCatalog"].indexOf(action) !== -1) {
     return { authorized: true, role: userRole };
   }
 
@@ -13418,160 +13423,188 @@ function purgeStructuredLogs(payload) {
 // [TAREA-F6-020] [Fase 6: Expediente Institucional y Ciclo de Vida] - Búsqueda global omnibox multi-entidad por expediente, DNI, código, nombres con enmascaramiento de PII, filtros contextuales y estado de matrícula
 function searchGlobalOmnibox(payload) {
   try {
-    if (!payload) return { status: "error", message: "Payload no provisto." };
+    if (!payload) return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
     const normQuery = normalizeString(payload.query || "");
     if (normQuery.length < 2 && !payload.filterGrado && !payload.filterAnoLectivo && !payload.filterEstado) {
       return { status: "success", results: [] };
     }
+
     const verifiedRole = getUserVerifiedRole(payload);
+    const verifiedUserId = String((payload && payload._verifiedUserId) || "").trim();
+    if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", message: "No fue posible completar la búsqueda." };
+    }
+    if (getDynamicPermissionsForRole(verifiedRole, "searchGlobalOmnibox") !== true) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No fue posible completar la búsqueda." };
+    }
+
+    const scope = getUserContextScope(payload);
+    if (!scope || scope.status !== "success" || scope.authorized !== true ||
+        String(scope.userId || "").trim() !== verifiedUserId) {
+      return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
+    }
+    const institutionId = String(scope.institutionId || "").trim();
+    const departmentIds = Array.isArray(scope.departmentIds)
+      ? scope.departmentIds.map(value => String(value || "").trim()).filter(Boolean) : [];
+    const institutionWide = scope.institutionWide === true;
+    if (!institutionId || (!institutionWide && !departmentIds.length)) {
+      return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
+    }
+
     const results = [];
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    const matSheet = ss.getSheetByName("Matriculas");
+    const userSheet = ss.getSheetByName("Usuarios");
+    const ownershipSheet = ss.getSheetByName("ResourceOwnership");
+    const expData = expSheet ? expSheet.getDataRange().getValues().slice(1) : [];
+    const matData = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
+    const uData = userSheet ? userSheet.getDataRange().getValues().slice(1) : [];
+    const ownershipData = ownershipSheet ? ownershipSheet.getDataRange().getValues() : [];
+    const ownershipHeaders = ownershipData.length ? ownershipData[0].map(String) : [];
+    const ownershipSchemaValid = JSON.stringify(ownershipHeaders) === JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_);
+    const ownershipDepartmentByExpediente = Object.create(null);
+    const ownershipCountByExpediente = Object.create(null);
 
-    const { filterAnoLectivo, filterGrado, filterSeccion, filterEstado } = payload || {};
+    if (ownershipSchemaValid) {
+      for (let i = 1; i < ownershipData.length; i++) {
+        const row = ownershipData[i] || [];
+        if (String(row[1] || "").trim() !== institutionId ||
+            String(row[2] || "").trim().toUpperCase() !== "EXPEDIENTE_ESTUDIANTE" ||
+            String(row[5] || "").trim().toUpperCase() !== "ACTIVE") continue;
+        const expedienteId = String(row[3] || "").trim();
+        const departmentId = String(row[4] || "").trim();
+        if (!expedienteId || !departmentId) continue;
+        ownershipCountByExpediente[expedienteId] = (ownershipCountByExpediente[expedienteId] || 0) + 1;
+        ownershipDepartmentByExpediente[expedienteId] = departmentId;
+      }
+    }
 
-    if (["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Profesor", "Coordinador", "Consejeros", "Contador", "RecursosHumanos"].indexOf(verifiedRole) !== -1) {
-      const isPrivileged = ["Administrador", "Director", "Secretaría", "Secretaria", "Subdirector"].indexOf(verifiedRole) !== -1;
+    const canReadStudentDocuments = getDynamicPermissionsForRole(verifiedRole, "getStudentDocuments") === true;
+    const canReadUserDirectory = institutionWide &&
+      getDynamicPermissionsForRole(verifiedRole, "getUserInfo") === true;
+    const isPrivileged = institutionWide &&
+      ["Administrador", "Director", "Secretaría", "Secretaria", "Subdirector"].indexOf(verifiedRole) !== -1;
 
-      const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-      const matSheet = ss.getSheetByName("Matriculas");
-      const userSheet = ss.getSheetByName("Usuarios");
-
-      const expData = expSheet ? expSheet.getDataRange().getValues().slice(1) : [];
-      const matData = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
-      const uData = userSheet ? userSheet.getDataRange().getValues().slice(1) : [];
-
+    if (canReadStudentDocuments && ownershipSchemaValid) {
       expData.forEach(expRow => {
-        const expId = String(expRow[0] || "");
-        const studentUserId = String(expRow[1] || "");
+        const expId = String(expRow[0] || "").trim();
+        const studentUserId = String(expRow[1] || "").trim();
+        if (!expId || ownershipCountByExpediente[expId] !== 1) return;
+        const ownerDepartmentId = ownershipDepartmentByExpediente[expId];
+        if (!ownerDepartmentId || (!institutionWide && departmentIds.indexOf(ownerDepartmentId) === -1)) return;
+
         const codigoInst = String(expRow[2] || "");
         const estadoExp = String(expRow[7] || "Activo");
-
-        const uMatch = uData.find(u => String(u[0]).trim() === studentUserId.trim());
-
+        const uMatch = uData.find(u => String(u[0] || "").trim() === studentUserId);
         const nombreComp = uMatch ? String(uMatch[1] || "") : "";
         const dniVal = uMatch ? String(uMatch[8] || "") : "";
-
         const normDni = normalizeString(dniVal);
         const normCode = normalizeString(codigoInst);
         const normExpId = normalizeString(expId);
         const normName = normalizeString(nombreComp);
-
-        const mat = matData.find(m => String(m[2]).trim() === studentUserId.trim());
+        const mat = matData.find(m => String(m[2] || "").trim() === studentUserId);
         const periodoMat = mat ? String(mat[6] || "2026") : (expRow[8] || "N/A");
         const gradoMat = mat ? String(mat[4] || "") : (expRow[5] || "");
         const seccionMat = mat ? String(mat[5] || "") : (expRow[6] || "");
 
-        // Aplicar filtros opcionales por año lectivo, grado, sección o estado del expediente
-        if (filterAnoLectivo && String(periodoMat).trim() !== String(filterAnoLectivo).trim()) return;
-        if (filterGrado && normalizeString(gradoMat).indexOf(normalizeString(filterGrado)) === -1) return;
-        if (filterSeccion && normalizeString(seccionMat) !== normalizeString(filterSeccion)) return;
-        if (filterEstado && normalizeString(estadoExp) !== normalizeString(filterEstado)) return;
+        if (payload.filterAnoLectivo && String(periodoMat).trim() !== String(payload.filterAnoLectivo).trim()) return;
+        if (payload.filterGrado && normalizeString(gradoMat).indexOf(normalizeString(payload.filterGrado)) === -1) return;
+        if (payload.filterSeccion && normalizeString(seccionMat) !== normalizeString(payload.filterSeccion)) return;
+        if (payload.filterEstado && normalizeString(estadoExp) !== normalizeString(payload.filterEstado)) return;
 
-        const matchesQuery = !normQuery || (normExpId.indexOf(normQuery) !== -1 || normCode.indexOf(normQuery) !== -1 || normDni.indexOf(normQuery) !== -1 || normName.indexOf(normQuery) !== -1);
-
-        if (matchesQuery) {
-          const maskedDni = dniVal ? (isPrivileged ? dniVal : (dniVal.slice(0, 4) + "****" + dniVal.slice(-2))) : "N/A";
-          const isExact = normCode === normQuery || normExpId === normQuery || normDni === normQuery;
-
-          results.push({
-            id: studentUserId || expId,
-            expedienteId: expId,
-            codigoInstitucional: codigoInst,
-            title: nombreComp || ("Expediente " + expId),
-            category: "Expediente Estudiantil",
-            subtitle: "Cod: " + codigoInst + " | Estado: " + estadoExp + " | DNI: " + maskedDni + " | " + gradoMat + " " + seccionMat + " (" + periodoMat + ")",
-            icon: "fa-id-card",
-            type: "student_file",
-            targetModule: "student_file",
-            exactMatch: isExact
-          });
-        }
+        const matchesQuery = !normQuery || normExpId.indexOf(normQuery) !== -1 ||
+          normCode.indexOf(normQuery) !== -1 || normDni.indexOf(normQuery) !== -1 ||
+          normName.indexOf(normQuery) !== -1;
+        if (!matchesQuery) return;
+        const maskedDni = dniVal ? (isPrivileged ? dniVal : (dniVal.slice(0, 4) + "****" + dniVal.slice(-2))) : "N/A";
+        const isExact = !!normQuery && (normCode === normQuery || normExpId === normQuery || normDni === normQuery);
+        results.push({
+          id: studentUserId || expId,
+          expedienteId: expId,
+          codigoInstitucional: codigoInst,
+          title: nombreComp || ("Expediente " + expId),
+          category: "Expediente Estudiantil",
+          subtitle: "Cod: " + codigoInst + " | Estado: " + estadoExp + " | DNI: " + maskedDni + " | " + gradoMat + " " + seccionMat + " (" + periodoMat + ")",
+          icon: "fa-id-card",
+          type: "student_file",
+          targetModule: "student_file",
+          exactMatch: isExact
+        });
       });
+    }
 
-      // Ordenar priorizando coincidencias exactas arriba
-      results.sort((a, b) => (b.exactMatch ? 1 : 0) - (a.exactMatch ? 1 : 0));
+    results.sort((a, b) => (b.exactMatch ? 1 : 0) - (a.exactMatch ? 1 : 0));
 
-      if (uData.length > 0) {
-        for (let i = 0; i < uData.length; i++) {
-          const row = uData[i];
-          const uid = String(row[0] || "");
-          const name = String(row[1] || "");
-          const email = String(row[4] || "");
-          const role = String(row[6] || "");
-          if (normalizeString(name).indexOf(normQuery) !== -1 || normalizeString(email).indexOf(normQuery) !== -1 || normalizeString(uid).indexOf(normQuery) !== -1) {
-            results.push({
-              id: uid,
-              title: name || email,
-              category: "Usuarios & Personal",
-              subtitle: "Rol: " + role + " | Email: " + email,
-              icon: "fa-user",
-              type: "user",
-              targetModule: "student_file"
-            });
-            if (results.length >= 35) break;
-          }
+    if (canReadUserDirectory) {
+      for (let i = 0; i < uData.length; i++) {
+        const row = uData[i];
+        const uid = String(row[0] || "");
+        const name = String(row[1] || "");
+        const email = String(row[4] || "");
+        const role = String(row[6] || "");
+        if (normalizeString(name).indexOf(normQuery) !== -1 ||
+            normalizeString(email).indexOf(normQuery) !== -1 ||
+            normalizeString(uid).indexOf(normQuery) !== -1) {
+          results.push({
+            id: uid, title: name || email, category: "Usuarios & Personal",
+            subtitle: "Rol: " + role + " | Email: " + email,
+            icon: "fa-user", type: "user", targetModule: "student_file"
+          });
+          if (results.length >= 35) break;
         }
       }
     }
 
-    // 2. Search Noticias / Anuncios
-    const newsSheet = ss.getSheetByName("NoticiasPortal");
-    if (newsSheet) {
-      const nData = newsSheet.getDataRange().getValues();
-      for (let i = 1; i < nData.length; i++) {
-        const row = nData[i];
-        const title = String(row[3] || row[1] || "");
-        const content = String(row[4] || row[2] || "");
-        if (normalizeString(title).indexOf(normQuery) !== -1 || normalizeString(content).indexOf(normQuery) !== -1) {
-          results.push({
-            id: row[0] || ("news-" + i),
-            title: title,
-            category: "Noticias & Comunicados",
-            subtitle: "Publicación Institucional",
-            icon: "fa-newspaper",
-            type: "news",
-            targetModule: "news"
-          });
-          if (results.length >= 25) break;
-        }
+    const newsResult = getNews(payload);
+    const newsData = newsResult && newsResult.status === "success" && Array.isArray(newsResult.data)
+      ? newsResult.data : [];
+    for (let i = 0; i < newsData.length; i++) {
+      const item = newsData[i] || {};
+      const title = String(item.titulo || "");
+      const content = String(item.contenido || "");
+      if (normalizeString(title).indexOf(normQuery) !== -1 ||
+          normalizeString(content).indexOf(normQuery) !== -1) {
+        results.push({
+          id: item.noticiaId || ("news-" + i), title: title,
+          category: "Noticias & Anuncios", subtitle: "Publicación visible para el usuario",
+          icon: "fa-newspaper", type: "news", targetModule: "news"
+        });
+        if (results.length >= 35) break;
       }
     }
 
-    // 3. Search Solicitudes / Trámites
-    const reqSheet = ss.getSheetByName("SolicitudesTramites");
-    if (reqSheet) {
-      const rData = reqSheet.getDataRange().getValues();
-      for (let i = 1; i < rData.length; i++) {
-        const row = rData[i];
-        const reqId = String(row[0] || "");
-        const asunto = String(row[4] || row[2] || "");
-        const tipo = String(row[3] || "");
-        if (normalizeString(reqId).indexOf(normQuery) !== -1 || normalizeString(asunto).indexOf(normQuery) !== -1 || normalizeString(tipo).indexOf(normQuery) !== -1) {
+    if (getDynamicPermissionsForRole(verifiedRole, "getAdministrativeRequests") === true) {
+      const requestPayload = Object.assign({}, payload, { userId: "", estudianteId: "" });
+      const requestResult = getAdministrativeRequests(requestPayload);
+      const requestData = requestResult && requestResult.status === "success" && Array.isArray(requestResult.data)
+        ? requestResult.data : [];
+      for (let i = 0; i < requestData.length; i++) {
+        const item = requestData[i] || {};
+        const requestId = String(item.solicitudId || "");
+        const subject = String(item.descripcion || item.tipoTramite || "");
+        const type = String(item.tipoTramite || "");
+        if (normalizeString(requestId).indexOf(normQuery) !== -1 ||
+            normalizeString(subject).indexOf(normQuery) !== -1 ||
+            normalizeString(type).indexOf(normQuery) !== -1) {
           results.push({
-            id: reqId,
-            title: asunto || ("Trámite " + reqId),
-            category: "Trámites & Solicitudes",
-            subtitle: "Tipo: " + tipo + " | ID: " + reqId,
-            icon: "fa-file-signature",
-            type: "request",
-            targetModule: "requests"
+            id: requestId, title: subject || ("Trámite " + requestId),
+            category: "Trámites & Solicitudes", subtitle: "Tipo: " + type + " | ID: " + requestId,
+            icon: "fa-file-signature", type: "request", targetModule: "requests"
           });
-          if (results.length >= 25) break;
+          if (results.length >= 35) break;
         }
       }
     }
 
     return { status: "success", results: results.slice(0, 20) };
   } catch (error) {
-    logStructuredEvent("USER", "searchGlobalOmnibox", "ERROR", "OMNIBOX_SEARCH_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    logStructuredEvent("USER", "searchGlobalOmnibox", "ERROR", "OMNIBOX_SEARCH_FAILED",
+      "La búsqueda no pudo completarse.", { actorUserId: String(payload && payload._verifiedUserId || "") },
+      payload && payload._verifiedRole);
+    return { status: "error", code: "OMNIBOX_SEARCH_FAILED", message: "No fue posible completar la búsqueda." };
   }
 }
-
-// ---------------------------------------------------------------------------
-// FUNCIONES FASE 32 - DOCUMENTOS LEGALES, PROPIEDAD INTELECTUAL Y AYUDA
-// ---------------------------------------------------------------------------
-
 function getLegalDocumentVersions(payload) {
   try {
     const documents = [
