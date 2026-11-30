@@ -384,6 +384,7 @@ test("el export heredado de calificaciones falla cerrado y no queda expuesto por
 test("authorizeDepartmentReferenceRead serializa la autorización con creación/revocación y libera el lock", () => {
   let lockAttempts = 0, lockReleases = 0, sheetReads = 0, auditWrites = 0;
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: payload => { payload._verifiedUserId = "U-READER"; return "Director"; },
     getDynamicPermissionsForRole: () => true,
     getUserContextScope: () => ({ status: "success", authorized: true, institutionId: "INST-1",
@@ -406,7 +407,8 @@ test("authorizeDepartmentReferenceRead serializa la autorización con creación/
   };
   run(userSource, ["authorizeDepartmentReferenceRead"], context);
   const result = context.authorizeDepartmentReferenceRead({
-    sessionToken: "SESSION", requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
+    sessionToken: "SESSION", resourceType: "EXPEDIENTE_ESTUDIANTE", resourceId: "EXP-1",
+    requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
   });
   assert.equal(result.status, "success");
   assert.equal(result.auditEventId, "LOG-1");
