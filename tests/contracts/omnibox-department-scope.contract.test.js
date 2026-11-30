@@ -36,12 +36,20 @@ function makeContext(options = {}) {
       ["UserID","Nombre","","","Email","","Rol","","DNI"],
       ["STU-1","Ana López","","","ana@example.test","","Estudiante","","1234567890123"],
       ["STU-2","Luis Pérez","","","luis@example.test","","Estudiante","","9876543210987"],
-      ["EMP-1","Empleado Uno","","","staff@example.test","","Profesor","",""]
+      ["EMP-1","Empleado Uno","","","staff@example.test","","Profesor","",""],
+      ["ADMIN-1","Nombre Privado","","","root@example.test","","Administrador","",""]
+    ],
+    ExpedientesLaborales: [
+      ["ExpedienteID","UserId"],
+      ["EMP-EXP-1","EMP-1"],
+      ["ADMIN-EXP-1","ADMIN-1"]
     ],
     ResourceOwnership: [
       ownershipHeaders,
       ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE","SYS","2026-01-01",""],
-      ["OWN-2","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-2","DEP-2","ACTIVE","SYS","2026-01-01",""]
+      ["OWN-2","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-2","DEP-2","ACTIVE","SYS","2026-01-01",""],
+      ["OWN-3","INST-1","EXPEDIENTE_LABORAL","EMP-EXP-1","DEP-2","ACTIVE","SYS","2026-01-01",""],
+      ["OWN-4","INST-1","EXPEDIENTE_LABORAL","ADMIN-EXP-1","DEP-2","ACTIVE","SYS","2026-01-01",""]
     ]
   };
   if (options.ownershipRows) rows.ResourceOwnership = options.ownershipRows;
@@ -72,6 +80,7 @@ function makeContext(options = {}) {
     },
     logStructuredEvent: () => {}
   };
+  vm.runInNewContext(extractFunction(source, "getDepartmentScopedUserIds_"), context);
   vm.runInNewContext(extractFunction(source, "searchGlobalOmnibox"), context);
   return context;
 }
@@ -129,4 +138,30 @@ test("validateRolePermission exige permiso dinámico searchGlobalOmnibox", () =>
   context.getDynamicPermissionsForRole = () => false;
   const denied = context.validateRolePermission("searchGlobalOmnibox", { _verifiedUserId: "EMP-1" });
   assert.equal(denied.authorized, false);
+});
+
+
+test("Omnibox no enumera perfiles sin ownership activo bajo alcance institucional", () => {
+  const ownershipRows = [
+    ownershipHeaders,
+    ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE","SYS","2026-01-01",""],
+    ["OWN-3","INST-1","EXPEDIENTE_LABORAL","EMP-EXP-1","DEP-2","ACTIVE","SYS","2026-01-01",""],
+    ["OWN-4","INST-1","EXPEDIENTE_LABORAL","ADMIN-EXP-1","DEP-2","ACTIVE","SYS","2026-01-01",""]
+  ];
+  const context = makeContext({ role:"Director", institutionWide:true, departmentIds:[], userPermission:true, ownershipRows });
+  const result = context.searchGlobalOmnibox({ query:"Luis" });
+  assert.equal(result.status, "success");
+  assert.equal(result.results.some(item => item.type === "user" && item.id === "STU-2"), false);
+});
+
+test("Omnibox conserva la redacción de perfiles administradores en búsqueda global", () => {
+  const context = makeContext({ role:"Director", institutionWide:true, departmentIds:[], userPermission:true });
+  const byName = context.searchGlobalOmnibox({ query:"Administrador del Sistema" });
+  const admin = byName.results.find(item => item.type === "user" && item.id === "ADMIN-1");
+  assert.equal(!!admin, true);
+  assert.equal(admin.title, "Administrador del Sistema");
+  assert.equal(admin.subtitle.includes("root@example.test"), false);
+  assert.equal(admin.subtitle.includes("***PROTEGIDO***"), true);
+  const byEmail = context.searchGlobalOmnibox({ query:"root@example.test" });
+  assert.equal(byEmail.results.some(item => item.type === "user" && item.id === "ADMIN-1"), false);
 });
