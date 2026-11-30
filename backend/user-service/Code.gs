@@ -5267,21 +5267,53 @@ function manageDepartmentPositions(payload){
 // ---------------------------------------------------------------------------
 
 
-function getUserInstitutionalAffiliations(payload){
- var input=payload&&typeof payload==="object"?payload:{},role=getUserVerifiedRole(input),caller=String(input._verifiedUserId||"").trim();
- var privileged=["Administrador","Director","RecursosHumanos"].indexOf(role)>=0,target=privileged?String(input.userId||caller).trim():caller,departmentScope=null;if(role==="RecursosHumanos")departmentScope=getInstitutionalDepartmentScope_(input,role);
- if(!target)throw new Error("USER_ID_REQUIRED");
- var limit=Math.min(200,Math.max(1,parseInt(input.limit,10)||50)),offset=Math.max(0,parseInt(input.offset,10)||0),dept=String(input.deptId||"").trim().toUpperCase(),state=String(input.estado||"").trim().toLowerCase();if(role==="RecursosHumanos"&&!departmentScope.institutionWide&&dept){var requestedDept=dept;var allowedDeptIds=(departmentScope.departmentIds||[]).map(function(v){return String(v).trim().toUpperCase();});if(allowedDeptIds.indexOf(requestedDept)===-1)throw new Error("DEPARTMENT_SCOPE_DENIED");}
- var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("HistorialAdscripciones");
- if(!sheet||sheet.getLastRow()<=1)return {status:"success",data:[],total:0,limit:limit,offset:offset,nextOffset:null,hasMore:false};
- var map=getInstitutionalAffiliationColumnMap_(sheet),rows=sheet.getDataRange().getValues(),list=[];
- for(var i=rows.length-1;i>=1;i--){var r=rows[i],rid=String(r[map.userId]||"").trim();if(rid!==target)continue;var rowDept=String(r[map.deptId]||"").trim().toUpperCase();if(dept&&rowDept!==dept)continue;if(role==="RecursosHumanos"&&!departmentScope.institutionWide&&((departmentScope.departmentIds||[]).map(function(v){return String(v).trim().toUpperCase();}).indexOf(rowDept)===-1))continue;if(state&&String(r[map.estado]||"").trim().toLowerCase()!==state)continue;
-  list.push({adscripcionId:r[map.adscripcionId],userId:rid,deptId:r[map.deptId],cargoId:r[map.cargoId],fechaInicio:formatInstitutionalDate_(r[map.fechaInicio]),fechaFin:formatInstitutionalDate_(r[map.fechaFin]),estado:r[map.estado],motivo:map.motivo>=0?r[map.motivo]||"":"",autorizadoPor:map.autorizadoPor>=0?r[map.autorizadoPor]||"":"",fechaRegistro:map.fechaRegistro>=0?formatInstitutionalDate_(r[map.fechaRegistro]):""});
- }
- var page=list.slice(offset,offset+limit),more=offset+page.length<list.length;
- return {status:"success",data:page,total:list.length,limit:limit,offset:offset,nextOffset:more?offset+page.length:null,hasMore:more};
+function getUserInstitutionalAffiliations(payload) {
+  var input = payload && typeof payload === "object" ? payload : {};
+  var role = getUserVerifiedRole(input);
+  var caller = String(input._verifiedUserId || "").trim();
+  var privileged = ["Administrador", "Director", "RecursosHumanos"].indexOf(role) >= 0;
+  var target = privileged ? String(input.userId || caller).trim() : caller;
+  var departmentScope = privileged ? getInstitutionalDepartmentScope_(input, role) : null;
+  if (privileged && (!departmentScope || departmentScope.status !== "success")) throw new Error("INSTITUTIONAL_SCOPE_UNVERIFIED");
+  if (!target) throw new Error("USER_ID_REQUIRED");
+  var limit = Math.min(200, Math.max(1, parseInt(input.limit, 10) || 50));
+  var offset = Math.max(0, parseInt(input.offset, 10) || 0);
+  var dept = String(input.deptId || "").trim().toUpperCase();
+  var state = String(input.estado || "").trim().toLowerCase();
+  var allowedDeptIds = privileged && departmentScope && Array.isArray(departmentScope.departmentIds)
+    ? departmentScope.departmentIds.map(function(value) { return String(value || "").trim().toUpperCase(); })
+    : [];
+  if (privileged && !departmentScope.institutionWide && dept && allowedDeptIds.indexOf(dept) === -1) {
+    throw new Error("DEPARTMENT_SCOPE_DENIED");
+  }
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName("HistorialAdscripciones");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [], total: 0, limit: limit, offset: offset, nextOffset: null, hasMore: false };
+  var map = getInstitutionalAffiliationColumnMap_(sheet);
+  var rows = sheet.getDataRange().getValues();
+  var list = [];
+  for (var i = rows.length - 1; i >= 1; i--) {
+    var row = rows[i];
+    var rowUserId = String(row[map.userId] || "").trim();
+    if (rowUserId !== target) continue;
+    var rowDept = String(row[map.deptId] || "").trim().toUpperCase();
+    if (privileged && !rowDept) continue;
+    if (dept && rowDept !== dept) continue;
+    if (privileged && !departmentScope.institutionWide && allowedDeptIds.indexOf(rowDept) === -1) continue;
+    if (state && String(row[map.estado] || "").trim().toLowerCase() !== state) continue;
+    list.push({
+      adscripcionId: row[map.adscripcionId], userId: rowUserId, deptId: row[map.deptId],
+      cargoId: row[map.cargoId], fechaInicio: formatInstitutionalDate_(row[map.fechaInicio]),
+      fechaFin: formatInstitutionalDate_(row[map.fechaFin]), estado: row[map.estado],
+      motivo: map.motivo >= 0 ? row[map.motivo] || "" : "",
+      autorizadoPor: map.autorizadoPor >= 0 ? row[map.autorizadoPor] || "" : "",
+      fechaRegistro: map.fechaRegistro >= 0 ? formatInstitutionalDate_(row[map.fechaRegistro]) : ""
+    });
+  }
+  var page = list.slice(offset, offset + limit);
+  var more = offset + page.length < list.length;
+  return { status: "success", data: page, total: list.length, limit: limit, offset: offset, nextOffset: more ? offset + page.length : null, hasMore: more };
 }
-
 function saveGameResult(payload) {
   const { userId, nombreAlumno, juego, asignatura, puntaje, nivel, grado, xpGanada } = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -7661,51 +7693,32 @@ function getDepartmentalWorkInbox(payload) {
   const actorId = String(request._verifiedUserId || "").trim();
   const role = String(request._verifiedRole || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", solicitudes: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", solicitudes: [] };
-
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
   if (!scope || scope.status !== "success") return { status: "error", code: "INSTITUTIONAL_SCOPE_UNVERIFIED" };
   const institutionWide = scope.institutionWide === true;
   const requestedDepartment = institutionWide ? normalizeString(request.departamento || "") : "";
-
   const solicitudes = data.slice(1).filter(row => {
-    if (institutionWide) {
-      if (!requestedDepartment) return true;
-      const assignedTokens = normalizeString(row[7] || "Secretaria")
-        .split(/[\\/,;|]+/).map(value => normalizeString(value)).filter(Boolean);
-      return assignedTokens.indexOf(requestedDepartment) !== -1;
-    }
-
-    // El parámetro departamento/authRole del cliente no amplía el ámbito asignado.
     const studentId = String(row[2] || "").trim();
     if (!studentId) return false;
     const studentResource = resolveAbsenceReviewExpedienteId_(ss, studentId);
     if (!studentResource || studentResource.status !== "success") return false;
     const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", studentResource.expedienteId, "READ");
-    return !!ownership && ownership.authorized === true;
+    if (!ownership || ownership.authorized !== true) return false;
+    if (institutionWide && requestedDepartment && normalizeString(ownership.departmentId) !== requestedDepartment) return false;
+    return true;
   }).map(row => ({
-    solicitudId: row[0],
-    userId: row[1],
-    estudianteId: row[2],
-    tipoTramite: row[3],
-    descripcion: row[4],
-    adjuntoUrl: row[5],
-    estado: row[6] || "Enviada",
-    asignadoA: row[7],
-    observacionesAdmin: row[8],
-    fechaSolicitud: row[9],
-    fechaResolucion: row[10]
+    solicitudId: row[0], userId: row[1], estudianteId: row[2], tipoTramite: row[3],
+    descripcion: row[4], adjuntoUrl: row[5], estado: row[6] || "Enviada",
+    asignadoA: row[7], observacionesAdmin: row[8], fechaSolicitud: row[9], fechaResolucion: row[10]
   }));
-
   return { status: "success", departamento: institutionWide ? requestedDepartment || "INSTITUCIONAL" : role, solicitudes: solicitudes };
 }
-
 function closeConversationThread(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
@@ -10101,31 +10114,24 @@ function getAppointmentBookings(payload) {
   const actorId = String(request._verifiedUserId || "").trim();
   const role = String(request._verifiedRole || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("CitasReuniones");
   if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
-
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
   const hasInstitutionalScope = !!scope && scope.status === "success";
-  const institutionWide = hasInstitutionalScope && scope.institutionWide === true;
   const requestedSolicitante = String(request.solicitanteId || "").trim();
   const requestedEstudiante = String(request.estudianteId || "").trim();
   const requestedRecipient = String(request.solicitadoA || "").trim();
-
   const appointments = data.slice(1).filter(row => {
     if (requestedSolicitante && String(row[1] || "").trim() !== requestedSolicitante) return false;
     if (requestedEstudiante && String(row[2] || "").trim() !== requestedEstudiante) return false;
     if (requestedRecipient && String(row[3] || "").trim() !== requestedRecipient) return false;
-
-    if (institutionWide) return true;
     if (!hasInstitutionalScope) {
       return String(row[1] || "").trim() === actorId || String(row[2] || "").trim() === actorId;
     }
-
     const studentId = String(row[2] || "").trim();
     if (!studentId) return false;
     const studentResource = resolveAbsenceReviewExpedienteId_(ss, studentId);
@@ -10133,20 +10139,12 @@ function getAppointmentBookings(payload) {
     const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", studentResource.expedienteId, "READ");
     return !!ownership && ownership.authorized === true;
   }).map(row => ({
-    citaId: row[0],
-    solicitanteId: row[1],
-    estudianteId: row[2],
-    solicitadoA: row[3],
-    motivo: row[4],
-    fechaHora: row[5] ? new Date(row[5]).toISOString() : null,
-    modalidad: row[6] || "Presencial",
-    estado: row[7] || "Solicitada",
-    comentarios: row[8] || ""
+    citaId: row[0], solicitanteId: row[1], estudianteId: row[2], solicitadoA: row[3],
+    motivo: row[4], fechaHora: row[5] ? new Date(row[5]).toISOString() : null,
+    modalidad: row[6] || "Presencial", estado: row[7] || "Solicitada", comentarios: row[8] || ""
   }));
-
   return { status: "success", data: appointments };
 }
-
 function bookAppointment(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
@@ -10220,7 +10218,6 @@ function updateAppointmentStatus(payload) {
   const nuevoEstado = String(request.nuevoEstado || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (!citaId || !nuevoEstado) return { status: "error", code: "APPOINTMENT_FIELDS_REQUIRED" };
-
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "APPOINTMENT_LOCK_BUSY" };
   try {
@@ -10234,16 +10231,13 @@ function updateAppointmentStatus(payload) {
     }
     if (!matches.length) return { status: "error", code: "APPOINTMENT_NOT_FOUND" };
     if (matches.length !== 1) return { status: "error", code: "APPOINTMENT_AMBIGUOUS" };
-
     const appointment = matches[0].values;
     const recipientId = String(appointment[3] || "").trim();
     let authorized = recipientId === actorId;
     if (!authorized) {
       let scope = null;
       try { scope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
-      if (scope && scope.status === "success" && scope.institutionWide === true) {
-        authorized = true;
-      } else if (scope && scope.status === "success") {
+      if (scope && scope.status === "success") {
         const studentId = String(appointment[2] || "").trim();
         if (studentId) {
           const studentResource = resolveAbsenceReviewExpedienteId_(ss, studentId);
@@ -10255,7 +10249,6 @@ function updateAppointmentStatus(payload) {
       }
     }
     if (!authorized) return { status: "error", code: "APPOINTMENT_SCOPE_DENIED" };
-
     sheet.getRange(matches[0].rowIndex, 8).setValue(nuevoEstado);
     if (request.comentarios) sheet.getRange(matches[0].rowIndex, 9).setValue(request.comentarios);
     return { status: "success", message: `Estado de la cita cambiado a ${nuevoEstado}.` };
@@ -10263,8 +10256,6 @@ function updateAppointmentStatus(payload) {
     lock.releaseLock();
   }
 }
-
-// [F11-Task04] [P1] - Gestión de Noticias, Anuncios, Circulares y Comunicados con Vigencia
 function getVerifiedAudienceContexts(payload, verifiedRole) {
   const userId = payload && payload._verifiedUserId;
   if (!userId || !verifiedRole || verifiedRole === "NO_ACCESS") return [];
