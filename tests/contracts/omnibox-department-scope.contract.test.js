@@ -77,11 +77,12 @@ function makeContext(options = {}) {
 }
 
 test("Omnibox filtra expedientes por ResourceOwnership y omite directorio global en ámbitos departamentales", () => {
-  const context = makeContext();
+  const context = makeContext({ requestPermission: true });
   const result = context.searchGlobalOmnibox({ query: "Ana" });
   assert.equal(result.status, "success");
   const ids = result.results.map(item => item.expedienteId).filter(Boolean);
-  assert.deepEqual(ids, ["EXP-1"]);
+  assert.equal(ids.length, 1);
+  assert.equal(ids[0], "EXP-1");
   assert.equal(result.results.some(item => item.expedienteId === "EXP-2"), false);
   assert.equal(result.results.some(item => item.type === "user"), false);
   assert.equal(result.results.some(item => item.id === "SOL-1"), true);
@@ -91,7 +92,7 @@ test("Omnibox filtra expedientes por ResourceOwnership y omite directorio global
 });
 
 test("Omnibox permite búsqueda institucional solo con ámbito global y permisos explícitos por entidad", () => {
-  const context = makeContext({ institutionWide: true, departmentIds: [], userPermission: true, requestPermission: true });
+  const context = makeContext({ role: "Director", institutionWide: true, departmentIds: [], userPermission: true, requestPermission: true });
   const result = context.searchGlobalOmnibox({ query: "", filterEstado: "Activo" });
   assert.equal(result.status, "success");
   assert.equal(result.results.some(item => item.expedienteId === "EXP-2"), true);
