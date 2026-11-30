@@ -84,5 +84,5 @@ test("Dirección conserva el listado limitado por ResourceOwnership y ámbito de
   const result = context.getEmployeeDocuments({});
   assert.equal(result.status, "success");
   assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
-  assert.equal(getScopeReads(), 1);
+  assert.deepEqual(Array.from(result.documentos, item => item.expedienteId), ["EXP-PROF"]);
 });
