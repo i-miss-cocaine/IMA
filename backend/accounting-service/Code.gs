@@ -4498,6 +4498,8 @@ function getEmployeeTrainingHistory(payload) {
 function getLaborIncidentsHistory(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getLaborIncidentsHistory", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var role = normalizeVacationRole_(actor.role);
   if (["recursoshumanos","director","administrador","subdirector"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -4576,6 +4578,8 @@ function getLaborIncidentsHistory(payload) {
 function getWorkShiftsAndSubstitutionsHistory(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getWorkShiftsAndSubstitutionsHistory", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var role = normalizeVacationRole_(actor.role);
   if (["recursoshumanos","director","administrador","subdirector"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
