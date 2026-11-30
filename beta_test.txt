@@ -64,3 +64,20 @@
 - **Resultado esperado:** persistencia y transporte interservicio funcionan con la sesión existente y el acceso institucional privado; los reintentos son idempotentes; la compensación deja un estado recuperable; ninguna coincidencia ambigua se fusiona sin revisión.
 - **Evidencia requerida:** fecha, versiones de deployments, institución sintética, IDs anonimizados, conteos antes/después, resultados por escenario y capturas redactadas. No incluir tokens, secretos, URLs sensibles ni datos personales reales.
 - **Límite:** si las restricciones de Apps Script impiden la comunicación privada entre cuentas con configuración ordinaria, registrar el error concreto y la modalidad efectiva; no abrir endpoints públicos ni introducir secretos interservicio para forzar el resultado.
+## BETA-FUNC-056 — TASK-153: descarga documental interdepartamental con concesión granular
+
+- **Estado:** Pendiente beta; no bloquea el cierre de implementación local.
+- **Objetivo:** comprobar en USER y ACCOUNTING desplegados que una descarga entre departamentos requiere permiso dinámico específico, ownership activo, concesión exacta y vigente, allowlist explícita de contenido/documento y auditoría previa a la lectura de Drive.
+- **Precondiciones:** deployments privados de USER y ACCOUNTING; institución y dos departamentos sintéticos; cuentas de prueba con membresía activa; permisos dinámicos separados para `authorizeDepartmentReferenceRead` y `authorizeDepartmentReferenceDownload`; hojas `ResourceOwnership`, `DepartmentReferenceGrants` y `LogsSistema` aisladas; documento PDF de prueba almacenado en Drive con acceso privado.
+- **Pasos:
+  1. Configurar política `PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL` y crear una concesión que autorice únicamente metadatos y un documento determinado.
+  2. Consultar metadatos desde el departamento destino; confirmar que solo se devuelven los campos incluidos en `AllowedFieldsJSON` y los IDs de `AllowedDocumentIDsJSON`.
+  3. Intentar descargar el mismo documento sin permiso dinámico `authorizeDepartmentReferenceDownload`; verificar denegación y que Drive no se lee.
+  4. Conceder el permiso dinámico de descarga, pero retirar `contenidoDocumento` de la allowlist; verificar denegación sin lectura de Drive.
+  5. Crear concesión explícita con `contenidoDocumento` y el ID exacto del documento; verificar que USER registra ALLOW antes de que ACCOUNTING lea los bytes privados y que la respuesta identifica `referenceOnly`, `grantId` y `auditEventId`.
+  6. Intentar descargar un documento distinto, un ID duplicado, un recurso de otro tenant y un expediente sin ownership; verificar denegación genérica sin revelar existencia ni abrir Drive.
+  7. Revocar la concesión y repetir la descarga; confirmar revocación inmediata aunque la sesión siga vigente. Repetir con concesión expirada, aún no vigente, duplicada o con esquema inválido.
+  8. Cambiar la política institucional a `BLOQUEO_TOTAL_CROSS_DEPARTAMENTO`; confirmar que tanto metadatos como descarga se deniegan entre departamentos.
+  9. Verificar que la descarga propia/del departamento propietario conserva el flujo normal y que la referencia compartida no permite editar, eliminar, firmar, compartir ni exportar otros recursos.
+- **Resultado esperado:** metadatos y descarga usan permisos distintos; la descarga solo se autoriza para un único documento expresamente concedido y campo `contenidoDocumento`; la decisión se vuelve a evaluar en cada petición y queda auditada antes del acceso a Drive; los archivos permanecen privados.
+- **Evidencia requerida:** fecha, versiones de deployment, IDs sintéticos anonimizados, concesión/operación/decisión, `auditEventId`, comprobación de lectura o no lectura de Drive y resultados de cada escenario. No incluir tokens, URLs sensibles, nombres reales ni bytes/documentos institucionales.
