@@ -6676,3 +6676,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - GitHub Actions run 46533600234 SUCCESS: 263/263 pruebas Node.js PASS, nueve node --check PASS y git diff --check PASS (runner Node.js 24).
 - Alcance reducido deliberadamente: estos dos consumidores ya no consultan las concesiones individuales almacenadas en USER; por ello, la revocación inmediata de una concesión no se refleja en esas rutas. Se mantiene el límite de metadatos (sin URLs/archivos ni contenido completo), pero los criterios de concesión/revocación y auditoría de lectura no están satisfechos. TASK-153 permanece En ejecución; no se crea checkpoint de cierre.
 - Rama de trabajo: NG_beta_0.0.0.1_work; rama base sin cambios: 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+
+### Ejecución C1.716–C1.717 — TASK-153 — control Auditor y reducción de llamadas USER
+- C1.716: ACCOUNTING aplica la lista de solo lectura de ROLE_PERMISSIONS.Auditor antes de consultar la matriz dinámica; una concesión dinámica no puede habilitar aprobar, borrar, administrar activos ni guardar presupuestos para Auditor. Solo se conserva la acción explícita de auditoría. Commit: 2463d3549e00eaa17b9057350e5965bfcf86e759. CI run 46534059037 SUCCESS: 264/264 pruebas.
+- C1.717: getAccountingMigrationFileAudit reutiliza el payload original, elimina la segunda consulta POST a USER para autorizar la auditoría y conserva una resolución de identidad y un permiso local de lectura. Se elimina el helper interservicio redundante. Commit: 37ca475b43f1aa093659e9c529c1eb38da12266b. CI run 46534261299 SUCCESS: 265/265 pruebas.
+- Revisión final de comentario/contrato: commit 74ecd2dd70f2989183dbb6f2155a376c72b409b6; CI run 46534417638 SUCCESS: 265/265 pruebas, nueve node --check y git diff --check.
+- TASK-153 permanece En ejecución; no se crea checkpoint de cierre. La verificación de identidad de sesión una vez en el límite de ACCOUNTING se conserva; se retiró la verificación remota adicional y se impide que la matriz dinámica otorgue mutaciones a Auditor.
+- HEAD antes de esta nota: 74ecd2dd70f2989183dbb6f2155a376c72b409b6; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.

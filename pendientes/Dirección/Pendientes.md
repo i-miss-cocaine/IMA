@@ -5399,3 +5399,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.715 — simplificación de referencias ACCOUNTING/ACADEMIC:** se eliminaron las llamadas POST a USER ejecutadas por cada lectura de referencia. Los consumidores usan validadores locales puros con allowlist de metadatos y conservan el permiso/ámbito aplicado en la entrada de la acción. Respuesta marcada como LOCAL_ROLE_SCOPE, sin IDs de concesión ni auditoría ficticios. CI run 46533600234 PASS: 263/263 pruebas Node.js, nueve node --check, git diff --check. **Límite aceptado:** estas rutas ya no consultan concesiones individuales de USER; revocación inmediata y auditoría de cada lectura quedan pendientes. TASK-153 permanece En ejecución y sin checkpoint de cierre.
+
+
+- **Avance C1.716–C1.717 — ACCOUNTING / Auditor y latencia:** se agregó un guard de solo lectura para Auditor antes de la matriz dinámica, de modo que los permisos dinámicos no habiliten mutaciones. En getAccountingMigrationFileAudit se eliminó la segunda llamada POST a USER; se conserva una sola resolución de identidad y un permiso local, reutilizando el payload original. CI: 46534059037 (264/264), 46534261299 (265/265) y 46534417638 (265/265; nueve node --check y git diff --check). TASK-153 permanece En ejecución.
