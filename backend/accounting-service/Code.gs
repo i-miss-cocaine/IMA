@@ -3489,7 +3489,8 @@ function verifyPaymentVoucherEvidence_(ss, record, operation, actor) {
     var file = DriveApp.getFileById(fileId);
     if (!file || file.isTrashed()) return { status: "error", code: "VOUCHER_FILE_UNAVAILABLE" };
     if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+      try { file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); }
+      catch (_) { return { status: "error", code: "VOUCHER_FILE_NOT_PRIVATE" }; }
       if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) return { status: "error", code: "VOUCHER_FILE_NOT_PRIVATE" };
     }
     if (String(file.getName() || "") !== String(record.NombreOriginal || "")) throw new Error("EVIDENCE_TAMPERING_DETECTED");
@@ -3772,7 +3773,12 @@ function revokeLegacyPaymentVoucherPublicLinks(payload) {
       if (idCounts[voucherId] !== 1) { result.skippedAmbiguous++; return; }
       var owner = assertPaymentVoucherOwnerAccess_(input, userId, { requireStaff: true });
       if (!owner || owner.authorized !== true) { result.skippedOutOfScope++; return; }
-      var fileId = extractDriveFileId(row[index.driveFile] || row[index.url]);
+      var driveRef = String(row[index.driveFile] || "").trim();
+      var urlRef = String(row[index.url] || "").trim();
+      var driveId = driveRef ? extractDriveFileId(driveRef) : "";
+      var urlId = urlRef ? extractDriveFileId(urlRef) : "";
+      if (driveId && urlId && driveId !== urlId) { result.skippedInvalid++; return; }
+      var fileId = driveId || urlId;
       if (!fileId) { result.skippedInvalid++; return; }
       if (seenFileIds[fileId]) { result.skippedDuplicateFile++; return; }
       seenFileIds[fileId] = true;
