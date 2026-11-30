@@ -6622,3 +6622,12 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - CI final 45939436440 SUCCESS: 120/120 Node tests, nueve node --check y git diff --check PASS. Runner Node.js 24; no se declara ejecución local.
 - Integración de deployments privados y fuentes reales permanece en BETA-FUNC-008, no bloqueante para cierre local/contractual.
 - TASK-068: Completada en código/CI. Siguiente elegible: TASK-153, PM-01 P0 orden 1; TASK-006 permanece en espera de acreditar F16-TASK02.
+
+
+### Ejecución C1.709 — TASK-153 — Aislamiento departamental ACADEMIC
+
+- Se completó una ampliación de alcance en ACADEMIC: altas, bajas lógicas e importaciones masivas de horarios; planificación departamental y reporte de ocupación; tenant de solicitudes de admisión. Las cinco funciones de horario ahora verifican identidad/ámbito y propietario de la oferta; los lotes se validan antes de persistir, los IDs ambiguos/duplicados se rechazan y las mutaciones se serializan con LockService. Los listados/reportes filtran por ofertas dentro del departamento y tenant autorizados.
+- `assertAcademicAdmissionRequestScopeAccess_` ya no permite acceso a solicitudes sin ownership por el solo hecho de que el actor tenga alcance institucional global; requiere `ResourceOwnership` activo para el tenant y el departamento correspondiente.
+- Contrato agregado: `tests/contracts/academic-schedule-mutation-scope.contract.test.js` (18 escenarios). CI run 46491215318 SUCCESS: 257/257 pruebas Node.js, nueve `node --check` y `git diff --check` PASS; runner Node.js 24.22.3.
+- Commits: `9f8e1286`, `6b7251ad`, `d39cf784`, `a3ba0592`. HEAD de trabajo verificado: `a3ba0592fec72288beaac71f31b464b760e604ee`; rama base verificada: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin cambios.
+- Estado: TASK-153 continúa En ejecución. Esta iteración cubre el subalcance ACADEMIC, pero no satisface aún los requisitos transversales de los demás servicios, referencias compartidas, documentos/firmas y filtros/importaciones interservicio. No emitir C3.018 hasta que los criterios aplicables restantes tengan evidencia.
