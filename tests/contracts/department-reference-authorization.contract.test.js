@@ -35,14 +35,15 @@ test("USER autoriza la lectura de referencias solo con el permiso dinámico y la
   assert.equal(context.validateRolePermission("authorizeDepartmentReferenceRead", { role: "Importador" }).userId, "U-1");
 });
 
-test("getAccountingMigrationFileAudit reutiliza la identidad del mismo request sin segunda consulta USER", () => {
+test("getAccountingMigrationFileAudit reutiliza identidad y exige alcance institucional local", () => {
   const payload = { sessionToken: "SESSION" };
   const actor = { authorized: true, userId: "U-AUD", role: "Auditor", institutionId: "INST-1" };
-  let identityCalls = 0, receivedPayload = null, permissionCalls = 0;
+  let identityCalls = 0, receivedPayload = null, permissionCalls = 0, scopeCalls = 0, institutionWide = true;
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_(input) { identityCalls++; receivedPayload = input; return actor; },
     accountingHasRolePermission_() { permissionCalls++; return true; },
+    getVerifiedAccountingDepartmentScope_() { scopeCalls++; return { valid: true, institutionWide }; },
     SpreadsheetApp: { openById: () => ({ getSheetByName: () => null }) }
   };
   run(accountingSource, ["getAccountingMigrationFileAudit"], context);
@@ -51,6 +52,12 @@ test("getAccountingMigrationFileAudit reutiliza la identidad del mismo request s
   assert.equal(identityCalls, 1);
   assert.strictEqual(receivedPayload, payload);
   assert.equal(permissionCalls, 1);
+  assert.equal(scopeCalls, 1);
+  institutionWide = false;
+  const denied = context.getAccountingMigrationFileAudit({ sessionToken: "SESSION-2" });
+  assert.equal(denied.status, "error");
+  assert.equal(denied.code, "INSTITUTION_SCOPE_DENIED");
+  assert.equal(scopeCalls, 2);
   const helper = extractFunction(accountingSource, "getAccountingMigrationFileAudit");
   assert.doesNotMatch(helper, /requestAccountingUserAuthorization_|accountingHasInstitutionalAuditReadPermission_|getVerifiedAccountingIdentity_\(\s*\{/);
 });
@@ -149,6 +156,54 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
   assert.equal(referenceCalls, 1);
 });
 
+
+test("ACADEMIC mantiene Auditor en metadatos y bloquea descarga o vista previa", () => {
+  const context = {
+    getRequestPermissionAction_: action => action,
+    getCachedRequestAuthorization_: () => null,
+    cacheRequestAuthorization_: () => {},
+    PUBLIC_ACTIONS: [],
+    getVerifiedRequestSessionClaims_: () => ({ userId: "U-AUD", role: "Auditor" }),
+    auditTeacherJustificationDenied_: () => {},
+    ROLE_PERMISSIONS: { Auditor: ["getStudentDocuments", "getStudentFile", "getPendingDocumentsReport"] },
+    validateContextualAccess: () => ({ authorized: true }),
+    getDynamicPermissionsForRole: () => true
+  };
+  run(academicSource, ["validateRolePermission"], context);
+  const payload = { sessionToken: "SESSION" };
+  assert.equal(context.validateRolePermission("getStudentDocuments", payload).authorized, true);
+  assert.equal(context.validateRolePermission("getStudentDocumentFile", payload).authorized, false);
+  assert.equal(context.validateRolePermission("previewStudentDocument", payload).authorized, false);
+});
+
+test("ACADEMIC no permite a Auditor usar referencias interdepartamentales", () => {
+  const documents = [
+    ["DocumentoID", "ExpedienteID", "SolicitudID", "TipoDocumento", "NombreArchivo", "DriveFileId", "DriveUrl",
+      "FechaRecepcion", "FechaVencimiento", "EstadoRevision", "SubidoPor", "ValidadoPor", "Observaciones"],
+    ["DOC-AUD", "EXP-OTHER", "SOL-OTHER", "Acta", "Acta.pdf", "FILE-AUD", "", "2026-01-01", "", "Validado", "", "", ""]
+  ];
+  let referenceCalls = 0;
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    SpreadsheetApp: { openById: () => ({ getSheetByName(name) {
+      if (name === "DocumentosEstudiante") return { getDataRange: () => ({ getValues: () => documents }) };
+      if (name === "ExpedientesEstudiantes") return {};
+      return null;
+    } }) },
+    assertStudentRequestScopeAccess_: request => {
+      request._verifiedRole = "Auditor";
+      return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    },
+    authorizeAcademicDepartmentReferenceReadLocally_: () => { referenceCalls++; return { status: "success" }; }
+  };
+  run(academicSource, ["getStudentDocuments"], context);
+  const result = context.getStudentDocuments({
+    expedienteId: "EXP-OTHER", referenceRequestedFields: ["tipoDocumento"], referenceDocumentIds: ["DOC-AUD"]
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_SCOPE_DENIED");
+  assert.equal(referenceCalls, 0);
+});
 
 test("ACADEMIC autoriza referencias localmente sin POST a USER", () => {
   const context = { UrlFetchApp: { fetch() { throw new Error("No debe llamar USER"); } } };

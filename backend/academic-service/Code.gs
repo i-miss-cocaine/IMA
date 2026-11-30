@@ -388,8 +388,7 @@ const ROLE_PERMISSIONS = {
   "Alumno": ["getAcademicConfig", "getAcademicHistory", "getAsignaturasActivas", "getWhatsAppLink", "getStudentEnrollmentHistory", "getAcademicYears", "getAcademicPeriods", "getAcademicOffers", "getAcademicCalendar", "getClassSchedules", "getStudentSchedule", "getStudentFile", "getStudentTimeline", "getStudentDocuments", "getStudentDocumentFile", "previewStudentDocument", "getStudentEnrollments", "submitAttendanceJustification", "getStudentAttendanceSummary", "getAttendanceIncidents", "generateStudentReportCard", "validateAcademicResponsibilityAndScopeAccess"]
  ,
   "Auditor": [
-    "getStudentDocuments", "getStudentFile", "getStudentDocumentFile", "previewStudentDocument",
-    "getPendingDocumentsReport"
+    "getStudentDocuments", "getStudentFile", "getPendingDocumentsReport"
   ]
 };
 
@@ -16586,6 +16585,10 @@ function getStudentDocuments(payload) {
   const requestAccess = assertStudentRequestScopeAccess_(request, ss,
     String(request.expedienteId || "").trim(), String(request.solicitudId || "").trim());
   if (!requestAccess || requestAccess.authorized !== true) {
+    // Auditor consulta solo su ámbito; no usa referencias cross-departamento.
+    if (String(request._verifiedRole || "").trim().toLowerCase() === "auditor") {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
+    }
     if (!requestAccess || requestAccess.code !== "RESOURCE_SCOPE_DENIED" || (!cleanExpId && !cleanSolId)) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
     }

@@ -870,6 +870,11 @@ function getAccountingMigrationFileAudit(payload) {
       message: "No tiene alcance institucional de solo lectura para consultar esta auditoría." };
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var scope = getVerifiedAccountingDepartmentScope_(input, ss, actor);
+  if (!scope || scope.valid !== true || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_SCOPE_DENIED",
+      message: "No tiene alcance institucional para consultar esta auditoría." };
+  }
   var sheet = ss.getSheetByName("AuditoriaMigracionesArchivos");
   if (!sheet) return { status: "success", institutionId: actor.institutionId, total: 0, data: [] };
   var values = sheet.getDataRange().getValues();
