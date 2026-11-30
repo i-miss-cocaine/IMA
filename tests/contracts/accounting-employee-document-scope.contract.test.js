@@ -1,0 +1,88 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(path.join(__dirname, "../../backend/accounting-service/Code.gs"), "utf8");
+function extractFunction(code, name) {
+  const start = code.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "Falta " + name);
+  const next = /\nfunction [A-Za-z0-9_$]+\s*\(/g;
+  next.lastIndex = start + 10;
+  const match = next.exec(code);
+  return code.slice(start, match ? match.index : code.length);
+}
+function sheet(rows) {
+  const copy = rows.map(row => row.slice());
+  return { getDataRange: () => ({ getValues: () => copy.map(row => row.slice()) }) };
+}
+function makeContext(role, userId) {
+  const employeeRows = [
+    ["ExpedienteID","UserId"],
+    ["EXP-PROF","PROF-1"],
+    ["EXP-OTHER","EMP-2"]
+  ];
+  const documentRows = [
+    ["DocumentoID","ExpedienteID","CategoriaDoc","TituloDocumento","ArchivoUrl","FechaCarga","CargadoPor","EstadoVisibilidad","Observaciones"],
+    ["DOC-PROF","EXP-PROF","Contrato","Contrato propio","https://drive.google.com/file/d/FILE-PROF/view","2026-01-01","PROF-1","Privado",""],
+    ["DOC-OTHER","EXP-OTHER","Contrato","Contrato ajeno","https://drive.google.com/file/d/FILE-OTHER/view","2026-01-01","EMP-2","Privado",""]
+  ];
+  const ownershipRows = [
+    ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status","RegisteredBy","CreatedAt","UpdatedAt"],
+    ["OWN-1","INST-1","EXPEDIENTE_LABORAL","EXP-PROF","DEP-A","ACTIVE","SYS","2026-01-01",""],
+    ["OWN-2","INST-1","EXPEDIENTE_LABORAL","EXP-OTHER","DEP-B","ACTIVE","SYS","2026-01-01",""]
+  ];
+  const sheets = {
+    DocumentosLaborales: sheet(documentRows),
+    ExpedientesLaborales: sheet(employeeRows),
+    ResourceOwnership: sheet(ownershipRows)
+  };
+  let scopeReads = 0;
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    getVerifiedAccountingIdentity_: () => ({ authorized:true, userId, role }),
+    getVerifiedAccountingDepartmentScope_: () => {
+      scopeReads++;
+      return { valid:true, userId, roleId:role, institutionId:"INST-1", departmentIds:["DEP-A"], institutionWide:false };
+    },
+    assertEmployeeExpedienteScopeAccess_: (payload, ss, id, actor, scope, employeeSnapshot, ownershipSnapshot) => {
+      const employee = employeeSnapshot.values.slice(1).find(row => row[employeeSnapshot.expedienteIndex] === id);
+      if (!employee) return { authorized:false, code:"RESOURCE_NOT_FOUND" };
+      if (["empleado","profesor"].includes(String(actor.role).toLowerCase())) {
+        return { authorized:employee[employeeSnapshot.userIndex] === actor.userId, code:"RESOURCE_SCOPE_DENIED" };
+      }
+      const owner = ownershipSnapshot.ownershipRows.slice(1).find(row => row[3] === id && row[5] === "ACTIVE");
+      return { authorized:!!owner && owner[4] === "DEP-A" && scope && scope.valid === true };
+    },
+    enforcePrivateEmployeeDocumentFile_: () => true,
+    SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) }
+  };
+  vm.runInNewContext(extractFunction(source, "getEmployeeDocuments"), context);
+  return { context, scopeReads };
+}
+
+test("Profesor consulta solo su propio expediente laboral cuando no especifica expedienteId", () => {
+  const { context, scopeReads } = makeContext("Profesor", "PROF-1");
+  const result = context.getEmployeeDocuments({});
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
+  assert.equal(scopeReads, 0, "El rol Profesor no debe activar el listado administrativo por departamento");
+});
+
+test("Empleado conserva acceso propio y no recibe documentos de otros empleados", () => {
+  const { context, scopeReads } = makeContext("Empleado", "PROF-1");
+  const result = context.getEmployeeDocuments({});
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
+  assert.equal(scopeReads, 0);
+});
+
+test("Dirección conserva el listado limitado por ResourceOwnership y ámbito departamental", () => {
+  const { context, scopeReads } = makeContext("Director", "DIR-1");
+  const result = context.getEmployeeDocuments({});
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
+  assert.equal(scopeReads, 1);
+});

@@ -1825,7 +1825,7 @@ function getEmployeeDocuments(payload) {
       return { status: "success", referenceOnly: true, grantId: referenceAccess.grantId,
         auditEventId: referenceAccess.auditEventId, documentos: referenceDocuments };
     }
-  } else if (role === "empleado") {
+  } else if (isSelfRole) {
     var selfRows = employeeRows.filter(function(row) { return String(row[employeeIndex.UserId] || "").trim() === String(actor.userId || "").trim(); });
     if (selfRows.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     var selfId = String(selfRows[0][employeeIndex.ExpedienteID] || "").trim();
