@@ -9056,7 +9056,6 @@ function getAdministrativeRequests(payload) {
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, callerRole); } catch (_) {}
   const hasScope = !!scope && scope.status === "success";
-  const institutionWide = hasScope && scope.institutionWide === true;
 
   let userId = isSelfService ? actorId : String(request.userId || "").trim();
   let estudianteId = isSelfService
@@ -9076,8 +9075,7 @@ function getAdministrativeRequests(payload) {
   const canReadStudentRequest = function(studentUserId) {
     const targetStudentId = String(studentUserId || "").trim();
     if (!targetStudentId) return false;
-    if (institutionWide) return true;
-    if (!hasScope || isSelfService) return false;
+    if (!studentUserId || !hasScope || isSelfService) return false;
     if (!Object.prototype.hasOwnProperty.call(resourceAccessCache, targetStudentId)) {
       const studentResource = resolveAbsenceReviewExpedienteId_(ss, targetStudentId);
       if (!studentResource || studentResource.status !== "success") {
@@ -9094,7 +9092,6 @@ function getAdministrativeRequests(payload) {
     if (userId && String(row[1] || "").trim() !== userId) return false;
     if (estudianteId && String(row[2] || "").trim() !== estudianteId) return false;
     if (isSelfService || !hasScope) return true;
-    if (institutionWide) return true;
     return canReadStudentRequest(row[2]);
   }).map(function(row) {
     const stored = String(row[5] || "").trim();
