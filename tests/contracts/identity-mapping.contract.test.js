@@ -660,7 +660,7 @@ test("findPersonMatches falla cerrado si falta ownership o permiso institucional
 
 
 test("requireIdentityManager exige permiso dinámico y alcance institucional para cambios de correspondencia", () => {
-  const context = run(userSource, ["getIdentityInstitutionId_", "requireIdentityManager_"], {
+  const context = run(userSource, ["requireIdentityManager_"], {
     getUserVerifiedRole: payload => { payload._verifiedUserId = "HR-1"; return "Administrador"; },
     getUserContextScope: () => ({ status: "success", authorized: true, userId: "HR-1",
       institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
