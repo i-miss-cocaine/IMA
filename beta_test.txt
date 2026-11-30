@@ -64,21 +64,35 @@
 - **Resultado esperado:** persistencia y transporte interservicio funcionan con la sesión existente y el acceso institucional privado; los reintentos son idempotentes; la compensación deja un estado recuperable; ninguna coincidencia ambigua se fusiona sin revisión.
 - **Evidencia requerida:** fecha, versiones de deployments, institución sintética, IDs anonimizados, conteos antes/después, resultados por escenario y capturas redactadas. No incluir tokens, secretos, URLs sensibles ni datos personales reales.
 - **Límite:** si las restricciones de Apps Script impiden la comunicación privada entre cuentas con configuración ordinaria, registrar el error concreto y la modalidad efectiva; no abrir endpoints públicos ni introducir secretos interservicio para forzar el resultado.
-## BETA-FUNC-056 — TASK-153: descarga documental interdepartamental con concesión granular
+## BETA-FUNC-056 — TASK-153: referencias interdepartamentales de solo lectura
 
-- **Estado:** Pendiente beta; no bloquea el cierre de implementación local.
-- **Objetivo:** comprobar en USER, ACCOUNTING y ACADEMIC desplegados que una descarga entre departamentos requiere permiso dinámico específico, ownership activo, concesión exacta y vigente, allowlist explícita de contenido/documento y auditoría previa a la lectura de Drive.
-- **Precondiciones:** deployments privados de USER, ACCOUNTING y ACADEMIC; institución y dos departamentos sintéticos; cuentas de prueba con membresía activa; permisos dinámicos separados para `authorizeDepartmentReferenceRead` y `authorizeDepartmentReferenceDownload`; hojas `ResourceOwnership`, `DepartmentReferenceGrants` y `LogsSistema` aisladas; documento PDF de prueba almacenado en Drive con acceso privado.
-- **Pasos:
-  1. Configurar política `PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL` y crear una concesión que autorice únicamente metadatos y un documento determinado.
-  2. Consultar metadatos desde el departamento destino; confirmar que solo se devuelven los campos incluidos en `AllowedFieldsJSON` y los IDs de `AllowedDocumentIDsJSON`.
-  3. Intentar descargar el mismo documento sin permiso dinámico `authorizeDepartmentReferenceDownload`; verificar denegación y que Drive no se lee.
-  4. Conceder el permiso dinámico de descarga, pero retirar `contenidoDocumento` de la allowlist; verificar denegación sin lectura de Drive.
-  5. Crear concesión explícita con `contenidoDocumento` y el ID exacto del documento; verificar que USER registra ALLOW antes de que ACCOUNTING lea los bytes privados y que la respuesta identifica `referenceOnly`, `grantId` y `auditEventId`.
-  6. Intentar descargar un documento distinto, un ID duplicado, un recurso de otro tenant y un expediente sin ownership; verificar denegación genérica sin revelar existencia ni abrir Drive.
-  7. Revocar la concesión y repetir la descarga; confirmar revocación inmediata aunque la sesión siga vigente. Repetir con concesión expirada, aún no vigente, duplicada o con esquema inválido.
-  8. Cambiar la política institucional a `BLOQUEO_TOTAL_CROSS_DEPARTAMENTO`; confirmar que tanto metadatos como descarga se deniegan entre departamentos.
-  9. Repetir la descarga compartida de documentos laborales desde ACCOUNTING y documentos estudiantiles/admisión desde ACADEMIC; verificar que cada servicio usa el tipo de recurso propietario correcto y que ambos consumen la misma decisión USER sin login adicional.
-  10. Verificar que la descarga propia/del departamento propietario conserva el flujo normal y que la referencia compartida no permite editar, eliminar, firmar, compartir ni exportar otros recursos.
-- **Resultado esperado:** metadatos y descarga usan permisos distintos; la descarga solo se autoriza para un único documento expresamente concedido y campo `contenidoDocumento`; la decisión se vuelve a evaluar en cada petición y queda auditada antes del acceso a Drive; los archivos permanecen privados.
-- **Evidencia requerida:** fecha, versiones de deployment, IDs sintéticos anonimizados, concesión/operación/decisión, `auditEventId`, comprobación de lectura o no lectura de Drive y resultados de cada escenario. No incluir tokens, URLs sensibles, nombres reales ni bytes/documentos institucionales.
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que las concesiones interdepartamentales exponen únicamente metadatos/campos y documentos identificados, sin habilitar descarga de contenido ni operaciones de escritura.
+- **Precondiciones:** deployments privados USER, ACCOUNTING y ACADEMIC; institución de prueba con dos departamentos; membresías activas; política `PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL`; hoja `ResourceOwnership` con propietario único; hoja `DepartmentReferenceGrants` con concesión exacta, allowlists y vigencia; documentos sintéticos en Drive privados.
+- **Pasos:**
+  1. Crear una concesión para un recurso de DEP-A dirigida a DEP-B, con campos concretos y una lista de IDs documentales explícita.
+  2. Consultar metadatos desde DEP-B en ACCOUNTING y ACADEMIC; verificar que solo se devuelven los campos permitidos y los IDs exactos.
+  3. Intentar ampliar campos, usar comodines, solicitar IDs no concedidos o duplicados, y cambiar el ResourceID; verificar denegación sin revelar datos adicionales.
+  4. Intentar obtener contenido/bytes, abrir URL de Drive, descargar, exportar, firmar, editar, borrar, compartir o cambiar permisos del recurso desde DEP-B; verificar denegación y que no se abre Drive.
+  5. Verificar que el propietario DEP-A conserva sus operaciones normales y que el acceso de DEP-B se limita a la referencia de lectura.
+  6. Revocar la concesión y repetir; probar concesiones expiradas, futuras, ambiguas, incompletas y con esquema inválido.
+  7. Cambiar la política a `BLOQUEO_TOTAL_CROSS_DEPARTAMENTO`; confirmar que las referencias de DEP-B quedan bloqueadas.
+  8. Probar aislamiento entre tenants, ownership ausente/duplicado y fallos de auditoría; todos deben fallar cerrados.
+- **Resultado esperado:** únicamente `READ_REFERENCE` es permitido entre departamentos; los campos/IDs deben estar en allowlist; no se transmite contenido ni se concede permiso de descarga o modificación.
+- **Evidencia requerida:** fecha, versiones de deployment, IDs sintéticos anonimizados, concesión/operación/decisión, `auditEventId` y evidencia de que Drive no fue abierto para referencias cruzadas. No incluir tokens, URLs sensibles, nombres reales ni documentos institucionales.
+
+## BETA-FUNC-057 — TASK-153: aislamiento de búsqueda y correspondencia de identidades
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar en USER desplegado que la búsqueda de posibles coincidencias personales respeta ownership activo y alcance departamental, y que las operaciones de correspondencia global requieren membresía institucional amplia y permiso dinámico explícito.
+- **Precondiciones:** deployment USER privado; institución de prueba con dos departamentos; cuenta sintética Secretaría con ámbito DEP-A y otra cuenta con ámbito institucional; matriz dinámica con permisos explícitos; Personas, ExpedientesEstudiantes y ResourceOwnership con registros sintéticos e ownership activo; historial de correspondencia aislado.
+- **Pasos:**
+  1. Como Secretaría con ámbito DEP-A y permiso `findPersonMatches`, buscar por identificación/código una persona con expediente y ownership activo en DEP-A; verificar que puede aparecer para revisión humana y que no se permite fusión automática.
+  2. Repetir la búsqueda con persona cuyo expediente pertenece a DEP-B; verificar cero coincidencias y que no se revelan datos personales ni la existencia del expediente.
+  3. Retirar ownership, duplicar el ID de expediente o alterar el esquema ResourceOwnership; verificar que los candidatos afectados se excluyen o la operación falla cerrada.
+  4. Intentar `findPersonMatches` sin permiso dinámico explícito; verificar denegación antes de leer Personas.
+  5. Intentar registrar, confirmar, resolver o consultar historial de correspondencia desde un rol con alcance solo departamental; verificar `INSTITUTION_WIDE_SCOPE_REQUIRED` y ninguna escritura/lectura sensible.
+  6. Repetir operaciones globales con cuenta institucional amplia y permiso dinámico específico; confirmar que el acceso se limita al tenant configurado.
+  7. Cambiar el tenant de la sesión o revocar el permiso dinámico durante una operación; confirmar que no se reutiliza contexto anterior ni se produce una escritura parcial.
+- **Resultado esperado:** la búsqueda de candidatos devuelve únicamente personas con relación única a expedientes cuya titularidad activa pertenece al departamento autorizado; la correspondencia global requiere alcance institucional y permiso por acción.
+- **Evidencia requerida:** fecha, versión de deployment, roles/ámbitos sintéticos, permisos consultados, conteos de resultados, decisiones ALLOW/DENY y auditoría redactada. No incluir identificaciones, datos personales reales, tokens ni URLs sensibles.
