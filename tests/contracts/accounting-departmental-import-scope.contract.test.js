@@ -31,7 +31,7 @@ function makeContext(options = {}) {
       valid:true, institutionWide:false, institutionId:"INST-1", userId:"U-1", roleId:"Contador",
       membershipId:"MEM-A", departmentIds:["DEP-A"], allDepartmentIds:["DEP-A","DEP-B"]
     }),
-    accountingHasInstitutionalImportPermission_: () => options.importPermission !== false,
+    getDynamicPermissionsForRole: () => options.importPermission !== false,
     validateDepartmentalImportScope_: input => { lastContract = input; return options.contractValid === false
       ? { valid:false, code:"DEPARTMENTAL_IMPORT_SCOPE_INVALID" } : { valid:true }; },
     getSheetByName: () => null,
@@ -58,7 +58,7 @@ test("preflight reutiliza identidad y permiso ya autorizados sin segunda llamada
     assert.strictEqual(identityOverride, actor);
     return scope;
   };
-  context.accountingHasInstitutionalImportPermission_ = () => { throw new Error("No debe consultar USER otra vez"); };
+  context.getDynamicPermissionsForRole = () => { throw new Error("No debe repetir la consulta local de permisos"); };
   const payload = { tipoEntidad:"empleado", activeDepartmentId:"DEP-A", sessionToken:"SESSION",
     filasData:[{RowID:"ROW-1",Nombre:"Ana"}] };
   const result = context.buildAccountingDepartmentalImportPreflight_(

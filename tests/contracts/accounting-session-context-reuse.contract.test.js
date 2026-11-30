@@ -40,13 +40,16 @@ test("ACCOUNTING reutiliza la identidad verificada dentro de una misma petición
   assert.equal(verificationCalls, 1);
 });
 
-test("importMappingProfileContext combina identidad y permiso en una sola llamada USER", () => {
-  const calls = [];
+test("importMappingProfileContext usa una identidad y permisos locales", () => {
+  let identityCalls = 0, permissionCalls = 0;
+  const actor = { authorized:true, userId:"U-1", role:"Director", membershipId:"MEM-1", institutionId:"INST-1" };
   const context = {
-    requestAccountingUserAuthorization_(action, payload) {
-      calls.push({ action, payload });
-      return { status:"success", authorized:true, importPermissionVerified:true,
-        userId:"U-1", role:"Director", membershipId:"MEM-1", institutionId:"INST-1" };
+    getVerifiedAccountingIdentity_(payload) { identityCalls++; return actor; },
+    getDynamicPermissionsForRole(role, module, action, institutionId) {
+      permissionCalls++;
+      assert.equal(role, "Director"); assert.equal(module, "ACCOUNTING");
+      assert.equal(action, "importDataWithColumnMapping"); assert.equal(institutionId, "INST-1");
+      return true;
     },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => "INST-1" }) }
   };
@@ -54,32 +57,32 @@ test("importMappingProfileContext combina identidad y permiso en una sola llamad
   const result = context.importMappingProfileContext_({ sessionToken:"SESSION" });
   assert.equal(result.actor.userId, "U-1");
   assert.equal(result.institutionId, "INST-1");
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].action, "authorizeAccountingImport");
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload)), { sessionToken:"SESSION" });
-  assert.doesNotMatch(extractFunction(accountingSource, "importMappingProfileContext_"), /getVerifiedAccountingIdentity_|accountingHasInstitutionalImportPermission_/);
+  assert.equal(identityCalls, 1);
+  assert.equal(permissionCalls, 1);
+  assert.doesNotMatch(extractFunction(accountingSource, "importMappingProfileContext_"), /requestAccountingUserAuthorization_|accountingHasInstitutionalImportPermission_/);
 });
 
-test("applyTrustedAccountingMigrationWrite combina identidad y permiso en una sola llamada USER", () => {
-  const calls = [];
+test("applyTrustedAccountingMigrationWrite usa una identidad y permisos locales", () => {
+  const actor = { authorized:true, userId:"U-1", role:"Director", membershipId:"MEM-1", institutionId:"INST-1" };
+  let identityCalls = 0, permissionCalls = 0;
   const context = {
-    MIGRATION_WRITER_SCHEMAS_: { empleado: { headers: ["EmpleadoID", "Nombre"], sheet: "Empleados" } },
-    requestAccountingUserAuthorization_(action, payload) {
-      calls.push({ action, payload });
-      return { status: "success", authorized: true, importPermissionVerified: true,
-        userId: "U-1", role: "Director", membershipId: "MEM-1", institutionId: "INST-1" };
-    },
-    getVerifiedAccountingIdentity_() { throw new Error("No debe hacer una segunda verificación de sesión"); },
-    accountingHasInstitutionalImportPermission_() { throw new Error("No debe hacer una segunda consulta de permiso"); }
+    MIGRATION_WRITER_SCHEMAS_: { empleado: { headers:["EmpleadoID","Nombre"], sheet:"Empleados" } },
+    getVerifiedAccountingIdentity_(input) { identityCalls++; return actor; },
+    getDynamicPermissionsForRole(role, module, action, institutionId) {
+      permissionCalls++;
+      assert.equal(role, "Director"); assert.equal(module, "ACCOUNTING");
+      assert.equal(action, "importDataWithColumnMapping"); assert.equal(institutionId, "INST-1");
+      return true;
+    }
   };
   run(accountingSource, ["applyTrustedAccountingMigrationWrite_"], context);
   assert.throws(() => context.applyTrustedAccountingMigrationWrite_({
-    tipoEntidad: "empleado", idNuevoPlataforma: "EMP-1", idempotencyKey: "IDEMP-1",
-    sessionToken: "SESSION", institutionId: "INST-1", datos: { CampoNoPermitido: "X" }
+    tipoEntidad:"empleado", idNuevoPlataforma:"EMP-1", idempotencyKey:"IDEMP-1",
+    sessionToken:"SESSION", institutionId:"INST-1", datos:{ CampoNoPermitido:"X" }
   }), /MIGRATION_FIELD_NOT_ALLOWED/);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].action, "authorizeAccountingImport");
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].payload)), { sessionToken: "SESSION" });
+  assert.equal(identityCalls, 1);
+  assert.equal(permissionCalls, 1);
+  assert.doesNotMatch(extractFunction(accountingSource, "applyTrustedAccountingMigrationWrite_"), /requestAccountingUserAuthorization_|accountingHasInstitutionalImportPermission_/);
 });
 
 test("getVerifiedDepartmentScopeForSession reutiliza actor ya autorizado sin consultar USER", () => {
@@ -92,11 +95,11 @@ test("getVerifiedDepartmentScopeForSession reutiliza actor ya autorizado sin con
   assert.equal(result.institutionId, "INST-1");
 });
 
-test("buildImportPreview solicita identidad y permiso de importación en una sola llamada USER", () => {
+test("buildImportPreview verifica identidad una vez y consulta permisos localmente", () => {
   const helper = extractFunction(accountingSource, "buildImportPreview_");
-  assert.match(helper, /requestAccountingUserAuthorization_\("authorizeAccountingImport"/);
-  assert.doesNotMatch(helper, /getVerifiedAccountingIdentity_|accountingHasInstitutionalImportPermission_/);
-  assert.match(helper, /importPermissionVerified:\s*true/);
+  assert.match(helper, /getVerifiedAccountingIdentity_\(input\)/);
+  assert.match(helper, /getDynamicPermissionsForRole\(auth\.role, "ACCOUNTING", "importDataWithColumnMapping", auth\.institutionId\)/);
+  assert.doesNotMatch(helper, /requestAccountingUserAuthorization_|accountingHasInstitutionalImportPermission_/);
 });
 
 test("la comprobación de expedientes reutiliza actor, ámbito y snapshots sin volver a consultar hojas", () => {

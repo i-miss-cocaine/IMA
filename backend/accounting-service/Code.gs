@@ -844,17 +844,6 @@ function mapMigrationRowToTarget_(row, mapping, schema, sessionToken) {
   return output;
 }
 
-function accountingHasInstitutionalImportPermission_(actor) {
-  if (!actor || !actor.sessionToken) return false;
-  var verified = requestAccountingUserAuthorization_("authorizeAccountingImport", {
-    sessionToken: String(actor.sessionToken)
-  });
-  return !!(verified && verified.status === "success" &&
-    verified.authorized === true && verified.importPermissionVerified === true &&
-    String(verified.userId || "") === String(actor.userId || "") &&
-    String(verified.role || "") === String(actor.roleId || ""));
-}
-
 
 function getAccountingMigrationFileAudit(payload) {
   var input = payload || {};
@@ -990,7 +979,8 @@ function buildAccountingDepartmentalImportPreflight_(payload, ss, schema, author
   var preauthorizedActor = authorizationContext && authorizationContext.actor && authorizationContext.actor.authorized === true && authorizationContext.importPermissionVerified === true ? authorizationContext.actor : null;
   var scope = getVerifiedAccountingDepartmentScope_(input, ss, preauthorizedActor);
   if (!scope.valid) return { valid: false, code: scope.code };
-  var hasImportPermission = !!preauthorizedActor || accountingHasInstitutionalImportPermission_({ roleId: scope.roleId, userId: scope.userId, sessionToken: input.sessionToken });
+  var hasImportPermission = !!preauthorizedActor ||
+    getDynamicPermissionsForRole(scope.roleId, "ACCOUNTING", "importDataWithColumnMapping", scope.institutionId) === true;
   if (!hasImportPermission) {
     return { valid: false, code: scope.institutionWide ?
       "DEPARTMENT_IMPORT_INSTITUTION_WIDE_UNAUTHORIZED" : "DEPARTMENT_IMPORT_PERMISSION_DENIED" };
@@ -1046,16 +1036,13 @@ function requestAccountingIdentityMapSnapshot_(payload) {
 
 function buildImportPreview_(payload) {
   var input = payload || {};
-  var authorization = requestAccountingUserAuthorization_("authorizeAccountingImport", {
-    sessionToken: String(input.sessionToken || "")
-  });
-  if (!authorization || authorization.status !== "success" || authorization.authorized !== true ||
-      authorization.importPermissionVerified !== true || !authorization.userId || !authorization.role ||
-      !authorization.membershipId || !authorization.institutionId) {
+  var auth = getVerifiedAccountingIdentity_(input);
+  if (!auth || auth.authorized !== true) {
+    return { status: "error", code: "AUTH_PERMISSION_DENIED", validForImport: false, errores: [] };
+  }
+  if (getDynamicPermissionsForRole(auth.role, "ACCOUNTING", "importDataWithColumnMapping", auth.institutionId) !== true) {
     return { status: "error", code: "IMPORT_PERMISSION_DENIED", validForImport: false, errores: [] };
   }
-  var auth = { authorized: true, userId: String(authorization.userId), role: String(authorization.role),
-    membershipId: String(authorization.membershipId), institutionId: String(authorization.institutionId) };
   var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
   if (!institutionId || auth.institutionId !== institutionId) {
     return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED", validForImport: false, errores: [] };
@@ -1456,15 +1443,11 @@ function ensureImportMappingProfilesSheet_(ss,create){
  return sh;
 }
 function importMappingProfileContext_(payload){
- var input=payload||{};
- var authorization=requestAccountingUserAuthorization_("authorizeAccountingImport",{sessionToken:String(input.sessionToken||"")});
- if(!authorization||authorization.status!=="success"||authorization.authorized!==true||
-     authorization.importPermissionVerified!==true||!authorization.userId||!authorization.role||
-     !authorization.membershipId||!authorization.institutionId)return{error:{status:"error",code:"IMPORT_PERMISSION_DENIED"}};
+ var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
+ if(!actor||actor.authorized!==true)return{error:{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"}};
+ if(getDynamicPermissionsForRole(actor.role,"ACCOUNTING","importDataWithColumnMapping",actor.institutionId)!==true)return{error:{status:"error",code:"IMPORT_PERMISSION_DENIED"}};
  var institutionId=String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID")||PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID")||"").trim();
- if(!institutionId||String(authorization.institutionId)!==institutionId)return{error:{status:"error",code:"INSTITUTION_CONTEXT_REQUIRED"}};
- var actor={authorized:true,userId:String(authorization.userId),role:String(authorization.role),
-   membershipId:String(authorization.membershipId),institutionId:String(authorization.institutionId)};
+ if(!institutionId||actor.institutionId!==institutionId)return{error:{status:"error",code:"INSTITUTION_CONTEXT_REQUIRED"}};
  return{actor:actor,institutionId:institutionId};
 }
 function normalizeImportMappingProfile_(input){
@@ -10473,17 +10456,13 @@ function applyTrustedAccountingMigrationWrite_(payload) {
   if (!schema || !id || !key || !data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("MIGRATION_WRITE_CONTRACT_INVALID");
   }
-  // Una sola llamada a USER devuelve identidad y permiso de importación para esta acción.
-  var authorization = requestAccountingUserAuthorization_("authorizeAccountingImport", {
-    sessionToken: String(input.sessionToken || "")
-  });
-  if (!authorization || authorization.status !== "success" || authorization.authorized !== true ||
-      authorization.importPermissionVerified !== true || !authorization.userId || !authorization.role ||
-      !authorization.institutionId || String(input.institutionId || "") !== String(authorization.institutionId)) {
+  var actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true || String(input.institutionId || "") !== actor.institutionId) {
     throw new Error("AUTH_PERMISSION_DENIED");
   }
-  var actor = { authorized: true, userId: String(authorization.userId), role: String(authorization.role),
-    membershipId: String(authorization.membershipId || ""), institutionId: String(authorization.institutionId) };
+  if (getDynamicPermissionsForRole(actor.role, "ACCOUNTING", "importDataWithColumnMapping", actor.institutionId) !== true) {
+    throw new Error("IMPORT_PERMISSION_DENIED");
+  }
 
   var allowed = schema.headers.slice(1);
   Object.keys(data).forEach(function(field) {
