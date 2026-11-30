@@ -2574,13 +2574,14 @@ function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID), role = String(actor.role || "").trim();
   const studentActor = role === "Estudiante" || role === "Alumno";
   const guardianActor = ["Tutor", "Padre", "Responsable"].indexOf(role) !== -1;
-  const targetStudentId = studentActor ? actor.userId : (guardianActor ? String(requestedStudentId || "").trim() : "");
-  const profile = studentActor || guardianActor ? getExamStudentProfile_(ss, targetStudentId) : null;
-  if ((studentActor || guardianActor) && !profile) throw new Error("RESOURCE_NOT_AVAILABLE");
+  const targetStudentId = studentActor ? String(actor.userId || "").trim()
+    : String(requestedStudentId || payload && (payload.studentId || payload.userId) || "").trim();
+  const profile = targetStudentId ? getExamStudentProfile_(ss, targetStudentId) : null;
+  if (targetStudentId && !profile) throw new Error("RESOURCE_NOT_AVAILABLE");
   if (guardianActor && getVerifiedGuardianStudentIds_(ss, actor.userId).indexOf(targetStudentId) === -1) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
-  if ((studentActor || guardianActor) && ["Estudiante", "Alumno"].indexOf(String(profile.role || "").trim()) === -1) {
+  if (targetStudentId && ["Estudiante", "Alumno"].indexOf(String(profile.role || "").trim()) === -1) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
   let scope;
