@@ -467,3 +467,21 @@ test("las referencias interdepartamentales usan permisos incluidos en el catálo
   assert.match(extractFunction(userSource, "revokeDepartmentReferenceGrant"),
     /requireDepartmentReferenceGrantAdmin_\(payload, "revokeDepartmentReferenceGrant"\)/);
 });
+
+
+test("las operaciones administrativas de referencias toman el lock antes de leer permisos y ámbitos", () => {
+  const cases = [
+    ["createDepartmentReferenceGrant", "requireDepartmentReferenceGrantAdmin_"],
+    ["getDepartmentReferenceGrants", "requireDepartmentReferenceGrantAdmin_"],
+    ["revokeDepartmentReferenceGrant", "requireDepartmentReferenceGrantAdmin_"],
+    ["setDepartmentReferencePolicy", "getUserContextScope"]
+  ];
+  for (const [name, authorizationBoundary] of cases) {
+    const fn = extractFunction(userSource, name);
+    const lockIndex = fn.indexOf("LockService.getScriptLock()");
+    const authorizationIndex = fn.indexOf(authorizationBoundary);
+    assert.ok(lockIndex >= 0, name + " debe serializarse con LockService");
+    assert.ok(authorizationIndex > lockIndex, name + " debe comprobar permisos/ámbito dentro del lock");
+    assert.match(fn, /finally[\\s\\S]*releaseLock\\(\\)/, name + " debe liberar el lock");
+  }
+});

@@ -15315,6 +15315,8 @@ function getDepartmentReferencePolicy(payload) {
 function setDepartmentReferencePolicy(payload) {
   var lock = null;
   try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_POLICY_LOCK_TIMEOUT" };
     var role = getUserVerifiedRole(payload);
     var actorId = String((payload && payload._verifiedUserId) || "").trim();
     if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
@@ -15326,8 +15328,6 @@ function setDepartmentReferencePolicy(payload) {
     if (value !== DEPARTMENT_REFERENCE_POLICY_STRICT_ && value !== DEPARTMENT_REFERENCE_POLICY_READ_ONLY_) {
       return { status: "error", code: "DEPARTMENT_REFERENCE_POLICY_VALUE_INVALID" };
     }
-    lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_POLICY_LOCK_TIMEOUT" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = ensureDepartmentReferencePolicySheet_(ss);
     var rows = sheet.getDataRange().getValues(), matches = [];
@@ -15497,6 +15497,8 @@ function requireDepartmentReferenceGrantAdmin_(payload, action) {
 function createDepartmentReferenceGrant(payload) {
   var lock = null;
   try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT" };
     var admin = requireDepartmentReferenceGrantAdmin_(payload, "createDepartmentReferenceGrant");
     if (admin.status !== "success") return admin;
     var resourceType = String((payload && payload.resourceType) || "").trim().toUpperCase();
@@ -15512,8 +15514,6 @@ function createDepartmentReferenceGrant(payload) {
         validFrom.getTime() >= expiresAt.getTime()) {
       return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_REQUEST_INVALID" };
     }
-    lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var owner = getDepartmentReferenceOwner_(ss, admin.institutionId, resourceType, resourceId);
     if (owner.status !== "success") return owner;
@@ -15568,7 +15568,10 @@ function createDepartmentReferenceGrant(payload) {
 }
 
 function getDepartmentReferenceGrants(payload) {
+  var lock = null;
   try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT" };
     var admin = requireDepartmentReferenceGrantAdmin_(payload, "getDepartmentReferenceGrants");
     if (admin.status !== "success") return admin;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -15594,18 +15597,20 @@ function getDepartmentReferenceGrants(payload) {
     return { status: "success", data: data };
   } catch (error) {
     return { status: "error", code: error.message || "DEPARTMENT_REFERENCE_GRANT_READ_FAILED" };
+  } finally {
+    if (lock) { try { lock.releaseLock(); } catch (e) {} }
   }
 }
 
 function revokeDepartmentReferenceGrant(payload) {
   var lock = null;
   try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT" };
     var admin = requireDepartmentReferenceGrantAdmin_(payload, "revokeDepartmentReferenceGrant");
     if (admin.status !== "success") return admin;
     var grantId = String((payload && payload.grantId) || "").trim();
     if (!grantId || grantId.length > 200) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_ID_REQUIRED" };
-    lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = ss.getSheetByName(DEPARTMENT_REFERENCE_GRANT_SHEET_);
     if (!sheet) return { status: "error", code: "DEPARTMENT_REFERENCE_GRANT_NOT_FOUND" };
