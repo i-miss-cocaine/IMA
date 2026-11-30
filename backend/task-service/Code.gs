@@ -1896,17 +1896,19 @@ function getTaskServiceSubmissionAccess_(payload, operation, verifiedIdentity) {
   const requestedTaskId = String(payload && payload.tareaId || "").trim();
   let delivery = null;
   if (requestedDeliveryId) {
-    delivery = deliveries.find(row => String(row[0] || "").trim() === requestedDeliveryId) || null;
-    if (!delivery) deny("delivery_missing");
+    const deliveryMatches = deliveries.filter(row => String(row[0] || "").trim() === requestedDeliveryId);
+    if (deliveryMatches.length !== 1) deny(deliveryMatches.length ? "delivery_ambiguous" : "delivery_missing");
+    delivery = deliveryMatches[0];
   }
   if (delivery && requestedTaskId && String(delivery[1] || "").trim() !== requestedTaskId) {
     deny("delivery_task_mismatch");
   }
   const taskId = String(delivery && delivery[1] || requestedTaskId).trim();
   if (!taskId) deny("task_id_missing");
-  const task = getSheetOrThrow(ss, "Tareas").getDataRange().getValues().slice(1)
-    .find(row => String(row[0] || "").trim() === taskId) || null;
-  if (!task) deny("task_missing");
+  const taskMatches = getSheetOrThrow(ss, "Tareas").getDataRange().getValues().slice(1)
+    .filter(row => String(row[0] || "").trim() === taskId);
+  if (taskMatches.length !== 1) deny(taskMatches.length ? "task_ambiguous" : "task_missing");
+  const task = taskMatches[0];
 
   const isStaff = role === "Profesor" || isTaskServiceAdministrativeRole(role);
   let studentId = delivery ? String(delivery[2] || "").trim() : "";
@@ -1981,6 +1983,11 @@ function getStudentTasks(payload) {
   const grado = profile.grado, seccion = profile.seccion, userId = targetUserId;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const tasksData = getSheetOrThrow(ss, "Tareas").getDataRange().getValues().slice(1);
+  const taskIdCounts = Object.create(null);
+  tasksData.forEach(task => {
+    const id = String(task[0] || "").trim();
+    if (id) taskIdCounts[id] = (taskIdCounts[id] || 0) + 1;
+  });
   const entregasData = getSheetOrThrow(ss, "Entregas").getDataRange().getValues().slice(1);
   const staffScope = role === "Profesor" || isTaskServiceAdministrativeRole(role)
     ? getVerifiedTaskDepartmentScope_(payload, ss, identity) : null;
@@ -1994,6 +2001,8 @@ function getStudentTasks(payload) {
   const teacherClassrooms = role === "Profesor" ? getTaskServiceAuthorizedClassrooms(payload) : null;
   const seenOriginalTasksForEC = new Set();
   const studentTasks = tasksData.filter(task => {
+    const taskId = String(task[0] || "").trim();
+    if (!taskId || taskIdCounts[taskId] !== 1) return false;
     if (role === "Profesor" && !isTaskServiceTeacherTaskAuthorized_(task, teacherClassrooms, actorId)) return false;
     if (!assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, resourceScope, resourceScope).authorized) return false;
     if (staffScope && !assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, identity, staffScope).authorized) return false;
@@ -2013,7 +2022,7 @@ function getStudentTasks(payload) {
     const canSeeDeletedSubmissions = role === "Profesor" || isTaskServiceAdministrativeRole(role);
     const matching = entregasData.filter(row => String(row[1]).trim() === String(task[0]).trim() &&
       String(row[2]).trim() === userId && (canSeeDeletedSubmissions || normalizeString(row[6]) !== "eliminada"));
-    if (matching.length > 1 && !canSeeDeletedSubmissions) return null;
+    if (matching.length > 1) return null;
     const entrega = matching.length ? matching[matching.length - 1] : null;
     let fechaLimite = task[8] ? new Date(task[8]).toISOString() : null;
     if (task[1] === "Credito Extra") {
@@ -2309,10 +2318,11 @@ function gradeSubmissionWithRubric(payload) {
  * Elimina un archivo de Drive (lo mueve a la papelera) (A-30).
  */
 function deleteFile(payload) {
-  const actorId = payload && payload._verifiedUserId;
-  const role = payload && payload._verifiedRole;
+  const identity = getVerifiedTaskIdentity_(payload);
+  const actorId = identity && identity.userId;
+  const role = identity && identity.role;
   const fileId = extractTaskServiceFileId(payload && payload.fileId);
-  if (!actorId || !fileId || (role !== "Estudiante" && role !== "Alumno")) throw new Error("Acceso denegado: se requiere identidad de estudiante.");
+  if (!identity || identity.authorized !== true || !actorId || !fileId || (role !== "Estudiante" && role !== "Alumno")) throw new Error("Acceso denegado: se requiere identidad de estudiante.");
 
   // Serialize against submitAssignment so the file cannot be trashed after the
   // submission check but before the delivery/version record is persisted.
@@ -2322,11 +2332,19 @@ function deleteFile(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ensureTaskServiceFileMetadataSheet(ss);
     const rows = sheet.getDataRange().getValues();
-    const idx = rows.findIndex((row, index) => index > 0 &&
-      String(row[15] || "").trim() === fileId &&
-      String(row[19] || "").trim() === String(actorId).trim() &&
-      String(row[14] || "").trim().toLowerCase() === "activo");
-    if (idx < 1) throw new Error("Acceso denegado: archivo sin metadatos de propiedad verificables.");
+    const metadataMatches = rows.map((row, index) => ({ row: row, index: index })).filter(item =>
+      item.index > 0 &&
+      String(item.row[15] || "").trim() === fileId &&
+      String(item.row[19] || "").trim() === String(actorId).trim() &&
+      String(item.row[14] || "").trim().toLowerCase() === "activo");
+    if (metadataMatches.length !== 1) throw new Error("Acceso denegado: archivo sin metadatos de propiedad únicos y verificables.");
+    const idx = metadataMatches[0].index;
+    const taskId = String(metadataMatches[0].row[11] || "").trim();
+    if (!taskId) throw new Error("RESOURCE_NOT_FOUND");
+    const taskMatches = getSheetOrThrow(ss, "Tareas").getDataRange().getValues().slice(1)
+      .filter(row => String(row[0] || "").trim() === taskId);
+    if (taskMatches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
+    assertTaskServiceStudentCanAccessTask(ss, actorId, taskMatches[0], payload, identity);
     const deliveries = getSheetOrThrow(ss, "Entregas").getDataRange().getValues().slice(1);
     const linkedToSubmission = deliveries.some(row => extractTaskServiceFileId(row[4]) === fileId);
     const versionsSheet = ss.getSheetByName("EntregasVersiones");

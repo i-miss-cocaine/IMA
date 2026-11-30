@@ -155,3 +155,24 @@ test("el guard de tareas recibe y valida la identidad y sesión original", () =>
   const profile = context.assertTaskServiceStudentCanAccessTask(ss, "STU-1", task, payload, payload.identity);
   assert.equal(profile.grado, "Primero");
 });
+
+
+test("deleteFile exige metadatos únicos y revalida la propiedad departamental de la tarea", () => {
+  const deleteFn = extractFunction(source, "deleteFile");
+  assert.match(deleteFn, /getVerifiedTaskIdentity_\(payload\)/);
+  assert.match(deleteFn, /metadataMatches\.length !== 1/);
+  assert.match(deleteFn, /taskMatches\.length !== 1/);
+  assert.match(deleteFn, /assertTaskServiceStudentCanAccessTask\(ss, actorId, taskMatches\[0\], payload, identity\)/);
+});
+
+test("el acceso a entregas rechaza IDs ambiguos de entrega o tarea", () => {
+  const accessFn = extractFunction(source, "getTaskServiceSubmissionAccess_");
+  assert.match(accessFn, /deliveryMatches\.length !== 1/);
+  assert.match(accessFn, /taskMatches\.length !== 1/);
+});
+
+test("getStudentTasks omite tareas duplicadas y entregas ambiguas también para personal", () => {
+  const tasksFn = extractFunction(source, "getStudentTasks");
+  assert.match(tasksFn, /taskIdCounts\[taskId\] !== 1/);
+  assert.match(tasksFn, /if \(matching\.length > 1\) return null/);
+});
