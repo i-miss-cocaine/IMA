@@ -1636,7 +1636,6 @@ function getTaskServiceAuthorizedClassrooms(payload,verifiedContext) {
  const rows=getSheetOrThrow(ss,"AulasVirtuales").getDataRange().getValues().slice(1)
   .filter(r=>normalizeString(r[7]||"Activa")!=="desactivada");
  const isAdmin=isTaskServiceAdministrativeRole(role);
-
  if(isAdmin||role==="Profesor"){
   const scope=context.scope||getVerifiedTaskDepartmentScope_(payload,ss,actor);
   if(!scope||!scope.authorized)throw new Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
@@ -1654,21 +1653,16 @@ function getTaskServiceAuthorizedClassrooms(payload,verifiedContext) {
    return !context.departmentId||String(ownership.departmentId||"").trim()===String(context.departmentId).trim();
   });
  }
-
  let studentIds=[];
  if(role==="Estudiante"||role==="Alumno")studentIds=[uid];
- else if(["Padre","Tutor","Responsable"].includes(role))studentIds=getTaskServiceGuardianStudentIds(uid);
+ else if(["Padre","Tutor","Responsable"].includes(role))studentIds=getTaskServiceGuardianStudentIds(uid,ss);
  else throw new Error("Rol no autorizado.");
-
  const studentContexts=studentIds.map(studentId=>{
   const profile=getTaskServiceUserProfile(studentId);
-  const identity={authorized:true,userId:String(studentId).trim(),role:"Estudiante"};
-  const scope=getVerifiedTaskDepartmentScope_(payload,ss,identity);
-  return scope&&scope.authorized?{profile,identity,scope}:null;
+  const scope=getTaskServiceStudentDepartmentScope_(payload,ss,studentId,actor,null);
+  return scope&&scope.authorized?{profile,identity:{authorized:true,userId:String(studentId).trim(),role:"Estudiante"},scope}:null;
  }).filter(Boolean);
- if(!studentContexts.length)
-  throw new Error("Acceso denegado: ámbito departamental del estudiante no verificado.");
-
+ if(!studentContexts.length)throw new Error("Acceso denegado: ámbito departamental del estudiante no verificado.");
  return rows.filter(row=>studentContexts.some(studentContext=>{
   if(normalizeString(row[3])!==normalizeString(studentContext.profile.grado))return false;
   if(row[4]&&normalizeString(row[4])!==normalizeString(studentContext.profile.seccion))return false;
@@ -1945,7 +1939,7 @@ function getTaskServiceSubmissionAccess_(payload, operation, verifiedIdentity) {
     if (!studentId || allowedStudentIds.indexOf(studentId) === -1) deny("student_delivery_owner");
     if (normalizeString(delivery[6]) === "eliminada") deny("student_delivery_deleted");
     try {
-      assertTaskServiceStudentCanAccessTask(ss, studentId, task);
+      assertTaskServiceStudentCanAccessTask(ss, studentId, task, payload, identity);
     } catch (error) {
       if (error && error.message === "RESOURCE_NOT_FOUND") deny("student_task_scope");
       throw error;
@@ -1966,33 +1960,43 @@ function deactivateTaskServiceResourceOwnership_(payload,typeValue,idValue,ss) {
 
 
 function getStudentTasks(payload) {
-  const role = payload && payload._verifiedRole, actorId = payload && payload._verifiedUserId;
-  if (!actorId) throw new Error("Acceso denegado: se requiere identidad verificada.");
-  let targetUserId = String(actorId).trim(), profile = getTaskServiceUserProfile(actorId);
+  const identity = getVerifiedTaskIdentity_(payload);
+  if (!identity || identity.authorized !== true || !identity.userId || !identity.role) {
+    throw new Error("Acceso denegado: se requiere identidad verificada.");
+  }
+  const role = String(identity.role), actorId = String(identity.userId).trim();
+  let targetUserId = actorId;
   if (["Padre", "Tutor", "Responsable"].indexOf(role) !== -1) {
     targetUserId = String((payload.studentId || payload.estudianteId || payload.userId || "")).trim();
-    if (!targetUserId || getTaskServiceGuardianStudentIds(actorId).indexOf(targetUserId) === -1) throw new Error("Acceso denegado: estudiante no vinculado o sin permiso académico.");
-    profile = getTaskServiceUserProfile(targetUserId);
-  } else if (role === "Profesor" || ["Administrador", "Desarrollador", "Dirección", "Secretaría"].indexOf(role) !== -1) {
+    if (!targetUserId || getTaskServiceGuardianStudentIds(actorId).indexOf(targetUserId) === -1) {
+      throw new Error("Acceso denegado: estudiante no vinculado o sin permiso académico.");
+    }
+  } else if (role === "Profesor" || isTaskServiceAdministrativeRole(role)) {
     targetUserId = String((payload.studentId || payload.estudianteId || payload.userId || "")).trim();
     if (!targetUserId) throw new Error("Se requiere estudiante objetivo.");
-    profile = getTaskServiceUserProfile(targetUserId);
-  } else if (role !== "Estudiante" && role !== "Alumno") throw new Error("Rol no autorizado.");
+  } else if (role !== "Estudiante" && role !== "Alumno") {
+    throw new Error("Rol no autorizado.");
+  }
+  const profile = getTaskServiceUserProfile(targetUserId);
   const grado = profile.grado, seccion = profile.seccion, userId = targetUserId;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const tasksData = getSheetOrThrow(ss, "Tareas").getDataRange().getValues().slice(1);
   const entregasData = getSheetOrThrow(ss, "Entregas").getDataRange().getValues().slice(1);
+  const staffScope = role === "Profesor" || isTaskServiceAdministrativeRole(role)
+    ? getVerifiedTaskDepartmentScope_(payload, ss, identity) : null;
+  if ((role === "Profesor" || isTaskServiceAdministrativeRole(role)) && (!staffScope || !staffScope.authorized)) {
+    throw new Error("Acceso denegado: ámbito del personal no verificado.");
+  }
+  const resourceScope = getTaskServiceStudentDepartmentScope_(payload, ss, targetUserId, identity, staffScope);
+  if (!resourceScope || !resourceScope.authorized) {
+    throw new Error("Acceso denegado: ámbito departamental del estudiante no verificado.");
+  }
   const teacherClassrooms = role === "Profesor" ? getTaskServiceAuthorizedClassrooms(payload) : null;
-  const staffScope = role === "Profesor" || isTaskServiceAdministrativeRole(role) ? getVerifiedTaskDepartmentScope_(payload, ss) : null;
-  const resourceIdentity = { authorized: true, userId: targetUserId, role: "Estudiante" };
-  const resourceScope = getVerifiedTaskDepartmentScope_(payload, ss, resourceIdentity);
-  if (!resourceScope || !resourceScope.authorized) throw new Error("Acceso denegado: ámbito departamental del estudiante no verificado.");
-  if (staffScope && !staffScope.authorized) throw new Error("Acceso denegado: ámbito del personal no verificado.");
   const seenOriginalTasksForEC = new Set();
   const studentTasks = tasksData.filter(task => {
     if (role === "Profesor" && !isTaskServiceTeacherTaskAuthorized_(task, teacherClassrooms, actorId)) return false;
-    if (!assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, resourceIdentity, resourceScope).authorized) return false;
-    if (staffScope && !assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, null, staffScope).authorized) return false;
+    if (!assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, resourceScope, resourceScope).authorized) return false;
+    if (staffScope && !assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, identity, staffScope).authorized) return false;
     if (normalizeString(task[6]) !== normalizeString(grado)) return false;
     if (task[7] && String(task[7]).trim() && !isInTeacherList(seccion, task[7])) return false;
     if (task[1] === "Credito Extra") {
@@ -2007,7 +2011,9 @@ function getStudentTasks(payload) {
     return true;
   }).map(task => {
     const canSeeDeletedSubmissions = role === "Profesor" || isTaskServiceAdministrativeRole(role);
-    const matching = entregasData.filter(row => String(row[1]).trim() === String(task[0]).trim() && String(row[2]).trim() === userId && (canSeeDeletedSubmissions || normalizeString(row[6]) !== "eliminada"));
+    const matching = entregasData.filter(row => String(row[1]).trim() === String(task[0]).trim() &&
+      String(row[2]).trim() === userId && (canSeeDeletedSubmissions || normalizeString(row[6]) !== "eliminada"));
+    if (matching.length > 1 && !canSeeDeletedSubmissions) return null;
     const entrega = matching.length ? matching[matching.length - 1] : null;
     let fechaLimite = task[8] ? new Date(task[8]).toISOString() : null;
     if (task[1] === "Credito Extra") {
@@ -2018,35 +2024,122 @@ function getStudentTasks(payload) {
       asignatura:task[5],fechaLimite:fechaLimite,fechaDisponible:task[14]?new Date(task[14]).toISOString():null,
       tipoRecurso:task[15]||task[1]||"Tarea",profesorId:task[10],
       entrega:entrega?{entregaId:entrega[0],calificacion:entrega[5],estado:entrega[6],comentario:entrega[7],fileId:entrega[4],mimeType:entrega[8]}:null };
-  });
+  }).filter(Boolean);
   return { status:"success", data:studentTasks.reverse() };
 }
+function getTaskServiceStudentDepartmentScope_(payload, ss, studentUserId, requestActor, staffScope) {
+  try {
+    const actor = requestActor || getVerifiedTaskIdentity_(payload);
+    const targetId = String(studentUserId || "").trim();
+    if (!actor || actor.authorized !== true || !actor.userId || !actor.role || !targetId) {
+      return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    const role = String(actor.role).trim();
+    if (role === "Estudiante" || role === "Alumno") {
+      if (String(actor.userId).trim() !== targetId) return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    } else if (["Padre", "Tutor", "Responsable"].indexOf(role) !== -1) {
+      const linkedIds = getTaskServiceGuardianStudentIds(actor.userId, ss);
+      if (!Array.isArray(linkedIds) || linkedIds.filter(id => String(id || "").trim() === targetId).length !== 1) {
+        return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+      }
+    } else if (role === "Profesor" || isTaskServiceAdministrativeRole(role)) {
+      const verifiedStaffScope = staffScope || getVerifiedTaskDepartmentScope_(payload, ss, actor);
+      if (!verifiedStaffScope || verifiedStaffScope.authorized !== true ||
+          String(verifiedStaffScope.userId || "").trim() !== String(actor.userId).trim() ||
+          String(verifiedStaffScope.role || "").trim() !== role) {
+        return { authorized: false, code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+      }
+      staffScope = verifiedStaffScope;
+    } else {
+      return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    }
 
-/**
- * Sube un archivo individualmente a Drive sin registrar la entrega aún.
- * Crea una carpeta específica para la entrega del alumno en esa tarea.
- */
+    const usersSheet = ss && ss.getSheetByName("Usuarios");
+    const userRows = usersSheet ? usersSheet.getDataRange().getValues().slice(1) : [];
+    const userMatches = userRows.filter(row => String(row[0] || "").trim() === targetId);
+    if (userMatches.length !== 1 ||
+        ["ESTUDIANTE", "ALUMNO"].indexOf(normalizeString(userMatches[0][6]).toUpperCase()) === -1) {
+      return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+    }
 
-function assertTaskServiceStudentCanAccessTask(ss, userId, taskRow) {
+    const expedienteSheet = ss && ss.getSheetByName("ExpedientesEstudiantes");
+    if (!expedienteSheet) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+    const expedienteRows = expedienteSheet.getDataRange().getValues().slice(1);
+    const studentExpedientes = expedienteRows.filter(row => String(row[1] || "").trim() === targetId);
+    if (studentExpedientes.length !== 1) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+    const expedienteId = String(studentExpedientes[0][0] || "").trim();
+    if (!expedienteId || expedienteRows.filter(row => String(row[0] || "").trim() === expedienteId).length !== 1) {
+      return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+    }
+
+    const snapshot = getTaskServiceResourceOwnershipSnapshot_(ss, payload);
+    if (!snapshot || snapshot.authorized !== true || !Array.isArray(snapshot.data)) {
+      return { authorized: false, code: snapshot && snapshot.code || "RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
+    }
+    let institutionId = "";
+    try { institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim(); } catch (_) {}
+    if (!institutionId) return { authorized: false, code: "IDENTITY_CONFIGURATION_REQUIRED" };
+    const ownershipMatches = snapshot.data.slice(1).filter(row =>
+      String(row[1] || "").trim() === institutionId &&
+      String(row[2] || "").trim().toUpperCase() === "EXPEDIENTE_ESTUDIANTE" &&
+      String(row[3] || "").trim() === expedienteId &&
+      String(row[5] || "").trim().toUpperCase() === "ACTIVE"
+    );
+    if (ownershipMatches.length !== 1) {
+      return { authorized: false, code: ownershipMatches.length ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_OWNERSHIP_UNVERIFIED" };
+    }
+    const departmentId = String(ownershipMatches[0][4] || "").trim();
+    if (!departmentId) return { authorized: false, code: "RESOURCE_DEPARTMENT_UNRESOLVED" };
+    if (staffScope) {
+      if (String(staffScope.institutionId || "").trim() !== institutionId ||
+          (staffScope.institutionWide !== true &&
+           !(staffScope.departmentIds || []).some(value => String(value || "").trim() === departmentId))) {
+        return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+      }
+    }
+    return {
+      authorized: true, userId: targetId, role: "Estudiante", institutionId: institutionId,
+      departmentIds: [departmentId], institutionWide: false, activeDepartmentId: null,
+      expedienteId: expedienteId
+    };
+  } catch (_) {
+    return { authorized: false, code: "RESOURCE_OWNERSHIP_CHECK_FAILED" };
+  }
+}
+
+function assertTaskServiceStudentCanAccessTask(ss, userId, taskRow, payload, verifiedActor) {
   if (!taskRow) throw new Error("RESOURCE_NOT_FOUND");
-  const profile = getTaskServiceUserProfile(userId);
+  const identity = verifiedActor || getVerifiedTaskIdentity_(payload);
+  const targetId = String(userId || "").trim();
+  if (!identity || identity.authorized !== true || !targetId) throw new Error("RESOURCE_NOT_FOUND");
+  const role = String(identity.role || "").trim();
+  if (role === "Estudiante" || role === "Alumno") {
+    if (String(identity.userId || "").trim() !== targetId) throw new Error("RESOURCE_NOT_FOUND");
+  } else if (["Padre", "Tutor", "Responsable"].indexOf(role) !== -1) {
+    const linkedIds = getTaskServiceGuardianStudentIds(identity.userId, ss);
+    if (!Array.isArray(linkedIds) || linkedIds.indexOf(targetId) === -1) throw new Error("RESOURCE_NOT_FOUND");
+  } else {
+    throw new Error("RESOURCE_NOT_FOUND");
+  }
+  const profile = getTaskServiceUserProfile(targetId);
   if (normalizeString(taskRow[6]) !== normalizeString(profile.grado)) throw new Error("RESOURCE_NOT_FOUND");
   if (taskRow[7] && String(taskRow[7]).trim() && !isInTeacherList(profile.seccion, taskRow[7])) throw new Error("RESOURCE_NOT_FOUND");
   if (String(taskRow[11] || "Activa").trim().toLowerCase() === "desactivada") throw new Error("RESOURCE_NOT_FOUND");
-  const studentIdentity = { authorized: true, userId: String(userId || "").trim(), role: "Estudiante" };
-  const studentScope = getVerifiedTaskDepartmentScope_({}, ss, studentIdentity);
-  const ownership = assertTaskServiceResourceOwnership_({}, "TAREA", taskRow[0], "READ", ss, studentIdentity, studentScope);
-  if (!ownership.authorized) throw new Error("RESOURCE_NOT_FOUND");
+  const studentScope = getTaskServiceStudentDepartmentScope_(payload, ss, targetId, identity, null);
+  if (!studentScope || studentScope.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+  const ownership = assertTaskServiceResourceOwnership_(payload, "TAREA", taskRow[0], "READ", ss, studentScope, studentScope);
+  if (!ownership || !ownership.authorized) throw new Error("RESOURCE_NOT_FOUND");
   if (String(taskRow[1] || "").trim() === "Credito Extra") {
     const originalId = String(taskRow[9] || "").trim();
     const deliveries = getSheetOrThrow(ss, "Entregas").getDataRange().getValues().slice(1);
-    const original = deliveries.find(r => String(r[1]).trim() === originalId && String(r[2]).trim() === String(userId).trim());
+    const original = deliveries.find(r => String(r[1]).trim() === originalId && String(r[2]).trim() === targetId);
     const state = String(original && original[6] || "").trim().toLowerCase();
-    if (!original || ["rechazada", "revisada_rechazada", "tarea incompleta"].indexOf(state) === -1) throw new Error("Acceso denegado: crédito extra sin entrega original rechazada.");
+    if (!original || ["rechazada", "revisada_rechazada", "tarea incompleta"].indexOf(state) === -1) {
+      throw new Error("Acceso denegado: crédito extra sin entrega original rechazada.");
+    }
   }
   return profile;
 }
-
 function ensureTaskServiceFileMetadataSheet(ss) {
   const sheet = getOrCreateSheet(ss, "MetadatosArchivos");
   if (sheet.getLastRow() === 0) {
@@ -2082,8 +2175,10 @@ function assertTaskServiceUploadSessionOwner(session,payload) {
 // RBAC is validated by doPost; this handler keeps the task-to-actor relationship check before any Drive write.
 function uploadFile(payload) {
   const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "");
+  const identity = getVerifiedTaskIdentity_(request);
+  if (!identity || identity.authorized !== true) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const actorId = String(identity.userId || "").trim();
+  const role = String(identity.role || "");
   const taskId = String(request.tareaId || "").trim();
   const fileData = String(request.fileData || "");
   const fileName = String(request.fileName || "").trim();
@@ -2102,7 +2197,7 @@ function uploadFile(payload) {
   if (!taskData) throw new Error("Tarea no encontrada.");
   let profile = {grado:String(taskData[6] || "General"),seccion:String(taskData[7] || "General")};
   if (role === "Estudiante" || role === "Alumno") {
-    const studentProfile = assertTaskServiceStudentCanAccessTask(ss,actorId,taskData);
+    const studentProfile = assertTaskServiceStudentCanAccessTask(ss,actorId,taskData,request,identity);
     if (studentProfile) profile = studentProfile;
   } else if (role === "Profesor" || isTaskServiceAdministrativeRole(role)) {
     // Administrators must also resolve the task's verified institutional/department ownership.
@@ -2150,7 +2245,8 @@ function finishChunkedUpload() { throw new Error("El protocolo de carga legacy e
 
 // [TAREA-10] [Fase 1: Auditoría y planificación de la expansión] - Sistema ampliado de asignaciones, entregas multimodales, revisiones, versiones, rúbricas y retroalimentación.
 function submitAssignment(payload) {
-  const actorId=payload&&payload._verifiedUserId,role=payload&&payload._verifiedRole,tareaId=String(payload&&payload.tareaId||"").trim();
+  const identity=getVerifiedTaskIdentity_(payload),actorId=identity&&identity.userId,role=identity&&identity.role,tareaId=String(payload&&payload.tareaId||"").trim();
+  if(!identity||identity.authorized!==true)throw new Error("VERIFIED_IDENTITY_REQUIRED");
   if(!actorId||(role!=="Estudiante"&&role!=="Alumno"))throw new Error("Solo el estudiante autenticado puede entregar su tarea.");
   if(payload.userId&&String(payload.userId).trim()!==String(actorId).trim())throw new Error("El userId enviado no coincide con la sesión autenticada.");
   if(!tareaId)throw new Error("tareaId es obligatorio.");
@@ -2160,7 +2256,7 @@ function submitAssignment(payload) {
   try{
     lockHeld=lock.tryLock(10000);if(!lockHeld)throw new Error("TASK_SUBMISSION_LOCK_TIMEOUT");
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),taskRow=getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1).find(r=>String(r[0]).trim()===tareaId);
-    assertTaskServiceStudentCanAccessTask(ss,actorId,taskRow);
+    assertTaskServiceStudentCanAccessTask(ss,actorId,taskRow,payload,identity);
     const fileId=extractTaskServiceFileId(payload.fileId),mimeType=payload.mimeType||"";
     if(payload.fileId){const meta=ensureTaskServiceFileMetadataSheet(ss).getDataRange().getValues().slice(1);
       const owned=meta.some(r=>(String(r[15]||"").trim()===fileId||String(r[20]||"").trim()===fileId)&&String(r[11]||"").trim()===tareaId&&String(r[19]||"").trim()===String(actorId).trim()&&String(r[14]||"").trim().toLowerCase()==="activo");
@@ -3105,11 +3201,12 @@ function reconstructFileParts(payload) {
 }
 
 function initiateResumableUploadUnlocked_(payload) {
-  const actorId=payload&&payload._verifiedUserId,role=payload&&payload._verifiedRole,tareaId=String(payload&&payload.tareaId||"").trim();
+  const identity=getVerifiedTaskIdentity_(payload),actorId=identity&&identity.userId,role=identity&&identity.role,tareaId=String(payload&&payload.tareaId||"").trim();
+  if(!identity||identity.authorized!==true)throw new Error("VERIFIED_IDENTITY_REQUIRED");
   const fileName=String(payload&&payload.fileName||"").trim(),fileSize=Number(payload&&payload.fileSize),totalChunks=Number(payload&&payload.totalChunks);
   if(!actorId||(role!=="Estudiante"&&role!=="Alumno")||!tareaId||!fileName||!Number.isFinite(fileSize)||fileSize<=0||fileSize>50*1024*1024||!Number.isInteger(totalChunks)||totalChunks<1||totalChunks>100)throw new Error("Parámetros o identidad de carga no válidos.");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),task=getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1).find(r=>String(r[0]).trim()===tareaId);
-  assertTaskServiceStudentCanAccessTask(ss,actorId,task);
+  assertTaskServiceStudentCanAccessTask(ss,actorId,task,payload,identity);
   const sheet=getOrCreateSheet(ss,"SesionesCargaResumible");
   if(sheet.getLastRow()===0)sheet.appendRow(["SessionKey","UserId","FileName","FileSize","TotalChunks","ConfirmedChunks","Status","FolderId","OldSessionKey","CreatedFilesJson","CreatedAt","UpdatedAt","TareaID","FinalFileID","OwnerRole","FileHash","MimeType"]);
   else{if(!sheet.getRange(1,13).getValue())sheet.getRange(1,13).setValue("TareaID");if(!sheet.getRange(1,14).getValue())sheet.getRange(1,14).setValue("FinalFileID");if(!sheet.getRange(1,15).getValue())sheet.getRange(1,15).setValue("OwnerRole");if(!sheet.getRange(1,16).getValue())sheet.getRange(1,16).setValue("FileHash");if(!sheet.getRange(1,17).getValue())sheet.getRange(1,17).setValue("MimeType");}
@@ -3119,11 +3216,11 @@ function initiateResumableUploadUnlocked_(payload) {
     if(found.row[6]==="COMPLETED")return {status:"success",sessionKey:found.row[0],confirmedChunks:JSON.parse(found.row[5]||"[]"),totalChunks:Number(found.row[4]),folderId:found.row[7],fileId:found.row[13],isCompleted:true,isResume:true};
     if(found.row[6]!=="ACTIVE")throw new Error("La sesión no está activa.");
     const resumeConfirmed=JSON.parse(found.row[5]||"[]");
-    if(resumeConfirmed.length===Number(found.row[4])){const result=reconstructFilePartsUnlocked_({_verifiedUserId:actorId,_verifiedRole:role,sessionKey:found.row[0]});if(result.status!=="success")throw new Error(result.message||"No se pudo completar la carga.");return {status:"success",sessionKey:found.row[0],confirmedChunks:resumeConfirmed,totalChunks:Number(found.row[4]),folderId:found.row[7],fileId:result.fileId,isCompleted:true,isResume:true};}
+    if(resumeConfirmed.length===Number(found.row[4])){const result=reconstructFilePartsUnlocked_(Object.assign({},payload,{sessionKey:found.row[0]}));if(result.status!=="success")throw new Error(result.message||"No se pudo completar la carga.");return {status:"success",sessionKey:found.row[0],confirmedChunks:resumeConfirmed,totalChunks:Number(found.row[4]),folderId:found.row[7],fileId:result.fileId,isCompleted:true,isResume:true};}
     return {status:"success",sessionKey:found.row[0],confirmedChunks:resumeConfirmed,totalChunks:Number(found.row[4]),folderId:found.row[7],isResume:true};}
   let oldSessionKey="";
   if(payload.replaceSessionKey){const old=findTaskServiceUploadSession(sheet,payload.replaceSessionKey);if(!old||!valid(old.row)||old.row[6]!=="ACTIVE")throw new Error("No se puede reemplazar una sesión ajena o inactiva.");oldSessionKey=String(old.row[0]);sheet.getRange(old.rowIndex,7).setValue("REPLACED_PENDING_CLEANUP");sheet.getRange(old.rowIndex,12).setValue(new Date().toISOString());}
-  const active=rows.slice(1).find(r=>r[6]==="ACTIVE"&&valid(r));if(active){const confirmed=JSON.parse(active[5]||"[]");if(confirmed.length===Number(active[4])){const result=reconstructFilePartsUnlocked_({_verifiedUserId:actorId,_verifiedRole:role,sessionKey:active[0]});if(result.status!=="success")throw new Error(result.message||"No se pudo completar la carga.");return {status:"success",sessionKey:active[0],confirmedChunks:confirmed,totalChunks:Number(active[4]),folderId:active[7],fileId:result.fileId,isCompleted:true,isResume:true};}return {status:"success",sessionKey:active[0],confirmedChunks:confirmed,totalChunks:Number(active[4]),folderId:active[7],isResume:true};}
+  const active=rows.slice(1).find(r=>r[6]==="ACTIVE"&&valid(r));if(active){const confirmed=JSON.parse(active[5]||"[]");if(confirmed.length===Number(active[4])){const result=reconstructFilePartsUnlocked_(Object.assign({},payload,{sessionKey:active[0]}));if(result.status!=="success")throw new Error(result.message||"No se pudo completar la carga.");return {status:"success",sessionKey:active[0],confirmedChunks:confirmed,totalChunks:Number(active[4]),folderId:active[7],fileId:result.fileId,isCompleted:true,isResume:true};}return {status:"success",sessionKey:active[0],confirmedChunks:confirmed,totalChunks:Number(active[4]),folderId:active[7],isResume:true};}
   const sessionKey="SESS_"+Utilities.getUuid(),root=getOrCreateFolder(DriveApp.getFolderById(DRIVE_FOLDER_ID),".temp_resumable_uploads"),folder=getOrCreateFolder(root,sessionKey),now=new Date().toISOString();
   sheet.appendRow([sessionKey,actorId,fileName,fileSize,totalChunks,"[]","ACTIVE",folder.getId(),oldSessionKey,"[]",now,now,tareaId,"",role,hash,String(payload.mimeType||"application/octet-stream")]);
   return {status:"success",sessionKey,confirmedChunks:[],totalChunks,folderId:folder.getId(),isResume:false};
@@ -3179,7 +3276,8 @@ function purgeSecurityCaches(payload) {
 }
 
 function uploadChunkUnlocked_(payload) {
-  const actorId=payload&&payload._verifiedUserId,role=payload&&payload._verifiedRole,sessionKey=payload&&payload.sessionKey;
+  const identity=getVerifiedTaskIdentity_(payload),actorId=identity&&identity.userId,role=identity&&identity.role,sessionKey=payload&&payload.sessionKey;
+  if(!identity||identity.authorized!==true)throw new Error("VERIFIED_IDENTITY_REQUIRED");
   const chunkIndex=Number(payload&&payload.chunkIndex),chunkData=payload&&payload.chunkData;
   if(!sessionKey||!Number.isInteger(chunkIndex)||!chunkData)throw new Error("Fragmento de carga incompleto.");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=getOrCreateSheet(ss,"SesionesCargaResumible"),session=findTaskServiceUploadSession(sheet,sessionKey);
@@ -3195,7 +3293,7 @@ function uploadChunkUnlocked_(payload) {
     created.push({chunkIndex,fileId:file.getId()});created.sort((a,b)=>a.chunkIndex-b.chunkIndex);
     sheet.getRange(session.rowIndex,10).setValue(JSON.stringify(created));sheet.getRange(session.rowIndex,6).setValue(JSON.stringify(created.map(x=>Number(x.chunkIndex))));sheet.getRange(session.rowIndex,12).setValue(new Date().toISOString());}
   const confirmed=created.map(x=>Number(x.chunkIndex));
-  if(confirmed.length===total){const result=reconstructFilePartsUnlocked_({_verifiedUserId:actorId,_verifiedRole:role,sessionKey});if(result.status!=="success")throw new Error(result.message||"No se pudo ensamblar la carga.");
+  if(confirmed.length===total){const result=reconstructFilePartsUnlocked_(Object.assign({},payload,{sessionKey}));if(result.status!=="success")throw new Error(result.message||"No se pudo ensamblar la carga.");
     return {status:"success",sessionKey,chunkIndex,confirmedChunks:confirmed,sessionCompleted:true,fileId:result.fileId,fileUrl:result.fileUrl,folderId:session.row[7]};}
   return {status:"success",sessionKey,chunkIndex,confirmedChunks:confirmed,sessionCompleted:false};
 }
@@ -3217,7 +3315,8 @@ function cancelUploadSessionUnlocked_(payload) {
 }
 
 function reconstructFilePartsUnlocked_(payload) {
-  const actorId=payload&&payload._verifiedUserId,sessionKey=payload&&payload.sessionKey;
+  const identity=getVerifiedTaskIdentity_(payload),actorId=identity&&identity.userId,sessionKey=payload&&payload.sessionKey;
+  if(!identity||identity.authorized!==true)throw new Error("VERIFIED_IDENTITY_REQUIRED");
   if(!actorId||!sessionKey)throw new Error("Sesión e identidad verificada son obligatorias.");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=getOrCreateSheet(ss,"SesionesCargaResumible"),session=findTaskServiceUploadSession(sheet,sessionKey);
   assertTaskServiceUploadSessionOwner(session,payload);
@@ -3228,7 +3327,7 @@ function reconstructFilePartsUnlocked_(payload) {
   const files=parts.map(p=>DriveApp.getFileById(p.fileId)),arrays=files.map(f=>f.getBlob().getBytes()),size=arrays.reduce((n,b)=>n+b.length,0),bytes=new Int8Array(size);let offset=0;
   arrays.forEach(b=>{bytes.set(b,offset);offset+=b.length;});
   const taskId=String(session.row[12]||""),task=getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1).find(r=>String(r[0]).trim()===taskId);
-  assertTaskServiceStudentCanAccessTask(ss,actorId,task);
+  assertTaskServiceStudentCanAccessTask(ss,actorId,task,payload,identity);
   const mime=String(session.row[16]||"application/octet-stream");
   const folder=DriveApp.getFolderById(session.row[7]),file=folder.createFile(Utilities.newBlob(bytes,mime,String(session.row[2]||"archivo")));
   try{logFileMetadata(ss,{fileName:file.getName(),fileId:file.getId(),fileUrl:file.getUrl(),mimeType:mime,sizeBytes:size,tareaId:taskId,
@@ -3263,11 +3362,11 @@ function readLegacyDocument(payload) {
       assertTaskServiceTeacherCanManageTask(payload,task,"READ_CONTENT");
     }else if(identity.role==="Estudiante"||identity.role==="Alumno"){
       if(ownerId!==identity.userId)throw new Error("RESOURCE_NOT_FOUND");
-      assertTaskServiceStudentCanAccessTask(ss,identity.userId,task);
+      assertTaskServiceStudentCanAccessTask(ss,identity.userId,task,payload,identity);
     }else if(["Padre","Tutor","Responsable"].includes(identity.role)){
       const linkedIds=getTaskServiceGuardianStudentIds(identity.userId).map(value=>String(value||"").trim());
       if(linkedIds.indexOf(ownerId)===-1)throw new Error("RESOURCE_NOT_FOUND");
-      assertTaskServiceStudentCanAccessTask(ss,ownerId,task);
+      assertTaskServiceStudentCanAccessTask(ss,ownerId,task,payload,identity);
     }else throw new Error("RESOURCE_NOT_FOUND");
 
     const targetFile=DriveApp.getFileById(requestedFileId);
