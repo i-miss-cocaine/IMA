@@ -96,3 +96,18 @@
   7. Cambiar el tenant de la sesión o revocar el permiso dinámico durante una operación; confirmar que no se reutiliza contexto anterior ni se produce una escritura parcial.
 - **Resultado esperado:** la búsqueda de candidatos devuelve únicamente personas con relación única a expedientes cuya titularidad activa pertenece al departamento autorizado; la correspondencia global requiere alcance institucional y permiso por acción.
 - **Evidencia requerida:** fecha, versión de deployment, roles/ámbitos sintéticos, permisos consultados, conteos de resultados, decisiones ALLOW/DENY y auditoría redactada. No incluir identificaciones, datos personales reales, tokens ni URLs sensibles.
+## BETA-FUNC-058 — TASK-153: exámenes por ownership del estudiante y relación del tutor
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que las consultas de exámenes resuelven el departamento desde el expediente estudiantil y que tutores/docentes no pueden consultar estudiantes fuera de su relación o ámbito.
+- **Precondiciones:** deployment EXAM privado; dos departamentos; estudiantes y tutores sintéticos; relaciones familiares vigentes y revocadas; expedientes estudiantiles; ownership activo y único por tenant; exámenes, entregas y asignaciones docentes sintéticas.
+- **Pasos:**
+  1. Como estudiante, consultar exámenes, preguntas y resultados propios; verificar que el departamento se deriva del expediente/ownership y que no se puede sustituir el ID del estudiante.
+  2. Como tutor, consultar el estudiante vinculado con relación vigente y permiso académico; verificar que el ámbito de exámenes se deriva del expediente del estudiante.
+  3. Revocar o vencer la relación del tutor y repetir; verificar denegación sin revelar resultados ni existencia de exámenes.
+  4. Como docente de DEP-A, consultar un estudiante de DEP-A; verificar acceso solo a exámenes/entregas cuya propiedad y asignación docente coinciden.
+  5. Como docente de DEP-A, intentar consultar estudiante de DEP-B; verificar RESOURCE_NOT_AVAILABLE y ausencia de lectura de preguntas/resultados.
+  6. Probar expedientes duplicados, ownership ausente/duplicado, tenant distinto y departamento sin correspondencia; todos deben fallar cerrados.
+  7. Verificar que las rutas de getAllExams, getExamQuestions, getStudentExams, getExamResult y submitExam aplican el contexto verificado en la acción correspondiente.
+- **Resultado esperado:** el usuario estudiante solo ve su información; el tutor solo la de estudiantes vinculados; el personal solo consulta estudiantes dentro de su ámbito y recursos/exámenes asignados.
+- **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, rol, relación, departamento propietario, operación y decisión. No incluir nombres reales, calificaciones institucionales, tokens ni URLs sensibles.
