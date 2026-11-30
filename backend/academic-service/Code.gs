@@ -11985,20 +11985,71 @@ function getIndividualCalendar(payload) {
 
 // [TAREA-F7-IMP-11] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta de horario personalizado del estudiante con metadatos de sincronización y frescura de datos.
 function getStudentSchedule(payload) {
-  const { userId, grado, seccion } = payload || {};
+  const request = payload || {};
+  const permission = validateRolePermission("getStudentSchedule", request);
+  if (!permission || permission.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", schedules: [] };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const normalizedRole = String(actor.role || "").trim().toUpperCase()
+    .replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I")
+    .replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
+  const isStudent = normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO";
+  const isGuardian = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"].indexOf(normalizedRole) !== -1;
+  let targetUserId = isStudent ? String(actor.userId).trim()
+    : String(request.userId || request.studentId || "").trim();
+  let targetGrado = request.grado, targetSeccion = request.seccion;
 
-  let targetGrado = grado;
-  let targetSeccion = seccion;
+  if (isGuardian) {
+    if (!targetUserId) return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
+    const guardianResult = getGuardianStudents({ userId: actor.userId, sessionToken: request.sessionToken });
+    const linkedIds = (guardianResult && guardianResult.data || [])
+      .map(student => String(student.studentUserId || student.userId || "").trim());
+    if (linkedIds.indexOf(targetUserId) === -1) return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
+  }
 
-  // Si no vienen grado y sección explícitos pero sí el userId, buscar su última matrícula activa
-  if ((!targetGrado || !targetSeccion) && userId) {
+  if (targetUserId) {
+    let personId = getStudentPersonIdForUser_(ss, targetUserId);
+    if (!personId) {
+      const personIdentity = getStudentIdentityForPerson_(ss, targetUserId);
+      if (personIdentity && personIdentity.userId) {
+        personId = targetUserId;
+        targetUserId = String(personIdentity.userId).trim();
+      }
+    }
+    if (!personId) return { status: "error", code: "RESOURCE_NOT_FOUND", schedules: [] };
+    const studentIdentity = getStudentIdentityForPerson_(ss, personId);
+    if (!studentIdentity || !studentIdentity.userId || studentIdentity.userId !== targetUserId) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", schedules: [] };
+    }
+    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    if (!expSheet) return { status: "error", code: "RESOURCE_NOT_FOUND", schedules: [] };
+    const expRows = expSheet.getDataRange().getValues().slice(1);
+    const expedienteMatches = expRows.filter(row => String(row[1] || "").trim() === personId);
+    if (expedienteMatches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", schedules: [] };
+    const access = assertStudentExpedienteScopeAccess_(request, ss, expSheet, expedienteMatches[0], "permisoAcademico", "READ");
+    if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
+
     const matRows = getOrCreateSheet(ss, "Matriculas").getDataRange().getValues().slice(1);
-    const userMat = matRows.filter(r => String(r[2]).trim() === String(userId).trim() && (r[8] === "Activa" || r[8] === "Confirmada"));
-    if (userMat.length > 0) {
-      const lastMat = userMat[userMat.length - 1];
-      targetGrado = targetGrado || lastMat[4];
-      targetSeccion = targetSeccion || lastMat[5];
+    const activeEnrollments = matRows.filter(row =>
+      String(row[2] || "").trim() === personId &&
+      ["ACTIVA", "CONFIRMADA"].indexOf(String(row[8] || "").trim().toUpperCase()) !== -1
+    );
+    if (!activeEnrollments.length) return { status: "error", code: "ACTIVE_ENROLLMENT_NOT_FOUND", schedules: [] };
+    const lastMat = activeEnrollments[activeEnrollments.length - 1];
+    const enrolledGrade = String(lastMat[4] || "").trim();
+    const enrolledSection = String(lastMat[5] || "").trim();
+    if ((targetGrado && normalizeString(targetGrado) !== normalizeString(enrolledGrade)) ||
+        (targetSeccion && normalizeString(targetSeccion) !== normalizeString(enrolledSection))) {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
+    }
+    targetGrado = enrolledGrade;
+    targetSeccion = enrolledSection;
+  } else {
+    const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+    if (!scope || scope.authorized !== true || scope.institutionWide !== true ||
+        (!targetGrado && !targetSeccion)) {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", schedules: [] };
     }
   }
 
@@ -12010,79 +12061,53 @@ function getStudentSchedule(payload) {
   const teacherAsigRows = getOrCreateSheet(ss, "AsignacionesDocentes").getDataRange().getValues().slice(1);
   const userRows = ss.getSheetByName("Usuarios") ? ss.getSheetByName("Usuarios").getDataRange().getValues().slice(1) : [];
 
-  // Filtrar ofertas que coincidan con grado y sección
-  const activeOffers = offerRows.filter(r => {
-    const rowGrado = getAcademicOfferValue(r, offerColumns, "grado", "");
-    const rowSeccion = getAcademicOfferValue(r, offerColumns, "seccion", "");
-    const rowEstado = String(getAcademicOfferValue(r, offerColumns, "estado", "Activa")).trim();
+  const activeOffers = offerRows.filter(row => {
+    const rowGrado = getAcademicOfferValue(row, offerColumns, "grado", "");
+    const rowSeccion = getAcademicOfferValue(row, offerColumns, "seccion", "");
+    const rowEstado = String(getAcademicOfferValue(row, offerColumns, "estado", "Activa")).trim();
     return (!targetGrado || normalizeString(rowGrado) === normalizeString(targetGrado)) &&
-           (!targetSeccion || normalizeString(rowSeccion) === normalizeString(targetSeccion)) &&
-           isAcademicOfferActive(rowEstado);
+      (!targetSeccion || normalizeString(rowSeccion) === normalizeString(targetSeccion)) &&
+      isAcademicOfferActive(rowEstado);
   });
-
-  const offerIds = activeOffers.map(o => String(getAcademicOfferValue(o, offerColumns, "ofertaId", "")).trim());
-
-  // Filtrar bloques de horario activos para las ofertas seleccionadas
-  const studentSchedules = horRows.filter(r => {
-    if (r[7] === "Inactivo") return false;
-    if (offerIds.length > 0) return offerIds.indexOf(String(r[1]).trim()) !== -1;
-    return false;
-  }).map(r => {
-    const offer = activeOffers.find(o => String(getAcademicOfferValue(o, offerColumns, "ofertaId", "")).trim() === String(r[1]).trim());
-    const asigId = offer ? getAcademicOfferValue(offer, offerColumns, "asignaturaId", "") : "";
-    const catalogItem = asigRows.find(a => String(a[0]).trim() === String(asigId).trim());
-    const asignaturaNombre = catalogItem ? catalogItem[1] : (asigId || "Asignatura General");
-
-    // Buscar sustitución o titular
-    const docUserId = r[6];
-    const subMatch = teacherAsigRows.find(ta => String(ta[1]).trim() === String(r[1]).trim() && ta[3] === "Sustituto" && ta[6] === "Temporal");
-    const actualDocUserId = subMatch ? subMatch[2] : docUserId;
-
-    const docUser = userRows.find(u => String(u[0]).trim() === String(actualDocUserId).trim());
-    const docenteNombre = docUser ? docUser[1] : "Docente Asignado";
-
+  const offerIds = activeOffers.map(row => String(getAcademicOfferValue(row, offerColumns, "ofertaId", "")).trim());
+  const studentSchedules = horRows.filter(row => {
+    if (row[7] === "Inactivo") return false;
+    return offerIds.indexOf(String(row[1] || "").trim()) !== -1;
+  }).map(row => {
+    const offer = activeOffers.find(item => String(getAcademicOfferValue(item, offerColumns, "ofertaId", "")).trim() === String(row[1]).trim());
+    const subjectId = offer ? getAcademicOfferValue(offer, offerColumns, "asignaturaId", "") : "";
+    const catalogItem = asigRows.find(item => String(item[0]).trim() === String(subjectId).trim());
+    const subjectName = catalogItem ? catalogItem[1] : (subjectId || "Asignatura General");
+    const teacherUserId = row[6];
+    const substitute = teacherAsigRows.find(item =>
+      String(item[1]).trim() === String(row[1]).trim() && item[3] === "Sustituto" && item[6] === "Temporal"
+    );
+    const actualTeacherUserId = substitute ? substitute[2] : teacherUserId;
+    const teacher = userRows.find(item => String(item[0]).trim() === String(actualTeacherUserId).trim());
     return {
-      horarioId: r[0],
-      ofertaId: r[1],
-      diaSemana: r[2],
-      horaInicio: r[3],
-      horaFin: r[4],
-      aulaCodigo: r[5],
-      docenteUserId: actualDocUserId,
-      docenteNombre: docenteNombre,
-      esSustituto: Boolean(subMatch),
-      asignaturaNombre: asignaturaNombre,
+      horarioId: row[0], ofertaId: row[1], diaSemana: row[2], horaInicio: row[3], horaFin: row[4],
+      aulaCodigo: row[5], docenteUserId: actualTeacherUserId,
+      docenteNombre: teacher ? teacher[1] : "Docente Asignado", esSustituto: Boolean(substitute),
+      asignaturaNombre: subjectName,
       grado: offer ? getAcademicOfferValue(offer, offerColumns, "grado", targetGrado) : targetGrado,
       seccion: offer ? getAcademicOfferValue(offer, offerColumns, "seccion", targetSeccion) : targetSeccion,
-      estado: r[7]
+      estado: row[7]
     };
   });
 
   studentSchedules.sort((a, b) => {
     const days = ["Lunes", "Martes", "Miércoles", "Miercoles", "Jueves", "Viernes", "Sábado", "Sabado"];
-    const dA = days.indexOf(a.diaSemana);
-    const dB = days.indexOf(b.diaSemana);
-    if (dA !== dB) return dA - dB;
+    const dayA = days.indexOf(a.diaSemana), dayB = days.indexOf(b.diaSemana);
+    if (dayA !== dayB) return dayA - dayB;
     return String(a.horaInicio).localeCompare(String(b.horaInicio));
   });
-
-  const lastSyncTime = new Date().toISOString();
-  const freshnessToken = "SYNC-SCHED-" + Date.now();
-
   return {
-    status: "success",
-    grado: targetGrado || "General",
-    seccion: targetSeccion || "A",
+    status: "success", grado: targetGrado || "General", seccion: targetSeccion || "A",
     schedules: studentSchedules,
-    meta: {
-      lastSyncTime,
-      freshnessToken,
-      totalActiveSlots: studentSchedules.length
-    }
+    meta: { lastSyncTime: new Date().toISOString(), freshnessToken: "SYNC-SCHED-" + Date.now(),
+      totalActiveSlots: studentSchedules.length }
   };
 }
-
-// [TAREA-F7-IMP-03] [Fase 7: Planificación Académica, Horarios y Recursos] - Herramienta de resolución asistida de conflictos (propuestas de aulas alternativas, bloques libres y sustitutos).
 function getScheduleConflictResolutionAlternatives(payload) {
   const { diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, ofertaId, estudiantesCount, excludeHorarioId } = payload || {};
   if (!diaSemana || !horaInicio || !horaFin) {
