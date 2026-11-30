@@ -1039,7 +1039,6 @@ function buildImportPreview_(payload) {
   if (!institutionId || auth.institutionId !== institutionId) {
     return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED", validForImport: false, errores: [] };
   }
-  if (!institutionId) return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED", validForImport: false, errores: [] };
   var fileValidation = validateImportWorkbookBinary_(input);
   if (!fileValidation || fileValidation.valid !== true) {
     return { status: "error", code: fileValidation && fileValidation.code || "IMPORT_FILE_INVALID", validForImport: false, errores: [] };
