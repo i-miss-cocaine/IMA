@@ -221,5 +221,15 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Hallazgo: saveImportMappingProfile consultaba permiso dinámico en importMappingProfileContext_ antes del lock, pero usaba el actor inicial para crear/actualizar el perfil sin refrescar la identidad ni revalidar permiso después de esperar.
 - Corrección: se elimina el caché de identidad bajo lock, se vuelve a ejecutar importMappingProfileContext_ y se comparan userId, rol, institución y membershipId antes de abrir hojas o escribir.
 - Contrato nuevo: tests/contracts/accounting-import-mapping-profile-permission.contract.test.js cubre permiso inicial, revocación bajo lock y cambio de usuario.
-- CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 pendiente.
+- CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS.
+- TASK-153 continúa En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.738 — TASK-153: identidad fresca en documentos y comprobantes (2026-12-01)
+
+- HEAD de entrada: 111ae9383b0f3415c0a0281c4f8d240c40b0743c; C3.017 sigue siendo el último checkpoint formal.
+- Hallazgo: varios endpoints adquirían lock y volvían a llamar getVerifiedAccountingIdentity_, pero el helper devolvía el objeto cacheado en payload.__imaVerifiedAccountingIdentity. La comparación de usuario/rol no garantizaba una reautenticación ni detectaba cambios de institución/membresía.
+- Corrección: helper común revalidateAccountingIdentityAfterLock_ elimina el caché, vuelve a verificar sesión y compara userId, rol, institución y membresía. Integrado en getEmployeeDocumentFile, uploadEmployeeDocument, uploadPaymentVoucher, getPaymentVouchers, revokeLegacyPaymentVoucherPublicLinks, getPaymentVoucherFile y reviewPaymentVoucher. La subida laboral pasa el actor fresco a la comprobación de ownership.
+- Contrato nuevo: tests/contracts/accounting-document-session-revalidation.contract.test.js con 11 escenarios de identidad, caché y uso post-lock.
+- CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 pendiente.
 - TASK-153 continúa En ejecución; no se crea C3.018.

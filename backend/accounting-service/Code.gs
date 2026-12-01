@@ -1779,6 +1779,23 @@ function enforcePrivateEmployeeDocumentFile_(fileUrl) {
   }
 }
 
+function revalidateAccountingIdentityAfterLock_(payload, expectedActor) {
+  var request = payload && typeof payload === "object" ? payload : {};
+  try { delete request.__imaVerifiedAccountingIdentity; } catch (_) {}
+  var actor = getVerifiedAccountingIdentity_(request);
+  if (!actor || actor.authorized !== true) {
+    return { authorized: false, code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  if (expectedActor && (
+      String(actor.userId || "") !== String(expectedActor.userId || "") ||
+      String(actor.role || "") !== String(expectedActor.role || "") ||
+      String(actor.institutionId || "") !== String(expectedActor.institutionId || "") ||
+      String(actor.membershipId || "") !== String(expectedActor.membershipId || ""))) {
+    return { authorized: false, code: "VERIFIED_IDENTITY_CHANGED" };
+  }
+  return actor;
+}
+
 function getEmployeeDocuments(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
@@ -3663,9 +3680,8 @@ function uploadPaymentVoucher(payload) {
   try {
     if (!lock.tryLock(10000)) throw new Error("LOCK_TIMEOUT");
     acquired = true;
-    var verified = getVerifiedAccountingIdentity_(input);
-    if (!verified || verified.authorized !== true || String(verified.userId) !== String(actor.userId) ||
-        String(verified.role) !== String(actor.role)) throw new Error("VERIFIED_IDENTITY_CHANGED");
+    var verified = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!verified || verified.authorized !== true) throw new Error(verified && verified.code || "VERIFIED_IDENTITY_CHANGED");
     var lockedPermission = validateRolePermission(verified, "uploadPaymentVoucher");
     if (!lockedPermission || lockedPermission.authorized !== true) throw new Error("ROLE_PERMISSION_CHANGED");
     var lockedOwner = assertPaymentVoucherOwnerAccess_(input, verified.userId);
@@ -3741,9 +3757,8 @@ function getPaymentVouchers(payload) {
   var lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return{status:"error",code:"LOCK_TIMEOUT"};
   try{
-    var verifiedActor=getVerifiedAccountingIdentity_(input);
-    if(!verifiedActor||verifiedActor.authorized!==true||String(verifiedActor.userId)!==String(actor.userId)||String(verifiedActor.role)!==String(actor.role))
-      return{status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+    var verifiedActor=revalidateAccountingIdentityAfterLock_(input,actor);
+    if(!verifiedActor||verifiedActor.authorized!==true)return{status:"error",code:verifiedActor&&verifiedActor.code||"VERIFIED_IDENTITY_CHANGED"};
     var lockedPermission=validateRolePermission(verifiedActor,"getPaymentVouchers",input);
     if(!lockedPermission||lockedPermission.authorized!==true)return{status:"error",code:lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED"};
     actor=verifiedActor;
@@ -3778,11 +3793,9 @@ function revokeLegacyPaymentVoucherPublicLinks(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
-    var verifiedActor = getVerifiedAccountingIdentity_(input);
-    if (!verifiedActor || verifiedActor.authorized !== true ||
-        String(verifiedActor.userId || "") !== String(actor.userId || "") ||
-        String(verifiedActor.role || "") !== String(actor.role || "")) {
-      return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!verifiedActor || verifiedActor.authorized !== true) {
+      return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
     }
     var lockedPermission = validateRolePermission(verifiedActor, "revokeLegacyPaymentVoucherPublicLinks", input);
     if (!lockedPermission || lockedPermission.authorized !== true) {
@@ -3866,9 +3879,8 @@ function getPaymentVoucherFile(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
-    var verifiedActor = getVerifiedAccountingIdentity_(input);
-    if (!verifiedActor || verifiedActor.authorized !== true || String(verifiedActor.userId) !== String(actor.userId) ||
-        String(verifiedActor.role) !== String(actor.role)) return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!verifiedActor || verifiedActor.authorized !== true) return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
     var lockedPermission = validateRolePermission(verifiedActor, "getPaymentVoucherFile", input);
     if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
     actor = verifiedActor;
@@ -3907,9 +3919,8 @@ function reviewPaymentVoucher(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
-    var verifiedActor = getVerifiedAccountingIdentity_(input);
-    if (!verifiedActor || verifiedActor.authorized !== true || String(verifiedActor.userId) !== String(actor.userId) ||
-        String(verifiedActor.role) !== String(actor.role)) return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!verifiedActor || verifiedActor.authorized !== true) return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
     var lockedPermission = validateRolePermission(verifiedActor, "reviewPaymentVoucher", input);
     if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID), schema = ensurePaymentVoucherEvidenceSchema_(ss);
@@ -4808,11 +4819,9 @@ function getEmployeeDocumentFile(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
-    var verifiedActor = getVerifiedAccountingIdentity_(input);
-    if (!verifiedActor || verifiedActor.authorized !== true ||
-        String(verifiedActor.userId || "") !== String(actor.userId || "") ||
-        String(verifiedActor.role || "") !== String(actor.role || "")) {
-      return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!verifiedActor || verifiedActor.authorized !== true) {
+      return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
     }
     var lockedPermission = validateRolePermission(verifiedActor, "getEmployeeDocumentFile", input);
     if (!lockedPermission || lockedPermission.authorized !== true) {
@@ -4903,7 +4912,7 @@ function uploadEmployeeDocument(payload) {
   if(!permission.authorized)return{status:"error",code:permission.code};
   var expedienteId=String(input.expedienteId||"").trim(),title=String(input.tituloDocumento||"").trim();
   if(!expedienteId||!title)return{status:"error",code:"EMPLOYEE_DOCUMENT_INPUT_INVALID"};
-  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId);
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId,actor);
   if(!access||access.authorized!==true)return{status:"error",code:access&&access.code==="VERIFIED_IDENTITY_REQUIRED"?"VERIFIED_IDENTITY_REQUIRED":"RESOURCE_SCOPE_DENIED"};
   var lock=LockService.getScriptLock();
   if(!lock.tryLock(5000))return{status:"error",code:"CONCURRENT_UPDATE_RETRY"};
@@ -4911,11 +4920,11 @@ function uploadEmployeeDocument(payload) {
   try{
     // Revalidate the session, dynamic permission and employee resource scope
     // after lock acquisition; the preflight authorization may have gone stale.
-    var refreshedActor=getVerifiedAccountingIdentity_(input);
+    var refreshedActor=revalidateAccountingIdentityAfterLock_(input,actor);
     if(!refreshedActor||refreshedActor.authorized!==true)return{status:"error",code:refreshedActor&&refreshedActor.code||"VERIFIED_IDENTITY_REQUIRED"};
     var refreshedPermission=validateRolePermission(refreshedActor,"uploadEmployeeDocument");
     if(!refreshedPermission||refreshedPermission.authorized!==true)return{status:"error",code:refreshedPermission&&refreshedPermission.code||"AUTH_PERMISSION_DENIED"};
-    var refreshedAccess=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId);
+    var refreshedAccess=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId,refreshedActor);
     if(!refreshedAccess||refreshedAccess.authorized!==true)return{status:"error",code:refreshedAccess&&refreshedAccess.code==="VERIFIED_IDENTITY_REQUIRED"?"VERIFIED_IDENTITY_REQUIRED":"RESOURCE_SCOPE_DENIED"};
     actor=refreshedActor;
     var headers=["DocumentoID","ExpedienteID","CategoriaDoc","TituloDocumento","ArchivoUrl","FechaCarga","CargadoPor","EstadoVisibilidad","Observaciones"];

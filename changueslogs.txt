@@ -5029,4 +5029,13 @@ C1.737 — IMA-ITER-20261201-015 — REVALIDACIÓN DE PERFILES DE MAPEO
 - Hallazgo: saveImportMappingProfile validaba permiso de importación antes de adquirir el lock, pero utilizaba el actor/contexto inicial al escribir sin refrescar sesión ni permiso bajo lock.
 - Corrección: al entrar al lock invalida __imaVerifiedAccountingIdentity, vuelve a resolver importMappingProfileContext_ y compara userId, rol, institución y membershipId. La escritura solo continúa con identidad y permiso vigentes.
 - Contrato nuevo tests/contracts/accounting-import-mapping-profile-permission.contract.test.js: permiso ausente antes del lock, revocación bajo lock sin abrir hojas y cambio de usuario bajo lock sin escritura.
-- HEAD de entrada: 386250e329315345ccad77bab4964ab7fb905664. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 pendiente tras commit.
+- HEAD de entrada: 386250e329315345ccad77bab4964ab7fb905664. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.738 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN DOCUMENTOS Y COMPROBANTES
+=============================================================================
+- Hallazgo: varias rutas protegidas con lock volvían a llamar getVerifiedAccountingIdentity_, pero el payload conservaba __imaVerifiedAccountingIdentity, por lo que la supuesta revalidación podía devolver el actor cacheado. Se detectó en descargas/subidas de documentos laborales y en operaciones de comprobantes de pago.
+- Corrección: helper común revalidateAccountingIdentityAfterLock_ invalida el caché, vuelve a verificar sesión y compara userId, rol, institutionId y membershipId. Integrado en getEmployeeDocumentFile, uploadEmployeeDocument, uploadPaymentVoucher, getPaymentVouchers, revokeLegacyPaymentVoucherPublicLinks, getPaymentVoucherFile y reviewPaymentVoucher. La subida laboral reutiliza el actor fresco al validar ownership.
+- Contrato nuevo tests/contracts/accounting-document-session-revalidation.contract.test.js: 11 escenarios de invalidación de caché, cambio de identidad, sesión revocada e integración después de lock en las siete operaciones.
+- HEAD de entrada: 111ae9383b0f3415c0a0281c4f8d240c40b0743c. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 pendiente tras commit.
