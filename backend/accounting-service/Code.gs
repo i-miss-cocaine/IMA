@@ -2377,6 +2377,8 @@ function submitVacationRequest(payload) {
 function getLeaveVacationRequests(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", data: [], solicitudes: [] };
+  var permission = validateRolePermission(actor, "getLeaveVacationRequests", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED", data: [], solicitudes: [] };
   var role = normalizeVacationRole_(actor.role);
   if (["empleado","recursoshumanos","director","administrador"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED", data: [], solicitudes: [] };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), snapshot = getVacationSheetSnapshot_(ss);
@@ -2399,6 +2401,8 @@ function getLeaveVacationRequests(payload) {
 function getVacationRequests(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", solicitudes: [], data: [] };
+  var permission = validateRolePermission(actor, "getVacationRequests", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED", solicitudes: [], data: [] };
   var role = normalizeVacationRole_(actor.role);
   if (role === "empleado" && String(input.expedienteId || "").trim()) return { status: "error", code: "RESOURCE_NOT_FOUND", solicitudes: [], data: [] };
   if (["recursoshumanos","director","administrador"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED", solicitudes: [], data: [] };
@@ -2981,6 +2985,8 @@ function resolveStaffAttendanceEmployeeAccess_(payload, ss, employeeId, actor) {
 function recordStaffCheckIn(payload) {
   var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
   if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  var permission=validateRolePermission(actor,"recordStaffCheckIn",input);
+  if(!permission||permission.authorized!==true)return {status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
   var role=normalizeVacationRole_(actor.role),type=String(input.tipoRegistro||"Entrada").trim();
   if(["Entrada","Salida"].indexOf(type)===-1)return {status:"error",code:"INVALID_ATTENDANCE_TYPE"};
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=resolveStaffAttendanceEmployeeAccess_(input,ss,input.empleadoId,actor);
@@ -2995,9 +3001,12 @@ function recordStaffCheckIn(payload) {
   var lock=LockService.getScriptLock();
   if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY"};
   try{
+    try{delete input.__imaVerifiedAccountingIdentity;}catch(_){}
     var lockedActor=getVerifiedAccountingIdentity_(input);
     if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
-      normalizeVacationRole_(lockedActor.role)!==role)return {status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+      normalizeVacationRole_(lockedActor.role)!==role||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))return {status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+    var lockedPermission=validateRolePermission(lockedActor,"recordStaffCheckIn",input);
+    if(!lockedPermission||lockedPermission.authorized!==true)return {status:"error",code:lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED"};
     var lockedAccess=resolveStaffAttendanceEmployeeAccess_(input,ss,input.empleadoId,lockedActor);
     if(!lockedAccess.authorized||String(lockedAccess.employeeId||"")!==String(access.employeeId||""))return {status:"error",code:lockedAccess.code||"RESOURCE_NOT_FOUND"};
     access=lockedAccess;
@@ -3029,6 +3038,8 @@ function recordStaffAttendance(payload) {
 function getStaffAttendanceLogs(payload) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", asistencias: [] };
+  var permission = validateRolePermission(actor, "getStaffAttendanceLogs", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED", asistencias: [] };
   var role = normalizeVacationRole_(actor.role);
   var staffRoles = ["recursoshumanos","director","subdirector","administrador"];
   var selfRoles = ["empleado","profesor"];
@@ -3066,7 +3077,7 @@ function getStaffAttendanceLogs(payload) {
     var id = String(row[0] || "").trim(), userId = String(row[2] || "").trim();
     var access = employeeAccess.byUserId[userId], date = row[1] instanceof Date ? row[1] : new Date(row[1]);
     if (!id || counts[id] !== 1 || !access || (requested && requested !== userId) || isNaN(date.getTime())) return;
-    var ownership = assertEmployeeExpedienteScopeAccess_(input, ss, access.expedienteId);
+    var ownership = assertEmployeeExpedienteScopeAccess_(input, ss, access.expedienteId, actor);
     if (!ownership || ownership.authorized !== true) return;
     if (start && date < start) return;
     if (end && date > end) return;
@@ -12330,9 +12341,11 @@ function calculateExtraordinaryPayroll(payload) {
   }
 }
 
-function getEmployeeLoansAdvances(payload) {
+function getEmployeeLoansAdvances(payload, permissionAction) {
   const p = payload || {}, actor = getVerifiedAccountingIdentity_(p);
-  if (!actor.authorized) return { status: "error", code: actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+  const permission = validateRolePermission(actor, String(permissionAction || "getEmployeeLoansAdvances"), p);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED", message: "Acceso denegado." };
   const role = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
   const self = ["EMPLEADO", "TRABAJADOR", "PERSONAL"].indexOf(role) !== -1;
   if (!self && ["RECURSOSHUMANOS", "ADMINISTRADOR"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED", message: "Acceso denegado." };
@@ -12374,7 +12387,7 @@ function getEmployeeLoansAdvances(payload) {
   const allowedUser = userId => {
     userId = String(userId || "").trim();
     if (!userId || !expedienteByUser[userId]) return false;
-    if (!Object.prototype.hasOwnProperty.call(accessCache, userId)) accessCache[userId] = assertEmployeeExpedienteScopeAccess_(p, ss, expedienteByUser[userId]);
+    if (!Object.prototype.hasOwnProperty.call(accessCache, userId)) accessCache[userId] = assertEmployeeExpedienteScopeAccess_(p, ss, expedienteByUser[userId], actor);
     return !!accessCache[userId].authorized;
   };
   if (targetUser && !allowedUser(targetUser)) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "No existen solicitudes disponibles." };
@@ -12583,7 +12596,7 @@ function manageEmployeeLoanAdvance(payload) {
 function getLoanAmortizationSchedule(payload) {
   const p = payload || {}, prestamoId = String(p.prestamoId || "").trim();
   if (!prestamoId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Préstamo no disponible." };
-  const res = getEmployeeLoansAdvances(Object.assign({}, p, { prestamoId: prestamoId }));
+  const res = getEmployeeLoansAdvances(Object.assign({}, p, { prestamoId: prestamoId }), "getLoanAmortizationSchedule");
   if (!res || res.status !== "success") return res || { status: "error", code: "RESOURCE_NOT_FOUND", message: "Préstamo no disponible." };
   const matches = (res.solicitudes || []).filter(item => String(item.prestamoId || "").trim() === prestamoId);
   if (matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Préstamo no disponible." };

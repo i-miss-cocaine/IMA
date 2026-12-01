@@ -150,16 +150,12 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Siguiente superficie: continuar revisión de documentos/firma, operaciones masivas y búsquedas/exportaciones; verificar también la ruta de administración del parámetro en la interfaz existente.
 
 
-### Continuidad C1.731 — TASK-153: permiso de operación en autoservicio laboral (2026-12-01)
+### Continuidad C1.732 — TASK-153: permisos explícitos en operaciones laborales (2026-12-01)
 
-- HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e; último checkpoint formal: C3.017.
-- Hallazgo: getEmployeeSelfServicePortal estaba incluido en employeeScopeActions y tenía una lista de roles permitidos, pero el endpoint no llamaba validateRolePermission. Por ello no aplicaba el permiso dinámico específico de la operación antes de consultar datos laborales, salariales y de préstamos.
-- Corrección: se exige permiso explícito getEmployeeSelfServicePortal antes de abrir la hoja; para el acceso administrativo se pasa el actor autenticado ya verificado a assertEmployeeExpedienteScopeAccess_, conservando la validación de ownership y evitando resolver la identidad otra vez.
-- Contrato añadido: tests/contracts/accounting-employee-self-service-portal-scope.contract.test.js cubre denegación antes de lecturas, no suplantación de usuario objetivo en self-service, acceso de personal dentro/fuera de ámbito, reutilización de identidad y usuario ambiguo.
-- Archivos: backend/accounting-service/Code.gs, contrato nuevo, changueslogs.txt y este contexto.
-- HEAD inicial verificado: 809f36f496caf02d81df92ee591aefe00db7049e. Run base 46658952609 SUCCESS: 501/501 Node tests, diez comprobaciones node --check y git diff --check PASS. La ejecución del nuevo contrato queda pendiente de CI después de publicar.
-- TASK-153 permanece En ejecución; no se crea C3.018 hasta completar todos sus criterios. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
-
-- Corrección de verificación C1.731: run 46695155307 FAILURE, 506 pruebas (501 PASS/5 FAIL). La causa fue el extractor VM del contrato, que incluyó inicialización global Apps Script y falló por PropertiesService no definido. Se corrige el límite de extracción sin retirar escenarios; el nuevo run debe confirmar la suite completa.
-
-- Segundo ajuste del contrato C1.731: run 46695378016 FAILURE, 506 pruebas (502 PASS/4 FAIL); el extractor ya aisló la función, pero el fixture no definía SPREADSHEET_ID. Se agrega SS-1 sintético y se vuelve a ejecutar sin cambiar el endpoint ni quitar pruebas.
+- HEAD de entrada: e15ae3dd1d262a55501c0917d3746f8c7479e85b; C3.017 continúa como último checkpoint formal.
+- Revisión de employeeScopeActions encontró endpoints que estaban incluidos en la matriz dinámica, pero no llamaban validateRolePermission en su entrada: getStaffAttendanceLogs, getEmployeeLoansAdvances, recordStaffCheckIn, getLeaveVacationRequests y getVacationRequests. getLoanAmortizationSchedule delegaba en el listado y no distinguía su permiso.
+- Corrección: permiso exacto antes de lectura en cada endpoint; el lector de préstamos acepta internamente la acción efectiva para que la amortización use getLoanAmortizationSchedule sin heredar permiso de listado. recordStaffCheckIn revalida sesión/actor, institución y permiso después del lock y antes de escribir. Se reutiliza actor verificado en ownership de asistencia y préstamos.
+- Pruebas añadidas a tests/contracts/accounting-employee-permission-guards.contract.test.js: siete escenarios, incluyendo denegación antes de lectura y revocación bajo lock sin escritura.
+- Archivos: backend/accounting-service/Code.gs, contrato de permisos laborales, changueslogs.txt y este contexto.
+- CI de C1.731 run 46695555506 SUCCESS: 506/506 pruebas Node.js, diez node --check y git diff --check PASS. El clon local falló por DNS (NOT RUN local); CI usó runner GitHub Actions Node.js 24.
+- Pruebas de C1.732 quedan pendientes de CI. TASK-153 sigue En ejecución y no se crea C3.018. Siguiente revisión: otros endpoints de ACCOUNTING/USER para descargas, firma, exportación y concesiones de referencias.
