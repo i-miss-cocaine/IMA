@@ -17,14 +17,16 @@ function makeSheet(rows){
   getDataRange:()=>({getValues:()=>data.map(row=>row.slice())}),
   getLastRow:()=>data.length,
   appendRow:row=>data.push(row.slice()),
+  deleteRow:row=>data.splice(row-1,1),
   getRange:(row,col,nr,nc)=>({setValues:values=>{for(let i=0;i<nr;i++){for(let j=0;j<nc;j++)data[row-1+i][col-1+j]=values[i][j];}}}),
   rows:()=>data.map(row=>row.slice())
  };
 }
-function context(taskRows,deliveryRows=[]){
+function context(taskRows,deliveryRows=[],versionAppendFails=false){
  const tasks=makeSheet([["TareaID","Tipo","Titulo","Descripcion","Parcial","Asignatura","Grado","Seccion","FechaLimite"],...taskRows]);
  const deliveries=makeSheet([["EntregaID","TareaID","UserID","Fecha","FileID","Calificacion","Estado","Observaciones","MimeType"],...deliveryRows]);
  const versions=makeSheet([["ID","EntregaID","TareaID","UserID","VersionNum","ArchivoUrl","FileID","MimeType","TextoRespuesta","EnlaceExterno","FechaEnvio","Estado","Observaciones"]]);
+ if(versionAppendFails)versions.appendRow=()=>{throw Error("VERSION_APPEND_FAILED");};
  let accessCalls=0,releases=0,opens=0;
  const ss={getSheetByName:name=>({Tareas:tasks,Entregas:deliveries,EntregasVersiones:versions}[name]||null)};
  const ctx={
@@ -106,4 +108,22 @@ test("submitAssignment rechaza entregas existentes duplicadas sin modificar ning
  assert.equal(c.deliveries.rows()[1][0],"DEL-1");
  assert.equal(c.deliveries.rows()[2][0],"DEL-2");
  assert.equal(c.versions.rows().length,1);
+});
+
+test("submitAssignment revierte la nueva entrega si falla el registro de su versión",()=>{
+ const task=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10"];
+ const c=context([task],[],true);
+ assert.throws(()=>c.submitAssignment({tareaId:"TASK-1"}),/VERSION_APPEND_FAILED/);
+ assert.equal(c.deliveries.rows().length,1);
+ assert.equal(c.versions.rows().length,1);
+ assert.equal(c.stats().releases,1);
+});
+test("submitAssignment restaura la entrega anterior si falla el registro de una nueva versión",()=>{
+ const task=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10"];
+ const old=["DEL-1","TASK-1","STU-1","2026-11-30","","","borrador","nota anterior",""];
+ const c=context([task],[old],true);
+ assert.throws(()=>c.submitAssignment({tareaId:"TASK-1",observaciones:"nota nueva"}),/VERSION_APPEND_FAILED/);
+ assert.deepEqual(c.deliveries.rows()[1],old);
+ assert.equal(c.versions.rows().length,1);
+ assert.equal(c.stats().releases,1);
 });

@@ -2295,9 +2295,15 @@ function submitAssignment(payload) {
     const idx=deliveryMatches.length?deliveryMatches[0].index:-1;
     let entregaId,versionNum=1,estado=payload.esBorrador?"borrador":"Pendiente de revisión";
     if(taskRow[8]&&!payload.esBorrador&&now.getTime()>new Date(taskRow[8]).getTime())estado="EntregadaTarde";
-    if(idx>0){entregaId=data[idx][0];const prev=data[idx],wasDeleted=String(prev[6]||"").trim().toLowerCase()==="eliminada";versionNum=versions.getDataRange().getValues().filter(r=>String(r[1]).trim()===String(entregaId).trim()).length+1;prev[3]=now;prev[4]=fileId||"";prev[6]=estado;prev[8]=mimeType;if(wasDeleted){prev[5]="";prev[7]="";const headerNames=(data[0]||[]).map(value=>String(value||"").trim().toLowerCase());["eliminadapor","eliminadarol","eliminadaen","motivoeliminacion"].forEach(name=>{const column=headerNames.indexOf(name);if(column>=0)prev[column]="";});}entregas.getRange(idx+1,1,1,prev.length).setValues([prev]);}
-    else{entregaId="ENT-"+Utilities.getUuid();entregas.appendRow([entregaId,tareaId,actorId,now,fileId||"","",estado,payload.observaciones||"",mimeType]);}
-    versions.appendRow(["VER-"+Utilities.getUuid(),entregaId,tareaId,actorId,versionNum,fileId&&mimeType!=="folder"?"https://drive.google.com/file/d/"+fileId+"/view":"",fileId||"",mimeType,payload.textoRespuesta||"",payload.enlaceExterno||"",now,estado,payload.observaciones||""]);
+    let originalDeliveryRow=null,newDeliveryRowIndex=0;
+    if(idx>0){entregaId=data[idx][0];const prev=data[idx],wasDeleted=String(prev[6]||"").trim().toLowerCase()==="eliminada";originalDeliveryRow=prev.slice();versionNum=versions.getDataRange().getValues().filter(r=>String(r[1]).trim()===String(entregaId).trim()).length+1;prev[3]=now;prev[4]=fileId||"";prev[6]=estado;prev[8]=mimeType;if(wasDeleted){prev[5]="";prev[7]="";const headerNames=(data[0]||[]).map(value=>String(value||"").trim().toLowerCase());["eliminadapor","eliminadarol","eliminadaen","motivoeliminacion"].forEach(name=>{const column=headerNames.indexOf(name);if(column>=0)prev[column]="";});}entregas.getRange(idx+1,1,1,prev.length).setValues([prev]);}
+    else{entregaId="ENT-"+Utilities.getUuid();newDeliveryRowIndex=data.length+1;entregas.appendRow([entregaId,tareaId,actorId,now,fileId||"","",estado,payload.observaciones||"",mimeType]);}
+    try{versions.appendRow(["VER-"+Utilities.getUuid(),entregaId,tareaId,actorId,versionNum,fileId&&mimeType!=="folder"?"https://drive.google.com/file/d/"+fileId+"/view":"",fileId||"",mimeType,payload.textoRespuesta||"",payload.enlaceExterno||"",now,estado,payload.observaciones||""]);}
+    catch(versionError){
+      try{if(idx>0&&originalDeliveryRow)entregas.getRange(idx+1,1,1,originalDeliveryRow.length).setValues([originalDeliveryRow]);else if(newDeliveryRowIndex>0)entregas.deleteRow(newDeliveryRowIndex);}
+      catch(rollbackError){throw new Error("TASK_SUBMISSION_VERSION_ROLLBACK_FAILED");}
+      throw versionError;
+    }
     return {status:"success",message:payload.esBorrador?"Borrador de tarea guardado.":"Tarea entregada y registrada en el servidor.",data:{entregaId,versionNum,submissionToken:"RECIEVED-"+Utilities.getUuid(),fechaRecepcion:now.toISOString(),estado}};
   }finally{if(lockHeld){try{lock.releaseLock();}catch(releaseError){Logger.log("No se pudo liberar ScriptLock en submitAssignment: "+releaseError.message);}}}
 }
