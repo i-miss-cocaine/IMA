@@ -5548,8 +5548,63 @@ function updateLeaderboard(ss, gameId, userId, asignatura, grado, dominio) {
 }
 
 function getLearningProfile(payload) {
-  const data = getOrCreateSheet(SpreadsheetApp.openById(SPREADSHEET_ID), "LearningProfile").getDataRange().getValues().slice(1);
-  return { status: "success", data: data.filter(r => r[1] === payload.userId).map(r => ({ asignatura: r[2], tema: r[3], nivel: r[4], intentos: r[5], aciertos: r[6], porcentaje: r[7], dominio: r[8] })) };
+  var p = payload || {};
+  var actorRole = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  var normalizedRole = actorRole.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  var guardianRoles = ["PADRE", "TUTOR", "RESPONSABLE"];
+  var requestedUserId = String(p.userId || actorId).trim();
+  if (!requestedUserId) return { status: "error", code: "USER_ID_REQUIRED" };
+
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var access = resolveAuthorizationRequestStudentScope_(p, ss, requestedUserId, "READ");
+    if (!access || access.authorized !== true || !access.studentUserId) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
+
+    if (guardianRoles.indexOf(normalizedRole) !== -1) {
+      var guardianResult = getGuardianStudents(Object.assign({}, p, {
+        userId: actorId, userIdResponsable: actorId
+      }));
+      var guardianRows = guardianResult && guardianResult.status === "success" && Array.isArray(guardianResult.data)
+        ? guardianResult.data : [];
+      var linked = guardianRows.filter(function(student) {
+        if (!student || typeof student !== "object") return false;
+        return String(student.studentUserId || student.userId || "").trim() === String(access.studentUserId).trim() ||
+          String(student.expedienteEstudianteId || "").trim() === String(access.expedienteId || "").trim();
+      });
+      if (linked.length !== 1 || !hasExplicitGuardianDomainPermission_(linked[0], "permisoAcademico")) {
+        return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      }
+    }
+
+    var sheet = ss.getSheetByName("LearningProfile");
+    if (!sheet || (typeof sheet.getLastRow === "function" && sheet.getLastRow() === 0)) {
+      return { status: "success", data: [] };
+    }
+    var values = sheet.getDataRange().getValues();
+    var headers = ["profileId", "userId", "asignatura", "tema", "nivel", "intentos",
+      "aciertos", "porcentajeAciertos", "indiceDominio", "ultimaActualizacion"];
+    if (!values.length || JSON.stringify((values[0] || []).slice(0, headers.length).map(String)) !== JSON.stringify(headers)) {
+      return { status: "error", code: "LEARNING_PROFILE_SCHEMA_INVALID" };
+    }
+    var targetUserId = String(access.studentUserId).trim();
+    var data = values.slice(1).filter(function(row) {
+      return String(row[1] || "").trim() === targetUserId;
+    }).map(function(row) {
+      return {
+        asignatura: row[2], tema: row[3], nivel: row[4], intentos: row[5],
+        aciertos: row[6], porcentaje: row[7], dominio: row[8]
+      };
+    });
+    return { status: "success", data: data };
+  } catch (error) {
+    return { status: "error", code: "LEARNING_PROFILE_READ_FAILED" };
+  }
 }
 
 function mergeGuestData(payload) {
