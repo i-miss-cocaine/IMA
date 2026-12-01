@@ -10791,115 +10791,157 @@ function deleteClassSchedule(payload){
  }finally{if(held)lock.releaseLock();}
 }
 function publishClassSchedules(payload) {
+  const p = payload || {};
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
     acquired = lock.tryLock(15000);
-    if (!acquired) {
-      throw new Error("Otra operación de publicación o modificación de horarios está en curso. Intente nuevamente en unos instantes.");
+    if (!acquired) return { status:"error", code:"SCHEDULE_PUBLISH_LOCK_TIMEOUT", retryable:true };
+
+    const permission = validateRolePermission("publishClassSchedules", p);
+    if (!permission || permission.authorized !== true) return { status:"error", code:"ROLE_PERMISSION_DENIED" };
+    const actor = getVerifiedAcademicIdentity_(p);
+    if (!actor || actor.authorized !== true || !actor.userId || !actor.role) {
+      return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
     }
 
-  const { anoLectivo, ofertaIds } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HorariosClase");
-  const data = sheet.getDataRange().getValues();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const scope = getVerifiedAcademicDepartmentScope_(p, ss, actor);
+    if (!scope || scope.authorized !== true || !scope.institutionId) {
+      return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
+    }
+    const sheet = getOrCreateSheet(ss, "HorariosClase");
+    const scheduleInfo = getAcademicScheduleColumnMap_(sheet);
+    if (!scheduleInfo || scheduleInfo.authorized !== true) return { status:"error", code:"SCHEDULE_SCHEMA_INVALID" };
+    const allRows = scheduleInfo.data.slice(1);
+    if (!allRows.length) {
+      return { status:"success", message:"No existen horarios para publicar.", publishedCount:0, conflicts:[] };
+    }
 
-  if (data.length <= 1) {
-    return { status: "success", message: "No existen horarios para publicar.", publishedCount: 0, conflicts: [] };
-  }
+    const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true || !offerIndex.byId) {
+      return { status:"error", code:"OFFER_SCOPE_UNVERIFIED" };
+    }
+    const m = scheduleInfo.map;
+    const requestedOfferIds = Array.isArray(p.ofertaIds) ? p.ofertaIds.map(value => String(value || "").trim()) : [];
+    const requestedSet = Object.create(null);
+    if (requestedOfferIds.length) {
+      if (requestedOfferIds.some(id => !id) || new Set(requestedOfferIds).size !== requestedOfferIds.length) {
+        return { status:"error", code:"SCHEDULE_OFFER_FILTER_INVALID" };
+      }
+      for (const offerId of requestedOfferIds) {
+        const offer = offerIndex.byId[offerId];
+        if (!offer || !academicDepartmentScopeAllows_(scope, offer.departmentId)) {
+          return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
+        }
+        requestedSet[offerId] = true;
+      }
+    }
 
-  const rows = data.slice(1);
-  // Filtrar horarios en estado Borrador
-  let draftSchedules = rows.map((r, i) => ({ rowIdx: i + 2, r })).filter(item => item.r[7] === "Borrador");
-
-  if (Array.isArray(ofertaIds) && ofertaIds.length > 0) {
-    draftSchedules = draftSchedules.filter(item => ofertaIds.includes(String(item.r[1]).trim()));
-  } else if (anoLectivo) {
-    draftSchedules = draftSchedules.filter(item => String(item.r[1]).includes(String(anoLectivo)));
-  }
-
-  if (draftSchedules.length === 0) {
-    return { status: "success", message: "No se encontraron bloques en Borrador para publicar.", publishedCount: 0, conflicts: [] };
-  }
-
-  const conflicts = [];
-
-  // Validar cada bloque de la matriz antes de cambiar su estado
-  draftSchedules.forEach(item => {
-    const r = item.r;
-    const conflict = checkScheduleConflict({
-      diaSemana: r[2],
-      horaInicio: r[3],
-      horaFin: r[4],
-      aulaCodigo: r[5],
-      docenteUserId: r[6],
-      ofertaId: r[1],
-      excludeHorarioId: r[0]
+    const scheduleIdCounts = Object.create(null);
+    allRows.forEach(row => {
+      const id = String(row[m.horarioid] || "").trim();
+      if (id) scheduleIdCounts[id] = (scheduleIdCounts[id] || 0) + 1;
+    });
+    const draftSchedules = [];
+    allRows.forEach((row, index) => {
+      if (String(row[m.estado] || "").trim().toUpperCase() !== "BORRADOR") return;
+      const offerId = String(row[m.ofertaid] || "").trim();
+      if (requestedOfferIds.length && requestedSet[offerId] !== true) return;
+      const offer = offerIndex.byId[offerId];
+      if (!offer || !String(offer.departmentId || "").trim()) return;
+      if (!academicDepartmentScopeAllows_(scope, offer.departmentId)) return;
+      if (p.anoLectivo && String(offer.anoId || "").trim() !== String(p.anoLectivo).trim()) return;
+      const scheduleId = String(row[m.horarioid] || "").trim();
+      if (!scheduleId || scheduleIdCounts[scheduleId] !== 1) {
+        return;
+      }
+      draftSchedules.push({ rowIdx:index + 2, row:row, offer:offer, scheduleId:scheduleId, offerId:offerId });
     });
 
-    if (conflict.hasConflict) {
-      conflicts.push({
-        horarioId: r[0],
-        ofertaId: r[1],
-        diaSemana: r[2],
-        horaInicio: r[3],
-        horaFin: r[4],
-        reason: conflict.reason
-      });
+    const ambiguousSelected = allRows.some((row, index) => {
+      if (String(row[m.estado] || "").trim().toUpperCase() !== "BORRADOR") return false;
+      const offerId = String(row[m.ofertaid] || "").trim();
+      if (requestedOfferIds.length && requestedSet[offerId] !== true) return false;
+      const offer = offerIndex.byId[offerId];
+      if (!offer || !academicDepartmentScopeAllows_(scope, offer.departmentId)) return false;
+      if (p.anoLectivo && String(offer.anoId || "").trim() !== String(p.anoLectivo).trim()) return false;
+      const id = String(row[m.horarioid] || "").trim();
+      return !id || scheduleIdCounts[id] !== 1;
+    });
+    if (ambiguousSelected) return { status:"error", code:"SCHEDULE_ID_AMBIGUOUS" };
+
+    if (!draftSchedules.length) {
+      return { status:"success", message:"No se encontraron bloques autorizados en Borrador para publicar.", publishedCount:0, conflicts:[] };
     }
-  });
 
-  if (conflicts.length > 0) {
+    const conflicts = [];
+    for (const item of draftSchedules) {
+      const row = item.row;
+      const conflict = checkScheduleConflict({
+        diaSemana:row[m.diasemana], horaInicio:row[m.horainicio], horaFin:row[m.horafin],
+        aulaCodigo:row[m.aulacodigo], docenteUserId:row[m.docenteuserid],
+        ofertaId:item.offerId, excludeHorarioId:item.scheduleId
+      });
+      if (!conflict || typeof conflict.hasConflict !== "boolean") {
+        return { status:"error", code:"SCHEDULE_CONFLICT_VALIDATION_FAILED", publishedCount:0, conflicts:[] };
+      }
+      if (conflict.hasConflict) {
+        conflicts.push({
+          horarioId:item.scheduleId, ofertaId:item.offerId,
+          diaSemana:row[m.diasemana], horaInicio:row[m.horainicio], horaFin:row[m.horafin],
+          reason:conflict.reason
+        });
+      }
+    }
+    if (conflicts.length) {
+      return { status:"error", code:"SCHEDULE_CONFLICTS_FOUND",
+        message:"Se encontraron conflictos que impiden la publicación de los horarios autorizados.",
+        publishedCount:0, conflicts:conflicts };
+    }
+
+    draftSchedules.forEach(item => sheet.getRange(item.rowIdx, m.estado + 1).setValue("Activo"));
+    const publishedCount = draftSchedules.length;
+    const publisher = String(actor.userId);
+    logStructuredEvent("ACADEMIC", "publishClassSchedules", "INFO", "SCHEDULES_PUBLISHED",
+      "Publicación de horarios dentro del ámbito departamental verificado.",
+      { institutionId:scope.institutionId, departmentIds:scope.institutionWide===true?[]:scope.departmentIds,
+        publishedCount:publishedCount, offerIds:draftSchedules.map(item=>item.offerId) }, actor.role);
+
+    try {
+      const versionSheet = getOrCreateSheet(ss, "VersionesHorarios");
+      const newVersionId = "VER-HOR-" + Utilities.getUuid().substring(0, 8).toUpperCase();
+      const activeBlocks = sheet.getDataRange().getValues().slice(1).filter(row => {
+        if (String(row[m.estado] || "").trim().toUpperCase() !== "ACTIVO") return false;
+        const offer = offerIndex.byId[String(row[m.ofertaid] || "").trim()];
+        return !!offer && academicDepartmentScopeAllows_(scope, offer.departmentId);
+      }).map(row => ({
+        horarioId:row[m.horarioid], ofertaId:row[m.ofertaid], diaSemana:row[m.diasemana],
+        horaInicio:row[m.horainicio], horaFin:row[m.horafin], aulaCodigo:row[m.aulacodigo],
+        docenteUserId:row[m.docenteuserid], estado:row[m.estado]
+      }));
+      const years = Array.from(new Set(draftSchedules.map(item=>String(item.offer.anoId || "").trim()).filter(Boolean)));
+      const versionYear = p.anoLectivo ? String(p.anoLectivo).trim() : (years.length===1 ? years[0] : "MULTIPLE");
+      versionSheet.appendRow([
+        newVersionId, versionYear,
+        "Publicación de matriz de horarios dentro del ámbito autorizado (" + publishedCount + " bloques)",
+        activeBlocks.length, JSON.stringify(activeBlocks), publisher, new Date().toISOString()
+      ]);
+    } catch (versionError) {
+      logStructuredEvent("ACADEMIC", "publishClassSchedules", "WARN", "VERSION_SNAPSHOT_FAILED",
+        "No se pudo guardar la instantánea de horarios autorizados.", { institutionId:scope.institutionId }, actor.role);
+    }
+
     return {
-      status: "error",
-      message: `Se encontraron ${conflicts.length} conflicto(s) que impiden la publicación de la matriz de horarios.`,
-      publishedCount: 0,
-      conflicts
+      status:"success",
+      message:"Horarios del ámbito autorizado publicados correctamente.",
+      publishedCount:publishedCount,
+      conflicts:[]
     };
-  }
-
-  // Si no existen conflictos, proceder a activar todos los bloques de la propuesta
-  let publishedCount = 0;
-  draftSchedules.forEach(item => {
-    sheet.getRange(item.rowIdx, 8).setValue("Activo");
-    publishedCount++;
-  });
-
-  const publisher = payload && payload.authUserId ? payload.authUserId : "Administración";
-  logStructuredEvent("ACADEMIC", "publishClassSchedules", "INFO", "SCHEDULES_PUBLISHED", `Publicación exitosa de ${publishedCount} bloques de horarios.`, { anoLectivo, publishedCount, publisher }, payload && payload.authRole);
-
-  // [TAREA-F7-IMP-09] Guardar instantánea de versión de horario publicada automáticamente
-  try {
-    const vSheet = getOrCreateSheet(ss, "VersionesHorarios");
-    const newVersionId = "VER-HOR-" + Utilities.getUuid().substring(0, 8).toUpperCase();
-    const activeBlocks = sheet.getDataRange().getValues().slice(1).filter(r => r[7] === "Activo").map(r => ({
-      horarioId: r[0], ofertaId: r[1], diaSemana: r[2], horaInicio: r[3], horaFin: r[4], aulaCodigo: r[5], docenteUserId: r[6], estado: r[7]
-    }));
-
-    vSheet.appendRow([
-      newVersionId,
-      anoLectivo || "2026",
-      `Publicación de matriz de horarios (${publishedCount} bloques activados)`,
-      activeBlocks.length,
-      JSON.stringify(activeBlocks),
-      publisher,
-      new Date().toISOString()
-    ]);
-  } catch (errV) {
-    logStructuredEvent("ACADEMIC", "publishClassSchedules", "WARN", "VERSION_SNAPSHOT_FAILED", `Error guardando versión de horario: ${errV.message}`, {}, payload && payload.authRole);
-  }
-
-  return {
-    status: "success",
-    message: `Matriz de horarios publicada exitosamente. Se activaron ${publishedCount} bloques lectivos.`,
-    publishedCount,
-    conflicts: []
-  };
   } finally {
     if (acquired) lock.releaseLock();
   }
 }
-
 // [TAREA-F7-IMP-09] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta de historial de versiones de la matriz de horarios.
 function getScheduleVersions(payload) {
   const { anoLectivo } = payload || {};
