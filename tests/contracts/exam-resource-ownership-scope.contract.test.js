@@ -98,3 +98,36 @@ test("docente no consulta un estudiante fuera de su ámbito departamental", () =
   vm.runInNewContext(extractFunction(source,"getExamReadContext_"),context);
   assert.throws(()=>context.getExamReadContext_({studentId:"STUDENT-2"},"STUDENT-2"),/RESOURCE_NOT_AVAILABLE/);
 });
+
+
+test("el roster de calificaciones excluye estudiantes de otros departamentos y expedientes sin ownership", () => {
+  const studentScopes = {
+    "STUDENT-A": { authorized: true, institutionId: "INST-1", activeDepartmentId: "DEP-A", departmentIds: ["DEP-A"] },
+    "STUDENT-B": { authorized: true, institutionId: "INST-1", activeDepartmentId: "DEP-B", departmentIds: ["DEP-B"] },
+    "STUDENT-C": { authorized: false, code: "RESOURCE_OWNERSHIP_UNVERIFIED" },
+    "STUDENT-D": { authorized: true, institutionId: "INST-2", activeDepartmentId: "DEP-A", departmentIds: ["DEP-A"] }
+  };
+  const context = {
+    normalizeString: value => String(value || "").trim().toLowerCase(),
+    getExamStudentResourceScope_: (payload, ss, userId) => studentScopes[userId] || { authorized: false }
+  };
+  vm.runInNewContext(extractFunction(source, "getExamGradebookAuthorizedStudentRoster_"), context);
+  const students = [
+    ["STUDENT-A", "Alumno A", "7", "A", "a@example.test", "", "Estudiante"],
+    ["STUDENT-B", "Alumno B", "7", "A", "b@example.test", "", "Estudiante"],
+    ["STUDENT-C", "Alumno C", "7", "A", "c@example.test", "", "Estudiante"],
+    ["STUDENT-D", "Alumno D", "7", "A", "d@example.test", "", "Estudiante"]
+  ];
+  const actor = { authorized: true, userId: "TEACHER-1", role: "Profesor" };
+  const departmentScope = { authorized: true, institutionId: "INST-1", departmentIds: ["DEP-A"], institutionWide: false };
+  const roster = context.getExamGradebookAuthorizedStudentRoster_({ sessionToken: "signed" }, {}, actor, departmentScope, students, "7", "A");
+  assert.deepEqual(Object.keys(roster), ["STUDENT-A"]);
+  const institutionScope = { authorized: true, institutionId: "INST-1", departmentIds: [], institutionWide: true };
+  const globalRoster = context.getExamGradebookAuthorizedStudentRoster_({ sessionToken: "signed" }, {}, actor, institutionScope, students, "7", "A");
+  assert.deepEqual(Object.keys(globalRoster).sort(), ["STUDENT-A", "STUDENT-B"]);
+});
+
+test("lectura y guardado del gradebook comparten el roster con ownership departamental", () => {
+  assert.match(extractFunction(source, "getGradebookDataUnlocked_"), /getExamGradebookAuthorizedStudentRoster_/);
+  assert.match(extractFunction(source, "getAuthorizedGradebookSaveContext_"), /getExamGradebookAuthorizedStudentRoster_/);
+});

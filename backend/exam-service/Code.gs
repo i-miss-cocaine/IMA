@@ -4291,6 +4291,34 @@ function calculateGradebookStudentSummary_(userId, grades, categories, recoverie
     ponderacionPendiente: 0 };
 }
 
+function getExamGradebookAuthorizedStudentRoster_(payload, ss, actor, scope, studentRows, grado, seccion) {
+  if (!actor || actor.authorized !== true || !scope || scope.authorized !== true ||
+      !String(scope.institutionId || "").trim()) throw new Error("RESOURCE_NOT_AVAILABLE");
+  const rows = Array.isArray(studentRows) ? studentRows : [];
+  const counts = Object.create(null), roster = Object.create(null);
+  rows.forEach(row => {
+    const id = String(row && row[0] || "").trim();
+    if (id) counts[id] = (counts[id] || 0) + 1;
+  });
+  rows.forEach(row => {
+    const userId = String(row && row[0] || "").trim();
+    if (!userId || counts[userId] !== 1 ||
+        ["estudiante", "alumno"].indexOf(normalizeString(row[6] || row[5])) === -1 ||
+        normalizeString(row[2]) !== normalizeString(grado) ||
+        normalizeString(row[3]) !== normalizeString(seccion)) return;
+    const studentScope = getExamStudentResourceScope_(payload, ss, userId, actor);
+    if (!studentScope || studentScope.authorized !== true ||
+        String(studentScope.institutionId || "").trim() !== String(scope.institutionId || "").trim()) return;
+    const departmentId = String(studentScope.activeDepartmentId ||
+      (studentScope.departmentIds || [])[0] || "").trim();
+    const inScope = scope.institutionWide === true ||
+      (scope.departmentIds || []).some(value => String(value || "").trim() === departmentId);
+    if (!departmentId || !inScope) return;
+    roster[userId] = true;
+  });
+  return roster;
+}
+
 function getGradebookDataUnlocked_(payload, context) {
   const p = payload || {};
   const { actor, ss, scope } = context || {};
@@ -4343,20 +4371,8 @@ function getGradebookDataUnlocked_(payload, context) {
   }
   const usuariosSheet = getSheetOrThrow(ss, "Usuarios");
   const usuariosData = usuariosSheet.getDataRange().getValues().slice(1);
-  const userIdCounts = Object.create(null);
-  usuariosData.forEach(row => {
-    const id = String(row[0] || "").trim();
-    if (id) userIdCounts[id] = (userIdCounts[id] || 0) + 1;
-  });
-  const alumnos = usuariosData.filter(row => {
-    const id = String(row[0] || "").trim();
-    const rolAlumno = normalizeString(row[6] || row[5]);
-    if (!id || userIdCounts[id] !== 1 ||
-        (rolAlumno !== "estudiante" && rolAlumno !== "alumno")) return false;
-    if (grado && normalizeString(row[2]) !== normalizeString(grado)) return false;
-    if (seccion && normalizeString(row[3]) !== normalizeString(seccion)) return false;
-    return true;
-  }).map(row => ({
+  const authorizedRoster = getExamGradebookAuthorizedStudentRoster_(p, ss, actor, scope, usuariosData, grado, seccion);
+  const alumnos = usuariosData.filter(row => authorizedRoster[String(row[0] || "").trim()] === true).map(row => ({
     userId: row[0],
     nombreCompleto: row[1],
     grado: row[2],
@@ -4557,15 +4573,7 @@ function getAuthorizedGradebookSaveContext_(payload, permissionAction) {
   }
 
   const students = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
-  const roster = Object.create(null), counts = Object.create(null);
-  students.forEach(r => { const id = String(r[0] || "").trim(); if (id) counts[id] = (counts[id] || 0) + 1; });
-  students.forEach(r => {
-    const id = String(r[0] || "").trim();
-    if (id && counts[id] === 1 && ["estudiante", "alumno"].indexOf(normalizeString(r[6] || r[5])) !== -1 &&
-        normalizeString(r[2]) === normalizeString(grado) && normalizeString(r[3]) === normalizeString(seccion)) {
-      roster[id] = true;
-    }
-  });
+  const roster = getExamGradebookAuthorizedStudentRoster_(p, ss, actor, scope, students, grado, seccion);
 
   const gradeSheet = getSheetOrThrow(ss, "CalificacionesEstudiantes");
   const gradeData = gradeSheet.getDataRange().getValues();
