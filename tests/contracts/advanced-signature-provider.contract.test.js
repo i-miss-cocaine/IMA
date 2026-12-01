@@ -83,3 +83,120 @@ test("la creación de firma no usa un proveedor predeterminado ni omite la valid
   assert.match(helper, /SIGNATURE_PROVIDER_ENDPOINT_INVALID/);
   assert.match(helper, /SIGNATURE_PROVIDER_INACTIVE/);
 });
+
+
+test("la conformidad manual exige que el firmante autenticado tenga ámbito de firma", () => {
+  let signerChecks = 0, fileReads = 0, released = 0;
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    validateRolePermission: () => ({ authorized: true }),
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "ACTOR-1"; return "Director"; },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => { released++; } }) },
+    SpreadsheetApp: { openById: () => ({}) },
+    assertAdvancedSignatureDocumentScope_: () => ({
+      authorized: true, userId: "ACTOR-1", role: "Director", documentId: "DOC-1",
+      solicitudId: "SOL-1", driveFileId: "FILE-1", documentVersion: "v1",
+      storedDocumentHash: "a".repeat(64), fileName: "documento.pdf",
+      departmentId: "DEP-1", institutionId: "INST-1", expedienteId: "EXP-1"
+    }),
+    assertAdvancedSignatureSignerScope_: (ss, access, signerId, payload) => {
+      signerChecks++;
+      assert.equal(signerId, "ACTOR-1");
+      return { authorized: false, code: "SIGNATURE_SIGNER_SCOPE_DENIED" };
+    },
+    DriveApp: { getFileById: () => { fileReads++; throw new Error("No debe leer Drive"); } }
+  };
+  load(["registerDocumentSignature"], context);
+  assert.throws(() => context.registerDocumentSignature({
+    _verifiedUserId: "ACTOR-1", documentoId: "DOC-1", solicitudId: "SOL-1"
+  }), /SIGNATURE_SIGNER_SCOPE_DENIED/);
+  assert.equal(signerChecks, 1);
+  assert.equal(fileReads, 0);
+  assert.equal(released, 1);
+});
+
+test("la identidad del firmante no puede sustituirse aunque el helper devuelva otro usuario", () => {
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    validateRolePermission: () => ({ authorized: true }),
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "ACTOR-1"; return "Director"; },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    SpreadsheetApp: { openById: () => ({}) },
+    assertAdvancedSignatureDocumentScope_: () => ({
+      authorized: true, userId: "ACTOR-1", role: "Director", documentId: "DOC-1",
+      solicitudId: "SOL-1", driveFileId: "FILE-1", documentVersion: "v1",
+      storedDocumentHash: "a".repeat(64), fileName: "documento.pdf",
+      departmentId: "DEP-1", institutionId: "INST-1", expedienteId: "EXP-1"
+    }),
+    assertAdvancedSignatureSignerScope_: () => ({ authorized: true, userId: "OTHER-USER" }),
+    DriveApp: { getFileById: () => { throw new Error("No debe leer Drive"); } }
+  };
+  load(["registerDocumentSignature"], context);
+  assert.throws(() => context.registerDocumentSignature({
+    _verifiedUserId: "ACTOR-1", documentoId: "DOC-1", solicitudId: "SOL-1"
+  }), /SIGNATURE_SIGNER_SCOPE_DENIED/);
+});
+
+test("Administrador puede consultar documentos con ownership activo del tenant sin asignación departamental individual", () => {
+  const ownershipHeaders = ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"];
+  const ownershipRow = ["OWN-1","INST-1","DOCUMENTO_ESTUDIANTE","DOC-1","DEP-1","ACTIVE"];
+  const documentHeaders = ["DocumentoID","ExpedienteID","SolicitudID","Tipo","NombreArchivo","DriveFileID","Estado","Fecha","x","x","x","x","x","Version","SHA256"];
+  const documentRow = ["DOC-1","","","Constancia","documento.pdf","FILE-1","Activo","","","","","","","v1","a".repeat(64)];
+  const sheets = {
+    DocumentosEstudiante: { getLastRow: () => 2, getDataRange: () => ({ getValues: () => [documentHeaders, documentRow] }) },
+    DocumentosEscolaresEmitidos: { getLastRow: () => 1, getDataRange: () => ({ getValues: () => [["DocumentoID"]] }) },
+    ResourceOwnership: { getDataRange: () => ({ getValues: () => [ownershipHeaders, ownershipRow] }) }
+  };
+  const context = {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "ADMIN-1"; payload._verifiedClaims = { userId: "ADMIN-1", role: "Administrador" }; return "Administrador"; },
+    getIdentityInstitutionId_: () => "INST-1",
+    getUserContextScope: () => { throw new Error("Administrador no debe requerir asignación departamental individual"); },
+    assertRecordOwnership: () => { throw new Error("Administrador usa ownership institucional verificado"); }
+  };
+  load(["assertAdvancedSignatureDocumentScope_"], context);
+  const access = context.assertAdvancedSignatureDocumentScope_({
+    _verifiedUserId: "ADMIN-1", documentoId: "DOC-1"
+  }, { getSheetByName: name => sheets[name] || null }, "DOC-1", "", "READ");
+  assert.equal(access.authorized, true);
+  assert.equal(access.institutionId, "INST-1");
+  assert.equal(access.departmentId, "DEP-1");
+  const wrongTenant = context.assertAdvancedSignatureDocumentScope_({
+    _verifiedUserId: "ADMIN-1", _verifiedInstitutionId: "INST-2",
+    _verifiedClaims: { userId: "ADMIN-1", role: "Administrador", institutionId: "INST-2" }
+  }, { getSheetByName: name => sheets[name] || null }, "DOC-1", "", "READ");
+  assert.equal(wrongTenant.authorized, false);
+  assert.equal(wrongTenant.code, "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+});
+
+test("la configuración del proveedor de firma exige ámbito institucional amplio y tenant verificado", () => {
+  const context = load(["assertInstitutionWideSignatureProviderAccess_"], {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "DIR-1"; return "Director"; },
+    getIdentityInstitutionId_: () => "INST-1",
+    getInstitutionalDepartmentScope_: () => ({ status: "success", institutionWide: false, departmentIds: ["DEP-1"] })
+  });
+  assert.throws(() => context.assertInstitutionWideSignatureProviderAccess_({ _verifiedUserId: "DIR-1" }),
+    /SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED/);
+  const admin = load(["assertInstitutionWideSignatureProviderAccess_"], {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "ADMIN-1"; return "Administrador"; },
+    getIdentityInstitutionId_: () => "INST-1",
+    getInstitutionalDepartmentScope_: () => ({ status: "success", institutionWide: true, departmentIds: [] })
+  });
+  assert.equal(admin.assertInstitutionWideSignatureProviderAccess_({ _verifiedUserId: "ADMIN-1" }).authorized, true);
+  assert.throws(() => admin.assertInstitutionWideSignatureProviderAccess_({
+    _verifiedUserId: "ADMIN-1", _verifiedInstitutionId: "INST-2"
+  }), /ROLE_MEMBERSHIP_INSTITUTION_MISMATCH/);
+});
+
+test("configure/get de proveedor no exponen ni modifican configuración desde un ámbito departamental", () => {
+  const context = {
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "DIR-1"; return "Director"; },
+    getIdentityInstitutionId_: () => "INST-1",
+    getInstitutionalDepartmentScope_: () => ({ status: "success", institutionWide: false, departmentIds: ["DEP-1"] }),
+    PropertiesService: { getScriptProperties: () => { throw new Error("No debe tocar propiedades"); } },
+    SpreadsheetApp: { openById: () => { throw new Error("No debe leer configuración"); } }
+  };
+  load(["assertInstitutionWideSignatureProviderAccess_", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig"], context);
+  assert.throws(() => context.configureAdvancedSignatureProvider({ proveedorId: "PSC-1", nombreProveedor: "PSC" }),
+    /SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED/);
+  assert.throws(() => context.getAdvancedSignatureProviderConfig({}), /SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED/);
+});

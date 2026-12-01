@@ -12492,6 +12492,10 @@ function registerDocumentSignature(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
     if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
+    const signerAccess = assertAdvancedSignatureSignerScope_(ss, access, signerId, p);
+    if (!signerAccess || signerAccess.authorized !== true || String(signerAccess.userId || "").trim() !== actorUserId) {
+      throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
+    }
     if (String(access.userId || "").trim() !== actorUserId || String(access.role || "").trim() !== actorRole) {
       throw new Error("VERIFIED_IDENTITY_REQUIRED");
     }
@@ -12564,6 +12568,8 @@ function registerDocumentSignature(payload) {
     if (hasLock) { try { lock.releaseLock(); } catch(_) {} }
   }
 }
+
+
 function generateSignatureAuditCertificate(payload) {
   const { solicitudId, documentoId, transactionId } = payload || {};
   const requestedSolicitudId = String(solicitudId || "").trim();
@@ -12788,7 +12794,25 @@ function ensureAdvancedSignatureProviderSheet_(ss) {
   }
   return sheet;
 }
+function assertInstitutionWideSignatureProviderAccess_(payload) {
+  const role = String(getUserVerifiedRole(payload) || "").trim();
+  const actorUserId = String(payload && payload._verifiedUserId || "").trim();
+  const institutionId = String(getIdentityInstitutionId_() || "").trim();
+  const claims = payload && payload._verifiedClaims || {};
+  const claimedInstitutionId = String((payload && payload._verifiedInstitutionId) || claims.institutionId || "").trim();
+  const claimedMembershipId = String(claims.membershipId || "").trim();
+  if (!role || role === "NO_ACCESS" || !actorUserId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId) ||
+      (claimedMembershipId && !claimedInstitutionId)) throw new Error("ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+  const scope = getInstitutionalDepartmentScope_(payload, role);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    throw new Error("SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED");
+  }
+  return {authorized:true,actorUserId:actorUserId,role:role,institutionId:institutionId};
+}
+
 function configureAdvancedSignatureProvider(payload) {
+  assertInstitutionWideSignatureProviderAccess_(payload);
   const {proveedorId,nombreProveedor,endpointUrl,apiKey,hmacSecret,tipoMecanismo,politicaSelladoTiempo,formatoCertificado,estadoHabilitado,configuracionJSON,eliminarApiKey,eliminarHmacSecret}=payload||{};
   const id=String(proveedorId||"").trim(), name=String(nombreProveedor||"").trim();
   if(!name||name.length>160)throw new Error("SIGNATURE_PROVIDER_NAME_REQUIRED");
@@ -12848,6 +12872,7 @@ function configureAdvancedSignatureProvider(payload) {
   }finally{if(held){try{lock.releaseLock();}catch(_){}}}
 }
 function getAdvancedSignatureProviderConfig(payload) {
+  assertInstitutionWideSignatureProviderAccess_(payload);
   const {proveedorId,soloActivos}=payload||{};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("ConfiguracionFirmaAvanzada");
   if(!sheet||sheet.getLastRow()===0)return {status:"success",configuracionDisponible:false,proveedores:[]};
@@ -12870,11 +12895,55 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
   const verifiedRole = getUserVerifiedRole(payload);
   const verifiedUserId = String((payload && payload._verifiedUserId) || "").trim();
   if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return {authorized:false,code:"VERIFIED_IDENTITY_REQUIRED"};
-  const context = getUserContextScope(payload);
-  if (!context || context.status !== "success" || !context.userId ||
-      String(context.userId).trim() !== verifiedUserId) {
-    return {authorized:false,code:context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  const verifiedRoleNormalized = String(verifiedRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const institutionId = String(getIdentityInstitutionId_() || "").trim();
+  const claims = payload && payload._verifiedClaims || {};
+  const claimedInstitutionId = String((payload && payload._verifiedInstitutionId) || claims.institutionId || "").trim();
+  const claimedMembershipId = String(claims.membershipId || "").trim();
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId) ||
+      (claimedMembershipId && !claimedInstitutionId)) {
+    return {authorized:false,code:"ROLE_MEMBERSHIP_INSTITUTION_MISMATCH"};
   }
+  const isInstitutionAdmin = verifiedRoleNormalized === "ADMINISTRADOR";
+  let context;
+  if (isInstitutionAdmin) {
+    context = {status:"success",userId:verifiedUserId,role:verifiedRole,institutionId:institutionId,
+      departmentIds:[],institutionWide:true};
+  } else {
+    context = getUserContextScope(payload);
+    if (!context || context.status !== "success" || !context.userId ||
+        String(context.userId).trim() !== verifiedUserId ||
+        String(context.institutionId || "").trim() !== institutionId) {
+      return {authorized:false,code:context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+    }
+  }
+  const resolveDocumentOwnership = function(resourceType, resourceId, operation) {
+    if (!isInstitutionAdmin) {
+      const access = assertRecordOwnership(payload, resourceType, resourceId, operation);
+      if (!access || access.authorized !== true ||
+          String(access.institutionId || "").trim() !== institutionId) {
+        return {authorized:false,code:access && access.code || "RESOURCE_SCOPE_DENIED"};
+      }
+      return access;
+    }
+    const ownershipSheet = ss && ss.getSheetByName("ResourceOwnership");
+    if (!ownershipSheet) return {authorized:false,code:"RESOURCE_OWNERSHIP_UNVERIFIED"};
+    const ownershipData = ownershipSheet.getDataRange().getValues();
+    const ownershipHeaders = (ownershipData[0] || []).map(function(value) { return String(value || "").trim().toLowerCase(); });
+    const column = function(name, fallback) { const index = ownershipHeaders.indexOf(name.toLowerCase()); return index >= 0 ? index : fallback; };
+    const institutionIndex=column("institutionid",1),typeIndex=column("resourcetype",2),resourceIndex=column("resourceid",3),
+      departmentIndex=column("departmentid",4),statusIndex=column("status",5);
+    const matches = ownershipData.slice(1).filter(function(row) {
+      return String(row[institutionIndex] || "").trim() === institutionId &&
+        String(row[typeIndex] || "").trim() === String(resourceType || "").trim() &&
+        String(row[resourceIndex] || "").trim() === String(resourceId || "").trim() &&
+        ["ACTIVE","ACTIVO","ACTIVA"].indexOf(String(row[statusIndex] || "").trim().toUpperCase()) !== -1;
+    });
+    if (matches.length !== 1) return {authorized:false,code:matches.length > 1 ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_OWNERSHIP_UNVERIFIED"};
+    const departmentId = String(matches[0][departmentIndex] || "").trim();
+    if (!departmentId) return {authorized:false,code:"RESOURCE_DEPARTMENT_UNRESOLVED"};
+    return {authorized:true,institutionId:institutionId,departmentId:departmentId,resourceType:resourceType,resourceId:resourceId};
+  };
   const cleanDocumentId = String(documentoId || "").trim();
   const requestedSolicitudId = String(solicitudId || "").trim();
   if (!cleanDocumentId) return {authorized:false,code:"RESOURCE_REFERENCE_INVALID"};
@@ -12914,9 +12983,9 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
       }
     }
     let ownership;
-    if (expedienteId) ownership = assertRecordOwnership(payload,"EXPEDIENTE_ESTUDIANTE",expedienteId,operation);
-    else if (storedSolicitudId || requestedSolicitudId) ownership = assertRecordOwnership(payload,"SOLICITUD_ADMISION",resolvedSolicitudId,operation);
-    else ownership = assertRecordOwnership(payload,"DOCUMENTO_ESTUDIANTE",canonicalDocumentId,operation);
+    if (expedienteId) ownership = resolveDocumentOwnership("EXPEDIENTE_ESTUDIANTE",expedienteId,operation);
+    else if (storedSolicitudId || requestedSolicitudId) ownership = resolveDocumentOwnership("SOLICITUD_ADMISION",resolvedSolicitudId,operation);
+    else ownership = resolveDocumentOwnership("DOCUMENTO_ESTUDIANTE",canonicalDocumentId,operation);
     if (!ownership || ownership.authorized !== true) return {authorized:false,code:ownership && ownership.code || "RESOURCE_SCOPE_DENIED"};
     return {
       authorized:true,documentId:canonicalDocumentId,documentSource:"DOCUMENTO_ESTUDIANTE",
@@ -12968,6 +13037,8 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
     userId:context.userId,role:context.role,institutionId:context.institutionId
   };
 }
+
+
 function assertAdvancedSignatureSignerScope_(ss, documentAccess, firmanteId, signerContext) {
   const deny = function(code) { return { authorized: false, code: code }; };
   try {
