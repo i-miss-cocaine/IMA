@@ -1978,6 +1978,168 @@ function normalizeHonduranIdentityForComparison_(value) {
 }
 
 // [TAREA-F5-003] [Fase 5: Admisiones y Matrícula] - Creación atómica de solicitudes con generador de IDs secuencial, candado LockService, detección de duplicados e idempotencia
+
+const ADMISSION_DEPARTMENT_ROUTING_PARAMETER_KEY_ = "ADMISSION_DEPARTMENT_ROUTING";
+const ADMISSION_DEPARTMENT_ROUTING_HEADERS_ = ["Clave","Nombre","Valor","TipoDato","Ambito","Estado"];
+const ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_ = ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status","CreatedBy","CreatedAt","UpdatedAt"];
+
+function validateAdmissionDepartmentRoutingConfig_(ss, rawValue) {
+  let routes = rawValue;
+  if (typeof routes === "string") {
+    try { routes = JSON.parse(routes); } catch (_) { return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_INVALID_JSON" }; }
+  }
+  if (!Array.isArray(routes) || !routes.length || routes.length > 250) return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_INVALID" };
+  const departmentSheet = ss && ss.getSheetByName("DepartamentosAcademicos");
+  if (!departmentSheet || departmentSheet.getLastRow() < 2 || departmentSheet.getLastColumn() < 1) {
+    return { authorized:false, code:"ADMISSION_DEPARTMENT_CATALOG_UNAVAILABLE" };
+  }
+  const departmentData = departmentSheet.getDataRange().getValues();
+  const normalizeHeader = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const departmentHeaders = (departmentData[0] || []).map(normalizeHeader);
+  const departmentIdIndex = departmentHeaders.findIndex(value => value === "departamentoid" || value === "departmentid");
+  const departmentStateIndex = departmentHeaders.findIndex(value => value === "estado" || value === "status");
+  if (departmentIdIndex < 0 || departmentStateIndex < 0) return { authorized:false, code:"ADMISSION_DEPARTMENT_CATALOG_SCHEMA_INVALID" };
+  const seen = Object.create(null), normalized = [];
+  for (let i = 0; i < routes.length; i++) {
+    const route = routes[i];
+    if (!route || typeof route !== "object" || Array.isArray(route)) return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_INVALID" };
+    const anolectivo = String(route.anolectivo || "").trim();
+    const gradoSolicitado = String(route.gradoSolicitado || "").trim();
+    const departmentId = String(route.departmentId || "").trim().toUpperCase();
+    const active = normalizeInstitutionalCatalogStatus_(route.estado === undefined ? "Activo" : route.estado);
+    if (!anolectivo || !gradoSolicitado || !departmentId) return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_INVALID" };
+    if (active) {
+      const key = anolectivo + "|" + normalizeString(gradoSolicitado);
+      if (seen[key]) return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_AMBIGUOUS" };
+      seen[key] = true;
+      const departmentMatches = departmentData.slice(1).filter(row =>
+        String(row[departmentIdIndex] || "").trim().toUpperCase() === departmentId
+      );
+      if (departmentMatches.length !== 1 || !normalizeInstitutionalCatalogStatus_(departmentMatches[0][departmentStateIndex])) {
+        return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_DEPARTMENT_INVALID" };
+      }
+    }
+    normalized.push({ anolectivo:anolectivo, gradoSolicitado:gradoSolicitado, departmentId:departmentId, estado:active ? "Activo" : "Inactivo" });
+  }
+  return { authorized:true, routes:normalized };
+}
+
+function getPublicAdmissionDepartmentRouting_(ss, anolectivo, gradoSolicitado) {
+  let institutionId = "";
+  try { institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim(); } catch (_) {}
+  if (!institutionId) return { authorized:false, code:"INSTITUTION_ID_NOT_CONFIGURED" };
+  const sheet = ss && ss.getSheetByName("InstitucionParametros");
+  if (!sheet || sheet.getLastRow() < 2) return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_NOT_CONFIGURED" };
+  const data = sheet.getDataRange().getValues();
+  const headers = (data[0] || []).map(value => String(value || "").trim());
+  if (ADMISSION_DEPARTMENT_ROUTING_HEADERS_.some((header,index) => headers[index] !== header)) {
+    return { authorized:false, code:"INSTITUTION_PARAMETERS_SCHEMA_INVALID" };
+  }
+  const matches = data.slice(1).filter(row => String(row[0] || "").trim() === ADMISSION_DEPARTMENT_ROUTING_PARAMETER_KEY_);
+  if (matches.length !== 1) return { authorized:false, code:matches.length ? "ADMISSION_DEPARTMENT_ROUTING_AMBIGUOUS" : "ADMISSION_DEPARTMENT_ROUTING_NOT_CONFIGURED" };
+  const configRow = matches[0];
+  if (String(configRow[3] || "").trim().toUpperCase() !== "JSON" ||
+      normalizeString(configRow[4]) !== "global" ||
+      !normalizeInstitutionalCatalogStatus_(configRow[5])) {
+    return { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_PARAMETER_INVALID" };
+  }
+  const validation = validateAdmissionDepartmentRoutingConfig_(ss, configRow[2]);
+  if (!validation || validation.authorized !== true) return validation || { authorized:false, code:"ADMISSION_DEPARTMENT_ROUTING_INVALID" };
+  const year = String(anolectivo || "").trim(), grade = normalizeString(gradoSolicitado);
+  const routes = validation.routes.filter(route =>
+    normalizeInstitutionalCatalogStatus_(route.estado) &&
+    String(route.anolectivo || "").trim() === year &&
+    normalizeString(route.gradoSolicitado) === grade
+  );
+  if (routes.length !== 1) return { authorized:false, code:routes.length ? "ADMISSION_DEPARTMENT_ROUTING_AMBIGUOUS" : "ADMISSION_DEPARTMENT_ROUTING_NOT_FOUND" };
+  return { authorized:true, institutionId:institutionId, departmentId:routes[0].departmentId };
+}
+
+function registerPublicAdmissionOwnership_(ss, institutionId, solicitudId, departmentId) {
+  const institution = String(institutionId || "").trim(), requestId = String(solicitudId || "").trim(), department = String(departmentId || "").trim().toUpperCase();
+  if (!institution || !requestId || !department) return { authorized:false, code:"RESOURCE_REFERENCE_INVALID" };
+  let sheet = ss && ss.getSheetByName("ResourceOwnership");
+  if (!sheet && ss && typeof ss.insertSheet === "function") sheet = ss.insertSheet("ResourceOwnership");
+  if (!sheet) return { authorized:false, code:"RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
+  if (sheet.getLastRow() === 0) sheet.appendRow(ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_.slice());
+  const data = sheet.getDataRange().getValues();
+  const header = (data[0] || []).slice(0, ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_.length).map(value => String(value || "").trim());
+  if (ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_.some((value,index) => header[index] !== value)) {
+    return { authorized:false, code:"RESOURCE_OWNERSHIP_SCHEMA_MISMATCH" };
+  }
+  const history = data.slice(1).filter(row =>
+    String(row[1] || "").trim() === institution &&
+    String(row[2] || "").trim().toUpperCase() === "SOLICITUD_ADMISION" &&
+    String(row[3] || "").trim() === requestId
+  );
+  if (history.length) return { authorized:false, code:history.some(row => String(row[5] || "").trim().toUpperCase() === "ACTIVE") ? "RESOURCE_OWNERSHIP_CONFLICT" : "RESOURCE_OWNERSHIP_HISTORY_CONFLICT" };
+  const ownershipId = Utilities.getUuid(), now = new Date();
+  sheet.appendRow([ownershipId,institution,"SOLICITUD_ADMISION",requestId,department,"ACTIVE","SYSTEM_PUBLIC_ADMISSION",now,now]);
+  return { authorized:true, ownershipId:ownershipId, rowNumber:sheet.getLastRow(), departmentId:department };
+}
+
+function revokePublicAdmissionOwnership_(ss, ownershipId) {
+  const id = String(ownershipId || "").trim(), sheet = ss && ss.getSheetByName("ResourceOwnership");
+  if (!id || !sheet) return false;
+  const data = sheet.getDataRange().getValues(), matches = [];
+  for (let i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === id) matches.push(i + 1);
+  if (matches.length !== 1) return false;
+  const row = matches[0];
+  sheet.getRange(row, 6).setValue("REVOKED");
+  sheet.getRange(row, 9).setValue(new Date());
+  return true;
+}
+
+function saveAdmissionDepartmentRoutingParam_(payload) {
+  const p = payload || {}, initialPermission = validateRolePermission("saveInstitutionParam",p);
+  if (!initialPermission || initialPermission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
+  const actor = getVerifiedAcademicIdentity_(p);
+  if (!actor || actor.authorized !== true) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const initialScope = getVerifiedAcademicDepartmentScope_(p,ss,actor);
+  if (!initialScope || initialScope.authorized !== true || initialScope.institutionWide !== true || !initialScope.institutionId) {
+    throw new Error("INSTITUTIONAL_SCOPE_REQUIRED");
+  }
+  const initialValidation = validateAdmissionDepartmentRoutingConfig_(ss,p.valor);
+  if (!initialValidation || initialValidation.authorized !== true) throw new Error(initialValidation && initialValidation.code || "ADMISSION_DEPARTMENT_ROUTING_INVALID");
+  const serialized = JSON.stringify(initialValidation.routes);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("ADMISSION_DEPARTMENT_ROUTING_BUSY");
+  try {
+    clearRequestAuthorizationContext_(p);
+    const lockedPermission = validateRolePermission("saveInstitutionParam",p);
+    if (!lockedPermission || lockedPermission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
+    const lockedActor = getVerifiedAcademicIdentity_(p);
+    if (!lockedActor || lockedActor.authorized !== true ||
+        String(lockedActor.userId || "").trim() !== String(actor.userId || "").trim() ||
+        String(lockedActor.role || "").trim() !== String(actor.role || "").trim()) throw new Error("VERIFIED_IDENTITY_CHANGED");
+    const lockedScope = getVerifiedAcademicDepartmentScope_(p,ss,lockedActor);
+    if (!lockedScope || lockedScope.authorized !== true || lockedScope.institutionWide !== true ||
+        String(lockedScope.institutionId || "").trim() !== String(initialScope.institutionId || "").trim()) {
+      throw new Error("INSTITUTIONAL_SCOPE_REQUIRED");
+    }
+    const lockedValidation = validateAdmissionDepartmentRoutingConfig_(ss,serialized);
+    if (!lockedValidation || lockedValidation.authorized !== true) throw new Error(lockedValidation && lockedValidation.code || "ADMISSION_DEPARTMENT_ROUTING_INVALID");
+    const sheet = ss.getSheetByName("InstitucionParametros") || ss.insertSheet("InstitucionParametros");
+    if (sheet.getLastRow() === 0) sheet.appendRow(ADMISSION_DEPARTMENT_ROUTING_HEADERS_.slice());
+    const data = sheet.getDataRange().getValues();
+    if (ADMISSION_DEPARTMENT_ROUTING_HEADERS_.some((header,index) => String((data[0] || [])[index] || "").trim() !== header)) {
+      throw new Error("INSTITUTION_PARAMETERS_SCHEMA_INVALID");
+    }
+    const matches = data.map((row,index) => ({row:row,index:index})).filter(item =>
+      String(item.row[0] || "").trim() === ADMISSION_DEPARTMENT_ROUTING_PARAMETER_KEY_
+    );
+    if (matches.length > 1) throw new Error("ADMISSION_DEPARTMENT_ROUTING_AMBIGUOUS");
+    const row = ["ADMISSION_DEPARTMENT_ROUTING","Enrutamiento departamental de admisiones",serialized,"JSON","Global","Activo"];
+    if (matches.length === 1) sheet.getRange(matches[0].index + 1,1,1,row.length).setValues([row]);
+    else sheet.appendRow(row);
+    SpreadsheetApp.flush();
+    return { status:"success", message:"Enrutamiento departamental de admisiones actualizado.", routesCount:lockedValidation.routes.length };
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
 function createAdmissionRequest(payload) {
   const { anolectivo, gradoSolicitado, nombresAspirante, apellidosAspirante, identificacion, fechaNacimiento, nombreResponsable, telefonoContacto, emailContacto, observaciones, canalIngreso, draftAccessToken } = payload || {};
   if (!nombresAspirante || !apellidosAspirante || !gradoSolicitado) {
@@ -1988,7 +2150,7 @@ function createAdmissionRequest(payload) {
   }
 
   // Verificación de clave de idempotencia
-  const cachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest", payload);
+  const cachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
   if (cachedResult) return cachedResult;
 
   let hasLock = false;
@@ -2000,11 +2162,13 @@ function createAdmissionRequest(payload) {
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const targetAno = String(anolectivo || "2026").trim();
+    const routing = getPublicAdmissionDepartmentRouting_(ss,targetAno,gradoSolicitado);
+    if (!routing || routing.authorized !== true) throw new Error(routing && routing.code || "ADMISSION_DEPARTMENT_ROUTING_NOT_CONFIGURED");
     const sheet = getOrCreateSheet(ss, "SolicitudesAdmision");
     const publicTokenColumn = ensureAdmissionTokenColumn(sheet, "PublicAccessTokenHash");
     const data = sheet.getDataRange().getValues();
 
-    const targetAno = String(anolectivo || "2026").trim();
     const cleanIdent = normalizeHonduranIdentity_(identificacion);
     const cleanEmail = emailContacto ? String(emailContacto).trim().toLowerCase() : "";
     const normName = normalizeString(`${nombresAspirante} ${apellidosAspirante}`);
@@ -2035,7 +2199,9 @@ function createAdmissionRequest(payload) {
     // Generación de ID Atómico de Solicitud (sin usar marcas de tiempo como único mecanismo)
     const idGen = generateInstitutionalId({ entityType: "SolicitudAdmision", prefix: "ADM-", skipLock: true });
     const now = new Date();
-    const solicitudId = (idGen && idGen.generatedId) ? idGen.generatedId : ("ADM-000001");
+    const solicitudId = String(idGen && idGen.generatedId || "").trim();
+    if (!solicitudId) throw new Error("ADMISSION_ID_GENERATION_FAILED");
+    if (data.slice(1).some(row => String(row[0] || "").trim() === solicitudId)) throw new Error("ADMISSION_ID_DUPLICATE");
 
     const publicAccessToken = generateOpaqueAdmissionAccessToken();
     const publicAccessTokenHash = hashOpaqueAdmissionAccessToken(publicAccessToken);
@@ -2059,8 +2225,25 @@ function createAdmissionRequest(payload) {
     while (newRow.length < publicTokenColumn - 1) newRow.push("");
     newRow[publicTokenColumn - 1] = publicAccessTokenHash;
 
-    sheet.appendRow(newRow);
-    SpreadsheetApp.flush();
+    const ownership = registerPublicAdmissionOwnership_(ss,routing.institutionId,solicitudId,routing.departmentId);
+    if (!ownership || ownership.authorized !== true) throw new Error(ownership && ownership.code || "RESOURCE_OWNERSHIP_REGISTRATION_FAILED");
+    try {
+      sheet.appendRow(newRow);
+      SpreadsheetApp.flush();
+    } catch (writeError) {
+      let persistedMatches = [];
+      try { persistedMatches = sheet.getDataRange().getValues().slice(1).filter(row => String(row[0] || "").trim() === solicitudId); } catch (_) {}
+      if (persistedMatches.length !== 1) {
+        const ownershipRevoked = revokePublicAdmissionOwnership_(ss,ownership.ownershipId);
+        logStructuredEvent("ACADEMIC","createAdmissionRequest","ERROR","ADMISSION_PERSISTENCE_FAILED",
+          "No se confirmó la persistencia de la solicitud; se revocó el ownership provisional cuando fue posible.",
+          {solicitudId:solicitudId,ownershipId:ownership.ownershipId,ownershipRevoked:ownershipRevoked},"SYSTEM_PUBLIC_ADMISSION");
+        throw new Error(persistedMatches.length ? "ADMISSION_REQUEST_ID_AMBIGUOUS" : "ADMISSION_PERSISTENCE_FAILED");
+      }
+      logStructuredEvent("ACADEMIC","createAdmissionRequest","WARN","ADMISSION_FLUSH_UNCONFIRMED",
+        "La fila de solicitud se confirmó tras un error de flush; se conserva el ownership.",
+        {solicitudId:solicitudId,ownershipId:ownership.ownershipId},"SYSTEM_PUBLIC_ADMISSION");
+    }
 
     const result = {
       status: "success",
@@ -2071,7 +2254,7 @@ function createAdmissionRequest(payload) {
       message: `Solicitud de admisión ${solicitudId} registrada exitosamente.`
     };
 
-    saveIdempotentResult("createAdmissionRequest", payload, result);
+    saveIdempotentResult("createAdmissionRequest_v2", payload, result);
     logStructuredEvent("ACADEMIC", "createAdmissionRequest", "INFO", "ADMISSION_CREATED", `Solicitud de admisión ${solicitudId} registrada para ${nombresAspirante} ${apellidosAspirante}`, { solicitudId, gradoSolicitado, targetAno }, "Public");
 
     // [TAREA-F5-011] Disparar notificación automática de recepción de solicitud
@@ -9406,7 +9589,10 @@ function getInstitutionParams(payload) {
 }
 
 function saveInstitutionParam(payload) {
-  const { clave, nombre, valor, tipoDato, ambito } = payload || {};
+  const p = payload || {};
+  const clave = String(p.clave || "").trim();
+  if (clave === ADMISSION_DEPARTMENT_ROUTING_PARAMETER_KEY_) return saveAdmissionDepartmentRoutingParam_(p);
+  const { nombre, valor, tipoDato, ambito } = p;
   if (!clave) throw new Error("clave es requerida.");
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
