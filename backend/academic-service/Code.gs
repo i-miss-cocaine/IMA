@@ -10792,6 +10792,7 @@ function deleteClassSchedule(payload){
 }
 function publishClassSchedules(payload) {
   const p = payload || {};
+  if (p.ofertaIds !== undefined && !Array.isArray(p.ofertaIds)) return { status:"error", code:"SCHEDULE_OFFER_FILTER_INVALID" };
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
@@ -10823,8 +10824,7 @@ function publishClassSchedules(payload) {
       return { status:"error", code:"OFFER_SCOPE_UNVERIFIED" };
     }
     const m = scheduleInfo.map;
-    if (p.ofertaIds !== undefined && !Array.isArray(p.ofertaIds)) return { status:"error", code:"SCHEDULE_OFFER_FILTER_INVALID" };
-  const requestedOfferIds = Array.isArray(p.ofertaIds) ? p.ofertaIds.map(value => String(value || "").trim()) : [];
+    const requestedOfferIds = Array.isArray(p.ofertaIds) ? p.ofertaIds.map(value => String(value || "").trim()) : [];
     const requestedSet = Object.create(null);
     if (requestedOfferIds.length) {
       if (requestedOfferIds.some(id => !id) || new Set(requestedOfferIds).size !== requestedOfferIds.length) {
