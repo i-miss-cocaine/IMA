@@ -8258,7 +8258,7 @@ function sendInternalMessage(payload) {
   }
 
   try {
-    createUserNotification(notificationPayload);
+    createUserNotificationForTrustedWorkflow_(notificationPayload);
   } catch (e) {
     logDebug("Error creando notificacion de mensaje:", e.message);
   }
@@ -9349,16 +9349,15 @@ function getAdmissionNotificationLogs(payload) {
 }
 
 function getNotificationPreferences(payload) {
-  const { userId } = payload || {};
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   return {
-    status: "success",
-    userId: userId,
+    status: "success", userId: actorId,
     preferences: {
-      alertasAcademicas: true,
-      avisosAsistencia: true,
-      comunicadosInstitucionales: true,
-      recordatoriosFinancieros: true,
-      pedidosTiendaCafeteria: true,
+      alertasAcademicas: true, avisosAsistencia: true, comunicadosInstitucionales: true,
+      recordatoriosFinancieros: true, pedidosTiendaCafeteria: true,
       canalPreferido: "PlataformaYCorreo"
     }
   };
@@ -9369,48 +9368,131 @@ function getUserNotifications(payload) {
 }
 
 function markNotificationAsRead(payload) {
-  const { notificacionId } = payload || {};
-  if (!notificacionId) throw new Error("notificacionId es requerido.");
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var notificationId = String(p.notificacionId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!notificationId) return { status: "error", code: "NOTIFICATION_ID_REQUIRED" };
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = ss.getSheetByName("BandejaNotificaciones");
+    if (!sheet) return { status: "error", code: "NOTIFICATION_NOT_FOUND" };
+    var data = sheet.getDataRange().getValues();
+    var matches = [];
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === notificationId) matches.push({ row: data[i], index: i });
+    }
+    if (matches.length !== 1 || String(matches[0].row[1] || "").trim() !== actorId) {
+      return { status: "error", code: "NOTIFICATION_NOT_FOUND" };
+    }
+    sheet.getRange(matches[0].index + 1, 7).setValue(true);
+    return { status: "success", message: "Notificación marcada como leída." };
+  } catch (error) {
+    return { status: "error", code: "NOTIFICATION_UPDATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  const data = sheet.getDataRange().getValues();
-  const idx = data.findIndex(r => String(r[0]).trim() === String(notificacionId).trim());
-  if (idx === -1) throw new Error("Notificación no encontrada.");
+function appendUserNotification_(ss, payload) {
+  var p = payload || {};
+  var userId = String(p.userId || "").trim();
+  var title = String(p.titulo || "").trim();
+  var message = String(p.mensaje || "").trim();
+  if (!userId || !title || !message) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
+  var sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
+  var notificationId = "NOTIF-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+  sheet.appendRow([
+    notificationId, userId, title, message, p.tipo || "Informativa",
+    p.categoria || "General", false, p.enlaceAccion || "", new Date()
+  ]);
+  return { status: "success", message: "Notificación registrada.", data: { notificacionId: notificationId } };
+}
 
-  sheet.getRange(idx + 1, 7).setValue(true);
-  return { status: "success", message: "Notificación marcada como leída." };
+function createUserNotificationForTrustedWorkflow_(payload) {
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    return appendUserNotification_(ss, payload);
+  } catch (error) {
+    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 function createUserNotification(payload) {
-  const { userId, titulo, mensaje, tipo, categoria, enlaceAccion } = payload || {};
-  if (!userId || !titulo || !mensaje) return { status: "error", message: "userId, titulo y mensaje son requeridos." };
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["NotificacionID", "UserId", "Titulo", "Mensaje", "Tipo", "Categoria", "Leido", "EnlaceAccion", "FechaRegistro"]);
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var recipientId = String(p.userId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!recipientId) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (recipientId !== actorId) {
+      var scope = getUserContextScope(p);
+      if (!scope || scope.status !== "success" || scope.authorized !== true ||
+          String(scope.userId || "").trim() !== actorId) {
+        return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+      }
+      var directory = getDepartmentScopedUserIds_(p, ss, scope);
+      if (!directory || directory.authorized !== true || directory.userIds[recipientId] !== true) {
+        return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      }
+    }
+    return appendUserNotification_(ss, p);
+  } catch (error) {
+    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
-
-  const notifId = "NOTIF-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
-  const now = new Date();
-
-  sheet.appendRow([
-    notifId,
-    userId,
-    titulo,
-    mensaje,
-    tipo || "Informativa",
-    categoria || "General",
-    false,
-    enlaceAccion || "",
-    now
-  ]);
-
-  return { status: "success", message: "Notificación registrada.", data: { notificacionId: notifId } };
 }
 
-// [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento de solicitudes administrativas
+function createUserNotification(payload) {
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var recipientId = String(p.userId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!recipientId) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (recipientId !== actorId) {
+      var scope = getUserContextScope(p);
+      if (!scope || scope.status !== "success" || scope.authorized !== true ||
+          String(scope.userId || "").trim() !== actorId) {
+        return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+      }
+      var directory = getDepartmentScopedUserIds_(p, ss, scope);
+      if (!directory || directory.authorized !== true || directory.userIds[recipientId] !== true) {
+        return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      }
+    }
+    return appendUserNotification_(ss, p);
+  } catch (error) {
+    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}
+
 function getAdministrativeRequests(payload) {
   const request = payload || {};
   let callerRole = "";
@@ -10498,7 +10580,7 @@ function submitAdministrativeRequest(payload) {
     if (acquired) { try { lock.releaseLock(); } catch (_) {} }
   }
   try {
-    createUserNotification({userId:submitter.userId,titulo:"Trámite Registrado",
+    createUserNotificationForTrustedWorkflow_({userId:submitter.userId,titulo:"Trámite Registrado",
       mensaje:"Su solicitud de "+tipoTramite+" ha sido ingresada en Secretaría.",tipo:"Tramite",categoria:"Administrativa"});
   } catch (e) { logDebug("Error creando notificacion de tramite:",e.message); }
   return {status:"success",message:"Trámite/Solicitud ingresado correctamente.",tieneAdjunto:!!fileId,data:{solicitudId:id}};
