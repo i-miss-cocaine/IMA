@@ -114,3 +114,35 @@
   10. Repetir los pasos 8 y 9 con un rol institucional de ámbito amplio; verificar que se incluyen estudiantes de otros departamentos únicamente si tienen ownership activo y único en el mismo tenant.
 - **Resultado esperado:** el usuario estudiante solo ve su información; el tutor solo la de estudiantes vinculados; el personal solo consulta estudiantes dentro de su ámbito y recursos/exámenes asignados.
 - **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, rol, relación, departamento propietario, operación y decisión. No incluir nombres reales, calificaciones institucionales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-059 — TASK-153: aislamiento departamental de rúbricas y categorías EXAM
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** confirmar que rúbricas y categorías de evaluación solo se muestran según ownership/ámbito verificable, y que los registros legacy sin ownership no se filtran indebidamente a ámbitos departamentales.
+- **Precondiciones:** deployment EXAM privado; institución sintética con DEP-A y DEP-B; cuentas docentes con ámbitos departamentales separados y una cuenta institucional de ámbito amplio; hojas RubricasEvaluacion y CategoriasEvaluacion con registros sintéticos; ResourceOwnership con registros activos, revocados, duplicados y de otro tenant.
+- **Pasos:**
+  1. Como docente de DEP-A, consultar getRubrics para una asignatura; verificar que solo aparecen rúbricas con ownership único, activo y de INST-1/DEP-A.
+  2. Intentar consultar rúbricas de DEP-B, con ownership revocado, duplicado o perteneciente a INST-2; verificar que no aparecen.
+  3. Crear una rúbrica legacy sin registro ResourceOwnership; verificar que no aparece para docentes con ámbito departamental.
+  4. Como usuario institucional de ámbito amplio, consultar rúbricas; verificar que puede consultar ownership válido de cualquier departamento del mismo tenant y registros legacy sin ownership, pero nunca duplicados, revocados ni de otro tenant.
+  5. Retirar ResourceOwnership del entorno sintético y repetir como docente departamental; verificar que la consulta no expone rúbricas sin titularidad verificable.
+  6. Consultar getEvaluationCategories como docente de DEP-A; verificar que las categorías con ownership único/activo de DEP-A aparecen, las de DEP-B/otro tenant/revocadas/duplicadas no aparecen, y las legacy sin ownership solo aparecen si Ambito es explícitamente Global.
+  7. Como usuario institucional de ámbito amplio, verificar que puede consultar categorías activas de cualquier departamento del mismo tenant y categorías legacy sin ownership, pero nunca ownership duplicado, revocado ni de otro tenant.
+  8. Retirar ResourceOwnership y repetir getEvaluationCategories como docente departamental; verificar que solo se mantienen categorías explícitamente Global y que las de ámbito departamental quedan ocultas.
+- **Resultado esperado:** los ámbitos departamentales solo reciben rúbricas con ownership activo, único y coincidente; para categorías, el ownership debe coincidir o el registro legacy debe declarar Ambito=Global. Los registros legacy no clasificables quedan limitados al ámbito institucional amplio.
+- **Evidencia requerida:** fecha, versión de deployment, tenant/departamento sintéticos, IDs de rúbrica/ownership anonimizados, rol, resultado de consulta y decisión. No incluir nombres reales, tokens ni URLs sensibles.
+
+## BETA-FUNC-060 — TASK-153: evaluaciones por competencias y ámbito del estudiante
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que getCompetencyEvaluations aplica el departamento derivado del expediente del estudiante y no confía en departmentId/userId enviado por el cliente.
+- **Precondiciones:** deployment EXAM privado; institución sintética con DEP-A y DEP-B; estudiante con ownership activo único en DEP-A; evaluaciones por competencias del mismo estudiante en ambos departamentos; segundo estudiante en DEP-A; cuenta institucional con ámbito amplio.
+- **Pasos:**
+  1. Como estudiante autenticado de DEP-A, consultar getCompetencyEvaluations sin filtros; verificar que solo aparecen sus evaluaciones con DepartmentID=DEP-A.
+  2. Enviar departmentId=DEP-B y userId de otro estudiante; verificar denegación o lista vacía, sin datos de DEP-B ni de otra identidad.
+  3. Duplicar el ID de una evaluación, cambiar InstitutionID o alterar ContextKey; verificar que los registros afectados se excluyen.
+  4. Como Director con ámbito institucional amplio y permiso explícito, consultar las evaluaciones de un estudiante autorizado; verificar acceso transversal solo dentro del tenant.
+  5. Revocar el ownership del expediente del estudiante y repetir como estudiante; verificar denegación en el contexto de lectura.
+- **Resultado esperado:** el estudiante solo recibe evaluaciones vinculadas a su identidad verificada y al departamento activo de su expediente; el ámbito institucional amplio conserva la consulta autorizada dentro del tenant.
+- **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, identidad/rol, ownership, departamento, filtros enviados y resultado. No incluir nombres reales, calificaciones reales, tokens ni URLs sensibles.
