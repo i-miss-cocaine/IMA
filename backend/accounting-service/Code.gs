@@ -9385,8 +9385,16 @@ const SUPPLIER_TERMS_HEADERS_=["CondicionID","ProveedorID","PlazoCreditoDias","M
 const SUPPLIER_BANK_HEADERS_=["CuentaID","ProveedorID","Banco","TipoCuenta","NumeroCuenta","Beneficiario","FechaRegistro","Estado","Ultimos4","RegistradoPor"];
 const SUPPLIER_BANK_AUDIT_HEADERS_=["AuditoriaID","ProveedorID","UsuarioID","Fecha","Motivo","ReferenciaAutorizacion","NumeroCuentaEnmascarada","Accion","Resultado","Estado"];
 
-function supplierProfileAccess_(payload,ss,write) {
-  var access=purchaseQuotationAccess_(payload||{},ss,write===true);
+function supplierProfileActionActor_(payload,action) {
+  var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
+  if(!actor||actor.authorized!==true)return {authorized:false,code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  var permission=validateRolePermission(actor,action,input);
+  if(!permission||permission.authorized!==true)return {authorized:false,code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
+  return {authorized:true,actor:actor};
+}
+
+function supplierProfileAccess_(payload,ss,write,verifiedActor) {
+  var access=purchaseQuotationAccess_(payload||{},ss,write===true,verifiedActor);
   if(!access||access.authorized!==true)return {authorized:false,code:access&&access.code||"ROLE_NOT_ALLOWED"};
   var role=String(normalizePurchaseAwardRole_(access.actor&&access.actor.role)||"").toLowerCase();
   if(["contador","director","administrador","subdirector"].indexOf(role)<0)return {authorized:false,code:"SUPPLIER_ROLE_NOT_ALLOWED"};
@@ -9428,7 +9436,9 @@ function supplierEnsureActiveForOrder_(ss,supplierId) {
   return true;
 }
 function getSuppliers(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,false);
+  var input=payload||{},action=supplierProfileActionActor_(input,"getSuppliers");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,false,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   var suppliers=supplierBaseRows_(ss),contacts=supplierReadRows_(ss,"ContactosProveedores"),
     addresses=supplierReadRows_(ss,"DireccionesProveedores"),terms=supplierReadRows_(ss,"CondicionesComercialesProveedores"),
@@ -9446,7 +9456,9 @@ function getSuppliers(payload) {
   return {status:"success",proveedores:result};
 }
 function manageSupplierContact(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true);
+  var input=payload||{},action=supplierProfileActionActor_(input,"manageSupplierContact");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   supplierFindById_(ss,input.proveedorId);
   var sheet=supplierAuxSheet_(ss,"ContactosProveedores",SUPPLIER_CONTACT_HEADERS_),rows=sheet.getDataRange().getValues();
@@ -9462,7 +9474,9 @@ function manageSupplierContact(payload) {
   return {status:"success",contactoId:id};
 }
 function manageSupplierAddress(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true);
+  var input=payload||{},action=supplierProfileActionActor_(input,"manageSupplierAddress");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   supplierFindById_(ss,input.proveedorId);
   var sheet=supplierAuxSheet_(ss,"DireccionesProveedores",SUPPLIER_ADDRESS_HEADERS_);
@@ -9472,7 +9486,9 @@ function manageSupplierAddress(payload) {
   return {status:"success",direccionId:id};
 }
 function manageSupplierCommercialTerms(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true);
+  var input=payload||{},action=supplierProfileActionActor_(input,"manageSupplierCommercialTerms");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   supplierFindById_(ss,input.proveedorId);
   var days=Number(input.plazoCreditoDias),delivery=Number(input.tiempoEntregaDias||0),discount=Number(input.descuentoProntoPago||0);
@@ -9484,7 +9500,9 @@ function manageSupplierCommercialTerms(payload) {
   return {status:"success",condicionId:id};
 }
 function manageSupplierBankAccount(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true);
+  var input=payload||{},action=supplierProfileActionActor_(input,"manageSupplierBankAccount");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   if(["contador","director","administrador"].indexOf(access.role)<0)return {status:"error",code:"SUPPLIER_ROLE_NOT_ALLOWED"};
   supplierFindById_(ss,input.proveedorId);
@@ -9506,7 +9524,9 @@ function manageSupplierBankAccount(payload) {
   return {status:"success",cuentaId:id,numeroCuentaEnmascarado:masked};
 }
 function getSupplierBankAccount(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,false);
+  var input=payload||{},action=supplierProfileActionActor_(input,"getSupplierBankAccount");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,false,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   if(["contador","director","administrador"].indexOf(access.role)<0)return {status:"error",code:"SUPPLIER_ROLE_NOT_ALLOWED"};
   var rows=supplierReadRows_(ss,"CuentasBancariasProveedores");
@@ -9516,7 +9536,9 @@ function getSupplierBankAccount(payload) {
     numeroCuenta:match[4],beneficiario:match[5],numeroCuentaEnmascarado:supplierMaskAccount_(match[4])}};
 }
 function registerSupplier(payload) {
-  var input=payload||{},ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true);
+  var input=payload||{},action=supplierProfileActionActor_(input,"registerSupplier");
+  if(!action.authorized)return {status:"error",code:action.code};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=supplierProfileAccess_(input,ss,true,action.actor);
   if(!access.authorized)return {status:"error",code:access.code};
   var rtn=supplierValidateRtn_(input.rtn),sheet=supplierAuxSheet_(ss,"ProveedoresActivos",["ProveedorID","FechaRegistro","NombreProveedor","RTN","Telefono","Email","RubroServicio","Estado","Observaciones"]);
   var rows=sheet.getDataRange().getValues(),matches=rows.slice(1).filter(function(row){return String(row[3]||"").replace(/\D/g,"")===rtn;});
