@@ -4962,10 +4962,9 @@ C1.726 — VERIFICACIÓN FINAL: GitHub Actions 46550155782 SUCCESS; 285/285 Node
 
 
 =============================================================================
-C1.732 — IMA-ITER-20261201-015 — PERMISOS POR OPERACIÓN EN AUTOSERVICIO LABORAL
+C1.733 — IMA-ITER-20261201-015 — PERMISO EN HISTORIAL LEGAL INTERDEPARTAMENTAL
 =============================================================================
-- Hallazgo TASK-153: cinco acciones públicas de ACCOUNTING incluidas en employeeScopeActions no comprobaban el permiso dinámico en sus propios endpoints: getStaffAttendanceLogs, getEmployeeLoansAdvances, recordStaffCheckIn, getLeaveVacationRequests y getVacationRequests. getLoanAmortizationSchedule delegaba en la acción de listado y no exigía su permiso específico.
-- Corrección: los endpoints verifican validateRolePermission con su acción exacta antes de consultar datos; getLoanAmortizationSchedule propaga su nombre de acción al lector compartido. recordStaffCheckIn vuelve a verificar identidad, institución y permiso después del lock antes de escribir. Las consultas de asistencia/préstamos reutilizan el actor ya verificado al validar ownership.
-- Contrato ampliado: siete escenarios para denegación antes de lecturas, permiso específico de amortización y revocación de permiso bajo lock sin escritura.
-- HEAD de entrada: e15ae3dd1d262a55501c0917d3746f8c7479e85b. CI de C1.731: run 46695555506 SUCCESS, 506/506 Node tests, diez node --check y git diff --check PASS. Clone local NOT RUN por DNS; runner GitHub Actions ejecuta Node.js 24 y la suite real.
-- CI de esta unidad pendiente después del commit. TASK-153 sigue En ejecución; no se crea checkpoint de cierre.
+- Hallazgo TASK-153: getLegalDocumentAcceptances permite consulta de aceptación de otro usuario cuando el actor tiene ámbito institucional global y el usuario pertenece al tenant, pero no exigía el permiso dinámico de la acción catalogada getLegalDocumentAcceptances.
+- Corrección: las consultas cross-user requieren validateRolePermission("getLegalDocumentAcceptances", payload) antes de leer AceptacionesPoliticas. Se conserva el autoservicio del historial propio sin exigir un permiso institucional adicional; el control de tenant y ámbito global permanece intacto.
+- Pruebas nuevas: cross-user con permiso denegado no lee la hoja de aceptaciones; consulta propia sigue disponible incluso sin permiso cross-user.
+- HEAD de entrada: 9c09b19fb1ea20a9647496a80f4ea5c8ee1ea6f2. CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI de C1.733 pendiente tras commit.

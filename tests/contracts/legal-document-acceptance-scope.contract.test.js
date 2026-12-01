@@ -24,8 +24,13 @@ function makeHarness(settings = {}) {
     getLastRow: () => headers ? rows.length + 1 : 0
   };
   const usersSheet = { getDataRange: () => ({ getValues: () => users.map(row => row.slice()) }) };
+  let acceptanceReads = 0;
+  const permissionCalls = [];
   const ss = {
-    getSheetByName: name => name === "AceptacionesPoliticas" ? sheet : name === "Users" ? usersSheet : null
+    getSheetByName: name => {
+      if (name === "AceptacionesPoliticas") { acceptanceReads++; return sheet; }
+      return name === "Users" ? usersSheet : null;
+    }
   };
   let uuid = 0, releases = 0, identityVerifications = 0, lockHeld = false, appendHook = null;
   const context = {
@@ -47,7 +52,7 @@ function makeHarness(settings = {}) {
     getInstitutionalDepartmentScope_: () => settings.globalScope || { status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" },
     getUserContextScope: () => settings.userScope || { status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" },
     getUserRoleMembershipState_: () => settings.membershipState || { hasRecords: false, memberships: [] },
-    validateRolePermission: () => ({ authorized: true }),
+    validateRolePermission: (action) => { permissionCalls.push(action); return { authorized: settings.permission !== false, code: "ROLE_PERMISSION_DENIED" }; },
     SpreadsheetApp: { openById: () => ss },
     getOrCreateSheet: () => sheet,
     LockService: { getScriptLock: () => ({
@@ -74,6 +79,8 @@ function makeHarness(settings = {}) {
     context, rows,
     get releases() { return releases; },
     get identityVerifications() { return identityVerifications; },
+    get permissionCalls() { return permissionCalls.slice(); },
+    get acceptanceReads() { return acceptanceReads; },
     setAppendHook(callback) { appendHook = callback; }
   };
 }
@@ -217,4 +224,31 @@ test("la aceptación legal no escribe ni libera un lock que no pudo adquirir", (
   assert.equal(result.code, "LEGAL_ACCEPTANCE_CONCURRENCY_LOCKED");
   assert.equal(h.rows.length, 0);
   assert.equal(h.releases, 0);
+});
+
+
+test("el historial de aceptación cross-user exige permiso dinámico antes de leer aceptaciones",()=>{
+ const h=makeHarness({
+  actorId:"ADMIN-1",role:"Administrador",permission:false,
+  rows:[["ACEPT-1","STU-2","DOC-COND-USO","v1.0-2026","Estudiante","2026-01-01T00:00:00Z","ACEPTADO"]],
+  headers:["AceptacionID","UserID","DocumentoID","Version","RolUsuario","FechaAceptacion","Estado"],
+  globalScope:{status:"success",institutionWide:true,departmentIds:[]}
+ });
+ const result=h.context.getLegalDocumentAcceptances({userId:"STU-2"});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"LEGAL_ACCEPTANCE_CROSS_USER_SCOPE_DENIED");
+ assert.deepEqual(h.permissionCalls,["getLegalDocumentAcceptances"]);
+ assert.equal(h.acceptanceReads,0);
+});
+test("el historial propio de aceptación conserva el autoservicio sin permiso institucional cross-user",()=>{
+ const h=makeHarness({
+  actorId:"STU-1",role:"Estudiante",permission:false,
+  rows:[["ACEPT-1","STU-1","DOC-COND-USO","v1.0-2026","Estudiante","2026-01-01T00:00:00Z","ACEPTADO"]],
+  headers:["AceptacionID","UserID","DocumentoID","Version","RolUsuario","FechaAceptacion","Estado"]
+ });
+ const result=h.context.getLegalDocumentAcceptances({});
+ assert.equal(result.status,"success");
+ assert.equal(result.acceptances.length,1);
+ assert.deepEqual(h.permissionCalls,[]);
+ assert.equal(h.acceptanceReads,1);
 });

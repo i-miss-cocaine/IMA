@@ -15375,6 +15375,12 @@ function getLegalDocumentAcceptances(payload) {
   var p = payload || {};
   var access = getLegalDocumentAcceptanceAccessContext_(p, p.userId);
   if (access.status !== "success") return access;
+  if (String(access.targetUserId || "").trim() !== String(access.actorId || "").trim()) {
+    var permission = validateRolePermission("getLegalDocumentAcceptances", p);
+    if (!permission || permission.authorized !== true) {
+      return { status: "error", code: "LEGAL_ACCEPTANCE_CROSS_USER_SCOPE_DENIED" };
+    }
+  }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("AceptacionesPoliticas");
   if (!sheet) return { status: "success", acceptances: [], userId: access.targetUserId };
