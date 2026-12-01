@@ -13492,11 +13492,10 @@ function getBatchAttendanceRecords(payload) {
   const userIds = Array.isArray(request.userIds) ? request.userIds.map(value => String(value || "").trim()) : [];
   const fechaInicio = String(request.fechaInicio || "").trim(), fechaFin = String(request.fechaFin || "").trim();
   const gradoFilter = String(request.grado || "").trim(), seccionFilter = String(request.seccion || "").trim();
-  if (sesionIds.length > 100 || userIds.length > 500 || sesionIds.some(id => !id) || userIds.some(id => !id) ||
+  if (sesionIds.length > 500 || userIds.length > 500 || sesionIds.some(id => !id) || userIds.some(id => !id) ||
       new Set(sesionIds).size !== sesionIds.length || new Set(userIds).size !== userIds.length) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_INVALID" };
   if ((fechaInicio && !/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)) || (fechaFin && !/^\d{4}-\d{2}-\d{2}$/.test(fechaFin)) ||
       (fechaInicio && fechaFin && fechaInicio > fechaFin) || (!!gradoFilter !== !!seccionFilter)) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_INVALID" };
-  if (!sesionIds.length && !userIds.length && !fechaInicio && !fechaFin && !gradoFilter) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_REQUIRED" };
   const actor = getVerifiedAcademicIdentity_(request);
   if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID), regSheet = ss.getSheetByName("RegistrosAsistencia");
@@ -13518,7 +13517,7 @@ function getBatchAttendanceRecords(payload) {
     candidateIds.add(sessionId);
   });
   if (sessionFilter) sesionIds.forEach(id => candidateIds.add(id));
-  if (candidateIds.size > 100) return { status:"error",code:"ATTENDANCE_BATCH_SESSION_LIMIT_EXCEEDED" };
+  if (candidateIds.size > 500) return { status:"error",code:"ATTENDANCE_BATCH_SESSION_LIMIT_EXCEEDED" };
   const records = [];
   for (const sessionId of candidateIds) {
     let session = null, isDaily = false;

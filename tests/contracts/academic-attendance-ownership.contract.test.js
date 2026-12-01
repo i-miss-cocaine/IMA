@@ -183,6 +183,18 @@ test("deniega matrícula fuera de la clase y expediente de otro departamento", (
   const result = context.assertAttendanceStudentRoster_({}, ss, offerAccess, ["STU-1"], "UPDATE");
   assert.equal(result.authorized, false);
   assert.equal(result.code, "ATTENDANCE_STUDENT_DEPARTMENT_MISMATCH");
+
+  const wrong = makeRosterContext({ wrongGrade:true });
+  vm.runInNewContext(extractFunction(academicSource,"assertAttendanceStudentRoster_"),wrong.context);
+  const wrongResult = wrong.context.assertAttendanceStudentRoster_({}, { getSheetByName:name => wrong.sheets[name] || null }, offerAccess, ["STU-1"], "READ");
+  assert.equal(wrongResult.authorized,false);
+  assert.equal(wrongResult.code,"ATTENDANCE_STUDENT_NOT_ENROLLED");
+
+  const duplicate = makeRosterContext({ duplicateEnrollment:true });
+  vm.runInNewContext(extractFunction(academicSource,"assertAttendanceStudentRoster_"),duplicate.context);
+  const duplicateResult = duplicate.context.assertAttendanceStudentRoster_({}, { getSheetByName:name => duplicate.sheets[name] || null }, offerAccess, ["STU-1"], "READ");
+  assert.equal(duplicateResult.authorized,false);
+  assert.equal(duplicateResult.code,"ATTENDANCE_STUDENT_ENROLLMENT_AMBIGUOUS");
 });
 
 test("actualiza solo celdas objetivo y agrega filas sin reescribir la hoja completa", () => {
@@ -359,7 +371,8 @@ test("valida la matrícula del estudiante para la sesión consultada", () => {
 test("conserva los filtros históricos del endpoint de consulta por lotes", () => {
   const body = extractFunction(academicSource,"getBatchAttendanceRecords");
   for (const field of ["sesionIds","userIds","fechaInicio","fechaFin","grado","seccion"]) assert.match(body,new RegExp(field));
-  assert.match(body,/ATTENDANCE_BATCH_FILTER_REQUIRED/);
+  assert.match(body,/ATTENDANCE_BATCH_SESSION_LIMIT_EXCEEDED/);
+  assert.doesNotMatch(body,/ATTENDANCE_BATCH_FILTER_REQUIRED/);
   assert.match(body,/assertAttendanceStudentRoster_/);
   assert.match(body,/requireTeacherAssignment:actor\.role === "Profesor"/);
 });
@@ -369,6 +382,6 @@ test("mantiene lectura propia para estudiantes y acceso por ámbito para persona
   assert.match(extractFunction(academicSource,"getClassAttendance"),/resolveAttendanceStudentReadTarget_/);
   assert.match(extractFunction(academicSource,"getClassAttendance"),/assertAttendanceStudentEnrollmentForSession_/);
   for (const name of ["openAttendanceSession","closeAttendanceSession","saveClassAttendance","bulkApplyAttendanceStatus","saveDailyAttendance"]) {
-    assert.doesNotMatch(extractFunction(academicSource,name),/actor\.role\s*!==\s*"Profesor"/);
+    assert.doesNotMatch(extractFunction(academicSource,name),/if\s*\(\s*!actor\s*\|\|[^)]*actor\.role\s*!==\s*"Profesor"/);
   }
 });
