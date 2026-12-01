@@ -31,9 +31,13 @@ function resolverFor(rows, relations = [], lockOverride) {
  const roleMatch = backend.match(/function developerNormalizeServiceRouteRole_\(value\) \{[\s\S]*?\n\}/);
  assert.ok(roleMatch, "Debe existir normalización de roles");
  const normalizeRole = vm.runInNewContext("(" + roleMatch[0] + ")");
+ const assignmentMatch = backend.match(/function developerResolveServiceUserAssignment_\(row, claims\) \{[\s\S]*?\n\}/);
+ assert.ok(assignmentMatch, "Debe existir validación de asignación de servicio");
+ const assignment = vm.runInNewContext("(" + assignmentMatch[0] + ")", { developerNormalizeServiceRouteRole_: normalizeRole });
  const context = {
   SPREADSHEET_ID: "CONTROL",
   developerNormalizeServiceRouteRole_: normalizeRole,
+  developerResolveServiceUserAssignment_: assignment,
   LockService: { getScriptLock: () => lock },
   SpreadsheetApp: { openById: () => ({ getSheetByName: name => {
    if (name === "CatalogoServicios") return { getDataRange: () => ({ getValues: () => [["headers"], ...rows] }) };
@@ -42,12 +46,15 @@ function resolverFor(rows, relations = [], lockOverride) {
   } }) },
   developerParseServiceRegistryRows_: data => ({ rows: data.slice(1) })
  };
- return vm.runInNewContext("(" + match[0] + ")", context);
+ const resolver = vm.runInNewContext("(" + match[0] + ")", context);
+ return payload => resolver(Object.assign({
+  _verifiedClaims: { role: "Desarrollador", email: "developer@school.edu", userId: "DEV-1" }
+ }, payload || {}));
 }
 function serviceRow(state, permissions = ["readRecord"]) {
  const row = Array(17).fill("");
  row[0] = "SVC-1"; row[4] = "https://script.google.com/macros/s/AbCd_123/exec";
- row[7] = state; row[8] = "v1"; row[9] = JSON.stringify(permissions);
+ row[7] = state; row[8] = "v1"; row[9] = JSON.stringify(permissions); row[11] = JSON.stringify(["Desarrollador"]); row[13] = "SHARED_UTILITY";
  return row;
 }
 test("el resolver permite solo acciones concedidas en servicios activos", () => {
@@ -264,4 +271,27 @@ test("el resolver falla cerrado ante contención y libera el lock después de re
  const success = resolverFor([serviceRow("activo")], [], acquiredLock)({ serviceId: "SVC-1", action: "readRecord" });
  assert.equal(success.status, "success");
  assert.equal(releases, 1, "debe liberar el lock adquirido");
+});
+
+
+test("la resolución directa por ServiceID exige rol y posición asignados", () => {
+ const individual = roleServiceRow("SVC-IND-1", "ACADEMIC", "teacher@school.edu", ["Docente"], "EMP-1", "INDIVIDUAL");
+ const resolve = resolverFor([individual]);
+ assert.equal(resolve({ serviceId: "SVC-IND-1", action: "readRecord" }).code, "SERVICE_ROLE_NOT_ASSIGNED");
+ assert.equal(resolve({ serviceId: "SVC-IND-1", action: "readRecord",
+  _verifiedClaims: { role: "Docente", email: "other@school.edu", userId: "EMP-2" } }).code, "SERVICE_POSITION_NOT_ASSIGNED");
+ assert.equal(resolve({ serviceId: "SVC-IND-1", action: "readRecord",
+  _verifiedClaims: { role: "Docente", email: "teacher@school.edu", userId: "EMP-1" } }).status, "success");
+});
+
+test("la relación interservicio no puede falsificarse desde una identidad no asignada al emisor", () => {
+ const target = roleServiceRow("SVC-TARGET", "ACADEMIC", "teacher@school.edu", ["Docente"], "EMP-1", "INDIVIDUAL");
+ const source = roleServiceRow("SVC-SOURCE", "TASK", "developer@school.edu", ["Desarrollador"], "DEV-1", "INDIVIDUAL");
+ const relation = ["REL-1", "SVC-SOURCE", "SVC-TARGET", "readRecord", "ACTIVE"];
+ const resolve = resolverFor([target, source], [relation]);
+ const result = resolve({
+  serviceId: "SVC-TARGET", sourceServiceId: "SVC-SOURCE", action: "readRecord",
+  _verifiedClaims: { role: "Docente", email: "teacher@school.edu", userId: "EMP-1" }
+ });
+ assert.equal(result.code, "SERVICE_SOURCE_ROLE_NOT_ASSIGNED");
 });

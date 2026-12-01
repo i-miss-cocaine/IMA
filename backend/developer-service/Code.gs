@@ -647,7 +647,7 @@ function doPost(e) {
     payload._verifiedClaims = claims;
 
     const permitted = ROLE_PERMISSIONS[userRole] || [];
-    // Resolver read-only: cualquier sesión válida puede descubrir un endpoint; el servicio destino aplica sus permisos de acción.
+    // Resolver read-only: la sesión debe acreditar rol y posición asignados al servicio antes de descubrir su endpoint.
     if (action !== "resolveServiceEndpoint" && !permitted.includes("*") && !permitted.includes(action)) {
       return textResponse({ status: "error", code: "PERMISSION_DENIED", message: `No tiene permisos para ejecutar la acción '${action}'.` });
     }
@@ -3129,6 +3129,33 @@ function developerNormalizeServiceRouteRole_(value) {
   return role;
 }
 
+function developerResolveServiceUserAssignment_(row, claims) {
+  const verifiedClaims = claims && typeof claims === "object" ? claims : {};
+  const role = developerNormalizeServiceRouteRole_(verifiedClaims.role);
+  if (!Array.isArray(row) || !role) return { authorized: false, roleAuthorized: false, code: "SERVICE_ROLE_NOT_ASSIGNED" };
+  let roles = [];
+  try { roles = typeof row[11] === "string" ? JSON.parse(row[11] || "[]") : row[11]; }
+  catch (_) { return { authorized: false, roleAuthorized: false, code: "SERVICE_ROLES_CONFIGURATION_INVALID" }; }
+  if (!Array.isArray(roles) || roles.some(value => typeof value !== "string" || !value.trim())) {
+    return { authorized: false, roleAuthorized: false, code: "SERVICE_ROLES_CONFIGURATION_INVALID" };
+  }
+  const roleAuthorized = roles.some(value => developerNormalizeServiceRouteRole_(value) === role);
+  if (!roleAuthorized) return { authorized: false, roleAuthorized: false, code: "SERVICE_ROLE_NOT_ASSIGNED" };
+  const mode = String(row[13] || "").trim().toUpperCase();
+  if (mode === "SHARED_PARENT_STUDENT" || mode === "SHARED_UTILITY") {
+    return { authorized: true, roleAuthorized: true, code: "OK", mode: mode };
+  }
+  if (mode !== "INDIVIDUAL") return { authorized: false, roleAuthorized: true, code: "SERVICE_MODE_INVALID" };
+  const email = String(verifiedClaims.email || "").trim().toLowerCase();
+  const userId = String(verifiedClaims.userId || "").trim().toUpperCase();
+  const ownerAccount = String(row[3] || "").trim().toLowerCase();
+  const positionId = String(row[12] || "").trim().toUpperCase();
+  const positionAuthorized = (!!email && email === ownerAccount) || (!!userId && userId === positionId);
+  return positionAuthorized
+    ? { authorized: true, roleAuthorized: true, code: "OK", mode: mode }
+    : { authorized: false, roleAuthorized: true, code: "SERVICE_POSITION_NOT_ASSIGNED", mode: mode };
+}
+
 function resolveServiceEndpoint(payload) {
   var serviceId = String(payload && payload.serviceId || "").trim();
   var serviceKey = String(payload && payload.serviceKey || "").trim().toUpperCase();
@@ -3144,32 +3171,31 @@ function resolveServiceEndpoint(payload) {
     if (!sheet) return { status: "error", code: "SERVICE_REGISTRY_UNINITIALIZED", endpointUrl: "" };
     var parsed = developerParseServiceRegistryRows_(sheet.getDataRange().getValues());
     if (!serviceId) {
-      var role = developerNormalizeServiceRouteRole_(claims.role);
-      var email = String(claims.email || "").trim().toLowerCase();
-      var userId = String(claims.userId || "").trim().toUpperCase();
-      if (!role || (!email && !userId)) return { status: "error", code: "SERVICE_ROUTE_IDENTITY_MISSING", endpointUrl: "" };
-      var domainRows = parsed.rows.filter(function(row) { return String(row[6] || "").trim().toUpperCase() === serviceKey; });
+      const domainRows = parsed.rows.filter(function(row) { return String(row[6] || "").trim().toUpperCase() === serviceKey; });
       if (!domainRows.length) return { status: "error", code: "SERVICE_NOT_FOUND", serviceKey: serviceKey, endpointUrl: "" };
-      var roleRows = domainRows.filter(function(row) {
-        var roles = [];
-        try { roles = typeof row[11] === "string" ? JSON.parse(row[11] || "[]") : row[11]; } catch (error) { return false; }
-        return Array.isArray(roles) && roles.some(function(item) { return developerNormalizeServiceRouteRole_(item) === role; });
+      const evaluations = domainRows.map(function(row) {
+        return { row: row, assignment: developerResolveServiceUserAssignment_(row, claims) };
       });
+      const invalidConfig = evaluations.find(function(item) {
+        return ["SERVICE_ROLES_CONFIGURATION_INVALID", "SERVICE_MODE_INVALID"].indexOf(item.assignment.code) !== -1;
+      });
+      if (invalidConfig) return { status: "error", code: invalidConfig.assignment.code, serviceKey: serviceKey, endpointUrl: "" };
+      const roleRows = evaluations.filter(function(item) { return item.assignment.roleAuthorized === true; });
       if (!roleRows.length) return { status: "error", code: "SERVICE_ROLE_NOT_ASSIGNED", serviceKey: serviceKey, endpointUrl: "" };
-      var assignedRows = roleRows.filter(function(row) {
-        var mode = String(row[13] || "").trim().toUpperCase();
-        if (mode === "INDIVIDUAL") return (email && String(row[3] || "").trim().toLowerCase() === email) ||
-          (userId && String(row[12] || "").trim().toUpperCase() === userId);
-        return mode === "SHARED_PARENT_STUDENT" || mode === "SHARED_UTILITY";
-      });
+      const assignedRows = roleRows.filter(function(item) { return item.assignment.authorized === true; });
       if (!assignedRows.length) return { status: "error", code: "SERVICE_POSITION_NOT_ASSIGNED", serviceKey: serviceKey, endpointUrl: "" };
       if (assignedRows.length !== 1) return { status: "error", code: "SERVICE_ROUTE_AMBIGUOUS", serviceKey: serviceKey, endpointUrl: "" };
-      serviceId = String(assignedRows[0][0] || "").trim();
+      serviceId = String(assignedRows[0].row[0] || "").trim();
     }
     var matches = parsed.rows.filter(function(row) { return String(row[0] || "").trim().toUpperCase() === serviceId.toUpperCase(); });
     if (!matches.length) return { status: "error", code: "SERVICE_NOT_FOUND", serviceId: serviceId, endpointUrl: "" };
     if (matches.length !== 1) return { status: "error", code: "SERVICE_REGISTRY_DUPLICATE_ID", endpointUrl: "" };
-    var row = matches[0], state = String(row[7] || "").trim().toLowerCase();
+    var row = matches[0];
+    var targetAssignment = developerResolveServiceUserAssignment_(row, claims);
+    if (!targetAssignment || targetAssignment.authorized !== true) {
+      return { status: "error", code: targetAssignment && targetAssignment.code || "SERVICE_ROLE_NOT_ASSIGNED", serviceId: serviceId, endpointUrl: "" };
+    }
+    var state = String(row[7] || "").trim().toLowerCase();
     var endpointUrl = String(row[4] || "").trim(), version = String(row[8] || "").trim();
     var requestedVersion = String(payload && payload.contractVersion || "").trim();
     if (requestedVersion && requestedVersion !== version) return { status: "error", code: "SERVICE_CONTRACT_VERSION_MISMATCH", serviceId: serviceId, expectedVersion: version, receivedVersion: requestedVersion, endpointUrl: "" };
@@ -3186,6 +3212,11 @@ function resolveServiceEndpoint(payload) {
     if (sourceServiceId) {
       var sourceMatches = parsed.rows.filter(function(sourceRow) { return String(sourceRow[0] || "").trim().toUpperCase() === sourceServiceId.toUpperCase(); });
       if (sourceMatches.length !== 1) return { status: "error", code: sourceMatches.length ? "SERVICE_SOURCE_DUPLICATE_ID" : "SERVICE_SOURCE_NOT_FOUND", endpointUrl: "" };
+      var sourceAssignment = developerResolveServiceUserAssignment_(sourceMatches[0], claims);
+      if (!sourceAssignment || sourceAssignment.authorized !== true) {
+        var sourceCode = String(sourceAssignment && sourceAssignment.code || "SERVICE_ROLE_NOT_ASSIGNED");
+        return { status: "error", code: "SERVICE_SOURCE_" + (sourceCode.indexOf("SERVICE_") === 0 ? sourceCode.slice(8) : sourceCode), endpointUrl: "" };
+      }
       var sourceState = String(sourceMatches[0][7] || "").trim().toLowerCase();
       if (["activo", "degradado"].indexOf(sourceState) === -1) return { status: "error", code: "SERVICE_SOURCE_NOT_ACTIVE", endpointUrl: "" };
       var relationSheet = ss.getSheetByName("CatalogoRelacionesServicios");
