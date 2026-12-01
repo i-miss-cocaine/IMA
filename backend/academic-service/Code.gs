@@ -20977,12 +20977,20 @@ function getSectionCapacityAnalyticsReport(payload) {
     if(dataMat.length){
         const headers=dataMat[0].map(value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
         const findHeader=aliases=>headers.findIndex(header=>aliases.indexOf(header)!==-1);
+        const idIndex=findHeader(["matriculaid","id"]);
         const personIndex=findHeader(["personaid","userid","estudianteid","expedienteid"]);
         const gradeIndex=findHeader(["grado"]),sectionIndex=findHeader(["seccion"]);
         const periodIndex=findHeader(["periodo","anolectivo","anoid"]),stateIndex=findHeader(["estado"]);
-        if([personIndex,gradeIndex,sectionIndex,periodIndex,stateIndex].some(index=>index<0))throw new Error("MATRICULA_SCHEMA_INVALID");
+        if([idIndex,personIndex,gradeIndex,sectionIndex,periodIndex,stateIndex].some(index=>index<0))throw new Error("MATRICULA_SCHEMA_INVALID");
+        const matriculaIdCounts=Object.create(null);
         for(let m=1;m<dataMat.length;m++){
-          const row=dataMat[m],studentReference=String(row[personIndex]||"").trim();
+          const matriculaId=String(dataMat[m][idIndex]||"").trim();
+          if(matriculaId)matriculaIdCounts[matriculaId]=(matriculaIdCounts[matriculaId]||0)+1;
+        }
+        for(let m=1;m<dataMat.length;m++){
+          const row=dataMat[m],matriculaId=String(row[idIndex]||"").trim();
+          const studentReference=String(row[personIndex]||"").trim();
+          if(!matriculaId||matriculaIdCounts[matriculaId]!==1)continue;
           const period=String(row[periodIndex]||"").trim(),state=String(row[stateIndex]||"").trim().toLowerCase();
           const yearMatches=period===anolectivoVal||period.indexOf(anolectivoVal+"-")===0||period.indexOf(anolectivoVal+"/")===0;
           const studentAllowed=studentIndex.personIds.has(studentReference)||studentIndex.userIds.has(studentReference)||studentIndex.expedienteIds.has(studentReference);

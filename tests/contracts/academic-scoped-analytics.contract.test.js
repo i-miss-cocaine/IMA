@@ -243,7 +243,9 @@ test("el informe de capacidad separa departamentos con el mismo grado y sección
  const extra={
   Matriculas:[matHeaders,
    ["MAT-A","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
-   ["MAT-B","","PERSON-B","B","7","A","2026","Regular","Activo",0,""]],
+   ["MAT-B","","PERSON-B","B","7","A","2026","Regular","Activo",0,""],
+   ["MAT-DUP-ID","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
+   ["MAT-DUP-ID","","PERSON-B","B","7","A","2026","Regular","Activo",0,""]],
   ResourceOwnership:ownership,
   HorariosClase:[["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserID","Estado"],
    ["H-A","OF-A","Lunes","08:00","09:00","ROOM-A","DOC-A","Activo"],
