@@ -2543,6 +2543,9 @@ function generateConsolidatedAttendanceAndCoexistenceReport(payload) {
   var identity = getVerifiedAcademicIdentity_(p);
   if (!identity || identity.authorized !== true) { logWelfareAuthorizationFailure_("generateConsolidatedAttendanceAndCoexistenceReport", "VERIFIED_IDENTITY_REQUIRED", identity); return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" }; }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var scope=getVerifiedAcademicDepartmentScope_(p,ss,identity);
+  if(!scope||scope.authorized!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  if(scope.institutionWide!==true)return {status:"error",code:"INSTITUTION_SCOPE_REQUIRED"};
   var regSheet = ss.getSheetByName("RegistrosAsistencia");
   var regData = regSheet ? regSheet.getDataRange().getValues() : [];
   var totalRegistros = 0, totalPresentes = 0, totalAusentes = 0, totalTardanzas = 0, totalJustificadas = 0;
@@ -5070,12 +5073,13 @@ function sanitizeStudentPhotoUrl_(value) {
 }
 
 function getStudentFile(payload) {
-  const { expedienteId, userId, codigoInstitucional } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const expSheet = getOrCreateSheet(ss, "ExpedientesEstudiantes");
-  const expRows = expSheet.getDataRange().getValues().slice(1);
-  const actor = getVerifiedAcademicIdentity_(payload);
-  if (!actor.authorized) return { status: "error", code: actor.code, message: "Acceso denegado." };
+  const input=payload||{};
+  const {expedienteId,userId,codigoInstitucional}=input;
+  const actor=getVerifiedAcademicIdentity_(input);
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  const expSheet=getOrCreateSheet(ss,"ExpedientesEstudiantes");
+  const expRows=expSheet.getDataRange().getValues().slice(1);
   const actorRole = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
   const isStudentActor = actorRole === "ESTUDIANTE" || actorRole === "ALUMNO";
   const effectiveUserId = isStudentActor ? getStudentPersonIdForUser_(ss, actor.userId) : userId;
@@ -5463,6 +5467,48 @@ function configureSchoolYear(payload) {
 }
 
 // [TAREA-17] [Fase 1 - Analítica Académica] - Módulo de indicadores analíticos y métricas por área, asignatura y programa.
+function getAcademicScopedStudentIdentityIndex_(payload,ss,scope) {
+  const deny=code=>({authorized:false,code:code,personIds:new Set(),userIds:new Set(),expedienteIds:new Set()});
+  if(!scope||scope.authorized!==true||!String(scope.institutionId||"").trim())return deny("DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const expedienteSheet=ss&&ss.getSheetByName("ExpedientesEstudiantes");
+  const ownershipSheet=ss&&ss.getSheetByName("ResourceOwnership");
+  if(!expedienteSheet)return deny("STUDENT_EXPEDIENTE_SCHEMA_INVALID");
+  if(!ownershipSheet)return deny("RESOURCE_OWNERSHIP_NOT_CONFIGURED");
+  const expedienteValues=expedienteSheet.getDataRange().getValues();
+  if(!expedienteValues||!expedienteValues.length)return deny("STUDENT_EXPEDIENTE_SCHEMA_INVALID");
+  const normalizeHeader=value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+  const expedienteHeaders=expedienteValues[0].map(normalizeHeader);
+  if(expedienteHeaders[0]!=="expedienteid"||expedienteHeaders[1]!=="personaid")return deny("STUDENT_EXPEDIENTE_SCHEMA_INVALID");
+  const ownershipValues=ownershipSheet.getDataRange().getValues();
+  const ownershipHeaders=(ownershipValues[0]||[]).map(normalizeHeader);
+  const expectedOwnership=["ownershipid","institutionid","resourcetype","resourceid","departmentid","status"];
+  if(!ownershipValues.length||expectedOwnership.some((header,index)=>ownershipHeaders[index]!==header))return deny("RESOURCE_OWNERSHIP_UNVERIFIED");
+  const expedienteCounts=Object.create(null),personCounts=Object.create(null);
+  expedienteValues.slice(1).forEach(row=>{
+    const id=String(row[0]||"").trim(),personId=String(row[1]||"").trim();
+    if(id)expedienteCounts[id]=(expedienteCounts[id]||0)+1;
+    if(personId)personCounts[personId]=(personCounts[personId]||0)+1;
+  });
+  const candidates=[],userCounts=Object.create(null);
+  expedienteValues.slice(1).forEach(row=>{
+    const expedienteId=String(row[0]||"").trim(),personId=String(row[1]||"").trim();
+    if(!expedienteId||!personId||expedienteCounts[expedienteId]!==1||personCounts[personId]!==1)return;
+    const ownership=assertResourceOwnershipForScope_(ss,scope,"EXPEDIENTE_ESTUDIANTE",expedienteId,"READ",payload);
+    if(!ownership||ownership.authorized!==true)return;
+    const identity=getStudentIdentityForPerson_(ss,personId);
+    const userId=String(identity&&identity.userId||"").trim();
+    if(!userId)return;
+    userCounts[userId]=(userCounts[userId]||0)+1;
+    candidates.push({expedienteId:expedienteId,personId:personId,userId:userId});
+  });
+  const personIds=new Set(),userIds=new Set(),expedienteIds=new Set();
+  candidates.forEach(item=>{
+    if(userCounts[item.userId]!==1)return;
+    personIds.add(item.personId);userIds.add(item.userId);expedienteIds.add(item.expedienteId);
+  });
+  return {authorized:true,code:"OK",personIds:personIds,userIds:userIds,expedienteIds:expedienteIds};
+}
+
 function getCurricularAnalyticsReport(payload) {
   const input = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
   const filters = {
@@ -5478,7 +5524,13 @@ function getCurricularAnalyticsReport(payload) {
     .replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const hasFilters = Object.keys(filters).some(key => !!filters[key]);
   const needsCatalogJoin = !!(filters.area || filters.asignatura || filters.programa);
+  const actor=getVerifiedAcademicIdentity_(input);
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+  if(!scope||scope.authorized!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  const studentIndex=getAcademicScopedStudentIdentityIndex_(input,ss,scope);
+  if(!studentIndex||studentIndex.authorized!==true)return {status:"error",code:studentIndex&&studentIndex.code||"RESOURCE_SCOPE_DENIED"};
   const califSheet = getOrCreateSheet(ss, "CalificacionesEstudiantes");
   const califData = califSheet.getDataRange().getValues();
   const baseHeaders = ["ID","EvaluacionID","UserID","NotaObtenida","PuntajePonderado","EsBorrador","EsPublicada","Observaciones","FechaRegistro"];
@@ -5524,10 +5576,12 @@ function getCurricularAnalyticsReport(payload) {
   }
 
   const validScores = [];
-  let totalEvaluations = 0, pendingCount = 0, legacyRowsExcluded = 0, unmatchedCatalogRows = 0;
+  let totalEvaluations = 0, pendingCount = 0, legacyRowsExcluded = 0, unmatchedCatalogRows = 0, outOfScopeRowsExcluded = 0;
   const rows = califData.length > 1 ? califData.slice(1) : [];
   rows.forEach(row => {
-    if (hasFilters && !hasContext) { legacyRowsExcluded++; return; }
+    if (!hasContext) { legacyRowsExcluded++; return; }
+    if (String(row[14]||"").trim() !== String(scope.institutionId||"").trim()) { outOfScopeRowsExcluded++; return; }
+    if (!studentIndex.userIds.has(String(row[2]||"").trim())) { outOfScopeRowsExcluded++; return; }
     if (hasContext) {
       if (filters.anoId && normalize(row[9]) !== normalize(filters.anoId)) return;
       if (filters.periodo && normalize(row[10]) !== normalize(filters.periodo)) return;
@@ -5571,6 +5625,7 @@ function getCurricularAnalyticsReport(payload) {
       seccion: filters.seccion || "Todas",
       filtersApplied: filters,
       legacyRowsExcluded: legacyRowsExcluded,
+      outOfScopeRowsExcluded: outOfScopeRowsExcluded,
       unmatchedCatalogRows: unmatchedCatalogRows,
       metrics: {
         totalEvaluaciones: totalEvaluations,
@@ -7474,48 +7529,31 @@ function getAcademicAreaCoordinationScope(payload) {
 
 // [TAREA-F6-016] [Fase 6: Expediente Institucional y Ciclo de Vida] - Supervisión preventiva de almacenamiento, umbrales de capacidad y métricas documentales
 function getStorageQuotaMetricsReport(payload) {
-  const startTime = Date.now();
-  const metrics = {
-    totalDocuments: 0,
-    totalSizeBytes: 0,
-    formattedSizeMB: "0 MB",
-    statusThreshold: "NORMAL",
-    capacityUsagePct: 15.5,
-    incidentCount: 0,
-    driveAccessStatus: "OPERATIONAL"
-  };
-
+  const input=payload||{},startTime=Date.now();
+  const actor=getVerifiedAcademicIdentity_(input);
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+  if(!scope||scope.authorized!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  if(scope.institutionWide!==true)return {status:"error",code:"INSTITUTION_SCOPE_REQUIRED"};
+  const metrics={totalDocuments:0,totalSizeBytes:0,formattedSizeMB:"0 MB",statusThreshold:"NORMAL",
+    capacityUsagePct:15.5,incidentCount:0,driveAccessStatus:"OPERATIONAL"};
   try {
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const docSheet = getOrCreateSheet(ss, "DocumentosEstudiante");
-    const docRows = docSheet.getDataRange().getValues().slice(1);
-    metrics.totalDocuments = docRows.length;
-
-    let sizeSum = 0;
-    docRows.forEach(r => {
-      const sz = parseInt(r[5] || 0, 10);
-      if (!isNaN(sz)) sizeSum += sz;
-    });
-
-    metrics.totalSizeBytes = sizeSum;
-    metrics.formattedSizeMB = (sizeSum / (1024 * 1024)).toFixed(2) + " MB";
-
-    if (metrics.capacityUsagePct >= 95) metrics.statusThreshold = "CRITICO";
-    else if (metrics.capacityUsagePct >= 90) metrics.statusThreshold = "ALTA_PRIORIDAD";
-    else if (metrics.capacityUsagePct >= 80) metrics.statusThreshold = "PREVENTIVA";
-  } catch (err) {
-    metrics.driveAccessStatus = "DEGRADED: " + err.message;
-  }
-
-  const durationMs = Date.now() - startTime;
-  logStructuredEvent("ACADEMIC", "getStorageQuotaMetricsReport", "INFO", "STORAGE_METRICS_FETCHED", `Métricas de almacenamiento obtenidas en ${durationMs}ms. Umbral: ${metrics.statusThreshold}`, { metrics }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    metrics: metrics,
-    executionTimeMs: durationMs,
-    timestamp: new Date().toISOString()
-  };
+    const docSheet=getOrCreateSheet(ss,"DocumentosEstudiante");
+    const docRows=docSheet.getDataRange().getValues().slice(1);
+    metrics.totalDocuments=docRows.length;
+    let sizeSum=0;
+    docRows.forEach(row=>{const size=parseInt(row[5]||0,10);if(!isNaN(size))sizeSum+=size;});
+    metrics.totalSizeBytes=sizeSum;
+    metrics.formattedSizeMB=(sizeSum/(1024*1024)).toFixed(2)+" MB";
+    if(metrics.capacityUsagePct>=95)metrics.statusThreshold="CRITICO";
+    else if(metrics.capacityUsagePct>=90)metrics.statusThreshold="ALTA_PRIORIDAD";
+    else if(metrics.capacityUsagePct>=80)metrics.statusThreshold="PREVENTIVA";
+  }catch(error){metrics.driveAccessStatus="DEGRADED: "+error.message;}
+  const durationMs=Date.now()-startTime;
+  logStructuredEvent("ACADEMIC","getStorageQuotaMetricsReport","INFO","STORAGE_METRICS_FETCHED",
+    "Métricas de almacenamiento obtenidas en "+durationMs+"ms. Umbral: "+metrics.statusThreshold,{metrics},actor.role);
+  return {status:"success",metrics:metrics,executionTimeMs:durationMs,timestamp:new Date().toISOString()};
 }
 
 // [TAREA-F6-016] [Fase 6: Expediente Institucional y Ciclo de Vida] - Procedimiento de conciliación documental entre referencias de la base de datos y archivos reales de Google Drive
@@ -20891,160 +20929,103 @@ function saveCurricularConstraint(payload) {
 
 // [TAREA-F7-IMP-19] [Fase 7: Planificación Académica, Horarios y Recursos] - Reporte de capacidad de sección, comparación de matrícula activa vs aforo físico de aula y alertas preventivas
 function getSectionCapacityAnalyticsReport(payload) {
+  const input=payload||{};
   try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var anolectivoVal = (payload && payload.anolectivo) ? payload.anolectivo.toString().trim() : "2026";
-
-    var sheetMat = ss.getSheetByName("Matriculas");
-    var matCounts = {};
-    if (sheetMat) {
-      var dataMat = sheetMat.getDataRange().getValues();
-      for (var m = 1; m < dataMat.length; m++) {
-        var rM = dataMat[m];
-        var anoM = (rM[4] || "").toString().trim();
-        var estM = (rM[5] || "").toString().trim();
-        var grM = (rM[2] || "").toString().trim();
-        var secM = (rM[3] || "").toString().trim();
-
-        if (anoM === anolectivoVal && (estM === "Activo" || estM === "Matriculado")) {
-          var key = grM + "_" + secM;
-          matCounts[key] = (matCounts[key] || 0) + 1;
+    const actor=getVerifiedAcademicIdentity_(input);
+    if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    const scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+    if(!scope||scope.authorized!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+    const studentIndex=getAcademicScopedStudentIdentityIndex_(input,ss,scope);
+    if(!studentIndex||studentIndex.authorized!==true)return {status:"error",code:studentIndex&&studentIndex.code||"RESOURCE_SCOPE_DENIED"};
+    const offerIndex=getAcademicOfferDepartmentIndex_(ss);
+    if(!offerIndex||offerIndex.authorized!==true)return {status:"error",code:offerIndex&&offerIndex.code||"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE"};
+    const anolectivoVal=String(input.anolectivo||"2026").trim();
+    const departmentIds=new Set((scope.departmentIds||[]).map(value=>String(value||"").trim()));
+    const isInScope=offer=>scope.institutionWide===true||departmentIds.has(String(offer.departmentId||"").trim());
+    const sheetMat=ss.getSheetByName("Matriculas"),matCounts=Object.create(null);
+    if(sheetMat){
+      const dataMat=sheetMat.getDataRange().getValues();
+      if(dataMat.length){
+        const headers=dataMat[0].map(value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+        const findHeader=aliases=>headers.findIndex(header=>aliases.indexOf(header)!==-1);
+        const personIndex=findHeader(["personaid","userid","estudianteid","expedienteid"]);
+        const gradeIndex=findHeader(["grado"]),sectionIndex=findHeader(["seccion"]);
+        const periodIndex=findHeader(["periodo","anolectivo","anoid"]),stateIndex=findHeader(["estado"]);
+        if([personIndex,gradeIndex,sectionIndex,periodIndex,stateIndex].some(index=>index<0))throw new Error("MATRICULA_SCHEMA_INVALID");
+        for(let m=1;m<dataMat.length;m++){
+          const row=dataMat[m],studentReference=String(row[personIndex]||"").trim();
+          const period=String(row[periodIndex]||"").trim(),state=String(row[stateIndex]||"").trim().toLowerCase();
+          const yearMatches=period===anolectivoVal||period.indexOf(anolectivoVal+"-")===0||period.indexOf(anolectivoVal+"/")===0;
+          const studentAllowed=studentIndex.personIds.has(studentReference)||studentIndex.userIds.has(studentReference)||studentIndex.expedienteIds.has(studentReference);
+          if(!yearMatches||!studentAllowed||["activo","matriculado"].indexOf(state)===-1)continue;
+          const grade=String(row[gradeIndex]||"").trim(),section=String(row[sectionIndex]||"").trim();
+          if(!grade||!section)continue;
+          const key=grade+"_"+section;matCounts[key]=(matCounts[key]||0)+1;
         }
       }
     }
-
-    var sheetOferta = ss.getSheetByName("OfertaAcademica");
-    var ofertas = [];
-    if (sheetOferta) {
-      var offerColumns = getAcademicOfferColumnMap(sheetOferta, false);
-      var dataOf = sheetOferta.getDataRange().getValues();
-      for (var o = 1; o < dataOf.length; o++) {
-        var rO = dataOf[o];
-        var grO = String(getAcademicOfferValue(rO, offerColumns, "grado", "") || "").trim();
-        var secO = String(getAcademicOfferValue(rO, offerColumns, "seccion", "") || "").trim();
-        var rawCapacity = Number(getAcademicOfferValue(rO, offerColumns, "capacidadMax", 35));
-        var cupoAdmin = Number.isInteger(rawCapacity) && rawCapacity >= 0 ? rawCapacity : 35;
-        var estadoO = String(getAcademicOfferValue(rO, offerColumns, "estado", "Activa") || "Activa").trim();
-
-        if (grO && secO && isAcademicOfferActive(estadoO)) {
-          ofertas.push({
-            grado: grO,
-            seccion: secO,
-            cupoAdmin: cupoAdmin
-          });
-        }
-      }
-    }
-
-    var sheetHor = ss.getSheetByName("HorariosClase");
-    var horAulas = {};
-    if (sheetHor) {
-      var dataH = sheetHor.getDataRange().getValues();
-      for (var h = 1; h < dataH.length; h++) {
-        var rH = dataH[h];
-        var hAula = (rH[5] || "").toString().trim();
-        var hGrado = (rH[7] || "").toString().trim();
-        var hSecc = (rH[8] || "").toString().trim();
-        var hEstado = (rH[9] || "Activo").toString().trim();
-
-        if (hGrado && hSecc && hAula && hEstado !== "Cancelado") {
-          var kH = hGrado + "_" + hSecc;
-          if (!horAulas[kH]) horAulas[kH] = [];
-          if (horAulas[kH].indexOf(hAula) === -1) {
-            horAulas[kH].push(hAula);
-          }
-        }
-      }
-    }
-
-    var sheetAulas = ss.getSheetByName("SedesAulas");
-    var aulasMap = {};
-    var todasAulas = [];
-    if (sheetAulas) {
-      var dataA = sheetAulas.getDataRange().getValues();
-      for (var a = 1; a < dataA.length; a++) {
-        var rA = dataA[a];
-        var codA = (rA[1] || "").toString().trim();
-        var capA = parseInt(rA[3] || 30, 10);
-        var estA = (rA[6] || "Activo").toString().trim();
-
-        if (codA) {
-          aulasMap[codA] = capA;
-          if (estA === "Activo") {
-            todasAulas.push({ aulaCodigo: codA, capacidad: capA });
-          }
-        }
-      }
-    }
-
-    var reportes = [];
-    for (var i = 0; i < ofertas.length; i++) {
-      var ofItem = ofertas[i];
-      var keyOS = ofItem.grado + "_" + ofItem.seccion;
-      var matActiva = matCounts[keyOS] || 0;
-      var aulasAsignadas = horAulas[keyOS] || [];
-
-      var capFisicaMin = 999;
-      if (aulasAsignadas.length > 0) {
-        for (var idxA = 0; idxA < aulasAsignadas.length; idxA++) {
-          var cA = aulasMap[aulasAsignadas[idxA]] || 30;
-          if (cA < capFisicaMin) capFisicaMin = cA;
-        }
-      } else {
-        capFisicaMin = 30;
-      }
-
-      var excedeFisica = matActiva > capFisicaMin;
-      var excedeAdmin = matActiva > ofItem.cupoAdmin;
-
-      var alerta = null;
-      if (excedeFisica && excedeAdmin) {
-        alerta = "Alerta Crítica: La matrícula activa (" + matActiva + ") excede el aforo físico del aula (" + capFisicaMin + ") y el cupo administrativo (" + ofItem.cupoAdmin + ").";
-      } else if (excedeFisica) {
-        alerta = "Alerta Aforo Físico: La matrícula activa (" + matActiva + ") supera la capacidad física del aula asignada (" + capFisicaMin + ").";
-      } else if (excedeAdmin) {
-        alerta = "Advertencia Cupo Administrativo: La matrícula activa (" + matActiva + ") excede el límite administrativo configurado (" + ofItem.cupoAdmin + ").";
-      }
-
-      var alternativas = [];
-      if (excedeFisica) {
-        for (var idxAlt = 0; idxAlt < todasAulas.length; idxAlt++) {
-          var itemAlt = todasAulas[idxAlt];
-          if (itemAlt.capacidad >= matActiva && aulasAsignadas.indexOf(itemAlt.aulaCodigo) === -1) {
-            alternativas.push(itemAlt);
-          }
-        }
-      }
-
-      reportes.push({
-        grado: ofItem.grado,
-        seccion: ofItem.seccion,
-        matriculaActiva: matActiva,
-        limiteAdministrativo: ofItem.cupoAdmin,
-        capacidadFisicaAula: capFisicaMin,
-        aulasAsignadas: aulasAsignadas.join(", ") || "Sin Asignar",
-        excedeCapacidadFisica: excedeFisica,
-        excedeLimiteAdministrativo: excedeAdmin,
-        alertaPreventiva: alerta,
-        aulasAlternativasCompatibles: alternativas
+    const ofertas=offerIndex.offers.filter(offer=>isInScope(offer)&&String(offer.anoId||"").trim()===anolectivoVal&&
+      isAcademicOfferActive(offer.estado)&&String(offer.grado||"").trim()&&String(offer.seccion||"").trim())
+      .map(offer=>({ofertaId:offer.ofertaId,departmentId:offer.departmentId,grado:String(offer.grado).trim(),
+        seccion:String(offer.seccion).trim(),cupoAdmin:Number.isInteger(Number(offer.capacidadMax))&&Number(offer.capacidadMax)>=0?Number(offer.capacidadMax):35}));
+    const offerIds=new Set(ofertas.map(offer=>String(offer.ofertaId)));
+    const sheetHor=ss.getSheetByName("HorariosClase"),horAulas=Object.create(null);
+    if(sheetHor){
+      const schedule=getAcademicScheduleColumnMap_(sheetHor);
+      if(!schedule||schedule.authorized!==true)throw new Error(schedule&&schedule.code||"SCHEDULE_SCHEMA_INVALID");
+      schedule.data.slice(1).forEach(row=>{
+        const offerId=String(row[schedule.map.ofertaid]||"").trim(),roomCode=String(row[schedule.map.aulacodigo]||"").trim();
+        const state=String(row[schedule.map.estado]||"Activo").trim().toLowerCase(),offer=offerIndex.byId[offerId];
+        if(!offerIds.has(offerId)||!offer||!isInScope(offer)||!roomCode||state==="cancelado")return;
+        const ownership=assertResourceOwnershipForScope_(ss,scope,"AULA",roomCode,"READ",input);
+        if(!ownership||ownership.authorized!==true)return;
+        const key=String(offer.grado).trim()+"_"+String(offer.seccion).trim();
+        if(!horAulas[key])horAulas[key]=[];
+        if(horAulas[key].indexOf(roomCode)===-1)horAulas[key].push(roomCode);
       });
     }
-
-    return {
-      status: "success",
-      reportes: reportes,
-      data: reportes,
-      totalCount: reportes.length
-    };
-  } catch (error) {
-    Logger.log("Error en getSectionCapacityAnalyticsReport: " + error.message);
-    return {
-      status: "error",
-      message: "Error al generar reporte de capacidad por sección: " + error.message
-    };
+    const sheetAulas=ss.getSheetByName("SedesAulas");
+    if(!sheetAulas)return {status:"error",code:"ROOM_SCHEMA_INVALID"};
+    const dataA=sheetAulas.getDataRange().getValues();
+    if(!dataA.length)return {status:"error",code:"ROOM_SCHEMA_INVALID"};
+    const roomHeaders=dataA[0].map(value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+    const roomCodeIndex=roomHeaders.indexOf("aulacodigo"),capacityIndex=roomHeaders.indexOf("capacidad"),roomStateIndex=roomHeaders.indexOf("estado");
+    if([roomCodeIndex,capacityIndex,roomStateIndex].some(index=>index<0))return {status:"error",code:"ROOM_SCHEMA_INVALID"};
+    const aulasMap=Object.create(null),todasAulas=[];
+    dataA.slice(1).forEach(row=>{
+      const code=String(row[roomCodeIndex]||"").trim();if(!code)return;
+      const ownership=assertResourceOwnershipForScope_(ss,scope,"AULA",code,"READ",input);
+      if(!ownership||ownership.authorized!==true)return;
+      const rawCapacity=Number(row[capacityIndex]),capacity=Number.isFinite(rawCapacity)&&rawCapacity>0?Math.floor(rawCapacity):30;
+      const state=String(row[roomStateIndex]||"Activo").trim().toLowerCase();
+      aulasMap[code]=capacity;
+      if(state==="activo")todasAulas.push({aulaCodigo:code,capacidad:capacity});
+    });
+    const reportes=[];
+    ofertas.forEach(offer=>{
+      const key=offer.grado+"_"+offer.seccion,matActiva=matCounts[key]||0,aulasAsignadas=horAulas[key]||[];
+      let capFisicaMin=999;
+      if(aulasAsignadas.length){
+        aulasAsignadas.forEach(code=>{const capacity=aulasMap[code];if(capacity&&capacity<capFisicaMin)capFisicaMin=capacity;});
+      }else capFisicaMin=30;
+      const excedeFisica=matActiva>capFisicaMin,excedeAdmin=matActiva>offer.cupoAdmin;
+      let alerta=null;
+      if(excedeFisica&&excedeAdmin)alerta="Alerta Crítica: La matrícula activa ("+matActiva+") excede el aforo físico del aula ("+capFisicaMin+") y el cupo administrativo ("+offer.cupoAdmin+").";
+      else if(excedeFisica)alerta="Alerta Aforo Físico: La matrícula activa ("+matActiva+") supera la capacidad física del aula asignada ("+capFisicaMin+").";
+      else if(excedeAdmin)alerta="Advertencia Cupo Administrativo: La matrícula activa ("+matActiva+") excede el límite administrativo configurado ("+offer.cupoAdmin+").";
+      const alternativas=[];
+      if(excedeFisica)todasAulas.forEach(item=>{if(item.capacidad>=matActiva&&aulasAsignadas.indexOf(item.aulaCodigo)===-1)alternativas.push(item);});
+      reportes.push({grado:offer.grado,seccion:offer.seccion,matriculaActiva:matActiva,limiteAdministrativo:offer.cupoAdmin,
+        capacidadFisicaAula:capFisicaMin,aulasAsignadas:aulasAsignadas.join(", ")||"Sin Asignar",
+        excedeCapacidadFisica:excedeFisica,excedeLimiteAdministrativo:excedeAdmin,alertaPreventiva:alerta,aulasAlternativasCompatibles:alternativas});
+    });
+    return {status:"success",reportes:reportes,data:reportes,totalCount:reportes.length};
+  }catch(error){
+    Logger.log("Error en getSectionCapacityAnalyticsReport: "+error.message);
+    return {status:"error",code:String(error&&error.message||"SECTION_CAPACITY_REPORT_FAILED"),message:"Error al generar reporte de capacidad por sección."};
   }
 }
-
 
 // [TAREA-F7-IMP-20] [Fase 7: Planificación Académica, Horarios y Recursos] - Invalidador de caché de consultas de planificación académica
 function invalidateScheduleCache(docenteUserId, anolectivo, grado, seccion) {
