@@ -14,9 +14,9 @@ const scheduleHeaders=["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin"
 function context(opts={}){
  const sheets={HorariosClase:sheet([scheduleHeaders]),DepartamentosAcademicos:sheet([["DepartamentoID","Nombre","JefeUserID","Estado"],["DEP-A","A","DIR","Activo"],["DEP-B","B","DIR","Activo"]]),AsignacionesDocentes:sheet([["AsignacionID","OfertaID","DocenteUserId","RolDocente","FechaInicio","FechaFin","Estado"],["ASG-A","OFE-A","T-A","Titular","","","Activo"],["ASG-B","OFE-B","T-B","Titular","","","Activo"]]),SedesAulas:sheet([["SedeID","Edificio","AulaCodigo","Nombre","Capacidad","Tipo","Estado"],["S1","E1","ROOM-A","Aula A",30,"Normal","Activo"],["S1","E1","ROOM-B","Aula B",30,"Normal","Activo"]]),ResourceOwnership:sheet([["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"]])};
  Object.assign(sheets,opts.sheets||{});
- const offers=[{ofertaId:"OFE-A",departmentId:"DEP-A",materia:"Matemáticas",anoId:"2026",grado:"7",seccion:"A",capacidadMax:30,estado:"Activa"},{ofertaId:"OFE-B",departmentId:"DEP-B",materia:"Ciencias",anoId:"2026",grado:"8",seccion:"B",capacidadMax:30,estado:"Activa"}];
- const ctx={SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({getSheetByName:n=>sheets[n]||null})},getOrCreateSheet:(ss,n)=>sheets[n]||(sheets[n]=sheet([])),LockService:{getScriptLock:()=>({tryLock:()=>opts.locked!==false,releaseLock:()=>{ctx.released=(ctx.released||0)+1;}})},Utilities:{getUuid:()=>"UUID-1234-5678"},getVerifiedAcademicIdentity_:()=>opts.actor||{authorized:true,userId:"DIR-1",role:"Director"},getVerifiedAcademicDepartmentScope_:()=>opts.scope||{authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],institutionWide:false},getAcademicOfferDepartmentIndex_:()=>opts.index||{authorized:true,offers,byId:Object.fromEntries(offers.map(o=>[o.ofertaId,o]))},academicDepartmentScopeAllows_:(scope,id)=>!!scope&&scope.authorized===true&&!!scope.institutionId&&(scope.institutionWide===true||(scope.departmentIds||[]).includes(id)),isAcademicOfferActive:s=>["activa","activo"].includes(String(s||"").toLowerCase()),getAcademicTeacherAssignedOfferIds_:()=>({authorized:true,offerIds:{"OFE-A":true}}),checkScheduleConflict:()=>({hasConflict:false}),logStructuredEvent:()=>{},assertResourceOwnershipForScope_:(ss,scope,type,id)=>{const rows=sheets.ResourceOwnership.rows().slice(1);return rows.some(r=>r[1]===scope.institutionId&&r[2]===type&&r[3]===id&&r[5]==="ACTIVE"&&(scope.institutionWide===true||(scope.departmentIds||[]).includes(r[4])))?{authorized:true}:{authorized:false,code:"RESOURCE_OWNERSHIP_UNVERIFIED"};}};
- vm.runInNewContext(["getAcademicScheduleColumnMap_","createClassSchedule","deleteClassSchedule","importBulkClassSchedules","getDepartmentAcademicPlanning","getPlanningQualityAndOccupancyReport","assertAcademicAdmissionRequestScopeAccess_"].map(extract).join("\n"),ctx);
+ const offers=opts.offers||[{ofertaId:"OFE-A",departmentId:"DEP-A",materia:"Matemáticas",anoId:"2026",grado:"7",seccion:"A",capacidadMax:30,estado:"Activa"},{ofertaId:"OFE-B",departmentId:"DEP-B",materia:"Ciencias",anoId:"2026",grado:"8",seccion:"B",capacidadMax:30,estado:"Activa"}];
+ const ctx={SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({getSheetByName:n=>sheets[n]||null})},getOrCreateSheet:(ss,n)=>sheets[n]||(sheets[n]=sheet([])),LockService:{getScriptLock:()=>({tryLock:()=>opts.locked!==false,releaseLock:()=>{ctx.released=(ctx.released||0)+1;}})},Utilities:{getUuid:()=>"UUID-1234-5678"},getVerifiedAcademicIdentity_:()=>opts.actor||{authorized:true,userId:"DIR-1",role:"Director"},getVerifiedAcademicDepartmentScope_:()=>opts.scope||{authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],institutionWide:false},getAcademicOfferDepartmentIndex_:()=>opts.index||{authorized:true,offers,byId:Object.fromEntries(offers.map(o=>[o.ofertaId,o]))},validateRolePermission:()=>({authorized:opts.permission!==false}),academicDepartmentScopeAllows_:(scope,id)=>!!scope&&scope.authorized===true&&!!scope.institutionId&&(scope.institutionWide===true||(scope.departmentIds||[]).includes(id)),isAcademicOfferActive:s=>["activa","activo"].includes(String(s||"").toLowerCase()),getAcademicTeacherAssignedOfferIds_:()=>({authorized:true,offerIds:{"OFE-A":true}}),checkScheduleConflict:opts.conflict||(()=>({hasConflict:false})),logStructuredEvent:()=>{},assertResourceOwnershipForScope_:(ss,scope,type,id)=>{const rows=sheets.ResourceOwnership.rows().slice(1);return rows.some(r=>r[1]===scope.institutionId&&r[2]===type&&r[3]===id&&r[5]==="ACTIVE"&&(scope.institutionWide===true||(scope.departmentIds||[]).includes(r[4])))?{authorized:true}:{authorized:false,code:"RESOURCE_OWNERSHIP_UNVERIFIED"};}};
+ vm.runInNewContext(["getAcademicScheduleColumnMap_","createClassSchedule","deleteClassSchedule","importBulkClassSchedules","publishClassSchedules","getDepartmentAcademicPlanning","getPlanningQualityAndOccupancyReport","assertAcademicAdmissionRequestScopeAccess_"].map(extract).join("\n"),ctx);
  ctx.sheets=sheets;return ctx;
 }
 test("createClassSchedule rechaza identidad ausente y no escribe",()=>{const c=context({actor:{authorized:false}});assert.throws(()=>c.createClassSchedule({ofertaId:"OFE-A",diaSemana:"Lunes",horaInicio:"08:00",horaFin:"09:00"}),/VERIFIED_IDENTITY_REQUIRED/);assert.equal(c.sheets.HorariosClase.rows().length,1);});
@@ -43,3 +43,74 @@ test("importBulkClassSchedules rechaza IDs duplicados dentro del lote sin escrit
 test("solicitud de admisión con ownership activo del tenant y departamento puede consultarse",()=>{const own=sheet([["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],["OWN","INST-1","SOLICITUD_ADMISION","ADM-OK","DEP-A","ACTIVE"]]);const c=context({sheets:{ResourceOwnership:own}});const ss={getSheetByName:n=>c.sheets[n]||null};const r=c.assertAcademicAdmissionRequestScopeAccess_(ss,c.getVerifiedAcademicDepartmentScope_(),"ADM-OK",{},"READ");assert.equal(r.authorized,true);});
 
 // Lock and tenant-boundary regression cases are included in this contract.
+
+
+test("publishClassSchedules exige permiso e identidad verificados antes de publicar",()=>{
+ const deniedPermission=context({permission:false,sheets:{HorariosClase:sheet([scheduleHeaders,["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""]])}});
+ assert.equal(deniedPermission.publishClassSchedules({}).code,"ROLE_PERMISSION_DENIED");
+ assert.equal(deniedPermission.sheets.HorariosClase.rows()[1][7],"Borrador");
+ const deniedIdentity=context({actor:{authorized:false},sheets:{HorariosClase:sheet([scheduleHeaders,["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""]])}});
+ assert.equal(deniedIdentity.publishClassSchedules({}).code,"VERIFIED_IDENTITY_REQUIRED");
+ assert.equal(deniedIdentity.sheets.HorariosClase.rows()[1][7],"Borrador");
+});
+test("publishClassSchedules publica solo borradores del departamento y limita la instantánea",()=>{
+ const c=context({sheets:{HorariosClase:sheet([scheduleHeaders,
+  ["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""],
+  ["SCH-B","OFE-B","Martes","09:00","10:00","ROOM-B","T-B","Borrador",""]])}});
+ const result=c.publishClassSchedules({authUserId:"ATTACKER",authRole:"Administrador"});
+ assert.equal(result.status,"success");
+ assert.equal(result.publishedCount,1);
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Activo");
+ assert.equal(c.sheets.HorariosClase.rows()[2][7],"Borrador");
+ const version=c.sheets.VersionesHorarios.rows()[0];
+ assert.equal(version[5],"DIR-1");
+ assert.match(version[4],/SCH-A/);
+ assert.doesNotMatch(version[4],/SCH-B/);
+});
+test("publishClassSchedules rechaza un filtro explícito de oferta fuera del ámbito",()=>{
+ const c=context({sheets:{HorariosClase:sheet([scheduleHeaders,["SCH-B","OFE-B","Lunes","08:00","09:00","ROOM-B","T-B","Borrador",""]])}});
+ const result=c.publishClassSchedules({ofertaIds:["OFE-B"]});
+ assert.equal(result.code,"RESOURCE_SCOPE_DENIED");
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Borrador");
+});
+test("publishClassSchedules filtra por el año de la oferta, no por subcadena del ID",()=>{
+ const offers=[
+  {ofertaId:"OFE-2026-A",departmentId:"DEP-A",anoId:"2026"},
+  {ofertaId:"OFE-2027-A",departmentId:"DEP-A",anoId:"2027"}
+ ];
+ const c=context({scope:{authorized:true,institutionId:"INST-1",departmentIds:["DEP-A","DEP-B"],institutionWide:false},offers,
+  sheets:{HorariosClase:sheet([scheduleHeaders,
+   ["SCH-26","OFE-2026-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""],
+   ["SCH-27","OFE-2027-A","Martes","09:00","10:00","ROOM-B","T-B","Borrador",""]])}});
+ const result=c.publishClassSchedules({anoLectivo:"2027"});
+ assert.equal(result.status,"success");
+ assert.equal(result.publishedCount,1);
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Borrador");
+ assert.equal(c.sheets.HorariosClase.rows()[2][7],"Activo");
+});
+test("publishClassSchedules excluye ofertas sin propiedad verificable",()=>{
+ const c=context({sheets:{HorariosClase:sheet([scheduleHeaders,
+  ["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""],
+  ["SCH-X","OFE-UNKNOWN","Martes","09:00","10:00","ROOM-B","T-B","Borrador",""]])}});
+ const result=c.publishClassSchedules({});
+ assert.equal(result.status,"success");
+ assert.equal(result.publishedCount,1);
+ assert.equal(c.sheets.HorariosClase.rows()[2][7],"Borrador");
+});
+test("publishClassSchedules rechaza IDs ambiguos sin escrituras parciales",()=>{
+ const row=["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""];
+ const c=context({sheets:{HorariosClase:sheet([scheduleHeaders,row,row])}});
+ const result=c.publishClassSchedules({});
+ assert.equal(result.code,"SCHEDULE_ID_AMBIGUOUS");
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Borrador");
+ assert.equal(c.sheets.HorariosClase.rows()[2][7],"Borrador");
+});
+test("publishClassSchedules no escribe si hay conflictos o el lock está ocupado",()=>{
+ const row=["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""];
+ const conflict=context({conflict:()=>({hasConflict:true,reason:"ROOM_CONFLICT"}),sheets:{HorariosClase:sheet([scheduleHeaders,row])}});
+ assert.equal(conflict.publishClassSchedules({}).code,"SCHEDULE_CONFLICTS_FOUND");
+ assert.equal(conflict.sheets.HorariosClase.rows()[1][7],"Borrador");
+ const locked=context({locked:false,sheets:{HorariosClase:sheet([scheduleHeaders,row])}});
+ assert.equal(locked.publishClassSchedules({}).code,"SCHEDULE_PUBLISH_LOCK_TIMEOUT");
+ assert.equal(locked.sheets.HorariosClase.rows()[1][7],"Borrador");
+});
