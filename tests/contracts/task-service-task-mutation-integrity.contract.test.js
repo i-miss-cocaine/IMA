@@ -59,3 +59,58 @@ test("uploadFile rechaza ID de tarea ambiguo antes de validar ownership o crear 
  assert.throws(()=>ctx.uploadFile({tareaId:"TASK-1",fileData:"QQ==",fileName:"tarea.txt"}),/RESOURCE_NOT_FOUND/);
  assert.deepEqual(ctx.getStats(),{ownershipChecks:0,driveCalls:0});
 });
+
+function taskListingContext(taskRows){
+ const tasks=sheet([["TareaID","Tipo","Titulo","Descripcion","Parcial","Asignatura","Grado","Seccion","FechaLimite","Original","Owner","Estado"],...taskRows]);
+ const deliveries=sheet([["EntregaID","TareaID","UserID","Fecha","FileID","Calificacion","Estado"]]);
+ const ctx={
+  SPREADSHEET_ID:"SS-1",getVerifiedTaskIdentity_:()=>({authorized:true,userId:"STU-1",role:"Estudiante"}),
+  getTaskServiceUserProfile:()=>({grado:"7",seccion:"A",nombre:"Alumno"}),
+  getTaskServiceStudentDepartmentScope_:()=>({authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],institutionWide:false}),
+  assertTaskServiceResourceOwnership_:()=>({authorized:true}),
+  normalizeString:value=>String(value||"").toLowerCase().trim(),
+  isInTeacherList:(section,list)=>String(list||"").split(",").map(x=>x.trim()).includes(section),
+  isTaskServiceAdministrativeRole:()=>false,
+  SpreadsheetApp:{openById:()=>({getSheetByName:name=>name==="Tareas"?tasks:name==="Entregas"?deliveries:null})},
+  getSheetOrThrow:(ss,name)=>{const value=ss.getSheetByName(name);if(!value)throw Error("SHEET_NOT_FOUND");return value;},
+  tasks,deliveries
+ };
+ vm.runInNewContext(extract("getStudentTasks"),ctx);return ctx;
+}
+test("getStudentTasks excluye tareas inactivas y conserva las activas",()=>{
+ const active=["ACTIVE-1","Tarea","Activa","","I","Matemáticas","7","A","","","TEACHER-1","Activa"];
+ const inactive=["INACTIVE-1","Tarea","Inactiva","","I","Matemáticas","7","A","","","TEACHER-1","Inactiva"];
+ const c=taskListingContext([active,inactive]);
+ const result=c.getStudentTasks({});
+ assert.equal(result.status,"success");
+ assert.deepEqual(result.data.map(row=>row.tareaId),["ACTIVE-1"]);
+});
+test("assertTaskServiceStudentCanAccessTask deniega tareas marcadas Inactiva",()=>{
+ const actor={authorized:true,userId:"STU-1",role:"Estudiante"};
+ const ctx={
+  getVerifiedTaskIdentity_:()=>actor,
+  normalizeString:value=>String(value||"").toLowerCase().trim(),
+  getTaskServiceUserProfile:()=>({grado:"7",seccion:"A"}),
+  getTaskServiceStudentDepartmentScope_:()=>({authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"]}),
+  assertTaskServiceResourceOwnership_:()=>({authorized:true})
+ };
+ vm.runInNewContext(extract("assertTaskServiceStudentCanAccessTask"),ctx);
+ const task=["INACTIVE-1","Tarea","Inactiva","","I","Matemáticas","7","A","","","TEACHER-1","Inactiva"];
+ assert.throws(()=>ctx.assertTaskServiceStudentCanAccessTask({}, "STU-1", task, {}, actor),/RESOURCE_NOT_FOUND/);
+});
+test("initiateResumableUploadUnlocked_ rechaza IDs de tarea duplicados antes de crear sesión",()=>{
+ let accessCalls=0,sessionSheetCalls=0;
+ const tasks=sheet([["TareaID"],["TASK-1"],["TASK-1"]]);
+ const ctx={
+  SPREADSHEET_ID:"SS-1",DRIVE_FOLDER_ID:"FOLDER-1",
+  getVerifiedTaskIdentity_:()=>({authorized:true,userId:"STU-1",role:"Estudiante"}),
+  SpreadsheetApp:{openById:()=>({getSheetByName:()=>tasks})},
+  getSheetOrThrow:()=>tasks,
+  assertTaskServiceStudentCanAccessTask:()=>{accessCalls++;return{};},
+  getOrCreateSheet:()=>{sessionSheetCalls++;throw Error("No debe crear sesión");},
+  getStats:()=>({accessCalls,sessionSheetCalls})
+ };
+ vm.runInNewContext(extract("initiateResumableUploadUnlocked_"),ctx);
+ assert.throws(()=>ctx.initiateResumableUploadUnlocked_({tareaId:"TASK-1",fileName:"tarea.txt",fileSize:10,totalChunks:1}),/RESOURCE_NOT_FOUND/);
+ assert.deepEqual(ctx.getStats(),{accessCalls:0,sessionSheetCalls:0});
+});
