@@ -62,8 +62,10 @@ function makeHarness(settings = {}) {
     logStructuredEvent: () => {},
     SpreadsheetApp: { openById: id => { assert.equal(id, "INST-DB"); return ss; } }
   };
-  vm.runInNewContext(extractFunction(source, "getAnnouncementReadReport"), context);
-  vm.runInNewContext(extractFunction(source, "dispatchScheduleChangeNotifications"), context);
+  for (const name of [
+    "createInstitutionalAnnouncement", "getInstitutionalAnnouncements",
+    "getAnnouncementReadReport", "dispatchScheduleChangeNotifications"
+  ]) vm.runInNewContext(extractFunction(source, name), context);
   return { context, notifications };
 }
 
