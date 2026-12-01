@@ -63,6 +63,7 @@ function makeHarness(options) {
     SpreadsheetApp: { openById: () => ss },
     getOrCreateSheet: (spreadsheet, name) => sheets[name] || sheet,
     assertRecordOwnership: (payload, type, id, operation) => {
+      if (typeof settings.ownership === "function") return settings.ownership(payload, type, id, operation);
       if (settings.ownership && settings.ownership[id]) return settings.ownership[id];
       return { authorized: true, institutionId: "INST-1", departmentId: id === "EXP-2" ? "DEP-2" : "DEP-1", resourceType: type, resourceId: id, operation };
     },
@@ -260,4 +261,29 @@ test("el helper rechaza ownership de otro tenant y ownership ambiguo", () => {
   }, duplicate.context.SpreadsheetApp.openById("SS-1"), "STU-1", "READ");
   assert.equal(result.authorized, false);
   assert.equal(result.code, "RESOURCE_OWNERSHIP_AMBIGUOUS");
+});
+test("la creación revalida ownership bajo el lock antes de persistir", () => {
+  let calls = 0;
+  const h = makeHarness({
+    role: "Director",
+    ownership: () => {
+      calls++;
+      return calls === 1
+        ? { authorized: true, institutionId: "INST-1", departmentId: "DEP-1" }
+        : { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    }
+  });
+  const result = h.context.submitAuthorizationRequest({
+    _verifiedUserId: "DIR-1", actividadOPermiso: "Excursión", estudianteId: "STU-1", tutorUserId: "TODOS"
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.code, "RESOURCE_SCOPE_DENIED");
+  assert.equal(h.rows.length, 0);
+});
+
+test("la consulta no devuelve datos si no puede serializar la lectura con cambios de ownership", () => {
+  const h = makeHarness({ role: "Padre", lockAvailable: false, guardianLinks: linkedTutor });
+  const result = h.context.getAuthorizationRequests({ _verifiedUserId: "TUT-1" });
+  assert.equal(result.code, "AUTHORIZATION_REQUEST_SERVICE_BUSY");
+  assert.equal(result.solicitudes, undefined);
 });

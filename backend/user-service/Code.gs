@@ -6713,7 +6713,7 @@ function resolveVerifiedRequestSubmitter_(payload, requestedStudentId, requireSt
   if (!actorId || role === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
   const normalizedRole = String(role).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
-  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
+  const guardianRoles = ["PADRE", "TUTOR", "RESPONSABLE"];
   let studentId = String(requestedStudentId || "").trim();
   if (studentRoles.indexOf(normalizedRole) !== -1) {
     if (studentId && studentId !== actorId) throw new Error("STUDENT_OWNERSHIP_MISMATCH");
@@ -10785,7 +10785,7 @@ function resolveAuthorizationRequestStudentScope_(payload, ss, requestedStudentI
   const accountState = String(userMatches[0][stateIndex] || "Activa").trim().toUpperCase();
   if (["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) === -1) return deny("RESOURCE_OWNER_INACTIVE");
   const studentRole = normalizeRole(userMatches[0][roleIndex]);
-  if (studentRole && studentRoles.indexOf(studentRole) === -1) return deny("RESOURCE_OWNER_TYPE_MISMATCH");
+  if (studentRoles.indexOf(studentRole) === -1) return deny("RESOURCE_OWNER_TYPE_MISMATCH");
 
   const expedienteMatches = expedienteData.slice(1).filter(function(row) {
     return String(row[expedientePersonIndex] || "").trim() === personId;
@@ -10840,7 +10840,7 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
   const state = String(guardians[0][stateIndex] || "Activa").trim().toUpperCase();
   const role = String(guardians[0][roleIndex] || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   if (["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(state) === -1 ||
-      ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"].indexOf(role) === -1) return deny("SIGNATURE_SIGNER_SCOPE_DENIED");
+      ["PADRE", "TUTOR", "RESPONSABLE"].indexOf(role) === -1) return deny("SIGNATURE_SIGNER_SCOPE_DENIED");
   const lookupPayload = Object.assign({}, payload || {}, { userId: guardianId, userIdResponsable: guardianId });
   const linked = getGuardianStudents(lookupPayload);
   if (!linked || linked.status !== "success" || !Array.isArray(linked.data)) return deny();
@@ -10868,7 +10868,7 @@ function submitAuthorizationRequest(payload) {
       return { status: "error", code: "VALIDATION_ERROR", message: "actividadOPermiso y estudianteId son requeridos." };
     }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const studentScope = resolveAuthorizationRequestStudentScope_(p, ss, requestedStudentId, "CREATE");
+    let studentScope = resolveAuthorizationRequestStudentScope_(p, ss, requestedStudentId, "CREATE");
     if (!studentScope || studentScope.authorized !== true) {
       return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
     }
@@ -10889,6 +10889,13 @@ function submitAuthorizationRequest(payload) {
     try {
       acquired = lock.tryLock(10000);
       if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
+      const lockedStudentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentScope.studentUserId, "CREATE");
+      if (!lockedStudentScope || lockedStudentScope.authorized !== true) throw new Error(lockedStudentScope && lockedStudentScope.code || "RESOURCE_SCOPE_DENIED");
+      studentScope = lockedStudentScope;
+      if (tutorUserId !== "TODOS") {
+        const lockedTutorAccess = isAuthorizationRequestGuardianLinked_(p, ss, tutorUserId, studentScope);
+        if (!lockedTutorAccess || lockedTutorAccess.authorized !== true) throw new Error(lockedTutorAccess && lockedTutorAccess.code || "GUARDIAN_STUDENT_SCOPE_DENIED");
+      }
       const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
       const data = sheet.getDataRange().getValues();
       for (let attempt = 0; attempt < 5 && !solId; attempt++) {
@@ -10940,6 +10947,8 @@ function submitAuthorizationRequest(payload) {
 
 function getAuthorizationRequests(payload) {
   const p = payload || {};
+  const lock = LockService.getScriptLock();
+  let acquired = false;
   try {
     const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
     const callerId = String(p._verifiedUserId || "").trim();
@@ -10950,6 +10959,8 @@ function getAuthorizationRequests(payload) {
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || (!isStaff && !isGuardian)) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para consultar solicitudes de autorización." };
     }
+    acquired = lock.tryLock(10000);
+    if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesAutorizacion");
     if (!sheet) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
@@ -11017,6 +11028,8 @@ function getAuthorizationRequests(payload) {
     try { logStructuredEvent("USER", "getAuthorizationRequests", "ERROR", "GET_AUTHORIZATION_REQUESTS_FAILED",
       error && error.message || "GET_AUTHORIZATION_REQUESTS_FAILED", { actorUserId: p._verifiedUserId || "" }, p._verifiedRole || "NO_ACCESS"); } catch (_) {}
     return { status: "error", code: error && error.message || "GET_AUTHORIZATION_REQUESTS_FAILED" };
+  } finally {
+    if (acquired) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 
