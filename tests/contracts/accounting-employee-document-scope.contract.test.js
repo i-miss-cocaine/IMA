@@ -40,9 +40,12 @@ function makeContext(role, userId) {
     ResourceOwnership: sheet(ownershipRows)
   };
   let scopeReads = 0;
+  const stats = { identityCalls:0, lockAttempts:0, releases:0, spreadsheetReads:0 };
+  const actor = { authorized:true, userId, role, institutionId:"INST-1" };
   const context = {
     SPREADSHEET_ID: "SS-1",
-    getVerifiedAccountingIdentity_: () => ({ authorized:true, userId, role }),
+    getVerifiedAccountingIdentity_: () => { stats.identityCalls++; return actor; },
+    LockService: { getScriptLock: () => ({ tryLock: () => { stats.lockAttempts++; return true; }, releaseLock: () => { stats.releases++; } }) },
     getDynamicPermissionsForRole: () => true,
     getVerifiedAccountingDepartmentScope_: () => {
       scopeReads++;
@@ -58,10 +61,10 @@ function makeContext(role, userId) {
       return { authorized:!!owner && owner[4] === "DEP-A" && scope && scope.valid === true };
     },
     enforcePrivateEmployeeDocumentFile_: () => true,
-    SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) }
+    SpreadsheetApp: { openById: () => { stats.spreadsheetReads++; return { getSheetByName: name => sheets[name] || null }; } }
   };
   vm.runInNewContext(extractFunction(source, "normalizeVacationRole_") + "\n" + extractFunction(source, "validateRolePermission") + "\n" + extractFunction(source, "getEmployeeDocuments"), context);
-  return { context, getScopeReads: () => scopeReads };
+  return { context, getScopeReads: () => scopeReads, stats };
 }
 
 test("Profesor consulta solo su propio expediente laboral cuando no especifica expedienteId", () => {
@@ -86,4 +89,36 @@ test("Dirección conserva el listado limitado por ResourceOwnership y ámbito de
   assert.equal(result.status, "success");
   assert.deepEqual(Array.from(result.documentos, item => item.documentoId), ["DOC-PROF"]);
   assert.deepEqual(Array.from(result.documentos, item => item.expedienteId), ["EXP-PROF"]);
+});
+
+
+test("getEmployeeDocuments revalida permiso después del lock antes de leer documentos",()=>{
+  const {context,stats}=makeContext("Director","DIR-1");
+  let checks=0;
+  context.validateRolePermission=()=>({authorized:++checks===1});
+  const result=context.getEmployeeDocuments({});
+  assert.equal(result.code,"ROLE_PERMISSION_DENIED");
+  assert.equal(checks,2);
+  assert.equal(stats.spreadsheetReads,0);
+  assert.equal(stats.releases,1);
+});
+test("getEmployeeDocuments revalida la identidad y no consulta hojas si cambia el actor",()=>{
+  const {context,stats}=makeContext("Director","DIR-1");
+  let checks=0;
+  context.getVerifiedAccountingIdentity_=()=>++checks===1
+    ?{authorized:true,userId:"DIR-1",role:"Director",institutionId:"INST-1"}
+    :{authorized:true,userId:"DIR-2",role:"Director",institutionId:"INST-1"};
+  context.validateRolePermission=()=>({authorized:true});
+  const result=context.getEmployeeDocuments({});
+  assert.equal(result.code,"VERIFIED_IDENTITY_CHANGED");
+  assert.equal(stats.spreadsheetReads,0);
+  assert.equal(stats.releases,1);
+});
+test("getEmployeeDocuments no lee hojas si el lock está ocupado",()=>{
+  const {context,stats}=makeContext("Director","DIR-1");
+  context.LockService={getScriptLock:()=>({tryLock:()=>{stats.lockAttempts++;return false;},releaseLock:()=>{stats.releases++;}})};
+  const result=context.getEmployeeDocuments({});
+  assert.equal(result.code,"LOCK_TIMEOUT");
+  assert.equal(stats.spreadsheetReads,0);
+  assert.equal(stats.releases,0);
 });

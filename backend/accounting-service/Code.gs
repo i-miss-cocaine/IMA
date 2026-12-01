@@ -1775,6 +1775,17 @@ function getEmployeeDocuments(payload) {
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   var permission = validateRolePermission(actor, "getEmployeeDocuments", input);
   if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"LOCK_TIMEOUT"};
+  try{
+    try{delete input.__imaVerifiedAccountingIdentity;}catch(_){}
+    var lockedActor=getVerifiedAccountingIdentity_(input);
+    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
+       String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))
+      return {status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+    var lockedPermission=validateRolePermission(lockedActor,"getEmployeeDocuments",input);
+    if(!lockedPermission||lockedPermission.authorized!==true)return {status:"error",code:lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED"};
+    actor=lockedActor;
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var documentSheet = ss.getSheetByName("DocumentosLaborales"), employeeSheet = ss.getSheetByName("ExpedientesLaborales");
   if (!documentSheet || !employeeSheet) return { status: "success", documentos: [] };
@@ -1884,6 +1895,7 @@ function getEmployeeDocuments(payload) {
     };
   });
   return { status: "success", documentos: fullDocuments };
+  }finally{lock.releaseLock();}
 }
 
 
