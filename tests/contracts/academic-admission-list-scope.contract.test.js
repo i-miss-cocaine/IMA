@@ -68,16 +68,17 @@ test("la lista de admisiones limita solicitudes al departamento y audita las ref
  assert.deepEqual(audit.slice(1).map(row=>row[11]),["ALLOW","DENY"]);
  assert.equal(h.released,1);
 });
-test("la lista de admisiones falla cerrada si un ID de solicitud aparece más de una vez",()=>{
+test("la lista de admisiones excluye IDs duplicados y persiste una denegación de auditoría",()=>{
  const duplicate=["ADM-A","2026-11-03","2026","9","Otra","Persona","","2013-01-01","","","otra@example.invalid","Enviada","Web","",""];
  const h=makeContext({requests:[
   ["ADM-A","2026-11-01","2026","7","Ana","Uno","","2015-01-01","","","ana@example.invalid","Enviada","Web","",""],
   duplicate
  ]});
  const result=h.context.getAdmissionRequests({});
- assert.equal(result.status,"error");
- assert.equal(result.code,"RESOURCE_SCOPE_DENIED");
- assert.equal(h.sheets.AuditoriaAccesoDepartamental.rows().length,1);
+ assert.equal(result.status,"success");
+ assert.deepEqual(Array.from(result.requests),[]);
+ assert.equal(h.sheets.AuditoriaAccesoDepartamental.rows().length,2);
+ assert.equal(h.sheets.AuditoriaAccesoDepartamental.rows()[1][12],"ADMISSION_REQUEST_ID_AMBIGUOUS");
 });
 test("la lista de admisiones falla cerrada ante ownership duplicado",()=>{
  const h=makeContext({ownership:[
