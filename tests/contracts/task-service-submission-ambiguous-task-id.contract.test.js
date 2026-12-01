@@ -21,9 +21,9 @@ function makeSheet(rows){
   rows:()=>data.map(row=>row.slice())
  };
 }
-function context(taskRows){
+function context(taskRows,deliveryRows=[]){
  const tasks=makeSheet([["TareaID","Tipo","Titulo","Descripcion","Parcial","Asignatura","Grado","Seccion","FechaLimite"],...taskRows]);
- const deliveries=makeSheet([["EntregaID","TareaID","UserID","Fecha","FileID","Calificacion","Estado","Observaciones","MimeType"]]);
+ const deliveries=makeSheet([["EntregaID","TareaID","UserID","Fecha","FileID","Calificacion","Estado","Observaciones","MimeType"],...deliveryRows]);
  const versions=makeSheet([["ID","EntregaID","TareaID","UserID","VersionNum","ArchivoUrl","FileID","MimeType","TextoRespuesta","EnlaceExterno","FechaEnvio","Estado","Observaciones"]]);
  let accessCalls=0,releases=0,opens=0;
  const ss={getSheetByName:name=>({Tareas:tasks,Entregas:deliveries,EntregasVersiones:versions}[name]||null)};
@@ -93,4 +93,17 @@ test("addSubmissionComment reutiliza identidad firmada y agrega el comentario de
  assert.deepEqual(c.stats(),{identityCalls:1,accessCalls:1,releases:1,appends:1});
  assert.equal(c.sheet.rows()[1][3],"STU-1");
  assert.equal(c.sheet.rows()[1][4],"Estudiante");
+});
+
+test("submitAssignment rechaza entregas existentes duplicadas sin modificar ninguna fila",()=>{
+ const task=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10"];
+ const first=["DEL-1","TASK-1","STU-1","","","", "Pendiente de revisión","",""];
+ const second=["DEL-2","TASK-1","STU-1","","","", "Pendiente de revisión","",""];
+ const c=context([task],[first,second]);
+ assert.throws(()=>c.submitAssignment({tareaId:"TASK-1"}),/RESOURCE_NOT_FOUND/);
+ assert.deepEqual(c.stats(),{accessCalls:1,releases:1,opens:1});
+ assert.equal(c.deliveries.rows().length,3);
+ assert.equal(c.deliveries.rows()[1][0],"DEL-1");
+ assert.equal(c.deliveries.rows()[2][0],"DEL-2");
+ assert.equal(c.versions.rows().length,1);
 });

@@ -2290,7 +2290,9 @@ function submitAssignment(payload) {
       if(!owned)throw new Error("Acceso denegado: el archivo no pertenece al estudiante ni a la tarea indicada.");}
     const entregas=getSheetOrThrow(ss,"Entregas"),versions=getOrCreateSheet(ss,"EntregasVersiones");
     if(versions.getLastRow()===0)versions.appendRow(["ID","EntregaID","TareaID","UserID","VersionNum","ArchivoUrl","FileID","MimeType","TextoRespuesta","EnlaceExterno","FechaEnvio","Estado","Observaciones"]);
-    const data=entregas.getDataRange().getValues(),now=new Date(),idx=data.findIndex((r,i)=>i>0&&String(r[2]).trim()===String(actorId).trim()&&String(r[1]).trim()===tareaId);
+    const data=entregas.getDataRange().getValues(),now=new Date(),deliveryMatches=data.map((row,index)=>({row:row,index:index})).filter(item=>item.index>0&&String(item.row[2]||"").trim()===String(actorId).trim()&&String(item.row[1]||"").trim()===tareaId);
+    if(deliveryMatches.length>1)throw new Error("RESOURCE_NOT_FOUND");
+    const idx=deliveryMatches.length?deliveryMatches[0].index:-1;
     let entregaId,versionNum=1,estado=payload.esBorrador?"borrador":"Pendiente de revisión";
     if(taskRow[8]&&!payload.esBorrador&&now.getTime()>new Date(taskRow[8]).getTime())estado="EntregadaTarde";
     if(idx>0){entregaId=data[idx][0];const prev=data[idx],wasDeleted=String(prev[6]||"").trim().toLowerCase()==="eliminada";versionNum=versions.getDataRange().getValues().filter(r=>String(r[1]).trim()===String(entregaId).trim()).length+1;prev[3]=now;prev[4]=fileId||"";prev[6]=estado;prev[8]=mimeType;if(wasDeleted){prev[5]="";prev[7]="";const headerNames=(data[0]||[]).map(value=>String(value||"").trim().toLowerCase());["eliminadapor","eliminadarol","eliminadaen","motivoeliminacion"].forEach(name=>{const column=headerNames.indexOf(name);if(column>=0)prev[column]="";});}entregas.getRange(idx+1,1,1,prev.length).setValues([prev]);}
