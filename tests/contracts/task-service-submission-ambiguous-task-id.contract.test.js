@@ -63,3 +63,34 @@ test("submitAssignment conserva el acceso para un ID de tarea único",()=>{
  assert.equal(c.deliveries.rows().length,2);
  assert.equal(c.versions.rows().length,2);
 });
+
+function commentContext(options={}){
+ let lockAcquired=false,identityCalls=0,accessCalls=0,releases=0,appends=0;
+ const rows=[["ID","EntregaID","TareaID","AutorID","RolAutor","Mensaje","EsPrivado","FechaCreacion"]];
+ const sheet={getLastRow:()=>rows.length,appendRow:row=>{appends++;rows.push(row.slice());},rows:()=>rows.map(row=>row.slice())};
+ const identity={authorized:true,userId:"STU-1",role:"Estudiante"};
+ const ctx={
+  getVerifiedTaskIdentity_:()=>{identityCalls++;return identity;},
+  LockService:{getScriptLock:()=>({tryLock:()=>{lockAcquired=true;return true;},releaseLock:()=>{releases++;}})},
+  getTaskServiceSubmissionAccess_:(payload,operation,verified)=>{accessCalls++;assert.equal(lockAcquired,true);assert.equal(verified,identity);if(options.denyAfterLock)throw Error("RESOURCE_NOT_FOUND");return{ss:{},identity,isStaff:false,taskId:"TASK-1",delivery:["DEL-1"]};},
+  getOrCreateSheet:()=>sheet,
+  Utilities:{getUuid:()=>"COMMENT-1"},
+  sheet,stats:()=>({identityCalls,accessCalls,releases,appends})
+ };
+ vm.runInNewContext(extract("addSubmissionComment"),ctx);
+ return ctx;
+}
+test("addSubmissionComment resuelve ownership después de adquirir el lock y no escribe si la entrega dejó de ser accesible",()=>{
+ const c=commentContext({denyAfterLock:true});
+ assert.throws(()=>c.addSubmissionComment({mensaje:"Comentario"}),/RESOURCE_NOT_FOUND/);
+ assert.deepEqual(c.stats(),{identityCalls:1,accessCalls:1,releases:1,appends:0});
+ assert.equal(c.sheet.rows().length,1);
+});
+test("addSubmissionComment reutiliza identidad firmada y agrega el comentario dentro del lock",()=>{
+ const c=commentContext();
+ const result=c.addSubmissionComment({mensaje:"Comentario"});
+ assert.equal(result.status,"success");
+ assert.deepEqual(c.stats(),{identityCalls:1,accessCalls:1,releases:1,appends:1});
+ assert.equal(c.sheet.rows()[1][3],"STU-1");
+ assert.equal(c.sheet.rows()[1][4],"Estudiante");
+});

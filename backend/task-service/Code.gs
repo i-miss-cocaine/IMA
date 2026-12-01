@@ -1625,8 +1625,8 @@ function assertTaskServiceClassroomAccess(payload,id,verifiedIdentity) {
  if(!isTaskServiceAdministrativeRole(role))throw new Error("Acceso denegado.");
  return row;
 }
-function assertTaskServiceTeacherCanManageTask(payload,row,operation) {
- const identity=getVerifiedTaskIdentity_(payload),uid=identity.userId,role=identity.role;if(!identity.authorized||!uid||!row||!String(row[0]||"").trim())throw new Error("RESOURCE_NOT_FOUND");
+function assertTaskServiceTeacherCanManageTask(payload,row,operation,verifiedIdentity) {
+ const identity=verifiedIdentity||getVerifiedTaskIdentity_(payload),uid=identity.userId,role=identity.role;if(!identity.authorized||!uid||!row||!String(row[0]||"").trim())throw new Error("RESOURCE_NOT_FOUND");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedTaskDepartmentScope_(payload,ss,identity);
  const ownership=assertTaskServiceResourceOwnership_(payload,"TAREA",row[0],operation||"MANAGE",ss,identity,scope);if(!ownership.authorized)throw new Error("RESOURCE_NOT_FOUND");
  if(isTaskServiceAdministrativeRole(role))return true;if(role!=="Profesor")throw new Error("Acceso denegado: solo el docente asignado puede gestionar la tarea.");
@@ -1921,7 +1921,7 @@ function getTaskServiceSubmissionAccess_(payload, operation, verifiedIdentity) {
   let studentId = delivery ? String(delivery[2] || "").trim() : "";
   if (isStaff) {
     try {
-      assertTaskServiceTeacherCanManageTask(payload, task, operation || "READ");
+      assertTaskServiceTeacherCanManageTask(payload, task, operation || "READ", identity);
     } catch (error) {
       if (error && error.message === "RESOURCE_NOT_FOUND") deny("staff_task_scope");
       throw error;
@@ -3153,10 +3153,13 @@ function getSubmissionComments(payload) {
 function addSubmissionComment(payload) {
   const mensaje = String(payload && payload.mensaje || "").trim();
   if (!mensaje) throw new Error("Mensaje de comentario es requerido.");
-  const context = getTaskServiceSubmissionAccess_(payload, "COMMENT");
+  const identity = getVerifiedTaskIdentity_(payload);
+  if (!identity || identity.authorized !== true || !String(identity.userId || "").trim()) throw new Error("RESOURCE_NOT_FOUND");
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) throw new Error("TASK_SUBMISSION_COMMENT_LOCK_TIMEOUT");
   try {
+    // Resolver entrega, tarea y ownership dentro del mismo lock que serializa las mutaciones.
+    const context = getTaskServiceSubmissionAccess_(payload, "COMMENT", identity);
     const sheet = getOrCreateSheet(context.ss, "ComentariosEntregas");
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["ID", "EntregaID", "TareaID", "AutorID", "RolAutor", "Mensaje", "EsPrivado", "FechaCreacion"]);
