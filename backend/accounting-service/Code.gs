@@ -6149,7 +6149,11 @@ function purchaseQuoteIsValid_(row, now) {
   return true;
 }
 function submitPurchaseQuotation(payload) {
-  var input = payload || {}, ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "submitPurchaseQuotation", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var access = purchaseQuotationAccess_(input, ss, true);
   if (!access.authorized) return { status: "error", code: access.code };
   var request;
@@ -6187,9 +6191,10 @@ function submitPurchaseQuotation(payload) {
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   var quoteSheet, detailSheet, quoteRow = 0, detailStart = 0;
   try {
-    var recheck = getVerifiedAccountingIdentity_(input);
-    if (!recheck || recheck.authorized !== true || String(recheck.userId) !== String(access.actor.userId) ||
-        String(recheck.role) !== String(access.actor.role)) return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    var recheck = revalidateAccountingIdentityAfterLock_(input, access.actor);
+    if (!recheck || recheck.authorized !== true) return { status: "error", code: recheck && recheck.code || "VERIFIED_IDENTITY_CHANGED" };
+    var lockedPermission = validateRolePermission(recheck, "submitPurchaseQuotation", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
     access = purchaseQuotationAccess_(input, ss, true);
     if (!access.authorized) return { status: "error", code: access.code };
     request = purchaseQuotationRequest_(input, ss, access, false);
@@ -6307,18 +6312,20 @@ function getPurchaseQuotationMatrix(payload) {
   }), partidas: matrixItems, adjudicacion: award };
 }
 function adjudicatePurchaseQuotations(payload) {
-  var input = payload || {}, ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, true);
+  var input = payload || {}, initialActor = getVerifiedAccountingIdentity_(input);
+  if (!initialActor || initialActor.authorized !== true) return { status: "error", code: initialActor && initialActor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var initialPermission = validateRolePermission(initialActor, "adjudicatePurchaseQuotations", input);
+  if (!initialPermission || initialPermission.authorized !== true) return { status: "error", code: initialPermission && initialPermission.code || "ROLE_PERMISSION_DENIED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, true);
   if (!access.authorized) return { status: "error", code: access.code };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   var orderSheet, awardSheet, quoteSheet, request, createdOrders = [], createdAwardRow = 0, createdAwardId = "", quoteUpdates = [];
   try {
-    var actor = access.actor;
-    if (typeof getVerifiedAccountingIdentity_ === "function") {
-      actor = getVerifiedAccountingIdentity_(input);
-      if (!actor || actor.authorized !== true || String(actor.userId) !== String(access.actor.userId) ||
-          String(actor.role) !== String(access.actor.role)) return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
-    }
+    var actor = revalidateAccountingIdentityAfterLock_(input, access.actor);
+    if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_CHANGED" };
+    var lockedPermission = validateRolePermission(actor, "adjudicatePurchaseQuotations", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
     access = purchaseQuotationAccess_(input, ss, true);
     if (!access.authorized) return { status: "error", code: access.code };
     request = purchaseQuotationRequest_(input, ss, access, true);
@@ -11867,7 +11874,8 @@ function recordPayrollJournalEntry_(ss,planillaId,planRows,conceptSummary,actorI
  if(!result||result.status!=="success"||!result.asientoId)throw new Error("PAYROLL_JOURNAL_POST_FAILED");matches.forEach(x=>sheet.getRange(x.index,col).setValue(result.asientoId));return {status:"success",asientoId:result.asientoId,totalDebe:built.totalDebe,totalHaber:built.totalHaber,estado:result.estado,idempotent:false};
 }
 function recordPayrollJournalAdjustment(payload){
- const p=payload||{},actor=getVerifiedAccountingIdentity_(p);if(!actor.authorized)return {status:"error",code:actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+ const p=payload||{};let actor=getVerifiedAccountingIdentity_(p);if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+ const permission=validateRolePermission(actor,"recordPayrollJournalAdjustment",p);if(!permission||permission.authorized!==true)return {status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
  const role=String(actor.role||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]/g,"");if(!["CONTADOR","ADMINISTRADOR"].includes(role))return {status:"error",code:"ROLE_NOT_ALLOWED",message:"Acceso denegado."};
  const id=String(p.planillaId||"").trim(),ref=String(p.referenciaAjuste||"").trim(),reason=String(p.motivo||"").trim().slice(0,500);
  if(!id||!/^[A-Za-z0-9_-]{6,80}$/.test(ref)||reason.length<12||!Array.isArray(p.lineas)||p.lineas.length<2||p.lineas.length>30)return {status:"error",code:"PAYROLL_ADJUSTMENT_INVALID",message:"Planilla, referencia única, motivo y líneas de ajuste son obligatorios."};
@@ -11875,6 +11883,11 @@ function recordPayrollJournalAdjustment(payload){
  debit=Math.round(debit*100)/100;credit=Math.round(credit*100)/100;if(Math.abs(debit-credit)>0.01)return {status:"error",code:"PAYROLL_ADJUSTMENT_UNBALANCED",message:"El asiento de ajuste debe cuadrar por partida doble."};
  const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La operación está ocupada. Intente nuevamente."};
  try{
+  const refreshedActor=revalidateAccountingIdentityAfterLock_(p,actor);
+  if(!refreshedActor||refreshedActor.authorized!==true)return{status:"error",code:refreshedActor&&refreshedActor.code||"VERIFIED_IDENTITY_CHANGED",message:"Acceso denegado."};
+  const lockedPermission=validateRolePermission(refreshedActor,"recordPayrollJournalAdjustment",p);
+  if(!lockedPermission||lockedPermission.authorized!==true)return{status:"error",code:lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
+  actor=refreshedActor;
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);validatePayrollJournalAccountMap_(ss);const sh=ss.getSheetByName("PlanillasNomenclatura");if(!sh)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Planilla no disponible."};
   const col=ensurePayrollJournalLinkColumn_(sh),data=sh.getDataRange().getValues();if(!data.length||!isValidPayrollPlanHeaders_(data[0]))return {status:"error",code:"RESOURCE_SCHEMA_INVALID",message:"Estructura de planillas no válida."};
   const rows=data.slice(1).filter(r=>String(r[0]||"").trim()===id);if(!rows.length||rows.some(r=>String(r[15]||"").trim().toUpperCase()!=="CERRADA"))return {status:"error",code:"PAYROLL_ADJUSTMENT_REQUIRES_CLOSED_PLANILLA",message:"Solo se puede ajustar una planilla cerrada."};
@@ -11902,12 +11915,20 @@ function recordPayrollJournalAdjustment(payload){
 }
 
 function updatePayrollPeriodStatus(payload) {
-  const { planillaId, nuevoEstado, observaciones, authRole } = payload || {};
+  const input = payload || {}, planillaId = input.planillaId, nuevoEstado = input.nuevoEstado, observaciones = input.observaciones;
+  let actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_REQUIRED");
+  const permission = validateRolePermission(actor, "updatePayrollPeriodStatus", input);
+  if (!permission || permission.authorized !== true) throw new Error(permission && permission.code || "ROLE_PERMISSION_DENIED");
   if (!planillaId || !nuevoEstado) throw new Error("planillaId y nuevoEstado son requeridos.");
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
+  actor = revalidateAccountingIdentityAfterLock_(input, actor);
+  if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_CHANGED");
+  const lockedPermission = validateRolePermission(actor, "updatePayrollPeriodStatus", input);
+  if (!lockedPermission || lockedPermission.authorized !== true) throw new Error(lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED");
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "PlanillasNomenclatura");
   const data = sheet.getDataRange().getValues();
@@ -11918,12 +11939,11 @@ function updatePayrollPeriodStatus(payload) {
   const previousState = String(payrollMatches[0][15] || "").trim().toUpperCase();
   const terminalStates = ["ANULADA","ANULADO","REVERTIDA","REVERTIDO","CANCELADA","CANCELADO"];
   if (terminalStates.includes(previousState) && !terminalStates.includes(requestedState)) throw new Error("PAYROLL_TERMINAL_STATE");
-  const actor = getVerifiedAccountingIdentity_(payload || {});
   const loanLedgerSheet = ss.getSheetByName("AmortizacionPrestamosNomina");
   const hasLoanMovements = !!(loanLedgerSheet && loanLedgerSheet.getDataRange().getValues().slice(1).some(r => String(r[2]||"").trim() === String(planillaId).trim() && ["CALCULADO","APLICADO"].includes(String(r[9]||"").trim())));
   const actorRole = String(actor && actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
   if (hasLoanMovements && (!actor || !actor.authorized || !["RECURSOSHUMANOS","ADMINISTRADOR"].includes(actorRole))) throw new Error("PAYROLL_LOAN_REVIEW_NOT_AUTHORIZED");
-  const actorId = actor && actor.authorized ? actor.userId : "SYSTEM_PAYROLL";
+  const actorId = actor.userId;
   const shouldApplyPayrollLoans = ["APROBADA","CERRADA","CONTABILIZADA"].includes(requestedState);
   const shouldReversePayrollLoans = ["ANULADA","ANULADO","REVERTIDA","REVERTIDO","CANCELADA","CANCELADO"].includes(requestedState);
 
@@ -11998,7 +12018,7 @@ function updatePayrollPeriodStatus(payload) {
     if (String(data[i][0]||"").trim() === String(planillaId).trim() && String(data[i][15]||"").trim().toUpperCase() !== "REEMPLAZADA") sheet.getRange(i + 1, 16).setValue(nuevoEstado);
   }
 
-  logStructuredEvent("ACCOUNTING", "updatePayrollPeriodStatus", "INFO", "PAYROLL_STATUS_UPDATED", `Planilla ${planillaId} actualizada a estado ${nuevoEstado}`, payload, authRole);
+  logStructuredEvent("ACCOUNTING", "updatePayrollPeriodStatus", "INFO", "PAYROLL_STATUS_UPDATED", `Planilla ${planillaId} actualizada a estado ${nuevoEstado}`, input, actor.role);
 
   return {
     status: "success",

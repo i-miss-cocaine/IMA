@@ -231,5 +231,17 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Hallazgo: varios endpoints adquirían lock y volvían a llamar getVerifiedAccountingIdentity_, pero el helper devolvía el objeto cacheado en payload.__imaVerifiedAccountingIdentity. La comparación de usuario/rol no garantizaba una reautenticación ni detectaba cambios de institución/membresía.
 - Corrección: helper común revalidateAccountingIdentityAfterLock_ elimina el caché, vuelve a verificar sesión y compara userId, rol, institución y membresía. Integrado en getEmployeeDocumentFile, uploadEmployeeDocument, uploadPaymentVoucher, getPaymentVouchers, revokeLegacyPaymentVoucherPublicLinks, getPaymentVoucherFile y reviewPaymentVoucher. La subida laboral pasa el actor fresco a la comprobación de ownership.
 - Contrato nuevo: tests/contracts/accounting-document-session-revalidation.contract.test.js con 11 escenarios de identidad, caché y uso post-lock.
-- CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 pendiente.
+- CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
 - TASK-153 continúa En ejecución; no se crea C3.018.
+
+- Corrección de harness C1.738: run 46699295765 FAILURE (535 PASS/8 FAIL) por no cargar revalidateAccountingIdentityAfterLock_ en dos contratos VM existentes. Los harnesses ahora cargan el helper real; run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+
+
+### Continuidad C1.739 — TASK-153: autorización de operaciones de planilla y compras (2026-12-01)
+
+- HEAD de entrada: 68fba17229af32adb1e935f10d2eae45002cf745; checkpoint formal C3.017.
+- Hallazgo: updatePayrollPeriodStatus podía continuar sin identidad autorizada usando SYSTEM_PAYROLL y no verificaba permiso dinámico. recordPayrollJournalAdjustment solo aplicaba allowlist de rol. submitPurchaseQuotation y adjudicatePurchaseQuotations comprobaban rol/ámbito sin permisos exactos.
+- Corrección: identidad y permiso específico antes de abrir datos en las cuatro operaciones; revalidación fresca y permiso bajo lock en escrituras. updatePayrollPeriodStatus ya no confía en authRole del cliente ni permite fallback no autenticado SYSTEM_PAYROLL; auditoría registra actor.role verificado.
+- Contrato nuevo: tests/contracts/accounting-financial-mutation-permissions.contract.test.js, diez escenarios de permiso previo, revocación bajo lock, cambio de identidad y permisos de compras.
+- CI C1.738: run 46699295765 falló por harnesses VM que no cargaban el nuevo helper; corregidos ambos harnesses. Run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+- CI C1.739 pendiente. TASK-153 continúa En ejecución; no se crea C3.018.

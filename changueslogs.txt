@@ -5038,4 +5038,15 @@ C1.738 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN DOCUMENTOS Y COMPROBANT
 - Hallazgo: varias rutas protegidas con lock volvían a llamar getVerifiedAccountingIdentity_, pero el payload conservaba __imaVerifiedAccountingIdentity, por lo que la supuesta revalidación podía devolver el actor cacheado. Se detectó en descargas/subidas de documentos laborales y en operaciones de comprobantes de pago.
 - Corrección: helper común revalidateAccountingIdentityAfterLock_ invalida el caché, vuelve a verificar sesión y compara userId, rol, institutionId y membershipId. Integrado en getEmployeeDocumentFile, uploadEmployeeDocument, uploadPaymentVoucher, getPaymentVouchers, revokeLegacyPaymentVoucherPublicLinks, getPaymentVoucherFile y reviewPaymentVoucher. La subida laboral reutiliza el actor fresco al validar ownership.
 - Contrato nuevo tests/contracts/accounting-document-session-revalidation.contract.test.js: 11 escenarios de invalidación de caché, cambio de identidad, sesión revocada e integración después de lock en las siete operaciones.
-- HEAD de entrada: 111ae9383b0f3415c0a0281c4f8d240c40b0743c. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 pendiente tras commit.
+- HEAD de entrada: 111ae9383b0f3415c0a0281c4f8d240c40b0743c. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+
+C1.738-A — El run 46699295765 tuvo 535 PASS/8 FAIL porque dos contratos históricos no cargaban el nuevo helper revalidateAccountingIdentityAfterLock_ en sus contextos VM. Se añadieron los extractores del helper a ambos harnesses; run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.739 — IMA-ITER-20261201-015 — PERMISOS EN CAMBIOS DE PLANILLA Y ADJUDICACIÓN
+=============================================================================
+- Hallazgo: updatePayrollPeriodStatus aceptaba una ruta SYSTEM_PAYROLL cuando la identidad no estaba autorizada y no exigía permiso dinámico. recordPayrollJournalAdjustment tenía allowlist de rol sin permiso por acción. submitPurchaseQuotation y adjudicatePurchaseQuotations validaban rol/ámbito pero omitían permisos dinámicos específicos.
+- Corrección: las cuatro operaciones exigen identidad verificada y permiso exacto antes de abrir datos; las operaciones mutantes revalidan identidad fresca y permiso bajo lock antes de leer/escribir. updatePayrollPeriodStatus elimina la confianza en authRole del cliente y registra actor.role verificado; se elimina el fallback no autenticado SYSTEM_PAYROLL.
+- Contrato nuevo tests/contracts/accounting-financial-mutation-permissions.contract.test.js: 10 escenarios de denegación previa, permiso revocado bajo lock, identidad cambiada y revalidación de compras.
+- HEAD de entrada: 68fba17229af32adb1e935f10d2eae45002cf745. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS. CI C1.739 pendiente tras commit.
