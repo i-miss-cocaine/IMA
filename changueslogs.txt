@@ -5102,3 +5102,46 @@ C1.746–C1.747 — IMA-ITER-20261201-018 — TASK SERVICE: CICLO DE VIDA Y ACCE
 - Incidencias de harness anteriores: run 46763211903 (619 PASS/1 FAIL) correspondió a test concurrente de permisos de transporte con rol de fixture no permitido; se corrigió en 427a661. Run 46763438849 (622 PASS/1 FAIL) por falta de isInTeacherList en el VM del contrato; fixture corregido en fe1a63e. La suite volvió a ejecutarse en los commits posteriores.
 - Cambios propios de C1.746–C1.747 limitados a backend/task-service/Code.gs y los dos contratos indicados. No se alteraron líneas ajenas a estos alcances.
 - Rama base NG_beta_0.0.0.1 confirmada en 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios en ella. TASK-153 permanece En ejecución; no procede crear C3.018 ni declarar cierre global.
+
+### C1.748 — permisos dinámicos en consultas de compras y analítica (2026-12-01)
+- En ACCOUNTING, `getPurchaseQuotations`, `getPurchaseQuotationMatrix` y `getTrainingAnalyticsReport` exigen el permiso exacto de acción antes de abrir datos. `purchaseQuotationAccess_` reutiliza el actor verificado para evitar resolver identidad de nuevo.
+- Se añadieron contratos de denegación temprana, permiso concedido y preservación de ámbito/ownership.
+- Commit de implementación y contrato final: `1f68aed412915572e2ab6dd1483aae6f0cac79cc`. CI run `46761738811`: SUCCESS, 571/571 pruebas Node.
+- Intento anterior `46761546803`: 568/571; los tres fallos fueron fixtures del VM (dependencia `validateRolePermission` ausente en un contrato previo y comparación de objeto entre realms). Se corrigieron los fixtures, sin cambiar lógica de producción.
+
+### C1.749 — permisos por acción en perfiles de proveedores
+- `getSuppliers`, `registerSupplier`, `manageSupplierContact`, `manageSupplierAddress`, `manageSupplierCommercialTerms`, `manageSupplierBankAccount` y `getSupplierBankAccount` ahora validan el permiso dinámico exacto antes de abrir hojas.
+- El actor autorizado se pasa al control de ámbito para evitar una segunda resolución de identidad.
+- Commit: `f90cfa00fe600e1392c701981e644ba2865f5eed`. CI run `46761987500`: SUCCESS, 579/579 pruebas.
+
+### C1.750 — permisos granulares y revalidación de nómina
+- `requirePayrollConceptManager_` recibe y valida el nombre exacto de acción para catálogo, conceptos, estados, asignaciones, configuraciones, previsualización y cálculo de planillas.
+- Los wrappers `generatePayrollPeriod` y `recalculatePayrollEmployees` preservan su acción al delegar.
+- Las siete mutaciones de conceptos/configuración/cálculo revalidan identidad y permiso después del lock y antes de abrir hojas o escribir.
+- Commit: `5c1c9e706ee7ac296190e7c6b1cf9aaad4359bc1`. CI run `46762587704`: SUCCESS, 606/606 pruebas.
+
+### C1.751 — consultas operativas y dashboard con ámbito
+- `getAdvancedDashboardAnalytics` requiere identidad y permiso, valida el esquema de `ResourceOwnership`, excluye expedientes con identificadores duplicados y limita personal activo, permisos pendientes, asistencia y contratos a empleados con ownership único del ámbito.
+- La ausencia de `ResourceOwnership` falla cerrada.
+- `getMaterialRequisitions`, `getInventoryReplenishmentSuggestions`, `getEnrollmentBillingConfiguration`, `getAssetDepreciationSchedule` y `getServiceTariffs` incorporan permiso dinámico específico antes de leer datos o adquirir lock.
+- Commit de producción: `d8af0a3d3950a48d72b5f01ebe63fbfce9d7c3e0`; fixture corregido en `427a661e2093556b8108103dff0d2a0a2d7179d2`. El primer CI `46763157578` quedó en 615/616 por rol de fixture no permitido; CI corregido `46763307309`: SUCCESS, 620/620 pruebas.
+
+### C1.752 — revalidación de lecturas bloqueadas
+- Las lecturas de reposición de inventario, calendario de depreciación y tarifas de servicio vuelven a comprobar identidad y permiso dinámico después de adquirir lock y antes de abrir datos.
+- Se añadieron contratos para revocación del permiso durante la espera y liberación del lock.
+- Commit: `b61ca8b4d28f9d55060aff45b1994baecd100445`. CI run `46763628876`: SUCCESS, 626/626 pruebas.
+
+### C1.753 — ámbito y permisos del módulo de depreciación de activos
+- `assetDeprActor_` ahora exige permiso dinámico por acción en política, perfil, cálculo, mejora capitalizable, calendario, reversión y baja de activo.
+- Las operaciones sobre un activo validan `DepartamentoID` contra el ámbito vigente después del lock; la falta de esa columna o del ámbito falla cerrada.
+- La política global y el calendario institucional completo exigen ámbito institucional explícito. Los usuarios con ámbito departamental no reciben un agregado de toda la institución; queda pendiente diseñar una conciliación contable filtrable por departamento antes de habilitar esa vista.
+- Se añadió revalidación de identidad y permiso después del lock para las operaciones mutables y el calendario.
+- Commit de producción: `d7a2051c52cf1c5f02f0af0021637798d88536d8`; fixtures corregidos en `6968281a1380ce70da566902c1a833ae35972e5a`, `0ffbca7f7e03a093d33d2ca67582f29ab71b7fbb` y `c1ce4b4491cd631e021ad8e5c2f22c65a86b1382`.
+- Los primeros intentos CI `46764252753` (645/647) y su corrección de fixtures fueron seguidos por CI final `46764614371`: SUCCESS, 647/647 pruebas Node, 11 archivos `node --check` y `git diff --check` PASS.
+
+### Estado de continuidad tras C1.753
+- Rama de trabajo: `NG_beta_0.0.0.1_work`. HEAD de código verificado antes de registrar esta nota: `c1ce4b4491cd631e021ad8e5c2f22c65a86b1382`.
+- Rama base `NG_beta_0.0.0.1`: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin modificaciones.
+- TASK-153 continúa En ejecución. El último checkpoint formal sigue siendo C3.017; no se crea C3.018 porque no se ha demostrado el cierre integral de la tarea.
+- Siguiente revisión elegible: referencias compartidas entre ACADEMIC/ACCOUNTING/USER, consultas/búsquedas y exportaciones aún no cubiertas, y verificación de que el enrutamiento entre servicios respete el registro maestro y §17.8 de Normas_Desarollo.md.
+- No se ejecutó despliegue beta real ni pruebas contra hojas/archivos reales de Google Apps Script; la evidencia actual es la suite Node y las comprobaciones de GitHub Actions.
