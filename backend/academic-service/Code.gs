@@ -10943,202 +10943,268 @@ function publishClassSchedules(payload) {
   }
 }
 // [TAREA-F7-IMP-09] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta de historial de versiones de la matriz de horarios.
-function getScheduleVersions(payload) {
-  const { anoLectivo } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "VersionesHorarios");
-  const data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) {
-    return { status: "success", data: [] };
+function getAcademicScheduleVersionScopeContext_(payload, action) {
+  const permission = validateRolePermission(action, payload || {});
+  if (!permission || permission.authorized !== true) return { authorized:false, code:"ROLE_PERMISSION_DENIED" };
+  const actor = getVerifiedAcademicIdentity_(payload || {});
+  if (!actor || actor.authorized !== true || !actor.userId || !actor.role) {
+    return { authorized:false, code:"VERIFIED_IDENTITY_REQUIRED" };
   }
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getVerifiedAcademicDepartmentScope_(payload || {}, ss, actor);
+  if (!scope || scope.authorized !== true || !scope.institutionId) {
+    return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+  }
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true || !offerIndex.byId) {
+    return { authorized:false, code:"OFFER_SCOPE_UNVERIFIED" };
+  }
+  return { authorized:true, ss:ss, actor:actor, scope:scope, offerIndex:offerIndex };
+}
 
-  const versions = data.slice(1).filter(r => {
-    if (anoLectivo && String(r[1]).trim() !== String(anoLectivo).trim()) return false;
-    return true;
-  }).map(r => ({
-    versionId: r[0],
-    anoLectivo: r[1],
-    descripcion: r[2],
-    totalBloques: r[3],
-    creadoPor: r[5],
-    timestamp: r[6]
-  })).reverse();
+function filterAcademicScheduleVersionBlocks_(blocks, scope, offerIndex) {
+  if (!Array.isArray(blocks)) return { valid:false, code:"SCHEDULE_VERSION_SCHEMA_INVALID", blocks:[] };
+  const seen = Object.create(null), visible = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i] || {};
+    const scheduleId = String(block.horarioId || block[0] || "").trim();
+    const offerId = String(block.ofertaId || block[1] || "").trim();
+    if (!scheduleId || !offerId) return { valid:false, code:"SCHEDULE_VERSION_BLOCK_INVALID", blocks:[] };
+    if (Object.prototype.hasOwnProperty.call(seen, scheduleId)) {
+      return { valid:false, code:"SCHEDULE_VERSION_BLOCK_AMBIGUOUS", blocks:[] };
+    }
+    seen[scheduleId] = true;
+    const offer = offerIndex.byId[offerId];
+    if (!offer || !academicDepartmentScopeAllows_(scope, offer.departmentId)) continue;
+    visible.push({
+      horarioId:scheduleId, ofertaId:offerId,
+      diaSemana:block.diaSemana !== undefined ? block.diaSemana : block[2],
+      horaInicio:block.horaInicio !== undefined ? block.horaInicio : block[3],
+      horaFin:block.horaFin !== undefined ? block.horaFin : block[4],
+      aulaCodigo:block.aulaCodigo !== undefined ? block.aulaCodigo : block[5],
+      docenteUserId:block.docenteUserId !== undefined ? block.docenteUserId : block[6],
+      estado:block.estado !== undefined ? block.estado : (block[7] || "Activo")
+    });
+  }
+  return { valid:true, code:"SCHEDULE_VERSION_SCOPE_FILTERED", blocks:visible };
+}
 
-  return { status: "success", data: versions };
+// [TAREA-F7-IMP-09] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta de historial de versiones de la matriz de horarios.
+function getScheduleVersions(payload) {
+  const p = payload || {}, lock = LockService.getScriptLock();
+  let acquired = false;
+  try {
+    acquired = lock.tryLock(10000);
+    if (!acquired) return { status:"error", code:"SCHEDULE_VERSION_LOCK_TIMEOUT", retryable:true };
+    const context = getAcademicScheduleVersionScopeContext_(p, "getScheduleVersions");
+    if (!context.authorized) return { status:"error", code:context.code, data:[] };
+    const sheet = context.ss.getSheetByName("VersionesHorarios");
+    if (!sheet) return { status:"success", data:[] };
+    const rows = sheet.getDataRange().getValues().slice(1);
+    const idCounts = Object.create(null);
+    rows.forEach(row => { const id=String(row[0]||"").trim(); if(id)idCounts[id]=(idCounts[id]||0)+1; });
+    const versions = [];
+    rows.forEach(row => {
+      const id=String(row[0]||"").trim();
+      if (!id || idCounts[id] !== 1) return;
+      if (p.anoLectivo && String(row[1]||"").trim() !== String(p.anoLectivo).trim()) return;
+      let parsed;
+      try { parsed=JSON.parse(row[4]||"[]"); } catch (_) { return; }
+      const filtered=filterAcademicScheduleVersionBlocks_(parsed,context.scope,context.offerIndex);
+      if (!filtered.valid || !filtered.blocks.length) return;
+      versions.push({
+        versionId:id, anoLectivo:row[1],
+        descripcion:"Versión de horarios ("+filtered.blocks.length+" bloques en el ámbito autorizado)",
+        totalBloques:filtered.blocks.length,
+        creadoPor:(context.scope.institutionWide===true || String(row[5]||"").trim()===String(context.actor.userId)) ? row[5] : null,
+        timestamp:row[6]
+      });
+    });
+    return { status:"success", data:versions.reverse() };
+  } finally {
+    if (acquired) lock.releaseLock();
+  }
 }
 
 // [TAREA-F7-IMP-09] [Fase 7: Planificación Académica, Horarios y Recursos] - Comparación diff de versiones de horarios (agregados, modificados, eliminados).
 function compareScheduleVersions(payload) {
-  const { versionIdA, versionIdB } = payload || {};
-  if (!versionIdA) throw new Error("versionIdA es requerido para comparar versiones.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const vSheet = getOrCreateSheet(ss, "VersionesHorarios");
-  const vData = vSheet.getDataRange().getValues().slice(1);
-
-  const vA = vData.find(r => String(r[0]).trim() === String(versionIdA).trim());
-  if (!vA) throw new Error("Versión A no encontrada.");
-
-  let blocksA = [];
-  try { blocksA = JSON.parse(vA[4] || "[]"); } catch (e) { blocksA = []; }
-
-  let blocksB = [];
-  if (versionIdB) {
-    const vB = vData.find(r => String(r[0]).trim() === String(versionIdB).trim());
-    if (vB) {
-      try { blocksB = JSON.parse(vB[4] || "[]"); } catch (e) { blocksB = []; }
-    }
-  } else {
-    const horSheet = getOrCreateSheet(ss, "HorariosClase");
-    const horData = horSheet.getDataRange().getValues().slice(1);
-    blocksB = horData.filter(r => r[7] !== "Inactivo").map(r => ({
-      horarioId: r[0],
-      ofertaId: r[1],
-      diaSemana: r[2],
-      horaInicio: r[3],
-      horaFin: r[4],
-      aulaCodigo: r[5],
-      docenteUserId: r[6],
-      estado: r[7]
-    }));
-  }
-
-  const mapA = new Map(blocksA.map(b => [b.horarioId || (b[0]), b]));
-  const mapB = new Map(blocksB.map(b => [b.horarioId || (b[0]), b]));
-
-  const agregados = [];
-  const modificados = [];
-  const eliminados = [];
-
-  mapB.forEach((b, id) => {
-    if (!mapA.has(id)) {
-      agregados.push(b);
-    } else {
-      const a = mapA.get(id);
-      const strA = JSON.stringify(a);
-      const strB = JSON.stringify(b);
-      if (strA !== strB) {
-        modificados.push({ id, versionA: a, versionB: b });
+  const p=payload||{}, versionIdA=String(p.versionIdA||"").trim(), versionIdB=String(p.versionIdB||"").trim();
+  if (!versionIdA) return { status:"error", code:"SCHEDULE_VERSION_ID_REQUIRED" };
+  const lock=LockService.getScriptLock(); let acquired=false;
+  try {
+    acquired=lock.tryLock(10000);
+    if(!acquired)return {status:"error",code:"SCHEDULE_VERSION_LOCK_TIMEOUT",retryable:true};
+    const context=getAcademicScheduleVersionScopeContext_(p,"compareScheduleVersions");
+    if(!context.authorized)return {status:"error",code:context.code};
+    const versionSheet=context.ss.getSheetByName("VersionesHorarios");
+    if(!versionSheet)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    const versionRows=versionSheet.getDataRange().getValues().slice(1);
+    const getVisibleVersion=id=>{
+      const matches=versionRows.filter(row=>String(row[0]||"").trim()===id);
+      if(matches.length!==1)return null;
+      let parsed;try{parsed=JSON.parse(matches[0][4]||"[]");}catch(_){return null;}
+      const filtered=filterAcademicScheduleVersionBlocks_(parsed,context.scope,context.offerIndex);
+      return filtered.valid&&filtered.blocks.length?filtered.blocks:null;
+    };
+    const blocksA=getVisibleVersion(versionIdA);
+    if(!blocksA)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    let blocksB=[];
+    if(versionIdB){
+      blocksB=getVisibleVersion(versionIdB);
+      if(!blocksB)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    }else{
+      const scheduleSheet=context.ss.getSheetByName("HorariosClase");
+      if(scheduleSheet){
+        const info=getAcademicScheduleColumnMap_(scheduleSheet);
+        if(!info||info.authorized!==true)return {status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
+        const current=info.data.slice(1).filter(row=>String(row[info.map.estado]||"").trim().toUpperCase()!=="INACTIVO").map(row=>({
+          horarioId:row[info.map.horarioid],ofertaId:row[info.map.ofertaid],diaSemana:row[info.map.diasemana],
+          horaInicio:row[info.map.horainicio],horaFin:row[info.map.horafin],aulaCodigo:row[info.map.aulacodigo],
+          docenteUserId:row[info.map.docenteuserid],estado:row[info.map.estado]
+        }));
+        const filtered=filterAcademicScheduleVersionBlocks_(current,context.scope,context.offerIndex);
+        if(!filtered.valid)return {status:"error",code:filtered.code};
+        blocksB=filtered.blocks;
       }
     }
-  });
-
-  mapA.forEach((a, id) => {
-    if (!mapB.has(id)) {
-      eliminados.push(a);
-    }
-  });
-
-  return {
-    status: "success",
-    diff: {
-      versionA: versionIdA,
-      versionB: versionIdB || "VIVO_ACTUAL",
-      resumen: {
-        totalAgregados: agregados.length,
-        totalModificados: modificados.length,
-        totalEliminados: eliminados.length
-      },
-      agregados,
-      modificados,
-      eliminados
-    }
-  };
+    const mapA=new Map(blocksA.map(block=>[block.horarioId,block]));
+    const mapB=new Map(blocksB.map(block=>[block.horarioId,block]));
+    const agregados=[],modificados=[],eliminados=[];
+    mapB.forEach((block,id)=>{
+      if(!mapA.has(id))agregados.push(block);
+      else{
+        const previous=mapA.get(id);
+        if(JSON.stringify(previous)!==JSON.stringify(block))modificados.push({id:id,versionA:previous,versionB:block});
+      }
+    });
+    mapA.forEach((block,id)=>{if(!mapB.has(id))eliminados.push(block);});
+    return {status:"success",diff:{
+      versionA:versionIdA,versionB:versionIdB||"VIVO_ACTUAL",
+      resumen:{totalAgregados:agregados.length,totalModificados:modificados.length,totalEliminados:eliminados.length},
+      agregados:agregados,modificados:modificados,eliminados:eliminados
+    }};
+  } finally { if(acquired)lock.releaseLock(); }
 }
 
 // [TAREA-F7-IMP-09] [Fase 7: Planificación Académica, Horarios y Recursos] - Restauración controlada de versión anterior previa validación de conflictos y código de confirmación.
 function restoreScheduleVersion(payload) {
-  const { versionId, codigoConfirmacion } = payload || {};
-  if (!versionId) throw new Error("versionId es requerido.");
-  if (codigoConfirmacion !== "RESTORE-SCHEDULE-CONFIRMED") {
-    throw new Error("Código de confirmación inválido. Exigido 'RESTORE-SCHEDULE-CONFIRMED'.");
-  }
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const vSheet = getOrCreateSheet(ss, "VersionesHorarios");
-  const vData = vSheet.getDataRange().getValues().slice(1);
-  const versionRow = vData.find(r => String(r[0]).trim() === String(versionId).trim());
-
-  if (!versionRow) throw new Error("Versión de horario no encontrada.");
-
-  let blocksToRestore = [];
-  try { blocksToRestore = JSON.parse(versionRow[4] || "[]"); } catch (e) { blocksToRestore = []; }
-
-  if (blocksToRestore.length === 0) throw new Error("La versión seleccionada no contiene bloques de horario.");
-
-  const conflicts = [];
-  blocksToRestore.forEach(b => {
-    const diaSemana = b.diaSemana || b[2];
-    const horaInicio = b.horaInicio || b[3];
-    const horaFin = b.horaFin || b[4];
-    const aulaCodigo = b.aulaCodigo || b[5];
-    const docenteUserId = b.docenteUserId || b[6];
-    const ofertaId = b.ofertaId || b[1];
-    const id = b.horarioId || b[0];
-
-    const c = checkScheduleConflict({
-      diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, ofertaId, excludeHorarioId: id
+  const p=payload||{},versionId=String(p.versionId||"").trim();
+  if(!versionId)return {status:"error",code:"SCHEDULE_VERSION_ID_REQUIRED"};
+  if(p.codigoConfirmacion!=="RESTORE-SCHEDULE-CONFIRMED")return {status:"error",code:"SCHEDULE_RESTORE_CONFIRMATION_INVALID"};
+  const lock=LockService.getScriptLock();let acquired=false;
+  try{
+    acquired=lock.tryLock(15000);
+    if(!acquired)return {status:"error",code:"SCHEDULE_RESTORE_LOCK_TIMEOUT",retryable:true};
+    const context=getAcademicScheduleVersionScopeContext_(p,"restoreScheduleVersion");
+    if(!context.authorized)return {status:"error",code:context.code};
+    const versionSheet=context.ss.getSheetByName("VersionesHorarios");
+    if(!versionSheet)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    const versionRows=versionSheet.getDataRange().getValues().slice(1);
+    const matches=versionRows.filter(row=>String(row[0]||"").trim()===versionId);
+    if(matches.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    let parsed;try{parsed=JSON.parse(matches[0][4]||"[]");}catch(_){return {status:"error",code:"SCHEDULE_VERSION_SCHEMA_INVALID"};}
+    const filtered=filterAcademicScheduleVersionBlocks_(parsed,context.scope,context.offerIndex);
+    if(!filtered.valid)return {status:"error",code:filtered.code};
+    const blocks=filtered.blocks;
+    if(!blocks.length)return {status:"error",code:"RESOURCE_NOT_FOUND"};
+    const scheduleSheet=context.ss.getSheetByName("HorariosClase");
+    if(!scheduleSheet)return {status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
+    const info=getAcademicScheduleColumnMap_(scheduleSheet);
+    if(!info||info.authorized!==true)return {status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
+    const m=info.map,currentRows=info.data.slice(1),currentIdCounts=Object.create(null),currentById=Object.create(null);
+    currentRows.forEach((row,index)=>{
+      const id=String(row[m.horarioid]||"").trim();
+      if(id){currentIdCounts[id]=(currentIdCounts[id]||0)+1;currentById[id]={row:row,rowNumber:index+2};}
     });
-    if (c.hasConflict) {
-      conflicts.push({ id, diaSemana, horaInicio, horaFin, reason: c.reason });
+    const prepared=[];
+    for(const block of blocks){
+      const offer=context.offerIndex.byId[block.ofertaId];
+      if(!offer||!academicDepartmentScopeAllows_(context.scope,offer.departmentId))return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+      if(currentIdCounts[block.horarioId]>1)return {status:"error",code:"SCHEDULE_ID_AMBIGUOUS"};
+      const existing=currentIdCounts[block.horarioId]===1?currentById[block.horarioId]:null;
+      let row;
+      if(existing){
+        const currentOffer=context.offerIndex.byId[String(existing.row[m.ofertaid]||"").trim()];
+        if(!currentOffer||!academicDepartmentScopeAllows_(context.scope,currentOffer.departmentId)||
+          String(currentOffer.departmentId).trim()!==String(offer.departmentId).trim()){
+          return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+        }
+        row=existing.row.slice();
+      }else{
+        row=new Array(Math.max(scheduleSheet.getLastColumn(),8)).fill("");
+      }
+      row[m.horarioid]=block.horarioId;row[m.ofertaid]=block.ofertaId;
+      row[m.diasemana]=block.diaSemana;row[m.horainicio]=block.horaInicio;row[m.horafin]=block.horaFin;
+      row[m.aulacodigo]=block.aulaCodigo;row[m.docenteuserid]=block.docenteUserId;row[m.estado]="Activo";
+      const headers=info.data[0].map(value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
+      const modifiedIndex=headers.indexOf("ultimamodificacion");
+      if(modifiedIndex>=0)row[modifiedIndex]=new Date().toISOString();
+      prepared.push({id:block.horarioId,row:row,existing:existing});
     }
-  });
-
-  if (conflicts.length > 0) {
-    return {
-      status: "error",
-      message: `Se encontraron ${conflicts.length} conflicto(s) al intentar restaurar la versión ${versionId}.`,
-      conflicts
-    };
-  }
-
-  const horSheet = getOrCreateSheet(ss, "HorariosClase");
-  const horData = horSheet.getDataRange().getValues();
-  const restoredBy = payload.authUserId || "ADMIN";
-  const nowStr = new Date().toISOString();
-
-  blocksToRestore.forEach(b => {
-    const id = b.horarioId || b[0];
-    const idx = horData.findIndex(r => String(r[0]).trim() === String(id).trim());
-    const rowVal = [
-      id,
-      b.ofertaId || b[1],
-      b.diaSemana || b[2],
-      b.horaInicio || b[3],
-      b.horaFin || b[4],
-      b.aulaCodigo || b[5],
-      b.docenteUserId || b[6],
-      "Activo"
-    ];
-
-    if (idx !== -1) {
-      horSheet.getRange(idx + 1, 1, 1, 8).setValues([rowVal]);
-    } else {
-      horSheet.appendRow(rowVal);
+    const conflicts=[];
+    for(const item of prepared){
+      const row=item.row;
+      const conflict=checkScheduleConflict({
+        diaSemana:row[m.diasemana],horaInicio:row[m.horainicio],horaFin:row[m.horafin],
+        aulaCodigo:row[m.aulacodigo],docenteUserId:row[m.docenteuserid],
+        ofertaId:row[m.ofertaid],excludeHorarioId:item.id
+      });
+      if(!conflict||typeof conflict.hasConflict!=="boolean")return {status:"error",code:"SCHEDULE_CONFLICT_VALIDATION_FAILED"};
+      if(conflict.hasConflict)conflicts.push({horarioId:item.id,reason:conflict.reason});
     }
-  });
-
-  const newVersionId = "VER-HOR-" + Utilities.getUuid().substring(0, 8).toUpperCase();
-  vSheet.appendRow([
-    newVersionId,
-    versionRow[1],
-    `Restauración a partir de versión ${versionId}`,
-    blocksToRestore.length,
-    JSON.stringify(blocksToRestore),
-    restoredBy,
-    nowStr
-  ]);
-
-  logStructuredEvent("ACADEMIC", "restoreScheduleVersion", "INFO", "SCHEDULE_VERSION_RESTORED", `Matriz de horarios restaurada exitosamente a la versión ${versionId}`, { versionId, newVersionId, restoredCount: blocksToRestore.length }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    message: `Matriz de horarios restaurada exitosamente a la versión ${versionId}. Se generó la nueva versión ${newVersionId}.`,
-    newVersionId,
-    restoredCount: blocksToRestore.length
-  };
+    if(conflicts.length)return {status:"error",code:"SCHEDULE_CONFLICTS_FOUND",conflicts:conflicts};
+    const initialLastRow=scheduleSheet.getLastRow(),changes=[];
+    let newVersionId="";
+    try{
+      prepared.forEach(item=>{
+        if(item.existing){
+          changes.push({type:"update",rowNumber:item.existing.rowNumber,original:item.existing.row.slice()});
+          scheduleSheet.getRange(item.existing.rowNumber,1,1,item.row.length).setValues([item.row]);
+        }else{
+          changes.push({type:"append",id:item.id});
+          scheduleSheet.appendRow(item.row);
+        }
+      });
+      newVersionId="VER-HOR-"+Utilities.getUuid().substring(0,8).toUpperCase();
+      versionSheet.appendRow([
+        newVersionId,matches[0][1],"Restauración de versión dentro del ámbito autorizado ("+prepared.length+" bloques)",
+        prepared.length,JSON.stringify(blocks),context.actor.userId,new Date().toISOString()
+      ]);
+    }catch(writeError){
+      let compensationFailed=false;
+      for(let i=changes.length-1;i>=0;i--){
+        const change=changes[i];
+        try{
+          if(change.type==="update"){
+            scheduleSheet.getRange(change.rowNumber,1,1,change.original.length).setValues([change.original]);
+          }else{
+            const nowRows=scheduleSheet.getDataRange().getValues();
+            const rowMatches=nowRows.map((row,index)=>({row:row,index:index+1})).filter(item=>String(item.row[m.horarioid]||"").trim()===change.id&&item.index>initialLastRow);
+            if(rowMatches.length===1)scheduleSheet.deleteRow(rowMatches[0].index);
+            else if(rowMatches.length>1)compensationFailed=true;
+          }
+        }catch(_){compensationFailed=true;}
+      }
+      if(newVersionId){
+        try{
+          const nowVersions=versionSheet.getDataRange().getValues();
+          const versionMatches=nowVersions.map((row,index)=>({row:row,index:index+1})).filter(item=>String(item.row[0]||"").trim()===newVersionId);
+          if(versionMatches.length===1)versionSheet.deleteRow(versionMatches[0].index);
+          else if(versionMatches.length>1)compensationFailed=true;
+        }catch(_){compensationFailed=true;}
+      }
+      logStructuredEvent("ACADEMIC","restoreScheduleVersion","ERROR",
+        compensationFailed?"SCHEDULE_RESTORE_COMPENSATION_REQUIRED":"SCHEDULE_RESTORE_WRITE_ROLLED_BACK",
+        "La restauración falló y se ejecutó la compensación.",{versionId:versionId,institutionId:context.scope.institutionId},context.actor.role);
+      return {status:"error",code:compensationFailed?"SCHEDULE_RESTORE_COMPENSATION_REQUIRED":"SCHEDULE_RESTORE_WRITE_FAILED"};
+    }
+    logStructuredEvent("ACADEMIC","restoreScheduleVersion","INFO","SCHEDULE_VERSION_RESTORED",
+      "Versión de horarios restaurada dentro del ámbito autorizado.",
+      {versionId:versionId,newVersionId:newVersionId,restoredCount:prepared.length,institutionId:context.scope.institutionId},context.actor.role);
+    return {status:"success",message:"Horarios del ámbito autorizado restaurados correctamente.",newVersionId:newVersionId,restoredCount:prepared.length};
+  }finally{if(acquired)lock.releaseLock();}
 }
+
 
 // [TAREA 3.2] [Fase 3: Planificación Académica y Horarios] - Copia de horarios entre años lectivos en estado borrador.
 function copyClassSchedules(payload) {
