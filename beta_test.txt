@@ -146,3 +146,20 @@
   5. Revocar el ownership del expediente del estudiante y repetir como estudiante; verificar denegación en el contexto de lectura.
 - **Resultado esperado:** el estudiante solo recibe evaluaciones vinculadas a su identidad verificada y al departamento activo de su expediente; el ámbito institucional amplio conserva la consulta autorizada dentro del tenant.
 - **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, identidad/rol, ownership, departamento, filtros enviados y resultado. No incluir nombres reales, calificaciones reales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-061 — TASK-153: analítica curricular y capacidad por departamento
+
+- **Estado:** Pendiente beta; no bloquea contratos/CI.
+- **Objetivo:** confirmar que la analítica curricular excluye filas de calificación duplicadas o con ContextKey inconsistente, y que capacidad de secciones agrupa por departamento además de grado/sección.
+- **Precondiciones:** institución sintética con DEP-A y DEP-B; ambos departamentos tienen ofertas de grado 7/sección A; estudiantes con ownership activo único en cada departamento; aulas y horarios con ownership distinto; calificaciones con ContextKey válido, inválido, duplicado y IDs duplicados; matrículas con IDs duplicados y duplicidad de estudiante/contexto.
+- **Pasos:**
+  1. Como Director institucional, consultar getSectionCapacityAnalyticsReport; verificar que devuelve una fila separada por departamento aunque grado/sección coincidan.
+  2. Confirmar que matrícula activa, aulas asignadas, aforo y alternativas se calculan por la clave departamento+grado+sección, sin mezclar DEP-A y DEP-B.
+  3. Duplicar una matrícula para el mismo estudiante/contexto; verificar que no infla el conteo de matrícula.
+  4. Consultar getCurricularAnalyticsReport; verificar que las calificaciones fuera del tenant/roster no se agregan.
+  5. Incluir ID de calificación duplicado, ContextKey duplicado y ContextKey que no corresponde a sus campos; verificar que se excluyen y que duplicateRowsExcluded/invalidContextRowsExcluded reflejan los descartes.
+  6. Repetir con un usuario de ámbito departamental; verificar que solo recibe las filas del departamento activo de su scope.
+  7. Duplicar un MatriculaID entre estudiantes distintos; verificar que las filas ambiguas no inflan la capacidad ni el conteo de matrícula.
+- **Resultado esperado:** informes separados por departamento, matrícula sin doble conteo y analítica basada solo en calificaciones únicas, contextualmente válidas y de estudiantes autorizados.
+- **Evidencia requerida:** versión de deployment, departamentos sintéticos, IDs anonimizados, filtros, métricas de exclusión y resultados. No incluir datos reales ni credenciales.
