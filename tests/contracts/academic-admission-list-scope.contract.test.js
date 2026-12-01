@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const academicSource=fs.readFileSync(path.join(__dirname,"../../backend/academic-service/Code.gs"),"utf8");
 const sharedSource=fs.readFileSync(path.join(__dirname,"../../backend/shared/DepartmentCatalogContract.gs"),"utf8");
-function extract(source,name){const start=source.indexOf("function "+name+"(");assert.notEqual(start,-1,"Falta "+name);const next=/\\nfunction [A-Za-z0-9_$]+\\s*\\(/g;next.lastIndex=start+10;const match=next.exec(source);return source.slice(start,match?match.index:source.length);}
+function extract(source,name){const start=source.indexOf("function "+name+"(");assert.notEqual(start,-1,"Falta "+name);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const match=next.exec(source);return source.slice(start,match?match.index:source.length);}
 const ownershipHeaders=["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"];
 const auditHeaders=["AuditEventID","CheckedAt","ActorUserID","MembershipID","RoleID","InstitutionID","RequestingDepartmentID","OwnerDepartmentID","ResourceType","ResourceID","Operation","Decision","ReasonCode","GrantID","AuthorizedBy","RequestedFieldsJSON","RequestedDocumentIDsJSON"];
 const requestHeaders=["SolicitudID","FechaSolicitud","AnoLectivo","Grado","Nombres","Apellidos","Identificacion","FechaNacimiento","Responsable","Telefono","Email","Estado","Canal","Observaciones","ExpedienteID"];
