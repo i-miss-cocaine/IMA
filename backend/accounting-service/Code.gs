@@ -12595,7 +12595,9 @@ function getLoanAmortizationSchedule(payload) {
 
 function generatePayrollReceiptPDF(payload) {
   const p=payload||{},actor=getVerifiedAccountingIdentity_(p);
-  if(!actor.authorized)return {status:"error",code:actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+  const initialPermission=validateRolePermission(actor,"generatePayrollReceiptPDF",p);
+  if(!initialPermission||initialPermission.authorized!==true)return {status:"error",code:initialPermission&&initialPermission.code||"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
   const role=String(actor.role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
   const selfRole=["EMPLEADO","TRABAJADOR","PERSONAL","PROFESOR"].indexOf(role)!==-1;
   if(!selfRole&&["RECURSOSHUMANOS","ADMINISTRADOR"].indexOf(role)===-1)return {status:"error",code:"ROLE_NOT_ALLOWED",message:"Acceso denegado."};
@@ -12603,6 +12605,13 @@ function generatePayrollReceiptPDF(payload) {
   if(!lock.tryLock(30000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La generación está ocupada; intente nuevamente."};
   let temporaryDocumentFile=null,generatedPdfFile=null;
   try{
+    try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
+    const lockedActor=getVerifiedAccountingIdentity_(p);
+    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))return {status:"error",code:"VERIFIED_IDENTITY_CHANGED",message:"Acceso denegado."};
+    const lockedGeneratePermission=validateRolePermission(lockedActor,"generatePayrollReceiptPDF",p);
+    if(!lockedGeneratePermission||lockedGeneratePermission.authorized!==true)return {status:"error",code:"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
+    const lockedDeliveryPermission=validateRolePermission(lockedActor,"getPayrollReceiptPDFFile",p);
+    if(!lockedDeliveryPermission||lockedDeliveryPermission.authorized!==true)return {status:"error",code:"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),expSheet=ss.getSheetByName("ExpedientesLaborales"),planSheet=ss.getSheetByName("PlanillasNomenclatura");
     if(!expSheet||!planSheet)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Boleta de pago no disponible."};
     const expData=expSheet.getDataRange().getValues(),expHeaders=["ExpedienteID","PersonaId","UserId","Puesto","Departamento","CentroCosto","FechaIngreso","FechaSalida","EstadoLaboral","Observaciones"];
@@ -12665,7 +12674,7 @@ function generatePayrollReceiptPDF(payload) {
       if(existing&&!existing.isTrashed()){
         try{existing.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);if(existing.getSharingAccess()!==DriveApp.Access.PRIVATE)return {status:"error",code:"PAYROLL_PDF_PRIVACY_ENFORCEMENT_FAILED",message:"No fue posible garantizar la privacidad del documento."};}
         catch(_){return {status:"error",code:"PAYROLL_PDF_PRIVACY_ENFORCEMENT_FAILED",message:"No fue posible garantizar la privacidad del documento."};}
-        const reused=getPayrollReceiptPDFFile({sessionToken:p.sessionToken||p.authToken||p.token,boletaId:boletaId});
+        const reused=getPayrollReceiptPDFFileLocked_(p,lockedActor,boletaId);
         if(reused.status==="success"){reused.recibo={planillaId:planillaId,periodoMes:plan[2],empleadoId:targetExpedienteId,empleadoNombre:plan[4],puesto:plan[5],salarioBase:Number(plan[6]||0),montoHorasExtras:Number(plan[8]||0),bonificaciones:Number(plan[9]||0),deducciones:Number(plan[10]||0)+Number(plan[11]||0)+Number(plan[12]||0)+Number(plan[13]||0),salarioNeto:Number(plan[14]||0)};return reused;}
       }
     }
@@ -12704,7 +12713,7 @@ function generatePayrollReceiptPDF(payload) {
     const issuedAt=new Date();
     if(boletaRecord)boletaSheet.getRange(boletaRecord.rowIndex,11).setValue(generatedPdfFile.getId());
     else boletaSheet.appendRow([boletaId,planillaId,issuedAt,targetExpedienteId,plan[4],plan[2],gross,deductions,Number(plan[14]||0),"Emitida",generatedPdfFile.getId()]);
-    const result=getPayrollReceiptPDFFile({sessionToken:p.sessionToken||p.authToken||p.token,boletaId:boletaId});
+    const result=getPayrollReceiptPDFFileLocked_(p,lockedActor,boletaId);
     if(result.status!=="success")return {status:"error",code:"PAYROLL_PDF_DELIVERY_FAILED",message:"El PDF fue generado pero no pudo recuperarse de forma autorizada."};
     result.recibo={planillaId:planillaId,periodoMes:plan[2],empleadoId:targetExpedienteId,empleadoNombre:plan[4],puesto:plan[5],salarioBase:Number(plan[6]||0),montoHorasExtras:Number(plan[8]||0),bonificaciones:Number(plan[9]||0),deducciones:deductions,salarioNeto:Number(plan[14]||0)};
     result.message="Boleta PDF generada y entregada de forma privada.";
@@ -12719,11 +12728,10 @@ function generatePayrollReceiptPDF(payload) {
   }
 }
 
-function getPayrollReceiptPDFFile(payload){
-  const p=payload||{},boletaId=String(p.boletaId||"").trim();
-  if(!boletaId)return {status:"error",code:"BOLETA_ID_REQUIRED",message:"Archivo no disponible."};
-  const actor=getVerifiedAccountingIdentity_(p);
-  if(!actor.authorized)return {status:"error",code:actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+
+function getPayrollReceiptPDFFileLocked_(payload, actor, requestedBoletaId) {
+  const p=payload||{},boletaId=String(requestedBoletaId||p.boletaId||"").trim();
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
   const role=String(actor.role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
   if(["EMPLEADO","TRABAJADOR","PERSONAL","PROFESOR","RECURSOSHUMANOS","ADMINISTRADOR"].indexOf(role)===-1)return {status:"error",code:"ROLE_NOT_ALLOWED",message:"Acceso denegado."};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),boletaSheet=ss.getSheetByName("BoletasPago"),planSheet=ss.getSheetByName("PlanillasNomenclatura"),expSheet=ss.getSheetByName("ExpedientesLaborales");
@@ -12737,13 +12745,13 @@ function getPayrollReceiptPDFFile(payload){
   const planData=planSheet.getDataRange().getValues(),planHeaders=["PlanillaID","FechaGeneracion","PeriodoMes","EmpleadoId","EmpleadoNombre","CargoPuesto","SalarioBase","HorasExtras","MontoHorasExtras","Bonificaciones","DeduccionIHSS","DeduccionRAP","DeduccionISR","OtrasDeducciones","SalarioNeto","Estado","PatronalIHSS","PatronalRAP","PatronalINFOP","CostoLaboralTotal"];
   if(!planData.length||!isValidPayrollPlanHeaders_(planData[0]))return {status:"error",code:"RESOURCE_SCHEMA_INVALID",message:"La estructura de planillas no es válida."};
   const planRows=planData.slice(1),matches=planRows.filter(r=>String(r[0]||"").trim()===planillaId&&String(r[3]||"").trim()===expedienteId&&String(r[2]||"").trim()===period);
-  if(matches.length!==1||planRows.filter(r=>String(r[0]||"").trim()===planillaId&&String(r[3]||"").trim()===expedienteId&&String(r[2]||"").trim()===period).length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
+  if(matches.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
   const expData=expSheet.getDataRange().getValues(),expHeaders=["ExpedienteID","PersonaId","UserId","Puesto","Departamento","CentroCosto","FechaIngreso","FechaSalida","EstadoLaboral","Observaciones"];
   if(!expData.length||JSON.stringify(expData[0].map(String))!==JSON.stringify(expHeaders))return {status:"error",code:"RESOURCE_SCHEMA_INVALID",message:"La estructura de expedientes laborales no es válida."};
   const employeeRows=expData.slice(1).filter(r=>String(r[0]||"").trim()===expedienteId),userId=employeeRows.length===1?String(employeeRows[0][2]||"").trim():"";
   if(!userId||expData.slice(1).filter(r=>String(r[2]||"").trim()===userId).length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
-  const access=assertEmployeeExpedienteScopeAccess_(p,ss,expedienteId);
-  if(!access.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
+  const access=assertEmployeeExpedienteScopeAccess_(p,ss,expedienteId,actor);
+  if(!access||access.authorized!==true)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
   try{
     const file=DriveApp.getFileById(fileId);
     if(!file||file.isTrashed()||file.getSharingAccess()!==DriveApp.Access.PRIVATE)return {status:"error",code:"PAYROLL_PDF_NOT_PRIVATE",message:"Archivo no disponible."};
@@ -12758,6 +12766,28 @@ function getPayrollReceiptPDFFile(payload){
     return {status:"error",code:"PAYROLL_PDF_UNAVAILABLE",message:"Archivo no disponible."};
   }
 }
+
+function getPayrollReceiptPDFFile(payload){
+  const p=payload||{},boletaId=String(p.boletaId||"").trim();
+  if(!boletaId)return {status:"error",code:"BOLETA_ID_REQUIRED",message:"Archivo no disponible."};
+  const actor=getVerifiedAccountingIdentity_(p);
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+  const permission=validateRolePermission(actor,"getPayrollReceiptPDFFile",p);
+  if(!permission||permission.authorized!==true)return {status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"LOCK_TIMEOUT",message:"Archivo no disponible."};
+  try{
+    try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
+    const lockedActor=getVerifiedAccountingIdentity_(p);
+    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
+       String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))
+      return {status:"error",code:"VERIFIED_IDENTITY_CHANGED",message:"Acceso denegado."};
+    const lockedPermission=validateRolePermission(lockedActor,"getPayrollReceiptPDFFile",p);
+    if(!lockedPermission||lockedPermission.authorized!==true)return {status:"error",code:"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
+    return getPayrollReceiptPDFFileLocked_(p,lockedActor,boletaId);
+  }finally{lock.releaseLock();}
+}
+
 
 function getStaffPayrollReceipt(payload) {
  const p=payload||{},actor=getVerifiedAccountingIdentity_(p);
