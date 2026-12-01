@@ -16,6 +16,7 @@ function makeImportContext(options={}){
  const changed=options.changedActor||actor,actors=[actor,changed];
  const stats={actorCalls:0,permissionCalls:0,opens:0,lockAttempts:0,releases:0,defaults:0};
  const ctx={
+  SPREADSHEET_ID:"SS-1",
   catalogActor_:()=>actors[Math.min(stats.actorCalls++,actors.length-1)],
   validateRolePermission:(verified,action)=>{
    assert.equal(action,"importCatalogItems");
