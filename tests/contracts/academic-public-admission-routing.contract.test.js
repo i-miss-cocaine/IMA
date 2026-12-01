@@ -238,7 +238,7 @@ test("guardar routing rechaza usuarios departamentales y permisos revocados bajo
   load(["validateAdmissionDepartmentRoutingConfig_","saveAdmissionDepartmentRoutingParam_"],revoked);
   assert.throws(() => revoked.saveAdmissionDepartmentRoutingParam_({clave:"ADMISSION_DEPARTMENT_ROUTING",valor:routingValue([route("DEP-A")])}),/AUTH_PERMISSION_DENIED/);
   assert.equal(released,1);
-  assert.equal(ss2.getSheetByName("InstitucionParametros"),undefined);
+  assert.equal(ss2.getSheetByName("InstitucionParametros"),null);
 });
 
 function admissionContext(ss,options) {
