@@ -253,3 +253,18 @@ test("los flujos de firma manual, certificado y consulta de estado revalidan per
   assert.match(extractFunction(functionName),pattern);
  }
 });
+
+test("revalidateSignatureActionAfterLock descarta identidad cacheada y vuelve a verificar la sesión",()=>{
+ let identityChecks=0,permissionChecks=0;
+ const payload={sessionToken:"SIGNED-TOKEN",__identityVerified:true,_verifiedUserId:"ACTOR-1",_verifiedRole:"Administrador",_verifiedClaims:{userId:"ACTOR-1",role:"Administrador"}};
+ const context={
+  getUserVerifiedRole:p=>{identityChecks++;return p.__identityVerified===true?String(p._verifiedRole||"NO_ACCESS"):"NO_ACCESS";},
+  validateRolePermission:(action,p)=>{permissionChecks++;return{authorized:context.getUserVerifiedRole(p)!=="NO_ACCESS"};}
+ };
+ load(["revalidateSignatureActionAfterLock_"],context);
+ assert.throws(()=>context.revalidateSignatureActionAfterLock_("registerDocumentSignature",payload,"ACTOR-1","Administrador"),/AUTH_PERMISSION_DENIED/);
+ assert.equal(identityChecks,1);
+ assert.equal(permissionChecks,1);
+ assert.equal(payload.__identityVerified,undefined);
+ assert.equal(payload._verifiedUserId,undefined);
+});

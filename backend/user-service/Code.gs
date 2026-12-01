@@ -12865,10 +12865,13 @@ function ensureDocumentSignatureSchema_(sheet) {
 }
 
 function revalidateSignatureActionAfterLock_(action, payload, expectedUserId, expectedRole) {
-  const permission=validateRolePermission(action,payload||{});
+  const request=payload&&typeof payload==="object"?payload:{};
+  ["__identityVerified","_verifiedUserId","_verifiedRole","_verifiedMembershipId","_verifiedInstitutionId",
+   "_verifiedSessionId","_verifiedClaims","_delegatedFrom","_delegationId","_executorUserId"].forEach(function(key){delete request[key];});
+  const permission=validateRolePermission(action,request);
   if(!permission||permission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
-  const role=String(getUserVerifiedRole(payload||{})||"").trim();
-  const userId=String(payload&&payload._verifiedUserId||"").trim();
+  const role=String(getUserVerifiedRole(request)||"").trim();
+  const userId=String(request._verifiedUserId||"").trim();
   if(!userId||!role||role==="NO_ACCESS"||userId!==String(expectedUserId||"").trim()||
      role!==String(expectedRole||"").trim())throw new Error("VERIFIED_IDENTITY_REQUIRED");
   return {userId:userId,role:role};
