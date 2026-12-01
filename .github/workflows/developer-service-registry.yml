@@ -8,6 +8,7 @@ on:
       - "backend/accounting-service/Code.gs"
       - "backend/task-service/Code.gs"
       - "backend/exam-service/Code.gs"
+      - "backend/user-service/Code.gs"
       - "backend/developer-service/Code.gs"
       - "js/api.js"
       - "js/ui-common.js"
@@ -29,6 +30,7 @@ on:
       - "dashboard-direccion.html"
       - "tests/contracts/developer-service-registry.contract.test.js"
       - "tests/contracts/academic-admission-routing-admin-ui.contract.test.js"
+      - "tests/contracts/user-signature-document-ownership.contract.test.js"
   workflow_dispatch:
 permissions:
   contents: read

@@ -13386,7 +13386,33 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
   const issuedMatches = issuedRows.filter(function(row) {
     return String(row[0] || "").trim() === cleanDocumentId || String(row[7] || "").trim() === cleanDocumentId;
   });
-  if (uploadedMatches.length + issuedMatches.length > 1) {
+  // Los documentos laborales heredan propiedad exclusivamente desde ExpedientesLaborales.
+  // Su versión se deriva del hash de los bytes privados actuales; las firmas quedan ligadas a esa versión.
+  const employeeDocumentSheet = ss && ss.getSheetByName("DocumentosLaborales");
+  const employeeDocumentData = employeeDocumentSheet && employeeDocumentSheet.getLastRow() > 1
+    ? employeeDocumentSheet.getDataRange().getValues() : [];
+  const employeeDocumentHeaders = employeeDocumentData.length
+    ? employeeDocumentData[0].map(function(value) { return String(value || "").trim(); }) : [];
+  const uniqueHeaderIndex = function(headers, name) {
+    const indexes = [];
+    headers.forEach(function(value, index) { if (value === name) indexes.push(index); });
+    return indexes.length === 1 ? indexes[0] : -1;
+  };
+  const employeeDocumentIndex = {
+    id: uniqueHeaderIndex(employeeDocumentHeaders, "DocumentoID"),
+    expediente: uniqueHeaderIndex(employeeDocumentHeaders, "ExpedienteID"),
+    file: uniqueHeaderIndex(employeeDocumentHeaders, "ArchivoUrl"),
+    title: uniqueHeaderIndex(employeeDocumentHeaders, "TituloDocumento")
+  };
+  if (employeeDocumentData.length > 1 &&
+      (employeeDocumentIndex.id < 0 || employeeDocumentIndex.expediente < 0 || employeeDocumentIndex.file < 0)) {
+    return {authorized:false,code:"RESOURCE_SCHEMA_INVALID"};
+  }
+  const employeeDocumentMatches = employeeDocumentData.length > 1
+    ? employeeDocumentData.slice(1).filter(function(row) {
+        return String(row[employeeDocumentIndex.id] || "").trim() === cleanDocumentId;
+      }) : [];
+  if (uploadedMatches.length + issuedMatches.length + employeeDocumentMatches.length > 1) {
     return {authorized:false,code:"RESOURCE_OWNERSHIP_AMBIGUOUS"};
   }
 
@@ -13418,6 +13444,80 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
       expedienteId:expedienteId,solicitudId:resolvedSolicitudId,driveFileId:String(row[5] || "").trim(),
       fileName:String(row[4] || "").trim(),documentVersion:String(row[13] || "").trim(),
       storedDocumentHash:String(row[14] || "").trim().toLowerCase(),departmentId:ownership.departmentId || "",
+      userId:context.userId,role:context.role,institutionId:context.institutionId
+    };
+  }
+
+  if (employeeDocumentMatches.length === 1) {
+    const row = employeeDocumentMatches[0];
+    const expedienteId = String(row[employeeDocumentIndex.expediente] || "").trim();
+    if (!expedienteId) return {authorized:false,code:"RESOURCE_OWNER_UNRESOLVED"};
+    const employeeSolicitudId = "EMP:" + expedienteId;
+    if (requestedSolicitudId && requestedSolicitudId !== employeeSolicitudId) {
+      return {authorized:false,code:"RESOURCE_NOT_FOUND"};
+    }
+
+    const employeeSheet = ss && ss.getSheetByName("ExpedientesLaborales");
+    if (!employeeSheet || employeeSheet.getLastRow() <= 1) {
+      return {authorized:false,code:"RESOURCE_OWNER_UNRESOLVED"};
+    }
+    const employeeData = employeeSheet.getDataRange().getValues();
+    const employeeHeaders = (employeeData[0] || []).map(function(value) { return String(value || "").trim(); });
+    const employeeExpedienteIndex = uniqueHeaderIndex(employeeHeaders, "ExpedienteID");
+    const employeeUserIndex = uniqueHeaderIndex(employeeHeaders, "UserId");
+    if (employeeExpedienteIndex < 0 || employeeUserIndex < 0) {
+      return {authorized:false,code:"RESOURCE_SCHEMA_INVALID"};
+    }
+    const employeeRows = employeeData.slice(1).filter(function(item) {
+      return String(item[employeeExpedienteIndex] || "").trim() === expedienteId;
+    });
+    if (employeeRows.length !== 1) {
+      return {authorized:false,code:employeeRows.length > 1 ? "RESOURCE_OWNER_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED"};
+    }
+    const employeeUserId = String(employeeRows[0][employeeUserIndex] || "").trim();
+    if (!employeeUserId) return {authorized:false,code:"RESOURCE_OWNER_UNRESOLVED"};
+
+    const ownership = resolveDocumentOwnership("EXPEDIENTE_LABORAL", expedienteId, operation);
+    if (!ownership || ownership.authorized !== true) {
+      return {authorized:false,code:ownership && ownership.code || "RESOURCE_SCOPE_DENIED"};
+    }
+
+    const fileUrl = String(row[employeeDocumentIndex.file] || "").trim();
+    const fileMatch = /(?:\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)|[?&]id=([A-Za-z0-9_-]{10,}))/i.exec(fileUrl);
+    const driveFileId = /^[A-Za-z0-9_-]{10,}$/.test(fileUrl) ? fileUrl : (fileMatch && (fileMatch[1] || fileMatch[2]) || "");
+    if (!driveFileId) return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
+
+    let file, bytes, fileName;
+    try {
+      file = DriveApp.getFileById(driveFileId);
+      if (!file || (file.isTrashed && file.isTrashed())) {
+        return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
+      }
+      if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+        return {authorized:false,code:"DOCUMENT_FILE_NOT_PRIVATE"};
+      }
+      fileName = String(file.getName ? file.getName() : (employeeDocumentIndex.title >= 0 ? row[employeeDocumentIndex.title] : "") || "").trim();
+      if (!/\.pdf$/i.test(fileName)) return {authorized:false,code:"SIGNATURE_DOCUMENT_MUST_BE_PDF"};
+      bytes = file.getBlob().getBytes();
+    } catch (_) {
+      return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
+    }
+    if (!bytes || !bytes.length) return {authorized:false,code:"DOCUMENT_FILE_EMPTY"};
+    const validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes), fileName,
+      {maxSizeBytes:10*1024*1024,allowedExtensions:[".pdf"]});
+    if (!validation || validation.valid !== true || validation.detectedFormat !== "pdf" || validation.byteLength !== bytes.length) {
+      return {authorized:false,code:"DOCUMENT_FILE_BINARY_INVALID"};
+    }
+    const storedDocumentHash = String(computeDocumentSHA256(bytes) || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(storedDocumentHash)) {
+      return {authorized:false,code:"DOCUMENT_BINARY_METADATA_MISSING"};
+    }
+
+    return {
+      authorized:true,documentId:cleanDocumentId,documentSource:"DOCUMENTO_LABORAL",
+      expedienteId:expedienteId,solicitudId:employeeSolicitudId,driveFileId:driveFileId,
+      fileName:fileName,documentVersion:"sha256:" + storedDocumentHash,storedDocumentHash:storedDocumentHash,
+      employeeUserId:employeeUserId,departmentId:ownership.departmentId || "",
       userId:context.userId,role:context.role,institutionId:context.institutionId
     };
   }
