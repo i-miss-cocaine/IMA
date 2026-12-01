@@ -209,7 +209,17 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Hallazgo: importCatalogItems solo aplicaba allowlist de roles, sin permiso dinámico específico ni revalidación de identidad/permiso bajo lock. getPurchaseReceiptAssetCandidates usaba rol y ámbito de compra, pero no el permiso de acción catalogado.
 - Corrección: permiso exacto previo a lecturas; bajo lock se invalida el caché de identidad, se vuelve a verificar y se comparan userId, rol, institución y membresía antes de preparar/importar. El actor actualizado se usa al construir las filas. Los candidatos de activos validan permiso antes de abrir hojas.
 - Pruebas: cuatro escenarios en tests/contracts/accounting-catalog-import-permission.contract.test.js.
-- CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 pendiente.
+- CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS.
 - TASK-153 sigue En ejecución; no se crea C3.018.
 
 - Ajuste de verificación C1.736: run 46698176063 FAILURE, 529 pruebas (527 PASS/2 FAIL), ambos por fixture sin SPREADSHEET_ID al llegar a SpreadsheetApp después del permiso inicial. Se agrega SS-1 sintético y se reejecuta la suite sin modificar código de producción.
+
+
+### Continuidad C1.737 — TASK-153: revalidación de perfiles de mapeo (2026-12-01)
+
+- HEAD de entrada: 386250e329315345ccad77bab4964ab7fb905664; C3.017 sigue como último checkpoint formal.
+- Hallazgo: saveImportMappingProfile consultaba permiso dinámico en importMappingProfileContext_ antes del lock, pero usaba el actor inicial para crear/actualizar el perfil sin refrescar la identidad ni revalidar permiso después de esperar.
+- Corrección: se elimina el caché de identidad bajo lock, se vuelve a ejecutar importMappingProfileContext_ y se comparan userId, rol, institución y membershipId antes de abrir hojas o escribir.
+- Contrato nuevo: tests/contracts/accounting-import-mapping-profile-permission.contract.test.js cubre permiso inicial, revocación bajo lock y cambio de usuario.
+- CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 pendiente.
+- TASK-153 continúa En ejecución; no se crea C3.018.

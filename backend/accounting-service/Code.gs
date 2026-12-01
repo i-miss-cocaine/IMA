@@ -1478,6 +1478,15 @@ function saveImportMappingProfile(payload){
  try{normalized=normalizeImportMappingProfile_(payload);}catch(error){return{status:"error",code:String(error&&error.message||"IMPORT_MAPPING_PROFILE_INVALID")};}
  var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return{status:"error",code:"IMPORT_MAPPING_PROFILE_LOCK_TIMEOUT"};
  try{
+  try{if(payload&&typeof payload==="object")delete payload.__imaVerifiedAccountingIdentity;}catch(_){}
+  var lockedContext=importMappingProfileContext_(payload);
+  if(lockedContext.error)return lockedContext.error;
+  if(String(lockedContext.actor.userId||"")!==String(context.actor.userId||"")||
+     String(lockedContext.actor.role||"")!==String(context.actor.role||"")||
+     String(lockedContext.actor.institutionId||"")!==String(context.actor.institutionId||"")||
+     String(lockedContext.actor.membershipId||"")!==String(context.actor.membershipId||""))
+   return{status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+  context=lockedContext;
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=ensureImportMappingProfilesSheet_(ss,true),rows=sh.getDataRange().getValues(),actor=context.actor,institutionId=context.institutionId;
   var requestedId=String(payload&&payload.profileId||"").trim(),matches=rows.slice(1).map(function(row,index){return{row:row,index:index};}).filter(function(item){
    var r=item.row;return String(r[1]||"")===institutionId&&String(r[2]||"")===String(actor.userId||"")&&
