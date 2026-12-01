@@ -22,6 +22,7 @@ function makeContext(options={}){
  const actor=options.actor||{authorized:true,userId:"EMP-1",role:"Empleado",institutionId:"INST-1"};
  const stats={permissionCalls:0,spreadsheetReads:0,scopeCalls:0,scopeActor:null};
  const context={
+  SPREADSHEET_ID:"SS-1",
   getVerifiedAccountingIdentity_:()=>actor,
   normalizeVacationRole_:role=>String(role||"").toLowerCase().replace(/[^a-z]/g,""),
   validateRolePermission:(verified,action,payload)=>{

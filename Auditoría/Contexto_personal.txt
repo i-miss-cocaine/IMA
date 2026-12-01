@@ -161,3 +161,5 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - TASK-153 permanece En ejecución; no se crea C3.018 hasta completar todos sus criterios. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
 
 - Corrección de verificación C1.731: run 46695155307 FAILURE, 506 pruebas (501 PASS/5 FAIL). La causa fue el extractor VM del contrato, que incluyó inicialización global Apps Script y falló por PropertiesService no definido. Se corrige el límite de extracción sin retirar escenarios; el nuevo run debe confirmar la suite completa.
+
+- Segundo ajuste del contrato C1.731: run 46695378016 FAILURE, 506 pruebas (502 PASS/4 FAIL); el extractor ya aisló la función, pero el fixture no definía SPREADSHEET_ID. Se agrega SS-1 sintético y se vuelve a ejecutar sin cambiar el endpoint ni quitar pruebas.

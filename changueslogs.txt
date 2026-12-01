@@ -4971,3 +4971,5 @@ C1.731 — IMA-ITER-20261201-015 — PERMISO EXPLÍCITO EN AUTOSERVICIO LABORAL
 - Pruebas del cambio: pendientes de ejecución en GitHub Actions tras el commit. No se declara cierre de TASK-153 ni se crea checkpoint nuevo.
 
 C1.731-A — El run 46695155307 ejecutó 506 pruebas: 501 PASS y cinco fallos del nuevo contrato porque el extractor VM incluyó la inicialización global de Apps Script (PropertiesService), no por el comportamiento del endpoint. Se ajusta el límite del extractor para aislar solo la función bajo prueba; conservar todos los cinco escenarios. Repetir suite completa en CI.
+
+C1.731-A2 — El run 46695378016 ejecutó 506 pruebas: 502 PASS y cuatro fallos del fixture, porque al aislar la función no se definió SPREADSHEET_ID. Se añade el valor sintético SS-1 al contexto de pruebas; no cambia código de producción ni reduce cobertura. Repetir la suite completa.
