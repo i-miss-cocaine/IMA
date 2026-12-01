@@ -109,5 +109,8 @@
   5. Como docente de DEP-A, intentar consultar estudiante de DEP-B; verificar RESOURCE_NOT_AVAILABLE y ausencia de lectura de preguntas/resultados.
   6. Probar expedientes duplicados, ownership ausente/duplicado, tenant distinto y departamento sin correspondencia; todos deben fallar cerrados.
   7. Verificar que las rutas de getAllExams, getExamQuestions, getStudentExams, getExamResult y submitExam aplican el contexto verificado en la acción correspondiente.
+  8. Como docente de DEP-A, consultar getTeacherExamActivity para un examen de grado/sección asignados; verificar que solo aparecen entregas de estudiantes con perfil único y ownership activo dentro de DEP-A. Incluir estudiantes de DEP-B, perfil ausente, UserID duplicado, entrega duplicada y examen duplicado; ninguno debe aparecer.
+  9. Consultar getExamGradeDistributionAnalytics para el mismo examen; verificar que totalEvaluados, pendientes, promedio, intervalos y analítica psicométrica se calculan exclusivamente con estudiantes autorizados del roster del examen.
+  10. Repetir los pasos 8 y 9 con un rol institucional de ámbito amplio; verificar que se incluyen estudiantes de otros departamentos únicamente si tienen ownership activo y único en el mismo tenant.
 - **Resultado esperado:** el usuario estudiante solo ve su información; el tutor solo la de estudiantes vinculados; el personal solo consulta estudiantes dentro de su ámbito y recursos/exámenes asignados.
 - **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, rol, relación, departamento propietario, operación y decisión. No incluir nombres reales, calificaciones institucionales, tokens ni URLs sensibles.
