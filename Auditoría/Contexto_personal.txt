@@ -75,3 +75,9 @@ CONTINUIDAD C1.725 — 2026-11-30
 - Se sustituye la mitigación fail-closed temporal C1.724 por autorización explícita de referencias en USER solo para solicitudes cross-department. Se reutiliza sessionToken existente; no se añade prompt/login, HMAC ni secreto. USER verifica grant/ownership/tenant/vigencia/revocación y persiste auditoría bajo el mismo lock que create/revoke.
 - Consumidores solo proyectan metadatos después de validar grantId/auditEventId, autorización estándar y listas exactas. TASK-153 sigue abierta por filtros/importaciones y cobertura restante en servicios.
 - Node CLI local NOT RUN por DNS; GitHub Actions run 46548825931 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS (Node.js 24.22.3).
+
+
+CONTINUIDAD C1.726 — 2026-11-30
+- HEAD al iniciar: f1c4b09bb4bdd0d73e8824b4d32dfd706eeed468; C3.017 sigue siendo el último checkpoint de tarea cerrado.
+- Siguiente superficie revisada: DocumentosEscolaresEmitidos. generateSchoolDocument tenía IDOR por aceptar targetEntityId/estudianteUserId sin ownership departamental; verifySchoolDocumentByCUV devolvía DatosJSON, IDs y tokens de firma. Se añade guard de ownership/tenant/solicitud, revalidación bajo lock, actor autenticado como solicitante y respuesta CUV minimizada con auditoría de lectura.
+- TASK-153 sigue En ejecución; Node CLI local NOT RUN por DNS; CI y prueba beta real de Drive pendientes.

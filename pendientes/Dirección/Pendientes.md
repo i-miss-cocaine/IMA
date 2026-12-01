@@ -5426,3 +5426,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - Avance C1.725 — TASK-153, referencias compartidas: ACADEMIC/ACCOUNTING consultan USER solo cuando la lectura local queda fuera del ámbito departamental. Se reutiliza la sesión firmada existente; USER verifica ownership, tenant, política, concesión, allowlists, vigencia y revocación, y registra la decisión antes de responder. Los consumidores validan grantId/auditEventId y coincidencia exacta de campos/documentos, y devuelven solo metadatos. No se añade segundo login, prompt, HMAC ni secreto. TASK-153 sigue En ejecución; Node CLI local NOT RUN, CI pendiente.
+
+
+- Avance C1.726 — TASK-153, documentos escolares emitidos: se protege generateSchoolDocument con identidad, ownership activo/único del estudiante, tenant y departamento; los documentos genéricos exigen ámbito institucional amplio; SolicitudID debe corresponder al expediente y el solicitante se toma de la sesión. Se revalida dentro del lock. verifySchoolDocumentByCUV verifica alcance antes de Drive, oculta recursos ajenos y ya no expone datos personales ni tokens de firma; registra la lectura. Node CLI local NOT RUN; CI/BETA pendiente.

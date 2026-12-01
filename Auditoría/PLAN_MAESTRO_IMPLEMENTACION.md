@@ -6744,3 +6744,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - USER verifica identidad/ámbito en su límite, ownership tenant-scoped, política, grant exacto, vigencia y revocación; serializa la decisión con create/revoke bajo el mismo ScriptLock y persiste auditoría antes de responder. El consumidor valida grantId/auditEventId, requireStandardAuthorization y coincidencia exacta de campos/documentos antes de proyectar solo metadatos.
 - C1.724 queda como mitigación temporal fail-closed; esta implementación sustituye el bloqueo por autorización explícita y revocable, no por aprobación local implícita. TASK-153 continúa En ejecución por los demás componentes/criterios pendientes.
 - Node CLI local NOT RUN por fallo DNS al clonar github.com. GitHub Actions run 46548825931 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS (Node.js 24.22.3).
+
+
+### Ejecución C1.726 — TASK-153 — ownership de documentos escolares emitidos
+- La revisión transversal detectó que generateSchoolDocument emitía documentos para cualquier EstudianteUserId/targetEntityId suministrado, sin vincular el estudiante al ownership departamental del tenant ni verificar que una SolicitudID perteneciera al expediente destino. También aceptaba un SolicitanteUserId manipulable.
+- Se añade un guard de alcance para documentos escolares: identidad y membresía verificadas, tenant coincidente, ownership activo/único de EXPEDIENTE_ESTUDIANTE, y relación SolicitudID–ExpedienteID única cuando aplica. Los documentos genéricos quedan limitados a ámbito institucional amplio. La comprobación se repite bajo el lock antes de crear el PDF; el solicitante persistido es siempre el actor autenticado.
+- verifySchoolDocumentByCUV ahora aplica el mismo ámbito antes de abrir Drive, oculta recursos fuera de ámbito como no encontrados, registra la lectura y devuelve solo metadatos de verificación y conteo de conformidades, sin DatosJSON, IDs personales, Drive IDs, tokens ni IPs.
+- Se añaden contratos para ownership departamental, tenant, documentos genéricos, asociación de solicitud, no acceso a Drive en denegación y minimización de la respuesta CUV.
+- Node CLI local NOT RUN por DNS; CI debe ejecutar suite Node.js, nueve node --check y git diff --check. BETA de emisión/verificación con Drive real pendiente.

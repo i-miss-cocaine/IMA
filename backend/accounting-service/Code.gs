@@ -16246,14 +16246,85 @@ function renderFinalSchoolDocumentHtml_(templateHtml, data) {
   });
 }
 
+function assertSchoolDocumentAdmissionLink_(ss, studentUserId, solicitudId) {
+  var studentId = String(studentUserId || "").trim(), requestId = String(solicitudId || "").trim();
+  if (!requestId) return { authorized: true };
+  if (!studentId || studentId.toUpperCase() === "GENERICO") return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  var personId = getAccountingPersonIdForUser_(ss, studentId);
+  if (!personId) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  var expedienteSheet = ss && ss.getSheetByName ? ss.getSheetByName("ExpedientesEstudiantes") : null;
+  var admissionSheet = ss && ss.getSheetByName ? ss.getSheetByName("SolicitudesAdmision") : null;
+  if (!expedienteSheet || !admissionSheet) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  var expedienteRows = expedienteSheet.getDataRange().getValues(), expedienteHeaders = (expedienteRows[0] || []).map(function(value) { return String(value || "").trim(); });
+  var expedienteIdIndex = expedienteHeaders.indexOf("ExpedienteID"), personIdIndex = expedienteHeaders.indexOf("PersonaID");
+  if (expedienteIdIndex < 0 || personIdIndex < 0) return { authorized: false, code: "RESOURCE_SCHEMA_INVALID" };
+  var expedienteMatches = expedienteRows.slice(1).filter(function(row) { return String(row[personIdIndex] || "").trim() === personId; });
+  if (expedienteMatches.length !== 1) return { authorized: false, code: expedienteMatches.length > 1 ? "RESOURCE_OWNER_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED" };
+  var expedienteId = String(expedienteMatches[0][expedienteIdIndex] || "").trim();
+  if (!expedienteId) return { authorized: false, code: "RESOURCE_OWNER_UNRESOLVED" };
+  var admissionRows = admissionSheet.getDataRange().getValues(), admissionHeaders = (admissionRows[0] || []).map(function(value) { return String(value || "").trim(); });
+  var requestIdIndex = admissionHeaders.indexOf("SolicitudID"), admissionExpedienteIndex = admissionHeaders.indexOf("ExpedienteID");
+  if (requestIdIndex < 0 || admissionExpedienteIndex < 0) return { authorized: false, code: "RESOURCE_SCHEMA_INVALID" };
+  var matches = admissionRows.slice(1).filter(function(row) { return String(row[requestIdIndex] || "").trim() === requestId; });
+  if (matches.length !== 1) return { authorized: false, code: matches.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND" };
+  if (String(matches[0][admissionExpedienteIndex] || "").trim() !== expedienteId) return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+  return { authorized: true, expedienteId: expedienteId };
+}
+
+function assertSchoolDocumentTargetScope_(payload, ss, actor, targetUserId, solicitudId, operation) {
+  var deny = function(code) { return { authorized: false, code: code || "RESOURCE_SCOPE_DENIED" }; };
+  if (!actor || actor.authorized !== true || !String(actor.userId || "").trim() || !String(actor.institutionId || "").trim()) {
+    return deny("VERIFIED_IDENTITY_REQUIRED");
+  }
+  var action = String(operation || "").trim().toUpperCase();
+  if (["READ", "WRITE"].indexOf(action) === -1) return deny("RESOURCE_OPERATION_INVALID");
+  var scope = getVerifiedAccountingDepartmentScope_(payload || {}, ss, actor);
+  if (!scope || scope.valid !== true || String(scope.institutionId || "").trim() !== String(actor.institutionId || "").trim()) {
+    return deny(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+  }
+  var target = String(targetUserId || "").trim();
+  var generic = !target || target.toUpperCase() === "GENERICO";
+  var requestId = String(solicitudId || "").trim();
+  if (generic) {
+    if (requestId || scope.institutionWide !== true) return deny("INSTITUTION_WIDE_SCOPE_REQUIRED");
+    return { authorized: true, scope: scope, targetUserId: "GENERICO", accessType: "INSTITUTION" };
+  }
+  try {
+    var ownership = assertMonthlyChargeStudentOwnership_(ss, scope, [target], action);
+    if (ownership !== true) return deny(ownership && ownership.code || "RESOURCE_SCOPE_DENIED");
+  } catch (error) {
+    return deny(error && error.message || "RESOURCE_SCOPE_DENIED");
+  }
+  if (requestId) {
+    var admissionLink = assertSchoolDocumentAdmissionLink_(ss, target, requestId);
+    if (!admissionLink || admissionLink.authorized !== true) return deny(admissionLink && admissionLink.code || "RESOURCE_SCOPE_DENIED");
+  }
+  return { authorized: true, scope: scope, targetUserId: target,
+    expedienteId: requestId ? admissionLink.expedienteId : "", accessType: scope.institutionWide === true ? "INSTITUTION" : "DEPARTMENT" };
+}
+
 function generateSchoolDocument(payload) {
   var input = payload || {}, templateId = String(input.plantillaId || "").trim();
   if (!templateId) throw new Error("plantillaId es requerido.");
+  var actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_REQUIRED");
+  var suppliedStudentId = String(input.estudianteUserId || "").trim();
+  var suppliedTargetId = String(input.targetEntityId || "").trim();
+  if (suppliedStudentId && suppliedTargetId && suppliedStudentId !== suppliedTargetId) throw new Error("SCHOOL_DOCUMENT_TARGET_MISMATCH");
+  var targetUserId = suppliedStudentId || suppliedTargetId || "GENERICO";
+  var suppliedRequesterId = String(input.solicitanteUserId || "").trim();
+  if (suppliedRequesterId && suppliedRequesterId !== String(actor.userId || "").trim()) throw new Error("SCHOOL_DOCUMENT_REQUESTER_MISMATCH");
+  var solicitudId = String(input.solicitudId || "").trim();
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var scopeAccess = assertSchoolDocumentTargetScope_(input, ss, actor, targetUserId, solicitudId, "WRITE");
+  if (!scopeAccess || scopeAccess.authorized !== true) throw new Error(scopeAccess && scopeAccess.code || "RESOURCE_SCOPE_DENIED");
   var lock = LockService.getScriptLock(), acquired = false, file = null;
   try {
     acquired = lock.tryLock(10000);
     if (!acquired) throw new Error("No se pudo obtener el bloqueo de concurrencia para generar documento.");
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var lockedScopeAccess = assertSchoolDocumentTargetScope_(input, ss, actor, targetUserId, solicitudId, "WRITE");
+    if (!lockedScopeAccess || lockedScopeAccess.authorized !== true) throw new Error(lockedScopeAccess && lockedScopeAccess.code || "RESOURCE_SCOPE_DENIED");
+    scopeAccess = lockedScopeAccess;
     var templateRows = getOrCreateSheet(ss,"PlantillasEscolares").getDataRange().getValues().slice(1);
     var templates = templateRows.filter(function(row){return String(row[0] || "").trim() === templateId;});
     if (templates.length !== 1) throw new Error(templates.length ? "SCHOOL_DOCUMENT_TEMPLATE_AMBIGUOUS" : "SCHOOL_DOCUMENT_TEMPLATE_NOT_FOUND");
@@ -16306,8 +16377,8 @@ function generateSchoolDocument(payload) {
     var row = [];
     row[map.DocumentoID] = docId;
     row[map.PlantillaID] = templateId;
-    row[map.EstudianteUserId] = String(input.estudianteUserId || input.targetEntityId || "GENERICO");
-    row[map.SolicitanteUserId] = String(input.solicitanteUserId || input.estudianteUserId || input.targetEntityId || "GENERICO");
+    row[map.EstudianteUserId] = targetUserId;
+    row[map.SolicitanteUserId] = String(actor.userId || "").trim();
     row[map.DatosJSON] = dataJson;
     row[map.EstadoDoc] = "issued";
     row[map.CodigoVerificacion] = cuv;
@@ -16329,6 +16400,24 @@ function generateSchoolDocument(payload) {
       file = null;
       throw persistError;
     }
+    try {
+      logStructuredEvent("ACCOUNTING", "generateSchoolDocument", "INFO", "SCHOOL_DOCUMENT_ISSUED",
+        "Documento escolar emitido con ámbito y ownership verificados.",
+        { documentoId: docId, plantillaId: templateId, targetUserId: targetUserId,
+          solicitanteUserId: actor.userId, institutionId: scopeAccess.scope.institutionId,
+          solicitudId: solicitudId || null }, actor.role);
+    } catch (auditError) {
+      var lastIssuedRow = sheet.getLastRow();
+      try {
+        var persistedRow = sheet.getRange(lastIssuedRow, 1, 1, issued.headers.length).getValues()[0];
+        if (String(persistedRow[map.DocumentoID] || "").trim() === docId &&
+            String(persistedRow[map.DriveFileID] || "").trim() === fileId) sheet.deleteRow(lastIssuedRow);
+      } catch (compensationError) {
+        file = null;
+        throw new Error("SCHOOL_DOCUMENT_AUDIT_COMPENSATION_REQUIRED");
+      }
+      throw new Error("SCHOOL_DOCUMENT_AUDIT_WRITE_FAILED");
+    }
     return {status:"success",documentoId:docId,numeroCorrelativo:correlativo,codigoVerificacion:cuv,
       sha256Hash:hash,versionDocumento:versionDocumento,integridadVerificada:true,driveFileId:fileId,driveUrl:"",
       fechaEmision:nowIso,versionPlantilla:version};
@@ -16343,47 +16432,59 @@ function generateSchoolDocument(payload) {
 function verifySchoolDocumentByCUV(payload) {
   var input = payload || {}, code = String(input.codigoVerificacion || input.cuv || "").trim().toUpperCase();
   if (!code) throw new Error("codigoVerificacion es requerido para la consulta.");
+  var actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("DocumentosEscolaresEmitidos");
-  if (!sheet) return {status:"not_found",message:"No se encontró ningún documento oficial con el CUV solicitado."};
+  if (!sheet) return { status: "not_found", message: "No se encontró ningún documento oficial con el CUV solicitado." };
   var rows = sheet.getDataRange().getValues().slice(1);
-  var matches = rows.filter(function(row){return String(row[6] || "").trim().toUpperCase() === code;});
-  if (matches.length !== 1) return {status:"not_found",message:"No se encontró un documento único para el CUV solicitado."};
-  var row = matches[0], fileId = String(row[7] || "").trim(), hash = String(row[14] || "").trim().toLowerCase();
-  var document = {documentoId:row[0],plantillaId:row[1],targetEntityId:row[2],solicitanteUserId:row[3],
-    datosJSON:row[4],estadoDoc:row[5],codigoVerificacion:row[6],driveFileId:fileId,driveUrl:"",
-    fechaEmision:row[9] || "",observaciones:row[10] || "",versionPlantilla:row[11] || "1.0",
-    numeroCorrelativo:row[13] || row[12] || "N/A",sha256Hash:hash,versionDocumento:row[15] || "",integridadVerificada:false};
-  if (!fileId) return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",documento:document};
+  var matches = rows.filter(function(row) { return String(row[6] || "").trim().toUpperCase() === code; });
+  if (matches.length !== 1) return { status: "not_found", message: "No se encontró ningún documento oficial con el CUV solicitado." };
+  var row = matches[0], targetUserId = String(row[2] || "").trim() || "GENERICO";
+  var solicitudId = String(row[16] || "").trim();
+  var access = assertSchoolDocumentTargetScope_(input, ss, actor, targetUserId, solicitudId, "READ");
+  if (!access || access.authorized !== true) return { status: "not_found", message: "No se encontró ningún documento oficial con el CUV solicitado." };
+  var fileId = String(row[7] || "").trim(), hash = String(row[14] || "").trim().toLowerCase();
+  var document = {
+    documentoId: row[0], plantillaId: row[1], estadoDoc: row[5], codigoVerificacion: row[6],
+    fechaEmision: row[9] || "", versionPlantilla: row[11] || "1.0",
+    numeroCorrelativo: row[13] || row[12] || "N/A", sha256Hash: hash,
+    versionDocumento: row[15] || "", integridadVerificada: false
+  };
+  if (!fileId) return { status: "error", code: "DOCUMENT_FILE_UNAVAILABLE" };
   var file;
   try { file = DriveApp.getFileById(fileId); }
-  catch (fileError) { return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",documento:document}; }
-  if (!file || (file.isTrashed && file.isTrashed())) return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",documento:document};
+  catch (fileError) { return { status: "error", code: "DOCUMENT_FILE_UNAVAILABLE" }; }
+  if (!file || (file.isTrashed && file.isTrashed())) return { status: "error", code: "DOCUMENT_FILE_UNAVAILABLE" };
   if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-    return {status:"error",code:"DOCUMENT_FILE_NOT_PRIVATE",documento:document};
+    return { status: "error", code: "DOCUMENT_FILE_NOT_PRIVATE" };
   }
   try {
     var blob = file.getBlob(), bytes = blob.getBytes(), base64 = Utilities.base64Encode(bytes);
-    var validation = validateFileBinaryIntegrity("data:application/pdf;base64," + base64,file.getName(),{allowedExtensions:[".pdf"]});
+    var validation = validateFileBinaryIntegrity("data:application/pdf;base64," + base64, file.getName(), { allowedExtensions: [".pdf"] });
     var actualHash = computeDocumentSHA256(bytes);
     document.integridadVerificada = !!(validation && validation.valid === true && hash && actualHash === hash);
   } catch (integrityError) {
     document.integridadVerificada = false;
   }
-  if (!document.integridadVerificada) return {status:"error",code:"DOCUMENT_INTEGRITY_MISMATCH",documento:document};
-  var certificate = null;
-  var signatures = ss.getSheetByName("FirmasConformidades");
-  if (signatures) {
-    var related = signatures.getDataRange().getValues().slice(1).filter(function(signature){
-      return String(signature[2] || "").trim() === String(row[0]).trim() || String(signature[1] || "").trim() === String(row[0]).trim();
+  if (!document.integridadVerificada) return { status: "error", code: "DOCUMENT_INTEGRITY_MISMATCH" };
+  var certificate = null, signatures = ss.getSheetByName("FirmasConformidades");
+  if (signatures && signatures.getLastRow() > 1) {
+    var related = signatures.getDataRange().getValues().slice(1).filter(function(signature) {
+      return String(signature[2] || "").trim() === String(row[0]).trim() ||
+        (solicitudId && String(signature[1] || "").trim() === solicitudId);
     });
-    if (related.length) certificate = {documentoId:row[0],documentoOriginalSHA256:hash,totalFirmantes:related.length,
-      pistaAuditoriaFirmantes:related.map(function(signature,index){return {ordenFirma:index+1,firmaId:signature[0],
-        firmanteId:signature[3],rolFirmante:signature[4] || "Autoridad",tipoMecanismo:signature[5] || "Conformidad Digital",
-        tokenVerificacion:signature[6],timestampUTC:signature[7] || "",ipOrigen:signature[8] || "",signatureHash:signature[10] || ""};})};
+    if (related.length) certificate = {
+      documentoOriginalSHA256: hash, totalFirmantes: related.length,
+      conformidadesRegistradas: true
+    };
   }
-  return {status:"success",documento:document,certificadoAuditoria:certificate,
-    message:"Documento oficial verificado con integridad binaria."};
+  logStructuredEvent("ACCOUNTING", "verifySchoolDocumentByCUV", "INFO", "SCHOOL_DOCUMENT_VERIFIED",
+    "Verificación de integridad de documento oficial dentro del ámbito autorizado.",
+    { documentoId: row[0], actorUserId: actor.userId, institutionId: access.scope.institutionId,
+      solicitudId: solicitudId || null }, actor.role);
+  return { status: "success", documento: document, certificadoAuditoria: certificate,
+    message: "Documento oficial verificado con integridad binaria." };
 }
 
 function verifySACETemplateCompatibility(payload) {

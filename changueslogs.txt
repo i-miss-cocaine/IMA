@@ -4942,3 +4942,12 @@ C1.725 — IMA-EXEC-20261130-015 — REFERENCIAS CONCESIONADAS EN USER
 - La llamada directa no es un prompt ni un mecanismo que impida comunicación; implementa la autorización de datos requerida en el límite de USER según NDASC §17.8. TASK-153 permanece En ejecución.
 - Node CLI local NOT RUN por DNS. GitHub Actions run 46548825931 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS (Node.js 24.22.3).
 ===============================================================================
+
+
+===============================================================================
+C1.726 — IMA-EXEC-20261130-015 — OWNERSHIP DE DOCUMENTOS ESCOLARES
+===============================================================================
+- generateSchoolDocument exige identidad autenticada y ownership activo/único del estudiante en el tenant/departamento. Documentos genéricos requieren ámbito institucional amplio. SolicitudID debe pertenecer al mismo expediente; SolicitanteUserId se fija al actor autenticado.
+- La comprobación de ownership se repite dentro del lock antes de crear el PDF. verifySchoolDocumentByCUV aplica el mismo alcance antes de Drive, oculta fuera de ámbito y minimiza la respuesta para no exponer DatosJSON, IDs personales, Drive IDs, tokens ni IPs; registra el evento de lectura.
+- Node CLI local NOT RUN por DNS; CI y BETA de Drive real pendientes.
+===============================================================================
