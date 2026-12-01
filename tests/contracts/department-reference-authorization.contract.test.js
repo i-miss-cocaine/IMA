@@ -187,6 +187,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
       scopeCalls++;
       return { valid: true, institutionId: "INST-1", departmentIds: ["DEP-READER"], institutionWide: false };
     },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) },
     assertEmployeeExpedienteScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     authorizeAccountingDepartmentReferenceRead_: (payload, resourceId, fields, documentIds) => {
