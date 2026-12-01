@@ -6728,3 +6728,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Commit: dd88eda74a26980dbeeaee53647ac129f02c6d7d. GitHub Actions run 46536896759 SUCCESS: 277/277 pruebas, nueve node --check y git diff --check PASS.
 - Se preservó en la misma rama el commit paralelo 3c83179d7a9e289bc3adc70c245598a1476992b6 (vista previa de fusión académica con ámbito verificado); CI run 46536621759 SUCCESS.
 - TASK-153 permanece En ejecución; referencias compartidas y revocación siguen abiertas.
+
+
+### Ejecución C1.724 — TASK-153 — cierre seguro ante concesiones no verificables
+- La revisión detectó que los adaptadores locales de referencias en ACADEMIC y ACCOUNTING aprobaban campos/documentos allowlisted sin comprobar una concesión individual vigente, su revocación ni una auditoría durable de lectura.
+- Se cambian ambos adaptadores a denegación segura (DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE). La comprobación de rol/ámbito no se considera sustituto de una concesión explícita. No se introduce una llamada de autorización interservicio ni secretos, conforme a NDASC 1.6 §17.8.
+- Los contratos directos de ambos adaptadores ahora verifican la denegación. Las pruebas de proyección de metadatos se mantienen separadas y no se presentan como evidencia de autorización.
+- Limitación abierta: el requisito de referencias compartidas con revocación inmediata y auditoría por lectura no puede habilitarse con los ledgers aislados actuales sin un mecanismo de consistencia local compatible con §17.8. Las referencias cross-department quedan bloqueadas de forma segura hasta resolver ese diseño; TASK-153 sigue En ejecución.
+- Node CLI local: NOT RUN; el checkout local no pudo clonarse por fallo DNS de github.com. La suite Node.js, node --check y git diff --check quedan pendientes de GitHub Actions para este commit.

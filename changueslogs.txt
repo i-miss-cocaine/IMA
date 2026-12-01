@@ -4922,3 +4922,13 @@ C1.723 — IMA-ITER-20261130-023 — IMPORTACIONES SIN AUTORIZACIÓN REMOTA
 - Se conserva commit paralelo 3c83179d7a9e289bc3adc70c245598a1476992b6 (Academic merge preview con scope verificado), CI 46536621759 SUCCESS.
 - TASK-153 continúa En ejecución.
 ===============================================================================
+
+
+===============================================================================
+C1.724 — IMA-EXEC-20261130-015 — FAIL-CLOSED PARA REFERENCIAS SIN CONCESIÓN
+===============================================================================
+- ACADEMIC y ACCOUNTING ya no aprueban referencias cross-department basándose solo en allowlists de campos/documentos y ámbito local; ambos adaptadores deniegan cuando no pueden verificar una concesión vigente, revocación y auditoría durable.
+- Se preserva NDASC 1.6 §17.8: no se añade una autorización interservicio ni secretos personalizados. Se amplían los contratos para exigir denegación segura.
+- La función de referencias compartidas sigue incompleta: no existe ledger local consistente con revocación inmediata y auditoría por lectura en los servicios consumidores. TASK-153 permanece En ejecución; no se emite C3.018.
+- Node CLI local NOT RUN por fallo DNS al clonar github.com. CI pendiente para el nuevo commit.
+===============================================================================

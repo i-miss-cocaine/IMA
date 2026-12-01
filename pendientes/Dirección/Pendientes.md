@@ -5420,3 +5420,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - **Avance C1.723 — importaciones sin autorización remota:** ACCOUNTING ya no consulta a USER para decidir el permiso de importación. Obtiene la identidad de sesión una vez y verifica el permiso en MatrizPermisosRoles local; preview, escritura, perfiles y preflight reutilizan ese contexto. CI run 46536896759 PASS: 277/277 pruebas, nueve node --check y git diff --check. Se preservó el commit paralelo 3c83179 (Academic merge preview con ámbito verificado), también con CI PASS. TASK-153 sigue En ejecución.
+
+
+- Avance C1.724 — TASK-153, referencias compartidas: se corrigió una aprobación implícita en ACADEMIC/ACCOUNTING. Los adaptadores locales ya no autorizan una referencia por el mero hecho de que los campos/documentos estén allowlisted; deniegan si no pueden verificar concesión vigente, revocación y auditoría durable. No se añadió autorización interservicio por NDASC §17.8. Las referencias compartidas permanecen deshabilitadas de forma segura hasta resolver el ledger consistente local; TASK-153 sigue En ejecución. Node CLI local NOT RUN por fallo DNS; CI pendiente.

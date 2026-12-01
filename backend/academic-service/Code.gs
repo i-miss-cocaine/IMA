@@ -12107,16 +12107,10 @@ function openAttendanceSession(payload) {
 const ACADEMIC_USER_SERVICE_ENDPOINT_ = "https://script.google.com/macros/s/AKfycbwwJatltmNlynkPPTZtTL8TfRJWWL_1Ho9Xe7-AWAU2ZOv6QnvaATsCzvXJzYTyIGY/exec";
 
 function authorizeAcademicDepartmentReferenceReadLocally_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
-  // Permiso de acción y ámbito local ya se comprobaron en el límite del servicio.
-  const type = String(resourceType || "").trim().toUpperCase(), id = String(resourceId || "").trim();
-  const types = ["EXPEDIENTE_ESTUDIANTE", "SOLICITUD_ADMISION"];
-  const allowedFields = ["tipoDocumento", "fechaRecepcion", "estadoRevision"];
-  const fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
-  const documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
-  if (!id || types.indexOf(type) === -1 || !fields.length ||
-      fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
-      !documents.length || documents.some(function(doc, index) { return !doc || documents.indexOf(doc) !== index; })) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  return { status: "success", authorized: true, approvedFields: fields, approvedDocumentIds: documents };
+  // NDASC §17.8 prohíbe sustituir la autorización interservicio por una aprobación implícita.
+  // ACADEMIC no mantiene un ledger local sincronizado de concesiones/revocaciones ni una auditoría
+  // durable equivalente; por tanto, el ámbito de rol por sí solo nunca autoriza una referencia.
+  return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE" };
 }
 
 function requestSaceStudentIdentityDirectoryFromUser_(request, studentIds, institutionId, teacherUserId, revisionOnly) {

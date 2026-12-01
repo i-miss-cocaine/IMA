@@ -59,3 +59,12 @@ CONTINUIDAD INMEDIATA
 - Siguiente revisión: proteger mutaciones de horarios (create/update/delete/import) y reportes de planificación; verificar ownership de aulas antes de exportar ocupación.
 - Resolver con evidencia técnica el tenant de solicitudes de admisión no asignadas; no asumir aislamiento por SPREADSHEET_ID.
 - No repetir 238 contratos PASS ni las nueve comprobaciones de sintaxis salvo que cambie código o la suite pertinente.
+
+
+CONTINUIDAD C1.724 — 2026-11-30
+- Rama exclusiva: NG_beta_0.0.0.1_work; rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de rama al iniciar esta corrección: a67b6b97cdf751244d67868a9c512ac79fce713a; último checkpoint de tarea cerrado: C3.017.
+- HEAD funcional previo: dd88eda74a26980dbeeaee53647ac129f02c6d7d. Tarea activa: PM-01 / TASK-153 (P0).
+- Se detectó y corrigió una aprobación implícita de referencias en ACADEMIC/ACCOUNTING; sin ledger local verificable de grants/revocaciones/auditoría, ambos adaptadores ahora deniegan. No se habilita el acceso cross-department hasta resolver la compatibilidad entre revocación inmediata y NDASC §17.8.
+- No emitir C3.018 ni marcar TASK-153 completada. Siguiente acción: diseñar/implementar un mecanismo local y consistente de concesiones/revocaciones/auditoría que no introduzca autorización interservicio; continuar en paralelo la cobertura pendiente de filtros/importaciones/recursos.
+- Node CLI local NOT RUN por DNS; GitHub Actions pendiente del commit de esta iteración.

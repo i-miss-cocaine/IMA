@@ -128,14 +128,13 @@ test("ACCOUNTING mantiene Auditor en solo lectura aunque la matriz dinámica con
   }
 });
 
-test("ACCOUNTING autoriza referencias localmente sin llamada interservicio", () => {
+test("ACCOUNTING falla cerrado si no puede verificar una concesión local vigente", () => {
   const context = { requestAccountingService_: () => { throw new Error("No debe llamar USER"); } };
   run(accountingSource, ["authorizeAccountingDepartmentReferenceReadLocally_"], context);
   const result = context.authorizeAccountingDepartmentReferenceReadLocally_({}, "EXP-1", ["categoriaDoc"], ["DOC-1"]);
-  assert.equal(result.status, "success");
-  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedFields)), ["categoriaDoc"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedDocumentIds)), ["DOC-1"]);
-  assert.equal(context.authorizeAccountingDepartmentReferenceReadLocally_({}, "EXP-1", ["tituloDocumento"], ["DOC-1"]).status, "error");
+  assert.equal(result.status, "error");
+  assert.equal(result.authorized, false);
+  assert.equal(result.code, "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE");
   assert.doesNotMatch(extractFunction(accountingSource, "authorizeAccountingDepartmentReferenceReadLocally_"), /requestAccountingService_|UrlFetchApp|HMAC/);
 });
 
@@ -255,14 +254,13 @@ test("ACADEMIC no permite a Auditor usar referencias interdepartamentales", () =
   assert.equal(referenceCalls, 0);
 });
 
-test("ACADEMIC autoriza referencias localmente sin POST a USER", () => {
+test("ACADEMIC falla cerrado si no puede verificar una concesión local vigente", () => {
   const context = { UrlFetchApp: { fetch() { throw new Error("No debe llamar USER"); } } };
   run(academicSource, ["authorizeAcademicDepartmentReferenceReadLocally_"], context);
   const result = context.authorizeAcademicDepartmentReferenceReadLocally_({}, "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["tipoDocumento"], ["DOC-1"]);
-  assert.equal(result.status, "success");
-  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedFields)), ["tipoDocumento"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.approvedDocumentIds)), ["DOC-1"]);
-  assert.equal(context.authorizeAcademicDepartmentReferenceReadLocally_({}, "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["driveFileId"], ["DOC-1"]).status, "error");
+  assert.equal(result.status, "error");
+  assert.equal(result.authorized, false);
+  assert.equal(result.code, "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE");
   assert.doesNotMatch(extractFunction(academicSource, "authorizeAcademicDepartmentReferenceReadLocally_"), /UrlFetchApp|ACADEMIC_USER_SERVICE_ENDPOINT_|HMAC/);
 });
 

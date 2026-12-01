@@ -1688,14 +1688,10 @@ function importDataWithColumnMapping(payload) {
 }
 
 function authorizeAccountingDepartmentReferenceReadLocally_(payload, resourceId, requestedFields, requestedDocumentIds) {
-  // Permiso de acción y ámbito local ya se comprobaron en el límite del servicio.
-  var allowedFields = ["categoriaDoc", "fechaCarga", "estadoVisibilidad"];
-  var fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
-  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
-  if (!String(resourceId || "").trim() || !fields.length || !documents.length ||
-      fields.some(function(field, index) { return allowedFields.indexOf(field) === -1 || fields.indexOf(field) !== index; }) ||
-      documents.some(function(id, index) { return !id || documents.indexOf(id) !== index; })) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  return { status: "success", authorized: true, approvedFields: fields, approvedDocumentIds: documents };
+  // NDASC §17.8 prohíbe sustituir la autorización interservicio por una aprobación implícita.
+  // ACCOUNTING no mantiene un ledger local sincronizado de concesiones/revocaciones ni una auditoría
+  // durable equivalente; por tanto, el ámbito de rol por sí solo nunca autoriza una referencia.
+  return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE" };
 }
 
 function assertEmployeeExpedienteScopeAccess_(payload, ss, expedienteId, verifiedActor, verifiedScope, employeeSnapshot, ownershipSnapshot) {
