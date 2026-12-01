@@ -6760,3 +6760,9 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 
 
 C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se añade al contexto de prueba. No cambia lógica de producción. CI de este commit debe confirmar 285/285.
+
+
+### Verificación final C1.726 — CI SUCCESS
+- GitHub Actions run 46550155782 SUCCESS sobre HEAD fbc73dd65339e9b25070d977f389f297ddcfabb7: 285/285 pruebas Node.js PASS; nueve node --check PASS; git diff --check PASS (Node.js 24.22.3).
+- Los fallos iniciales 46549847750/46550079742 se limitaron a fixtures incompletos; corregidos sin alterar lógica de producción. La suite completa queda verde.
+- BETA de Drive real y despliegue de Apps Script no ejecutados; no se declara verificada la integración real de Drive ni el flujo de emisión en producción.

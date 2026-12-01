@@ -5434,3 +5434,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 - C1.726-A: primer CI de ownership escolar tuvo 282/285 pruebas; los 3 fallos fueron fixtures sin SPREADSHEET_ID en pruebas nuevas. Sintaxis y diff-check pasaron. Se corrigen fixtures y se repetirá CI antes de cerrar.
 
 - C1.726-A2: se completa SPREADSHEET_ID en el fixture CUV restante; CI pendiente.
+
+
+- C1.726 verificado: GitHub Actions 46550155782 SUCCESS; 285/285 Node tests, 9 node --check y git diff --check PASS. Queda pendiente la prueba BETA con Drive real/despliegue Apps Script; no se declara verificada en producción.

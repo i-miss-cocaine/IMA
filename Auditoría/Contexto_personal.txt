@@ -86,3 +86,6 @@ CONTINUIDAD C1.726 — 2026-11-30
 C1.726-A — CI run 46549847750: 9 node --check y git diff --check PASS; 282/285 Node tests. Los tres fallos se atribuyen a SPREADSHEET_ID no definido en el contexto de pruebas nuevas. Corregidos los fixtures; C1.726 sigue abierto hasta CI verde.
 
 C1.726-A2: fixture CUV restante corregido con SPREADSHEET_ID; no se modificó producción. Esperar CI.
+
+
+CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --check y git diff --check PASS (Node 24.22.3). Las dos ejecuciones fallidas anteriores fueron fixtures incompletos y ya están corregidas. BETA real de Drive pendiente.
