@@ -134,6 +134,7 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
   };
   const file = { isTrashed: () => false, getSharingAccess: () => "PRIVATE", getBlob: () => ({ getBytes: () => [1,2,3] }), getName: () => "documento.pdf" };
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
     assertSchoolDocumentTargetScope_: () => ({ authorized: true, scope: { institutionId: "INST-1" } }),
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) },

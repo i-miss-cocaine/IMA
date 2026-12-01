@@ -4954,3 +4954,5 @@ C1.726 — IMA-EXEC-20261130-015 — OWNERSHIP DE DOCUMENTOS ESCOLARES
 
 
 C1.726-A — GitHub Actions 46549847750: sintaxis (9) y diff-check PASS; Node 282/285. Tres fallos de fixture por SPREADSHEET_ID ausente en tests nuevos; se corrige el contexto de pruebas, sin modificar lógica de producción. Re-ejecutar CI.
+
+C1.726-A2: se completa SPREADSHEET_ID en el segundo fixture CUV; sin cambios de producción. CI pendiente.

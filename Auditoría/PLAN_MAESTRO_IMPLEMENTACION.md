@@ -6757,3 +6757,6 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 ### Corrección C1.726-A — fixture de prueba, sin cambio de alcance
 - GitHub Actions run 46549847750: 9 comprobaciones node --check y git diff --check PASS; suite 282/285. Los tres fallos fueron ReferenceError SPREADSHEET_ID no definido en el contexto de dos tests nuevos (un test de emisión y dos de CUV); no se observó fallo de sintaxis ni de lógica de producción en esos casos.
 - Se corrigen los fixtures para proporcionar el ID de spreadsheet requerido por los entrypoints. Se conserva el comportamiento de producción; ejecutar nuevamente la suite completa antes de cerrar C1.726.
+
+
+C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se añade al contexto de prueba. No cambia lógica de producción. CI de este commit debe confirmar 285/285.

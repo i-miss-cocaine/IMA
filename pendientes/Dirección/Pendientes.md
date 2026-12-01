@@ -5432,3 +5432,5 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - C1.726-A: primer CI de ownership escolar tuvo 282/285 pruebas; los 3 fallos fueron fixtures sin SPREADSHEET_ID en pruebas nuevas. Sintaxis y diff-check pasaron. Se corrigen fixtures y se repetirá CI antes de cerrar.
+
+- C1.726-A2: se completa SPREADSHEET_ID en el fixture CUV restante; CI pendiente.
