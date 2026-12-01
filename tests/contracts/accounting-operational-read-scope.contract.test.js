@@ -118,3 +118,44 @@ test("getServiceTariffs exige permiso antes de adquirir lock",()=>{
  assert.deepEqual(actions,["getServiceTariffs"]);
  assert.equal(locks,0);
 });
+
+test("getInventoryReplenishmentSuggestions revalida identidad y permiso después del lock",()=>{
+ let permissions=0,locks=0,releases=0,reads=0;
+ const ctx={
+  getVerifiedAccountingIdentity_:()=>actor,
+  validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
+  revalidateAccountingIdentityAfterLock_:()=>actor,
+  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
+  getInventoryReplenishmentSuggestionsLocked_:()=>{reads++;return{status:"success"};}
+ };
+ vm.runInNewContext(extract("getInventoryReplenishmentSuggestions"),ctx);
+ assert.throws(()=>ctx.getInventoryReplenishmentSuggestions({}),/ROLE_PERMISSION_DENIED/);
+ assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(reads,0);
+});
+test("getAssetDepreciationSchedule revalida identidad y permiso después del lock",()=>{
+ let permissions=0,locks=0,releases=0,opens=0;
+ const ctx={
+  assetDeprActor_:()=>actor,
+  validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
+  revalidateAccountingIdentityAfterLock_:()=>actor,
+  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
+  SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
+ };
+ vm.runInNewContext(extract("getAssetDepreciationSchedule"),ctx);
+ assert.throws(()=>ctx.getAssetDepreciationSchedule({}),/ROLE_PERMISSION_DENIED/);
+ assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(opens,0);
+});
+test("getServiceTariffs revalida identidad y permiso después del lock",()=>{
+ let permissions=0,locks=0,releases=0,opens=0;
+ const financeActor=Object.assign({},actor,{role:"Contador"});
+ const ctx={
+  getVerifiedAccountingIdentity_:()=>financeActor,
+  validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
+  revalidateAccountingIdentityAfterLock_:()=>financeActor,
+  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
+  SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
+ };
+ vm.runInNewContext(extract("transportBillingActor_")+"\n"+extract("getServiceTariffs"),ctx);
+ assert.throws(()=>ctx.getServiceTariffs({}),/ROLE_PERMISSION_DENIED/);
+ assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(opens,0);
+});

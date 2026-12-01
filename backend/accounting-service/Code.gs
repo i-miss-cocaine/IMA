@@ -9281,9 +9281,14 @@ function getAssetDepreciationSchedule(payload) {
   var input=payload||{},actor=assetDeprActor_(input);
   var permission=validateRolePermission(actor,"getAssetDepreciationSchedule",input);
   if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    var lockedActor=revalidateAccountingIdentityAfterLock_(input,actor);
+    if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
+    var lockedPermission=validateRolePermission(lockedActor,"getAssetDepreciationSchedule",input);
+    if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     var profiles=assetDeprProfileMap_(ss),depreciations=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_).getDataRange().getValues().slice(1);
     var improvements=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_).getDataRange().getValues().slice(1);
     var assetsSheet=ss.getSheetByName("ActivosPatrimoniales"),assets=assetsSheet.getDataRange().getValues().slice(1);
@@ -14597,7 +14602,13 @@ function getInventoryReplenishmentSuggestions(payload){
  const permission=validateRolePermission(actor,"getInventoryReplenishmentSuggestions",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const lock=LockService.getScriptLock();lock.waitLock(10000);
- try{return getInventoryReplenishmentSuggestionsLocked_(p,actor);}finally{lock.releaseLock();}
+ try{
+  const lockedActor=revalidateAccountingIdentityAfterLock_(p,actor);
+  if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
+  const lockedPermission=validateRolePermission(lockedActor,"getInventoryReplenishmentSuggestions",p);
+  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  return getInventoryReplenishmentSuggestionsLocked_(p,lockedActor);
+ }finally{lock.releaseLock();}
 }
 
 function getInventoryReplenishmentSuggestionsLocked_(payload,verifiedActor){
@@ -15455,7 +15466,12 @@ function manageServiceTariff(payload){
 function getServiceTariffs(payload){
  const p=payload||{},actor=transportBillingActor_(p,"getServiceTariffs"),lock=LockService.getScriptLock();
  lock.waitLock(15000);
- try{const sh=serviceEnsureTariffsSheet_(SpreadsheetApp.openById(SPREADSHEET_ID)),rows=sh.getDataRange().getValues().slice(1).filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase()));return {status:"success",tarifas:rows.map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};}finally{lock.releaseLock();}
+ try{
+  const lockedActor=revalidateAccountingIdentityAfterLock_(p,actor);
+  if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
+  const lockedPermission=validateRolePermission(lockedActor,"getServiceTariffs",p);
+  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  const sh=serviceEnsureTariffsSheet_(SpreadsheetApp.openById(SPREADSHEET_ID)),rows=sh.getDataRange().getValues().slice(1).filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase()));return {status:"success",tarifas:rows.map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};}finally{lock.releaseLock();}
 }
 
 function serviceFamilyHeaderIndex_(headers, aliases) {
