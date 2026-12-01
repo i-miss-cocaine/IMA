@@ -14250,18 +14250,27 @@ function getInventoryTransfers(payload) {
 }
 
 function createMaterialRequisition(payload) {
- const p=payload||{},actor=catalogActor_(p,false),ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+ const p=payload||{},actor=catalogActor_(p,false);
+ const permission=validateRolePermission(actor,"createMaterialRequisition",p);
+ if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  if(!p.departamento||!p.articulosJSON)throw new Error("departamento y articulosJSON son requeridos.");
  let input;try{input=Array.isArray(p.articulosJSON)?p.articulosJSON:JSON.parse(p.articulosJSON);}catch(e){throw new Error("MATERIAL_REQUISITION_ITEMS_INVALID");}
  if(!Array.isArray(input)||!input.length)throw new Error("MATERIAL_REQUISITION_ITEMS_REQUIRED");
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const scoped=inventoryAssertDepartmentScope_(p,ss,actor,p.departamento),department=scoped.department;
+  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
+  const lockedActor=catalogActor_(p,false);
+  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||String(lockedActor.role||"")!==String(actor.role||"")||
+     String(lockedActor.institutionId||"")!==String(actor.institutionId||"")||String(lockedActor.membershipId||"")!==String(actor.membershipId||""))
+   throw new Error("VERIFIED_IDENTITY_CHANGED");
+  const lockedPermission=validateRolePermission(lockedActor,"createMaterialRequisition",p);
+  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scoped=inventoryAssertDepartmentScope_(p,ss,lockedActor,p.departamento),department=scoped.department;
   const normalized=input.map(x=>{const item=catalogFindItem_(ss,x.catalogItemId||x.itemCodigo||x.itemId,true),unit=catalogFindUnit_(ss,x.unidadMedida||item.unit),qty=Number(x.cantidad);if(catalogNormalizeText_(unit.base)!==catalogNormalizeText_(item.baseUnit))throw new Error("CATALOG_UNIT_INCOMPATIBLE_WITH_ITEM");if(!Number.isFinite(qty)||qty<=0)throw new Error("MATERIAL_REQUISITION_QUANTITY_INVALID");return {catalogItemId:item.id,itemCodigo:item.code,itemNombre:item.name,unidadMedida:unit.name,unidadBase:item.baseUnit,factorConversionBase:unit.factor,cantidad:qty};});
   const sh=getOrCreateSheet(ss,"MaterialesSolicitudes");inventoryEnsureRequisitionSchema_(sh);
   const now=new Date(),id="REQ-MAT-"+Utilities.getUuid(),centroCosto=String(p.centroCosto||department.departmentName||department.departmentId).trim(),modo=String(p.modoReconocimiento||"GASTO_INMEDIATO").trim().toUpperCase(),source=String(p.ubicacionOrigen||"Bodega General").trim();
   if(!centroCosto||["GASTO_INMEDIATO","ASIGNADO"].indexOf(modo)===-1||!source)throw new Error("INVENTORY_RECOGNITION_MODE_INVALID");
-  sh.appendRow([id,now,department.departmentId,actor.userId,JSON.stringify(normalized),p.motivo||"Consumo Operativo","PendienteAprobacion","","",p.observaciones||"",centroCosto,modo,"","",source]);
+  sh.appendRow([id,now,department.departmentId,lockedActor.userId,JSON.stringify(normalized),p.motivo||"Consumo Operativo","PendienteAprobacion","","",p.observaciones||"",centroCosto,modo,"","",source]);
   return {status:"success",solicitudMatId:id,departamento:department.departmentName||department.departmentId,centroCosto:centroCosto,modoReconocimiento:modo,ubicacionOrigen:source,message:"Solicitud interna de materiales registrada en estado PendienteAprobacion."};
  }finally{lock.releaseLock();}
 }
@@ -14696,10 +14705,21 @@ function assetCustodyReleaseAfterMaintenance_(ss,assetRef,orderId,actor,departme
 }
 
 function manageMaintenanceOrder(payload) {
- const p=payload||{},actor=catalogActor_(p,false),assetRef=String(p.activoIdUbicacion||"").trim(),description=String(p.descripcionFalla||"").trim();
+ const p=payload||{};let actor=catalogActor_(p,false);
+ const permission=validateRolePermission(actor,"manageMaintenanceOrder",p);
+ if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+ const assetRef=String(p.activoIdUbicacion||"").trim(),description=String(p.descripcionFalla||"").trim();
  if(!assetRef||!description)throw new Error("activoIdUbicacion y descripcionFalla son requeridos.");
  const lock=LockService.getScriptLock();lock.waitLock(15000);let movementStart=0,journalStart=0,valuationSnapshot=null,maintenanceOrderSnapshot=null,maintenanceOrderIndex=-1,maintenanceOrderSheetRef=null;
  try{
+  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
+  const lockedActor=catalogActor_(p,false);
+  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||String(lockedActor.role||"")!==String(actor.role||"")||
+     String(lockedActor.institutionId||"")!==String(actor.institutionId||"")||String(lockedActor.membershipId||"")!==String(actor.membershipId||""))
+   throw new Error("VERIFIED_IDENTITY_CHANGED");
+  const lockedPermission=validateRolePermission(lockedActor,"manageMaintenanceOrder",p);
+  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  actor=lockedActor;
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);valuationSnapshot=inventoryValuationSnapshot_(ss);const sheet=getOrCreateSheet(ss,"MantenimientoOrdenes");inventoryEnsureMaintenanceSchema_(sheet);
   const data=sheet.getDataRange().getValues(),oId=String(p.ordenMaintId||("MNT-"+Utilities.getUuid())).trim(),matches=data.map((r,i)=>({row:r,index:i})).filter(x=>x.index>0&&String(x.row[0]||"").trim()===oId);
   if(matches.length>1)throw new Error("MAINTENANCE_ORDER_ID_AMBIGUOUS");
@@ -14738,8 +14758,8 @@ function manageMaintenanceOrder(payload) {
   const partsTotal=(()=>{try{return JSON.parse(details||"[]").reduce((sum,x)=>sum+Number(x.importe||0),0);}catch(_){return 0;}})();row[10]=p.costoReal!==undefined?p.costoReal:(Number(existing&&existing[10]||0)>0?existing[10]:partsTotal);
   row[11]=state;row[12]=p.fechaResolucion||(complete?((existing&&existing[12])||now):(existing&&existing[12]||""));row[13]=p.observaciones!==undefined?p.observaciones:(existing&&existing[13]||"");row[14]=departmentInfo?departmentInfo.departmentId:(existing&&existing[14]||"");row[15]=departmentInfo?departmentInfo.centroCosto:(existing&&existing[15]||"");row[16]=asientoId;row[17]=details;row[18]=departmentInfo?departmentInfo.ubicacionOrigen:(existing&&existing[18]||p.ubicacionOrigen||"Bodega General");row[19]=String(p.planMantenimientoId||(existing&&existing[19])||"");row[20]=String(p.cicloMantenimientoId||(existing&&existing[20])||"");row[21]=String(p.checklistJSON||(existing&&existing[21])||"[]");row[22]=p.fechaProgramada||(existing&&existing[22])||"";row[23]=p.lecturaUsoAlCompletar!==undefined?p.lecturaUsoAlCompletar:(existing&&existing[23]||"");
   maintenanceOrderSheetRef=sheet;maintenanceOrderIndex=idx!==-1?idx+1:sheet.getLastRow()+1;maintenanceOrderSnapshot=idx!==-1?existing.slice():null;
-   if(idx!==-1)sheet.getRange(idx+1,1,1,row.length).setValues([row]);else sheet.appendRow(row);
-   if(complete&&row[19])maintenancePlanComplete_(ss,row,actor);
+  if(idx!==-1)sheet.getRange(idx+1,1,1,row.length).setValues([row]);else sheet.appendRow(row);
+  if(complete&&row[19])maintenancePlanComplete_(ss,row,actor);
   if(complete)assetCustodyReleaseAfterMaintenance_(ss,assetRef,oId,actor,departmentInfo);
   try{
    const vehSheet=getOrCreateSheet(ss,"TransporteVehiculos"),vehData=vehSheet.getDataRange().getValues(),vIdx=vehData.findIndex(r=>String(r[0]||"").trim()===assetRef||String(r[1]||"").trim()===assetRef||String(r[2]||"").trim()===assetRef);
@@ -14747,9 +14767,13 @@ function manageMaintenanceOrder(payload) {
   }catch(_){}
   return {status:"success",ordenMaintId:oId,asientoId:asientoId||null,idempotent:idempotent,detalleRepuestos:repArr.length?JSON.parse(details):[],message:idempotent?"Orden de mantenimiento y consumo contable ya registrados.":"Orden de mantenimiento registrada/actualizada correctamente."};
  }catch(e){
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);if(maintenanceOrderSheetRef&&maintenanceOrderIndex>0){if(maintenanceOrderSnapshot)maintenanceOrderSheetRef.getRange(maintenanceOrderIndex,1,1,maintenanceOrderSnapshot.length).setValues([maintenanceOrderSnapshot]);else if(maintenanceOrderSheetRef.getLastRow()>=maintenanceOrderIndex)maintenanceOrderSheetRef.deleteRow(maintenanceOrderIndex);}inventoryValuationRestore_(ss,valuationSnapshot);
-  if(movementStart){const sh=ss.getSheetByName("InventariosKardex");if(sh)inventoryDeleteAppendedRows_(sh,movementStart);}
-  if(journalStart){const sh=ss.getSheetByName("AsientosContables");if(sh)inventoryDeleteAppendedRows_(sh,journalStart);}
+  if(valuationSnapshot||maintenanceOrderSheetRef||movementStart||journalStart){
+   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+   if(maintenanceOrderSheetRef&&maintenanceOrderIndex>0){if(maintenanceOrderSnapshot)maintenanceOrderSheetRef.getRange(maintenanceOrderIndex,1,1,maintenanceOrderSnapshot.length).setValues([maintenanceOrderSnapshot]);else if(maintenanceOrderSheetRef.getLastRow()>=maintenanceOrderIndex)maintenanceOrderSheetRef.deleteRow(maintenanceOrderIndex);}
+   if(valuationSnapshot)inventoryValuationRestore_(ss,valuationSnapshot);
+   if(movementStart){const sh=ss.getSheetByName("InventariosKardex");if(sh)inventoryDeleteAppendedRows_(sh,movementStart);}
+   if(journalStart){const sh=ss.getSheetByName("AsientosContables");if(sh)inventoryDeleteAppendedRows_(sh,journalStart);}
+  }
   throw e;
  }finally{lock.releaseLock();}
 }
