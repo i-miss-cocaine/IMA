@@ -5497,54 +5497,107 @@ function saveGameResult(payload) {
 }
 
 function getGlobalTop(payload) {
-  const targetGame = normalizeString(payload.gameId || "quizpro");
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const logRows = getOrCreateSheet(ss, "Logros").getDataRange().getValues().slice(1);
-  const userData = ss.getSheetByName("Usuarios").getDataRange().getValues().slice(1);
-  const usersMap = {}; userData.forEach(r => { usersMap[String(r[0])] = { nombre: r[1], grado: r[2] }; });
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", global: [], subjectTops: {} };
+  var normalizedRole = role.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  var studentRoles = ["ESTUDIANTE", "ALUMNO"];
+  var guardianRoles = ["PADRE", "TUTOR", "RESPONSABLE"];
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "RESOURCE_SCOPE_LOCK_TIMEOUT", global: [], subjectTops: {} };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var scope = null;
+    if (studentRoles.indexOf(normalizedRole) !== -1 || guardianRoles.indexOf(normalizedRole) !== -1) {
+      var requestedStudentId = String(p.studentUserId || p.userId || actorId).trim();
+      var access = resolveLearningActivityAccess_(p, requestedStudentId, "READ");
+      if (!access || access.status !== "success" || !access.departmentId) {
+        return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED", global: [], subjectTops: {} };
+      }
+      scope = {
+        status: "success", authorized: true, userId: actorId,
+        institutionId: access.institutionId, departmentIds: [access.departmentId], institutionWide: false
+      };
+    } else {
+      scope = getInstitutionalDepartmentScope_(p, role);
+    }
+    var directory = getDepartmentScopedUserIds_(p, ss, scope);
+    if (!directory || directory.authorized !== true || !directory.userIds) {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", global: [], subjectTops: {} };
+    }
+    var logSheet = ss.getSheetByName("Logros");
+    var usersSheet = ss.getSheetByName("Usuarios");
+    if (!logSheet || !usersSheet) return {
+      status: "success", scopeType: scope.institutionWide === true ? "INSTITUTION" : "DEPARTMENT",
+      global: [], subjectTops: {}
+    };
+    var targetGame = normalizeString(p.gameId || "quizpro");
+    var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
+      return directory.userIds[String(row[1] || "").trim()] === true;
+    });
+    var userData = usersSheet.getDataRange().getValues().slice(1);
+    var usersMap = {};
+    userData.forEach(function(row) {
+      var userId = String(row[0] || "").trim();
+      if (directory.userIds[userId] === true) usersMap[userId] = { nombre: row[1], grado: row[2] };
+    });
 
-  const stats = {};
-  const subjectTops = {};
+    var stats = {}, subjectTops = {};
+    logRows.forEach(function(row) {
+      if (normalizeString(row[3]) !== targetGame) return;
+      var userId = String(row[1] || "").trim();
+      var subject = normalizeSubjectInBackend(row[4]);
+      var score = parseFloat(row[5] || 0);
+      var grade = String(row[7] || "");
+      if (!stats[userId]) stats[userId] = { data: {}, fallbackNombre: row[2], fallbackGrado: grade };
+      if (!stats[userId].data[grade]) stats[userId].data[grade] = {};
+      if (!stats[userId].data[grade][subject]) stats[userId].data[grade][subject] = [];
+      stats[userId].data[grade][subject].push(score);
+    });
 
-  logRows.forEach(r => {
-    if (normalizeString(r[3]) !== targetGame) return;
-    const userId = String(r[1]).trim();
-    const asig = normalizeSubjectInBackend(r[4]);
-    const score = parseFloat(r[5] || 0);
-    const grd = String(r[7]);
-    if (!stats[userId]) stats[userId] = { data: {}, fallbackNombre: r[2], fallbackGrado: grd, xp: 0 };
-    if (!stats[userId].data[grd]) stats[userId].data[grd] = {};
-    if (!stats[userId].data[grd][asig]) stats[userId].data[grd][asig] = [];
-    stats[userId].data[grd][asig].push(score);
-  });
+    var leaderboard = Object.keys(stats).map(function(userId) {
+      var profile = usersMap[userId] || { nombre: stats[userId].fallbackNombre, grado: stats[userId].fallbackGrado };
+      var totalSubjectSum = 0, subjectCount = 0;
+      for (var grade in stats[userId].data) {
+        for (var subject in stats[userId].data[grade]) {
+          var scores = stats[userId].data[grade][subject].filter(function(score) { return score > 0; });
+          var average = scores.length ? scores.reduce(function(a, b) { return a + b; }, 0) / scores.length : 0;
+          totalSubjectSum += average; subjectCount++;
+          if (!subjectTops[grade]) subjectTops[grade] = {};
+          if (!subjectTops[grade][subject]) subjectTops[grade][subject] = [];
+          subjectTops[grade][subject].push({ nombre: profile.nombre, promedio: average });
+        }
+      }
+      var userXP = logRows.filter(function(row) {
+        return String(row[1] || "").trim() === userId && normalizeString(row[3]) === targetGame;
+      }).reduce(function(sum, row) { return sum + (parseFloat(row[8]) || 0); }, 0);
+      return {
+        nombre: profile.nombre, grado: profile.grado,
+        promedio: Math.round(subjectCount > 0 ? totalSubjectSum / subjectCount : 0), xp: userXP
+      };
+    }).filter(function(user) { return !isNaN(user.promedio); }).sort(function(a, b) { return b.promedio - a.promedio; });
 
-  const leaderboard = Object.keys(stats).map(userId => {
-    const profile = usersMap[userId] || { nombre: stats[userId].fallbackNombre, grado: stats[userId].fallbackGrado };
-    let totalAsigSum = 0, asigCount = 0;
-    for (const g in stats[userId].data) {
-      for (const a in stats[userId].data[g]) {
-        const scores = stats[userId].data[g][a].filter(s => s > 0);
-        const asigAvg = scores.length > 0 ? scores.reduce((x,y)=>x+y,0)/scores.length : 0;
-        totalAsigSum += asigAvg; asigCount++;
-        if (!subjectTops[g]) subjectTops[g] = {};
-        if (!subjectTops[g][a]) subjectTops[g][a] = [];
-        subjectTops[g][a].push({ nombre: profile.nombre, promedio: asigAvg });
+    var finalSubjectTops = {};
+    for (var grade in subjectTops) {
+      finalSubjectTops[grade] = {};
+      for (var subject in subjectTops[grade]) {
+        var list = subjectTops[grade][subject].sort(function(a, b) { return b.promedio - a.promedio; });
+        var max = list[0] ? list[0].promedio : 0;
+        finalSubjectTops[grade][subject] = list.filter(function(user) { return user.promedio === max && max > 0; });
       }
     }
-    const userXP = logRows.filter(r => String(r[1]) === userId && normalizeString(r[3]) === targetGame).reduce((s, r) => s + (parseFloat(r[8]) || 0), 0);
-    return { nombre: profile.nombre, grado: profile.grado, promedio: Math.round(asigCount > 0 ? totalAsigSum/asigCount : 0), xp: userXP };
-  }).filter(u => !isNaN(u.promedio)).sort((a,b) => b.promedio - a.promedio);
-
-  const finalSubjectTops = {};
-  for (const g in subjectTops) {
-    finalSubjectTops[g] = {};
-    for (const a in subjectTops[g]) {
-      const list = subjectTops[g][a].sort((x, y) => y.promedio - x.promedio);
-      const max = list[0]?.promedio || 0;
-      finalSubjectTops[g][a] = list.filter(u => u.promedio === max && max > 0);
-    }
+    return {
+      status: "success", scopeType: scope.institutionWide === true ? "INSTITUTION" : "DEPARTMENT",
+      global: leaderboard.slice(0, 10), subjectTops: finalSubjectTops
+    };
+  } catch (error) {
+    return { status: "error", code: "GLOBAL_LEADERBOARD_READ_FAILED", global: [], subjectTops: {} };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
-  return { status: "success", global: leaderboard.slice(0, 10), subjectTops: finalSubjectTops };
 }
 
 function getGameStats(payload) {
