@@ -5951,9 +5951,9 @@ function getPlanningQualityAndOccupancyReport(payload){
  const list=Object.values(rooms);let capacity=0,hours=0;
  list.forEach(r=>{capacity+=40;r.porcentajeOcupacion=Math.min(100,Math.round(r.horasSemanales/40*100));hours+=r.horasSemanales;});
  const pct=capacity?Math.round(hours/capacity*100):0;
- const cell=value=>{const x=String(value==null?"":value);return '"'+(/^[\\s\\u0000-\\u001F]*[=+\\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
- const csv="AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\\n"+
-  list.map(r=>[r.codigo,r.nombre,r.capacidad,r.bloquesAsignados,r.horasSemanales,r.porcentajeOcupacion+"%"].map(cell).join(",")+"\\n").join("");
+ const cell=value=>{const x=String(value==null?"":value);return '"'+(/^[\s\u0000-\u001F]*[=+\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
+ const csv="AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\n"+
+  list.map(r=>[r.codigo,r.nombre,r.capacidad,r.bloquesAsignados,r.horasSemanales,r.porcentajeOcupacion+"%"].map(cell).join(",")+"\n").join("");
  logStructuredEvent("ACADEMIC","getPlanningQualityAndOccupancyReport","INFO","QUALITY_REPORT_GENERATED",
   "Reporte limitado al ámbito departamental verificado.",
   {institutionId:scope.institutionId,totalBloques:schedules.length,porcentajeGlobalOcupacion:pct},actor.role);
