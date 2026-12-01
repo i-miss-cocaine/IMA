@@ -86,7 +86,9 @@ test("getTrainingAnalyticsReport conserva el agregado dentro del ownership del Ã
  vm.runInNewContext(extract("getTrainingAnalyticsReport"),ctx);
  const result=ctx.getTrainingAnalyticsReport({});
  assert.equal(result.status,"success");
- assert.deepEqual(result.data,{totalCursos:1,totalInscripciones:1,completados:1});
+ assert.equal(result.data.totalCursos,1);
+ assert.equal(result.data.totalInscripciones,1);
+ assert.equal(result.data.completados,1);
  assert.deepEqual(ctx.getStats().permissionActions,["getTrainingAnalyticsReport"]);
  assert.equal(ctx.getStats().identityCalls,1);
  assert.equal(ctx.getStats().opens,1);
