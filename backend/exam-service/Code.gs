@@ -3855,6 +3855,11 @@ function getCompetencyEvaluationsUnlocked_(payload, context) {
     if (targetUserId && String(row[3] || "").trim() !== targetUserId) return false;
     if (String(row[13] || "").trim() !== String(scope.institutionId).trim()) return false;
     if (role === "Profesor" && String(row[14] || "").trim() !== departmentId) return false;
+    if (studentRoles.indexOf(role) !== -1) {
+      const studentDepartmentId = String(scope.activeDepartmentId ||
+        (scope.departmentIds || [])[0] || "").trim();
+      if (!studentDepartmentId || String(row[14] || "").trim() !== studentDepartmentId) return false;
+    }
     if (p.departmentId && String(row[14] || "").trim() !== String(p.departmentId).trim()) return false;
     if (p.anoId && String(row[10] || "").trim() !== String(p.anoId).trim()) return false;
     if (p.grado && normalizeString(row[11]) !== normalizeString(p.grado)) return false;
