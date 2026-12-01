@@ -67,7 +67,7 @@ test("createAdvancedSignatureRequest no crea transacción con proveedor activo p
     assertAdvancedSignatureSignerScope_: () => ({ authorized: true, userId: "SIGNER-1", nombre: "Firmante", email: "firmante@example.hn" }),
     getOrCreateSheet: () => { transactionSheetCreated = true; throw new Error("No debe crear transacción"); }
   };
-  load(["assertAdvancedSignatureProviderActive_", "createAdvancedSignatureRequest"], context);
+  load(["assertAdvancedSignatureProviderActive_", "revalidateSignatureActionAfterLock_", "createAdvancedSignatureRequest"], context);
   assert.throws(() => context.createAdvancedSignatureRequest({
     documentoId: "DOC-1", solicitudId: "SOL-1", firmanteId: "SIGNER-1", proveedorId: "PSC-HN-01"
   }), /SIGNATURE_PROVIDER_ENDPOINT_INVALID/);
@@ -106,7 +106,7 @@ test("la conformidad manual exige que el firmante autenticado tenga ámbito de f
     },
     DriveApp: { getFileById: () => { fileReads++; throw new Error("No debe leer Drive"); } }
   };
-  load(["registerDocumentSignature"], context);
+  load(["revalidateSignatureActionAfterLock_", "registerDocumentSignature"], context);
   assert.throws(() => context.registerDocumentSignature({
     _verifiedUserId: "ACTOR-1", documentoId: "DOC-1", solicitudId: "SOL-1"
   }), /SIGNATURE_SIGNER_SCOPE_DENIED/);
@@ -131,7 +131,7 @@ test("la identidad del firmante no puede sustituirse aunque el helper devuelva o
     assertAdvancedSignatureSignerScope_: () => ({ authorized: true, userId: "OTHER-USER" }),
     DriveApp: { getFileById: () => { throw new Error("No debe leer Drive"); } }
   };
-  load(["registerDocumentSignature"], context);
+  load(["revalidateSignatureActionAfterLock_", "registerDocumentSignature"], context);
   assert.throws(() => context.registerDocumentSignature({
     _verifiedUserId: "ACTOR-1", documentoId: "DOC-1", solicitudId: "SOL-1"
   }), /SIGNATURE_SIGNER_SCOPE_DENIED/);
@@ -189,14 +189,65 @@ test("la configuración del proveedor de firma exige ámbito institucional ampli
 
 test("configure/get de proveedor no exponen ni modifican configuración desde un ámbito departamental", () => {
   const context = {
+    validateRolePermission: () => ({ authorized: true }),
     getUserVerifiedRole: payload => { payload._verifiedUserId = "DIR-1"; return "Director"; },
     getIdentityInstitutionId_: () => "INST-1",
     getInstitutionalDepartmentScope_: () => ({ status: "success", institutionWide: false, departmentIds: ["DEP-1"] }),
     PropertiesService: { getScriptProperties: () => { throw new Error("No debe tocar propiedades"); } },
     SpreadsheetApp: { openById: () => { throw new Error("No debe leer configuración"); } }
   };
-  load(["assertInstitutionWideSignatureProviderAccess_", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig"], context);
+  load(["revalidateSignatureActionAfterLock_", "assertInstitutionWideSignatureProviderAccess_", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig"], context);
   assert.throws(() => context.configureAdvancedSignatureProvider({ proveedorId: "PSC-1", nombreProveedor: "PSC" }),
     /SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED/);
   assert.throws(() => context.getAdvancedSignatureProviderConfig({}), /SIGNATURE_PROVIDER_INSTITUTION_SCOPE_REQUIRED/);
+});
+
+
+test("createAdvancedSignatureRequest revalida el permiso después de adquirir el lock",()=>{
+ let checks=0,released=0,spreadsheetReads=0;
+ const context={
+  validateRolePermission:()=>({authorized:++checks===1}),
+  getUserVerifiedRole:payload=>{payload._verifiedUserId="ACTOR-1";return "Administrador";},
+  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
+  SpreadsheetApp:{openById:()=>{spreadsheetReads++;return{};}}
+ };
+ load(["revalidateSignatureActionAfterLock_","createAdvancedSignatureRequest"],context);
+ assert.throws(()=>context.createAdvancedSignatureRequest({documentoId:"DOC-1",firmanteId:"SIGNER-1"}),/AUTH_PERMISSION_DENIED/);
+ assert.equal(checks,2);
+ assert.equal(spreadsheetReads,0);
+ assert.equal(released,1);
+});
+test("configure/get de proveedor revalidan permiso y alcance institucional después del lock",()=>{
+ for(const action of ["configureAdvancedSignatureProvider","getAdvancedSignatureProviderConfig"]){
+  let checks=0,released=0,reads=0;
+  const context={
+   validateRolePermission:()=>({authorized:++checks===1}),
+   getUserVerifiedRole:payload=>{payload._verifiedUserId="ADMIN-1";return "Administrador";},
+   getIdentityInstitutionId_:()=>"INST-1",
+   getInstitutionalDepartmentScope_:()=>({status:"success",institutionWide:true,departmentIds:[]}),
+   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
+   PropertiesService:{getScriptProperties:()=>{reads++;throw Error("No debe leer secretos tras revocación");}},
+   SpreadsheetApp:{openById:()=>{reads++;throw Error("No debe leer configuración tras revocación");}}
+  };
+  load(["revalidateSignatureActionAfterLock_","assertInstitutionWideSignatureProviderAccess_",action],context);
+  if(action==="configureAdvancedSignatureProvider"){
+   assert.throws(()=>context[action]({proveedorId:"PSC-1",nombreProveedor:"PSC"}),/AUTH_PERMISSION_DENIED/);
+  }else{
+   assert.throws(()=>context[action]({}),/AUTH_PERMISSION_DENIED/);
+  }
+  assert.equal(checks,2);
+  assert.equal(reads,0);
+  assert.equal(released,1);
+ }
+});
+test("los flujos de firma manual, certificado y consulta de estado revalidan permiso bajo lock",()=>{
+ const names=[
+  ["registerDocumentSignature","registerDocumentSignature",/revalidateSignatureActionAfterLock_\("registerDocumentSignature"/],
+  ["generateSignatureAuditCertificate","generateSignatureAuditCertificate",/revalidateSignatureActionAfterLock_\("generateSignatureAuditCertificate"/],
+  ["createAdvancedSignatureRequest","createAdvancedSignatureRequest",/revalidateSignatureActionAfterLock_\("createAdvancedSignatureRequest"/],
+  ["checkAdvancedSignatureStatus","checkAdvancedSignatureStatus",/revalidateSignatureActionAfterLock_\("checkAdvancedSignatureStatus"/]
+ ];
+ for(const [functionName,action,pattern] of names){
+  assert.match(extractFunction(functionName),pattern);
+ }
 });
