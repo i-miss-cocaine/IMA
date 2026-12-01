@@ -64,10 +64,14 @@ function makeEnvironment(options = {}) {
       institutionWide: options.institutionWide === true
     }),
     getDynamicPermissionsForRole: () => true,
-    getGuardianStudents: () => ({ status: "success", data: [{ studentUserId: "STU-1" }] }),
+    getIdentityInstitutionId_: () => "INST-1",
+    getGuardianStudents: () => ({ status: "success", data: [{
+      studentUserId:"STU-1",userId:"STU-1",expedienteEstudianteId:"EXP-1",
+      permisos:{permisoAcademico:true}
+    }] }),
     normalizeString: value => String(value || "").toLowerCase()
   };
-  for (const name of ["getDepartmentScopedUserIds_", "getStudents", "getStudentsByGradoSeccion", "getUserInfo"]) {
+  for (const name of ["getDepartmentScopedUserIds_", "hasExplicitGuardianDomainPermission_", "getAuthorizedUserStudentIds_", "getStudents", "getStudentsByGradoSeccion", "getUserInfo"]) {
     vm.runInNewContext(extractFunction(source, name), context);
   }
   return context;

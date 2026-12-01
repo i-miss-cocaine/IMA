@@ -6065,7 +6065,7 @@ function getAuthorizedUserStudentIds_(payload, ss) {
   if (!users.length || users[0].length < 11 ||
       String(users[0][0] || "").trim() !== "UserID" ||
       String(users[0][6] || "").trim() !== "Rol" ||
-      String(users[0][10] || "").trim() !== "Estado" ||
+      ["Estado","EstadoCuenta","EstadoUsuario"].indexOf(String(users[0][10] || "").trim()) === -1 ||
       !expedientes.length || String(expedientes[0][0] || "").trim() !== "ExpedienteID" ||
       String(expedientes[0][1] || "").trim() !== "UserID" ||
       !ownership.length ||

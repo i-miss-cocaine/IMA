@@ -140,6 +140,6 @@ test("getUserInfo exige permiso académico explícito y ownership del expediente
  const legacy=makeEnv({userId:"PARENT-A",role:"Padre"},{guardianPermission:false});
  assert.throws(()=>legacy.getUserInfo({userId:"STU-A",sessionToken:"TOKEN"}),/Acceso denegado/);
  const noOwnership=makeEnv({userId:"PARENT-A",role:"Padre"});
- noOwnership.sheets.ResourceOwnership.rows().splice(1,1);
+ noOwnership.sheets.ResourceOwnership=makeSheet([ownershipHeaders]);
  assert.throws(()=>noOwnership.getUserInfo({userId:"STU-A",sessionToken:"TOKEN"}),/Acceso denegado/);
 });
