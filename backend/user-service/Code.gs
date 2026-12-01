@@ -6719,7 +6719,8 @@ function resolveVerifiedRequestSubmitter_(payload, requestedStudentId, requireSt
     if (studentId && studentId !== actorId) throw new Error("STUDENT_OWNERSHIP_MISMATCH");
     studentId = actorId;
   } else if (guardianRoles.indexOf(normalizedRole) !== -1 && studentId) {
-    const linkedResult = getGuardianStudents({ userId: actorId, sessionToken: payload.sessionToken || payload.authToken || payload.token });
+    const linkedPayload = Object.assign({}, payload || {}, { userId: actorId, userIdResponsable: actorId });
+    const linkedResult = getGuardianStudents(linkedPayload);
     const linkedRows = linkedResult && linkedResult.status === "success" && Array.isArray(linkedResult.data)
       ? linkedResult.data : [];
     const linkedMatches = linkedRows.filter(function(student) {
