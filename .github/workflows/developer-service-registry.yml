@@ -8,7 +8,6 @@ on:
       - "backend/accounting-service/Code.gs"
       - "backend/task-service/Code.gs"
       - "backend/exam-service/Code.gs"
-      - "backend/user-service/Code.gs"
       - "backend/developer-service/Code.gs"
       - "js/api.js"
       - "js/ui-common.js"
@@ -21,6 +20,7 @@ on:
   pull_request:
     branches: [NG_beta_0.0.0.1_work]
     paths:
+      - "backend/user-service/Code.gs"
       - "backend/developer-service/Code.gs"
       - "js/api.js"
       - "js/ui-common.js"
