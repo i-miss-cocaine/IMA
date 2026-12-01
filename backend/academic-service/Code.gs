@@ -5468,7 +5468,8 @@ function configureSchoolYear(payload) {
 
 // [TAREA-17] [Fase 1 - Analítica Académica] - Módulo de indicadores analíticos y métricas por área, asignatura y programa.
 function getAcademicScopedStudentIdentityIndex_(payload,ss,scope) {
-  const deny=code=>({authorized:false,code:code,personIds:new Set(),userIds:new Set(),expedienteIds:new Set()});
+  const deny=code=>({authorized:false,code:code,personIds:new Set(),userIds:new Set(),expedienteIds:new Set(),
+    departmentByUserId:Object.create(null),departmentByPersonId:Object.create(null),departmentByExpedienteId:Object.create(null)});
   if(!scope||scope.authorized!==true||!String(scope.institutionId||"").trim())return deny("DEPARTMENT_SCOPE_NOT_ASSIGNED");
   const expedienteSheet=ss&&ss.getSheetByName("ExpedientesEstudiantes");
   const ownershipSheet=ss&&ss.getSheetByName("ResourceOwnership");
@@ -5499,14 +5500,22 @@ function getAcademicScopedStudentIdentityIndex_(payload,ss,scope) {
     const userId=String(identity&&identity.userId||"").trim();
     if(!userId)return;
     userCounts[userId]=(userCounts[userId]||0)+1;
-    candidates.push({expedienteId:expedienteId,personId:personId,userId:userId});
+    candidates.push({expedienteId:expedienteId,personId:personId,userId:userId,
+      departmentId:String(ownership.departmentId||"").trim()});
   });
   const personIds=new Set(),userIds=new Set(),expedienteIds=new Set();
+  const departmentByUserId=Object.create(null),departmentByPersonId=Object.create(null),
+    departmentByExpedienteId=Object.create(null);
   candidates.forEach(item=>{
-    if(userCounts[item.userId]!==1)return;
+    if(userCounts[item.userId]!==1||!item.departmentId)return;
     personIds.add(item.personId);userIds.add(item.userId);expedienteIds.add(item.expedienteId);
+    departmentByUserId[item.userId]=item.departmentId;
+    departmentByPersonId[item.personId]=item.departmentId;
+    departmentByExpedienteId[item.expedienteId]=item.departmentId;
   });
-  return {authorized:true,code:"OK",personIds:personIds,userIds:userIds,expedienteIds:expedienteIds};
+  return {authorized:true,code:"OK",personIds:personIds,userIds:userIds,expedienteIds:expedienteIds,
+    departmentByUserId:departmentByUserId,departmentByPersonId:departmentByPersonId,
+    departmentByExpedienteId:departmentByExpedienteId};
 }
 
 function getCurricularAnalyticsReport(payload) {
@@ -20960,6 +20969,7 @@ function getSectionCapacityAnalyticsReport(payload) {
     const departmentIds=new Set((scope.departmentIds||[]).map(value=>String(value||"").trim()));
     const isInScope=offer=>scope.institutionWide===true||departmentIds.has(String(offer.departmentId||"").trim());
     const sheetMat=ss.getSheetByName("Matriculas"),matCounts=Object.create(null);
+    const groupKey=(departmentId,grade,section)=>[departmentId,grade,section].map(value=>String(value||"").trim()).join("\u0000");
     if(!sheetMat)throw new Error("MATRICULA_SHEET_NOT_FOUND");
     const dataMat=sheetMat.getDataRange().getValues();
     if(!dataMat.length)throw new Error("MATRICULA_SCHEMA_INVALID");
@@ -20977,9 +20987,12 @@ function getSectionCapacityAnalyticsReport(payload) {
           const yearMatches=period===anolectivoVal||period.indexOf(anolectivoVal+"-")===0||period.indexOf(anolectivoVal+"/")===0;
           const studentAllowed=studentIndex.personIds.has(studentReference)||studentIndex.userIds.has(studentReference)||studentIndex.expedienteIds.has(studentReference);
           if(!yearMatches||!studentAllowed||["activo","matriculado","matriculada","en curso","active"].indexOf(state)===-1)continue;
+          const departmentId=studentIndex.departmentByUserId[studentReference]||
+            studentIndex.departmentByPersonId[studentReference]||studentIndex.departmentByExpedienteId[studentReference]||"";
+          if(!departmentId)continue;
           const grade=String(row[gradeIndex]||"").trim(),section=String(row[sectionIndex]||"").trim();
           if(!grade||!section)continue;
-          const key=grade+"_"+section,enrollmentKey=key+"\u0000"+studentReference;
+          const key=groupKey(departmentId,grade,section),enrollmentKey=key+"\u0000"+studentReference;
           if(countedEnrollments.has(enrollmentKey))continue;
           countedEnrollments.add(enrollmentKey);matCounts[key]=(matCounts[key]||0)+1;
         }
@@ -21000,7 +21013,7 @@ function getSectionCapacityAnalyticsReport(payload) {
         if(!offerIds.has(offerId)||!offer||!isInScope(offer)||!roomCode||state==="cancelado")return;
         const ownership=assertResourceOwnershipForScope_(ss,scope,"AULA",roomCode,"READ",input);
         if(!ownership||ownership.authorized!==true)return;
-        const key=String(offer.grado).trim()+"_"+String(offer.seccion).trim();
+        const key=groupKey(offer.departmentId,offer.grado,offer.seccion);
         if(!horAulas[key])horAulas[key]=[];
         if(horAulas[key].indexOf(roomCode)===-1)horAulas[key].push(roomCode);
       });
@@ -21024,7 +21037,7 @@ function getSectionCapacityAnalyticsReport(payload) {
     });
     const reportes=[];
     ofertas.forEach(offer=>{
-      const key=offer.grado+"_"+offer.seccion,matActiva=matCounts[key]||0,aulasAsignadas=horAulas[key]||[];
+      const key=groupKey(offer.departmentId,offer.grado,offer.seccion),matActiva=matCounts[key]||0,aulasAsignadas=horAulas[key]||[];
       let capFisicaMin=999;
       if(aulasAsignadas.length){
         aulasAsignadas.forEach(code=>{const capacity=aulasMap[code];if(capacity&&capacity<capFisicaMin)capFisicaMin=capacity;});
@@ -21036,7 +21049,7 @@ function getSectionCapacityAnalyticsReport(payload) {
       else if(excedeAdmin)alerta="Advertencia Cupo Administrativo: La matrícula activa ("+matActiva+") excede el límite administrativo configurado ("+offer.cupoAdmin+").";
       const alternativas=[];
       if(excedeFisica)todasAulas.forEach(item=>{if(item.capacidad>=matActiva&&aulasAsignadas.indexOf(item.aulaCodigo)===-1)alternativas.push(item);});
-      reportes.push({grado:offer.grado,seccion:offer.seccion,matriculaActiva:matActiva,limiteAdministrativo:offer.cupoAdmin,
+      reportes.push({departmentId:offer.departmentId,grado:offer.grado,seccion:offer.seccion,matriculaActiva:matActiva,limiteAdministrativo:offer.cupoAdmin,
         capacidadFisicaAula:capFisicaMin,aulasAsignadas:aulasAsignadas.join(", ")||"Sin Asignar",
         excedeCapacidadFisica:excedeFisica,excedeLimiteAdministrativo:excedeAdmin,alertaPreventiva:alerta,aulasAlternativasCompatibles:alternativas});
     });

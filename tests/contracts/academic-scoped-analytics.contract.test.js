@@ -233,3 +233,41 @@ test("el informe curricular excluye IDs de calificación duplicados y ContextKey
  assert.equal(result.data.duplicateRowsExcluded,4);
  assert.equal(result.data.invalidContextRowsExcluded,0);
 });
+
+test("el informe de capacidad separa departamentos con el mismo grado y sección",()=>{
+ const matHeaders=["MatriculaID","Fecha","UserID","Alumno","Grado","Seccion","Periodo","Tipo","Estado","BecaDescuento","Observaciones"];
+ const ownership=baseSheets().ResourceOwnership.getDataRange().getValues();
+ ownership.push(
+  ["OWN-ROOM-A","INST-1","AULA","ROOM-A","DEP-A","ACTIVE","SYS","2026-01-01",""],
+  ["OWN-ROOM-B","INST-1","AULA","ROOM-B","DEP-B","ACTIVE","SYS","2026-01-01",""]);
+ const extra={
+  Matriculas:[matHeaders,
+   ["MAT-A","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
+   ["MAT-B","","PERSON-B","B","7","A","2026","Regular","Activo",0,""]],
+  ResourceOwnership:ownership,
+  HorariosClase:[["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserID","Estado"],
+   ["H-A","OF-A","Lunes","08:00","09:00","ROOM-A","DOC-A","Activo"],
+   ["H-B","OF-B","Lunes","08:00","09:00","ROOM-B","DOC-B","Activo"]],
+  SedesAulas:[["SedeID","Edificio","AulaCodigo","Nombre","Capacidad","Tipo","Estado"],
+   ["S1","E1","ROOM-A","Aula A",25,"Normal","Activo"],["S1","E1","ROOM-B","Aula B",40,"Normal","Activo"]]
+ };
+ const ctx=ownershipContext(extra);
+ const director={authorized:true,userId:"DIRECTOR-1",role:"Director",institutionId:"INST-1"};
+ const wideScope={authorized:true,userId:"DIRECTOR-1",role:"Director",institutionId:"INST-1",departmentIds:[],institutionWide:true};
+ ctx.getVerifiedAcademicIdentity_=()=>director;
+ ctx.getVerifiedAcademicDepartmentScope_=()=>wideScope;
+ const offers=[
+  {ofertaId:"OF-A",departmentId:"DEP-A",anoId:"2026",grado:"7",seccion:"A",capacidadMax:35,estado:"Activa"},
+  {ofertaId:"OF-B",departmentId:"DEP-B",anoId:"2026",grado:"7",seccion:"A",capacidadMax:35,estado:"Activa"}
+ ];
+ ctx.getAcademicOfferDepartmentIndex_=()=>({authorized:true,offers,byId:Object.fromEntries(offers.map(item=>[item.ofertaId,item]))});
+ ctx.getAcademicScheduleColumnMap_=sheet=>({authorized:true,data:sheet.getDataRange().getValues(),map:{ofertaid:1,aulacodigo:5,estado:7}});
+ vm.runInNewContext(ownershipRuntime+"\n"+extract("getSectionCapacityAnalyticsReport"),ctx);
+ const result=ctx.getSectionCapacityAnalyticsReport({anolectivo:"2026"});
+ assert.equal(result.status,"success");
+ assert.equal(result.totalCount,2);
+ assert.deepEqual(Array.from(result.reportes,item=>item.departmentId),["DEP-A","DEP-B"]);
+ assert.deepEqual(Array.from(result.reportes,item=>item.matriculaActiva),[1,1]);
+ assert.deepEqual(Array.from(result.reportes,item=>item.aulasAsignadas),["ROOM-A","ROOM-B"]);
+ assert.deepEqual(Array.from(result.reportes,item=>item.capacidadFisicaAula),[25,40]);
+});
