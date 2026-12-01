@@ -2810,6 +2810,7 @@ function getTeacherExamActivityUnlocked_(payload, context) {
     const id = String(row[0] || "").trim();
     if (id) deliveryIdCounts[id] = (deliveryIdCounts[id] || 0) + 1;
   });
+  const authorizedRosterByExam = Object.create(null);
   const submissions = [];
   deliveryRows.forEach(delivery => {
     const deliveryId = String(delivery[0] || "").trim();
@@ -2823,10 +2824,16 @@ function getTeacherExamActivityUnlocked_(payload, context) {
     const ownership = assertExamResourceOwnershipForScope_(ss, scope, "EXAMEN", examId, "READ_SUBMISSIONS", payload);
     if (!ownership || ownership.authorized !== true) return;
     const usuario = userIdCounts[studentId] === 1 ? userById[studentId] : null;
-    if (usuario) {
-      if (payload && payload.grado && !isInTeacherList(usuario[2], payload.grado)) return;
-      if (payload && payload.seccion && !isInTeacherList(usuario[3], payload.seccion)) return;
+    if (!usuario) return;
+    let authorizedRoster = authorizedRosterByExam[examId];
+    if (!authorizedRoster) {
+      authorizedRoster = getExamGradebookAuthorizedStudentRoster_(
+        payload, ss, actor, scope, userRows, exam[3], exam[4]);
+      authorizedRosterByExam[examId] = authorizedRoster;
     }
+    if (!authorizedRoster || authorizedRoster[studentId] !== true) return;
+    if (payload && payload.grado && !isInTeacherList(usuario[2], payload.grado)) return;
+    if (payload && payload.seccion && !isInTeacherList(usuario[3], payload.seccion)) return;
     const fecha = new Date(delivery[3]);
     if (isNaN(fecha.getTime())) return;
     submissions.push({ tipo: "Examen", entregaId: delivery[0], examenId: delivery[1], titulo: exam[1],
