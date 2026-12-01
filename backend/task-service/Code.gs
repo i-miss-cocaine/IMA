@@ -738,15 +738,19 @@ function updateTask(payload) {
 }
 function deleteTask(payload) {
  const id=String(payload&&payload.tareaId||"").trim();if(!id)throw new Error("tareaId requerido.");
- const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=getSheetOrThrow(ss,"Tareas"),data=sh.getDataRange().getValues();
- const matches=data.map((row,index)=>({row,index})).filter(item=>item.index>0&&String(item.row[0]||"").trim()===id);
- if(matches.length!==1)throw new Error(matches.length?"RESOURCE_AMBIGUOUS":"Tarea no encontrada.");
- const i=matches[0].index,task=matches[0].row;
- assertTaskServiceTeacherCanManageTask(payload,task);
- const has=getSheetOrThrow(ss,"Entregas").getDataRange().getValues().slice(1).some(r=>String(r[1]).trim()===id);
- if(has){sh.getRange(i+1,12).setValue("Inactiva");return {status:"success",message:"Tarea marcada como inactiva (existen entregas)."};}
- const revoked=deactivateTaskServiceResourceOwnership_(payload,"TAREA",id,ss);if(!revoked.authorized)throw new Error("RESOURCE_NOT_FOUND");
- sh.deleteRow(i+1);return {status:"success",message:"Tarea eliminada."};
+ const lock=LockService.getScriptLock();
+ if(!lock.tryLock(10000))throw new Error("TASK_DELETE_LOCK_TIMEOUT");
+ try {
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=getSheetOrThrow(ss,"Tareas"),data=sh.getDataRange().getValues();
+  const matches=data.map((row,index)=>({row,index})).filter(item=>item.index>0&&String(item.row[0]||"").trim()===id);
+  if(matches.length!==1)throw new Error(matches.length?"RESOURCE_AMBIGUOUS":"Tarea no encontrada.");
+  const i=matches[0].index,task=matches[0].row;
+  assertTaskServiceTeacherCanManageTask(payload,task);
+  const has=getSheetOrThrow(ss,"Entregas").getDataRange().getValues().slice(1).some(r=>String(r[1]).trim()===id);
+  if(has){sh.getRange(i+1,12).setValue("Inactiva");return {status:"success",message:"Tarea marcada como inactiva (existen entregas)."};}
+  const revoked=deactivateTaskServiceResourceOwnership_(payload,"TAREA",id,ss);if(!revoked.authorized)throw new Error("RESOURCE_NOT_FOUND");
+  sh.deleteRow(i+1);return {status:"success",message:"Tarea eliminada."};
+ } finally {try{lock.releaseLock();}catch(_){}}
 }
 function closeAcademicYear(payload) {
   const role = payload && payload._verifiedRole;
@@ -2216,9 +2220,10 @@ function uploadFile(payload) {
     throw new Error("DANGEROUS_FILE_EXTENSION");
   }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const taskData = getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1)
-    .find(row => String(row[0] || "").trim() === taskId);
-  if (!taskData) throw new Error("Tarea no encontrada.");
+  const taskRows = getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1);
+  const taskMatches = taskRows.filter(row => String(row[0] || "").trim() === taskId);
+  if (taskMatches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
+  const taskData = taskMatches[0];
   let profile = {grado:String(taskData[6] || "General"),seccion:String(taskData[7] || "General")};
   if (role === "Estudiante" || role === "Alumno") {
     const studentProfile = assertTaskServiceStudentCanAccessTask(ss,actorId,taskData,request,identity);
