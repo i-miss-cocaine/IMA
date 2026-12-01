@@ -104,6 +104,7 @@ test("solicitud de admisión asociada debe pertenecer al mismo expediente del es
 test("emisión no llega a Drive ni obtiene lock si el target no está autorizado", () => {
   let lockCalls = 0, driveCalls = 0;
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
     assertSchoolDocumentTargetScope_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     SpreadsheetApp: { openById: () => ({}) },
@@ -164,6 +165,7 @@ test("CUV fuera del ámbito se oculta como no encontrado y no accede a Drive", (
     ["DOC-1","TPL-1","STUDENT-1","DIR-1","{}","issued","CUV-2026-123456","FILE-1","","2026-01-01","","1.0",1,"2026-000001","a".repeat(64),"DOC-1:1.0",""]
   ];
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-2", role: "Director", institutionId: "INST-1" }),
     assertSchoolDocumentTargetScope_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "DocumentosEscolaresEmitidos" ? { getDataRange: () => ({ getValues: () => rows }) } : null }) },

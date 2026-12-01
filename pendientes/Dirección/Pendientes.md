@@ -5429,3 +5429,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - Avance C1.726 — TASK-153, documentos escolares emitidos: se protege generateSchoolDocument con identidad, ownership activo/único del estudiante, tenant y departamento; los documentos genéricos exigen ámbito institucional amplio; SolicitudID debe corresponder al expediente y el solicitante se toma de la sesión. Se revalida dentro del lock. verifySchoolDocumentByCUV verifica alcance antes de Drive, oculta recursos ajenos y ya no expone datos personales ni tokens de firma; registra la lectura. Node CLI local NOT RUN; CI/BETA pendiente.
+
+
+- C1.726-A: primer CI de ownership escolar tuvo 282/285 pruebas; los 3 fallos fueron fixtures sin SPREADSHEET_ID en pruebas nuevas. Sintaxis y diff-check pasaron. Se corrigen fixtures y se repetirá CI antes de cerrar.

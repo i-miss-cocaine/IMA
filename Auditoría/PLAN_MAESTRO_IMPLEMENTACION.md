@@ -6752,3 +6752,8 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - verifySchoolDocumentByCUV ahora aplica el mismo ámbito antes de abrir Drive, oculta recursos fuera de ámbito como no encontrados, registra la lectura y devuelve solo metadatos de verificación y conteo de conformidades, sin DatosJSON, IDs personales, Drive IDs, tokens ni IPs.
 - Se añaden contratos para ownership departamental, tenant, documentos genéricos, asociación de solicitud, no acceso a Drive en denegación y minimización de la respuesta CUV.
 - Node CLI local NOT RUN por DNS; CI debe ejecutar suite Node.js, nueve node --check y git diff --check. BETA de emisión/verificación con Drive real pendiente.
+
+
+### Corrección C1.726-A — fixture de prueba, sin cambio de alcance
+- GitHub Actions run 46549847750: 9 comprobaciones node --check y git diff --check PASS; suite 282/285. Los tres fallos fueron ReferenceError SPREADSHEET_ID no definido en el contexto de dos tests nuevos (un test de emisión y dos de CUV); no se observó fallo de sintaxis ni de lógica de producción en esos casos.
+- Se corrigen los fixtures para proporcionar el ID de spreadsheet requerido por los entrypoints. Se conserva el comportamiento de producción; ejecutar nuevamente la suite completa antes de cerrar C1.726.

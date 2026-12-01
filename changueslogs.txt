@@ -4951,3 +4951,6 @@ C1.726 — IMA-EXEC-20261130-015 — OWNERSHIP DE DOCUMENTOS ESCOLARES
 - La comprobación de ownership se repite dentro del lock antes de crear el PDF. verifySchoolDocumentByCUV aplica el mismo alcance antes de Drive, oculta fuera de ámbito y minimiza la respuesta para no exponer DatosJSON, IDs personales, Drive IDs, tokens ni IPs; registra el evento de lectura.
 - Node CLI local NOT RUN por DNS; CI y BETA de Drive real pendientes.
 ===============================================================================
+
+
+C1.726-A — GitHub Actions 46549847750: sintaxis (9) y diff-check PASS; Node 282/285. Tres fallos de fixture por SPREADSHEET_ID ausente en tests nuevos; se corrige el contexto de pruebas, sin modificar lógica de producción. Re-ejecutar CI.

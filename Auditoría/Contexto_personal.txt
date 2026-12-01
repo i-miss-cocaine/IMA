@@ -81,3 +81,6 @@ CONTINUIDAD C1.726 — 2026-11-30
 - HEAD al iniciar: f1c4b09bb4bdd0d73e8824b4d32dfd706eeed468; C3.017 sigue siendo el último checkpoint de tarea cerrado.
 - Siguiente superficie revisada: DocumentosEscolaresEmitidos. generateSchoolDocument tenía IDOR por aceptar targetEntityId/estudianteUserId sin ownership departamental; verifySchoolDocumentByCUV devolvía DatosJSON, IDs y tokens de firma. Se añade guard de ownership/tenant/solicitud, revalidación bajo lock, actor autenticado como solicitante y respuesta CUV minimizada con auditoría de lectura.
 - TASK-153 sigue En ejecución; Node CLI local NOT RUN por DNS; CI y prueba beta real de Drive pendientes.
+
+
+C1.726-A — CI run 46549847750: 9 node --check y git diff --check PASS; 282/285 Node tests. Los tres fallos se atribuyen a SPREADSHEET_ID no definido en el contexto de pruebas nuevas. Corregidos los fixtures; C1.726 sigue abierto hasta CI verde.
