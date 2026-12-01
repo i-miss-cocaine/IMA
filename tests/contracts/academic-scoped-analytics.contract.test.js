@@ -102,6 +102,7 @@ test("el informe de capacidad corrige columnas de matrícula y limita ofertas, a
  const extra={
   Matriculas:[matHeaders,
    ["MAT-A","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
+   ["MAT-A-DUP","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
    ["MAT-B","","PERSON-B","B","8","B","2026","Regular","Activo",0,""]],
   ResourceOwnership:ownership,
   HorariosClase:[["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserID","Estado"],
@@ -140,4 +141,72 @@ test("el informe de capacidad falla cerrado si el esquema de matrículas no iden
  const result=ctx.getSectionCapacityAnalyticsReport({anolectivo:"2026"});
  assert.equal(result.status,"error");
  assert.equal(result.code,"MATRICULA_SCHEMA_INVALID");
+});
+
+test("el reporte de capacidad falla cerrado si falta la hoja de matrículas",()=>{
+ const ctx=ownershipContext();
+ ctx.getAcademicOfferDepartmentIndex_=()=>({authorized:true,offers:[],byId:{}});
+ vm.runInNewContext(ownershipRuntime+"\n"+extract("getSectionCapacityAnalyticsReport"),ctx);
+ const result=ctx.getSectionCapacityAnalyticsReport({anolectivo:"2026"});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"MATRICULA_SHEET_NOT_FOUND");
+});
+test("el reporte de capacidad falla cerrado si falta la hoja de horarios",()=>{
+ const headers=["MatriculaID","Fecha","UserID","Alumno","Grado","Seccion","Periodo","Tipo","Estado","BecaDescuento","Observaciones"];
+ const ctx=ownershipContext({Matriculas:[headers]});
+ ctx.getAcademicOfferDepartmentIndex_=()=>({authorized:true,offers:[],byId:{}});
+ vm.runInNewContext(ownershipRuntime+"\n"+extract("getSectionCapacityAnalyticsReport"),ctx);
+ const result=ctx.getSectionCapacityAnalyticsReport({anolectivo:"2026"});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"SCHEDULE_SHEET_NOT_FOUND");
+});
+test("getStorageQuotaMetricsReport deniega el agregado global a un ámbito departamental",()=>{
+ let documentReads=0;
+ const ctx=ownershipContext({DocumentosEstudiante:[["DocID","Nombre","Tipo","Fecha","Estado","Tamaño"],["DOC-1","A.pdf","PDF","","Activo",1024]]});
+ const original=ctx.ss.getSheetByName;
+ ctx.ss.getSheetByName=name=>{if(name==="DocumentosEstudiante")documentReads++;return original(name);};
+ ctx.getOrCreateSheet=(ss,name)=>ss.getSheetByName(name);
+ ctx.logStructuredEvent=()=>{};
+ vm.runInNewContext(extract("getStorageQuotaMetricsReport"),ctx);
+ const result=ctx.getStorageQuotaMetricsReport({});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"INSTITUTION_SCOPE_REQUIRED");
+ assert.equal(documentReads,0);
+});
+test("getStorageQuotaMetricsReport permite el agregado solo con ámbito institucional",()=>{
+ const ctx=ownershipContext({DocumentosEstudiante:[["DocID","Nombre","Tipo","Fecha","Estado","Tamaño"],["DOC-1","A.pdf","PDF","","Activo",1024]]});
+ ctx.getVerifiedAcademicDepartmentScope_=()=>Object.assign({},scope,{institutionWide:true,departmentIds:[]});
+ ctx.getOrCreateSheet=(ss,name)=>ss.getSheetByName(name);
+ ctx.logStructuredEvent=()=>{};
+ vm.runInNewContext(extract("getStorageQuotaMetricsReport"),ctx);
+ const result=ctx.getStorageQuotaMetricsReport({});
+ assert.equal(result.status,"success");
+ assert.equal(result.metrics.totalDocuments,1);
+ assert.equal(result.metrics.totalSizeBytes,1024);
+});
+test("el reporte consolidado de asistencia y convivencia deniega ámbitos departamentales antes de leer datos",()=>{
+ let reads=0;
+ const ss={getSheetByName:()=>{reads++;return null;}};
+ const ctx={
+  getVerifiedAcademicIdentity_:()=>actor,
+  getVerifiedAcademicDepartmentScope_:()=>scope,
+  SpreadsheetApp:{openById:()=>ss}
+ };
+ vm.runInNewContext(extract("generateConsolidatedAttendanceAndCoexistenceReport"),ctx);
+ const result=ctx.generateConsolidatedAttendanceAndCoexistenceReport({});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"INSTITUTION_SCOPE_REQUIRED");
+ assert.equal(reads,0);
+});
+test("getStudentFile rechaza identidad inválida antes de abrir hojas",()=>{
+ let opens=0;
+ const ctx={
+  getVerifiedAcademicIdentity_:()=>({authorized:false,code:"VERIFIED_IDENTITY_REQUIRED"}),
+  SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
+ };
+ vm.runInNewContext(extract("getStudentFile"),ctx);
+ const result=ctx.getStudentFile({expedienteId:"EXP-A"});
+ assert.equal(result.status,"error");
+ assert.equal(result.code,"VERIFIED_IDENTITY_REQUIRED");
+ assert.equal(opens,0);
 });

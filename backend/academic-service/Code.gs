@@ -20944,9 +20944,11 @@ function getSectionCapacityAnalyticsReport(payload) {
     const departmentIds=new Set((scope.departmentIds||[]).map(value=>String(value||"").trim()));
     const isInScope=offer=>scope.institutionWide===true||departmentIds.has(String(offer.departmentId||"").trim());
     const sheetMat=ss.getSheetByName("Matriculas"),matCounts=Object.create(null);
-    if(sheetMat){
-      const dataMat=sheetMat.getDataRange().getValues();
-      if(dataMat.length){
+    if(!sheetMat)throw new Error("MATRICULA_SHEET_NOT_FOUND");
+    const dataMat=sheetMat.getDataRange().getValues();
+    if(!dataMat.length)throw new Error("MATRICULA_SCHEMA_INVALID");
+    const countedEnrollments=new Set();
+    if(dataMat.length){
         const headers=dataMat[0].map(value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]/g,""));
         const findHeader=aliases=>headers.findIndex(header=>aliases.indexOf(header)!==-1);
         const personIndex=findHeader(["personaid","userid","estudianteid","expedienteid"]);
@@ -20961,9 +20963,10 @@ function getSectionCapacityAnalyticsReport(payload) {
           if(!yearMatches||!studentAllowed||["activo","matriculado"].indexOf(state)===-1)continue;
           const grade=String(row[gradeIndex]||"").trim(),section=String(row[sectionIndex]||"").trim();
           if(!grade||!section)continue;
-          const key=grade+"_"+section;matCounts[key]=(matCounts[key]||0)+1;
+          const key=grade+"_"+section,enrollmentKey=key+"\u0000"+studentReference;
+          if(countedEnrollments.has(enrollmentKey))continue;
+          countedEnrollments.add(enrollmentKey);matCounts[key]=(matCounts[key]||0)+1;
         }
-      }
     }
     const ofertas=offerIndex.offers.filter(offer=>isInScope(offer)&&String(offer.anoId||"").trim()===anolectivoVal&&
       isAcademicOfferActive(offer.estado)&&String(offer.grado||"").trim()&&String(offer.seccion||"").trim())
@@ -20971,6 +20974,7 @@ function getSectionCapacityAnalyticsReport(payload) {
         seccion:String(offer.seccion).trim(),cupoAdmin:Number.isInteger(Number(offer.capacidadMax))&&Number(offer.capacidadMax)>=0?Number(offer.capacidadMax):35}));
     const offerIds=new Set(ofertas.map(offer=>String(offer.ofertaId)));
     const sheetHor=ss.getSheetByName("HorariosClase"),horAulas=Object.create(null);
+    if(!sheetHor)throw new Error("SCHEDULE_SHEET_NOT_FOUND");
     if(sheetHor){
       const schedule=getAcademicScheduleColumnMap_(sheetHor);
       if(!schedule||schedule.authorized!==true)throw new Error(schedule&&schedule.code||"SCHEDULE_SCHEMA_INVALID");
