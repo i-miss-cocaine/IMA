@@ -99,10 +99,13 @@ function makeOfferContext(overrides = {}) {
 }
 
 function makeRosterContext(overrides = {}) {
-  const matriculas = makeSheet([
+  const enrollmentRows = [
     ["MatriculaID", "UserId", "Grado", "Seccion", "Periodo", "Estado"],
     ["MAT-1", "STU-1", "7", "A", "Y26", "Activo"]
-  ]);
+  ];
+  if (overrides.wrongGrade) enrollmentRows[1][2] = "8";
+  if (overrides.duplicateEnrollment) enrollmentRows.push(["MAT-2", "STU-1", "7", "A", "Y26", "Activo"]);
+  const matriculas = makeSheet(enrollmentRows);
   const expedientes = makeSheet([
     ["ExpedienteID", "PersonaID", "Estado"],
     ["EXP-1", "PER-1", "Activo"]
@@ -116,8 +119,6 @@ function makeRosterContext(overrides = {}) {
       departmentId: overrides.departmentId || "DEP-A"
     })
   };
-  if (overrides.duplicateEnrollment) matriculas.snapshot().push(["MAT-2", "STU-1", "7", "A", "Y26", "Activo"]);
-  if (overrides.wrongGrade) matriculas.snapshot()[1][2] = "8";
   context.__sheets = sheets;
   return { context, sheets, matriculas, expedientes };
 }
@@ -268,4 +269,106 @@ test("el nuevo endpoint de roster está registrado y la interfaz no permite just
   assert.match(teacherSource,/fetchApi\('ACADEMIC', 'getAttendanceRoster'/);
   assert.match(teacherSource,/asignaturaId:\s*selAsignatura/);
   assert.match(teacherSource,/Justificada \(requiere aprobación\)/);
+});
+
+
+test("permite alcance departamental sin asignación docente solo si la oferta es inequívoca", () => {
+  const offers = [
+    { ofertaId:"OFF-MAT",anoId:"Y26",grado:"7",seccion:"A",asignaturaId:"MAT-1",departmentId:"DEP-A",estado:"Activa" },
+    { ofertaId:"OFF-ENG",anoId:"Y26",grado:"7",seccion:"A",asignaturaId:"ENG-1",departmentId:"DEP-A",estado:"Activa" }
+  ];
+  const context = makeOfferContext({
+    offers,offerIds:{},
+    scope:{ authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],institutionWide:false }
+  });
+  vm.runInNewContext(extractFunction(academicSource,"resolveAttendanceOfferForTeacher_"),context);
+  const ss = { getSheetByName:name => name === "AnosLectivos" ? context.__yearSheet : null };
+  const result = context.resolveAttendanceOfferForTeacher_({},ss,
+    { authorized:true,role:"Director",userId:"DIR-1" },
+    { fecha:"2026-05-15",grado:"7",seccion:"A" },
+    { requireActiveYear:false,requireTeacherAssignment:false });
+  assert.equal(result.authorized,true);
+  assert.equal(result.offer.departmentId,"DEP-A");
+});
+
+test("rechaza el alcance departamental ambiguo entre departamentos", () => {
+  const offers = [
+    { ofertaId:"OFF-A",anoId:"Y26",grado:"7",seccion:"A",asignaturaId:"MAT-1",departmentId:"DEP-A",estado:"Activa" },
+    { ofertaId:"OFF-B",anoId:"Y26",grado:"7",seccion:"A",asignaturaId:"MAT-2",departmentId:"DEP-B",estado:"Activa" }
+  ];
+  const context = makeOfferContext({
+    offers,offerIds:{},
+    scope:{ authorized:true,institutionId:"INST-1",departmentIds:["DEP-A","DEP-B"],institutionWide:false }
+  });
+  vm.runInNewContext(extractFunction(academicSource,"resolveAttendanceOfferForTeacher_"),context);
+  const ss = { getSheetByName:name => name === "AnosLectivos" ? context.__yearSheet : null };
+  const result = context.resolveAttendanceOfferForTeacher_({},ss,
+    { authorized:true,role:"Director",userId:"DIR-1" },
+    { fecha:"2026-05-15",grado:"7",seccion:"A" },
+    { requireActiveYear:false,requireTeacherAssignment:false });
+  assert.equal(result.authorized,false);
+  assert.equal(result.code,"ATTENDANCE_OFFER_AMBIGUOUS");
+});
+
+test("limita la lectura de estudiantes y tutores al expediente propio o autorizado", () => {
+  const expedienteSheet = makeSheet([
+    ["ExpedienteID","PersonaID","Estado"],
+    ["EXP-1","PER-1","Activo"]
+  ]);
+  const context = {
+    getStudentPersonIdForUser_:() => "PER-1",
+    getStudentIdentityForPerson_:() => ({ userId:"STU-1" }),
+    getAcademicGuardianPermissionKeyForAction_:() => "permisoAsistencia",
+    assertStudentExpedienteScopeAccess_:() => ({ authorized:true,departmentId:"DEP-A" })
+  };
+  vm.runInNewContext(extractFunction(academicSource,"resolveAttendanceStudentReadTarget_"),context);
+  const ss = { getSheetByName:name => name === "ExpedientesEstudiantes" ? expedienteSheet : null };
+  const student = context.resolveAttendanceStudentReadTarget_({},ss,
+    { authorized:true,role:"Estudiante",userId:"STU-1" },"getDailyAttendance","READ");
+  assert.equal(student.applicable,true);
+  assert.equal(student.authorized,true);
+  assert.equal(student.userId,"STU-1");
+  const mismatch = context.resolveAttendanceStudentReadTarget_({userId:"STU-2"},ss,
+    { authorized:true,role:"Estudiante",userId:"STU-1" },"getDailyAttendance","READ");
+  assert.equal(mismatch.authorized,false);
+  const guardian = context.resolveAttendanceStudentReadTarget_({studentId:"STU-1"},ss,
+    { authorized:true,role:"Tutor",userId:"TUTOR-1" },"getDailyAttendance","READ");
+  assert.equal(guardian.authorized,true);
+});
+
+test("valida la matrícula del estudiante para la sesión consultada", () => {
+  const matriculas = makeSheet([
+    ["MatriculaID","UserId","Grado","Seccion","Periodo","Estado"],
+    ["MAT-1","STU-1","7","A","Y26","Activo"]
+  ]);
+  const years = makeSheet([
+    ["AnoID","Nombre","FechaInicio","FechaFin","Estado"],
+    ["Y26","2026","2026-01-01","2026-12-31","Activo"]
+  ]);
+  const context = {
+    Session:{ getScriptTimeZone:() => "UTC" },
+    Utilities:{ formatDate:value => value.toISOString().slice(0,10) }
+  };
+  vm.runInNewContext(extractFunction(academicSource,"assertAttendanceStudentEnrollmentForSession_"),context);
+  const ss = { getSheetByName:name => name === "Matriculas" ? matriculas : (name === "AnosLectivos" ? years : null) };
+  const session = { anoId:"Y26",fecha:"2026-05-15",grado:"7",seccion:"A" };
+  assert.equal(context.assertAttendanceStudentEnrollmentForSession_(ss,session,"STU-1").authorized,true);
+  assert.equal(context.assertAttendanceStudentEnrollmentForSession_(ss,{...session,grado:"8"},"STU-1").authorized,false);
+});
+
+test("conserva los filtros históricos del endpoint de consulta por lotes", () => {
+  const body = extractFunction(academicSource,"getBatchAttendanceRecords");
+  for (const field of ["sesionIds","userIds","fechaInicio","fechaFin","grado","seccion"]) assert.match(body,new RegExp(field));
+  assert.match(body,/ATTENDANCE_BATCH_FILTER_REQUIRED/);
+  assert.match(body,/assertAttendanceStudentRoster_/);
+  assert.match(body,/requireTeacherAssignment:actor\.role === "Profesor"/);
+});
+
+test("mantiene lectura propia para estudiantes y acceso por ámbito para personal autorizado", () => {
+  assert.match(extractFunction(academicSource,"getDailyAttendance"),/resolveAttendanceStudentReadTarget_/);
+  assert.match(extractFunction(academicSource,"getClassAttendance"),/resolveAttendanceStudentReadTarget_/);
+  assert.match(extractFunction(academicSource,"getClassAttendance"),/assertAttendanceStudentEnrollmentForSession_/);
+  for (const name of ["openAttendanceSession","closeAttendanceSession","saveClassAttendance","bulkApplyAttendanceStatus","saveDailyAttendance"]) {
+    assert.doesNotMatch(extractFunction(academicSource,name),/actor\.role\s*!==\s*"Profesor"/);
+  }
 });

@@ -12396,12 +12396,14 @@ function saveAcademicRule(payload) {
 function resolveAttendanceOfferForTeacher_(payload, ss, actor, selection, options) {
   const deny = function(code) { return { authorized:false, code:code }; };
   const request = payload || {}, input = selection || request, config = options || {};
-  if (!actor || actor.authorized !== true || String(actor.role || "").trim() !== "Profesor" || !String(actor.userId || "").trim()) return deny("ATTENDANCE_TEACHER_CONTEXT_REQUIRED");
+  const requireTeacherAssignment = config.requireTeacherAssignment !== false;
+  if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) return deny("ATTENDANCE_ACTOR_CONTEXT_REQUIRED");
+  if (requireTeacherAssignment && String(actor.role || "").trim() !== "Profesor") return deny("ATTENDANCE_TEACHER_CONTEXT_REQUIRED");
   const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
   if (!scope || scope.authorized !== true) return deny(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
   const catalog = getAcademicOfferDepartmentIndex_(ss);
   if (!catalog || catalog.authorized !== true || !Array.isArray(catalog.offers)) return deny(catalog && catalog.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
-  const assignments = getAcademicTeacherAssignedOfferIds_(ss, actor.userId);
+  const assignments = requireTeacherAssignment ? getAcademicTeacherAssignedOfferIds_(ss, actor.userId) : { authorized:true, offerIds:Object.create(null) };
   if (!assignments || assignments.authorized !== true || !assignments.offerIds) return deny(assignments && assignments.code || "TEACHER_ASSIGNMENTS_NOT_CONFIGURED");
 
   const grade = String(input.grado || input.Grado || "").trim().toUpperCase();
@@ -12425,7 +12427,7 @@ function resolveAttendanceOfferForTeacher_(payload, ss, actor, selection, option
   const requestedOfferId = String(input.ofertaId || input.OfertaID || "").trim();
   const requestedYearId = String(input.anoId || input.AnoID || "").trim();
   const dateValue = input.fecha || input.Fecha || "";
-  if (!grade || !section || !subjectId) return deny("ATTENDANCE_CONTEXT_REQUIRED");
+  if (!grade || !section) return deny("ATTENDANCE_CONTEXT_REQUIRED");
 
   const dateKey = function(value) {
     if (value instanceof Date && !isNaN(value.getTime())) return Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd");
@@ -12491,16 +12493,20 @@ function resolveAttendanceOfferForTeacher_(payload, ss, actor, selection, option
   if (requestedDate && year.fechaInicio && year.fechaFin && (requestedDate < year.fechaInicio || requestedDate > year.fechaFin)) return deny("ATTENDANCE_DATE_OUTSIDE_YEAR");
   if (config.requireActiveYear === true && !activeYear(year.state)) return deny("ATTENDANCE_YEAR_NOT_ACTIVE");
 
-  const candidates = catalog.offers.filter(function(offer) {
+  let candidates = catalog.offers.filter(function(offer) {
     return String(offer.anoId || "").trim() === year.anoId &&
       String(offer.grado || "").trim().toUpperCase() === grade &&
       String(offer.seccion || "").trim().toUpperCase() === section &&
-      String(offer.asignaturaId || "").trim().toUpperCase() === subjectId.toUpperCase() &&
+      (!subjectId || String(offer.asignaturaId || "").trim().toUpperCase() === subjectId.toUpperCase()) &&
       (!requestedOfferId || String(offer.ofertaId || "").trim() === requestedOfferId) &&
       isAcademicOfferActive(offer.estado) &&
-      assignments.offerIds[String(offer.ofertaId || "").trim()] === true &&
+      (!requireTeacherAssignment || assignments.offerIds[String(offer.ofertaId || "").trim()] === true) &&
       academicDepartmentScopeAllows_(scope, offer.departmentId);
   });
+  if (!subjectId && candidates.length > 1) {
+    const departments = Array.from(new Set(candidates.map(function(offer) { return String(offer.departmentId || "").trim().toUpperCase(); })));
+    if (departments.length === 1) candidates = [candidates[0]];
+  }
   if (candidates.length !== 1) return deny(candidates.length ? "ATTENDANCE_OFFER_AMBIGUOUS" : "ATTENDANCE_OFFER_SCOPE_DENIED");
   return { authorized:true, code:"OK", scope:scope, offer:candidates[0], year:year };
 }
@@ -12571,6 +12577,105 @@ function assertAttendanceStudentRoster_(payload, ss, offerAccess, studentIds, op
     allowedUserIds[userId] = true;
   }
   return { authorized:true, code:"OK", allowedUserIds:allowedUserIds, studentIds:ids };
+}
+
+
+function resolveAttendanceStudentReadTarget_(payload, ss, actor, action, operation) {
+  const role = String(actor && actor.role || "").toUpperCase()
+    .replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I")
+    .replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
+  const isStudent = role === "ESTUDIANTE" || role === "ALUMNO";
+  const isGuardian = ["PADRE","MADRE","TUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(role) !== -1;
+  if (!isStudent && !isGuardian) return { applicable:false };
+  const request = payload || {};
+  const requestedUserId = String(request.userId || request.studentId || "").trim();
+  const targetUserId = isStudent ? String(actor.userId || "").trim() : requestedUserId;
+  if (!targetUserId || (isStudent && requestedUserId && requestedUserId !== targetUserId)) {
+    return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_SELF_SCOPE_DENIED" };
+  }
+  const personId = getStudentPersonIdForUser_(ss, targetUserId);
+  if (!personId) return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_IDENTITY_UNRESOLVED" };
+  const identity = getStudentIdentityForPerson_(ss, personId);
+  if (!identity || String(identity.userId || "").trim() !== targetUserId) {
+    return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_IDENTITY_UNRESOLVED" };
+  }
+  const expedienteSheet = ss && ss.getSheetByName("ExpedientesEstudiantes");
+  if (!expedienteSheet || expedienteSheet.getLastRow() <= 1) return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_EXPEDIENTE_UNRESOLVED" };
+  const expedienteValues = expedienteSheet.getDataRange().getValues();
+  const expedienteHeaders = (expedienteValues[0] || []).map(value => String(value || "").trim().toLowerCase());
+  const expedienteStateIndexes = [];
+  expedienteHeaders.forEach((value,index) => { if (value === "estado") expedienteStateIndexes.push(index); });
+  const matches = expedienteValues.slice(1).filter(row => String(row[1] || "").trim() === personId);
+  if (matches.length !== 1) return { applicable:true,authorized:false,code:matches.length ? "ATTENDANCE_STUDENT_EXPEDIENTE_AMBIGUOUS" : "ATTENDANCE_STUDENT_EXPEDIENTE_UNRESOLVED" };
+  if (expedienteStateIndexes.length > 1) return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_SCHEMA_INVALID" };
+  if (expedienteStateIndexes.length === 1 && ["ACTIVO","ACTIVA","ACTIVE","VIGENTE"].indexOf(String(matches[0][expedienteStateIndexes[0]] || "").trim().toUpperCase()) === -1) {
+    return { applicable:true,authorized:false,code:"ATTENDANCE_STUDENT_EXPEDIENTE_INACTIVE" };
+  }
+  const permissionKey = getAcademicGuardianPermissionKeyForAction_(action) || "permisoAsistencia";
+  const access = assertStudentExpedienteScopeAccess_(request, ss, expedienteSheet, matches[0], permissionKey, operation || "READ");
+  if (!access || access.authorized !== true) return { applicable:true,authorized:false,code:access && access.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
+  return { applicable:true,authorized:true,userId:targetUserId,access:access };
+}
+
+function assertAttendanceStudentEnrollmentForSession_(ss, session, userId) {
+  const deny = code => ({ authorized:false,code:code });
+  const sheet = ss && ss.getSheetByName("Matriculas");
+  if (!sheet || sheet.getLastRow() <= 1) return deny("ATTENDANCE_STUDENT_SOURCE_UNAVAILABLE");
+  const values = sheet.getDataRange().getValues();
+  const headers = (values[0] || []).map(value => String(value || "").trim().toLowerCase());
+  const idx = name => {
+    const matches = [];
+    headers.forEach((value,index) => { if (value === name.toLowerCase()) matches.push(index); });
+    return matches.length === 1 ? matches[0] : -1;
+  };
+  const index = { id:idx("MatriculaID"),user:idx("UserId"),grade:idx("Grado"),section:idx("Seccion"),year:idx("Periodo"),state:idx("Estado") };
+  if (Object.keys(index).some(key => index[key] < 0)) return deny("ATTENDANCE_STUDENT_SCHEMA_INVALID");
+  let yearAliases = [String(session.anoId || "").trim()].filter(Boolean);
+  if (!yearAliases.length) {
+    const yearSheet = ss.getSheetByName("AnosLectivos");
+    if (!yearSheet || yearSheet.getLastRow() <= 1) return deny("ATTENDANCE_YEAR_NOT_CONFIGURED");
+    const yearValues = yearSheet.getDataRange().getValues();
+    const yearHeaders = (yearValues[0] || []).map(value => String(value || "").trim());
+    const yearIdx = name => yearHeaders.indexOf(name);
+    const idIdx = yearIdx("AnoID"), nameIdx = yearIdx("Nombre"), startIdx = yearIdx("FechaInicio"), endIdx = yearIdx("FechaFin"), stateIdx = yearIdx("Estado");
+    const date = session.fecha instanceof Date ? Utilities.formatDate(session.fecha, Session.getScriptTimeZone(), "yyyy-MM-dd") : String(session.fecha || "").trim().slice(0,10);
+    const dateRows = yearValues.slice(1).filter(row => {
+      if (startIdx < 0 || endIdx < 0) return false;
+      const start = row[startIdx] instanceof Date ? Utilities.formatDate(row[startIdx], Session.getScriptTimeZone(), "yyyy-MM-dd") : String(row[startIdx] || "").trim().slice(0,10);
+      const end = row[endIdx] instanceof Date ? Utilities.formatDate(row[endIdx], Session.getScriptTimeZone(), "yyyy-MM-dd") : String(row[endIdx] || "").trim().slice(0,10);
+      return start && end && start <= date && date <= end;
+    });
+    let yearRows = dateRows;
+    if (!yearRows.length && !yearValues.slice(1).some(row => startIdx >= 0 && endIdx >= 0 && row[startIdx] && row[endIdx])) {
+      yearRows = yearValues.slice(1).filter(row => ["ACTIVO","ACTIVA","ACTIVE","VIGENTE","EN CURSO"].indexOf(String(row[stateIdx] || "").trim().toUpperCase()) !== -1);
+    }
+    if (yearRows.length !== 1 || idIdx < 0 || nameIdx < 0) return deny("ATTENDANCE_YEAR_CONTEXT_AMBIGUOUS");
+    yearAliases = [String(yearRows[0][idIdx] || "").trim(),String(yearRows[0][nameIdx] || "").trim()].filter(Boolean);
+  } else {
+    const yearSheet = ss.getSheetByName("AnosLectivos");
+    if (yearSheet && yearSheet.getLastRow() > 1) {
+      const yearValues = yearSheet.getDataRange().getValues(), yearHeaders = (yearValues[0] || []).map(value => String(value || "").trim());
+      const idIdx = yearHeaders.indexOf("AnoID"), nameIdx = yearHeaders.indexOf("Nombre");
+      const matchingYear = yearValues.slice(1).filter(row => idIdx >= 0 && String(row[idIdx] || "").trim() === yearAliases[0]);
+      if (matchingYear.length === 1 && nameIdx >= 0) yearAliases.push(String(matchingYear[0][nameIdx] || "").trim());
+    }
+  }
+  const idCounts = Object.create(null);
+  values.slice(1).forEach(row => {
+    const id = String(row[index.id] || "").trim();
+    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+  });
+  const active = value => ["ACTIVO","ACTIVA","ACTIVE","VIGENTE","MATRICULADO"].indexOf(String(value || "").trim().toUpperCase()) !== -1;
+  const matches = values.slice(1).filter(row => {
+    const id = String(row[index.id] || "").trim();
+    return id && idCounts[id] === 1 &&
+      String(row[index.user] || "").trim() === String(userId || "").trim() &&
+      String(row[index.grade] || "").trim().toUpperCase() === String(session.grado || "").trim().toUpperCase() &&
+      String(row[index.section] || "").trim().toUpperCase() === String(session.seccion || "").trim().toUpperCase() &&
+      yearAliases.indexOf(String(row[index.year] || "").trim()) !== -1 && active(row[index.state]);
+  });
+  if (matches.length !== 1) return deny(matches.length ? "ATTENDANCE_STUDENT_ENROLLMENT_AMBIGUOUS" : "ATTENDANCE_STUDENT_NOT_ENROLLED");
+  return { authorized:true,code:"OK" };
 }
 
 function normalizeAttendanceStatus_(value) {
@@ -12703,7 +12808,7 @@ function ensureAttendanceSessionClosureHeader_(sheet) {
   return index;
 }
 
-function getAttendanceSessionForTeacher_(ss, sesionId, teacherUserId) {
+function getAttendanceSessionForTeacher_(ss, sesionId, teacherUserId, allowOtherTeacher) {
   const sheet = ss && ss.getSheetByName("SesionesAsistencia");
   if (!sheet || sheet.getLastRow() < 2) throw new Error("ATTENDANCE_SESSION_NOT_FOUND");
   const rows = sheet.getDataRange().getValues();
@@ -12719,7 +12824,7 @@ function getAttendanceSessionForTeacher_(ss, sesionId, teacherUserId) {
   }
   if (matches.length !== 1) throw new Error(matches.length > 1 ? "ATTENDANCE_SESSION_ID_AMBIGUOUS" : "ATTENDANCE_SESSION_NOT_FOUND");
   const match = matches[0];
-  if (String(match.row[index.DocenteUserId] || "").trim() !== String(teacherUserId || "").trim()) throw new Error("ATTENDANCE_SESSION_TEACHER_MISMATCH");
+  if (allowOtherTeacher !== true && String(match.row[index.DocenteUserId] || "").trim() !== String(teacherUserId || "").trim()) throw new Error("ATTENDANCE_SESSION_TEACHER_MISMATCH");
   return {
     sheet:sheet,row:match.row,rowNumber:match.rowNumber,index:index,
     state:String(match.row[index.Estado] || "").trim().toUpperCase(),
@@ -12734,8 +12839,8 @@ function getAttendanceSessionForTeacher_(ss, sesionId, teacherUserId) {
 function openAttendanceSession(payload) {
   const request = payload || {};
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) throw new Error("ATTENDANCE_TEACHER_CONTEXT_REQUIRED");
-  if (!request.grado || !request.asignaturaId) throw new Error("Grado y Asignatura son requeridos.");
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("ATTENDANCE_ACTOR_CONTEXT_REQUIRED");
+  if (!request.grado || (actor.role === "Profesor" && !request.asignaturaId)) throw new Error("Grado y Asignatura son requeridos.");
   if (request.docenteUserId && String(request.docenteUserId).trim() !== String(actor.userId).trim()) throw new Error("ATTENDANCE_SESSION_TEACHER_MISMATCH");
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error", code:"LOCK_TIMEOUT" };
@@ -12746,7 +12851,7 @@ function openAttendanceSession(payload) {
     const now = new Date();
     const fecha = String(request.fecha || Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd")).trim();
     const selection = { grado:request.grado,seccion:request.seccion || "A",asignaturaId:request.asignaturaId,fecha:fecha,anoId:request.anoId || "",ofertaId:request.ofertaId || "" };
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, selection, { requireActiveYear:true });
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, selection, { requireActiveYear:true,requireTeacherAssignment:actor.role === "Profesor" });
     if (!offerAccess || offerAccess.authorized !== true) throw new Error(offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED");
     const sesionId = "SES-AST-" + Utilities.getUuid();
     const row = new Array(sheet.getLastColumn()).fill("");
@@ -13384,20 +13489,69 @@ function getSaceAttendanceSnapshot(payload) {
 function getBatchAttendanceRecords(payload) {
   const request = payload || {};
   const sesionIds = Array.isArray(request.sesionIds) ? request.sesionIds.map(value => String(value || "").trim()) : [];
-  if (!sesionIds.length || sesionIds.length > 100 || sesionIds.some(id => !id) || new Set(sesionIds).size !== sesionIds.length) return { status:"error",code:"ATTENDANCE_SESSION_SCOPE_REQUIRED" };
-  const userFilter = Array.isArray(request.userIds) && request.userIds.length ? request.userIds.map(value => String(value || "").trim()) : null;
-  if (userFilter && (userFilter.length > 200 || userFilter.some(id => !id) || new Set(userFilter).size !== userFilter.length)) return { status:"error",code:"ATTENDANCE_STUDENT_ROSTER_INVALID" };
+  const userIds = Array.isArray(request.userIds) ? request.userIds.map(value => String(value || "").trim()) : [];
+  const fechaInicio = String(request.fechaInicio || "").trim(), fechaFin = String(request.fechaFin || "").trim();
+  const gradoFilter = String(request.grado || "").trim(), seccionFilter = String(request.seccion || "").trim();
+  if (sesionIds.length > 100 || userIds.length > 500 || sesionIds.some(id => !id) || userIds.some(id => !id) ||
+      new Set(sesionIds).size !== sesionIds.length || new Set(userIds).size !== userIds.length) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_INVALID" };
+  if ((fechaInicio && !/^\d{4}-\d{2}-\d{2}$/.test(fechaInicio)) || (fechaFin && !/^\d{4}-\d{2}-\d{2}$/.test(fechaFin)) ||
+      (fechaInicio && fechaFin && fechaInicio > fechaFin) || (!!gradoFilter !== !!seccionFilter)) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_INVALID" };
+  if (!sesionIds.length && !userIds.length && !fechaInicio && !fechaFin && !gradoFilter) return { status:"error",code:"ATTENDANCE_BATCH_FILTER_REQUIRED" };
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) return { status:"error",code:"ATTENDANCE_TEACHER_CONTEXT_REQUIRED" };
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID), regSheet = ss.getSheetByName("RegistrosAsistencia");
   if (!regSheet || regSheet.getLastRow() <= 1) return { status:"success",count:0,data:[] };
-  const allRows = regSheet.getDataRange().getValues().slice(1), records = [];
-  for (let i = 0; i < sesionIds.length; i++) {
-    const sessionId = sesionIds[i], session = getAttendanceSessionForTeacher_(ss, sessionId, actor.userId);
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:false });
-    if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
+  const allRows = regSheet.getDataRange().getValues().slice(1);
+  const userFilter = userIds.length ? new Set(userIds) : null;
+  const sessionFilter = sesionIds.length ? new Set(sesionIds) : null;
+  const dateOfRecord = row => {
+    if (!row[8]) return "";
+    const value = new Date(row[8]);
+    return !isNaN(value.getTime()) ? Utilities.formatDate(value, Session.getScriptTimeZone(), "yyyy-MM-dd") : "";
+  };
+  const candidateIds = new Set();
+  allRows.forEach(row => {
+    const sessionId = String(row[1] || "").trim(), userId = String(row[2] || "").trim(), date = dateOfRecord(row);
+    if (!sessionId || !userId || (sessionFilter && !sessionFilter.has(sessionId)) || (userFilter && !userFilter.has(userId))) return;
+    if (fechaInicio && date && date < fechaInicio) return;
+    if (fechaFin && date && date > fechaFin) return;
+    candidateIds.add(sessionId);
+  });
+  if (sessionFilter) sesionIds.forEach(id => candidateIds.add(id));
+  if (candidateIds.size > 100) return { status:"error",code:"ATTENDANCE_BATCH_SESSION_LIMIT_EXCEEDED" };
+  const records = [];
+  for (const sessionId of candidateIds) {
+    let session = null, isDaily = false;
+    const dailyMatch = /^SES-DIARIA-(\d{4}-\d{2}-\d{2})-(.+)-([^-]+)$/.exec(sessionId);
+    if (dailyMatch) {
+      isDaily = true;
+      session = {
+        fecha:dailyMatch[1],grado:dailyMatch[2],seccion:dailyMatch[3],
+        asignaturaId:String(request.asignaturaId || request.asignatura || "").trim(),
+        anoId:"",ofertaId:"",departmentId:"",institutionId:"",state:"CERRADA"
+      };
+    } else {
+      try {
+        session = getAttendanceSessionForTeacher_(ss, sessionId, actor.userId, actor.role !== "Profesor");
+      } catch (error) {
+        if (actor.role === "Profesor" && String(error && error.message || error) === "ATTENDANCE_SESSION_TEACHER_MISMATCH") continue;
+        if (String(error && error.message || error) === "ATTENDANCE_SESSION_NOT_FOUND") continue;
+        return { status:"error",code:String(error && error.message || error) };
+      }
+    }
+    if (!session) continue;
+    if (gradoFilter && (String(session.grado || "").trim().toUpperCase() !== gradoFilter.toUpperCase() ||
+        String(session.seccion || "").trim().toUpperCase() !== seccionFilter.toUpperCase())) continue;
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, {
+      requireActiveYear:false,requireTeacherAssignment:actor.role === "Profesor"
+    });
+    if (!offerAccess || offerAccess.authorized !== true) continue;
     let rows = allRows.filter(row => String(row[1] || "").trim() === sessionId);
-    if (userFilter) rows = rows.filter(row => userFilter.indexOf(String(row[2] || "").trim()) !== -1);
+    if (userFilter) rows = rows.filter(row => userFilter.has(String(row[2] || "").trim()));
+    rows = rows.filter(row => {
+      const date = dateOfRecord(row);
+      return (!fechaInicio || !date || date >= fechaInicio) && (!fechaFin || !date || date <= fechaFin);
+    });
     if (!rows.length) continue;
     const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, rows.map(row => String(row[2] || "").trim()).filter(Boolean), "READ");
     if (!roster || roster.authorized !== true) return { status:"error",code:roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
@@ -13405,12 +13559,12 @@ function getBatchAttendanceRecords(payload) {
       const userId = String(row[2] || "").trim();
       if (!roster.allowedUserIds[userId]) return;
       const dateValue = row[8] ? new Date(row[8]) : null;
-      const dateKey = dateValue && !isNaN(dateValue.getTime()) ? Utilities.formatDate(dateValue, Session.getScriptTimeZone(), "yyyy-MM-dd") : "";
-      if (request.fechaInicio && dateKey && dateKey < String(request.fechaInicio)) return;
-      if (request.fechaFin && dateKey && dateKey > String(request.fechaFin)) return;
-      records.push({ registroId:row[0],sesionId:sessionId,userId:userId,estadoAsistencia:row[3],horaLlegada:row[4],
-        minutosTardanza:row[5],justificado:row[6] === true || String(row[6]).toLowerCase() === "true",
-        observacionDocente:row[7],fechaRegistro:dateValue && !isNaN(dateValue.getTime()) ? dateValue.toISOString() : null });
+      records.push({
+        registroId:row[0],sesionId:sessionId,userId:userId,estadoAsistencia:row[3],
+        horaLlegada:row[4],minutosTardanza:row[5],
+        justificado:row[6] === true || String(row[6]).toLowerCase() === "true",
+        observacionDocente:row[7],fechaRegistro:dateValue && !isNaN(dateValue.getTime()) ? dateValue.toISOString() : null
+      });
     });
     if (records.length > 5000) return { status:"error",code:"ATTENDANCE_BATCH_RESULT_TOO_LARGE" };
   }
@@ -13421,7 +13575,7 @@ function getBatchAttendanceRecords(payload) {
 function closeAttendanceSession(payload) {
   const request = payload || {};
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) throw new Error("ATTENDANCE_TEACHER_CONTEXT_REQUIRED");
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("ATTENDANCE_ACTOR_CONTEXT_REQUIRED");
   const sesionId = String(request.sesionId || "").trim();
   if (!sesionId) throw new Error("ATTENDANCE_SESSION_ID_REQUIRED");
   const lock = LockService.getScriptLock();
@@ -13431,8 +13585,8 @@ function closeAttendanceSession(payload) {
     const sheet = ss.getSheetByName("SesionesAsistencia");
     if (!sheet) throw new Error("ATTENDANCE_SESSION_NOT_FOUND");
     const index = ensureAttendanceSessionClosureHeader_(sheet);
-    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId);
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:session.state !== "CERRADA" });
+    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId, actor.role !== "Profesor");
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:session.state !== "CERRADA",requireTeacherAssignment:actor.role === "Profesor" });
     if (!offerAccess || offerAccess.authorized !== true) throw new Error(offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED");
     if (session.state === "CERRADA") {
       const existingClose = session.row[index.FechaCierre] instanceof Date ? session.row[index.FechaCierre] : new Date(String(session.row[index.FechaCierre] || ""));
@@ -13452,7 +13606,7 @@ function saveClassAttendance(payload) {
   const request = payload || {}, sesionId = String(request.sesionId || "").trim(), registros = request.registros;
   if (!sesionId || !Array.isArray(registros) || !registros.length || registros.length > 200) throw new Error("ATTENDANCE_RECORDS_INVALID");
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) throw new Error("ATTENDANCE_TEACHER_CONTEXT_REQUIRED");
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("ATTENDANCE_ACTOR_CONTEXT_REQUIRED");
   const studentIds = registros.map(record => String(record && record.userId || "").trim());
   if (studentIds.some(id => !id) || new Set(studentIds).size !== studentIds.length) throw new Error("ATTENDANCE_STUDENT_ROSTER_DUPLICATE");
   const lock = LockService.getScriptLock();
@@ -13461,9 +13615,9 @@ function saveClassAttendance(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sessionSheet = ss.getSheetByName("SesionesAsistencia");
     if (!sessionSheet) throw new Error("ATTENDANCE_SESSION_NOT_FOUND");
     ensureAttendanceSessionClosureHeader_(sessionSheet);
-    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId);
+    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId, actor.role !== "Profesor");
     if (session.state !== "ABIERTA") throw new Error("ATTENDANCE_SESSION_NOT_OPEN");
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:true });
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:true,requireTeacherAssignment:actor.role === "Profesor" });
     if (!offerAccess || offerAccess.authorized !== true) throw new Error(offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED");
     const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, studentIds, "UPDATE");
     if (!roster || roster.authorized !== true) throw new Error(roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED");
@@ -13480,7 +13634,7 @@ function bulkApplyAttendanceStatus(payload) {
   const estadoAsistencia = normalizeAttendanceStatus_(request.estadoAsistencia);
   if (!sesionId || !Array.isArray(estudiantes) || !estudiantes.length || estudiantes.length > 200 || !estadoAsistencia) return { status:"error",code:"ATTENDANCE_BULK_REQUEST_INVALID" };
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) return { status:"error",code:"ATTENDANCE_TEACHER_CONTEXT_REQUIRED" };
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
   const studentIds = estudiantes.map(value => String(value || "").trim());
   if (studentIds.some(id => !id) || new Set(studentIds).size !== studentIds.length) return { status:"error",code:"ATTENDANCE_STUDENT_ROSTER_DUPLICATE" };
   const records = studentIds.map(userId => ({ userId:userId,estadoAsistencia:estadoAsistencia,observacionDocente:request.observacionDocente || "Registro masivo de asistencia" }));
@@ -13490,9 +13644,9 @@ function bulkApplyAttendanceStatus(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sessionSheet = ss.getSheetByName("SesionesAsistencia");
     if (!sessionSheet) return { status:"error",code:"ATTENDANCE_SESSION_NOT_FOUND" };
     ensureAttendanceSessionClosureHeader_(sessionSheet);
-    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId);
+    const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId, actor.role !== "Profesor");
     if (session.state !== "ABIERTA") return { status:"error",code:"ATTENDANCE_SESSION_NOT_OPEN" };
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:true });
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:true,requireTeacherAssignment:actor.role === "Profesor" });
     if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
     const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, studentIds, "UPDATE");
     if (!roster || roster.authorized !== true) return { status:"error",code:roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
@@ -13508,14 +13662,33 @@ function getClassAttendance(payload) {
   const request = payload || {}, sesionId = String(request.sesionId || "").trim();
   if (!sesionId) return { status:"error",code:"ATTENDANCE_SESSION_ID_REQUIRED" };
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) return { status:"error",code:"ATTENDANCE_TEACHER_CONTEXT_REQUIRED" };
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId);
-  const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, { requireActiveYear:false });
-  if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const studentTarget = resolveAttendanceStudentReadTarget_(request, ss, actor, "getClassAttendance", "READ");
+  if (studentTarget.applicable && !studentTarget.authorized) return { status:"error",code:studentTarget.code };
+  const session = getAttendanceSessionForTeacher_(ss, sesionId, actor.userId, studentTarget.applicable || actor.role !== "Profesor");
   const regSheet = ss.getSheetByName("RegistrosAsistencia");
   if (!regSheet || regSheet.getLastRow() <= 1) return { status:"success",data:[] };
   const rows = regSheet.getDataRange().getValues().slice(1).filter(row => String(row[1] || "").trim() === sesionId);
   if (!rows.length) return { status:"success",data:[] };
+  if (studentTarget.applicable) {
+    if (!studentTarget.authorized) return { status:"error",code:studentTarget.code };
+    if (session.departmentId && studentTarget.access && studentTarget.access.departmentId &&
+        String(session.departmentId).trim().toUpperCase() !== String(studentTarget.access.departmentId).trim().toUpperCase()) {
+      return { status:"error",code:"ATTENDANCE_STUDENT_DEPARTMENT_MISMATCH" };
+    }
+    const enrollment = assertAttendanceStudentEnrollmentForSession_(ss, session, studentTarget.userId);
+    if (!enrollment.authorized) return { status:"error",code:enrollment.code };
+    return { status:"success",data:rows.filter(row => String(row[2] || "").trim() === studentTarget.userId).map(row => ({
+      registroId:row[0],sesionId:row[1],userId:row[2],estadoAsistencia:row[3],horaLlegada:row[4],
+      minutosTardanza:row[5],justificado:row[6] === true || String(row[6]).toLowerCase() === "true",
+      observacionDocente:row[7],fechaRegistro:row[8] ? new Date(row[8]).toISOString() : null
+    })) };
+  }
+  const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, session, {
+    requireActiveYear:false,requireTeacherAssignment:actor.role === "Profesor"
+  });
+  if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
   const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, rows.map(row => String(row[2] || "").trim()).filter(Boolean), "READ");
   if (!roster || roster.authorized !== true) return { status:"error",code:roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
   return { status:"success",data:rows.filter(row => roster.allowedUserIds[String(row[2] || "").trim()]).map(row => ({
@@ -13529,16 +13702,16 @@ function getClassAttendance(payload) {
 function saveDailyAttendance(payload) {
   const request = payload || {}, fecha = String(request.fecha || "").trim(), grado = String(request.grado || "").trim();
   const seccion = String(request.seccion || "A").trim(), asignaturaId = String(request.asignaturaId || "").trim(), registros = request.registros;
-  if (!fecha || !grado || !asignaturaId || !Array.isArray(registros) || !registros.length || registros.length > 200) return { status:"error",code:"ATTENDANCE_RECORDS_INVALID" };
+  if (!fecha || !grado || !Array.isArray(registros) || !registros.length || registros.length > 200) return { status:"error",code:"ATTENDANCE_RECORDS_INVALID" };
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) return { status:"error",code:"ATTENDANCE_TEACHER_CONTEXT_REQUIRED" };
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
   const studentIds = registros.map(record => String(record && record.userId || "").trim());
   if (studentIds.some(id => !id) || new Set(studentIds).size !== studentIds.length) return { status:"error",code:"ATTENDANCE_STUDENT_ROSTER_DUPLICATE" };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error",code:"LOCK_TIMEOUT" };
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, { fecha:fecha,grado:grado,seccion:seccion,asignaturaId:asignaturaId }, { requireActiveYear:true });
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, { fecha:fecha,grado:grado,seccion:seccion,asignaturaId:asignaturaId }, { requireActiveYear:true,requireTeacherAssignment:actor.role === "Profesor" });
     if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
     const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, studentIds, "UPDATE");
     if (!roster || roster.authorized !== true) return { status:"error",code:roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
@@ -13627,16 +13800,34 @@ function getAttendanceRoster(payload) {
 function getDailyAttendance(payload) {
   const request = payload || {};
   const fecha = String(request.fecha || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd")).trim();
-  const grado = String(request.grado || "").trim(), seccion = String(request.seccion || "A").trim(), asignaturaId = String(request.asignaturaId || "").trim();
-  if (!fecha || !grado || !asignaturaId) return { status:"error",code:"ATTENDANCE_CONTEXT_REQUIRED" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { status:"error",code:"ATTENDANCE_DATE_INVALID" };
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true || actor.role !== "Profesor" || !actor.userId) return { status:"error",code:"ATTENDANCE_TEACHER_CONTEXT_REQUIRED" };
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, { fecha:fecha,grado:grado,seccion:seccion,asignaturaId:asignaturaId }, { requireActiveYear:false });
-  if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
-  const regSheet = ss.getSheetByName("RegistrosAsistencia");
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), regSheet = ss.getSheetByName("RegistrosAsistencia");
   if (!regSheet || regSheet.getLastRow() <= 1) return { status:"success",data:[] };
-  const data = regSheet.getDataRange().getValues(), dailySessionId = "SES-DIARIA-" + fecha + "-" + grado + "-" + seccion;
+  const data = regSheet.getDataRange().getValues();
+  const studentTarget = resolveAttendanceStudentReadTarget_(request, ss, actor, "getDailyAttendance", "READ");
+  if (studentTarget.applicable) {
+    if (!studentTarget.authorized) return { status:"error",code:studentTarget.code };
+    const prefix = "SES-DIARIA-" + fecha + "-";
+    const exact = request.grado && request.seccion
+      ? "SES-DIARIA-" + fecha + "-" + String(request.grado).trim() + "-" + String(request.seccion).trim()
+      : "";
+    const rows = data.slice(1).filter(row => String(row[2] || "").trim() === studentTarget.userId &&
+      (exact ? String(row[1] || "").trim() === exact : String(row[1] || "").trim().indexOf(prefix) === 0));
+    return { status:"success",data:rows.map(row => ({
+      registroId:row[0],sesionId:row[1],userId:row[2],estadoAsistencia:row[3],horaLlegada:row[4],
+      minutosTardanza:row[5],justificado:row[6] === true || String(row[6]).toLowerCase() === "true",observacionDocente:row[7]
+    })) };
+  }
+  const grado = String(request.grado || "").trim(), seccion = String(request.seccion || "A").trim();
+  const asignaturaId = String(request.asignaturaId || request.asignatura || "").trim();
+  if (!grado) return { status:"error",code:"ATTENDANCE_CONTEXT_REQUIRED" };
+  const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, {
+    fecha:fecha,grado:grado,seccion:seccion,asignaturaId:asignaturaId
+  }, { requireActiveYear:false,requireTeacherAssignment:actor.role === "Profesor" });
+  if (!offerAccess || offerAccess.authorized !== true) return { status:"error",code:offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED" };
+  const dailySessionId = "SES-DIARIA-" + fecha + "-" + grado + "-" + seccion;
   const matching = data.slice(1).filter(row => String(row[1] || "").trim() === dailySessionId);
   if (!matching.length) return { status:"success",data:[] };
   const studentIds = matching.map(row => String(row[2] || "").trim()).filter(Boolean);
