@@ -57,6 +57,7 @@ test("getUserDynamicDashboardConfig lee el rol de la columna real de Usuarios", 
     SPREADSHEET_ID: "TEST",
     SpreadsheetApp: { openById: () => spreadsheet },
     getOrCreateSheet: (ss, name) => ss.getSheetByName(name),
+    getUserVerifiedRole: payload => { payload._verifiedUserId = "EMP-1"; return "Docente"; },
     Logger: { log() {} }
   };
   vm.runInNewContext(extractFunction(backend, "getUserDynamicDashboardConfig"), context);
@@ -76,6 +77,7 @@ test("los roles Docente y Secretaría normalizan al catálogo de módulos corres
       SPREADSHEET_ID: "TEST",
       SpreadsheetApp: { openById: () => spreadsheet },
       getOrCreateSheet: (ss, name) => users,
+      getUserVerifiedRole: payload => { payload._verifiedUserId = "EMP-1"; return role; },
       Logger: { log() {} }
     };
     vm.runInNewContext(extractFunction(backend, "getUserDynamicDashboardConfig"), context);

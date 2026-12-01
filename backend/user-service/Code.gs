@@ -14656,7 +14656,7 @@ function sendChannelNotificationTest(payload) {
 function getUserSettings(payload) {
   const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
   if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
-  const requestedUserId=String(request.userId||(request.currentUser&&request.currentUser.userId)||"").trim();
+  const requestedUserId=String(request.userId||"").trim();
   if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),prefSheet=getOrCreateSheet(ss,"PreferenciasNotificacion");
   const data=prefSheet.getDataRange().getValues();
@@ -14677,7 +14677,7 @@ function getUserSettings(payload) {
 }
 function saveUserSettings(payload) {
   const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
-  const requestedUserId=String(request.userId||(request.currentUser&&request.currentUser.userId)||"").trim();
+  const requestedUserId=String(request.userId||"").trim();
   const preferences=request.preferences;
   if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
