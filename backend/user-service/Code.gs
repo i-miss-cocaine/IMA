@@ -12864,6 +12864,16 @@ function ensureDocumentSignatureSchema_(sheet) {
   return sheet;
 }
 
+function revalidateSignatureActionAfterLock_(action, payload, expectedUserId, expectedRole) {
+  const permission=validateRolePermission(action,payload||{});
+  if(!permission||permission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
+  const role=String(getUserVerifiedRole(payload||{})||"").trim();
+  const userId=String(payload&&payload._verifiedUserId||"").trim();
+  if(!userId||!role||role==="NO_ACCESS"||userId!==String(expectedUserId||"").trim()||
+     role!==String(expectedRole||"").trim())throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  return {userId:userId,role:role};
+}
+
 function registerDocumentSignature(payload) {
   const p = payload || {};
   const requestedRequestId = String(p.solicitudId || "").trim();
@@ -12884,6 +12894,7 @@ function registerDocumentSignature(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado registrando conformidades. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("registerDocumentSignature",p,actorUserId,actorRole);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
     if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
@@ -12985,6 +12996,7 @@ function generateSignatureAuditCertificate(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado generando el certificado de auditoría. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("generateSignatureAuditCertificate",payload,actorUserId,actorRole);
 
     // Una búsqueda por solicitud debe acreditar primero la propiedad de esa solicitud.
     // No se consulta FirmasConformidades para solicitudes ajenas.
@@ -13207,7 +13219,10 @@ function assertInstitutionWideSignatureProviderAccess_(payload) {
 }
 
 function configureAdvancedSignatureProvider(payload) {
-  assertInstitutionWideSignatureProviderAccess_(payload);
+  const initialPermission=validateRolePermission("configureAdvancedSignatureProvider",payload||{});
+  if(!initialPermission||initialPermission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
+  const initialAccess=assertInstitutionWideSignatureProviderAccess_(payload);
+  const expectedUserId=initialAccess.actorUserId,expectedRole=initialAccess.role;
   const {proveedorId,nombreProveedor,endpointUrl,apiKey,hmacSecret,tipoMecanismo,politicaSelladoTiempo,formatoCertificado,estadoHabilitado,configuracionJSON,eliminarApiKey,eliminarHmacSecret}=payload||{};
   const id=String(proveedorId||"").trim(), name=String(nombreProveedor||"").trim();
   if(!name||name.length>160)throw new Error("SIGNATURE_PROVIDER_NAME_REQUIRED");
@@ -13229,6 +13244,9 @@ function configureAdvancedSignatureProvider(payload) {
   const lock=LockService.getScriptLock();let held=false;
   try{
     held=lock.tryLock(10000);if(!held)throw new Error("SIGNATURE_PROVIDER_CONFIGURATION_BUSY");
+     revalidateSignatureActionAfterLock_("configureAdvancedSignatureProvider",payload,expectedUserId,expectedRole);
+     const lockedAccess=assertInstitutionWideSignatureProviderAccess_(payload);
+     if(lockedAccess.institutionId!==initialAccess.institutionId)throw new Error("ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
     const properties=PropertiesService.getScriptProperties();
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet=ensureAdvancedSignatureProviderSheet_(ss);
@@ -13267,24 +13285,34 @@ function configureAdvancedSignatureProvider(payload) {
   }finally{if(held){try{lock.releaseLock();}catch(_){}}}
 }
 function getAdvancedSignatureProviderConfig(payload) {
-  assertInstitutionWideSignatureProviderAccess_(payload);
-  const {proveedorId,soloActivos}=payload||{};
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("ConfiguracionFirmaAvanzada");
-  if(!sheet||sheet.getLastRow()===0)return {status:"success",configuracionDisponible:false,proveedores:[]};
-  const data=sheet.getDataRange().getValues(),start=String((data[0]||[])[0]||"").trim().toLowerCase()==="proveedorid"?1:0;
-  const properties=PropertiesService.getScriptProperties();
-  const providers=data.slice(start).filter(row=>{
-    if(proveedorId&&String(row[0]).trim()!==String(proveedorId).trim())return false;
-    if(soloActivos&&String(row[7]).trim()!=="Activo")return false;
-    return true;
-  }).map(row=>{
-    const id=String(row[0]||"").trim(),apiProp=getAdvancedSignatureProviderSecretPropertyKey_(id,"API_KEY"),hmacProp=getAdvancedSignatureProviderSecretPropertyKey_(id,"HMAC_SECRET");
-    const apiConfigured=!!properties.getProperty(apiProp)||!!String(row[3]||"");
-    const endpoint=String(row[2]||""),endpointHasCredentials=/\/\/[^/@]+:[^/@]+@/.test(endpoint)||/[?&](?:api[_-]?key|hmac[_-]?secret|secret|token|password|credential|access[_-]?token|client[_-]?secret)=/i.test(endpoint);
-    return {proveedorId:row[0],nombreProveedor:row[1],endpointUrl:endpointHasCredentials?"":endpoint,endpointCredentialDetected:endpointHasCredentials,apiKey:apiConfigured?"••••••••":"",apiKeyConfigurada:apiConfigured,hmacSecretConfigurado:!!properties.getProperty(hmacProp),requiereMigracionCredencial:!!String(row[3]||""),tipoMecanismo:row[4]||"FirmaAvanzadaCualificada",politicaSelladoTiempo:row[5],formatoCertificado:row[6]||"X.509_v3",estado:row[7]||"Activo"};
-  });
-  return {status:"success",configuracionDisponible:providers.length>0,proveedores:providers};
+  const p=payload||{},initialPermission=validateRolePermission("getAdvancedSignatureProviderConfig",p);
+  if(!initialPermission||initialPermission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
+  const initialAccess=assertInstitutionWideSignatureProviderAccess_(p);
+  const lock=LockService.getScriptLock();let held=false;
+  try{
+    held=lock.tryLock(10000);if(!held)throw new Error("SIGNATURE_PROVIDER_CONFIGURATION_BUSY");
+    revalidateSignatureActionAfterLock_("getAdvancedSignatureProviderConfig",p,initialAccess.actorUserId,initialAccess.role);
+    const lockedAccess=assertInstitutionWideSignatureProviderAccess_(p);
+    if(lockedAccess.institutionId!==initialAccess.institutionId)throw new Error("ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+    const {proveedorId,soloActivos}=p;
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("ConfiguracionFirmaAvanzada");
+    if(!sheet||sheet.getLastRow()===0)return {status:"success",configuracionDisponible:false,proveedores:[]};
+    const data=sheet.getDataRange().getValues(),start=String((data[0]||[])[0]||"").trim().toLowerCase()==="proveedorid"?1:0;
+    const properties=PropertiesService.getScriptProperties();
+    const providers=data.slice(start).filter(row=>{
+      if(proveedorId&&String(row[0]).trim()!==String(proveedorId).trim())return false;
+      if(soloActivos&&String(row[7]).trim()!=="Activo")return false;
+      return true;
+    }).map(row=>{
+      const id=String(row[0]||"").trim(),apiProp=getAdvancedSignatureProviderSecretPropertyKey_(id,"API_KEY"),hmacProp=getAdvancedSignatureProviderSecretPropertyKey_(id,"HMAC_SECRET");
+      const apiConfigured=!!properties.getProperty(apiProp)||!!String(row[3]||"");
+      const endpoint=String(row[2]||""),endpointHasCredentials=/\/\/[^/@]+:[^/@]+@/.test(endpoint)||/[?&](?:api[_-]?key|hmac[_-]?secret|secret|token|password|credential|access[_-]?token|client[_-]?secret)=/i.test(endpoint);
+      return {proveedorId:row[0],nombreProveedor:row[1],endpointUrl:endpointHasCredentials?"":endpoint,endpointCredentialDetected:endpointHasCredentials,apiKey:apiConfigured?"••••••••":"",apiKeyConfigurada:apiConfigured,hmacSecretConfigurado:!!properties.getProperty(hmacProp),requiereMigracionCredencial:!!String(row[3]||""),tipoMecanismo:row[4]||"FirmaAvanzadaCualificada",politicaSelladoTiempo:row[5],formatoCertificado:row[6]||"X.509_v3",estado:row[7]||"Activo"};
+    });
+    return {status:"success",configuracionDisponible:providers.length>0,proveedores:providers};
+  }finally{if(held){try{lock.releaseLock();}catch(_){}}}
 }
+
 
 function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicitudId, operation) {
   const verifiedRole = getUserVerifiedRole(payload);
@@ -13590,6 +13618,7 @@ function createAdvancedSignatureRequest(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado creando solicitudes de firma. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("createAdvancedSignatureRequest",payload,actorUserId,actorRole);
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const documentAccess = assertAdvancedSignatureDocumentScope_(
@@ -13740,6 +13769,7 @@ function checkAdvancedSignatureStatus(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado consultando el estado de firma. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("checkAdvancedSignatureStatus",payload,actorUserId,actorRole);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const txSheet = getOrCreateSheet(ss, "TransaccionesFirmaAvanzada");
     const lastRow = txSheet.getLastRow();
