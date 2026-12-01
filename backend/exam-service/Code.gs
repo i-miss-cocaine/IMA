@@ -1859,7 +1859,7 @@ function getExamGradeDistributionAnalytics(payload) {
   return withAuthorizedExamRead_("getExamGradeDistributionAnalytics", payload,
     context => getExamGradeDistributionAnalyticsUnlocked_(payload, context));
 }
-function calculateExamPsychometricAnalytics_(deliveryRows, questionRows, examId, examRow, userRows) {
+function calculateExamPsychometricAnalytics_(deliveryRows, questionRows, examId, examRow, userRows, authorizedStudentRoster) {
   const idCounts = Object.create(null);
   (deliveryRows || []).forEach(row => { const id = String(row[0] || "").trim(); if (id) idCounts[id] = (idCounts[id] || 0) + 1; });
   const users = Object.create(null);
@@ -1893,6 +1893,7 @@ function calculateExamPsychometricAnalytics_(deliveryRows, questionRows, examId,
       snapshotQuestions = (questionRows || []).filter(row => String(row[1] || "").trim() === examId);
     }
     const studentId = String(delivery[2] || "").trim();
+    if (authorizedStudentRoster && authorizedStudentRoster[studentId] !== true) return;
     const student = users[studentId] || {};
     const group = [student.grade || String(examRow && examRow[3] || "").trim(),
       student.section || String(examRow && examRow[4] || "").trim()].filter(Boolean).join(" / ") || "Sin grupo";
@@ -1978,15 +1979,19 @@ function getExamGradeDistributionAnalyticsUnlocked_(payload, context) {
   const psychometricQuestions = getSheetOrThrow(ss, "PreguntasExamen").getDataRange().getValues().slice(1)
     .filter(row => String(row[1] || "").trim() === examenId);
   const usersSheet = ss.getSheetByName("Usuarios");
+  const userRows = usersSheet ? usersSheet.getDataRange().getValues() : [];
+  const authorizedStudentRoster = getExamGradebookAuthorizedStudentRoster_(
+    payload, ss, actor, scope, userRows, examRow[3], examRow[4]);
   const psychometric = calculateExamPsychometricAnalytics_(deliveryRows, psychometricQuestions, examenId, examRow,
-    usersSheet ? usersSheet.getDataRange().getValues() : []);
+    userRows, authorizedStudentRoster);
   const deliveryIdCounts = Object.create(null);
   deliveryRows.forEach(row => { const id = String(row[0] || "").trim(); if (id) deliveryIdCounts[id] = (deliveryIdCounts[id] || 0) + 1; });
   const evaluados = [];
   let pendientesCount = 0;
   deliveryRows.forEach(row => {
     const deliveryId = String(row[0] || "").trim();
-    if (!deliveryId || deliveryIdCounts[deliveryId] !== 1 || String(row[1] || "").trim() !== examenId) return;
+    if (!deliveryId || deliveryIdCounts[deliveryId] !== 1 || String(row[1] || "").trim() !== examenId ||
+        authorizedStudentRoster[String(row[2] || "").trim()] !== true) return;
     const estado = String(row[6] || "").trim(), notaRaw = row[5];
     if (estado === "Pendiente" && (notaRaw === "" || notaRaw === null || notaRaw === undefined)) { pendientesCount++; return; }
     const notaNum = parseFloat(notaRaw);
