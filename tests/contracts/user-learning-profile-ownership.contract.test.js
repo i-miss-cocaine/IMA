@@ -41,7 +41,7 @@ function makeHarness(settings = {}) {
     ["PRF-1", "STU-1", "Matemáticas", "Fracciones", "Básico", 4, 3, 75, 82, "2026-11-30"],
     ["PRF-2", "STU-2", "Ciencias", "Energía", "Básico", 2, 1, 50, 61, "2026-11-30"]
   ];
-  let profileReads = 0, spreadsheetOpens = 0, guardianCalls = 0;
+  let profileReads = 0, spreadsheetOpens = 0, guardianCalls = 0, lockHeld = false, lockReleases = 0;
   const ownershipCalls = [];
   const profileSheet = settings.profileSheetMissing ? null : {
     getLastRow: () => profileRows.length,
@@ -63,6 +63,7 @@ function makeHarness(settings = {}) {
     getIdentityInstitutionId_: () => settings.institutionId || "INST-1",
     assertRecordOwnership: (payload, type, id, operation) => {
       ownershipCalls.push({ type, id, operation });
+      if (settings.requireLockForOwnership && !lockHeld) return { authorized: false, code: "RESOURCE_SCOPE_LOCK_REQUIRED" };
       const matches = ownershipRows.slice(1).filter(row =>
         row[1] === (settings.institutionId || "INST-1") &&
         row[2] === type && row[3] === id && row[5] === "ACTIVE"
@@ -85,6 +86,16 @@ function makeHarness(settings = {}) {
         assert.equal(id, "INST-DB");
         return ss;
       }
+    },
+    LockService: {
+      getScriptLock: () => ({
+        tryLock: () => {
+          if (settings.lockAvailable === false || lockHeld) return false;
+          lockHeld = true;
+          return true;
+        },
+        releaseLock: () => { lockHeld = false; lockReleases++; }
+      })
     }
   };
   vm.runInNewContext(extractFunction(source, "resolveAuthorizationRequestStudentScope_"), context);
@@ -93,7 +104,8 @@ function makeHarness(settings = {}) {
     context, ownershipCalls,
     get profileReads() { return profileReads; },
     get spreadsheetOpens() { return spreadsheetOpens; },
-    get guardianCalls() { return guardianCalls; }
+    get guardianCalls() { return guardianCalls; },
+    get lockReleases() { return lockReleases; }
   };
 }
 
@@ -222,4 +234,21 @@ test("un vínculo de tutor con estudiante y expediente discordantes no autoriza 
   assert.equal(result.status, "error");
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
   assert.equal(h.profileReads, 0);
+});
+
+
+test("la lectura verifica ownership mientras conserva el lock y luego lo libera", () => {
+  const h = makeHarness({ role: "Profesor", departmentIds: ["DEP-1"], requireLockForOwnership: true });
+  const result = h.context.getLearningProfile({ _verifiedUserId: "TEACH-1", userId: "STU-1" });
+  assert.equal(result.status, "success");
+  assert.equal(h.lockReleases, 1);
+});
+
+test("la lectura no revela el perfil si otro proceso conserva el lock de ownership", () => {
+  const h = makeHarness({ role: "Profesor", departmentIds: ["DEP-1"], lockAvailable: false });
+  const result = h.context.getLearningProfile({ _verifiedUserId: "TEACH-1", userId: "STU-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_SCOPE_LOCK_TIMEOUT");
+  assert.equal(h.profileReads, 0);
+  assert.equal(h.lockReleases, 0);
 });

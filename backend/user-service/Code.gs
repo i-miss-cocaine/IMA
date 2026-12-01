@@ -5559,7 +5559,11 @@ function getLearningProfile(payload) {
   var requestedUserId = String(p.userId || actorId).trim();
   if (!requestedUserId) return { status: "error", code: "USER_ID_REQUIRED" };
 
+  var lock = null, lockHeld = false;
   try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "RESOURCE_SCOPE_LOCK_TIMEOUT" };
+    lockHeld = true;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var access = resolveAuthorizationRequestStudentScope_(p, ss, requestedUserId, "READ");
     if (!access || access.authorized !== true || !access.studentUserId) {
@@ -5604,6 +5608,10 @@ function getLearningProfile(payload) {
     return { status: "success", data: data };
   } catch (error) {
     return { status: "error", code: "LEARNING_PROFILE_READ_FAILED" };
+  } finally {
+    if (lockHeld && lock) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
 }
 
