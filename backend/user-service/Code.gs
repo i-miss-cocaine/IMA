@@ -7445,36 +7445,42 @@ function submitAnnouncementReceiptConfirmation(payload) {
 }
 
 function getAnnouncementReadReport(payload) {
-  const { comunicadoId } = payload || {};
-  if (!comunicadoId) throw new Error("comunicadoId requerido.");
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var comunicadoId = String(p.comunicadoId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!comunicadoId) return { status: "error", code: "COMMUNICADO_ID_REQUIRED" };
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const rows = getOrCreateSheet(ss, "ConfirmacionesLecturaComunicados").getDataRange().getValues().slice(1);
+  var scope = null;
+  try { scope = getInstitutionalDepartmentScope_(p, role); } catch (_) {}
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
 
-  const filtered = rows.filter(r => String(r[1]).trim() === String(comunicadoId).trim());
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var announcementsSheet = ss.getSheetByName("ComunicadosInstitucionales");
+  if (!announcementsSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  var announcements = announcementsSheet.getDataRange().getValues().slice(1).filter(function(row) {
+    return String(row[0] || "").trim() === comunicadoId;
+  });
+  if (announcements.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
 
-  const mapped = filtered.map(r => ({
-    confirmacionId: r[0],
-    comunicadoId: r[1],
-    userId: r[2],
-    fechaApertura: r[3],
-    fechaConfirmacionExplicit: r[4],
-    estadoConfirmacion: r[5]
-  }));
-
-  return { status: "success", comunicadoId: comunicadoId, totalConfirmaciones: mapped.length, confirmaciones: mapped };
+  var confirmationsSheet = ss.getSheetByName("ConfirmacionesLecturaComunicados");
+  var rows = confirmationsSheet ? confirmationsSheet.getDataRange().getValues().slice(1) : [];
+  var mapped = rows.filter(function(row) {
+    return String(row[1] || "").trim() === comunicadoId;
+  }).map(function(row) {
+    return {
+      confirmacionId: row[0], comunicadoId: row[1], userId: row[2],
+      fechaApertura: row[3], fechaConfirmacionExplicit: row[4], estadoConfirmacion: row[5]
+    };
+  });
+  return {
+    status: "success", comunicadoId: comunicadoId,
+    totalConfirmaciones: mapped.length, confirmaciones: mapped
+  };
 }
-
-
-const DOCUMENT_DELIVERY_HEADERS_ = [
-  "EntregaID","InstitutionID","DepartmentID","DocumentoID","SolicitudID","NombreDocumento",
-  "VersionDocumento","SHA256Documento","DestinatarioUserID","RemitenteUserID","RemitenteRole",
-  "Canal","EstadoDespacho","EstadoCorreo","FechaSolicitud","FechaDespacho","FechaApertura",
-  "SHA256Apertura","FechaConfirmacion","SHA256Confirmacion","EstadoAcuse","ConfirmadoPor",
-  "ObservacionRecepcion","NotificacionID","IdempotencyKey","CorrelationID","HistorialEventosJSON",
-  "UltimoError","FechaExpiracionEnlace","EstadoEnlace","FechaRevocacionEnlace","RevocadoPor",
-  "FechaActualizacion"
-];
 
 function syncDepartmentalDocumentEmailRetry_(ss, deduplicationKey, notificationId) {
   var prefix = "ENTREGA_DOCUMENTAL:";
@@ -15943,44 +15949,60 @@ function getStudentGuardianConsolidatedList(payload) {
 
 // [TAREA-F7-IMP-10] [Fase 7: Planificación Académica, Horarios y Recursos] - Despacho estandarizado de notificaciones por cambios de horario con deduplicación y aislamiento de errores.
 function dispatchScheduleChangeNotifications(payload) {
-  const { horarioId, ofertaId, diaSemana, horaInicio, horaFin, aulaCodigo, docenteUserId, tipoCambio, motivo } = payload || {};
-  if (!horarioId || !diaSemana) throw new Error("horarioId y diaSemana son requeridos para notificar cambios de horario.");
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var horarioId = String(p.horarioId || "").trim();
+  var diaSemana = String(p.diaSemana || "").trim();
+  var docenteUserId = String(p.docenteUserId || "").trim();
+  if (!horarioId || !diaSemana || !docenteUserId) {
+    return { status: "error", code: "SCHEDULE_NOTIFICATION_FIELDS_REQUIRED" };
+  }
 
-  const deduplicationKey = `NOTIF_SCHED_${horarioId}_${diaSemana}_${horaInicio || '00'}`;
-  const titulo = `Cambio de Horario Académico - ${tipoCambio || 'Actualización'}`;
-  const mensaje = `Se ha registrado una modificación en el horario de clase (${horarioId}). ` +
-                  `Día: ${diaSemana}, Hora: ${horaInicio || ''} - ${horaFin || ''}, Aula: ${aulaCodigo || 'Asignada'}. ` +
-                  `${motivo ? 'Motivo: ' + motivo : ''}`;
+  var scope = null;
+  try { scope = getInstitutionalDepartmentScope_(p, role); } catch (_) {}
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
 
-  const recipients = [];
-  if (docenteUserId) recipients.push(docenteUserId);
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var teacher;
+  try { teacher = getInstitutionalUserRecord_(ss, docenteUserId); }
+  catch (_) { return { status: "error", code: "SCHEDULE_TEACHER_NOT_FOUND" }; }
+  var teacherRole = String(teacher.row && teacher.row[6] || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (["profesor", "docente"].indexOf(teacherRole) === -1) {
+    return { status: "error", code: "SCHEDULE_RECIPIENT_NOT_TEACHER" };
+  }
 
-  let successCount = 0;
-  recipients.forEach(targetUser => {
-    try {
-      const res = sendMultiChannelNotification({
-        userId: targetUser,
-        titulo,
-        mensaje,
-        tipo: "CambioHorarioAcademico",
-        categoria: "Horarios",
-        deduplicationKey: `${deduplicationKey}_${targetUser}`,
-        authRole: payload && payload.authRole
-      });
-      if (res && res.status === "success") successCount++;
-    } catch (errNotif) {
-      logStructuredEvent("USER", "dispatchScheduleChangeNotifications", "WARN", "SCHEDULE_NOTIF_FAILED", `Fallo al notificar cambio de horario a ${targetUser}: ${errNotif.message}`, { horarioId, targetUser }, payload && payload.authRole);
-    }
-  });
-
+  var deduplicationKey = "NOTIF_SCHED_" + horarioId + "_" + diaSemana + "_" + String(p.horaInicio || "00");
+  var titulo = "Cambio de Horario Académico - " + String(p.tipoCambio || "Actualización");
+  var mensaje = "Se ha registrado una modificación en el horario de clase (" + horarioId + "). " +
+    "Día: " + diaSemana + ", Hora: " + String(p.horaInicio || "") + " - " + String(p.horaFin || "") +
+    ", Aula: " + String(p.aulaCodigo || "Asignada") + ". " +
+    (p.motivo ? "Motivo: " + p.motivo : "");
+  var result;
+  try {
+    result = sendMultiChannelNotification({
+      userId: docenteUserId, titulo: titulo, mensaje: mensaje,
+      tipo: "CambioHorarioAcademico", categoria: "Horarios",
+      deduplicationKey: deduplicationKey + "_" + docenteUserId,
+      authRole: role
+    });
+  } catch (error) {
+    logStructuredEvent("USER", "dispatchScheduleChangeNotifications", "WARN", "SCHEDULE_NOTIF_FAILED",
+      "Fallo al notificar cambio de horario a " + docenteUserId + ": " + error.message,
+      { horarioId: horarioId, targetUser: docenteUserId }, role);
+    return { status: "error", code: "SCHEDULE_NOTIFICATION_FAILED", despachadas: 0 };
+  }
+  var success = result && result.status === "success";
   return {
-    status: "success",
-    message: `Notificaciones de cambio de horario procesadas para ${recipients.length} destinatario(s).`,
-    despachadas: successCount
+    status: success ? "success" : "error",
+    message: success ? "Notificación de cambio de horario procesada." : "No se pudo despachar la notificación.",
+    despachadas: success ? 1 : 0
   };
 }
 
-// [TAREA-F7-IMP-10] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta del historial de notificaciones de cambios de horario.
 function getScheduleChangeNotificationLogs(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
