@@ -2012,6 +2012,8 @@ function enrollmentBillingConfigObject_(row) {
 function getEnrollmentBillingConfiguration(payload) {
   var input = payload || {}, identity = enrollmentBillingIdentity_(input);
   if (identity.error) return { status: "error", code: identity.code };
+  var permission = validateRolePermission(identity.actor, "getEnrollmentBillingConfiguration", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var year = String(input.anoLectivo || "").trim(), grade = String(input.nivelGrado || "").trim();
   if (!/^\d{4}$/.test(year) || !grade || grade.length > 80) return { status: "error", code: "ENROLLMENT_BILLING_CONFIG_INPUT_INVALID" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), config = null;
@@ -9276,7 +9278,10 @@ function registerCapitalizableAssetImprovement(payload) {
   } finally {lock.releaseLock();}
 }
 function getAssetDepreciationSchedule(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input);
+  var permission=validateRolePermission(actor,"getAssetDepreciationSchedule",input);
+  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var profiles=assetDeprProfileMap_(ss),depreciations=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_).getDataRange().getValues().slice(1);
@@ -13294,28 +13299,58 @@ function accountingJournalLines_(raw) {
 }
 
 function getAdvancedDashboardAnalytics(payload) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const expsRows = getOrCreateSheet(ss, "ExpedientesLaborales").getDataRange().getValues().slice(1);
-  const vacsRows = getOrCreateSheet(ss, "SolicitudesVacaciones").getDataRange().getValues().slice(1);
-  const attsRows = getOrCreateSheet(ss, "DeduccionesAsistencia").getDataRange().getValues().slice(1);
-  const ctrsRows = getOrCreateSheet(ss, "ContratosLaborales").getDataRange().getValues().slice(1);
-
-  const totalActivos = expsRows.filter(r => r[8] === "active" || r[8] === "Activo" || r[8] === "EnPeriodoPrueba").length;
-  const pendientesPermisos = vacsRows.filter(r => r[6] === "PendienteAprobacion" || r[6] === "submitted").length;
-  const hoyStr = new Date().toISOString().split('T')[0];
-  // REVISIÓN DATE PARSING: Guarda de seguridad para evitar RangeError: Invalid time value en registros de fecha vacíos o corruptos
-  const asistenciasHoy = attsRows.filter(r => r[1] && !isNaN(new Date(r[1]).getTime()) && new Date(r[1]).toISOString().split('T')[0] === hoyStr).length;
-  const pctAsistencia = totalActivos > 0 ? Math.min(100, Math.round((asistenciasHoy / totalActivos) * 100)) : 100;
-
-  return {
-    status: "success",
-    metrics: {
-      personalActivoCount: totalActivos,
-      solicitudesPendientesCount: pendientesPermisos,
-      asistenciaHoyPorcentaje: pctAsistencia,
-      contratosAVencerCount: ctrsRows.length
-    }
-  };
+  const input=payload||{},actor=getVerifiedAccountingIdentity_(input);
+  if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  const permission=validateRolePermission(actor,"getAdvancedDashboardAnalytics",input);
+  if(!permission||permission.authorized!==true)return {status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(input,ss,actor);
+  if(!scope||scope.valid!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  const employeeSheet=ss.getSheetByName("ExpedientesLaborales"),ownershipSheet=ss.getSheetByName("ResourceOwnership");
+  if(!employeeSheet)return {status:"error",code:"RESOURCE_SCHEMA_INVALID"};
+  if(!ownershipSheet)return {status:"error",code:"RESOURCE_OWNERSHIP_NOT_CONFIGURED"};
+  const employeeValues=employeeSheet.getDataRange().getValues();
+  const employeeHeaders=["ExpedienteID","PersonaId","UserId","Puesto","Departamento","CentroCosto","FechaIngreso","FechaSalida","EstadoLaboral","Observaciones"];
+  if(!employeeValues||!employeeValues.length||JSON.stringify(employeeValues[0].map(v=>String(v||"").trim()))!==JSON.stringify(employeeHeaders))return {status:"error",code:"RESOURCE_SCHEMA_INVALID"};
+  const ownershipValues=ownershipSheet.getDataRange().getValues();
+  const ownershipHeaders=["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status","RegisteredBy","CreatedAt","UpdatedAt"];
+  if(!ownershipValues||!ownershipValues.length||JSON.stringify(ownershipValues[0].map(v=>String(v||"").trim()))!==JSON.stringify(ownershipHeaders))return {status:"error",code:"RESOURCE_OWNERSHIP_UNVERIFIED"};
+  const expedienteCounts=Object.create(null),userCounts=Object.create(null);
+  employeeValues.slice(1).forEach(row=>{
+    const id=String(row[0]||"").trim(),userId=String(row[2]||"").trim();
+    if(id)expedienteCounts[id]=(expedienteCounts[id]||0)+1;
+    if(userId)userCounts[userId]=(userCounts[userId]||0)+1;
+  });
+  const ownershipSnapshot={resourceRows:employeeValues,ownershipRows:ownershipValues},employeeKeys=new Set(),activeEmployees=[];
+  employeeValues.slice(1).forEach(row=>{
+    const id=String(row[0]||"").trim(),userId=String(row[2]||"").trim(),state=String(row[8]||"").trim();
+    if(!id||!userId||expedienteCounts[id]!==1||userCounts[userId]!==1||["active","activo","enperiodoprueba"].indexOf(state.toLowerCase())===-1)return;
+    const ownership=assertResourceOwnershipForScope_(ss,scope,"EXPEDIENTE_LABORAL",id,"READ",ownershipSnapshot);
+    if(!ownership||ownership.authorized!==true)return;
+    employeeKeys.add(id);employeeKeys.add(userId);activeEmployees.push(row);
+  });
+  function readRows(name,headers){
+    const sheet=ss.getSheetByName(name);if(!sheet)return [];
+    const values=sheet.getDataRange().getValues();
+    if(!values||!values.length||JSON.stringify(values[0].map(v=>String(v||"").trim()))!==JSON.stringify(headers))throw new Error("RESOURCE_SCHEMA_INVALID:"+name);
+    return values.slice(1);
+  }
+  let vacationRows=[],attendanceRows=[],contractRows=[];
+  try{
+    vacationRows=readRows("SolicitudesVacaciones",["SolicitudID","ExpedienteID","Tipo","FechaInicio","FechaFin","DiasSolicitados","Estado","AprobadoPor","Observaciones"]);
+    attendanceRows=readRows("DeduccionesAsistencia",["AsistenciaID","Fecha","EmpleadoId","EmpleadoNombre","HoraEntrada","HoraSalida","MinutosTardanza","EstadoAsistencia","Observaciones"]);
+    contractRows=readRows("ContratosLaborales",["ContratoID","ExpedienteID","TipoContrato","FechaInicio","FechaFin","SalarioBase","Jornada","EstadoContrato","Observaciones"]);
+  }catch(error){return {status:"error",code:"RESOURCE_SCHEMA_INVALID"};}
+  const totalActivos=activeEmployees.length;
+  const pendientesPermisos=vacationRows.filter(row=>employeeKeys.has(String(row[1]||"").trim())&&["pendienteaprobacion","submitted"].indexOf(String(row[6]||"").trim().toLowerCase())!==-1).length;
+  const hoyStr=new Date().toISOString().split("T")[0];
+  const asistenciasHoy=attendanceRows.filter(row=>{
+    const employeeId=String(row[2]||"").trim(),date=row[1];
+    return employeeKeys.has(employeeId)&&date&&!isNaN(new Date(date).getTime())&&new Date(date).toISOString().split("T")[0]===hoyStr;
+  }).length;
+  const scopedContracts=contractRows.filter(row=>employeeKeys.has(String(row[1]||"").trim()));
+  const pctAsistencia=totalActivos>0?Math.min(100,Math.round((asistenciasHoy/totalActivos)*100)):100;
+  return {status:"success",metrics:{personalActivoCount:totalActivos,solicitudesPendientesCount:pendientesPermisos,
+    asistenciaHoyPorcentaje:pctAsistencia,contratosAVencerCount:scopedContracts.length}};
 }
 
 
@@ -14407,6 +14442,8 @@ function createMaterialRequisition(payload) {
 function getMaterialRequisitions(payload) {
   const p=payload||{},actor=getVerifiedAccountingIdentity_(p);
   if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+  const permission=validateRolePermission(actor,"getMaterialRequisitions",p);
+  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,actor);
   if(!scope||scope.authorized!==true)throw new Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
   const sheet=ss.getSheetByName("MaterialesSolicitudes"),rows=sheet?sheet.getDataRange().getValues().slice(1):[];
@@ -14554,10 +14591,17 @@ function manageInventoryReplenishmentPolicy(payload){
  }finally{lock.releaseLock();}
 }
 
-function getInventoryReplenishmentSuggestions(payload){const lock=LockService.getScriptLock();lock.waitLock(10000);try{return getInventoryReplenishmentSuggestionsLocked_(payload);}finally{lock.releaseLock();}}
+function getInventoryReplenishmentSuggestions(payload){
+ const p=payload||{},actor=getVerifiedAccountingIdentity_(p);
+ if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+ const permission=validateRolePermission(actor,"getInventoryReplenishmentSuggestions",p);
+ if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+ const lock=LockService.getScriptLock();lock.waitLock(10000);
+ try{return getInventoryReplenishmentSuggestionsLocked_(p,actor);}finally{lock.releaseLock();}
+}
 
-function getInventoryReplenishmentSuggestionsLocked_(payload){
- const p=payload||{},actor=getVerifiedAccountingIdentity_(p);if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+function getInventoryReplenishmentSuggestionsLocked_(payload,verifiedActor){
+ const p=payload||{},actor=verifiedActor||getVerifiedAccountingIdentity_(p);if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);inventoryAssertDepartmentScope_(p,ss,actor,p.departamento);
  const policySheet=ss.getSheetByName("InventoryReplenishmentPolicies");if(!policySheet)return {status:"success",sugerencias:[]};
  const policies=policySheet.getDataRange().getValues().slice(1).filter(r=>String(r[8])==="Activa"&&(!p.ubicacion||catalogNormalizeText_(r[3])===catalogNormalizeText_(p.ubicacion)));
@@ -15409,7 +15453,9 @@ function manageServiceTariff(payload){
 }
 
 function getServiceTariffs(payload){
- const p=payload||{},lock=LockService.getScriptLock();lock.waitLock(15000);try{transportBillingActor_(p);const sh=serviceEnsureTariffsSheet_(SpreadsheetApp.openById(SPREADSHEET_ID)),rows=sh.getDataRange().getValues().slice(1).filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase()));return {status:"success",tarifas:rows.map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};}finally{lock.releaseLock();}
+ const p=payload||{},actor=transportBillingActor_(p,"getServiceTariffs"),lock=LockService.getScriptLock();
+ lock.waitLock(15000);
+ try{const sh=serviceEnsureTariffsSheet_(SpreadsheetApp.openById(SPREADSHEET_ID)),rows=sh.getDataRange().getValues().slice(1).filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase()));return {status:"success",tarifas:rows.map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};}finally{lock.releaseLock();}
 }
 
 function serviceFamilyHeaderIndex_(headers, aliases) {
