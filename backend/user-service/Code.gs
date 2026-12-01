@@ -18553,142 +18553,187 @@ function getUserDynamicDashboardConfig(payload) {
 }
 
 // [F11-Task03] [P1] - Centro unificado de comunicaciones y mensajería contextual
+function getVerifiedInstitutionalConversationActor_(payload, action) {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const permission = validateRolePermission(action, request);
+  const role = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!permission || permission.authorized !== true || !actorId || !role || role === "NO_ACCESS") {
+    return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+  }
+  return { authorized:true, actorId:actorId, role:role };
+}
+
 function sendInstitutionalMessage(payload) {
-  const { conversacionId, remitenteUserId, destinatarioUserId, asunto, contenido, contextoTipo, contextoId, adjuntosUrls } = payload || {};
-  if (!remitenteUserId || !contenido) throw new Error("remitenteUserId y contenido son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "MensajeriaInstitucional");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["MensajeID", "ConversacionID", "RemitenteUserId", "DestinatarioUserId", "Asunto", "Contenido", "ContextoTipo", "ContextoID", "Adjuntos", "Estado", "FechaRegistro"]);
-  }
-
-  const now = new Date();
-  const mensajeId = "MSG-" + now.getTime();
-  const convId = conversacionId || ("CONV-" + (contextoTipo || "GEN") + "-" + (contextoId || Date.now()));
-
-  sheet.appendRow([
-    mensajeId,
-    convId,
-    String(remitenteUserId).trim(),
-    destinatarioUserId ? String(destinatarioUserId).trim() : "TODOS",
-    asunto || "Mensaje Institucional",
-    contenido,
-    contextoTipo || "GENERAL",
-    contextoId || "N/A",
-    JSON.stringify(adjuntosUrls || []),
-    "Enviado",
-    now
-  ]);
-
-  return {
-    status: "success",
-    mensajeId: mensajeId,
-    conversacionId: convId,
-    message: "Mensaje institucional registrado correctamente en el contexto correspondiente."
-  };
-}
-
-function getInstitutionalConversations(payload) {
-  const { userId, contextoTipo, contextoId, incluirArchivados } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "MensajeriaInstitucional");
-  const data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) return { status: "success", conversaciones: [] };
-
-  const convMap = {};
-  for (let i = 1; i < data.length; i++) {
-    const row = data[i];
-    const cId = String(row[1]).trim();
-    const rem = String(row[2]).trim();
-    const dest = String(row[3]).trim();
-    const ctxT = String(row[6]).trim();
-    const ctxId = String(row[7]).trim();
-    const est = String(row[9]).trim();
-
-    if (userId && rem !== String(userId).trim() && dest !== String(userId).trim() && dest !== "TODOS") continue;
-    if (contextoTipo && ctxT !== contextoTipo) continue;
-    if (contextoId && ctxId !== contextoId) continue;
-    if (!incluirArchivados && est === "Archivado") continue;
-
-    if (!convMap[cId]) {
-      convMap[cId] = {
-        conversacionId: cId,
-        asunto: row[4],
-        contextoTipo: ctxT,
-        contextoId: ctxId,
-        ultimoMensaje: row[5],
-        fechaUltimoMensaje: row[10] ? new Date(row[10]).toISOString() : null,
-        estado: est,
-        totalMensajes: 0
-      };
+  const request=payload||{},identity=getVerifiedInstitutionalConversationActor_(request,"sendInstitutionalMessage");
+  if(!identity.authorized)return {status:"error",code:identity.code};
+  const suppliedSender=String(request.remitenteUserId||"").trim(),contenido=String(request.contenido||"");
+  if(suppliedSender&&suppliedSender!==identity.actorId)return {status:"error",code:"MESSAGE_SENDER_MISMATCH"};
+  if(!contenido.trim())return {status:"error",code:"MESSAGE_FIELDS_REQUIRED"};
+  const recipientRaw=String(request.destinatarioUserId||"TODOS").trim()||"TODOS";
+  const recipient=recipientRaw.toUpperCase()==="TODOS"?"TODOS":recipientRaw;
+  if(recipient===identity.actorId)return {status:"error",code:"MESSAGE_RECIPIENT_INVALID"};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"CONVERSATION_LOCK_BUSY"};
+  let notificationPayload=null,result=null;
+  try{
+    const lockedIdentity=getVerifiedInstitutionalConversationActor_(request,"sendInstitutionalMessage");
+    if(!lockedIdentity.authorized||lockedIdentity.actorId!==identity.actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getUserContextScope(request);
+    if(!scope||scope.status!=="success"||scope.authorized!==true||String(scope.userId||"").trim()!==identity.actorId){
+      return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
     }
-    convMap[cId].totalMensajes++;
-    convMap[cId].ultimoMensaje = row[5];
-    convMap[cId].fechaUltimoMensaje = row[10] ? new Date(row[10]).toISOString() : null;
-  }
-
-  return { status: "success", conversaciones: Object.values(convMap) };
-}
-
-function getConversationMessages(payload) {
-  const { conversacionId, userId } = payload || {};
-  if (!conversacionId) throw new Error("conversacionId es requerido.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "MensajeriaInstitucional");
-  const data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) return { status: "success", mensajes: [] };
-
-  const mensajes = [];
-  for (let i = 1; i < data.length; i++) {
-    const row = data[i];
-    if (String(row[1]).trim() === String(conversacionId).trim()) {
-      const rem = String(row[2]).trim();
-      const dest = String(row[3]).trim();
-      if (userId && rem !== String(userId).trim() && dest !== String(userId).trim() && dest !== "TODOS") continue;
-
-      mensajes.push({
-        mensajeId: row[0],
-        conversacionId: row[1],
-        remitenteUserId: rem,
-        destinatarioUserId: dest,
-        asunto: row[4],
-        contenido: row[5],
-        contextoTipo: row[6],
-        contextoId: row[7],
-        adjuntos: row[8] ? JSON.parse(row[8]) : [],
-        estado: row[9],
-        fechaRegistro: row[10] ? new Date(row[10]).toISOString() : null
+    if(recipient==="TODOS"){
+      if(scope.institutionWide!==true)return {status:"error",code:"INSTITUTION_SCOPE_REQUIRED"};
+    }else{
+      try{getInstitutionalUserRecord_(ss,recipient);}catch(error){return {status:"error",code:error.message||"MESSAGE_RECIPIENT_INVALID"};}
+      if(scope.institutionWide!==true){
+        const directory=getDepartmentScopedUserIds_(request,ss,scope);
+        if(!directory||directory.authorized!==true||directory.userIds[recipient]!==true){
+          return {status:"error",code:"MESSAGE_RECIPIENT_OUT_OF_SCOPE"};
+        }
+      }
+    }
+    const sheet=getOrCreateSheet(ss,"MensajeriaInstitucional");
+    const headers=["MensajeID","ConversacionID","RemitenteUserId","DestinatarioUserId","Asunto","Contenido","ContextoTipo","ContextoID","Adjuntos","Estado","FechaRegistro"];
+    if(sheet.getLastRow()===0)sheet.appendRow(headers);
+    const data=sheet.getDataRange().getValues();
+    if(!data.length||headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"INSTITUTIONAL_MESSAGE_SCHEMA_INVALID"};
+    const idCounts=Object.create(null);
+    data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+    if(Object.keys(idCounts).some(id=>idCounts[id]!==1))return {status:"error",code:"MESSAGE_ID_AMBIGUOUS"};
+    const convId=String(request.conversacionId||"").trim()||("CONV-"+Utilities.getUuid());
+    const existing=data.slice(1).filter(row=>String(row[1]||"").trim()===convId);
+    if(existing.length){
+      const participants=new Set(),contexts=new Set();
+      existing.forEach(row=>{
+        const from=String(row[2]||"").trim(),to=String(row[3]||"").trim();
+        if(from)participants.add(from);if(to)participants.add(to);
+        contexts.add(String(row[6]||"").trim()+"::"+String(row[7]||"").trim());
       });
+      if(existing.some(row=>String(row[9]||"").trim()==="Archivado"))return {status:"error",code:"CONVERSATION_CLOSED"};
+      if(!participants.has(identity.actorId)||!participants.has(recipient)||participants.size>2||
+          Array.from(participants).some(id=>id!==identity.actorId&&id!==recipient))return {status:"error",code:"CONVERSATION_PARTICIPANT_MISMATCH"};
+      if(contexts.size!==1)return {status:"error",code:"CONVERSATION_CONTEXT_MISMATCH"};
+      if(request.contextoTipo||request.contextoId){
+        const requestedContext=String(request.contextoTipo||"GENERAL").trim()+"::"+String(request.contextoId||"N/A").trim();
+        if(!contexts.has(requestedContext))return {status:"error",code:"CONVERSATION_CONTEXT_MISMATCH"};
+      }
     }
+    const messageId="MSG-"+Utilities.getUuid(),now=new Date();
+    const attachments=Array.isArray(request.adjuntosUrls)?request.adjuntosUrls.slice(0,10):[];
+    const contextType=String(request.contextoTipo||(existing[0]&&existing[0][6])||"GENERAL").trim();
+    const contextId=String(request.contextoId||(existing[0]&&existing[0][7])||"N/A").trim();
+    sheet.appendRow([messageId,convId,identity.actorId,recipient,String(request.asunto||"Mensaje Institucional"),
+      contenido,contextType,contextId,JSON.stringify(attachments),"Enviado",now]);
+    notificationPayload={userId:recipient==="TODOS"?"":recipient,titulo:"Nuevo Mensaje Institucional",
+      mensaje:"Ha recibido un mensaje institucional.",tipo:"Mensaje",categoria:"Comunicacion"};
+    result={status:"success",mensajeId:messageId,conversacionId:convId,message:"Mensaje institucional registrado correctamente."};
+  }catch(error){return {status:"error",code:error.message||"INSTITUTIONAL_MESSAGE_SAVE_FAILED"};}
+  finally{lock.releaseLock();}
+  if(notificationPayload&&notificationPayload.userId){
+    try{createUserNotificationForTrustedWorkflow_(notificationPayload);}catch(error){logDebug("Error creando notificacion de mensaje:",error.message);}
   }
-
-  return { status: "success", conversacionId, mensajes };
+  return result;
 }
-
+function getInstitutionalConversations(payload) {
+  const request=payload||{},identity=getVerifiedInstitutionalConversationActor_(request,"getInstitutionalConversations");
+  if(!identity.authorized)return {status:"error",code:identity.code,conversaciones:[]};
+  const requestedUserId=String(request.userId||"").trim();
+  if(requestedUserId&&requestedUserId!==identity.actorId)return {status:"error",code:"MESSAGE_USER_MISMATCH",conversaciones:[]};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("MensajeriaInstitucional");
+  if(!sheet)return {status:"success",conversaciones:[]};
+  const data=sheet.getDataRange().getValues();
+  const headers=["MensajeID","ConversacionID","RemitenteUserId","DestinatarioUserId","Asunto","Contenido","ContextoTipo","ContextoID","Adjuntos","Estado","FechaRegistro"];
+  if(data.length&&headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"INSTITUTIONAL_MESSAGE_SCHEMA_INVALID",conversaciones:[]};
+  if(data.length<=1)return {status:"success",conversaciones:[]};
+  const idCounts=Object.create(null);
+  data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+  const convMap=Object.create(null);
+  for(let i=1;i<data.length;i++){
+    const row=data[i]||[],messageId=String(row[0]||"").trim(),conversationId=String(row[1]||"").trim();
+    const senderId=String(row[2]||"").trim(),recipientId=String(row[3]||"").trim();
+    const contextType=String(row[6]||"").trim(),contextId=String(row[7]||"").trim(),state=String(row[9]||"").trim();
+    if(!messageId||idCounts[messageId]!==1||!conversationId||
+      (senderId!==identity.actorId&&recipientId!==identity.actorId&&recipientId!=="TODOS"))continue;
+    if(request.contextoTipo&&contextType!==String(request.contextoTipo).trim())continue;
+    if(request.contextoId&&contextId!==String(request.contextoId).trim())continue;
+    if(request.incluirArchivados!==true&&state==="Archivado")continue;
+    const date=row[10]?new Date(row[10]):null;
+    if(!convMap[conversationId])convMap[conversationId]={conversacionId:conversationId,asunto:row[4],
+      contextoTipo:contextType,contextoId:contextId,ultimoMensaje:row[5],
+      fechaUltimoMensaje:date&&Number.isFinite(date.getTime())?date.toISOString():null,
+      estado:state,totalMensajes:0};
+    convMap[conversationId].totalMensajes++;
+    convMap[conversationId].ultimoMensaje=row[5];
+    convMap[conversationId].fechaUltimoMensaje=date&&Number.isFinite(date.getTime())?date.toISOString():null;
+    convMap[conversationId].estado=state;
+  }
+  return {status:"success",conversaciones:Object.values(convMap)};
+}
+function getConversationMessages(payload) {
+  const request=payload||{},identity=getVerifiedInstitutionalConversationActor_(request,"getConversationMessages");
+  const conversacionId=String(request.conversacionId||"").trim();
+  if(!identity.authorized)return {status:"error",code:identity.code,conversacionId:conversacionId,mensajes:[]};
+  if(!conversacionId)return {status:"error",code:"CONVERSATION_ID_REQUIRED",mensajes:[]};
+  const requestedUserId=String(request.userId||"").trim();
+  if(requestedUserId&&requestedUserId!==identity.actorId)return {status:"error",code:"MESSAGE_USER_MISMATCH",mensajes:[]};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("MensajeriaInstitucional");
+  if(!sheet)return {status:"success",conversacionId:conversacionId,mensajes:[]};
+  const data=sheet.getDataRange().getValues(),mensajes=[];
+  const headers=["MensajeID","ConversacionID","RemitenteUserId","DestinatarioUserId","Asunto","Contenido","ContextoTipo","ContextoID","Adjuntos","Estado","FechaRegistro"];
+  if(data.length&&headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"INSTITUTIONAL_MESSAGE_SCHEMA_INVALID",conversacionId:conversacionId,mensajes:[]};
+  const idCounts=Object.create(null);
+  data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+  for(let i=1;i<data.length;i++){
+    const row=data[i]||[],messageId=String(row[0]||"").trim();
+    if(String(row[1]||"").trim()!==conversacionId||!messageId||idCounts[messageId]!==1)continue;
+    const senderId=String(row[2]||"").trim(),recipientId=String(row[3]||"").trim();
+    if(senderId!==identity.actorId&&recipientId!==identity.actorId&&recipientId!=="TODOS")continue;
+    let attachments=[];
+    try{attachments=row[8]?(typeof row[8]==="string"?JSON.parse(row[8]):row[8]):[];}catch(_){continue;}
+    const date=row[10]?new Date(row[10]):null;
+    mensajes.push({mensajeId:row[0],conversacionId:row[1],remitenteUserId:senderId,
+      destinatarioUserId:recipientId,asunto:row[4],contenido:row[5],contextoTipo:row[6],
+      contextoId:row[7],adjuntos:attachments,estado:row[9],
+      fechaRegistro:date&&Number.isFinite(date.getTime())?date.toISOString():null});
+  }
+  return {status:"success",conversacionId:conversacionId,mensajes:mensajes};
+}
 function archiveInstitutionalConversation(payload) {
-  const { conversacionId } = payload || {};
-  if (!conversacionId) throw new Error("conversacionId es requerido.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "MensajeriaInstitucional");
-  const data = sheet.getDataRange().getValues();
-
-  let actualizados = 0;
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][1]).trim() === String(conversacionId).trim()) {
-      sheet.getRange(i + 1, 10).setValue("Archivado");
-      actualizados++;
+  const request=payload||{},identity=getVerifiedInstitutionalConversationActor_(request,"archiveInstitutionalConversation");
+  const conversacionId=String(request.conversacionId||"").trim();
+  if(!identity.authorized)return {status:"error",code:identity.code};
+  if(!conversacionId)return {status:"error",code:"CONVERSATION_ID_REQUIRED"};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"CONVERSATION_LOCK_BUSY"};
+  try{
+    const lockedIdentity=getVerifiedInstitutionalConversationActor_(request,"archiveInstitutionalConversation");
+    if(!lockedIdentity.authorized||lockedIdentity.actorId!==identity.actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("MensajeriaInstitucional");
+    if(!sheet)return {status:"error",code:"CONVERSATION_NOT_FOUND"};
+    const data=sheet.getDataRange().getValues(),rows=[];
+    const headers=["MensajeID","ConversacionID","RemitenteUserId","DestinatarioUserId","Asunto","Contenido","ContextoTipo","ContextoID","Adjuntos","Estado","FechaRegistro"];
+    if(data.length&&headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"INSTITUTIONAL_MESSAGE_SCHEMA_INVALID"};
+    const idCounts=Object.create(null);
+    data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+    for(let i=1;i<data.length;i++)if(String(data[i][1]||"").trim()===conversacionId){
+      const messageId=String(data[i][0]||"").trim();
+      if(!messageId||idCounts[messageId]!==1)return {status:"error",code:"MESSAGE_ID_AMBIGUOUS"};
+      rows.push({row:i+1,values:data[i]});
     }
-  }
-
-  return { status: "success", conversacionId, actualizados, message: `Conversación ${conversacionId} archivada correctamente.` };
+    if(!rows.length)return {status:"error",code:"CONVERSATION_NOT_FOUND"};
+    const scope=getUserContextScope(request),institutionWide=!!(scope&&scope.status==="success"&&scope.authorized===true&&scope.institutionWide===true);
+    const canArchive=rows.every(item=>{
+      const sender=String(item.values[2]||"").trim(),recipient=String(item.values[3]||"").trim();
+      return sender===identity.actorId||recipient===identity.actorId||(recipient==="TODOS"&&institutionWide);
+    });
+    if(!canArchive)return {status:"error",code:"CONVERSATION_PARTICIPANT_REQUIRED"};
+    let updated=0;
+    rows.forEach(item=>{sheet.getRange(item.row,10).setValue("Archivado");updated++;});
+    return {status:"success",conversacionId:conversacionId,actualizados:updated,message:"Conversación archivada correctamente."};
+  }finally{lock.releaseLock();}
 }
-
-// [F8-Task21] [TAREA-ARQ-06] [Anexo Técnico: Arquitectura de Roles - Servicio de Comunicaciones Institucionales] - Modelo común de comunicaciones inter-rol, gestión de solicitudes e hilos de conversación con idempotencia
 function getInstitutionalCommunicationsSchema(payload) {
   try {
     var commTables = [
