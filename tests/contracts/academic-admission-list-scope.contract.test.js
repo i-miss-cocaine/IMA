@@ -52,6 +52,8 @@ function makeContext(options={}){
   extract(sharedSource,"evaluateDepartmentReferenceAccess_"),
   extract(sharedSource,"filterDepartmentScopedRecords_"),
   extract(academicSource,"persistAcademicDepartmentScopeAudit_"),
+  extract(academicSource,"assertResourceOwnershipForScope_"),
+  extract(academicSource,"assertAcademicAdmissionRequestScopeAccess_"),
   extract(academicSource,"filterAcademicAdmissionRequestsByDepartment_"),
   extract(academicSource,"getAdmissionRequests")
  ].join("\n"),context);
@@ -60,7 +62,7 @@ function makeContext(options={}){
 test("la lista de admisiones limita solicitudes al departamento y audita las referencias excluidas",()=>{
  const h=makeContext(),result=h.context.getAdmissionRequests({});
  assert.equal(result.status,"success");
- assert.deepEqual(Array.from(result.data,row=>row.solicitudId),["ADM-A"]);
+ assert.deepEqual(Array.from(result.requests,row=>row.solicitudId),["ADM-A"]);
  const audit=h.sheets.AuditoriaAccesoDepartamental.rows();
  assert.equal(audit.length,3);
  assert.deepEqual(audit.slice(1).map(row=>row[11]),["ALLOW","DENY"]);
@@ -100,13 +102,26 @@ test("el alcance institucional solo lista solicitudes con ownership activo del m
  const h=makeContext({scope:{authorized:true,institutionId:"INST-1",membershipId:"MEM-ADMIN",departmentIds:[],activeDepartmentId:"",institutionWide:true}});
  const result=h.context.getAdmissionRequests({});
  assert.equal(result.status,"success");
- assert.deepEqual(Array.from(result.data,row=>row.solicitudId),["ADM-A","ADM-B"]);
+ assert.deepEqual(Array.from(result.requests,row=>row.solicitudId),["ADM-A","ADM-B"]);
 });
 test("la consulta de admisiones no devuelve resultados si la auditoría no puede persistirse",()=>{
  const h=makeContext({auditRows:[["wrong","schema"]]});
  const result=h.context.getAdmissionRequests({});
  assert.equal(result.status,"error");
  assert.equal(result.code,"RESOURCE_SCOPE_DENIED");
+});
+test("el modo legacy también excluye IDs ambiguos y registra la denegación",()=>{
+ const duplicate=["ADM-A","2026-11-03","2026","9","Otra","Persona","","2013-01-01","","","otra@example.invalid","Enviada","Web","",""];
+ const legacyScope={authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],activeDepartmentId:"DEP-A",institutionWide:false};
+ const h=makeContext({scope:legacyScope,requests:[
+  ["ADM-A","2026-11-01","2026","7","Ana","Uno","","2015-01-01","","","ana@example.invalid","Enviada","Web","",""],
+  duplicate
+ ]});
+ h.context.RESOURCE_OWNERSHIP_REQUEST_CACHE_=new Map();
+ const result=h.context.getAdmissionRequests({});
+ assert.equal(result.status,"success");
+ assert.deepEqual(Array.from(result.requests),[]);
+ assert.equal(h.sheets.AuditoriaAccesoDepartamental.rows()[1][12],"ADMISSION_REQUEST_ID_AMBIGUOUS");
 });
 test("la consulta de admisiones falla cerrada si no puede adquirir el lock de auditoría",()=>{
  const h=makeContext({lockFailure:true});
