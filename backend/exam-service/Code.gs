@@ -3156,7 +3156,9 @@ function getRubricsUnlocked_(payload, context) {
     const id = String(row[0] || "").trim();
     if (!id || idCounts[id] !== 1 || String(row[3] || "").trim() === "Eliminada") return;
     const ownershipRecords = ownedRubrics[id];
-    if (ownershipRecords && ownershipRecords.length) {
+    if (!ownershipRecords || ownershipRecords.length === 0) {
+      if (scope.institutionWide !== true) return;
+    } else {
       if (ownershipRecords.length !== 1) return;
       const owner = ownershipRecords[0];
       const departmentId = String(owner[4] || "").trim();
