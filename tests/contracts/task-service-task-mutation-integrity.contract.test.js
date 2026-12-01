@@ -91,6 +91,7 @@ test("assertTaskServiceStudentCanAccessTask deniega tareas marcadas Inactiva",()
   getVerifiedTaskIdentity_:()=>actor,
   normalizeString:value=>String(value||"").toLowerCase().trim(),
   getTaskServiceUserProfile:()=>({grado:"7",seccion:"A"}),
+  isInTeacherList:()=>true,
   getTaskServiceStudentDepartmentScope_:()=>({authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"]}),
   assertTaskServiceResourceOwnership_:()=>({authorized:true})
  };
