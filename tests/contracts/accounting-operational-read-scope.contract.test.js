@@ -107,8 +107,9 @@ test("getAssetDepreciationSchedule exige permiso antes de abrir hojas o lock",()
 });
 test("getServiceTariffs exige permiso antes de adquirir lock",()=>{
  let locks=0,actions=[];
+ const transportActor=Object.assign({},actor,{role:"Contador"});
  const ctx={
-  getVerifiedAccountingIdentity_:()=>actor,
+  getVerifiedAccountingIdentity_:()=>transportActor,
   validateRolePermission:(a,action)=>{actions.push(action);return{authorized:false,code:"ROLE_PERMISSION_DENIED"};},
   LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}
  };
