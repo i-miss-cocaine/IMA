@@ -6181,13 +6181,18 @@ function toBase64(file) {
         tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400 italic"><i class="fas fa-spinner fa-spin mr-2"></i>Cargando lista de asistencia del grupo...</td></tr>';
 
         try {
+            const selAsignatura = document.getElementById('att-filter-asignatura')?.value || "";
+            if (!selGrado || !selSeccion || !selAsignatura) throw new Error("Seleccione grado, sección y asignatura para consultar asistencia.");
+            const attendanceContext = { fecha: selDate, grado: selGrado, seccion: selSeccion, asignaturaId: selAsignatura };
             const [stRes, attRes] = await Promise.all([
-                fetchApi('USER', 'getStudentsByGradoSeccion', { grado: selGrado, seccion: selSeccion }),
-                fetchApi('ACADEMIC', 'getDailyAttendance', { fecha: selDate, grado: selGrado, seccion: selSeccion })
+                fetchApi('ACADEMIC', 'getAttendanceRoster', attendanceContext),
+                fetchApi('ACADEMIC', 'getDailyAttendance', attendanceContext)
             ]);
+            if (!stRes || stRes.status !== 'success') throw new Error(stRes?.code || stRes?.message || "No fue posible validar la lista del grupo.");
+            if (!attRes || attRes.status !== 'success') throw new Error(attRes?.code || attRes?.message || "No fue posible consultar la asistencia.");
 
-            const students = stRes.status === 'success' ? (stRes.data || []) : [];
-            const existingRegs = attRes.status === 'success' ? (attRes.data || []) : [];
+            const students = stRes.data || [];
+            const existingRegs = attRes.data || [];
 
             currentAttendanceStudents = students;
 
@@ -6198,7 +6203,9 @@ function toBase64(file) {
 
             tbody.innerHTML = students.map((s, idx) => {
                 const reg = existingRegs.find(r => String(r.userId).trim() === String(s.userId).trim());
-                const estadoActual = reg ? reg.estadoAsistencia : "Presente";
+                const approvedJustification = !!(reg && reg.justificado);
+                const legacyJustified = !!(reg && String(reg.estadoAsistencia || "").trim().toUpperCase() === "JUSTIFICADA" && !approvedJustification);
+                const estadoActual = approvedJustification ? "Justificada" : (legacyJustified ? "Ausente" : (reg ? reg.estadoAsistencia : "Presente"));
                 const horaLlegada = reg ? (reg.horaLlegada || "") : "";
                 const obs = reg ? (reg.observacionDocente || "") : "";
 
@@ -6209,11 +6216,11 @@ function toBase64(file) {
                             <div class="text-[9px] text-gray-400 font-mono">LISTA #${s.numeroLista || idx + 1} | ${s.userId}</div>
                         </td>
                         <td class="p-2 text-center">
-                            <select class="p-2 text-xs border border-gray-200 rounded-xl font-bold att-status-select" data-userid="${s.userId}">
+                            <select class="p-2 text-xs border border-gray-200 rounded-xl font-bold att-status-select" data-userid="${s.userId}" data-justified="${approvedJustification ? "true" : "false"}">
                                 <option value="Presente" ${estadoActual === "Presente" ? "selected" : ""}>Presente</option>
                                 <option value="Ausente" ${estadoActual === "Ausente" ? "selected" : ""}>Ausente</option>
                                 <option value="Tardanza" ${estadoActual === "Tardanza" ? "selected" : ""}>Tardanza</option>
-                                <option value="Justificada" ${estadoActual === "Justificada" ? "selected" : ""}>Justificada</option>
+                                <option value="Justificada" ${estadoActual === "Justificada" ? "selected" : ""} disabled>Justificada (requiere aprobación)</option>
                                 <option value="SalidaAnticipada" ${estadoActual === "SalidaAnticipada" ? "selected" : ""}>Salida Anticipada</option>
                             </select>
                         </td>
@@ -6266,11 +6273,13 @@ function toBase64(file) {
         const selDate = document.getElementById('att-filter-date')?.value || new Date().toISOString().split('T')[0];
         const selGrado = document.getElementById('att-filter-grado')?.value;
         const selSeccion = document.getElementById('att-filter-seccion')?.value;
+        const selAsignatura = document.getElementById('att-filter-asignatura')?.value || "";
 
         const selects = document.querySelectorAll('.att-status-select');
         const registros = [];
 
         selects.forEach(sel => {
+            if (sel.dataset.justified === "true" && sel.value === "Justificada") return;
             const uId = sel.dataset.userid;
             const timeInp = document.querySelector(`.att-time-input[data-userid="${uId}"]`);
             const obsInp = document.querySelector(`.att-obs-input[data-userid="${uId}"]`);
@@ -6292,6 +6301,7 @@ function toBase64(file) {
                 fecha: selDate,
                 grado: selGrado,
                 seccion: selSeccion,
+                asignaturaId: selAsignatura,
                 registros: registros
             });
 
