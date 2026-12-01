@@ -2955,6 +2955,8 @@ function getTrainingAnalyticsReport(payload) {
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   var role = normalizeVacationRole_(actor.role);
   if (["recursoshumanos", "administrador"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
+  var permission = validateRolePermission(actor, "getTrainingAnalyticsReport", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var courseSheet = ss.getSheetByName("CatalogoCursosCapacitacion");
   var enrollmentSheet = ss.getSheetByName("InscripcionesCapacitacion");
@@ -6092,8 +6094,8 @@ function purchaseQuotationEnsureSheet_(ss, name, headers) {
   if (!purchaseQuotationSheetSchemaValid_(sheet, headers)) throw new Error("PURCHASE_QUOTATION_SCHEMA_INVALID");
   return sheet;
 }
-function purchaseQuotationAccess_(payload, ss, write) {
-  var actor = getVerifiedAccountingIdentity_(payload || {});
+function purchaseQuotationAccess_(payload, ss, write, verifiedActor) {
+  var actor = verifiedActor || getVerifiedAccountingIdentity_(payload || {});
   if (!actor || actor.authorized !== true) return { authorized: false, code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   var role = normalizePurchaseAwardRole_(actor.role);
   if (!role) return { authorized: false, code: "ROLE_NOT_ALLOWED" };
@@ -6229,7 +6231,11 @@ function submitPurchaseQuotation(payload) {
   } finally { lock.releaseLock(); }
 }
 function getPurchaseQuotations(payload) {
-  var input = payload || {}, ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, false);
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getPurchaseQuotations", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, false, actor);
   if (!access.authorized) return { status: "error", code: access.code };
   var request;
   try { request = purchaseQuotationRequest_(input, ss, access, true, true); } catch (error) { return { status: "error", code: String(error.message || "PURCHASE_REQUEST_INVALID") }; }
@@ -6241,7 +6247,11 @@ function getPurchaseQuotations(payload) {
     estadoSelection: row[9], observaciones: row[10] }; }) };
 }
 function getPurchaseQuotationMatrix(payload) {
-  var input = payload || {}, ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, false);
+  var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "getPurchaseQuotationMatrix", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), access = purchaseQuotationAccess_(input, ss, false, actor);
   if (!access.authorized) return { status: "error", code: access.code };
   var request;
   try { request = purchaseQuotationRequest_(input, ss, access, true, true); } catch (error) { return { status: "error", code: String(error.message || "PURCHASE_REQUEST_INVALID") }; }
