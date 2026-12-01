@@ -6045,103 +6045,226 @@ function saveInstitutionalCriterion(payload) {
   return { status: "success", message: "Criterio institucional guardado.", data: { criterioId: cid } };
 }
 
+function getAuthorizedUserStudentIds_(payload, ss) {
+  const request = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+  const role = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  const deny = code => ({ authorized:false, code:code, userIds:Object.create(null) });
+  if (!actorId || !role || role === "NO_ACCESS") return deny("VERIFIED_IDENTITY_REQUIRED");
+  const institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) return deny("IDENTITY_CONFIGURATION_REQUIRED");
+
+  const usersSheet = ss && ss.getSheetByName("Usuarios");
+  const expedienteSheet = ss && ss.getSheetByName("ExpedientesEstudiantes");
+  const ownershipSheet = ss && ss.getSheetByName("ResourceOwnership");
+  if (!usersSheet || !expedienteSheet || !ownershipSheet) return deny("RESOURCE_OWNERSHIP_NOT_CONFIGURED");
+  const users = usersSheet.getDataRange().getValues();
+  const expedientes = expedienteSheet.getDataRange().getValues();
+  const ownership = ownershipSheet.getDataRange().getValues();
+  if (!users.length || users[0].length < 11 ||
+      String(users[0][0] || "").trim() !== "UserID" ||
+      String(users[0][6] || "").trim() !== "Rol" ||
+      String(users[0][10] || "").trim() !== "Estado" ||
+      !expedientes.length || String(expedientes[0][0] || "").trim() !== "ExpedienteID" ||
+      String(expedientes[0][1] || "").trim() !== "UserID" ||
+      !ownership.length ||
+      JSON.stringify(ownership[0].map(String)) !== JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_)) {
+    return deny("RESOURCE_OWNERSHIP_SCHEMA_INVALID");
+  }
+
+  const userCounts = Object.create(null), activeStudents = Object.create(null);
+  users.slice(1).forEach(row => {
+    const userId = String(row[0] || "").trim();
+    if (!userId) return;
+    userCounts[userId] = (userCounts[userId] || 0) + 1;
+    const userRole = String(row[6] || "").trim();
+    const state = String(row[10] || "Activa").trim().toUpperCase();
+    if (["ESTUDIANTE","ALUMNO"].indexOf(userRole.toUpperCase()) !== -1 &&
+        ["ACTIVA","ACTIVO","ACTIVE"].indexOf(state) !== -1) activeStudents[userId] = true;
+  });
+  const expedienteCounts = Object.create(null), expedienteUserCounts = Object.create(null);
+  expedientes.slice(1).forEach(row => {
+    const expedienteId = String(row[0] || "").trim(), userId = String(row[1] || "").trim();
+    if (expedienteId) expedienteCounts[expedienteId] = (expedienteCounts[expedienteId] || 0) + 1;
+    if (userId) expedienteUserCounts[userId] = (expedienteUserCounts[userId] || 0) + 1;
+  });
+  const ownerCounts = Object.create(null), ownerDepartments = Object.create(null);
+  ownership.slice(1).forEach(row => {
+    const rowInstitution = String(row[1] || "").trim();
+    const type = String(row[2] || "").trim().toUpperCase();
+    const resourceId = String(row[3] || "").trim();
+    if (rowInstitution !== institutionId || type !== "EXPEDIENTE_ESTUDIANTE" ||
+        String(row[5] || "").trim().toUpperCase() !== "ACTIVE" || !resourceId) return;
+    ownerCounts[resourceId] = (ownerCounts[resourceId] || 0) + 1;
+    ownerDepartments[resourceId] = String(row[4] || "").trim();
+  });
+  const userIds = Object.create(null);
+  const includeExpediente = (expedienteId, userId) => {
+    const expId = String(expedienteId || "").trim(), targetUserId = String(userId || "").trim();
+    if (!expId || !targetUserId || expedienteCounts[expId] !== 1 ||
+        expedienteUserCounts[targetUserId] !== 1 || userCounts[targetUserId] !== 1 ||
+        activeStudents[targetUserId] !== true || ownerCounts[expId] !== 1 ||
+        !ownerDepartments[expId]) return;
+    userIds[targetUserId] = true;
+  };
+
+  if (["ESTUDIANTE","ALUMNO"].indexOf(String(role).trim().toUpperCase()) !== -1) {
+    if (request.userId && String(request.userId).trim() !== actorId) return deny("RESOURCE_SCOPE_DENIED");
+    expedientes.slice(1).forEach(row => {
+      if (String(row[1] || "").trim() === actorId) includeExpediente(row[0], actorId);
+    });
+  } else if (["PADRE","TUTOR","PADRETUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(
+      String(role).trim().toUpperCase().replace(/[^A-Z]/g, "")) !== -1) {
+    let linked;
+    try { linked = getGuardianStudents(request); } catch (_) { return deny("RESOURCE_SCOPE_DENIED"); }
+    const students = linked && Array.isArray(linked.data) ? linked.data : [];
+    students.forEach(student => {
+      if (!hasExplicitGuardianDomainPermission_(student, "permisoAcademico")) return;
+      includeExpediente(student.expedienteEstudianteId, student.studentUserId || student.userId);
+    });
+  } else {
+    const scope = getUserContextScope(request);
+    const directory = getDepartmentScopedUserIds_(request, ss, scope);
+    if (!directory || directory.authorized !== true) return deny(directory && directory.code || "RESOURCE_SCOPE_DENIED");
+    Object.keys(directory.userIds || {}).forEach(userId => {
+      if (directory.userIds[userId] === true && activeStudents[userId] === true && userCounts[userId] === 1) userIds[userId] = true;
+    });
+  }
+
+  const requestedUserId = String(request.userId || "").trim();
+  if (requestedUserId) {
+    if (userIds[requestedUserId] !== true) return deny("RESOURCE_NOT_FOUND");
+    return { authorized:true, code:"OK", userIds:Object.assign(Object.create(null), { [requestedUserId]:true }) };
+  }
+  if (!Object.keys(userIds).length) return deny("RESOURCE_SCOPE_DENIED");
+  return { authorized:true, code:"OK", userIds:userIds };
+}
+
 function getFormativeEvaluations(payload) {
-  const { userId, dominio, grado, seccion, parcial } = payload || {};
+  const request = payload || {};
+  const permission = validateRolePermission("getFormativeEvaluations", request);
+  if (!permission || permission.authorized !== true) return { status:"error", code:"RESOURCE_SCOPE_DENIED", data:[] };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const access = getAuthorizedUserStudentIds_(request, ss);
+  if (!access.authorized) return { status:"error", code:access.code, data:[] };
   const sheet = getOrCreateSheet(ss, "EvaluacionesFormativas");
   const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [] };
-
-  const evaluations = data.slice(1).filter(r => {
-    if (userId && String(r[1]).trim() !== String(userId).trim()) return false;
-    if (dominio && normalizeString(r[2]) !== normalizeString(dominio)) return false;
+  const headers = ["ID","UserID","Dominio","CriterioID","CalificacionValor","ObservacionObjetiva","Contexto","AutorID","VisibilidadBoletin","FechaRegistro"];
+  if (data.length && headers.some((header,index)=>String(data[0][index]||"").trim()!==header)) {
+    return { status:"error", code:"FORMATIVE_EVALUATION_SCHEMA_INVALID", data:[] };
+  }
+  const rows = data.slice(1), idCounts = Object.create(null);
+  rows.forEach(row=>{const id=String(row[0]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
+  const dominio = String(request.dominio || "").trim();
+  const evaluations = rows.filter(row=>{
+    const id=String(row[0]||"").trim(), targetUserId=String(row[1]||"").trim();
+    if(!id||idCounts[id]!==1||access.userIds[targetUserId]!==true)return false;
+    if(dominio&&normalizeString(row[2])!==normalizeString(dominio))return false;
     return true;
-  }).map(r => ({
-    evaluacionId: r[0],
-    userId: r[1],
-    dominio: r[2],
-    criterioId: r[3],
-    calificacionValor: r[4],
-    observacionObjetiva: r[5],
-    contexto: r[6],
-    autorId: r[7],
-    visibilidadBoletin: r[8] === true || String(r[8]).toLowerCase() === "true",
-    fechaRegistro: r[9] ? new Date(r[9]).toISOString() : null
-  }));
-
-  return { status: "success", data: evaluations };
+  }).map(row=>{
+    const date=row[9]?new Date(row[9]):null;
+    return {evaluacionId:row[0],userId:row[1],dominio:row[2],criterioId:row[3],calificacionValor:row[4],
+      observacionObjetiva:row[5],contexto:row[6],autorId:row[7],
+      visibilidadBoletin:row[8]===true||String(row[8]).toLowerCase()==="true",
+      fechaRegistro:date&&Number.isFinite(date.getTime())?date.toISOString():null};
+  });
+  return {status:"success",data:evaluations};
 }
 
 function saveFormativeEvaluation(payload) {
-  const { userId, dominio, criterioId, calificacionValor, observacionObjetiva, contexto, autorId, visibilidadBoletin } = payload || {};
-  if (!userId || !dominio || !calificacionValor) throw new Error("userId, dominio y calificacionValor son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "EvaluacionesFormativas");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["ID", "UserID", "Dominio", "CriterioID", "CalificacionValor", "ObservacionObjetiva", "Contexto", "AutorID", "VisibilidadBoletin", "FechaRegistro"]);
+  const request=payload||{},userId=String(request.userId||"").trim(),dominio=String(request.dominio||"").trim();
+  if(!userId||!dominio||request.calificacionValor===undefined||request.calificacionValor===null||request.calificacionValor==="") {
+    return {status:"error",code:"FORMATIVE_EVALUATION_FIELDS_REQUIRED"};
   }
-
-  const evalId = "EVF-" + Date.now();
-  const now = new Date();
-
-  sheet.appendRow([
-    evalId,
-    userId,
-    dominio,
-    criterioId || "CRIT-GENERAL",
-    calificacionValor,
-    observacionObjetiva || "",
-    contexto || "Rutinario",
-    autorId || "Docente",
-    visibilidadBoletin !== false,
-    now
-  ]);
-
-  return { status: "success", message: "Evaluación formativa registrada.", data: { evaluacionId: evalId } };
+  const permission=validateRolePermission("saveFormativeEvaluation",request);
+  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+  const actorId=String(request._verifiedUserId||"").trim();
+  if(!actorId||getUserVerifiedRole(request)==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"FORMATIVE_EVALUATION_LOCK_TIMEOUT"};
+  try {
+    const lockedPermission=validateRolePermission("saveFormativeEvaluation",request);
+    if(!lockedPermission||lockedPermission.authorized!==true||
+        String(request._verifiedUserId||"").trim()!==actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    const access=getAuthorizedUserStudentIds_(request,ss);
+    if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
+    const sheet=getOrCreateSheet(ss,"EvaluacionesFormativas");
+    const headers=["ID","UserID","Dominio","CriterioID","CalificacionValor","ObservacionObjetiva","Contexto","AutorID","VisibilidadBoletin","FechaRegistro"];
+    if(sheet.getLastRow()===0)sheet.appendRow(headers);
+    const data=sheet.getDataRange().getValues();
+    if(!data.length||headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"FORMATIVE_EVALUATION_SCHEMA_INVALID"};
+    const counts=Object.create(null);
+    data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+    if(Object.keys(counts).some(id=>counts[id]!==1))return {status:"error",code:"FORMATIVE_EVALUATION_ID_AMBIGUOUS"};
+    const evalId="EVF-"+Date.now()+"-"+Utilities.getUuid().slice(0,8);
+    if(counts[evalId])return {status:"error",code:"FORMATIVE_EVALUATION_ID_AMBIGUOUS"};
+    sheet.appendRow([evalId,userId,dominio,request.criterioId||"CRIT-GENERAL",request.calificacionValor,
+      request.observacionObjetiva||"",request.contexto||"Rutinario",actorId,request.visibilidadBoletin===false?false:true,new Date()]);
+    return {status:"success",message:"Evaluación formativa registrada.",data:{evaluacionId:evalId}};
+  } catch(error) {
+    return {status:"error",code:error.message||"FORMATIVE_EVALUATION_SAVE_FAILED"};
+  } finally {lock.releaseLock();}
 }
 
 function getSupportPlans(payload) {
-  const { userId } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PlanesAcompanamiento");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [] };
-
-  const plans = data.slice(1).filter(r => {
-    if (userId && String(r[1]).trim() !== String(userId).trim()) return false;
-    return true;
-  }).map(r => ({
-    planId: r[0],
-    userId: r[1],
-    situacionMeliorar: r[2],
-    objetivos: r[3] ? (typeof r[3] === 'string' ? JSON.parse(r[3]) : r[3]) : [],
-    responsableId: r[4],
-    fechaInicio: r[5] ? new Date(r[5]).toISOString() : null,
-    fechaRevision: r[6] ? new Date(r[6]).toISOString() : null,
-    estado: r[7] || "Activo"
-  }));
-
-  return { status: "success", data: plans };
+  const request=payload||{};
+  const permission=validateRolePermission("getSupportPlans",request);
+  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED",data:[]};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  const access=getAuthorizedUserStudentIds_(request,ss);
+  if(!access.authorized)return {status:"error",code:access.code,data:[]};
+  const sheet=getOrCreateSheet(ss,"PlanesAcompanamiento"),data=sheet.getDataRange().getValues();
+  const headers=["PlanID","UserID","SituacionMeliorar","ObjetivosJSON","ResponsableID","FechaInicio","FechaRevision","Estado"];
+  if(data.length&&headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"SUPPORT_PLAN_SCHEMA_INVALID",data:[]};
+  const rows=data.slice(1),counts=Object.create(null);
+  rows.forEach(row=>{const id=String(row[0]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+  const plans=[];
+  rows.forEach(row=>{
+    const id=String(row[0]||"").trim(),targetUserId=String(row[1]||"").trim();
+    if(!id||counts[id]!==1||access.userIds[targetUserId]!==true)return;
+    let objectives=[];
+    try{objectives=row[3]?(typeof row[3]==="string"?JSON.parse(row[3]):row[3]):[];}catch(_){return;}
+    const start=row[5]?new Date(row[5]):null,review=row[6]?new Date(row[6]):null;
+    plans.push({planId:row[0],userId:row[1],situacionMeliorar:row[2],objetivos:objectives,responsableId:row[4],
+      fechaInicio:start&&Number.isFinite(start.getTime())?start.toISOString():null,
+      fechaRevision:review&&Number.isFinite(review.getTime())?review.toISOString():null,estado:row[7]||"Activo"});
+  });
+  return {status:"success",data:plans};
 }
 
 function saveSupportPlan(payload) {
-  const { planId, userId, situacionMeliorar, objetivos, responsableId, fechaRevision } = payload || {};
-  if (!userId || !situacionMeliorar) throw new Error("userId y situacionMeliorar son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PlanesAcompanamiento");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["PlanID", "UserID", "SituacionMeliorar", "ObjetivosJSON", "ResponsableID", "FechaInicio", "FechaRevision", "Estado"]);
-  }
-
-  const pid = planId || ("PLAN-ACOMP-" + Date.now());
-  const objJSON = JSON.stringify(objetivos || []);
-  const now = new Date();
-
-  sheet.appendRow([pid, userId, situacionMeliorar, objJSON, responsableId || "Orientacion", now, fechaRevision || "", "Activo"]);
-
-  return { status: "success", message: "Plan de acompañamiento guardado.", data: { planId: pid } };
+  const request=payload||{},userId=String(request.userId||"").trim(),situacion=String(request.situacionMeliorar||"").trim();
+  if(!userId||!situacion)return {status:"error",code:"SUPPORT_PLAN_FIELDS_REQUIRED"};
+  const permission=validateRolePermission("saveSupportPlan",request);
+  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+  const actorId=String(request._verifiedUserId||"").trim();
+  if(!actorId||getUserVerifiedRole(request)==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"SUPPORT_PLAN_LOCK_TIMEOUT"};
+  try {
+    const lockedPermission=validateRolePermission("saveSupportPlan",request);
+    if(!lockedPermission||lockedPermission.authorized!==true||
+        String(request._verifiedUserId||"").trim()!==actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=getAuthorizedUserStudentIds_(request,ss);
+    if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
+    const sheet=getOrCreateSheet(ss,"PlanesAcompanamiento");
+    const headers=["PlanID","UserID","SituacionMeliorar","ObjetivosJSON","ResponsableID","FechaInicio","FechaRevision","Estado"];
+    if(sheet.getLastRow()===0)sheet.appendRow(headers);
+    const data=sheet.getDataRange().getValues();
+    if(!data.length||headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"SUPPORT_PLAN_SCHEMA_INVALID"};
+    const counts=Object.create(null);
+    data.slice(1).forEach(row=>{const id=String(row[0]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+    if(Object.keys(counts).some(id=>counts[id]!==1))return {status:"error",code:"SUPPORT_PLAN_ID_AMBIGUOUS"};
+    const requestedId=String(request.planId||"").trim();
+    if(requestedId&&counts[requestedId])return {status:"error",code:"SUPPORT_PLAN_ID_ALREADY_EXISTS"};
+    const planId=requestedId||"PLAN-ACOMP-"+Date.now()+"-"+Utilities.getUuid().slice(0,8);
+    if(counts[planId])return {status:"error",code:"SUPPORT_PLAN_ID_ALREADY_EXISTS"};
+    const objectives=request.objetivos===undefined||request.objetivos===null?[]:request.objetivos;
+    sheet.appendRow([planId,userId,situacion,JSON.stringify(objectives),actorId,new Date(),request.fechaRevision||"","Activo"]);
+    return {status:"success",message:"Plan de acompañamiento guardado.",data:{planId:planId}};
+  }catch(error){return {status:"error",code:error.message||"SUPPORT_PLAN_SAVE_FAILED"};}
+  finally{lock.releaseLock();}
 }
 
 // --- FUNCIONES PORTAL FAMILIAR Y COMUNICACIÓN INSTITUCIONAL (FASE 8) ---
