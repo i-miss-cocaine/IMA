@@ -159,3 +159,5 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Archivos: backend/accounting-service/Code.gs, contrato nuevo, changueslogs.txt y este contexto.
 - HEAD inicial verificado: 809f36f496caf02d81df92ee591aefe00db7049e. Run base 46658952609 SUCCESS: 501/501 Node tests, diez comprobaciones node --check y git diff --check PASS. La ejecución del nuevo contrato queda pendiente de CI después de publicar.
 - TASK-153 permanece En ejecución; no se crea C3.018 hasta completar todos sus criterios. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
+
+- Corrección de verificación C1.731: run 46695155307 FAILURE, 506 pruebas (501 PASS/5 FAIL). La causa fue el extractor VM del contrato, que incluyó inicialización global Apps Script y falló por PropertiesService no definido. Se corrige el límite de extracción sin retirar escenarios; el nuevo run debe confirmar la suite completa.

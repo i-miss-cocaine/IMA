@@ -8,8 +8,9 @@ const source=fs.readFileSync(path.join(__dirname,"../../backend/accounting-servi
 function extract(name){
  const start=source.indexOf("function "+name+"(");
  assert.notEqual(start,-1,"Falta "+name);
- const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;
- const match=next.exec(source);return source.slice(start,match?match.index:source.length);
+ const end=source.indexOf("\n/* Runtime configuration and fail-closed service adapters. */",start);
+ assert.notEqual(end,-1,"No se encontró el límite del bloque de funciones");
+ return source.slice(start,end);
 }
 const headers=["ExpedienteID","PersonaId","UserId","Puesto","Departamento","CentroCosto","FechaIngreso","FechaSalida","EstadoLaboral"];
 const employees=[

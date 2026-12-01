@@ -4969,3 +4969,5 @@ C1.731 — IMA-ITER-20261201-015 — PERMISO EXPLÍCITO EN AUTOSERVICIO LABORAL
 - Pruebas contractuales nuevas: denegación antes de leer datos si falta permiso; usuario propio no puede sustituir targetUserId; personal solo accede al expediente dentro del ámbito; identidad verificada se reutiliza; IDs de usuario ambiguos fallan cerrados.
 - Verificación previa del HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e. CI base: run 46658952609 SUCCESS, 501/501 pruebas Node.js, diez node --check y git diff --check PASS.
 - Pruebas del cambio: pendientes de ejecución en GitHub Actions tras el commit. No se declara cierre de TASK-153 ni se crea checkpoint nuevo.
+
+C1.731-A — El run 46695155307 ejecutó 506 pruebas: 501 PASS y cinco fallos del nuevo contrato porque el extractor VM incluyó la inicialización global de Apps Script (PropertiesService), no por el comportamiento del endpoint. Se ajusta el límite del extractor para aislar solo la función bajo prueba; conservar todos los cinco escenarios. Repetir suite completa en CI.
