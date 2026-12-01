@@ -5934,9 +5934,10 @@ function getPlanningQualityAndOccupancyReport(payload){
   if(!code||!used[code]||roomCounts[code]!==1||String(r[6]||"").toUpperCase()==="INACTIVO")return;
   const ownership=assertResourceOwnershipForScope_(ss,scope,"AULA",code,"READ",p);
   if(!ownership||ownership.authorized!==true)return;
-  rooms[code]={codigo:r[2],nombre:r[3],capacidad:r[4],tipo:r[5],bloquesAsignados:0,horasSemanales:0};
+  rooms[code]={codigo:r[2],nombre:r[3],capacidad:r[4],tipo:r[5],departmentId:ownership.departmentId,bloquesAsignados:0,horasSemanales:0};
  });
- const schedules=candidateSchedules.filter(r=>!!rooms[String(r[m.aulacodigo]||"").trim()]);
+ const schedules=candidateSchedules.filter(r=>{const room=rooms[String(r[m.aulacodigo]||"").trim()],offer=ix.byId[String(r[m.ofertaid]||"").trim()];return !!room&&!!offer&&String(room.departmentId||"").trim().toUpperCase()===String(offer.departmentId||"").trim().toUpperCase();});
+ const scheduledRoomCodes=Object.create(null);schedules.forEach(r=>{scheduledRoomCodes[String(r[m.aulacodigo]||"").trim()]=true;});
  let active=0,draft=0,cancelled=0;
  schedules.forEach(r=>{
   const state=String(r[m.estado]||"Activo").toUpperCase();
@@ -5948,7 +5949,7 @@ function getPlanningQualityAndOccupancyReport(payload){
    const duration=end[0]*60+end[1]-start[0]*60-start[1];if(duration>0)room.horasSemanales+=duration/60;
   }
  });
- const list=Object.values(rooms);let capacity=0,hours=0;
+ const list=Object.values(rooms).filter(room=>scheduledRoomCodes[String(room.codigo||"").trim()]===true);let capacity=0,hours=0;
  list.forEach(r=>{capacity+=40;r.porcentajeOcupacion=Math.min(100,Math.round(r.horasSemanales/40*100));hours+=r.horasSemanales;});
  const pct=capacity?Math.round(hours/capacity*100):0;
  const cell=value=>{const x=String(value==null?"":value);return '"'+(/^[\s\u0000-\u001F]*[=+\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
