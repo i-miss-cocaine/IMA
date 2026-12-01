@@ -10823,7 +10823,8 @@ function publishClassSchedules(payload) {
       return { status:"error", code:"OFFER_SCOPE_UNVERIFIED" };
     }
     const m = scheduleInfo.map;
-    const requestedOfferIds = Array.isArray(p.ofertaIds) ? p.ofertaIds.map(value => String(value || "").trim()) : [];
+    if (p.ofertaIds !== undefined && !Array.isArray(p.ofertaIds)) return { status:"error", code:"SCHEDULE_OFFER_FILTER_INVALID" };
+  const requestedOfferIds = Array.isArray(p.ofertaIds) ? p.ofertaIds.map(value => String(value || "").trim()) : [];
     const requestedSet = Object.create(null);
     if (requestedOfferIds.length) {
       if (requestedOfferIds.some(id => !id) || new Set(requestedOfferIds).size !== requestedOfferIds.length) {
@@ -10831,7 +10832,7 @@ function publishClassSchedules(payload) {
       }
       for (const offerId of requestedOfferIds) {
         const offer = offerIndex.byId[offerId];
-        if (!offer || !academicDepartmentScopeAllows_(scope, offer.departmentId)) {
+        if (!offer || !isAcademicOfferActive(offer.estado) || !academicDepartmentScopeAllows_(scope, offer.departmentId)) {
           return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
         }
         requestedSet[offerId] = true;
@@ -10849,7 +10850,7 @@ function publishClassSchedules(payload) {
       const offerId = String(row[m.ofertaid] || "").trim();
       if (requestedOfferIds.length && requestedSet[offerId] !== true) return;
       const offer = offerIndex.byId[offerId];
-      if (!offer || !String(offer.departmentId || "").trim()) return;
+      if (!offer || !isAcademicOfferActive(offer.estado) || !String(offer.departmentId || "").trim()) return;
       if (!academicDepartmentScopeAllows_(scope, offer.departmentId)) return;
       if (p.anoLectivo && String(offer.anoId || "").trim() !== String(p.anoLectivo).trim()) return;
       const scheduleId = String(row[m.horarioid] || "").trim();
@@ -10975,7 +10976,7 @@ function filterAcademicScheduleVersionBlocks_(blocks, scope, offerIndex) {
     }
     seen[scheduleId] = true;
     const offer = offerIndex.byId[offerId];
-    if (!offer || !academicDepartmentScopeAllows_(scope, offer.departmentId)) continue;
+    if (!offer || !isAcademicOfferActive(offer.estado) || !academicDepartmentScopeAllows_(scope, offer.departmentId)) continue;
     visible.push({
       horarioId:scheduleId, ofertaId:offerId,
       diaSemana:block.diaSemana !== undefined ? block.diaSemana : block[2],
