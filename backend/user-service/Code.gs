@@ -14742,81 +14742,130 @@ function getLegalDocumentVersions(payload) {
   }
 }
 
+function getLegalDocumentAcceptanceAccessContext_(payload, requestedUserId) {
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var claims = p._verifiedClaims || {};
+  var claimedInstitutionId = String(p._verifiedInstitutionId || claims.institutionId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!institutionId) return { status: "error", code: "IDENTITY_CONFIGURATION_REQUIRED" };
+  if (claimedInstitutionId && claimedInstitutionId !== institutionId) return { status: "error", code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH" };
+  var targetUserId = String(requestedUserId || actorId).trim();
+  if (!targetUserId) return { status: "error", code: "USER_ID_REQUIRED" };
+  if (targetUserId !== actorId) {
+    var scope = getInstitutionalDepartmentScope_(p, role);
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      return { status: "error", code: "LEGAL_ACCEPTANCE_CROSS_USER_SCOPE_DENIED" };
+    }
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var userSheet = ss.getSheetByName("Users") || ss.getSheetByName("Usuarios");
+    if (!userSheet) return { status: "error", code: "LEGAL_ACCEPTANCE_TARGET_USER_UNVERIFIED" };
+    var userRows = userSheet.getDataRange().getValues();
+    var userHeaders = (userRows[0] || []).map(function(value) { return String(value || "").trim().toLowerCase(); });
+    var userIdIndex = userHeaders.indexOf("userid");
+    if (userIdIndex < 0) userIdIndex = userHeaders.indexOf("user id");
+    if (userIdIndex < 0) userIdIndex = 0;
+    var matches = userRows.slice(1).filter(function(row) { return String(row[userIdIndex] || "").trim() === targetUserId; });
+    if (matches.length !== 1) return { status: "error", code: matches.length ? "LEGAL_ACCEPTANCE_TARGET_USER_AMBIGUOUS" : "LEGAL_ACCEPTANCE_TARGET_USER_UNVERIFIED" };
+    try {
+      var membership = getUserRoleMembershipState_(targetUserId, institutionId);
+      if (membership && membership.hasRecords && (!membership.memberships || !membership.memberships.length)) {
+        return { status: "error", code: "LEGAL_ACCEPTANCE_TARGET_USER_MEMBERSHIP_INACTIVE" };
+      }
+    } catch (_) {
+      return { status: "error", code: "LEGAL_ACCEPTANCE_TARGET_USER_MEMBERSHIP_UNVERIFIED" };
+    }
+  }
+  return { status: "success", actorId: actorId, role: role, institutionId: institutionId, targetUserId: targetUserId };
+}
+
 function acceptLegalDocument(payload) {
+  var p = payload || {};
+  var actorRole = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var requestedUserId = String(p.userId || actorId).trim();
+  if (requestedUserId !== actorId) return { status: "error", code: "LEGAL_ACCEPTANCE_IDENTITY_MISMATCH" };
+  var actorAccess = getLegalDocumentAcceptanceAccessContext_(p, actorId);
+  if (!actorAccess || actorAccess.status !== "success") return actorAccess || { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var documentId = String(p.documentId || "").trim();
+  if (!documentId) return { status: "error", code: "LEGAL_DOCUMENT_ID_REQUIRED" };
+  var catalog = getLegalDocumentVersions({});
+  var documents = catalog && catalog.status === "success" && Array.isArray(catalog.documents) ? catalog.documents : [];
+  var document = documents.filter(function(item) { return String(item.id || "").trim() === documentId; })[0];
+  if (!document) return { status: "error", code: "LEGAL_DOCUMENT_NOT_ALLOWED" };
+  var version = String(p.version || document.version || "").trim();
+  if (!version || version !== String(document.version || "").trim()) return { status: "error", code: "LEGAL_DOCUMENT_VERSION_MISMATCH" };
+  var effectiveDate = new Date(document.effectiveDate);
+  if (!isFinite(effectiveDate.getTime()) || effectiveDate.getTime() > Date.now()) return { status: "error", code: "LEGAL_DOCUMENT_NOT_EFFECTIVE" };
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "LEGAL_ACCEPTANCE_CONCURRENCY_LOCKED" };
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const { documentId, version, userId } = payload || {};
-
-    if (!documentId || !userId) {
-      throw new Error("ID de documento y ID de usuario obligatorios.");
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "AceptacionesPoliticas");
+    var headers = ["AceptacionID", "UserID", "DocumentoID", "Version", "RolUsuario", "FechaAceptacion", "Estado"];
+    var data = sheet.getDataRange().getValues();
+    if (!data.length || !data.some(function(row) { return (row || []).some(function(value) { return value !== "" && value !== null && value !== undefined; }); })) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers.slice()]);
+      data = [headers.slice()];
     }
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "AceptacionesPoliticas");
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(["AceptacionID", "UserID", "DocumentoID", "Version", "RolUsuario", "FechaAceptacion", "Estado"]);
+    if (JSON.stringify((data[0] || []).slice(0, headers.length).map(String)) !== JSON.stringify(headers)) {
+      return { status: "error", code: "LEGAL_ACCEPTANCE_SCHEMA_INVALID" };
     }
-
-    const acceptId = "ACEPT-" + Date.now();
-    const now = new Date().toISOString();
-
-    sheet.appendRow([
-      acceptId,
-      userId,
-      documentId,
-      version || "v1.0-2026",
-      verifiedRole,
-      now,
-      "ACEPTADO"
-    ]);
-
-    logStructuredEvent("USER", "acceptLegalDocument", "INFO", "LEGAL_DOC_ACCEPTED", `Documento ${documentId} aceptado por usuario ${userId}`, { documentId, version }, verifiedRole);
-
-    return {
-      status: "success",
-      message: "Aceptación registrada correctamente.",
-      acceptId: acceptId,
-      timestamp: now
-    };
-  } catch (error) {
-    return { status: "error", message: error.message };
+    var matches = data.slice(1).filter(function(row) {
+      return String(row[1] || "").trim() === actorId &&
+        String(row[2] || "").trim() === documentId &&
+        String(row[3] || "").trim() === version;
+    });
+    if (matches.length > 1) return { status: "error", code: "LEGAL_ACCEPTANCE_DUPLICATE_RECORD" };
+    if (matches.length === 1) {
+      if (String(matches[0][6] || "").trim().toUpperCase() !== "ACEPTADO") {
+        return { status: "error", code: "LEGAL_ACCEPTANCE_RECORD_STATE_INVALID" };
+      }
+      return { status: "success", idempotent: true, acceptId: matches[0][0], timestamp: matches[0][5],
+        message: "La aceptación vigente ya estaba registrada." };
+    }
+    var acceptId = "ACEPT-" + Utilities.getUuid();
+    var now = new Date().toISOString();
+    sheet.appendRow([acceptId, actorId, documentId, version, actorRole, now, "ACEPTADO"]);
+    try {
+      logStructuredEvent("USER", "acceptLegalDocument", "INFO", "LEGAL_DOC_ACCEPTED",
+        "Documento legal aceptado por la identidad verificada.",
+        { documentId: documentId, version: version, actorUserId: actorId }, actorRole);
+    } catch (_) {}
+    return { status: "success", message: "Aceptación registrada correctamente.", acceptId: acceptId, timestamp: now };
+  } finally {
+    lock.releaseLock();
   }
 }
+
 
 function getLegalDocumentAcceptances(payload) {
-  try {
-    const { userId } = payload || {};
-    if (!userId) throw new Error("ID de usuario requerido.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = ss.getSheetByName("AceptacionesPoliticas");
-    if (!sheet) return { status: "success", acceptances: [] };
-
-    const data = sheet.getDataRange().getValues();
-    const acceptances = [];
-
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][1]) === String(userId)) {
-        acceptances.push({
-          acceptId: data[i][0],
-          userId: data[i][1],
-          documentId: data[i][2],
-          version: data[i][3],
-          role: data[i][4],
-          acceptedAt: data[i][5],
-          status: data[i][6]
-        });
-      }
-    }
-
-    return { status: "success", acceptances: acceptances };
-  } catch (error) {
-    return { status: "error", message: error.message };
+  var p = payload || {};
+  var access = getLegalDocumentAcceptanceAccessContext_(p, p.userId);
+  if (access.status !== "success") return access;
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName("AceptacionesPoliticas");
+  if (!sheet) return { status: "success", acceptances: [], userId: access.targetUserId };
+  var data = sheet.getDataRange().getValues();
+  var headers = ["AceptacionID", "UserID", "DocumentoID", "Version", "RolUsuario", "FechaAceptacion", "Estado"];
+  if (!data.length || JSON.stringify((data[0] || []).slice(0, headers.length).map(String)) !== JSON.stringify(headers)) {
+    return { status: "error", code: "LEGAL_ACCEPTANCE_SCHEMA_INVALID" };
   }
+  var acceptances = [];
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][1] || "").trim() === access.targetUserId) {
+      acceptances.push({ acceptId: data[i][0], userId: data[i][1], documentId: data[i][2],
+        version: data[i][3], role: data[i][4], acceptedAt: data[i][5], status: data[i][6] });
+    }
+  }
+  return { status: "success", acceptances: acceptances, userId: access.targetUserId };
 }
 
-const USER_HELP_PREFERENCE_HEADERS_=["PreferenceID","UserID","InstitutionID","TourKey","StepIndex","Dismissed","TourVersion","Version","UpdatedAt"];
-const USER_HELP_TOUR_ROLES_={studentSubmission:["Estudiante"],teacherReview:["Profesor"],teacherTemplates:["Profesor"]};
+
 function getUserHelpPreferenceActor_(payload){
  var input=payload||{},verifiedRole=getUserVerifiedRole(input),claims=input._verifiedClaims||null;
  if(!claims||!claims.userId||!claims.role||!verifiedRole||verifiedRole==="NO_ACCESS")return{error:{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"}};
@@ -17139,32 +17188,41 @@ const LEGACY_DOCUMENT_INVENTORY_STATES_ = [
 function getLegacyDocumentInventoryAccessContext_(payload, action) {
   var role = getUserVerifiedRole(payload || {});
   var actorId = String((payload && payload._verifiedUserId) || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") {
-    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  }
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var permission = validateRolePermission(action, payload);
-  if (!permission || permission.authorized !== true) {
-    return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+  if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var claims = payload && payload._verifiedClaims || {};
+  var claimedInstitutionId = String((payload && payload._verifiedInstitutionId) || claims.institutionId || "").trim();
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId)) {
+    return { status: "error", code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH" };
   }
-  var scope = getUserContextScope(payload);
-  if (!scope || scope.status !== "success" || scope.authorized !== true) {
-    return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  var scope;
+  if (role === "Administrador") {
+    var globalScope = getInstitutionalDepartmentScope_(payload, role);
+    if (!globalScope || globalScope.status !== "success" || globalScope.institutionWide !== true) {
+      return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+    scope = { status: "success", authorized: true, userId: actorId, role: role,
+      institutionId: institutionId, departmentIds: [], institutionWide: true };
+  } else {
+    scope = getUserContextScope(payload);
+    if (!scope || scope.status !== "success" || scope.authorized !== true ||
+        String(scope.userId || "").trim() !== actorId ||
+        String(scope.institutionId || "").trim() !== institutionId) {
+      return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
   }
-  var institutionId = String(scope.institutionId || getIdentityInstitutionId_() || "").trim();
-  if (!institutionId) return { status: "error", code: "IDENTITY_CONFIGURATION_REQUIRED" };
   var departmentIds = Array.isArray(scope.departmentIds) ? scope.departmentIds.map(function(id) {
     return String(id || "").trim();
   }).filter(Boolean) : [];
   var canViewInstitution = scope.institutionWide === true &&
     ["Director", "Administrador", "Auditor"].indexOf(role) !== -1;
-  if (!canViewInstitution && !departmentIds.length) {
-    return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-  }
-  return {
-    status: "success", actorId: actorId, role: role, institutionId: institutionId,
-    departmentIds: departmentIds, institutionWide: canViewInstitution, scope: scope
-  };
+  if (!canViewInstitution && !departmentIds.length) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  return { status: "success", actorId: actorId, role: role, institutionId: institutionId,
+    departmentIds: departmentIds, institutionWide: canViewInstitution, scope: scope };
 }
+
 
 function getLegacyDocumentDepartmentInfo_(ss, departmentId) {
   var sheet = ss.getSheetByName("CatalogoDepartamentos");
