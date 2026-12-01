@@ -9077,12 +9077,31 @@ const ASSET_DEPR_PROFILE_HEADERS_=["ProfileID","ActivoID","CategoriaContable","F
 const ASSET_DEPR_IMPROVEMENT_HEADERS_=["MejoraID","ActivoID","FechaCapitalizacion","Descripcion","Importe","ValorResidual","VidaUtilMeses","Metodo","TasaAnual","RegistradoPor","FechaRegistro","Estado","IdempotencyKey"];
 const ASSET_DEPR_HEADERS_=["DepreciacionID","ActivoID","Periodo","FechaCalculo","Metodo","BaseCosto","DepreciacionPeriodo","DepreciacionAcumulada","ValorNetoLibros","UnidadesPeriodo","ComponentesJSON","AsientoID","Estado","IdempotencyKey","RegistradoPor"];
 
-function assetDeprActor_(payload) {
-  var actor = getVerifiedAccountingIdentity_(payload || {});
-  if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_REQUIRED");
-  var role = String(actor.role || "").toLowerCase().replace(/\s+/g,"");
-  if (["contador","administrador","director","subdirector"].indexOf(role) === -1) throw new Error("ROLE_NOT_ALLOWED");
+function assetDeprActor_(payload, action) {
+  var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
+  if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+  var role=String(actor.role||"").toLowerCase().replace(/\s+/g,"");
+  if(["contador","administrador","director","subdirector"].indexOf(role)===-1)throw new Error("ROLE_NOT_ALLOWED");
+  var actionName=String(action||"").trim();
+  if(!actionName)throw new Error("ASSET_DEPRECIATION_ACTION_REQUIRED");
+  var permission=validateRolePermission(actor,actionName,input);
+  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
   return actor;
+}
+
+function assetDeprRevalidateAfterLock_(payload,initialActor,action) {
+  var actor=revalidateAccountingIdentityAfterLock_(payload,initialActor);
+  if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+  var permission=validateRolePermission(actor,action,payload||{});
+  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+  return actor;
+}
+
+function assetDeprRequireInstitutionScope_(payload,ss,actor) {
+  var scope=getVerifiedAccountingDepartmentScope_(payload||{},ss,actor);
+  if(!scope||scope.valid!==true||scope.authorized===false)throw new Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  if(scope.institutionWide!==true)throw new Error("INSTITUTION_SCOPE_REQUIRED");
+  return scope;
 }
 function assetDeprAccount_(ss,code) {
   var sheet = ss.getSheetByName("PlanCuentas");
@@ -9125,36 +9144,48 @@ function assetDeprProfileMap_(ss) {
   rows.slice(1).forEach(function(row) { if (row[1]) map[String(row[1])] = row; });
   return map;
 }
-function assetDeprRequireAsset_(ss,assetId) {
-  var sheet = ss.getSheetByName("ActivosPatrimoniales");
-  if (!sheet) throw new Error("ASSET_NOT_FOUND");
-  var rows = sheet.getDataRange().getValues(), matches = rows.slice(1).map(function(row,index){return {row:row,index:index+2};})
+function assetDeprRequireAsset_(ss,assetId,payload,actor) {
+  var sheet=ss.getSheetByName("ActivosPatrimoniales");
+  if(!sheet)throw new Error("ASSET_NOT_FOUND");
+  var rows=sheet.getDataRange().getValues(),matches=rows.slice(1).map(function(row,index){return{row:row,index:index+2};})
     .filter(function(item){return String(item.row[0]||"")===String(assetId||"");});
-  if (matches.length !== 1) throw new Error("ASSET_NOT_FOUND");
-  var state = String(matches[0].row[7] || "").toLowerCase();
-  if (state === "disposed" || state === "baja" || state === "dado de baja") throw new Error("ASSET_ALREADY_DISPOSED");
-  return {sheet:sheet,row:matches[0].row,rowIndex:matches[0].index};
+  if(matches.length!==1)throw new Error("ASSET_NOT_FOUND");
+  var state=String(matches[0].row[7]||"").toLowerCase();
+  if(state==="disposed"||state==="baja"||state==="dado de baja")throw new Error("ASSET_ALREADY_DISPOSED");
+  if(payload&&actor){
+    var headers=rows[0].map(function(value){return String(value||"").trim();}),departmentIndex=headers.indexOf("DepartamentoID");
+    if(departmentIndex<0)throw new Error("ASSET_SCOPE_UNVERIFIED");
+    assetCustodyAssertDepartment_(payload,ss,actor,matches[0].row[departmentIndex]);
+  }
+  return{sheet:sheet,row:matches[0].row,rowIndex:matches[0].index};
 }
 
 function saveAssetDepreciationPolicy(payload) {
-  var input=payload||{}, actor=assetDeprActor_(input), ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  var method=String(input.metodo||"").trim(), life=Number(input.vidaUtilMeses), residual=Number(input.valorResidualPorcentaje||0), rate=Number(input.tasaAnual||0);
-  if (["LineaRecta","SaldoDecreciente","UnidadesProduccion"].indexOf(method)<0 || !isFinite(life)||life<=0||Math.floor(life)!==life||
-      !isFinite(residual)||residual<0||residual>=100||!isFinite(rate)||rate<0||rate>=1) throw new Error("POLICY_VALUES_INVALID");
-  assetDeprAccount_(ss,input.cuentaActivo);assetDeprAccount_(ss,input.cuentaDepreciacionAcumulada);assetDeprAccount_(ss,input.cuentaGastoDepreciacion);
-  var sheet=assetDeprSheet_(ss,"PoliticasDepreciacionActivos",ASSET_DEPR_POLICY_HEADERS_),rows=sheet.getDataRange().getValues();
-  var category=String(input.categoria||"").trim();if(!category)throw new Error("POLICY_VALUES_INVALID");
-  var index=rows.findIndex(function(row,i){return i>0&&String(row[1])===category;});
-  var record=["POL-"+category,category,method,life,residual,rate,String(input.cuentaActivo),String(input.cuentaDepreciacionAcumulada),
-    String(input.cuentaGastoDepreciacion),"Activo",new Date()];
-  if(index>0)sheet.getRange(index+1,1,1,record.length).setValues([record]);else sheet.appendRow(record);
-  return {status:"success",categoria:category,metodo:method};
-}
-function configureAssetDepreciationProfile(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"saveAssetDepreciationPolicy"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var asset=assetDeprRequireAsset_(ss,input.activoId);
+    actor=assetDeprRevalidateAfterLock_(input,actor,"saveAssetDepreciationPolicy");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    assetDeprRequireInstitutionScope_(input,ss,actor);
+    var method=String(input.metodo||"").trim(),life=Number(input.vidaUtilMeses),residual=Number(input.valorResidualPorcentaje||0),rate=Number(input.tasaAnual||0);
+    if(["LineaRecta","SaldoDecreciente","UnidadesProduccion"].indexOf(method)<0||!isFinite(life)||life<=0||Math.floor(life)!==life||
+      !isFinite(residual)||residual<0||residual>=100||!isFinite(rate)||rate<0||rate>=1)throw new Error("POLICY_VALUES_INVALID");
+    assetDeprAccount_(ss,input.cuentaActivo);assetDeprAccount_(ss,input.cuentaDepreciacionAcumulada);assetDeprAccount_(ss,input.cuentaGastoDepreciacion);
+    var sheet=assetDeprSheet_(ss,"PoliticasDepreciacionActivos",ASSET_DEPR_POLICY_HEADERS_),rows=sheet.getDataRange().getValues();
+    var category=String(input.categoria||"").trim();if(!category)throw new Error("POLICY_VALUES_INVALID");
+    var index=rows.findIndex(function(row,i){return i>0&&String(row[1])===category;});
+    var record=["POL-"+category,category,method,life,residual,rate,String(input.cuentaActivo),String(input.cuentaDepreciacionAcumulada),
+      String(input.cuentaGastoDepreciacion),"Activo",new Date()];
+    if(index>0)sheet.getRange(index+1,1,1,record.length).setValues([record]);else sheet.appendRow(record);
+    return {status:"success",categoria:category,metodo:method};
+  } finally {lock.releaseLock();}
+}
+function configureAssetDepreciationProfile(payload) {
+  var input=payload||{},actor=assetDeprActor_(input,"configureAssetDepreciationProfile"),lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    actor=assetDeprRevalidateAfterLock_(input,actor,"configureAssetDepreciationProfile");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var policySheet=assetDeprSheet_(ss,"PoliticasDepreciacionActivos",ASSET_DEPR_POLICY_HEADERS_);
     var category=String(input.categoriaContable||asset.row[3]||"").trim();
     var policy=policySheet.getDataRange().getValues().slice(1).filter(function(row){return String(row[1])===category;})[0]||[];
@@ -9200,10 +9231,11 @@ function assetDeprPriorComponent_(rows,assetId,key,period) {
   return assetDeprMoney_(total);
 }
 function calculateAssetDepreciation(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"calculateAssetDepreciation"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var asset=assetDeprRequireAsset_(ss,input.activoId),period=String(input.periodo||"");
+    actor=assetDeprRevalidateAfterLock_(input,actor,"calculateAssetDepreciation");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor),period=String(input.periodo||"");
     var month=assetDeprMonth_(period),monthEnd=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0));
     var profiles=assetDeprProfileMap_(ss),profile=profiles[String(input.activoId)];
     if(!profile)throw new Error("ASSET_DEPR_PROFILE_REQUIRED");
@@ -9255,10 +9287,12 @@ function calculateAssetDepreciation(payload) {
   } finally {lock.releaseLock();}
 }
 function registerCapitalizableAssetImprovement(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"registerCapitalizableAssetImprovement"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    assetDeprRequireAsset_(ss,input.activoId);
+    actor=assetDeprRevalidateAfterLock_(input,actor,"registerCapitalizableAssetImprovement");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var sheet=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_),rows=sheet.getDataRange().getValues();
     var date=assetDeprIsoDate_(input.fechaCapitalizacion),amount=assetDeprMoney_(input.importe),description=String(input.descripcion||"").trim();
     if(!description||amount<=0)throw new Error("IMPROVEMENT_VALUES_INVALID");
@@ -9278,17 +9312,13 @@ function registerCapitalizableAssetImprovement(payload) {
   } finally {lock.releaseLock();}
 }
 function getAssetDepreciationSchedule(payload) {
-  var input=payload||{},actor=assetDeprActor_(input);
-  var permission=validateRolePermission(actor,"getAssetDepreciationSchedule",input);
-  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+  var input=payload||{},actor=assetDeprActor_(input,"getAssetDepreciationSchedule");
   var lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var lockedActor=revalidateAccountingIdentityAfterLock_(input,actor);
-    if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
-    var lockedPermission=validateRolePermission(lockedActor,"getAssetDepreciationSchedule",input);
-    if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+    actor=assetDeprRevalidateAfterLock_(input,actor,"getAssetDepreciationSchedule");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    assetDeprRequireInstitutionScope_(input,ss,actor);
     var profiles=assetDeprProfileMap_(ss),depreciations=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_).getDataRange().getValues().slice(1);
     var improvements=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_).getDataRange().getValues().slice(1);
     var assetsSheet=ss.getSheetByName("ActivosPatrimoniales"),assets=assetsSheet.getDataRange().getValues().slice(1);
@@ -9332,9 +9362,12 @@ function getAssetDepreciationSchedule(payload) {
   } finally {lock.releaseLock();}
 }
 function reverseAssetDepreciationEntry(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"reverseAssetDepreciationEntry"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    actor=assetDeprRevalidateAfterLock_(input,actor,"reverseAssetDepreciationEntry");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+    assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var sheet=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_),rows=sheet.getDataRange().getValues();
     var matches=rows.slice(1).map(function(row,index){return {row:row,index:index+2};}).filter(function(x){return String(x.row[1])===String(input.activoId)&&String(x.row[2])===String(input.periodo);});
     if(matches.length!==1)throw new Error("DEPRECIATION_ENTRY_NOT_FOUND");
@@ -9356,10 +9389,11 @@ function reverseAssetDepreciationEntry(payload) {
   } finally {lock.releaseLock();}
 }
 function registerDepreciableAssetDisposal_(payload) {
-  var input=payload||{},actor=assetDeprActor_(input),ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"registerDepreciableAssetDisposal"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var asset=assetDeprRequireAsset_(ss,input.activoId),date=assetDeprDate_(input.fechaBaja);
+    actor=assetDeprRevalidateAfterLock_(input,actor,"registerDepreciableAssetDisposal");
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor),date=assetDeprDate_(input.fechaBaja);
     var monthEnd=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0));
     if(date.getUTCDate()!==monthEnd.getUTCDate())throw new Error("MONTH_END_CLOSE");
     var period=date.getUTCFullYear()+"-"+String(date.getUTCMonth()+1).padStart(2,"0");
