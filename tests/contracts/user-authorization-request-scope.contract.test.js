@@ -52,10 +52,18 @@ function makeHarness(options) {
     SolicitudesAutorizacion: sheet,
     Usuarios: { getDataRange: () => ({ getValues: () => userRows }) },
     ExpedientesEstudiantes: { getDataRange: () => ({ getValues: () => expedienteRows }) },
-    ResourceOwnership: { getDataRange: () => ({ getValues: () => ownershipRows }) }
+    ResourceOwnership: { getDataRange: () => ({ getValues: () => ownershipRows }) },
+    SolicitudesTramites: {
+      getDataRange: () => ({ getValues: () => [
+        ["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion"],
+        ...(settings.adminRows || [])
+      ] }),
+      getLastColumn: () => 11,
+      appendRow: () => {}
+    }
   };
   const ss = { getSheetByName: name => sheets[name] || null };
-  let uuidCounter = 0, notificationCalls = 0, lockCalls = 0;
+  let uuidCounter = 0, notificationCalls = 0, lockCalls = 0, attachmentCalls = 0;
   const context = {
     SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: () => settings.role || "NO_ACCESS",
@@ -67,6 +75,13 @@ function makeHarness(options) {
       if (settings.ownership && settings.ownership[id]) return settings.ownership[id];
       return { authorized: true, institutionId: "INST-1", departmentId: id === "EXP-2" ? "DEP-2" : "DEP-1", resourceType: type, resourceId: id, operation };
     },
+    ensureRequestAttachmentIntegritySchema_: () => ({ SolicitudID: 0, UserId: 1, EstudianteID: 2, TipoTramite: 3, Descripcion: 4, AdjuntoUrl: 5, Estado: 6, AsignadoA: 7, ObservacionesAdmin: 8, FechaSolicitud: 9, FechaResolucion: 10 }),
+    ensureUserAbsenceRequestSchema_: () => ({ SolicitudID: 0, UserId: 1, EstudianteID: 2, TipoTramite: 3, Descripcion: 4, AdjuntoUrl: 5, Estado: 6, AsignadoA: 7, ObservacionesAdmin: 8, FechaSolicitud: 9, FechaResolucion: 10, JustificacionID: 11, FechaAfectada: 12, Periodo: 13, SesionIDsJSON: 14, SyncEstado: 15, MotivoJustificacion: 16, EvidenciaIDsJSON: 17, AdjuntoSHA256: 18, AdjuntoVersion: 19, AdjuntoSizeBytes: 20, AdjuntoMimeType: 21, AdjuntoFechaRecepcion: 22, AdjuntoIntegridadEstado: 23, FechasAfectadasJSON: 24 }),
+    hasExplicitGuardianDomainPermission_: () => true,
+    getInstitutionalDepartmentScope_: () => ({ status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" }),
+    requestAttachmentHeaderMap_: () => ({}),
+    resolveAbsenceReviewExpedienteId_: () => ({ status: "success", expedienteId: "EXP-1" }),
+    createPrivateRequestAttachmentWithIntegrity_: () => { attachmentCalls++; return null; },
     getGuardianStudents: payload => {
       const role = settings.role || "NO_ACCESS";
       const guardianId = ["Padre","Tutor","Responsable"].indexOf(role) !== -1
@@ -77,7 +92,8 @@ function makeHarness(options) {
     },
     LockService: { getScriptLock: () => ({
       tryLock: () => { lockCalls++; return settings.lockAvailable !== false; },
-      releaseLock: () => {}
+      releaseLock: () => {},
+      waitLock: () => { lockCalls++; if (settings.lockAvailable === false) throw new Error("LOCK_BUSY"); }
     }) },
     Utilities: { getUuid: () => "uuid-" + (++uuidCounter) },
     logStructuredEvent: () => { if (settings.auditFails) throw new Error("AUDIT_DOWN"); },
@@ -85,13 +101,19 @@ function makeHarness(options) {
   };
   const names = [
     "resolveAuthorizationRequestStudentScope_",
+    "getAuthorizationRequestGuardianLinks_",
     "isAuthorizationRequestGuardianLinked_",
+    "resolveVerifiedRequestSubmitter_",
+    "getAdministrativeRequests",
+    "submitAdministrativeRequest",
+    "submitInstitutionalFormRequest",
+    "submitStudentAbsenceJustification",
     "submitAuthorizationRequest",
     "getAuthorizationRequests",
     "respondToAuthorizationRequest"
   ];
   vm.runInNewContext(names.map(name => extractFunction(source, name)).join("\n\n"), context);
-  return { context, rows, writes, sheet, get notificationCalls() { return notificationCalls; }, get lockCalls() { return lockCalls; } };
+  return { context, rows, writes, sheet, get notificationCalls() { return notificationCalls; }, get lockCalls() { return lockCalls; }, get attachmentCalls() { return attachmentCalls; } };
 }
 
 const linkedTutor = {
@@ -286,4 +308,85 @@ test("la consulta no devuelve datos si no puede serializar la lectura con cambio
   const result = h.context.getAuthorizationRequests({ _verifiedUserId: "TUT-1" });
   assert.equal(result.code, "AUTHORIZATION_REQUEST_SERVICE_BUSY");
   assert.equal(result.solicitudes, undefined);
+});
+
+
+test("el submitter staff no puede crear trámites para estudiantes fuera de su departamento", () => {
+  const h = makeHarness({
+    role: "Director",
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } }
+  });
+  assert.throws(() => h.context.resolveVerifiedRequestSubmitter_({
+    _verifiedUserId: "DIR-1"
+  }, "STU-2", false, "permisoDocumental"), /RESOURCE_SCOPE_DENIED/);
+});
+
+test("el submitter staff normaliza y valida el estudiante dentro de su ámbito", () => {
+  const h = makeHarness({ role: "Director" });
+  const submitter = h.context.resolveVerifiedRequestSubmitter_({
+    _verifiedUserId: "DIR-1"
+  }, "EXP-1", true, "permisoAsistencia");
+  assert.equal(submitter.userId, "DIR-1");
+  assert.equal(submitter.estudianteId, "STU-1");
+});
+
+test("el submitter tutor conserva permiso de dominio y valida ownership del tenant", () => {
+  const h = makeHarness({ role: "Padre", guardianLinks: linkedTutor });
+  const submitter = h.context.resolveVerifiedRequestSubmitter_({
+    _verifiedUserId: "TUT-1", sessionToken: "signed"
+  }, "STU-1", true, "permisoDocumental");
+  assert.equal(submitter.estudianteId, "STU-1");
+  const denied = makeHarness({ role: "Padre", guardianLinks: linkedTutor, institutionId: "INST-2" });
+  assert.throws(() => denied.context.resolveVerifiedRequestSubmitter_({
+    _verifiedUserId: "TUT-1", sessionToken: "signed"
+  }, "STU-1", true, "permisoDocumental"), /RESOURCE_OWNERSHIP_UNVERIFIED/);
+});
+
+test("las solicitudes administrativas del tutor se limitan a estudiantes con vínculo vigente", () => {
+  const h = makeHarness({
+    role: "Padre",
+    guardianLinks: linkedTutor,
+    adminRows: [
+      ["TRAM-1","TUT-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""],
+      ["TRAM-2","TUT-1","STU-2","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]
+    ]
+  });
+  const result = h.context.getAdministrativeRequests({ _verifiedUserId: "TUT-1" });
+  assert.deepEqual(Array.from(result.data, row => row.solicitudId), ["TRAM-1"]);
+});
+
+test("trámites, formularios y justificantes rechazan ownership inválido antes de crear adjuntos", () => {
+  const h = makeHarness({
+    role: "Director",
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } }
+  });
+  assert.throws(() => h.context.submitAdministrativeRequest({
+    _verifiedUserId: "DIR-1", estudianteId: "STU-2", tipoTramite: "Constancia", descripcion: "Solicitud"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.throws(() => h.context.submitInstitutionalFormRequest({
+    _verifiedUserId: "DIR-1", estudianteId: "STU-2", tipoTramite: "Permiso", formId: "F1"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.throws(() => h.context.submitStudentAbsenceJustification({
+    _verifiedUserId: "DIR-1", estudianteId: "STU-2", fechasAusencia: ["2026-11-01"], motivo: "Justificación"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.equal(h.attachmentCalls, 0);
+});
+
+test("un cambio de ownership entre preflight y persistencia bloquea el trámite", () => {
+  let calls = 0;
+  const h = makeHarness({
+    role: "Director",
+    ownership: () => {
+      calls++;
+      return calls === 1
+        ? { authorized: true, institutionId: "INST-1", departmentId: "DEP-1" }
+        : { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    }
+  });
+  assert.throws(() => h.context.submitAdministrativeRequest({
+    _verifiedUserId: "DIR-1", estudianteId: "STU-1", tipoTramite: "Constancia", descripcion: "Solicitud"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.equal(calls, 2);
+  assert.equal(h.attachmentCalls, 1);
+  assert.equal(h.context.SpreadsheetApp.openById("SS-1").getSheetByName("SolicitudesTramites").getDataRange().getValues().length, 1);
 });
