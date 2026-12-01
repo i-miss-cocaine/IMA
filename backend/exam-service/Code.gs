@@ -2949,6 +2949,8 @@ function getEvaluationCategoriesUnlocked_(context) {
         !!departmentId && (scope.institutionWide === true ||
           (scope.departmentIds || []).some(value => String(value || "").trim() === departmentId));
       if (!visible) return;
+    } else if (String(row[2] || "").trim().toLowerCase() !== "global" && scope.institutionWide !== true) {
+      return;
     }
     categories.push({
       categoriaId: row[0],
