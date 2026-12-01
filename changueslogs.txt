@@ -5010,3 +5010,12 @@ C1.735 — IMA-ITER-20261201-015 — REVALIDACIÓN DE SOLICITUDES LABORALES
 - Eficiencia/contexto: getEmployeeResourceAccessIndex_ pasa el actor ya verificado a assertEmployeeExpedienteScopeAccess_, evitando una verificación redundante por cada expediente.
 - Contratos añadidos a accounting-session-context-reuse.contract.test.js: reutilización del actor por cada ownership, rechazo de identidad cambiada bajo lock y revocación de permiso bajo lock sin escritura.
 - HEAD de entrada: 861981f702e97f4134aaf2bbd8fd42aaff3ff045. CI C1.734 run 46697332878 SUCCESS: 522/522 Node tests, diez node --check y git diff --check PASS. CI C1.735 pendiente tras commit.
+
+
+=============================================================================
+C1.736 — IMA-ITER-20261201-015 — PERMISOS EN IMPORTACIÓN DE CATÁLOGO Y ACTIVOS DE RECEPCIÓN
+=============================================================================
+- Hallazgo: importCatalogItems comprobaba allowlist de roles, pero no el permiso dinámico importCatalogItems ni la identidad/permiso frescos bajo lock. getPurchaseReceiptAssetCandidates delegaba en purchaseQuotationAccess_ (rol y ámbito) sin exigir el permiso específico catalogado.
+- Corrección: importCatalogItems exige validateRolePermission antes de abrir hojas, invalida la identidad cacheada bajo lock, compara userId/rol/institución/membresía y revalida permiso antes de preparar o escribir el catálogo. Usa el actor revalidado para construir registros. getPurchaseReceiptAssetCandidates exige permiso específico antes de consultar la recepción.
+- Contrato nuevo tests/contracts/accounting-catalog-import-permission.contract.test.js: permiso ausente sin abrir hojas/lock, revocación bajo lock sin preparación, identidad cambiada sin escritura y lectura de candidatos denegada antes de acceder a la recepción.
+- HEAD de entrada: c9309dba4ff9b795453a72c1c94f185d152c1fa0. CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 pendiente tras commit.

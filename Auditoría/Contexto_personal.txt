@@ -201,3 +201,13 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Pruebas: tres contratos nuevos en accounting-session-context-reuse.contract.test.js para actor compartido, cambio de identidad y permiso revocado bajo lock.
 - CI C1.734 run 46697332878 SUCCESS: 522/522 Node tests, diez node --check y git diff --check PASS. CI C1.735 pendiente tras commit.
 - TASK-153 permanece En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.736 — TASK-153: permisos de importación de catálogo y activos (2026-12-01)
+
+- HEAD de entrada: c9309dba4ff9b795453a72c1c94f185d152c1fa0; C3.017 continúa como último checkpoint formal.
+- Hallazgo: importCatalogItems solo aplicaba allowlist de roles, sin permiso dinámico específico ni revalidación de identidad/permiso bajo lock. getPurchaseReceiptAssetCandidates usaba rol y ámbito de compra, pero no el permiso de acción catalogado.
+- Corrección: permiso exacto previo a lecturas; bajo lock se invalida el caché de identidad, se vuelve a verificar y se comparan userId, rol, institución y membresía antes de preparar/importar. El actor actualizado se usa al construir las filas. Los candidatos de activos validan permiso antes de abrir hojas.
+- Pruebas: cuatro escenarios en tests/contracts/accounting-catalog-import-permission.contract.test.js.
+- CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 pendiente.
+- TASK-153 sigue En ejecución; no se crea C3.018.
