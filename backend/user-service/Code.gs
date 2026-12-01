@@ -14654,108 +14654,59 @@ function sendChannelNotificationTest(payload) {
 // ---------------------------------------------------------------------------
 
 function getUserSettings(payload) {
-  const userId = (payload && payload.userId) || (payload && payload.currentUser && payload.currentUser.userId);
-  if (!userId) {
-    return { status: "error", message: "userId es requerido." };
+  const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
+  if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  const requestedUserId=String(request.userId||(request.currentUser&&request.currentUser.userId)||"").trim();
+  if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),prefSheet=getOrCreateSheet(ss,"PreferenciasNotificacion");
+  const data=prefSheet.getDataRange().getValues();
+  const headers=["PreferenciaID","UserID","CategoriasJSON","InAppEnabled","ExternalChannelPreference","Frequency","UpdatedAt","UpdatedBy"];
+  if(data.length&&headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"USER_SETTINGS_SCHEMA_INVALID"};
+  const matches=data.slice(1).filter(row=>String(row[1]||"").trim()===actorId);
+  if(matches.length>1)return {status:"error",code:"USER_SETTINGS_AMBIGUOUS"};
+  const userPrefs={userId:actorId,categories:{academico:true,administrativo:true,mensajes:true,asistencia:true,comercial:false},
+    inAppEnabled:true,externalChannelPreference:"NINGUNO",frequency:"INMEDIATA",uiTheme:"light"};
+  if(matches.length===1){
+    const row=matches[0];
+    try{const categories=JSON.parse(row[2]);if(categories&&typeof categories==="object"&&!Array.isArray(categories))userPrefs.categories=categories;}catch(_){}
+    userPrefs.inAppEnabled=row[3]===true||String(row[3]).toLowerCase()==="true";
+    userPrefs.externalChannelPreference=row[4]||"NINGUNO";
+    userPrefs.frequency=row[5]||"INMEDIATA";
   }
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const prefSheet = getOrCreateSheet(ss, "PreferenciasNotificacion");
-  const data = prefSheet.getDataRange().getValues();
-
-  let userPrefs = {
-    userId: userId,
-    categories: {
-      academico: true,
-      administrativo: true,
-      mensajes: true,
-      asistencia: true,
-      comercial: false
-    },
-    inAppEnabled: true,
-    externalChannelPreference: "NINGUNO",
-    frequency: "INMEDIATA",
-    uiTheme: "light"
-  };
-
-  if (data.length > 1) {
-    const userRow = data.slice(1).find(r => String(r[1]) === String(userId));
-    if (userRow) {
-      try {
-        const catObj = JSON.parse(userRow[2]);
-        if (catObj && typeof catObj === 'object') userPrefs.categories = catObj;
-      } catch(e) {}
-      userPrefs.inAppEnabled = userRow[3] === true || String(userRow[3]).toLowerCase() === 'true';
-      userPrefs.externalChannelPreference = userRow[4] || "NINGUNO";
-      userPrefs.frequency = userRow[5] || "INMEDIATA";
-    }
-  }
-
-  return { status: "success", data: userPrefs };
+  return {status:"success",data:userPrefs};
 }
-
 function saveUserSettings(payload) {
-  const { userId, preferences } = payload || {};
-  const callerId = (payload && payload.currentUser && payload.currentUser.userId) || userId;
-  const verifiedRole = getUserVerifiedRole(payload);
-  if (!userId || !preferences) {
-    throw new Error("userId y preferences son requeridos.");
-  }
-
-  if (String(userId) !== String(callerId) && verifiedRole !== "Administrador" && verifiedRole !== "Director") {
-    throw new Error("No tiene permisos para modificar las preferencias de otro usuario.");
-  }
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const prefSheet = getOrCreateSheet(ss, "PreferenciasNotificacion");
-  const data = prefSheet.getDataRange().getValues();
-  const now = new Date().toISOString();
-  const categoriesStr = JSON.stringify(preferences.categories || {});
-  const inApp = preferences.inAppEnabled !== false;
-  const extPref = preferences.externalChannelPreference || "NINGUNO";
-  const freq = preferences.frequency || "INMEDIATA";
-
-  let updated = false;
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][1]) === String(userId)) {
-      prefSheet.getRange(i + 1, 3, 1, 6).setValues([[
-        categoriesStr,
-        inApp,
-        extPref,
-        freq,
-        now,
-        callerId || userId
-      ]]);
-      updated = true;
-      break;
+  const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
+  const requestedUserId=String(request.userId||(request.currentUser&&request.currentUser.userId)||"").trim();
+  const preferences=request.preferences;
+  if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
+  if(!preferences||typeof preferences!=="object"||Array.isArray(preferences))return {status:"error",code:"USER_SETTINGS_FIELDS_REQUIRED"};
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {status:"error",code:"USER_SETTINGS_LOCK_TIMEOUT"};
+  try{
+    const verifiedRole=getUserVerifiedRole(request);
+    if(!request._verifiedUserId||String(request._verifiedUserId).trim()!==actorId||verifiedRole==="NO_ACCESS"){
+      return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
     }
-  }
-
-  if (!updated) {
-    const prefId = "PREF-" + Date.now();
-    prefSheet.appendRow([
-      prefId,
-      userId,
-      categoriesStr,
-      inApp,
-      extPref,
-      freq,
-      now,
-      callerId || userId
-    ]);
-  }
-
-  return { status: "success", message: "Preferencias guardadas exitosamente." };
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),prefSheet=getOrCreateSheet(ss,"PreferenciasNotificacion");
+    const headers=["PreferenciaID","UserID","CategoriasJSON","InAppEnabled","ExternalChannelPreference","Frequency","UpdatedAt","UpdatedBy"];
+    if(prefSheet.getLastRow()===0)prefSheet.appendRow(headers);
+    const data=prefSheet.getDataRange().getValues();
+    if(!data.length||headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"USER_SETTINGS_SCHEMA_INVALID"};
+    const matches=[];
+    for(let i=1;i<data.length;i++)if(String(data[i][1]||"").trim()===actorId)matches.push(i+1);
+    if(matches.length>1)return {status:"error",code:"USER_SETTINGS_AMBIGUOUS"};
+    const categories=preferences.categories&&typeof preferences.categories==="object"&&!Array.isArray(preferences.categories)?preferences.categories:{};
+    const values=[JSON.stringify(categories),preferences.inAppEnabled!==false,
+      preferences.externalChannelPreference||"NINGUNO",preferences.frequency||"INMEDIATA",
+      new Date().toISOString(),actorId];
+    if(matches.length===1)prefSheet.getRange(matches[0],3,1,6).setValues([values]);
+    else prefSheet.appendRow(["PREF-"+Date.now()+"-"+Utilities.getUuid().slice(0,8),actorId].concat(values));
+    return {status:"success",message:"Preferencias guardadas exitosamente."};
+  }catch(error){return {status:"error",code:error.message||"USER_SETTINGS_SAVE_FAILED"};}
+  finally{lock.releaseLock();}
 }
-
-const CONFIGURATION_SYSTEM_EXTRA_HEADERS_ = ["InstitutionID","UserID","PoliticaAlcance","AmbitosPermitidosJSON","PermiteHerencia","PermiteSobrescritura","RolesAutorizadosJSON","DependenciasJSON","EsSensible"];
-const CONFIGURATION_DEPARTMENT_HEADERS_ = ["OverrideID","ConfigID","Clave","InstitutionID","DepartmentID","ValueJSON","ValueType","Version","Status","CreatedAt","CreatedBy","UpdatedAt","UpdatedBy","Reason"];
-const CONFIGURATION_POLICY_RULES_ = {
-  GLOBAL_OBLIGATORIO: { allowedScopes:["GLOBAL"], inheritance:false, override:false, roles:["Administrador","Director"] },
-  INSTITUCIONAL: { allowedScopes:["GLOBAL","INSTITUCIONAL"], inheritance:true, override:false, roles:["Administrador","Director"] },
-  HEREDABLE: { allowedScopes:["GLOBAL","INSTITUCIONAL","DEPARTAMENTAL"], inheritance:true, override:true, roles:["Administrador","Director"] },
-  PERSONALIZABLE: { allowedScopes:["GLOBAL","INSTITUCIONAL","DEPARTAMENTAL","PERSONAL"], inheritance:true, override:true, roles:["Administrador","Director"] },
-  RESTRINGIDO: { allowedScopes:["GLOBAL"], inheritance:false, override:false, roles:["Administrador"] }
-};
 function configurationHeaderMap_(headers) {
   var map={}; (headers||[]).forEach(function(value,index){var key=String(value||"").trim();if(key)map[key]=index;}); return map;
 }
@@ -18497,62 +18448,35 @@ function getUIMetadataCatalog(payload) {
 // [TAREA-AD-01] [Anexo Tareas: Dashboards Dinámicos] - Consulta de configuración dinámica de módulos, responsabilidades y ámbitos por usuario
 function getUserDynamicDashboardConfig(payload) {
   try {
-    if (!payload || !payload.userId) {
-      return { status: "error", message: "userId es requerido para cargar la configuración del dashboard dinámico." };
-    }
-
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var userId = payload.userId.toString().trim();
-
-    var sheetUsers = getOrCreateSheet(ss, "Usuarios");
-    var userRole = "Profesor";
-    if (sheetUsers) {
-      var dataU = sheetUsers.getDataRange().getValues();
-      for (var u = 1; u < dataU.length; u++) {
-        if (dataU[u][0] === userId) {
-          userRole = (dataU[u][6] || "Profesor").toString().trim();
-          break;
-        }
-      }
-    }
-
-    var modulosMap = {
-      "Administrador": ["mod_gestion_usuarios", "mod_planificacion_horarios", "mod_finanzas", "mod_auditoria_sistema"],
-      "Director": ["mod_resumen_institucional", "mod_planificacion_horarios", "mod_supervision_docente", "mod_reportes"],
-      "Secretaría": ["mod_expedientes_estudiantiles", "mod_matriculas", "mod_planificacion_horarios", "mod_comunicaciones"],
-      "Coordinador": ["mod_coordinacion_academica", "mod_supervision_silabos", "mod_horarios_area", "mod_asistencia_docente"],
-      "Profesor": ["mod_mis_clases", "mod_aula_virtual_tareas", "mod_mis_horarios", "mod_libro_calificaciones"],
-      "Estudiante": ["mod_mi_horario_estudiante", "mod_mis_tareas_entregas", "mod_mis_calificaciones", "mod_mi_asistencia"]
+    const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
+    if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+    const requestedUserId=String(request.userId||"").trim();
+    if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheetUsers=getOrCreateSheet(ss,"Usuarios");
+    const data=sheetUsers.getDataRange().getValues(),matches=data.slice(1).filter(row=>String(row[0]||"").trim()===actorId);
+    if(matches.length!==1)return {status:"error",code:matches.length?"USER_ID_AMBIGUOUS":"USER_NOT_FOUND"};
+    const userRole=String(matches[0][6]||"Profesor").trim();
+    const modulosMap={
+      "Administrador":["mod_gestion_usuarios","mod_planificacion_horarios","mod_finanzas","mod_auditoria_sistema"],
+      "Director":["mod_resumen_institucional","mod_planificacion_horarios","mod_supervision_docente","mod_reportes"],
+      "Secretaría":["mod_expedientes_estudiantiles","mod_matriculas","mod_planificacion_horarios","mod_comunicaciones"],
+      "Coordinador":["mod_coordinacion_academica","mod_supervision_silabos","mod_horarios_area","mod_asistencia_docente"],
+      "Profesor":["mod_mis_clases","mod_aula_virtual_tareas","mod_mis_horarios","mod_libro_calificaciones"],
+      "Estudiante":["mod_mi_horario_estudiante","mod_mis_tareas_entregas","mod_mis_calificaciones","mod_mi_asistencia"]
     };
-
-    var normalizedUserRole = String(userRole || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    var moduleRole = userRole;
-    if (normalizedUserRole === "docente") moduleRole = "Profesor";
-    else if (normalizedUserRole === "secretaria") moduleRole = "Secretaría";
-    else if (normalizedUserRole.indexOf("coordinador") === 0) moduleRole = "Coordinador";
-    var modulos = modulosMap[moduleRole] || ["mod_mis_clases", "mod_mis_horarios"];
-
-    return {
-      status: "success",
-      userId: userId,
-      rolPrincipal: userRole,
-      modulosAutorizados: modulos,
-      configuracionVisual: {
-        tituloDashboard: "Dashboard Dinámico - " + userRole,
-        temaColor: "indigo",
-        permitirPersonalizacion: true
-      }
-    };
-  } catch (error) {
-    Logger.log("Error en getUserDynamicDashboardConfig: " + error.message);
-    return {
-      status: "error",
-      message: "Error al consultar configuración del dashboard dinámico: " + error.message
-    };
+    const normalized=String(userRole||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    let moduleRole=userRole;
+    if(normalized==="docente")moduleRole="Profesor";
+    else if(normalized==="secretaria")moduleRole="Secretaría";
+    else if(normalized.indexOf("coordinador")===0)moduleRole="Coordinador";
+    const modules=modulosMap[moduleRole]||["mod_mis_clases","mod_mis_horarios"];
+    return {status:"success",userId:actorId,rolPrincipal:userRole,modulosAutorizados:modules,
+      configuracionVisual:{tituloDashboard:"Dashboard Dinámico - "+userRole,temaColor:"indigo",permitirPersonalizacion:true}};
+  }catch(error){
+    Logger.log("Error en getUserDynamicDashboardConfig: "+error.message);
+    return {status:"error",message:"Error al consultar configuración del dashboard dinámico: "+error.message};
   }
 }
-
-// [F11-Task03] [P1] - Centro unificado de comunicaciones y mensajería contextual
 function getVerifiedInstitutionalConversationActor_(payload, action) {
   const request = payload && typeof payload === "object" ? payload : {};
   const permission = validateRolePermission(action, request);
