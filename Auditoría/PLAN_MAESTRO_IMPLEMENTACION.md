@@ -6736,3 +6736,11 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 - Los contratos directos de ambos adaptadores ahora verifican la denegación. Las pruebas de proyección de metadatos se mantienen separadas y no se presentan como evidencia de autorización.
 - Limitación abierta: el requisito de referencias compartidas con revocación inmediata y auditoría por lectura no puede habilitarse con los ledgers aislados actuales sin un mecanismo de consistencia local compatible con §17.8. Las referencias cross-department quedan bloqueadas de forma segura hasta resolver ese diseño; TASK-153 sigue En ejecución.
 - Node CLI local: NOT RUN; el checkout local no pudo clonarse por fallo DNS de github.com. La suite Node.js, node --check y git diff --check quedan pendientes de GitHub Actions para este commit.
+
+
+### Ejecución C1.725 — TASK-153 — autorización vigente de referencias en el servicio USER
+- Revisión literal de NDASC 1.6 §17.8: se prohíben prompts de autorización entre servicios, secretos personalizados y mecanismos que impidan la comunicación prevista; no se prohíbe una petición funcional directa que reutiliza la sesión firmada existente. No hay segundo login ni handshake.
+- ACADEMIC y ACCOUNTING consultan el endpoint USER authorizeDepartmentReferenceRead únicamente cuando la lectura local queda fuera del ámbito departamental. Se envían el sessionToken existente, recurso, departamento activo si está presente y allowlists solicitadas; no se envían roles, institución ni IDs de actor como autoridad, ni HMAC/secretos.
+- USER verifica identidad/ámbito en su límite, ownership tenant-scoped, política, grant exacto, vigencia y revocación; serializa la decisión con create/revoke bajo el mismo ScriptLock y persiste auditoría antes de responder. El consumidor valida grantId/auditEventId, requireStandardAuthorization y coincidencia exacta de campos/documentos antes de proyectar solo metadatos.
+- C1.724 queda como mitigación temporal fail-closed; esta implementación sustituye el bloqueo por autorización explícita y revocable, no por aprobación local implícita. TASK-153 continúa En ejecución por los demás componentes/criterios pendientes.
+- Node CLI local NOT RUN por fallo DNS al clonar github.com; CI del commit C1.725 debe ejecutar suite Node.js, nueve node --check y git diff --check.

@@ -5423,3 +5423,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - Avance C1.724 — TASK-153, referencias compartidas: se corrigió una aprobación implícita en ACADEMIC/ACCOUNTING. Los adaptadores locales ya no autorizan una referencia por el mero hecho de que los campos/documentos estén allowlisted; deniegan si no pueden verificar concesión vigente, revocación y auditoría durable. No se añadió autorización interservicio por NDASC §17.8. Las referencias compartidas permanecen deshabilitadas de forma segura hasta resolver el ledger consistente local; TASK-153 sigue En ejecución. Node CLI local NOT RUN por fallo DNS; CI pendiente.
+
+
+- Avance C1.725 — TASK-153, referencias compartidas: ACADEMIC/ACCOUNTING consultan USER solo cuando la lectura local queda fuera del ámbito departamental. Se reutiliza la sesión firmada existente; USER verifica ownership, tenant, política, concesión, allowlists, vigencia y revocación, y registra la decisión antes de responder. Los consumidores validan grantId/auditEventId y coincidencia exacta de campos/documentos, y devuelven solo metadatos. No se añade segundo login, prompt, HMAC ni secreto. TASK-153 sigue En ejecución; Node CLI local NOT RUN, CI pendiente.

@@ -1687,11 +1687,39 @@ function importDataWithColumnMapping(payload) {
   }
 }
 
-function authorizeAccountingDepartmentReferenceReadLocally_(payload, resourceId, requestedFields, requestedDocumentIds) {
-  // NDASC §17.8 prohíbe sustituir la autorización interservicio por una aprobación implícita.
-  // ACCOUNTING no mantiene un ledger local sincronizado de concesiones/revocaciones ni una auditoría
-  // durable equivalente; por tanto, el ámbito de rol por sí solo nunca autoriza una referencia.
-  return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE" };
+function authorizeAccountingDepartmentReferenceRead_(payload, resourceId, requestedFields, requestedDocumentIds) {
+  var input = payload || {}, id = String(resourceId || "").trim();
+  var allowedFields = ["categoriaDoc", "fechaCarga", "estadoVisibilidad"];
+  var fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
+  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
+  if (!id || id.length > 200 || !fields.length || !documents.length ||
+      fields.some(function(value, index) { return !value || allowedFields.indexOf(value) === -1 || fields.indexOf(value) !== index; }) ||
+      documents.some(function(value, index) { return !value || value.length > 200 || documents.indexOf(value) !== index; })) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_REQUEST_INVALID" };
+  }
+  var token = String(input.sessionToken || input.authToken || input.token || "").trim();
+  if (!token || typeof requestAccountingUserAuthorization_ !== "function") {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_TRANSPORT_UNAVAILABLE" };
+  }
+  var forwarded = { sessionToken: token, resourceType: "EXPEDIENTE_LABORAL", resourceId: id,
+    requestedFields: fields.slice(), requestedDocumentIds: documents.slice() };
+  var activeDepartmentId = String(input.activeDepartmentId || "").trim();
+  if (activeDepartmentId) forwarded.activeDepartmentId = activeDepartmentId;
+  var body = requestAccountingUserAuthorization_("authorizeDepartmentReferenceRead", forwarded);
+  if (!body || body.status !== "success" || body.authorized !== true) {
+    return { status: "error", authorized: false, code: body && body.code || "DEPARTMENT_REFERENCE_DENIED" };
+  }
+  function exactList(actual, expected) {
+    return Array.isArray(actual) && actual.length === expected.length &&
+      actual.every(function(value, index) { return String(value || "").trim() === expected[index]; });
+  }
+  if (body.requiresStandardAuthorization !== true || !String(body.grantId || "").trim() ||
+      !String(body.auditEventId || "").trim() || !exactList(body.approvedFields, fields) ||
+      !exactList(body.approvedDocumentIds, documents)) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_RESPONSE_SCOPE_MISMATCH" };
+  }
+  return { status: "success", authorized: true, approvedFields: fields.slice(),
+    approvedDocumentIds: documents.slice(), grantId: String(body.grantId), auditEventId: String(body.auditEventId) };
 }
 
 function assertEmployeeExpedienteScopeAccess_(payload, ss, expedienteId, verifiedActor, verifiedScope, employeeSnapshot, ownershipSnapshot) {
@@ -1792,7 +1820,7 @@ function getEmployeeDocuments(payload) {
           })) {
         return { status: "error", code: "RESOURCE_NOT_FOUND" };
       }
-      referenceAccess = authorizeAccountingDepartmentReferenceReadLocally_(input, requestedId, requestedFields, requestedDocumentIds);
+      referenceAccess = authorizeAccountingDepartmentReferenceRead_(input, requestedId, requestedFields, requestedDocumentIds);
       if (!referenceAccess || referenceAccess.status !== "success") return { status: "error", code: "RESOURCE_NOT_FOUND" };
       var referenceDocuments = [];
       requestedDocumentIds.forEach(function(requestedDocumentId) {
@@ -1806,7 +1834,7 @@ function getEmployeeDocuments(payload) {
         referenceDocuments.push(document);
       });
       if (referenceDocuments.length !== requestedDocumentIds.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      return { status: "success", referenceOnly: true, authorizationMode: "LOCAL_ROLE_SCOPE", documentos: referenceDocuments };
+      return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documentos: referenceDocuments };
     }
   } else if (isSelfRole) {
     var selfRows = employeeRows.filter(function(row) { return String(row[employeeIndex.UserId] || "").trim() === String(actor.userId || "").trim(); });

@@ -4932,3 +4932,13 @@ C1.724 — IMA-EXEC-20261130-015 — FAIL-CLOSED PARA REFERENCIAS SIN CONCESIÓN
 - La función de referencias compartidas sigue incompleta: no existe ledger local consistente con revocación inmediata y auditoría por lectura en los servicios consumidores. TASK-153 permanece En ejecución; no se emite C3.018.
 - Node CLI local NOT RUN por fallo DNS al clonar github.com. CI pendiente para el nuevo commit.
 ===============================================================================
+
+
+===============================================================================
+C1.725 — IMA-EXEC-20261130-015 — REFERENCIAS CONCESIONADAS EN USER
+===============================================================================
+- Se sustituye el bloqueo temporal C1.724 por evaluación explícita en USER solo en la rama cross-department de ACADEMIC/ACCOUNTING. Se reutiliza el sessionToken existente; no hay login adicional, HMAC ni secreto compartido.
+- USER comprueba ownership/tenant, política, concesión exacta, vigencia y revocación, y persiste la auditoría bajo el mismo ScriptLock que las mutaciones create/revoke. Consumidores validan grantId/auditEventId y listas exactas antes de devolver metadatos allowlisted.
+- La llamada directa no es un prompt ni un mecanismo que impida comunicación; implementa la autorización de datos requerida en el límite de USER según NDASC §17.8. TASK-153 permanece En ejecución.
+- Node CLI local NOT RUN por DNS. CI pendiente.
+===============================================================================

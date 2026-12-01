@@ -12106,11 +12106,53 @@ function openAttendanceSession(payload) {
 // [F10-Task14] [P1] - Optimizar las consultas batch de asistencia y resiliencia de servicios
 const ACADEMIC_USER_SERVICE_ENDPOINT_ = "https://script.google.com/macros/s/AKfycbwwJatltmNlynkPPTZtTL8TfRJWWL_1Ho9Xe7-AWAU2ZOv6QnvaATsCzvXJzYTyIGY/exec";
 
-function authorizeAcademicDepartmentReferenceReadLocally_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
-  // NDASC §17.8 prohíbe sustituir la autorización interservicio por una aprobación implícita.
-  // ACADEMIC no mantiene un ledger local sincronizado de concesiones/revocaciones ni una auditoría
-  // durable equivalente; por tanto, el ámbito de rol por sí solo nunca autoriza una referencia.
-  return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_GRANT_UNAVAILABLE" };
+function authorizeAcademicDepartmentReferenceRead_(request, resourceType, resourceId, requestedFields, requestedDocumentIds) {
+  var input = request || {}, type = String(resourceType || "").trim().toUpperCase();
+  var id = String(resourceId || "").trim();
+  var allowedTypes = ["EXPEDIENTE_ESTUDIANTE", "SOLICITUD_ADMISION"];
+  var allowedFields = ["tipoDocumento", "fechaRecepcion", "estadoRevision"];
+  var fields = Array.isArray(requestedFields) ? requestedFields.map(function(value) { return String(value || "").trim(); }) : [];
+  var documents = Array.isArray(requestedDocumentIds) ? requestedDocumentIds.map(function(value) { return String(value || "").trim(); }) : [];
+  if (!id || id.length > 200 || allowedTypes.indexOf(type) === -1 || !fields.length || !documents.length ||
+      fields.some(function(value, index) { return !value || allowedFields.indexOf(value) === -1 || fields.indexOf(value) !== index; }) ||
+      documents.some(function(value, index) { return !value || value.length > 200 || documents.indexOf(value) !== index; })) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_REQUEST_INVALID" };
+  }
+  var token = String(getRequestSessionToken_(input) || "");
+  if (!token || typeof UrlFetchApp === "undefined") return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_TRANSPORT_UNAVAILABLE" };
+  var endpoint = String(ACADEMIC_USER_SERVICE_ENDPOINT_ || "").trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint)) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_TRANSPORT_NOT_CONFIGURED" };
+  }
+  var forwarded = { sessionToken: token, resourceType: type, resourceId: id,
+    requestedFields: fields.slice(), requestedDocumentIds: documents.slice() };
+  var activeDepartmentId = String(input.activeDepartmentId || "").trim();
+  if (activeDepartmentId) forwarded.activeDepartmentId = activeDepartmentId;
+  var response, body = {};
+  try {
+    response = UrlFetchApp.fetch(endpoint, { method: "post", contentType: "text/plain",
+      payload: JSON.stringify({ action: "authorizeDepartmentReferenceRead", payload: forwarded }),
+      muteHttpExceptions: true });
+    var status = response.getResponseCode();
+    try { body = JSON.parse(response.getContentText() || "{}"); }
+    catch (parseError) { return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_RESPONSE_INVALID" }; }
+    if (status < 200 || status >= 300 || !body || body.status !== "success" || body.authorized !== true) {
+      return { status: "error", authorized: false, code: body && body.code || "DEPARTMENT_REFERENCE_DENIED" };
+    }
+  } catch (error) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_AUTHORITY_UNAVAILABLE" };
+  }
+  function exactList(actual, expected) {
+    return Array.isArray(actual) && actual.length === expected.length &&
+      actual.every(function(value, index) { return String(value || "").trim() === expected[index]; });
+  }
+  if (body.requiresStandardAuthorization !== true || !String(body.grantId || "").trim() ||
+      !String(body.auditEventId || "").trim() || !exactList(body.approvedFields, fields) ||
+      !exactList(body.approvedDocumentIds, documents)) {
+    return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_RESPONSE_SCOPE_MISMATCH" };
+  }
+  return { status: "success", authorized: true, approvedFields: fields.slice(),
+    approvedDocumentIds: documents.slice(), grantId: String(body.grantId), auditEventId: String(body.auditEventId) };
 }
 
 function requestSaceStudentIdentityDirectoryFromUser_(request, studentIds, institutionId, teacherUserId, revisionOnly) {
@@ -16623,7 +16665,7 @@ function getStudentDocuments(payload) {
     }
     const referenceResourceType = cleanSolId ? "SOLICITUD_ADMISION" : "EXPEDIENTE_ESTUDIANTE";
     const referenceResourceId = cleanSolId ? String(request.solicitudId || "").trim() : String(request.expedienteId || "").trim();
-    const referenceAccess = authorizeAcademicDepartmentReferenceReadLocally_(
+    const referenceAccess = authorizeAcademicDepartmentReferenceRead_(
       request, referenceResourceType, referenceResourceId, requestedFields, requestedDocumentIds
     );
     if (!referenceAccess || referenceAccess.status !== "success") {
@@ -16640,7 +16682,7 @@ function getStudentDocuments(payload) {
     if (referenceDocuments.some(function(document) { return !document; })) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
     }
-    return { status: "success", referenceOnly: true, authorizationMode: "LOCAL_ROLE_SCOPE", documents: referenceDocuments };
+    return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documents: referenceDocuments };
   }
   const rows = documentSheet.getDataRange().getValues().slice(1);
   const candidates = rows.filter(function(row) {
