@@ -224,7 +224,7 @@ test("guardar routing rechaza usuarios departamentales y permisos revocados bajo
   });
   load(["validateAdmissionDepartmentRoutingConfig_","saveAdmissionDepartmentRoutingParam_"],base);
   assert.throws(() => base.saveAdmissionDepartmentRoutingParam_({clave:"ADMISSION_DEPARTMENT_ROUTING",valor:routingValue([route("DEP-A")])}),/INSTITUTIONAL_SCOPE_REQUIRED/);
-  assert.equal(ss.getSheetByName("InstitucionParametros"),undefined);
+  assert.equal(ss.getSheetByName("InstitucionParametros"),null);
 
   const ss2 = makeSpreadsheet({DepartamentosAcademicos:departmentSheet()});
   let calls = 0, released = 0;
@@ -317,4 +317,17 @@ test("fallo de persistencia revoca ownership provisional sin borrar historial",(
   const owner = ss.getSheetByName("ResourceOwnership").getDataRange().getValues()[1];
   assert.equal(owner[5],"REVOKED");
   assert.equal(ss.getSheetByName("ResourceOwnership").getLastRow(),2);
+});
+
+test("saveInstitutionParam delega la clave de routing al flujo institucional protegido",() => {
+  let calls = 0;
+  const ctx = {
+    ADMISSION_DEPARTMENT_ROUTING_PARAMETER_KEY_:"ADMISSION_DEPARTMENT_ROUTING",
+    saveAdmissionDepartmentRoutingParam_:payload => { calls++; return {status:"success",clave:payload.clave}; }
+  };
+  load(["saveInstitutionParam"],ctx);
+  const result = ctx.saveInstitutionParam({clave:"ADMISSION_DEPARTMENT_ROUTING",valor:"[]"});
+  assert.equal(result.status,"success");
+  assert.equal(result.clave,"ADMISSION_DEPARTMENT_ROUTING");
+  assert.equal(calls,1);
 });
