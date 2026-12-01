@@ -31,6 +31,7 @@ function context(taskRows,deliveryRows=[],versionAppendFails=false){
  const ss={getSheetByName:name=>({Tareas:tasks,Entregas:deliveries,EntregasVersiones:versions}[name]||null)};
  const ctx={
   SPREADSHEET_ID:"SS-1",
+  normalizeString:value=>String(value||"").toLowerCase().trim(),
   getVerifiedTaskIdentity_:()=>({authorized:true,userId:"STU-1",role:"Estudiante"}),
   getDriveStorageQuotaMetricsReport:()=>({status:"success",metrics:{porcentajeUso:0}}),
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{releases++;}})},
