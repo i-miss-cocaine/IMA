@@ -13833,22 +13833,73 @@ function inventoryValuationLedgerBalance_(ss,cutoff){
  rows.forEach(r=>{if(String(r[6]||"")!=="Asentado")return;if(cutoff&&new Date(r[1])>cutoff)return;let lines=[];try{lines=JSON.parse(String(r[5]||"[]"));}catch(_){return;}if(!Array.isArray(lines))return;lines.forEach(x=>{const code=String(x.cuenta||x.codigoCuenta||x.cuentaCodigo||x.accountCode||"").trim();if(Object.prototype.hasOwnProperty.call(accounts,code))accounts[code]+=Number(x.debe||0)-Number(x.haber||0);});});
  return {cuentas:accounts,saldoTotal:inventoryValuationMoney_(accounts["1301"]+accounts["1302"])};
 }
-function getValuatedInventoryReport(p){
- p=p||{};catalogActor_(p,false);const ss=SpreadsheetApp.openById(SPREADSHEET_ID),rows=inventoryValuationReportRows_(ss,p),totalCantidad=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.cantidad,0)),totalValor=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.valor,0)),incompleto=rows.some(x=>x.valorIncompleto),ledger=inventoryValuationLedgerBalance_(ss,p.fechaCorte?new Date(String(p.fechaCorte)+"T23:59:59.999"):null);
- return {status:"success",fechaCorte:p.fechaCorte||p.fechaFin||new Date().toISOString().slice(0,10),metodoPorCategoria:"Configurado por política institucional",detalle:rows,resumen:{articulos:rows.length,cantidad:totalCantidad,valor:totalValor,valorIncompleto:incompleto},conciliacion:{cuentasInventario:ledger.cuentas,saldoContable:ledger.saldoTotal,diferencia:ledger.saldoTotal===null?null:inventoryValuationMoney_(totalValor-ledger.saldoTotal),conciliado:ledger.saldoTotal===null?false:Math.abs(totalValor-ledger.saldoTotal)<=0.01&& !incompleto}};
+function withInventoryValuationReadAccess_(payload, action, callback) {
+ const p=payload&&typeof payload==="object"?payload:{},actor=catalogActor_(p,false);
+ const permission=validateRolePermission(actor,action,p);
+ if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+ const lock=LockService.getScriptLock();
+ if(!lock.tryLock(10000))throw new Error("CONCURRENT_UPDATE_RETRY");
+ try{
+  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
+  const lockedActor=catalogActor_(p,false);
+  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||
+     String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))
+   throw new Error("VERIFIED_IDENTITY_CHANGED");
+  const lockedPermission=validateRolePermission(lockedActor,action,p);
+  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  return callback(p,lockedActor);
+ }finally{lock.releaseLock();}
 }
-function exportValuatedInventoryReportCSV(p){
- const r=getValuatedInventoryReport(p||{}),head=["Código","Artículo","Categoría","Ubicación","Cantidad","Costo unitario","Valor total","Método","Costo pendiente"],rows=r.detalle.map(x=>[x.itemCodigo,x.itemNombre,x.categoria,x.ubicacion,x.cantidad,x.costoUnitario,x.valor,x.metodo,x.valorIncompleto?"Sí":"No"]),csv=[head,...rows].map(row=>row.map(v=>'"'+String(v===undefined||v===null?"":v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
- return {status:"success",filename:"inventario-valorizado-"+r.fechaCorte+".csv",csv:"\uFEFF"+csv,resumen:r.resumen,conciliacion:r.conciliacion};
+
+function getValuatedInventoryReportLocked_(p, actor) {
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),rows=inventoryValuationReportRows_(ss,p),
+  totalCantidad=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.cantidad,0)),
+  totalValor=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.valor,0)),incompleto=rows.some(x=>x.valorIncompleto),
+  ledger=inventoryValuationLedgerBalance_(ss,p.fechaCorte?new Date(String(p.fechaCorte)+"T23:59:59.999"):null);
+ return {status:"success",fechaCorte:p.fechaCorte||p.fechaFin||new Date().toISOString().slice(0,10),
+  metodoPorCategoria:"Configurado por política institucional",detalle:rows,
+  resumen:{articulos:rows.length,cantidad:totalCantidad,valor:totalValor,valorIncompleto:incompleto},
+  conciliacion:{cuentasInventario:ledger.cuentas,saldoContable:ledger.saldoTotal,
+   diferencia:ledger.saldoTotal===null?null:inventoryValuationMoney_(totalValor-ledger.saldoTotal),
+   conciliado:ledger.saldoTotal===null?false:Math.abs(totalValor-ledger.saldoTotal)<=0.01&&!incompleto}};
 }
-function exportValuatedInventoryReportPDF(p){
- const r=getValuatedInventoryReport(p||{}),esc=v=>String(v===undefined||v===null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const rows=r.detalle.map(x=>"<tr><td>"+esc(x.itemCodigo)+"</td><td>"+esc(x.itemNombre)+"</td><td>"+esc(x.ubicacion)+"</td><td>"+esc(x.cantidad)+"</td><td>"+esc(x.costoUnitario)+"</td><td>"+esc(x.valor)+"</td></tr>").join("");
- const html="<html><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9px}h1{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px;text-align:left}th{background:#eee}.total{font-weight:bold}</style></head><body><h1>Inventario valorizado</h1><p>Fecha de corte: "+esc(r.fechaCorte)+"</p><table><thead><tr><th>Código</th><th>Artículo</th><th>Ubicación</th><th>Cantidad</th><th>Costo unitario</th><th>Valor</th></tr></thead><tbody>"+rows+"</tbody></table><p class='total'>Cantidad: "+esc(r.resumen.cantidad)+" | Valor: "+esc(r.resumen.valor)+"</p><p>Conciliación: "+esc(r.conciliacion.conciliado?"Conciliado":"Pendiente / diferencia")+"</p></body></html>";
- if (typeof getParentDriveFolder !== "function") return {status:"error",code:"INVENTORY_PDF_STORAGE_NOT_CONFIGURED"};
- const blob=HtmlService.createHtmlOutput(html).getAs(MimeType.PDF).setName("inventario-valorizado-"+r.fechaCorte+".pdf"),file=getParentDriveFolder().createFile(blob);
- return {status:"success",fileId:file.getId(),url:file.getUrl(),filename:file.getName(),resumen:r.resumen,conciliacion:r.conciliacion};
+
+function getValuatedInventoryReport(p) {
+ return withInventoryValuationReadAccess_(p,"getValuatedInventoryReport",function(input,actor){
+  return getValuatedInventoryReportLocked_(input,actor);
+ });
 }
+
+function exportValuatedInventoryReportCSV(p) {
+ return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportCSV",function(input,actor){
+  const r=getValuatedInventoryReportLocked_(input,actor),
+   head=["Código","Artículo","Categoría","Ubicación","Cantidad","Costo unitario","Valor total","Método","Costo pendiente"],
+   rows=r.detalle.map(x=>[x.itemCodigo,x.itemNombre,x.categoria,x.ubicacion,x.cantidad,x.costoUnitario,x.valor,x.metodo,x.valorIncompleto?"Sí":"No"]),
+   csv=[head,...rows].map(row=>row.map(v=>'"'+String(v===undefined||v===null?"":v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  return {status:"success",filename:"inventario-valorizado-"+r.fechaCorte+".csv",csv:"\uFEFF"+csv,resumen:r.resumen,conciliacion:r.conciliacion};
+ });
+}
+
+function exportValuatedInventoryReportPDF(p) {
+ return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportPDF",function(input,actor){
+  const r=getValuatedInventoryReportLocked_(input,actor),
+   esc=v=>String(v===undefined||v===null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
+   rows=r.detalle.map(x=>"<tr><td>"+esc(x.itemCodigo)+"</td><td>"+esc(x.itemNombre)+"</td><td>"+esc(x.ubicacion)+"</td><td>"+esc(x.cantidad)+"</td><td>"+esc(x.costoUnitario)+"</td><td>"+esc(x.valor)+"</td></tr>").join(""),
+   html="<html><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9px}h1{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px;text-align:left}th{background:#eee}.total{font-weight:bold}</style></head><body><h1>Inventario valorizado</h1><p>Fecha de corte: "+esc(r.fechaCorte)+"</p><table><thead><tr><th>Código</th><th>Artículo</th><th>Ubicación</th><th>Cantidad</th><th>Costo unitario</th><th>Valor</th></tr></thead><tbody>"+rows+"</tbody></table><p class='total'>Cantidad: "+esc(r.resumen.cantidad)+" | Valor: "+esc(r.resumen.valor)+"</p><p>Conciliación: "+esc(r.conciliacion.conciliado?"Conciliado":"Pendiente / diferencia")+"</p></body></html>";
+  if(typeof getParentDriveFolder!=="function")return {status:"error",code:"INVENTORY_PDF_STORAGE_NOT_CONFIGURED"};
+  const blob=HtmlService.createHtmlOutput(html).getAs(MimeType.PDF).setName("inventario-valorizado-"+r.fechaCorte+".pdf"),
+   file=getParentDriveFolder().createFile(blob);
+  try{
+   file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+   if(file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw new Error("INVENTORY_PDF_PRIVACY_ENFORCEMENT_FAILED");
+  }catch(error){
+   try{file.setTrashed(true);}catch(_){}
+   return {status:"error",code:"INVENTORY_PDF_PRIVACY_ENFORCEMENT_FAILED"};
+  }
+  return {status:"success",fileId:file.getId(),url:file.getUrl(),filename:file.getName(),resumen:r.resumen,conciliacion:r.conciliacion};
+ });
+}
+
 
 function recordInventoryMovementLocked_(ss,payload) {
  const p=payload||{},itemCodigo=p.itemCodigo,cantidad=p.cantidad,tipoNorm=String(p.tipoMovimiento||"Entrada").trim();
