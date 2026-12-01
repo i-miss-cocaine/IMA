@@ -292,10 +292,13 @@ function filterDepartmentScopedRecords_(input) {
     if(Object.prototype.hasOwnProperty.call(ownership,key))return fail("DEPARTMENT_QUERY_OWNERSHIP_AMBIGUOUS");
     ownership[key]=row;
   }
-  var visible=[],auditEvents=[];
+  var visible=[],auditEvents=[],seenRecords=Object.create(null);
   for(i=0;i<records.length;i++){
     var record=records[i]||{},recordType=String(record.resourceType||"").trim().toUpperCase(),recordId=String(record.resourceId||"").trim(),recordKey=recordType+"|"+recordId;
-    if(!recordType||!recordId||!Object.prototype.hasOwnProperty.call(ownership,recordKey))return fail("DEPARTMENT_QUERY_OWNERSHIP_MISSING");
+    if(!recordType||!recordId)return fail("DEPARTMENT_QUERY_RESOURCE_REFERENCE_INVALID");
+    if(Object.prototype.hasOwnProperty.call(seenRecords,recordKey))return fail("DEPARTMENT_QUERY_RESOURCE_AMBIGUOUS");
+    seenRecords[recordKey]=true;
+    if(!Object.prototype.hasOwnProperty.call(ownership,recordKey))return fail("DEPARTMENT_QUERY_OWNERSHIP_MISSING");
     var owner=ownership[recordKey];
     var decisionActor=actor;
     if(actor.institutionWide!==true&&Array.isArray(actor.authorizedDepartmentIds)){
