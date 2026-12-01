@@ -54,7 +54,7 @@ function makeEnv(actor,options={}){
   getUserContextScope:()=>scope,
   getDepartmentScopedUserIds_:(request,spreadsheet,requestedScope)=>({authorized:true,userIds:requestedScope.institutionWide?{"STU-A":true,"STU-B":true}:{"STU-A":true}}),
   getGuardianStudents:()=>({status:"success",data:[
-   {userId:"STU-A",studentUserId:"STU-A",expedienteEstudianteId:"EXP-A",permisos:{permisoAcademico:true}},
+   {userId:"STU-A",studentUserId:"STU-A",expedienteEstudianteId:"EXP-A",permisos:{permisoAcademico:options.guardianPermission!==false}},
    {userId:"STU-B",studentUserId:"STU-B",expedienteEstudianteId:"EXP-B",permisos:{permisoAcademico:false}}
   ]}),
   validateRolePermission:(action,request)=>{
@@ -67,6 +67,7 @@ function makeEnv(actor,options={}){
   },
   normalizeString:value=>String(value||"").trim().toLowerCase(),
   SpreadsheetApp:{openById:()=>ss},
+  getSheetOrThrow:(spreadsheet,name)=>spreadsheet.getSheetByName(name),
   getOrCreateSheet:(spreadsheet,name)=>{if(!sheets[name])sheets[name]=makeSheet([]);return sheets[name];},
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
   Utilities:{getUuid:()=>"UUID-1234"},
@@ -75,7 +76,7 @@ function makeEnv(actor,options={}){
  const code=extract("hasExplicitGuardianDomainPermission_")+"\n"+
   extract("getAuthorizedUserStudentIds_")+"\n"+
   extract("getFormativeEvaluations")+"\n"+extract("saveFormativeEvaluation")+"\n"+
-  extract("getSupportPlans")+"\n"+extract("saveSupportPlan");
+  extract("getSupportPlans")+"\n"+extract("saveSupportPlan")+"\n"+extract("getUserInfo");
  vm.runInNewContext(code,context);
  return context;
 }
@@ -129,4 +130,16 @@ test("el permiso revocado tras adquirir el bloqueo impide la escritura",()=>{
  const result=teacher.saveFormativeEvaluation({userId:"STU-A",dominio:"Academico",calificacionValor:90});
  assert.equal(result.status,"error");
  assert.equal(teacher.sheets.EvaluacionesFormativas.rows().length,before);
+});
+
+test("getUserInfo exige permiso académico explícito y ownership del expediente al responsable",()=>{
+ const allowed=makeEnv({userId:"PARENT-A",role:"Padre"});
+ const profile=allowed.getUserInfo({userId:"STU-A",sessionToken:"TOKEN"});
+ assert.equal(profile.status,"success");
+ assert.equal(profile.data.userId,"STU-A");
+ const legacy=makeEnv({userId:"PARENT-A",role:"Padre"},{guardianPermission:false});
+ assert.throws(()=>legacy.getUserInfo({userId:"STU-A",sessionToken:"TOKEN"}),/Acceso denegado/);
+ const noOwnership=makeEnv({userId:"PARENT-A",role:"Padre"});
+ noOwnership.sheets.ResourceOwnership.rows().splice(1,1);
+ assert.throws(()=>noOwnership.getUserInfo({userId:"STU-A",sessionToken:"TOKEN"}),/Acceso denegado/);
 });

@@ -4780,14 +4780,15 @@ function getUserInfo(payload) {
   }
   let targetUserId = request.userId || request.targetUserId || request.studentId || "";
   let guardianAuthorized = false;
+  let ss = null;
 
   if (callerRole === "Estudiante" || callerRole === "Alumno") {
     targetUserId = callerId;
   } else if (callerRole === "Padre" || callerRole === "Tutor" || callerRole === "Responsable") {
     if (targetUserId && String(targetUserId).trim() !== callerId) {
-      const guardianRes = getGuardianStudents({ userId: callerId, sessionToken: request.sessionToken });
-      const linkedStudents = (guardianRes.data || []).map(student => String(student.studentUserId || student.userId).trim());
-      if (linkedStudents.indexOf(String(targetUserId).trim()) === -1) {
+      ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+      const guardianScope = getAuthorizedUserStudentIds_(request, ss);
+      if (!guardianScope.authorized || guardianScope.userIds[String(targetUserId).trim()] !== true) {
         throw new Error("Acceso denegado: No tiene autorización para consultar los datos del estudiante solicitado.");
       }
       guardianAuthorized = true;
@@ -4798,7 +4799,7 @@ function getUserInfo(payload) {
   if (!targetUserId) targetUserId = callerId;
   targetUserId = String(targetUserId).trim();
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!ss) ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   if (targetUserId !== callerId && !guardianAuthorized) {
     if (getDynamicPermissionsForRole(callerRole, "getUserInfo") !== true) {
       throw new Error("Acceso denegado: No tiene autorización para consultar este usuario.");
@@ -6116,7 +6117,8 @@ function getAuthorizedUserStudentIds_(payload, ss) {
   } else if (["PADRE","TUTOR","PADRETUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(
       String(role).trim().toUpperCase().replace(/[^A-Z]/g, "")) !== -1) {
     let linked;
-    try { linked = getGuardianStudents(request); } catch (_) { return deny("RESOURCE_SCOPE_DENIED"); }
+    try { linked = getGuardianStudents({ userId:actorId, sessionToken:request.sessionToken }); }
+    catch (_) { return deny("RESOURCE_SCOPE_DENIED"); }
     const students = linked && Array.isArray(linked.data) ? linked.data : [];
     students.forEach(student => {
       if (!hasExplicitGuardianDomainPermission_(student, "permisoAcademico")) return;
