@@ -5909,20 +5909,57 @@ function importBulkClassSchedules(payload){
  }finally{if(held)lock.releaseLock();}
 }
 function getPlanningQualityAndOccupancyReport(payload){
- const p=payload||{},actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
- const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+ const p=payload||{},actor=getVerifiedAcademicIdentity_(p);
+ if(!actor||actor.authorized!==true||!actor.userId)return{status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);
+ if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
  const ix=getAcademicOfferDepartmentIndex_(ss);if(!ix||ix.authorized!==true)return{status:"error",code:"RESOURCE_SCOPE_DENIED"};
- const sh=ss.getSheetByName("HorariosClase"),info=sh?getAcademicScheduleColumnMap_(sh):null;if(sh&&(!info||info.authorized!==true))return{status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
- const m=info&&info.map,rows=info&&info.data.length>1?info.data.slice(1):[],counts=Object.create(null);rows.forEach(r=>{const id=String(r[m.horarioid]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
- const schedules=rows.filter(r=>{const id=String(r[m.horarioid]||"").trim(),o=ix.byId[String(r[m.ofertaid]||"").trim()];return id&&counts[id]===1&&o&&academicDepartmentScopeAllows_(scope,o.departmentId)&&(!p.anoLectivo||String(o.anoId||"").trim()===String(p.anoLectivo).trim())&&String(r[m.estado]||"Activo").toUpperCase()!=="INACTIVO";});
- const used=Object.create(null);schedules.forEach(r=>{const c=String(r[m.aulacodigo]||"").trim();if(c)used[c]=true;});const rs=ss.getSheetByName("SedesAulas"),rr=rs?rs.getDataRange().getValues().slice(1):[],rooms=Object.create(null);
- rr.forEach(r=>{const c=String(r[2]||"").trim();if(c&&used[c]&&String(r[6]||"").toUpperCase()!=="INACTIVO")rooms[c]={codigo:r[2],nombre:r[3],capacidad:r[4],tipo:r[5],bloquesAsignados:0,horasSemanales:0};});
- let active=0,draft=0,cancelled=0;schedules.forEach(r=>{const st=String(r[m.estado]||"Activo").toUpperCase();if(st==="ACTIVO")active++;else if(st==="BORRADOR")draft++;else if(st==="CANCELADO")cancelled++;const room=rooms[String(r[m.aulacodigo]||"").trim()];if(room){room.bloquesAsignados++;const a=String(r[m.horainicio]||"").split(":").map(Number),b=String(r[m.horafin]||"").split(":").map(Number);if(a.length===2&&b.length===2&&a.every(Number.isFinite)&&b.every(Number.isFinite)){const d=b[0]*60+b[1]-a[0]*60-a[1];if(d>0)room.horasSemanales+=d/60;}}});
- const list=Object.values(rooms);let capacity=0,hours=0;list.forEach(r=>{const c=Number(r.capacidad);capacity+=40;r.porcentajeOcupacion=Math.min(100,Math.round(r.horasSemanales/40*100));hours+=r.horasSemanales;});
- const pct=capacity?Math.round(hours/capacity*100):0,cell=v=>{const x=String(v==null?"":v);return '"'+(/^[\s\u0000-\u001F]*[=+\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
- const csv="AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\n"+list.map(r=>[r.codigo,r.nombre,r.capacidad,r.bloquesAsignados,r.horasSemanales,r.porcentajeOcupacion+"%"].map(cell).join(",")+"\n").join("");
- logStructuredEvent("ACADEMIC","getPlanningQualityAndOccupancyReport","INFO","QUALITY_REPORT_GENERATED","Reporte limitado al ámbito departamental verificado.",{institutionId:scope.institutionId,totalBloques:schedules.length,porcentajeGlobalOcupacion:pct},actor.role);
- return{status:"success",report:{anoLectivo:p.anoLectivo||"2026",indicadores:{totalBloques:schedules.length,totalActivos:active,totalBorradores:draft,totalCancelados:cancelled,porcentajeGlobalOcupacion:pct+"%"},aulasOcupacion:list,csvData:csv}};
+ const sh=ss.getSheetByName("HorariosClase"),info=sh?getAcademicScheduleColumnMap_(sh):null;
+ if(sh&&(!info||info.authorized!==true))return{status:"error",code:"SCHEDULE_SCHEMA_INVALID"};
+ const m=info&&info.map,rows=info&&info.data.length>1?info.data.slice(1):[],counts=Object.create(null);
+ rows.forEach(r=>{const id=String(r[m.horarioid]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
+ const candidateSchedules=rows.filter(r=>{
+  const id=String(r[m.horarioid]||"").trim(),o=ix.byId[String(r[m.ofertaid]||"").trim()];
+  return id&&counts[id]===1&&o&&academicDepartmentScopeAllows_(scope,o.departmentId)&&
+   (!p.anoLectivo||String(o.anoId||"").trim()===String(p.anoLectivo).trim())&&
+   String(r[m.estado]||"Activo").toUpperCase()!=="INACTIVO";
+ });
+ const used=Object.create(null);
+ candidateSchedules.forEach(r=>{const code=String(r[m.aulacodigo]||"").trim();if(code)used[code]=true;});
+ const roomSheet=ss.getSheetByName("SedesAulas"),roomRows=roomSheet?roomSheet.getDataRange().getValues().slice(1):[];
+ const roomCounts=Object.create(null),rooms=Object.create(null);
+ roomRows.forEach(r=>{const code=String(r[2]||"").trim();if(code)roomCounts[code]=(roomCounts[code]||0)+1;});
+ roomRows.forEach(r=>{
+  const code=String(r[2]||"").trim();
+  if(!code||!used[code]||roomCounts[code]!==1||String(r[6]||"").toUpperCase()==="INACTIVO")return;
+  const ownership=assertResourceOwnershipForScope_(ss,scope,"AULA",code,"READ",p);
+  if(!ownership||ownership.authorized!==true)return;
+  rooms[code]={codigo:r[2],nombre:r[3],capacidad:r[4],tipo:r[5],bloquesAsignados:0,horasSemanales:0};
+ });
+ const schedules=candidateSchedules.filter(r=>!!rooms[String(r[m.aulacodigo]||"").trim()]);
+ let active=0,draft=0,cancelled=0;
+ schedules.forEach(r=>{
+  const state=String(r[m.estado]||"Activo").toUpperCase();
+  if(state==="ACTIVO")active++;else if(state==="BORRADOR")draft++;else if(state==="CANCELADO")cancelled++;
+  const room=rooms[String(r[m.aulacodigo]||"").trim()];
+  room.bloquesAsignados++;
+  const start=String(r[m.horainicio]||"").split(":").map(Number),end=String(r[m.horafin]||"").split(":").map(Number);
+  if(start.length===2&&end.length===2&&start.every(Number.isFinite)&&end.every(Number.isFinite)){
+   const duration=end[0]*60+end[1]-start[0]*60-start[1];if(duration>0)room.horasSemanales+=duration/60;
+  }
+ });
+ const list=Object.values(rooms);let capacity=0,hours=0;
+ list.forEach(r=>{capacity+=40;r.porcentajeOcupacion=Math.min(100,Math.round(r.horasSemanales/40*100));hours+=r.horasSemanales;});
+ const pct=capacity?Math.round(hours/capacity*100):0;
+ const cell=value=>{const x=String(value==null?"":value);return '"'+(/^[\\s\\u0000-\\u001F]*[=+\\-@]/.test(x)?"'"+x:x).replace(/"/g,'""')+'"';};
+ const csv="AulaCodigo,NombreAula,Capacidad,Bloques,HorasSemanales,PorcentajeOcupacion\\n"+
+  list.map(r=>[r.codigo,r.nombre,r.capacidad,r.bloquesAsignados,r.horasSemanales,r.porcentajeOcupacion+"%"].map(cell).join(",")+"\\n").join("");
+ logStructuredEvent("ACADEMIC","getPlanningQualityAndOccupancyReport","INFO","QUALITY_REPORT_GENERATED",
+  "Reporte limitado al ámbito departamental verificado.",
+  {institutionId:scope.institutionId,totalBloques:schedules.length,porcentajeGlobalOcupacion:pct},actor.role);
+ return{status:"success",report:{anoLectivo:p.anoLectivo||"2026",
+  indicadores:{totalBloques:schedules.length,totalActivos:active,totalBorradores:draft,totalCancelados:cancelled,porcentajeGlobalOcupacion:pct+"%"},
+  aulasOcupacion:list,csvData:csv}};
 }
 function reconcileInstitutionalModulesMatrix(payload) {
   const { autoFix, correlationId } = payload || {};
