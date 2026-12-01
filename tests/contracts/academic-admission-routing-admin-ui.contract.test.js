@@ -54,7 +54,10 @@ test("carga el parámetro desde ACADEMIC y admite la envoltura data/parameters",
   });
 
   await harness.handlers["load:click"]();
-  assert.deepEqual(calls, [{ service: "ACADEMIC", action: "getInstitutionParams", payload: {} }]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].service, "ACADEMIC");
+  assert.equal(calls[0].action, "getInstitutionParams");
+  assert.equal(JSON.stringify(calls[0].payload), "{}");
   assert.equal(harness.elements["admission-routing-json"].value, JSON.stringify(routes, null, 2));
   assert.match(harness.elements["admission-routing-status"].textContent, /1 rutas/);
   assert.equal(harness.elements["admission-routing-status"].dataset.state, "info");
@@ -69,7 +72,7 @@ test("guarda una sola solicitud concurrente con clave y rutas exactas", async ()
     assert.equal(service, "ACADEMIC");
     assert.equal(action, "saveInstitutionParam");
     assert.equal(payload.clave, "ADMISSION_DEPARTMENT_ROUTING");
-    assert.deepEqual(payload.valor, routes);
+    assert.equal(JSON.stringify(payload.valor), JSON.stringify(routes));
     saveCalls++;
     return new Promise(resolve => { resolveSave = resolve; });
   });
