@@ -12,7 +12,9 @@ on:
       - "js/api.js"
       - "js/ui-common.js"
       - "developer-dashboard.html"
+      - "dashboard-direccion.html"
       - "js/developer.js"
+      - "js/admission-department-routing-admin.js"
       - "tests/contracts/**"
       - ".github/workflows/developer-service-registry.yml"
   pull_request:
@@ -23,7 +25,10 @@ on:
       - "js/ui-common.js"
       - "developer-dashboard.html"
       - "js/developer.js"
+      - "js/admission-department-routing-admin.js"
+      - "dashboard-direccion.html"
       - "tests/contracts/developer-service-registry.contract.test.js"
+      - "tests/contracts/academic-admission-routing-admin-ui.contract.test.js"
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,4 +52,5 @@ jobs:
       - run: node --check < js/api.js
       - run: node --check < js/ui-common.js
       - run: node --check < js/developer.js
+      - run: node --check < js/admission-department-routing-admin.js
       - run: node --test tests/contracts/*.test.js
