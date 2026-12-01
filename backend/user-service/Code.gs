@@ -9449,39 +9449,7 @@ function createUserNotification(payload) {
         return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
       }
       var directory = getDepartmentScopedUserIds_(p, ss, scope);
-      if (!directory || directory.authorized !== true || directory.userIds[recipientId] !== true) {
-        return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      }
-    }
-    return appendUserNotification_(ss, p);
-  } catch (error) {
-    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
-  } finally {
-    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
-  }
-}
-
-function createUserNotification(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  var recipientId = String(p.userId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (!recipientId) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
-  var lock = null, lockHeld = false;
-  try {
-    lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
-    lockHeld = true;
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    if (recipientId !== actorId) {
-      var scope = getUserContextScope(p);
-      if (!scope || scope.status !== "success" || scope.authorized !== true ||
-          String(scope.userId || "").trim() !== actorId) {
-        return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-      }
-      var directory = getDepartmentScopedUserIds_(p, ss, scope);
-      if (!directory || directory.authorized !== true || directory.userIds[recipientId] !== true) {
+      if (!directory || directory.authorized !== true || !directory.userIds || directory.userIds[recipientId] !== true) {
         return { status: "error", code: "RESOURCE_NOT_FOUND" };
       }
     }
