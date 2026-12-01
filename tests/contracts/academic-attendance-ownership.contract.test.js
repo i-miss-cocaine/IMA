@@ -385,3 +385,68 @@ test("mantiene lectura propia para estudiantes y acceso por ámbito para persona
     assert.doesNotMatch(extractFunction(academicSource,name),/if\s*\(\s*!actor\s*\|\|[^)]*actor\.role\s*!==\s*"Profesor"/);
   }
 });
+
+
+test("incidencias de asistencia exigen alcance de estudiante y esquema canónico", () => {
+  const headerHelper = extractFunction(academicSource,"attendanceIncidentHeaderMap_");
+  const context = {};
+  vm.runInNewContext(headerHelper,context);
+  const sheet = makeSheet([["IncidenciaID","UserId","TipoIncidencia","Descripcion","Fecha","Estado","ReportadoPor"]]);
+  const valid = context.attendanceIncidentHeaderMap_(sheet,false);
+  assert.equal(valid.authorized,true);
+  assert.equal(valid.index.UserId,1);
+  const duplicate = makeSheet([["IncidenciaID","UserId","UserId","TipoIncidencia","Descripcion","Fecha","Estado","ReportadoPor"]]);
+  const invalid = context.attendanceIncidentHeaderMap_(duplicate,false);
+  assert.equal(invalid.authorized,false);
+  assert.match(invalid.code,/DUPLICATE_HEADER/);
+});
+
+test("las incidencias de asistencia validan estudiante, ámbito y autorización en cada escritura", () => {
+  const helper = extractFunction(academicSource,"resolveAttendanceIncidentTargetAccess_");
+  const context = {
+    resolveAttendanceOfferForTeacher_:() => ({authorized:true,offer:{departmentId:"DEP-A"}}),
+    assertAttendanceStudentRoster_:(_p,_ss,_offer,ids,operation) => ({
+      authorized:operation === "UPDATE" && ids.length === 1,
+      allowedUserIds:{"STU-1":true}
+    }),
+    resolveAttendanceStudentReadTarget_:() => ({applicable:false}),
+    getVerifiedAcademicDepartmentScope_:() => ({authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"]}),
+    getStudentPersonIdForUser_:() => "PER-1",
+    getStudentIdentityForPerson_:() => ({userId:"STU-1"}),
+    assertResourceOwnershipForScope_:() => ({authorized:true,departmentId:"DEP-A"})
+  };
+  vm.runInNewContext(helper,context);
+  const ss = { getSheetByName:name => name === "ExpedientesEstudiantes" ? makeSheet([
+    ["ExpedienteID","PersonaID","Estado"],["EXP-1","PER-1","Activo"]
+  ]) : null };
+  const teacher = context.resolveAttendanceIncidentTargetAccess_(
+    {fecha:"2026-05-15",grado:"7",seccion:"A",asignaturaId:"MAT-1"},ss,
+    {authorized:true,role:"Profesor",userId:"DOC-1"},"STU-1","UPDATE");
+  assert.equal(teacher.authorized,true);
+  const staff = context.resolveAttendanceIncidentTargetAccess_({},ss,
+    {authorized:true,role:"Director",userId:"DIR-1"},"STU-1","UPDATE");
+  assert.equal(staff.authorized,true);
+});
+
+test("lectura, alta y actualización de incidencias no operan fuera del ámbito ni reescriben la hoja", () => {
+  const read = extractFunction(academicSource,"getAttendanceIncidents");
+  const save = extractFunction(academicSource,"saveAttendanceIncident");
+  const update = extractFunction(academicSource,"updateAttendanceIncidentStatus");
+  assert.match(read,/getVerifiedAcademicIdentity_/);
+  assert.match(read,/getAttendanceRoster\(request\)/);
+  assert.match(read,/resolveAttendanceStudentReadTarget_/);
+  assert.match(read,/resolveAttendanceIncidentTargetAccess_/);
+  assert.doesNotMatch(read,/getOrCreateSheet/);
+  assert.match(save,/resolveAttendanceIncidentTargetAccess_/);
+  assert.match(save,/LockService\.getScriptLock/);
+  assert.match(save,/attendanceIncidentHeaderMap_/);
+  assert.match(save,/advanceSaceAcademicSourceRevisionLocked_/);
+  assert.doesNotMatch(save,/reportadoPor\s*\|\|/);
+  assert.match(update,/resolveAttendanceIncidentTargetAccess_/);
+  assert.match(update,/ATTENDANCE_INCIDENT_CONCURRENT_MODIFICATION/);
+  assert.match(update,/LockService\.getScriptLock/);
+  assert.match(update,/getRange\(current\.rowNumber/);
+  assert.doesNotMatch(update,/setValues\s*\(/);
+  assert.match(teacherSource,/getAttendanceIncidents', \{ fecha, grado, seccion, asignaturaId \}/);
+  assert.match(teacherSource,/asignaturaId: asignaturaId/);
+});

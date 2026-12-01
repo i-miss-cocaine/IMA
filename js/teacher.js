@@ -6245,8 +6245,17 @@ function toBase64(file) {
         if (!container) return;
 
         try {
-            const res = await fetchApi('ACADEMIC', 'getAttendanceIncidents', {});
-            if (res.status === 'success' && Array.isArray(res.data)) {
+            const fecha = document.getElementById('att-filter-date')?.value || new Date().toISOString().split('T')[0];
+            const grado = document.getElementById('att-filter-grado')?.value || "";
+            const seccion = document.getElementById('att-filter-seccion')?.value || "";
+            const asignaturaId = document.getElementById('att-filter-asignatura')?.value || "";
+            if (!grado || !seccion || !asignaturaId) {
+                container.innerHTML = '<div class="text-center py-6 text-gray-400 italic text-xs col-span-full">Seleccione grado, sección y asignatura para consultar incidencias.</div>';
+                return;
+            }
+            const res = await fetchApi('ACADEMIC', 'getAttendanceIncidents', { fecha, grado, seccion, asignaturaId });
+            if (!res || res.status !== 'success') throw new Error(res?.code || res?.message || "No fue posible validar el alcance de las incidencias.");
+            if (Array.isArray(res.data)) {
                 const incs = res.data;
                 if (incs.length === 0) {
                     container.innerHTML = '<div class="text-center py-6 text-gray-400 italic text-xs border-2 border-dashed border-gray-100 rounded-2xl col-span-full">No se han registrado incidencias para este grupo.</div>';
@@ -6330,11 +6339,22 @@ function toBase64(file) {
         if (!desc) return;
 
         try {
+            const fecha = document.getElementById('att-filter-date')?.value || new Date().toISOString().split('T')[0];
+            const grado = document.getElementById('att-filter-grado')?.value || "";
+            const seccion = document.getElementById('att-filter-seccion')?.value || "";
+            const asignaturaId = document.getElementById('att-filter-asignatura')?.value || "";
+            if (!grado || !seccion || !asignaturaId) {
+                alert("Seleccione grado, sección y asignatura antes de registrar una incidencia.");
+                return;
+            }
             const res = await fetchApi('ACADEMIC', 'saveAttendanceIncident', {
                 userId: userId,
                 tipoIncidencia: tipo,
                 descripcion: desc,
-                reportadoPor: currentUser.nombre
+                fecha: fecha,
+                grado: grado,
+                seccion: seccion,
+                asignaturaId: asignaturaId
             });
 
             if (res.status === 'success') {

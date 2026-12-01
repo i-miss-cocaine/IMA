@@ -15064,99 +15064,225 @@ function recordEarlyDeparture(payload) {
   return { status: "success", message: "Salida anticipada registrada.", data: { salidaId } };
 }
 
+function attendanceIncidentHeaderMap_(sheet, createIfEmpty) {
+  const required = ["IncidenciaID","UserId","TipoIncidencia","Descripcion","Fecha","Estado","ReportadoPor"];
+  if (!sheet) return { authorized:false,code:"ATTENDANCE_INCIDENT_SOURCE_UNAVAILABLE" };
+  if (sheet.getLastRow() === 0) {
+    if (createIfEmpty !== true) return { authorized:true,empty:true,index:{},width:0 };
+    sheet.appendRow(required);
+  }
+  const values = sheet.getDataRange().getValues();
+  const headers = (values[0] || []).map(value => String(value || "").trim());
+  const index = {};
+  for (const name of required) {
+    const matches = [];
+    headers.forEach((value,i) => { if (value.toLowerCase() === name.toLowerCase()) matches.push(i); });
+    if (matches.length !== 1) return { authorized:false,code:matches.length ? "ATTENDANCE_INCIDENT_DUPLICATE_HEADER:" + name : "ATTENDANCE_INCIDENT_SCHEMA_INVALID:" + name };
+    index[name] = matches[0];
+  }
+  return { authorized:true,index:index,width:headers.length };
+}
+
+function resolveAttendanceIncidentTargetAccess_(payload, ss, actor, userId, operation, scopeOverride) {
+  const request = payload || {}, targetUserId = String(userId || "").trim();
+  const deny = code => ({ authorized:false,code:code });
+  if (!targetUserId || !actor || actor.authorized !== true || !actor.userId) return deny("ATTENDANCE_INCIDENT_CONTEXT_REQUIRED");
+  if (String(actor.role || "").trim() === "Profesor") {
+    const offerAccess = resolveAttendanceOfferForTeacher_(request, ss, actor, {
+      fecha:request.fecha || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd"),
+      grado:request.grado,seccion:request.seccion || "A",
+      asignaturaId:request.asignaturaId || request.asignatura || ""
+    }, { requireActiveYear:false,requireTeacherAssignment:true });
+    if (!offerAccess || offerAccess.authorized !== true) return deny(offerAccess && offerAccess.code || "ATTENDANCE_OFFER_SCOPE_DENIED");
+    const roster = assertAttendanceStudentRoster_(request, ss, offerAccess, [targetUserId], operation || "READ");
+    if (!roster || roster.authorized !== true || !roster.allowedUserIds[targetUserId]) return deny(roster && roster.code || "ATTENDANCE_STUDENT_SCOPE_DENIED");
+    return { authorized:true,code:"OK",departmentId:offerAccess.offer.departmentId };
+  }
+  const studentTarget = resolveAttendanceStudentReadTarget_(request, ss, actor,
+    operation === "READ" ? "getAttendanceIncidents" : "updateAttendanceIncidentStatus", operation || "READ");
+  if (studentTarget.applicable) {
+    if (operation !== "READ") return deny("ATTENDANCE_INCIDENT_UPDATE_FORBIDDEN");
+    if (!studentTarget.authorized || studentTarget.userId !== targetUserId) return deny(studentTarget.code || "ATTENDANCE_STUDENT_SCOPE_DENIED");
+    return { authorized:true,code:"OK",departmentId:studentTarget.access && studentTarget.access.departmentId || "" };
+  }
+  const scope = scopeOverride || getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return deny(scope && scope.code || "ACADEMIC_DEPARTMENT_SCOPE_REQUIRED");
+  const personId = getStudentPersonIdForUser_(ss, targetUserId);
+  if (!personId) return deny("ATTENDANCE_STUDENT_IDENTITY_UNRESOLVED");
+  const identity = getStudentIdentityForPerson_(ss, personId);
+  if (!identity || String(identity.userId || "").trim() !== targetUserId) return deny("ATTENDANCE_STUDENT_IDENTITY_UNRESOLVED");
+  const expedienteSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!expedienteSheet || expedienteSheet.getLastRow() <= 1) return deny("ATTENDANCE_STUDENT_EXPEDIENTE_UNRESOLVED");
+  const expedienteValues = expedienteSheet.getDataRange().getValues();
+  const matches = expedienteValues.slice(1).filter(row => String(row[1] || "").trim() === personId);
+  if (matches.length !== 1) return deny(matches.length ? "ATTENDANCE_STUDENT_EXPEDIENTE_AMBIGUOUS" : "ATTENDANCE_STUDENT_EXPEDIENTE_UNRESOLVED");
+  const headers = (expedienteValues[0] || []).map(value => String(value || "").trim().toLowerCase());
+  const stateIndexes = [];
+  headers.forEach((value,index) => { if (value === "estado") stateIndexes.push(index); });
+  if (stateIndexes.length > 1) return deny("ATTENDANCE_STUDENT_SCHEMA_INVALID");
+  if (stateIndexes.length === 1 && ["ACTIVO","ACTIVA","ACTIVE","VIGENTE"].indexOf(String(matches[0][stateIndexes[0]] || "").trim().toUpperCase()) === -1) return deny("ATTENDANCE_STUDENT_EXPEDIENTE_INACTIVE");
+  const ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", String(matches[0][0] || "").trim(), operation || "READ", request);
+  if (!ownership || ownership.authorized !== true) return deny(ownership && ownership.code || "ATTENDANCE_STUDENT_SCOPE_DENIED");
+  return { authorized:true,code:"OK",departmentId:ownership.departmentId || "" };
+}
+
 function getAttendanceIncidents(payload) {
-  const { userId } = payload || {};
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED",data:[] };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "IncidenciasAsistencia");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [] };
-
-  const incidents = data.slice(1).filter(r => {
-    if (userId && String(r[1]).trim() !== String(userId).trim()) return false;
-    return true;
-  }).map(r => ({
-    incidenciaId: r[0],
-    userId: r[1],
-    tipoIncidencia: r[2],
-    descripcion: r[3],
-    fecha: r[4] ? new Date(r[4]).toISOString() : null,
-    estado: r[5] || "Reportada",
-    reportadoPor: r[6]
+  const sheet = ss.getSheetByName("IncidenciasAsistencia");
+  if (!sheet || sheet.getLastRow() <= 1) return { status:"success",data:[] };
+  const header = attendanceIncidentHeaderMap_(sheet, false);
+  if (!header || header.authorized !== true) return { status:"error",code:header && header.code || "ATTENDANCE_INCIDENT_SCHEMA_INVALID",data:[] };
+  const values = sheet.getDataRange().getValues();
+  const rows = values.slice(1);
+  const requestedUserId = String(request.userId || request.studentId || "").trim();
+  const allowed = Object.create(null);
+  if (String(actor.role || "").trim() === "Profesor") {
+    const roster = getAttendanceRoster(request);
+    if (!roster || roster.status !== "success") return { status:"error",code:roster && roster.code || "ATTENDANCE_OFFER_SCOPE_DENIED",data:[] };
+    (roster.data || []).forEach(student => { allowed[String(student.userId || "").trim()] = true; });
+    if (requestedUserId && !allowed[requestedUserId]) return { status:"error",code:"ATTENDANCE_STUDENT_SCOPE_DENIED",data:[] };
+  } else {
+    const studentTarget = resolveAttendanceStudentReadTarget_(request, ss, actor, "getAttendanceIncidents", "READ");
+    if (studentTarget.applicable) {
+      if (!studentTarget.authorized) return { status:"error",code:studentTarget.code,data:[] };
+      allowed[studentTarget.userId] = true;
+      if (requestedUserId && requestedUserId !== studentTarget.userId) return { status:"error",code:"ATTENDANCE_STUDENT_SELF_SCOPE_DENIED",data:[] };
+    } else {
+      const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+      if (!scope || scope.authorized !== true) return { status:"error",code:scope && scope.code || "ACADEMIC_DEPARTMENT_SCOPE_REQUIRED",data:[] };
+      const userIds = Array.from(new Set(rows.map(row => String(row[header.index.UserId] || "").trim()).filter(Boolean)));
+      const candidates = requestedUserId ? [requestedUserId] : userIds;
+      if (candidates.length > 500) return { status:"error",code:"ATTENDANCE_INCIDENT_RESULT_TOO_LARGE",data:[] };
+      for (const userId of candidates) {
+        const access = resolveAttendanceIncidentTargetAccess_(request, ss, actor, userId, "READ", scope);
+        if (access && access.authorized === true) allowed[userId] = true;
+      }
+      if (requestedUserId && !allowed[requestedUserId]) return { status:"error",code:"ATTENDANCE_STUDENT_SCOPE_DENIED",data:[] };
+    }
+  }
+  const incidents = rows.filter(row => {
+    const userId = String(row[header.index.UserId] || "").trim();
+    return allowed[userId] === true && (!requestedUserId || userId === requestedUserId);
+  }).map(row => ({
+    incidenciaId:row[header.index.IncidenciaID],
+    userId:row[header.index.UserId],
+    tipoIncidencia:row[header.index.TipoIncidencia],
+    descripcion:row[header.index.Descripcion],
+    fecha:(() => { const value = row[header.index.Fecha] ? new Date(row[header.index.Fecha]) : null; return value && !isNaN(value.getTime()) ? value.toISOString() : null; })(),
+    estado:row[header.index.Estado] || "Reportada",
+    reportadoPor:row[header.index.ReportadoPor]
   }));
-
-  return { status: "success", data: incidents };
+  if (incidents.length > 5000) return { status:"error",code:"ATTENDANCE_INCIDENT_RESULT_TOO_LARGE",data:[] };
+  return { status:"success",data:incidents };
 }
 
 // [F10-Task07] [P1] - Completar el ciclo de vida de las incidencias de convivencia escolar
 function saveAttendanceIncident(payload) {
-  const { userId, tipoIncidencia, descripcion, reportadoPor } = payload || {};
-  if (!userId || !tipoIncidencia) throw new Error("userId y tipoIncidencia son requeridos.");
-
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
+  const userId = String(request.userId || "").trim();
+  const rawType = String(request.tipoIncidencia || "").trim().toUpperCase();
+  const typeMap = { "LEVE":"Leve","GRAVE":"Grave","MUY GRAVE":"Muy Grave" };
+  const tipoIncidencia = typeMap[rawType];
+  const descripcion = String(request.descripcion || "").trim();
+  if (!userId || !tipoIncidencia || !descripcion || descripcion.length > 2000) return { status:"error",code:"ATTENDANCE_INCIDENT_INPUT_INVALID" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "IncidenciasAsistencia");
-
-  const incId = "INC-AST-" + Date.now();
-  const now = new Date();
-
-  sheet.appendRow([
-    incId,
-    userId,
-    tipoIncidencia,
-    descripcion || "",
-    now,
-    "Reportada",
-    reportadoPor || "Docente"
-  ]);
-
-  logStructuredEvent("ACADEMIC", "saveAttendanceIncident", "INFO", "ATTENDANCE_INCIDENT_REPORTED", `Incidencia ${incId} reportada para ${userId}`, { incidenciaId: incId, userId, tipoIncidencia }, payload && payload.authRole || "Docente");
-
-  return { status: "success", message: "Incidencia de asistencia registrada en estado 'Reportada'.", data: { incidenciaId: incId } };
+  const preflight = resolveAttendanceIncidentTargetAccess_(request, ss, actor, userId, "UPDATE");
+  if (!preflight || preflight.authorized !== true) return { status:"error",code:preflight && preflight.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status:"error",code:"ATTENDANCE_INCIDENT_LOCK_TIMEOUT" };
+  try {
+    const access = resolveAttendanceIncidentTargetAccess_(request, ss, actor, userId, "UPDATE");
+    if (!access || access.authorized !== true) return { status:"error",code:access && access.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
+    const sheet = getOrCreateSheet(ss, "IncidenciasAsistencia");
+    const header = attendanceIncidentHeaderMap_(sheet, true);
+    if (!header || header.authorized !== true) return { status:"error",code:header && header.code || "ATTENDANCE_INCIDENT_SCHEMA_INVALID" };
+    const incidenciaId = "INC-AST-" + Utilities.getUuid();
+    const row = new Array(Math.max(header.width, sheet.getLastColumn())).fill("");
+    row[header.index.IncidenciaID] = incidenciaId;
+    row[header.index.UserId] = userId;
+    row[header.index.TipoIncidencia] = tipoIncidencia;
+    row[header.index.Descripcion] = descripcion;
+    row[header.index.Fecha] = new Date();
+    row[header.index.Estado] = "Reportada";
+    row[header.index.ReportadoPor] = actor.userId;
+    advanceSaceAcademicSourceRevisionLocked_();
+    sheet.appendRow(row);
+    logStructuredEvent("ACADEMIC","saveAttendanceIncident","INFO","ATTENDANCE_INCIDENT_REPORTED",
+      "Incidencia de asistencia registrada con alcance validado.",{ incidenciaId:incidenciaId,userId:userId,tipoIncidencia:tipoIncidencia },actor.role);
+    return { status:"success",message:"Incidencia de asistencia registrada en estado 'Reportada'.",data:{ incidenciaId:incidenciaId } };
+  } catch (error) {
+    return { status:"error",code:String(error && error.message || error) };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function updateAttendanceIncidentStatus(payload) {
-  const { incidenciaId, nuevoEstado, resolucion, medidasCorrectivas, revisadoPor, authRole } = payload || {};
-  if (!incidenciaId || !nuevoEstado) throw new Error("incidenciaId y nuevoEstado son requeridos.");
-
-  const validLifecycleStates = ["Reportada", "PendienteRevision", "EnInvestigacion", "Confirmada", "Cerrada", "Reabierta"];
-  const cleanState = String(nuevoEstado).trim();
-  if (validLifecycleStates.indexOf(cleanState) === -1) {
-    throw new Error(`Estado de incidencia '${nuevoEstado}' no válido. Estados válidos: ${validLifecycleStates.join(", ")}`);
-  }
-
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error",code:"ATTENDANCE_ACTOR_CONTEXT_REQUIRED" };
+  const incidenciaId = String(request.incidenciaId || "").trim();
+  const cleanState = String(request.nuevoEstado || "").trim();
+  const validLifecycleStates = ["Reportada","PendienteRevision","EnInvestigacion","Confirmada","Cerrada","Reabierta"];
+  const resolucion = String(request.resolucion || "").trim();
+  const medidasCorrectivas = String(request.medidasCorrectivas || "").trim();
+  if (!incidenciaId || validLifecycleStates.indexOf(cleanState) === -1 ||
+      resolucion.length > 2000 || medidasCorrectivas.length > 2000) return { status:"error",code:"ATTENDANCE_INCIDENT_INPUT_INVALID" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "IncidenciasAsistencia");
+  const sheet = ss.getSheetByName("IncidenciasAsistencia");
+  if (!sheet || sheet.getLastRow() <= 1) return { status:"error",code:"ATTENDANCE_INCIDENT_NOT_FOUND" };
+  const header = attendanceIncidentHeaderMap_(sheet, false);
+  if (!header || header.authorized !== true) return { status:"error",code:header && header.code || "ATTENDANCE_INCIDENT_SCHEMA_INVALID" };
   const data = sheet.getDataRange().getValues();
-
-  const idx = data.findIndex(r => String(r[0]).trim() === String(incidenciaId).trim());
-  if (idx === -1) throw new Error("Incidencia disciplinaria/convivencia no encontrada.");
-
-  const estadoAnterior = String(data[idx][5] || "Reportada").trim();
-  const targetUserId = String(data[idx][1]).trim();
-  const now = new Date();
-
-  sheet.getRange(idx + 1, 6).setValue(cleanState); // Estado
-
-  const obsPrevias = String(data[idx][3] || "").trim();
-  const notaAdicional = [
-    resolucion ? `Resolución: ${resolucion}` : "",
-    medidasCorrectivas ? `Medidas Correctivas: ${medidasCorrectivas}` : "",
-    revisadoPor ? `Revisado por: ${revisadoPor}` : ""
-  ].filter(Boolean).join(" | ");
-
-  if (notaAdicional) {
-    const descActualizada = obsPrevias ? `${obsPrevias} \n[${now.toISOString().split('T')[0]} - ${cleanState}]: ${notaAdicional}` : `[${now.toISOString().split('T')[0]} - ${cleanState}]: ${notaAdicional}`;
-    sheet.getRange(idx + 1, 4).setValue(descActualizada);
+  const matches = [];
+  data.slice(1).forEach((row,index) => { if (String(row[header.index.IncidenciaID] || "").trim() === incidenciaId) matches.push({ row:row,rowNumber:index+2 }); });
+  if (matches.length !== 1) return { status:"error",code:matches.length ? "ATTENDANCE_INCIDENT_ID_AMBIGUOUS" : "ATTENDANCE_INCIDENT_NOT_FOUND" };
+  const initial = matches[0], targetUserId = String(initial.row[header.index.UserId] || "").trim();
+  const preflight = resolveAttendanceIncidentTargetAccess_(request, ss, actor, targetUserId, "UPDATE");
+  if (!preflight || preflight.authorized !== true) return { status:"error",code:preflight && preflight.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status:"error",code:"ATTENDANCE_INCIDENT_LOCK_TIMEOUT" };
+  try {
+    const access = resolveAttendanceIncidentTargetAccess_(request, ss, actor, targetUserId, "UPDATE");
+    if (!access || access.authorized !== true) return { status:"error",code:access && access.code || "ATTENDANCE_STUDENT_SCOPE_DENIED" };
+    const latest = sheet.getDataRange().getValues();
+    const currentMatches = [];
+    latest.slice(1).forEach((row,index) => { if (String(row[header.index.IncidenciaID] || "").trim() === incidenciaId) currentMatches.push({ row:row,rowNumber:index+2 }); });
+    if (currentMatches.length !== 1) return { status:"error",code:currentMatches.length ? "ATTENDANCE_INCIDENT_ID_AMBIGUOUS" : "ATTENDANCE_INCIDENT_NOT_FOUND" };
+    const current = currentMatches[0];
+    if (String(current.row[header.index.UserId] || "").trim() !== targetUserId ||
+        String(current.row[header.index.Estado] || "Reportada").trim() !== String(initial.row[header.index.Estado] || "Reportada").trim() ||
+        String(current.row[header.index.Descripcion] || "") !== String(initial.row[header.index.Descripcion] || "")) {
+      return { status:"error",code:"ATTENDANCE_INCIDENT_CONCURRENT_MODIFICATION" };
+    }
+    const estadoAnterior = String(current.row[header.index.Estado] || "Reportada").trim();
+    const now = new Date();
+    const note = [
+      resolucion ? "Resolución: " + resolucion : "",
+      medidasCorrectivas ? "Medidas Correctivas: " + medidasCorrectivas : "",
+      "Revisado por: " + actor.userId
+    ].filter(Boolean).join(" | ");
+    const previousDescription = String(current.row[header.index.Descripcion] || "").trim();
+    const updatedDescription = note
+      ? (previousDescription ? previousDescription + "\n" : "") + "[" + now.toISOString().slice(0,10) + " - " + cleanState + "]: " + note
+      : previousDescription;
+    advanceSaceAcademicSourceRevisionLocked_();
+    sheet.getRange(current.rowNumber,header.index.Estado+1).setValue(cleanState);
+    if (note) sheet.getRange(current.rowNumber,header.index.Descripcion+1).setValue(updatedDescription);
+    logStructuredEvent("ACADEMIC","updateAttendanceIncidentStatus","INFO","ATTENDANCE_INCIDENT_STATUS_UPDATED",
+      "Estado de incidencia actualizado con alcance validado.",{ incidenciaId:incidenciaId,estadoAnterior:estadoAnterior,nuevoEstado:cleanState },actor.role);
+    return { status:"success",incidenciaId:incidenciaId,estadoAnterior:estadoAnterior,nuevoEstado:cleanState,
+      message:"Estado de la incidencia actualizado exitosamente a '" + cleanState + "'." };
+  } catch (error) {
+    return { status:"error",code:String(error && error.message || error) };
+  } finally {
+    lock.releaseLock();
   }
-
-  logStructuredEvent("ACADEMIC", "updateAttendanceIncidentStatus", "INFO", "ATTENDANCE_INCIDENT_STATUS_UPDATED", `Estado de incidencia ${incidenciaId} modificado de '${estadoAnterior}' a '${cleanState}'`, { incidenciaId, estadoAnterior, nuevoEstado: cleanState, revisadoPor }, authRole || "Consejería");
-
-  return {
-    status: "success",
-    incidenciaId,
-    estadoAnterior,
-    nuevoEstado: cleanState,
-    message: `Estado de la incidencia ${incidenciaId} actualizado exitosamente a '${cleanState}'.`
-  };
 }
 
 // [F11-Task01] [P0] - Fortalecer la seguridad, privacidad y aislamiento de expedientes de bienestar estudiantil
