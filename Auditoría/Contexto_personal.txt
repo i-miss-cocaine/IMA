@@ -180,3 +180,13 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Contrato ampliado en tests/contracts/legal-document-acceptance-scope.contract.test.js: denegación cross-user antes de lectura y conservación del historial propio.
 - CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS.
 - TASK-153 sigue En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.734 — TASK-153: autorización de despacho documental (2026-12-01)
+
+- HEAD de entrada: 972ebb1647c41fb74e19b336e6851c151d880930; C3.017 sigue siendo el último checkpoint formal.
+- Hallazgo: registro, reintento, revocación y consulta de bandeja documental verificaban identidad/ámbito, pero no el permiso dinámico específico de las acciones del catálogo USER.
+- Corrección: helper de contexto acepta acción y valida permiso. registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, getDepartmentalOutbox/getMyDepartmentalOutbox y revokeDepartmentalDocumentDeliveryLink pasan acción exacta. Registro y revocación revalidan actor, permiso e institución bajo lock; el despacho revalida antes de notificar y antes de persistir. El registro repite ownership/snapshot de documento bajo lock.
+- Contrato nuevo: tests/contracts/user-document-delivery-permission.contract.test.js con siete escenarios de denegación previa, revocación bajo lock y bloqueo de notificación no autorizada.
+- CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS. CI de C1.734 pendiente.
+- TASK-153 continúa En ejecución; no se crea C3.018.

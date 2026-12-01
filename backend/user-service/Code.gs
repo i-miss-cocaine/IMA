@@ -7613,13 +7613,32 @@ function isDocumentDeliveryDepartmentAllowed_(context, departmentId) {
   return !allowed || allowed.indexOf(String(departmentId || "")) !== -1;
 }
 
-function getDocumentDeliverySenderContext_(payload) {
+function getDocumentDeliverySenderContext_(payload, action) {
   var role = getUserVerifiedRole(payload);
   var actorId = String(payload && payload._verifiedUserId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (action) {
+    var permission = validateRolePermission(action, payload);
+    if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+  }
   var context = getUserContextScope(payload);
   if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   return { status: "success", actorId: actorId, role: role, context: context };
+}
+
+
+function revalidateDocumentDeliverySenderAfterLock_(payload, action, sender) {
+  try {
+    var identity = revalidateSignatureActionAfterLock_(action, payload, sender.actorId, sender.role);
+    var context = getUserContextScope(payload);
+    if (!context || context.status !== "success" ||
+        String(context.institutionId || "").trim() !== String(sender.context && sender.context.institutionId || "").trim()) {
+      return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+    return { status: "success", actorId: identity.userId, role: identity.role, context: context };
+  } catch (error) {
+    return { status: "error", code: error.message || "AUTH_PERMISSION_DENIED" };
+  }
 }
 
 function getIssuedDocumentSnapshot_(ss, documentId, solicitudId) {
@@ -7716,8 +7735,15 @@ function getDocumentDeliveryPortalLink_(deliveryId) {
   } catch (_) { return ""; }
 }
 
-function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, actorRole) {
+function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, actorRole, payload, action) {
   var notification = null, dispatchError = "";
+  if (payload && action) {
+    var authorizedSender = revalidateDocumentDeliverySenderAfterLock_(payload, action, {
+      actorId: actorId, role: actorRole, context: { institutionId: String(row[map.InstitutionID] || "") }
+    });
+    if (authorizedSender.status !== "success") return authorizedSender;
+    if (!isDocumentDeliveryDepartmentAllowed_(authorizedSender.context, row[map.DepartmentID])) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  }
   try {
     var deliveryId = String(row[map.EntregaID] || "");
     var recipientId = String(row[map.DestinatarioUserID] || "");
@@ -7748,6 +7774,13 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     return { status: "error", code: "LOCK_TIMEOUT", retryable: true, deliveryId: String(row[map.EntregaID] || "") };
   }
   try {
+    if (payload && action) {
+      var finalSender = revalidateDocumentDeliverySenderAfterLock_(payload, action, {
+        actorId: actorId, role: actorRole, context: { institutionId: String(row[map.InstitutionID] || "") }
+      });
+      if (finalSender.status !== "success") return finalSender;
+      if (!isDocumentDeliveryDepartmentAllowed_(finalSender.context, row[map.DepartmentID])) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
     var current = findDocumentDeliveryRow_(sheet, map, row[map.EntregaID]);
     if (current.status !== "success") return current;
     var updated = current.row;
@@ -7776,7 +7809,7 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
   } finally { lock.releaseLock(); }
 }
 function registerDepartmentalDocumentDelivery(payload) {
-  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p);
+  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p, "registerDepartmentalDocumentDelivery");
   if (sender.status !== "success") return sender;
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var documentId = String(p.documentoId || p.documentId || "").trim();
@@ -7807,6 +7840,19 @@ function registerDepartmentalDocumentDelivery(payload) {
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
   var sheet, map, rowNumber, row;
   try {
+    var lockedSender = revalidateDocumentDeliverySenderAfterLock_(p, "registerDepartmentalDocumentDelivery", sender);
+    if (lockedSender.status !== "success") return lockedSender;
+    sender = lockedSender;
+    var lockedAccess = assertAdvancedSignatureDocumentScope_(p, ss, documentId, p.solicitudId, "READ");
+    if (!lockedAccess || lockedAccess.authorized !== true) return { status: "error", code: lockedAccess && lockedAccess.code || "RESOURCE_SCOPE_DENIED" };
+    var lockedSnapshot = getIssuedDocumentSnapshot_(ss, lockedAccess.documentId, lockedAccess.solicitudId);
+    if (lockedSnapshot.status !== "success") return lockedSnapshot;
+    if (lockedSnapshot.sha256 !== snapshot.sha256 || lockedSnapshot.version !== snapshot.version || lockedSnapshot.recipientUserId !== snapshot.recipientUserId ||
+        lockedAccess.institutionId !== sender.context.institutionId || !isDocumentDeliveryDepartmentAllowed_(sender.context, lockedAccess.departmentId)) {
+      return { status: "error", code: "DOCUMENT_SCOPE_SNAPSHOT_MISMATCH" };
+    }
+    access = lockedAccess;
+    snapshot = lockedSnapshot;
     sheet = ensureDocumentDeliverySheet_(ss);
     map = {};
     DOCUMENT_DELIVERY_HEADERS_.forEach(function(header,index){ map[header]=index; });
@@ -7857,13 +7903,13 @@ function registerDepartmentalDocumentDelivery(payload) {
   } finally {
     lock.releaseLock();
   }
-  var dispatched = dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, sender.actorId, sender.role);
+  var dispatched = dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, sender.actorId, sender.role, p, "registerDepartmentalDocumentDelivery");
   if (dispatched.status !== "success") return dispatched;
   return { status: "success", deliveryId: dispatched.deliveryId, estadoDespacho: dispatched.estadoDespacho, estadoAcuse: dispatched.estadoAcuse, fechaExpiracionEnlace: row[map.FechaExpiracionEnlace] };
 }
 
 function retryDepartmentalDocumentDelivery(payload) {
-  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p);
+  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p, "retryDepartmentalDocumentDelivery");
   if (sender.status !== "success") return sender;
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var read = getDocumentDeliverySheetForRead_(ss);
@@ -7881,11 +7927,11 @@ function retryDepartmentalDocumentDelivery(payload) {
   var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
   if (snapshot.status !== "success") return snapshot;
   if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
-  return dispatchDocumentDelivery_(ss, read.sheet, found.rowNumber, row, map, sender.actorId, sender.role);
+  return dispatchDocumentDelivery_(ss, read.sheet, found.rowNumber, row, map, sender.actorId, sender.role, p, "retryDepartmentalDocumentDelivery");
 }
 
-function getDepartmentalOutbox(payload) {
-  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p);
+function getDepartmentalOutbox(payload, senderOverride) {
+  var p = payload || {}, sender = senderOverride || getDocumentDeliverySenderContext_(p, "getDepartmentalOutbox");
   if (sender.status !== "success") return sender;
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var read = getDocumentDeliverySheetForRead_(ss);
@@ -7937,9 +7983,9 @@ function getDepartmentalOutbox(payload) {
 }
 
 function getMyDepartmentalOutbox(payload) {
-  var sender = getDocumentDeliverySenderContext_(payload || {});
+  var sender = getDocumentDeliverySenderContext_(payload || {}, "getDepartmentalOutbox");
   if (sender.status !== "success") return sender;
-  return getDepartmentalOutbox(Object.assign({}, payload || {}, { remitenteUserId: sender.actorId }));
+  return getDepartmentalOutbox(Object.assign({}, payload || {}, { remitenteUserId: sender.actorId }), sender);
 }
 function sendInstitutionalDispatch(payload) {
   return registerDepartmentalDocumentDelivery(payload);
@@ -8100,11 +8146,14 @@ function confirmDepartmentalDocumentReceipt(payload) {
 }
 
 function revokeDepartmentalDocumentDeliveryLink(payload) {
-  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p);
+  var p = payload || {}, sender = getDocumentDeliverySenderContext_(p, "revokeDepartmentalDocumentDeliveryLink");
   if (sender.status !== "success") return sender;
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
   try {
+    var lockedSender = revalidateDocumentDeliverySenderAfterLock_(p, "revokeDepartmentalDocumentDeliveryLink", sender);
+    if (lockedSender.status !== "success") return lockedSender;
+    sender = lockedSender;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID), read = getDocumentDeliverySheetForRead_(ss);
     if (read.status !== "success" || !read.sheet) return { status: "error", code: read.code || "DOCUMENT_DELIVERY_NOT_FOUND" };
     var map = read.map, found = findDocumentDeliveryRow_(read.sheet, map, p.deliveryId);

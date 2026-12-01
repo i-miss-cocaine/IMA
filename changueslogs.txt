@@ -4990,3 +4990,13 @@ C1.733 — IMA-ITER-20261201-015 — PERMISO EN HISTORIAL LEGAL INTERDEPARTAMENT
 - Corrección: las consultas cross-user requieren validateRolePermission("getLegalDocumentAcceptances", payload) antes de leer AceptacionesPoliticas. Se conserva el autoservicio del historial propio sin exigir un permiso institucional adicional; el control de tenant y ámbito global permanece intacto.
 - Pruebas nuevas: cross-user con permiso denegado no lee la hoja de aceptaciones; consulta propia sigue disponible incluso sin permiso cross-user.
 - HEAD de entrada: 9c09b19fb1ea20a9647496a80f4ea5c8ee1ea6f2. CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.734 — IMA-ITER-20261201-015 — AUTORIZACIÓN DE DESPACHO DOCUMENTAL
+=============================================================================
+- Hallazgo TASK-153: los flujos de registro, reintento, revocación y consulta de bandeja documental dependían de identidad y ámbito departamental, pero no exigían el permiso dinámico de cada acción catalogada.
+- Corrección: getDocumentDeliverySenderContext_ acepta acción y valida permiso específico. registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, getDepartmentalOutbox/getMyDepartmentalOutbox y revokeDepartmentalDocumentDeliveryLink exigen su acción. Registro y revocación revalidan actor, permiso e institución bajo lock; el despacho vuelve a validar autorización antes de notificar y antes de persistir el resultado.
+- Registro revalida ownership y snapshot del documento dentro del lock para impedir crear entregas sobre una versión o ámbito que cambió desde la comprobación inicial.
+- Contrato nuevo tests/contracts/user-document-delivery-permission.contract.test.js: denegación de las cinco rutas antes de abrir hojas, revocación del permiso bajo lock sin lectura/escritura y rechazo de despacho antes de notificación si cambia la autorización.
+- HEAD de entrada: 972ebb1647c41fb74e19b336e6851c151d880930. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS. CI de C1.734 pendiente tras commit.
