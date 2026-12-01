@@ -2292,7 +2292,7 @@ function getEmployeeResourceAccessIndex_(payload, ss, actor) {
   Object.keys(byUser).forEach(function(userId) {
     var record = byUser[userId];
     if (countsByUser[userId] !== 1 || countsById[record.expedienteId] !== 1) return;
-    var access = assertEmployeeExpedienteScopeAccess_(payload || {}, ss, record.expedienteId);
+    var access = assertEmployeeExpedienteScopeAccess_(payload || {}, ss, record.expedienteId, identity);
     if (!access || access.authorized !== true) return;
     resultUsers[userId] = { expedienteId: record.expedienteId, row: record.row, access: access };
     resultIds[record.expedienteId] = { userId: userId, row: record.row, access: access };
@@ -2317,7 +2317,7 @@ function getEmployeeRecords(payload) {
 function submitVacationRequestCore_(payload, allowedRoles, permissionAction) {
   var input = payload || {}, actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
-  var role = normalizeVacationRole_(actor.role);
+  var role = normalizeVacationRole_(actor.role), initialActor = actor;
   if (allowedRoles.indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
   var actionPermission = validateRolePermission(actor, permissionAction, input);
   if (!actionPermission || actionPermission.authorized !== true) return { status: "error", code: actionPermission && actionPermission.code || "ROLE_PERMISSION_DENIED" };
@@ -2334,8 +2334,15 @@ function submitVacationRequestCore_(payload, allowedRoles, permissionAction) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   try {
+    try { delete input.__imaVerifiedAccountingIdentity; } catch (_) {}
     actor = getVerifiedAccountingIdentity_(input);
     if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+    if (String(actor.userId || "") !== String(initialActor.userId || "") ||
+        normalizeVacationRole_(actor.role) !== role ||
+        String(actor.institutionId || "") !== String(initialActor.institutionId || "") ||
+        String(actor.membershipId || "") !== String(initialActor.membershipId || "")) {
+      return { status: "error", code: "VERIFIED_IDENTITY_CHANGED" };
+    }
     role = normalizeVacationRole_(actor.role);
     if (allowedRoles.indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
     actionPermission = validateRolePermission(actor, permissionAction, input);

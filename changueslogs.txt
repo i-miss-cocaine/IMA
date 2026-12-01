@@ -5000,3 +5000,13 @@ C1.734 — IMA-ITER-20261201-015 — AUTORIZACIÓN DE DESPACHO DOCUMENTAL
 - Registro revalida ownership y snapshot del documento dentro del lock para impedir crear entregas sobre una versión o ámbito que cambió desde la comprobación inicial.
 - Contrato nuevo tests/contracts/user-document-delivery-permission.contract.test.js: denegación de las cinco rutas antes de abrir hojas, revocación del permiso bajo lock sin lectura/escritura y rechazo de despacho antes de notificación si cambia la autorización.
 - HEAD de entrada: 972ebb1647c41fb74e19b336e6851c151d880930. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS. CI de C1.734 pendiente tras commit.
+
+
+=============================================================================
+C1.735 — IMA-ITER-20261201-015 — REVALIDACIÓN DE SOLICITUDES LABORALES
+=============================================================================
+- Hallazgo: submitVacationRequestCore_ llamaba getVerifiedAccountingIdentity_ otra vez bajo lock, pero el helper reutilizaba __imaVerifiedAccountingIdentity ligado al sessionToken; por ello no garantizaba una revalidación real ni comparaba usuario/membresía/tenant con el actor que pasó el preflight.
+- Corrección: se invalida el caché de identidad al entrar al lock, se vuelve a verificar sesión y se comparan userId, rol, institutionId y membershipId antes de validar permiso y ownership otra vez. Un cambio de actor falla cerrado sin leer snapshot ni escribir solicitud.
+- Eficiencia/contexto: getEmployeeResourceAccessIndex_ pasa el actor ya verificado a assertEmployeeExpedienteScopeAccess_, evitando una verificación redundante por cada expediente.
+- Contratos añadidos a accounting-session-context-reuse.contract.test.js: reutilización del actor por cada ownership, rechazo de identidad cambiada bajo lock y revocación de permiso bajo lock sin escritura.
+- HEAD de entrada: 861981f702e97f4134aaf2bbd8fd42aaff3ff045. CI C1.734 run 46697332878 SUCCESS: 522/522 Node tests, diez node --check y git diff --check PASS. CI C1.735 pendiente tras commit.
