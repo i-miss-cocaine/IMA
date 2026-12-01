@@ -20960,7 +20960,7 @@ function getSectionCapacityAnalyticsReport(payload) {
           const period=String(row[periodIndex]||"").trim(),state=String(row[stateIndex]||"").trim().toLowerCase();
           const yearMatches=period===anolectivoVal||period.indexOf(anolectivoVal+"-")===0||period.indexOf(anolectivoVal+"/")===0;
           const studentAllowed=studentIndex.personIds.has(studentReference)||studentIndex.userIds.has(studentReference)||studentIndex.expedienteIds.has(studentReference);
-          if(!yearMatches||!studentAllowed||["activo","matriculado"].indexOf(state)===-1)continue;
+          if(!yearMatches||!studentAllowed||["activo","matriculado","matriculada","en curso","active"].indexOf(state)===-1)continue;
           const grade=String(row[gradeIndex]||"").trim(),section=String(row[sectionIndex]||"").trim();
           if(!grade||!section)continue;
           const key=grade+"_"+section,enrollmentKey=key+"\u0000"+studentReference;

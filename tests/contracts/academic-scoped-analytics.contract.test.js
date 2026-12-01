@@ -102,7 +102,7 @@ test("el informe de capacidad corrige columnas de matrícula y limita ofertas, a
  const extra={
   Matriculas:[matHeaders,
    ["MAT-A","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
-   ["MAT-A-DUP","","PERSON-A","A","7","A","2026","Regular","Activo",0,""],
+   ["MAT-A-DUP","","PERSON-A","A","7","A","2026","Regular","Matriculada",0,""],
    ["MAT-B","","PERSON-B","B","8","B","2026","Regular","Activo",0,""]],
   ResourceOwnership:ownership,
   HorariosClase:[["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserID","Estado"],
@@ -188,6 +188,7 @@ test("el reporte consolidado de asistencia y convivencia deniega ámbitos depart
  let reads=0;
  const ss={getSheetByName:()=>{reads++;return null;}};
  const ctx={
+  SPREADSHEET_ID:"SS-1",
   getVerifiedAcademicIdentity_:()=>actor,
   getVerifiedAcademicDepartmentScope_:()=>scope,
   SpreadsheetApp:{openById:()=>ss}
