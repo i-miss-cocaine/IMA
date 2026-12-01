@@ -5574,7 +5574,7 @@ function getLearningProfile(payload) {
         ? guardianResult.data : [];
       var linked = guardianRows.filter(function(student) {
         if (!student || typeof student !== "object") return false;
-        return String(student.studentUserId || student.userId || "").trim() === String(access.studentUserId).trim() ||
+        return String(student.studentUserId || student.userId || "").trim() === String(access.studentUserId).trim() &&
           String(student.expedienteEstudianteId || "").trim() === String(access.expedienteId || "").trim();
       });
       if (linked.length !== 1 || !hasExplicitGuardianDomainPermission_(linked[0], "permisoAcademico")) {

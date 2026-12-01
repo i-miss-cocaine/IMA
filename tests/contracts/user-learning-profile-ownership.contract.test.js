@@ -187,7 +187,7 @@ test("una hoja de perfiles ausente devuelve lista vacía sin crearla", () => {
   const h = makeHarness({ role: "Estudiante", profileSheetMissing: true });
   const result = h.context.getLearningProfile({ _verifiedUserId: "STU-1", userId: "STU-1" });
   assert.equal(result.status, "success");
-  assert.deepEqual(result.data, []);
+  assert.equal(result.data.length, 0);
   assert.equal(h.profileReads, 0);
 });
 
@@ -207,4 +207,19 @@ test("una identidad ausente no abre la hoja institucional", () => {
   assert.equal(result.status, "error");
   assert.equal(result.code, "VERIFIED_IDENTITY_REQUIRED");
   assert.equal(h.spreadsheetOpens, 0);
+});
+
+
+test("un vínculo de tutor con estudiante y expediente discordantes no autoriza el perfil", () => {
+  const h = makeHarness({
+    role: "Tutor",
+    guardianResult: { status: "success", data: [{
+      studentUserId: "STU-1", expedienteEstudianteId: "EXP-2",
+      permisos: { permisoAcademico: true }
+    }] }
+  });
+  const result = h.context.getLearningProfile({ _verifiedUserId: "TUT-1", userId: "STU-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(h.profileReads, 0);
 });
