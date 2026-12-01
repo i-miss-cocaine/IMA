@@ -7344,82 +7344,104 @@ function submitFamilyScholarshipApplication(payload) {
 }
 
 function getInstitutionalAnnouncements(payload) {
-  const verifiedRole = getUserVerifiedRole(payload);
-  const isAuthenticated = verifiedRole !== "NO_ACCESS";
-  const userAud = isAuthenticated ? normalizeString(verifiedRole) : "";
-  const privilegedRoles = ["Administrador", "Director", "Subdirector"];
-  const isPrivileged = privilegedRoles.indexOf(verifiedRole) !== -1;
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "ComunicadosInstitucionales");
-  const data = sheet.getDataRange().getValues();
+  var p = payload || {};
+  var verifiedRole = getUserVerifiedRole(p);
+  var isAuthenticated = verifiedRole !== "NO_ACCESS";
+  var userAud = isAuthenticated ? normalizeString(verifiedRole) : "";
+  var scope = null;
+  if (isAuthenticated) {
+    try { scope = getInstitutionalDepartmentScope_(p, verifiedRole); } catch (_) {}
+  }
+  var institutionWide = !!(scope && scope.status === "success" && scope.institutionWide === true);
+  var privilegedRoles = ["Administrador", "Director", "Subdirector"];
+  var isPrivileged = privilegedRoles.indexOf(verifiedRole) !== -1 && institutionWide;
+  var departmentIds = scope && scope.status === "success" && Array.isArray(scope.departmentIds)
+    ? scope.departmentIds.map(function(value) { return normalizeString(value); }) : [];
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sheet = ss.getSheetByName("ComunicadosInstitucionales");
+  if (!sheet) return { status: "success", data: [] };
+  var data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
 
-  const announcements = data.slice(1).filter(row => {
-    const state = normalizeString(row[8] || "Publicado");
+  var announcements = data.slice(1).filter(function(row) {
+    var state = normalizeString(row[8] || "Publicado");
     if (state !== "publicado" && state !== "activa") return false;
     if (row[7]) {
-      const publicationTime = new Date(row[7]).getTime();
+      var publicationTime = new Date(row[7]).getTime();
       if (!Number.isFinite(publicationTime) || publicationTime > Date.now()) return false;
     }
-
-    const rawAudience = row[5] || "TodaLaComunidad";
-    const audienceText = typeof rawAudience === "string" ? rawAudience : JSON.stringify(rawAudience);
-    const audience = normalizeString(audienceText);
-    const compactAudience = audience.replace(/\s+/g, "");
-    const isGeneral = !compactAudience || compactAudience.indexOf("todalacomunidad") !== -1 ||
+    var rawAudience = row[5] || "TodaLaComunidad";
+    var audienceText = typeof rawAudience === "string" ? rawAudience : JSON.stringify(rawAudience);
+    var audience = normalizeString(audienceText);
+    var compactAudience = audience.replace(/\s+/g, "");
+    var isGeneral = !compactAudience || compactAudience.indexOf("todalacomunidad") !== -1 ||
       compactAudience === "todos" || compactAudience === "general";
-
-    // Sin token válido nunca se permite seleccionar un rol/audiencia desde el cliente.
     if (!isAuthenticated) return isGeneral;
-    return isPrivileged || isGeneral || (!!userAud && audience.indexOf(userAud) !== -1);
-  }).map(row => {
-    const item = {
-      comunicadoId: row[0],
-      titulo: row[1],
-      contenido: row[2],
-      categoria: row[3] || "General",
+    if (isPrivileged || isGeneral || (!!userAud && audience.indexOf(userAud) !== -1)) return true;
+
+    var parsedAudience = rawAudience;
+    if (typeof rawAudience === "string") {
+      try { parsedAudience = JSON.parse(rawAudience); } catch (_) { parsedAudience = rawAudience; }
+    }
+    var audienceTokens = [];
+    (function flatten(value) {
+      if (Array.isArray(value)) value.forEach(flatten);
+      else if (value && typeof value === "object") Object.keys(value).forEach(function(key) { flatten(value[key]); });
+      else if (value !== undefined && value !== null) audienceTokens.push(normalizeString(value));
+    })(parsedAudience);
+    return departmentIds.some(function(departmentId) {
+      return audienceTokens.indexOf(departmentId) !== -1;
+    });
+  }).map(function(row) {
+    var item = {
+      comunicadoId: row[0], titulo: row[1], contenido: row[2], categoria: row[3] || "General",
       requiereFirma: row[6] === true || String(row[6]).toLowerCase() === "true",
-      fechaPublicacion: row[7] ? new Date(row[7]).toISOString() : null,
-      estado: row[8] || "Publicado"
+      fechaPublicacion: row[7] ? new Date(row[7]).toISOString() : null, estado: row[8] || "Publicado"
     };
     if (isAuthenticated) {
       item.autorId = row[4];
       if (row[5]) {
         try { item.audiencia = typeof row[5] === "string" ? JSON.parse(row[5]) : row[5]; }
         catch (_) { item.audiencia = row[5]; }
-      } else {
-        item.audiencia = "TodaLaComunidad";
-      }
+      } else item.audiencia = "TodaLaComunidad";
     }
     return item;
   });
-
   return { status: "success", data: announcements };
 }
 
 function createInstitutionalAnnouncement(payload) {
-  const { titulo, contenido, categoria, autorId, audiencia, requiereFirma } = payload || {};
-  if (!titulo || !contenido) throw new Error("Título y Contenido son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "ComunicadosInstitucionales");
-
-  const comId = "COMUN-" + Date.now();
-  const now = new Date();
-
-  sheet.appendRow([
-    comId,
-    titulo,
-    contenido,
-    categoria || "General",
-    autorId || "Dirección",
-    JSON.stringify(audiencia || "TodaLaComunidad"),
-    requiereFirma || false,
-    now,
-    "Publicado"
-  ]);
-
-  return { status: "success", message: "Comunicado institucional publicado.", data: { comunicadoId: comId } };
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  var titulo = String(p.titulo || "").trim();
+  var contenido = String(p.contenido || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!titulo || !contenido) return { status: "error", code: "ANNOUNCEMENT_FIELDS_REQUIRED" };
+  var scope = null;
+  try { scope = getInstitutionalDepartmentScope_(p, role); } catch (_) {}
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "ANNOUNCEMENT_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "ComunicadosInstitucionales");
+    var comId = "COMUN-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+    var now = new Date();
+    sheet.appendRow([
+      comId, titulo, contenido, p.categoria || "General", actorId,
+      JSON.stringify(p.audiencia || "TodaLaComunidad"), p.requiereFirma === true, now, "Publicado"
+    ]);
+    return { status: "success", message: "Comunicado institucional publicado.", data: { comunicadoId: comId } };
+  } catch (error) {
+    return { status: "error", code: "ANNOUNCEMENT_CREATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 function submitAnnouncementReceiptConfirmation(payload) {

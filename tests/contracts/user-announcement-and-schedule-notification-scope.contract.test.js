@@ -24,10 +24,15 @@ function makeHarness(settings = {}) {
     ["confirmacionId","comunicadoId","userId","fechaApertura","fechaConfirmacion","estado"],
     ["CONF-1","COM-1","USR-1",new Date(),new Date(),"Confirmado"]
   ];
-  const makeSheet = rows => ({ getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }) });
+  const makeSheet = rows => ({
+    getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }),
+    appendRow: row => rows.push(row.slice()),
+    getLastRow: () => rows.length
+  });
+  const announcementsSheet = makeSheet(announcements);
   const ss = {
     getSheetByName: name => name === "ComunicadosInstitucionales"
-      ? makeSheet(announcements)
+      ? announcementsSheet
       : name === "ConfirmacionesLecturaComunicados" && !settings.confirmationsMissing
         ? makeSheet(confirmations) : null
   };
@@ -35,12 +40,20 @@ function makeHarness(settings = {}) {
   const context = {
     SPREADSHEET_ID: "INST-DB",
     getUserVerifiedRole: () => settings.role || "Director",
+    normalizeString: value => String(value || "").toLowerCase(),
     getInstitutionalDepartmentScope_: () => settings.scope || {
       status: "success", institutionWide: true, departmentIds: []
     },
+    getOrCreateSheet: () => announcementsSheet,
+    LockService: {
+      getScriptLock: () => ({
+        tryLock: () => settings.lockAvailable !== false,
+        releaseLock: () => {}
+      })
+    },
     getInstitutionalUserRecord_: (spreadsheet, userId) => {
       if (settings.teacherMissing) throw new Error("USER_NOT_FOUND");
-      return { row: [userId,"Docente", "7","A","","","Profesor","", "", "PERSON-1","Activa"] };
+      return { row: [userId,"Docente", "7","A","","",settings.teacherRole || "Profesor","", "", "PERSON-1","Activa"] };
     },
     sendMultiChannelNotification: payload => {
       notifications.push(payload);
@@ -88,15 +101,18 @@ test("el despacho de cambio de horario exige identidad y ámbito institucional",
 
 test("el despacho no notifica a usuarios inexistentes o que no son docentes", () => {
   const missing = makeHarness({ teacherMissing: true });
-  const notTeacher = makeHarness({
-    getInstitutionalUserRecord_: undefined
-  });
+  const notTeacher = makeHarness({ teacherRole: "Estudiante" });
   const result = missing.context.dispatchScheduleChangeNotifications({
     _verifiedUserId: "DIR-1", horarioId: "HOR-1", diaSemana: "Lunes", docenteUserId: "UNKNOWN"
   });
   assert.equal(result.status, "error");
   assert.equal(result.code, "SCHEDULE_TEACHER_NOT_FOUND");
   assert.equal(missing.notifications.length, 0);
+  const wrongRole = notTeacher.context.dispatchScheduleChangeNotifications({
+    _verifiedUserId: "DIR-1", horarioId: "HOR-1", diaSemana: "Lunes", docenteUserId: "STU-1"
+  });
+  assert.equal(wrongRole.status, "error");
+  assert.equal(wrongRole.code, "SCHEDULE_RECIPIENT_NOT_TEACHER");
   assert.equal(notTeacher.notifications.length, 0);
 });
 
@@ -110,4 +126,41 @@ test("el despacho usa el rol verificado y no authRole enviado por el cliente", (
   assert.equal(h.notifications.length, 1);
   assert.equal(h.notifications[0].authRole, "Director");
   assert.equal(h.notifications[0].userId, "TEACH-1");
+});
+
+
+test("un director con alcance departamental no publica comunicados institucionales", () => {
+  const h = makeHarness({ role: "Director", scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId: "DIR-1", autorId: "FORGED", titulo: "Aviso", contenido: "Contenido"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "INSTITUTION_WIDE_SCOPE_REQUIRED");
+});
+
+test("el autor de un comunicado se deriva de la identidad verificada", () => {
+  const h = makeHarness({ role: "Director" });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId: "DIR-1", autorId: "FORGED", titulo: "Aviso", contenido: "Contenido"
+  });
+  assert.equal(result.status, "success");
+  const row = h.context.SpreadsheetApp.openById("INST-DB").getSheetByName("ComunicadosInstitucionales").getDataRange().getValues().at(-1);
+  assert.equal(row[4], "DIR-1");
+});
+
+test("los anuncios para departamentos se limitan al ámbito del usuario", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
+    ["COM-G","General","G","General","DIR","TodaLaComunidad",false,new Date(),"Publicado"],
+    ["COM-D1","D1","D1","General","DIR",JSON.stringify(["DEP-1"]),false,new Date(),"Publicado"],
+    ["COM-D2","D2","D2","General","DIR",JSON.stringify(["DEP-2"]),false,new Date(),"Publicado"],
+    ["COM-FUT","Futuro","F","General","DIR","TodaLaComunidad",false,new Date(Date.now()+86400000),"Publicado"]
+  ];
+  const h = makeHarness({ role: "Profesor", announcements: rows, scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId: "TEACH-1" });
+  const ids = result.data.map(item => item.comunicadoId);
+  assert.equal(ids.includes("COM-G"), true);
+  assert.equal(ids.includes("COM-D1"), true);
+  assert.equal(ids.includes("COM-D2"), false);
+  assert.equal(ids.includes("COM-FUT"), false);
 });
