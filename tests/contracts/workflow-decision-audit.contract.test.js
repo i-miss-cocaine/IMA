@@ -219,8 +219,10 @@ function createWorkflowMockContext(options = {}) {
  const lock = { tryLock: () => options.locked !== false, releaseLock() {} };
  const context = {
   SPREADSHEET_ID: "USER-DB",
+  getUserVerifiedRole: payload => payload && payload._verifiedRole || "NO_ACCESS",
+  resolveAdministrativeRequestScope_: () => ({ authorized: true, institutionId: "INST-1" }),
   LockService: { getScriptLock: () => lock },
-  SpreadsheetApp: { openById: () => ({}), flush() {} },
+  SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "SolicitudesTramites" ? requestSheet : decisionSheet }), flush() {} },
   getOrCreateSheet: (ss, name) => name === "SolicitudesTramites" ? requestSheet : decisionSheet,
   ensureWorkflowDecisionAuditSchema_: sheet => sheet,
   verifyWorkflowDecisionAuditChain: () => ({ status: "success", cadenaValida: true }),

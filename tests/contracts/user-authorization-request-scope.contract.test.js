@@ -504,7 +504,7 @@ test("getWorkflowHistory bloquea historial y firmas de expedientes fuera de ámb
   const h = makeHarness({
     role: "Director",
     adminRows: [["TRAM-1","STAFF-1","STU-2","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
-    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" }],
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } },
     workflowRows: [["DEC-1","TRAM-1","Secretaría","DIR-2","APROBADO","","", "2026-01-01T00:00:00Z"]],
     signatureRows: [["SIG-1","TRAM-1","DOC-1","DIR-2","Director","Conformidad","token","2026-01-01T00:00:00Z"]]
   });
