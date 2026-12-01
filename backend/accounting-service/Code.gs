@@ -11067,11 +11067,23 @@ function normalizePayrollRole_(role) {
   return String(role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
 }
 
-function requirePayrollConceptManager_(payload) {
+function requirePayrollConceptManager_(payload, action) {
   const actor=getVerifiedAccountingIdentity_(payload||{});
-  if(!actor.authorized)return {authorized:false,code:actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  if(!actor||actor.authorized!==true)return {authorized:false,code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
   if(!["RECURSOSHUMANOS","ADMINISTRADOR","CONTADOR","CONTABILIDAD"].includes(normalizePayrollRole_(actor.role)))return {authorized:false,code:"ROLE_NOT_ALLOWED"};
-  return {authorized:true,actor};
+  const actionName=String(action||"").trim();
+  if(!actionName)return {authorized:false,code:"PAYROLL_ACTION_REQUIRED"};
+  const permission=validateRolePermission(actor,actionName,payload||{});
+  if(!permission||permission.authorized!==true)return {authorized:false,code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
+  return {authorized:true,actor:actor,action:actionName};
+}
+
+function revalidatePayrollConceptManagerAfterLock_(payload, initialActor, action) {
+  const actor=revalidateAccountingIdentityAfterLock_(payload,initialActor);
+  if(!actor||actor.authorized!==true)return {authorized:false,code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  const permission=validateRolePermission(actor,action,payload||{});
+  if(!permission||permission.authorized!==true)return {authorized:false,code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
+  return {authorized:true,actor:actor,action:action};
 }
 
 function getPayrollConceptHeaders_() {
@@ -11209,12 +11221,12 @@ function calculatePayrollConceptPhase_(engine,employee,employeeUserId,period,pla
 }
 
 function getPayrollConceptCatalog(payload) {
-  const access=requirePayrollConceptManager_(payload);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const access=requirePayrollConceptManager_(payload,"getPayrollConceptCatalog");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   try{const ss=SpreadsheetApp.openById(SPREADSHEET_ID),catalog=ensurePayrollConceptSheet_(ss,"CatalogoConceptosPlanilla",getPayrollConceptHeaders_());return {status:"success",conceptos:catalog.rows.map(r=>({conceptoId:r[0],codigo:r[1],nombre:r[2],descripcion:r[3],categoria:r[4],naturaleza:r[5],tipoCalculo:r[6],valor:Number(r[7]||0),baseCalculo:r[8],formula:r[9],frecuencia:r[10],vigenciaInicio:r[11],vigenciaFin:r[12],tratamientoISR:r[13],tratamientoIHSS:r[14],cuentaContable:r[15],visibleBoleta:r[16]===true||String(r[16]).toUpperCase()==="TRUE",prioridad:Number(r[17]||0),estado:r[18],recurrente:r[19]===true||String(r[19]).toUpperCase()==="TRUE",version:r[20]}))};}catch(e){return {status:"error",code:"PAYROLL_CONCEPT_CATALOG_INVALID",message:"No fue posible leer el catálogo de conceptos."};}
 }
 
 function savePayrollConcept(payload) {
-  const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const p=payload||{},access=requirePayrollConceptManager_(p,"savePayrollConcept");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   const code=String(p.codigo||"").trim().toUpperCase(),name=String(p.nombre||"").trim().slice(0,120),category=String(p.categoria||"").trim().toUpperCase(),nature=String(p.naturaleza||"").trim().toUpperCase(),type=String(p.tipoCalculo||"").trim().toUpperCase(),base=String(p.baseCalculo||"SALARIO_BASE").trim().toUpperCase(),formula=String(p.formula||"").trim().slice(0,500),account=String(p.cuentaContable||"").trim();
   const value=Number(p.valor),priority=Number(p.prioridad||0),frequency=String(p.frecuencia||"MENSUAL").toUpperCase(),isr=String(p.tratamientoISR||"EXENTO").toUpperCase(),ihss=String(p.tratamientoIHSS||"NO_COTIZABLE").toUpperCase(),status=String(p.estado||"ACTIVO").toUpperCase();
   const bases=["SALARIO_BASE","DEVENGADO","HORAS_EXTRAS","BASE_COTIZABLE","BASE_ISR","DIAS_TRABAJADOS","DIAS_PERIODO","IHSS","RAP","ISR","SALARIO_NETO"];
@@ -11226,6 +11238,9 @@ function savePayrollConcept(payload) {
   const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"El catálogo está ocupado."};
   let cat=null,found=null,oldRow=null,writeRow=null;
   try{
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(p,access.actor,"savePayrollConcept");
+    if(!lockedAccess.authorized)return {status:"error",code:lockedAccess.code,message:"Acceso denegado."};
+    access.actor=lockedAccess.actor;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID);cat=ensurePayrollConceptSheet_(ss,"CatalogoConceptosPlanilla",getPayrollConceptHeaders_());
     const id=String(p.conceptoId||"").trim(),matches=cat.rows.map((r,i)=>({r,index:i+2})).filter(x=>(id&&String(x.r[0]||"").trim()===id)||String(x.r[1]||"").trim().toUpperCase()===code);
     if(matches.length>1)return {status:"error",code:"PAYROLL_CONCEPT_DUPLICATE",message:"El código o concepto está duplicado."};
@@ -11242,10 +11257,13 @@ function savePayrollConcept(payload) {
 }
 
 function setPayrollConceptStatus(payload) {
-  const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const p=payload||{},access=requirePayrollConceptManager_(p,"setPayrollConceptStatus");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   const id=String(p.conceptoId||"").trim(),state=String(p.estado||"").trim().toUpperCase();if(!id||!["ACTIVO","INACTIVO"].includes(state))return {status:"error",code:"PAYROLL_CONCEPT_STATUS_INVALID",message:"Estado no válido."};
   const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"El catálogo está ocupado."};
   try{
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(p,access.actor,"setPayrollConceptStatus");
+    if(!lockedAccess.authorized)return {status:"error",code:lockedAccess.code,message:"Acceso denegado."};
+    access.actor=lockedAccess.actor;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),cat=ensurePayrollConceptSheet_(ss,"CatalogoConceptosPlanilla",getPayrollConceptHeaders_()),history=ensurePayrollConceptSheet_(ss,"HistorialConceptosPlanilla",getPayrollConceptHistoryHeaders_()),matches=cat.rows.map((r,i)=>({r,index:i+2})).filter(x=>String(x.r[0]||"").trim()===id);
     if(matches.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Concepto no disponible."};
     const found=matches[0],old=found.r.slice(),updated=old.slice();updated[18]=state;updated[20]=Number(updated[20]||1)+1;updated[23]=new Date();updated[24]=access.actor.userId;
@@ -11258,7 +11276,7 @@ function setPayrollConceptStatus(payload) {
 }
 
 function assignPayrollConcept(payload) {
-  const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const p=payload||{},access=requirePayrollConceptManager_(p,"assignPayrollConcept");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   const code=String(p.codigoConcepto||"").trim().toUpperCase(),type=String(p.tipoAsignacion||"").trim().toUpperCase(),target=String(p.valorAsignacion||"").trim(),frequency=String(p.frecuencia||"MENSUAL").toUpperCase(),period=String(p.periodoUnico||"").trim();
   const startDate=p.fechaInicio?new Date(p.fechaInicio):null,endDate=p.fechaFin?new Date(p.fechaFin):null;
   if(!code||!["GLOBAL","EMPLEADO","DEPARTAMENTO","CARGO","ESTRUCTURA_SALARIAL"].includes(type)||!target||!["MENSUAL","POR_PERIODO","UNICA"].includes(frequency)||(frequency==="UNICA"&&!/^\d{4}-\d{2}$/.test(period))||startDate&&isNaN(startDate.getTime())||endDate&&isNaN(endDate.getTime())||startDate&&endDate&&startDate>endDate)return {status:"error",code:"PAYROLL_CONCEPT_ASSIGNMENT_INVALID",message:"La asignación, vigencia o frecuencia no es válida."};
@@ -11266,6 +11284,9 @@ function assignPayrollConcept(payload) {
   if(override!==null&&(!Number.isFinite(override)||override<0))return {status:"error",code:"PAYROLL_CONCEPT_OVERRIDE_INVALID",message:"El valor de ajuste no es válido."};
   const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"Las asignaciones están ocupadas."};
   try{
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(p,access.actor,"assignPayrollConcept");
+    if(!lockedAccess.authorized)return {status:"error",code:lockedAccess.code,message:"Acceso denegado."};
+    access.actor=lockedAccess.actor;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
     if(!scope||!scope.authorized)return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED",message:"No existe un ámbito autorizado para la asignación."};
     const catalog=ensurePayrollConceptSheet_(ss,"CatalogoConceptosPlanilla",getPayrollConceptHeaders_());
@@ -11292,7 +11313,7 @@ function assignPayrollConcept(payload) {
 }
 
 function getPayrollConceptAssignments(payload) {
-  const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const p=payload||{},access=requirePayrollConceptManager_(p,"getPayrollConceptAssignments");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   try{
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
     if(!scope||!scope.authorized)return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED",message:"No existe un ámbito autorizado para consultar asignaciones."};
@@ -11303,10 +11324,13 @@ function getPayrollConceptAssignments(payload) {
 }
 
 function setPayrollConceptAssignmentStatus(payload) {
-  const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+  const p=payload||{},access=requirePayrollConceptManager_(p,"setPayrollConceptAssignmentStatus");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
   const id=String(p.asignacionId||"").trim(),state=String(p.estado||"").trim().toUpperCase();if(!id||!["ACTIVO","INACTIVO"].includes(state))return {status:"error",code:"PAYROLL_CONCEPT_ASSIGNMENT_STATUS_INVALID",message:"Estado de asignación no válido."};
   const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"Las asignaciones están ocupadas."};
   try{
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(p,access.actor,"setPayrollConceptAssignmentStatus");
+    if(!lockedAccess.authorized)return {status:"error",code:lockedAccess.code,message:"Acceso denegado."};
+    access.actor=lockedAccess.actor;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
     if(!scope||!scope.authorized)return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED",message:"No existe un ámbito autorizado."};
     const data=ensurePayrollConceptSheet_(ss,"AsignacionesConceptosPlanilla",getPayrollAssignmentHeaders_()),matches=data.rows.map((r,i)=>({r,index:i+2})).filter(x=>String(x.r[0]||"").trim()===id);
@@ -11361,9 +11385,9 @@ function assertPayrollInstitutionWriteScope_(payload, ss, actor, employeeRows) {
   return scope;
 }
 
-function calculatePayrollPeriod(payload) {
+function calculatePayrollPeriod(payload, permissionAction) {
   const request = payload || {};
-  const access = requirePayrollConceptManager_(request);
+  const access = requirePayrollConceptManager_(request,permissionAction||"calculatePayrollPeriod");
   if (!access || access.authorized !== true) throw new Error(access && access.code || "PAYROLL_ACCESS_DENIED");
   const { periodoMes, idempotencyToken } = request;
   if (!periodoMes) throw new Error("periodoMes requerido.");
@@ -11372,6 +11396,9 @@ function calculatePayrollPeriod(payload) {
   lock.waitLock(15000);
 
   try {
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(request,access.actor,permissionAction||"calculatePayrollPeriod");
+    if(!lockedAccess.authorized)throw new Error(lockedAccess.code||"PAYROLL_ACCESS_DENIED");
+    access.actor=lockedAccess.actor;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const payrollConceptEngine = getPayrollConceptEngine_(ss);
     const planSheet = getOrCreateSheet(ss, "PlanillasNomenclatura");
@@ -12208,12 +12235,12 @@ function getPayrollPeriodSummary(payload) {
   };
 }
 function generatePayrollPeriod(payload) {
-  return calculatePayrollPeriod(payload);
+  return calculatePayrollPeriod(payload,"generatePayrollPeriod");
 }
 
 function calculateExtraordinaryPayroll(payload) {
   const request = payload || {};
-  const access = requirePayrollConceptManager_(request);
+  const access = requirePayrollConceptManager_(request,"calculateExtraordinaryPayroll");
   if (!access || access.authorized !== true) throw new Error(access && access.code || "PAYROLL_ACCESS_DENIED");
   const { tipoBeneficio, anoLectivo, idempotencyToken, authRole } = request;
   // tipoBeneficio: "DecimoTercerMes" (Aguinaldo) o "DecimoCuartoMes" (Compensación Social)
@@ -12234,6 +12261,9 @@ function calculateExtraordinaryPayroll(payload) {
   lock.waitLock(15000);
 
   try {
+    const lockedAccess=revalidatePayrollConceptManagerAfterLock_(request,access.actor,"calculateExtraordinaryPayroll");
+    if(!lockedAccess.authorized)throw new Error(lockedAccess.code||"PAYROLL_ACCESS_DENIED");
+    access.actor=lockedAccess.actor;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const planSheet = getOrCreateSheet(ss, "PlanillasNomenclatura");
     const expsRows = getOrCreateSheet(ss, "ExpedientesLaborales").getDataRange().getValues().slice(1);
@@ -13361,7 +13391,7 @@ function buildPayrollVarianceReport_(current,previous,threshold){
 }
 
 function getPayrollEmployeePayConfig(payload){
- const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+ const p=payload||{},access=requirePayrollConceptManager_(p,"getPayrollEmployeePayConfig");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
  try{
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
   if(!scope||!scope.authorized)return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED",message:"No existe un ámbito autorizado."};
@@ -13375,13 +13405,16 @@ function getPayrollEmployeePayConfig(payload){
 }
 
 function savePayrollEmployeePayConfig(payload){
- const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+ const p=payload||{},access=requirePayrollConceptManager_(p,"savePayrollEmployeePayConfig");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
  const employeeId=String(p.empleadoId||"").trim(),modality=normalizePayrollBatchValue_(p.modalidadPago),frequency=normalizePayrollBatchValue_(p.frecuenciaPago);
  const modalities=["SALARIO_FIJO","POR_HORA","COMISION","MIXTO"],frequencies=["SEMANAL","CATORCENAL","QUINCENAL","MENSUAL"];
  const start=p.vigenciaInicio?new Date(p.vigenciaInicio):null,end=p.vigenciaFin?new Date(p.vigenciaFin):null;
  if(!employeeId||!modalities.includes(modality)||!frequencies.includes(frequency)||start&&isNaN(start.getTime())||end&&isNaN(end.getTime())||start&&end&&start>end)return {status:"error",code:"PAYROLL_PAYMENT_CONFIG_INVALID",message:"Empleado, modalidad, frecuencia y vigencia deben ser válidos."};
  const lock=LockService.getScriptLock();if(!lock.tryLock(10000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La configuración está ocupada."};
  try{
+  const lockedAccess=revalidatePayrollConceptManagerAfterLock_(p,access.actor,"savePayrollEmployeePayConfig");
+  if(!lockedAccess.authorized)return {status:"error",code:lockedAccess.code,message:"Acceso denegado."};
+  access.actor=lockedAccess.actor;
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
   if(!scope||!scope.authorized)return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED",message:"No existe un ámbito autorizado."};
   const exps=getOrCreateSheet(ss,"ExpedientesLaborales").getDataRange().getValues().slice(1),employees=exps.filter(e=>String(e[0]||"").trim()===employeeId);
@@ -13399,7 +13432,7 @@ function savePayrollEmployeePayConfig(payload){
 }
 
 function getPayrollBatchPreview(payload){
- const p=payload||{},access=requirePayrollConceptManager_(p);if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
+ const p=payload||{},access=requirePayrollConceptManager_(p,"getPayrollBatchPreview");if(!access.authorized)return {status:"error",code:access.code,message:"Acceso denegado."};
  const period=String(p.periodoMes||"").trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))return {status:"error",code:"PAYROLL_PERIOD_INVALID",message:"Use un período con formato AAAA-MM."};
  try{
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(p,ss,access.actor);
@@ -13477,7 +13510,7 @@ function rollbackPayrollEmployeeRecalculation_(ss,snapshot,actorId){
 function recalculatePayrollEmployees(payload){
  const p=payload||{},ids=Array.isArray(p.employeeIds)?p.employeeIds:[p.empleadoId].filter(Boolean);
  if(!String(p.planillaId||"").trim()||!String(p.periodoMes||"").trim()||!ids.length)return {status:"error",code:"PAYROLL_RECALCULATION_INVALID",message:"Planilla, período y colaboradores son obligatorios."};
- return calculatePayrollPeriod({periodoMes:p.periodoMes,planillaId:p.planillaId,recalculateEmployeeIds:ids,employeeIds:ids,sessionToken:p.sessionToken,authToken:p.authToken,token:p.token,identity:p.identity});
+ return calculatePayrollPeriod({periodoMes:p.periodoMes,planillaId:p.planillaId,recalculateEmployeeIds:ids,employeeIds:ids,sessionToken:p.sessionToken,authToken:p.authToken,token:p.token,identity:p.identity},"recalculatePayrollEmployees");
 }
 
 function getPayrollEmployerConceptTotalsByEmployee_(ss,planillaIds){
