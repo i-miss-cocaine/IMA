@@ -20,24 +20,28 @@ function makeHarness(settings = {}) {
   const sheet = {
     getDataRange: () => ({ getValues: () => headers ? [headers.slice(), ...rows.map(row => row.slice())] : [] }),
     getRange: () => ({ setValues: values => { headers = values[0].slice(); } }),
-    appendRow: row => rows.push(row.slice()),
+    appendRow: row => { rows.push(row.slice()); if (appendHook) appendHook(row.slice()); },
     getLastRow: () => headers ? rows.length + 1 : 0
   };
   const usersSheet = { getDataRange: () => ({ getValues: () => users.map(row => row.slice()) }) };
   const ss = {
     getSheetByName: name => name === "AceptacionesPoliticas" ? sheet : name === "Users" ? usersSheet : null
   };
-  let uuid = 0, releases = 0;
+  let uuid = 0, releases = 0, identityVerifications = 0, lockHeld = false, appendHook = null;
   const context = {
     SPREADSHEET_ID: "INST-DB",
     getUserVerifiedRole: payload => {
+      if (payload && payload.__identityVerified === true && payload._verifiedUserId) return payload._verifiedRole;
+      identityVerifications++;
       payload._verifiedUserId = settings.actorId || "STU-1";
       payload._verifiedInstitutionId = settings.claimedInstitutionId || "INST-1";
+      payload._verifiedRole = settings.role || "Estudiante";
       payload._verifiedClaims = {
-        userId: payload._verifiedUserId, role: settings.role || "Estudiante",
+        userId: payload._verifiedUserId, role: payload._verifiedRole,
         institutionId: payload._verifiedInstitutionId
       };
-      return settings.role || "Estudiante";
+      payload.__identityVerified = true;
+      return payload._verifiedRole;
     },
     getIdentityInstitutionId_: () => "INST-1",
     getInstitutionalDepartmentScope_: () => settings.globalScope || { status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" },
@@ -47,8 +51,12 @@ function makeHarness(settings = {}) {
     SpreadsheetApp: { openById: () => ss },
     getOrCreateSheet: () => sheet,
     LockService: { getScriptLock: () => ({
-      tryLock: () => settings.lockAvailable !== false,
-      releaseLock: () => { releases++; }
+      tryLock: () => {
+        if (settings.lockAvailable === false || lockHeld) return false;
+        lockHeld = true;
+        return true;
+      },
+      releaseLock: () => { lockHeld = false; releases++; }
     }) },
     Utilities: { getUuid: () => "UUID-" + (++uuid) },
     logStructuredEvent: () => {}
@@ -62,7 +70,12 @@ function makeHarness(settings = {}) {
   ]) {
     vm.runInNewContext(extractFunction(source, name), context);
   }
-  return { context, rows, get releases() { return releases; } };
+  return {
+    context, rows,
+    get releases() { return releases; },
+    get identityVerifications() { return identityVerifications; },
+    setAppendHook(callback) { appendHook = callback; }
+  };
 }
 
 test("la aceptación legal usa la identidad autenticada y es idempotente", () => {
@@ -169,4 +182,39 @@ test("el inventario documental conserva el filtro por departamentos para roles n
   assert.equal(result.status, "success");
   assert.equal(result.institutionWide, false);
   assert.deepEqual(result.departmentIds, ["DEP-1"]);
+});
+
+
+test("la aceptación legal resuelve la identidad una sola vez por solicitud", () => {
+  const h = makeHarness({ actorId: "STU-1", role: "Estudiante" });
+  const result = h.context.acceptLegalDocument({
+    userId: "STU-1", documentId: "DOC-COND-USO", version: "v1.0-2026"
+  });
+  assert.equal(result.status, "success");
+  assert.equal(h.identityVerifications, 1);
+});
+
+test("la aceptación legal rechaza concurrencia mientras otra escritura conserva el lock", () => {
+  const h = makeHarness({ actorId: "STU-1", role: "Estudiante" });
+  const payload = { userId: "STU-1", documentId: "DOC-COND-USO", version: "v1.0-2026" };
+  let concurrentResult = null;
+  h.setAppendHook(() => {
+    concurrentResult = h.context.acceptLegalDocument({ ...payload });
+  });
+  const first = h.context.acceptLegalDocument({ ...payload });
+  assert.equal(first.status, "success");
+  assert.equal(concurrentResult.code, "LEGAL_ACCEPTANCE_CONCURRENCY_LOCKED");
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.releases, 1);
+});
+
+test("la aceptación legal no escribe ni libera un lock que no pudo adquirir", () => {
+  const h = makeHarness({ actorId: "STU-1", role: "Estudiante", lockAvailable: false });
+  const result = h.context.acceptLegalDocument({
+    userId: "STU-1", documentId: "DOC-COND-USO", version: "v1.0-2026"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "LEGAL_ACCEPTANCE_CONCURRENCY_LOCKED");
+  assert.equal(h.rows.length, 0);
+  assert.equal(h.releases, 0);
 });
