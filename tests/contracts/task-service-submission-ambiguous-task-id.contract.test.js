@@ -1,0 +1,65 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const source=fs.readFileSync(path.join(__dirname,"../../backend/task-service/Code.gs"),"utf8");
+function extract(name){
+ const start=source.indexOf("function "+name+"(");
+ assert.notEqual(start,-1,"Falta "+name);
+ const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;
+ const match=next.exec(source);return source.slice(start,match?match.index:source.length);
+}
+function makeSheet(rows){
+ const data=rows.map(row=>row.slice());
+ return{
+  getDataRange:()=>({getValues:()=>data.map(row=>row.slice())}),
+  getLastRow:()=>data.length,
+  appendRow:row=>data.push(row.slice()),
+  getRange:(row,col,nr,nc)=>({setValues:values=>{for(let i=0;i<nr;i++){for(let j=0;j<nc;j++)data[row-1+i][col-1+j]=values[i][j];}}}),
+  rows:()=>data.map(row=>row.slice())
+ };
+}
+function context(taskRows){
+ const tasks=makeSheet([["TareaID","Tipo","Titulo","Descripcion","Parcial","Asignatura","Grado","Seccion","FechaLimite"],...taskRows]);
+ const deliveries=makeSheet([["EntregaID","TareaID","UserID","Fecha","FileID","Calificacion","Estado","Observaciones","MimeType"]]);
+ const versions=makeSheet([["ID","EntregaID","TareaID","UserID","VersionNum","ArchivoUrl","FileID","MimeType","TextoRespuesta","EnlaceExterno","FechaEnvio","Estado","Observaciones"]]);
+ let accessCalls=0,releases=0,opens=0;
+ const ss={getSheetByName:name=>({Tareas:tasks,Entregas:deliveries,EntregasVersiones:versions}[name]||null)};
+ const ctx={
+  SPREADSHEET_ID:"SS-1",
+  getVerifiedTaskIdentity_:()=>({authorized:true,userId:"STU-1",role:"Estudiante"}),
+  getDriveStorageQuotaMetricsReport:()=>({status:"success",metrics:{porcentajeUso:0}}),
+  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{releases++;}})},
+  SpreadsheetApp:{openById:()=>{opens++;return ss;}},
+  getSheetOrThrow:(spreadsheet,name)=>{const value=spreadsheet.getSheetByName(name);if(!value)throw Error("SHEET_NOT_FOUND");return value;},
+  assertTaskServiceStudentCanAccessTask:()=>{accessCalls++;return{};},
+  extractTaskServiceFileId:()=>"",
+  ensureTaskServiceFileMetadataSheet:()=>makeSheet([]),
+  getOrCreateSheet:()=>versions,
+  Utilities:{getUuid:()=>"UUID-1"},
+  Logger:{log:()=>{}},
+  stats:()=>({accessCalls,releases,opens}),
+  deliveries,versions
+ };
+ vm.runInNewContext(extract("submitAssignment"),ctx);
+ return ctx;
+}
+test("submitAssignment rechaza un ID de tarea ambiguo antes de validar acceso o escribir entregas",()=>{
+ const row=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10"];
+ const c=context([row,row]);
+ assert.throws(()=>c.submitAssignment({tareaId:"TASK-1"}),/RESOURCE_NOT_FOUND/);
+ assert.deepEqual(c.stats(),{accessCalls:0,releases:1,opens:1});
+ assert.equal(c.deliveries.rows().length,1);
+ assert.equal(c.versions.rows().length,1);
+});
+test("submitAssignment conserva el acceso para un ID de tarea único",()=>{
+ const row=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10"];
+ const c=context([row]);
+ const result=c.submitAssignment({tareaId:"TASK-1"});
+ assert.equal(result.status,"success");
+ assert.equal(c.stats().accessCalls,1);
+ assert.equal(c.deliveries.rows().length,2);
+ assert.equal(c.versions.rows().length,2);
+});

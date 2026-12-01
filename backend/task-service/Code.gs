@@ -2279,7 +2279,10 @@ function submitAssignment(payload) {
   const lock=LockService.getScriptLock();let lockHeld=false;
   try{
     lockHeld=lock.tryLock(10000);if(!lockHeld)throw new Error("TASK_SUBMISSION_LOCK_TIMEOUT");
-    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),taskRow=getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1).find(r=>String(r[0]).trim()===tareaId);
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),taskRows=getSheetOrThrow(ss,"Tareas").getDataRange().getValues().slice(1);
+    const taskMatches=taskRows.filter(r=>String(r[0]||"").trim()===tareaId);
+    if(taskMatches.length!==1)throw new Error("RESOURCE_NOT_FOUND");
+    const taskRow=taskMatches[0];
     assertTaskServiceStudentCanAccessTask(ss,actorId,taskRow,payload,identity);
     const fileId=extractTaskServiceFileId(payload.fileId),mimeType=payload.mimeType||"";
     if(payload.fileId){const meta=ensureTaskServiceFileMetadataSheet(ss).getDataRange().getValues().slice(1);
