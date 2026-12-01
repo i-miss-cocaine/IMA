@@ -98,8 +98,9 @@ test("getEnrollmentBillingConfiguration exige permiso antes de abrir hojas",()=>
 });
 test("getAssetDepreciationSchedule exige permiso antes de abrir hojas o lock",()=>{
  let opens=0,locks=0,actions=[];
+ const financeActor=Object.assign({},actor,{role:"Contador"});
  const ctx={
-  getVerifiedAccountingIdentity_:()=>actor,
+  getVerifiedAccountingIdentity_:()=>financeActor,
   validateRolePermission:(verified,action)=>{actions.push(action);return{authorized:false,code:"ROLE_PERMISSION_DENIED"};},
   SpreadsheetApp:{openById:()=>{opens++;}},
   LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}
