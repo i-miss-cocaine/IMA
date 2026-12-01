@@ -2314,9 +2314,18 @@ function getAdmissionRequests(payload) {
   if(!scope||!scope.authorized)return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   const {estado,anolectivo,grado,solicitudId,page,pageSize,fetchAll}=payload||{};
   const allRows=getOrCreateSheet(ss,"SolicitudesAdmision").getDataRange().getValues().slice(1);
+  const requestIdCounts=Object.create(null);
+  allRows.forEach(row=>{const id=String(row&&row[0]||"").trim();if(id)requestIdCounts[id]=(requestIdCounts[id]||0)+1;});
+  const ambiguousRequestIds=Object.keys(requestIdCounts).filter(id=>requestIdCounts[id]!==1);
+  if(ambiguousRequestIds.length&&!persistAcademicDepartmentScopeAudit_(ss,[{
+    actorUserId:actor.userId,membershipId:scope.membershipId||"",roleId:actor.role||"",
+    institutionId:scope.institutionId||"",requestingDepartmentId:scope.activeDepartmentId||"",
+    resourceType:"SOLICITUD_ADMISION",operation:"READ",decision:"DENY",
+    reasonCode:"ADMISSION_REQUEST_ID_AMBIGUOUS"
+  }]))return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   const candidates=allRows.filter(row=>{
     const id=String(row[0]||"").trim();
-    if(!id)return false;
+    if(!id||requestIdCounts[id]!==1)return false;
     if(estado&&String(row[11]).trim()!==String(estado).trim())return false;
     if(anolectivo&&String(row[2]).trim()!==String(anolectivo).trim())return false;
     if(grado&&normalizeString(row[3])!==normalizeString(grado))return false;
