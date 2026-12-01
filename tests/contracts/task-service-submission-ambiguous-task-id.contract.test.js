@@ -45,7 +45,7 @@ function context(taskRows,deliveryRows=[],versionAppendFails=false){
   stats:()=>({accessCalls,releases,opens}),
   deliveries,versions
  };
- vm.runInNewContext(extract("submitAssignment"),ctx);
+ vm.runInNewContext(extract("assertTaskServiceTaskAcceptsSubmission_")+"\n"+extract("submitAssignment"),ctx);
  return ctx;
 }
 test("submitAssignment rechaza un ID de tarea ambiguo antes de validar acceso o escribir entregas",()=>{
@@ -124,6 +124,16 @@ test("submitAssignment restaura la entrega anterior si falla el registro de una 
  const c=context([task],[old],true);
  assert.throws(()=>c.submitAssignment({tareaId:"TASK-1",observaciones:"nota nueva"}),/VERSION_APPEND_FAILED/);
  assert.deepEqual(c.deliveries.rows()[1],old);
+ assert.equal(c.versions.rows().length,1);
+ assert.equal(c.stats().releases,1);
+});
+
+test("submitAssignment rechaza una tarea Inactiva sin tocar entregas ni versiones",()=>{
+ const row=["TASK-1","Tarea","Trabajo","Descripción","I","Matemáticas","7","A","2026-12-10","","","Inactiva"];
+ const c=context([row]);
+ assert.throws(()=>c.submitAssignment({tareaId:"TASK-1"}),/RESOURCE_NOT_FOUND/);
+ assert.equal(c.stats().accessCalls,0);
+ assert.equal(c.deliveries.rows().length,1);
  assert.equal(c.versions.rows().length,1);
  assert.equal(c.stats().releases,1);
 });

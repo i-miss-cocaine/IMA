@@ -2014,7 +2014,6 @@ function getStudentTasks(payload) {
   const studentTasks = tasksData.filter(task => {
     const taskId = String(task[0] || "").trim();
     if (!taskId || taskIdCounts[taskId] !== 1) return false;
-    if (["desactivada","inactiva","inactive"].indexOf(normalizeString(task[11] || "Activa")) !== -1) return false;
     if (role === "Profesor" && !isTaskServiceTeacherTaskAuthorized_(task, teacherClassrooms, actorId)) return false;
     if (!assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, resourceScope, resourceScope).authorized) return false;
     if (staffScope && !assertTaskServiceResourceOwnership_(payload, "TAREA", task[0], "READ", ss, identity, staffScope).authorized) return false;
@@ -2134,6 +2133,13 @@ function getTaskServiceStudentDepartmentScope_(payload, ss, studentUserId, reque
   }
 }
 
+function assertTaskServiceTaskAcceptsSubmission_(taskRow) {
+  if (!taskRow) throw new Error("RESOURCE_NOT_FOUND");
+  const state = normalizeString(taskRow[11] || "Activa");
+  if (["inactiva", "desactivada", "inactive"].indexOf(state) !== -1) throw new Error("RESOURCE_NOT_FOUND");
+  return true;
+}
+
 function assertTaskServiceStudentCanAccessTask(ss, userId, taskRow, payload, verifiedActor) {
   if (!taskRow) throw new Error("RESOURCE_NOT_FOUND");
   const identity = verifiedActor || getVerifiedTaskIdentity_(payload);
@@ -2151,7 +2157,7 @@ function assertTaskServiceStudentCanAccessTask(ss, userId, taskRow, payload, ver
   const profile = getTaskServiceUserProfile(targetId);
   if (normalizeString(taskRow[6]) !== normalizeString(profile.grado)) throw new Error("RESOURCE_NOT_FOUND");
   if (taskRow[7] && String(taskRow[7]).trim() && !isInTeacherList(profile.seccion, taskRow[7])) throw new Error("RESOURCE_NOT_FOUND");
-  if (["desactivada","inactiva","inactive"].indexOf(normalizeString(taskRow[11] || "Activa")) !== -1) throw new Error("RESOURCE_NOT_FOUND");
+  if (normalizeString(taskRow[11] || "Activa") === "desactivada") throw new Error("RESOURCE_NOT_FOUND");
   const studentScope = getTaskServiceStudentDepartmentScope_(payload, ss, targetId, identity, null);
   if (!studentScope || studentScope.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
   const ownership = assertTaskServiceResourceOwnership_(payload, "TAREA", taskRow[0], "READ", ss, studentScope, studentScope);
@@ -2225,6 +2231,7 @@ function uploadFile(payload) {
   const taskMatches = taskRows.filter(row => String(row[0] || "").trim() === taskId);
   if (taskMatches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
   const taskData = taskMatches[0];
+  assertTaskServiceTaskAcceptsSubmission_(taskData);
   let profile = {grado:String(taskData[6] || "General"),seccion:String(taskData[7] || "General")};
   if (role === "Estudiante" || role === "Alumno") {
     const studentProfile = assertTaskServiceStudentCanAccessTask(ss,actorId,taskData,request,identity);
@@ -2289,6 +2296,7 @@ function submitAssignment(payload) {
     const taskMatches=taskRows.filter(r=>String(r[0]||"").trim()===tareaId);
     if(taskMatches.length!==1)throw new Error("RESOURCE_NOT_FOUND");
     const taskRow=taskMatches[0];
+    assertTaskServiceTaskAcceptsSubmission_(taskRow);
     assertTaskServiceStudentCanAccessTask(ss,actorId,taskRow,payload,identity);
     const fileId=extractTaskServiceFileId(payload.fileId),mimeType=payload.mimeType||"";
     if(payload.fileId){const meta=ensureTaskServiceFileMetadataSheet(ss).getDataRange().getValues().slice(1);
@@ -3262,6 +3270,7 @@ function initiateResumableUploadUnlocked_(payload) {
   const taskMatches=taskRows.filter(row=>String(row[0]||"").trim()===tareaId);
   if(taskMatches.length!==1)throw new Error("RESOURCE_NOT_FOUND");
   const task=taskMatches[0];
+  assertTaskServiceTaskAcceptsSubmission_(task);
   assertTaskServiceStudentCanAccessTask(ss,actorId,task,payload,identity);
   const sheet=getOrCreateSheet(ss,"SesionesCargaResumible");
   if(sheet.getLastRow()===0)sheet.appendRow(["SessionKey","UserId","FileName","FileSize","TotalChunks","ConfirmedChunks","Status","FolderId","OldSessionKey","CreatedFilesJson","CreatedAt","UpdatedAt","TareaID","FinalFileID","OwnerRole","FileHash","MimeType"]);

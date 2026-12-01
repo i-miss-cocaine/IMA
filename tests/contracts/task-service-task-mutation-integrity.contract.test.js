@@ -77,15 +77,15 @@ function taskListingContext(taskRows){
  };
  vm.runInNewContext(extract("getStudentTasks"),ctx);return ctx;
 }
-test("getStudentTasks excluye tareas inactivas y conserva las activas",()=>{
+test("getStudentTasks conserva tareas inactivas para consultar su historial",()=>{
  const active=["ACTIVE-1","Tarea","Activa","","I","Matemáticas","7","A","","","TEACHER-1","Activa"];
  const inactive=["INACTIVE-1","Tarea","Inactiva","","I","Matemáticas","7","A","","","TEACHER-1","Inactiva"];
  const c=taskListingContext([active,inactive]);
  const result=c.getStudentTasks({});
  assert.equal(result.status,"success");
- assert.deepEqual(result.data.map(row=>row.tareaId),["ACTIVE-1"]);
+ assert.deepEqual(result.data.map(row=>row.tareaId),["INACTIVE-1","ACTIVE-1"]);
 });
-test("assertTaskServiceStudentCanAccessTask deniega tareas marcadas Inactiva",()=>{
+test("el estudiante conserva acceso de lectura a la entrega histórica de una tarea Inactiva",()=>{
  const actor={authorized:true,userId:"STU-1",role:"Estudiante"};
  const ctx={
   getVerifiedTaskIdentity_:()=>actor,
@@ -97,7 +97,7 @@ test("assertTaskServiceStudentCanAccessTask deniega tareas marcadas Inactiva",()
  };
  vm.runInNewContext(extract("assertTaskServiceStudentCanAccessTask"),ctx);
  const task=["INACTIVE-1","Tarea","Inactiva","","I","Matemáticas","7","A","","","TEACHER-1","Inactiva"];
- assert.throws(()=>ctx.assertTaskServiceStudentCanAccessTask({}, "STU-1", task, {}, actor),/RESOURCE_NOT_FOUND/);
+ assert.equal(ctx.assertTaskServiceStudentCanAccessTask({}, "STU-1", task, {}, actor).grado,"7");
 });
 test("initiateResumableUploadUnlocked_ rechaza IDs de tarea duplicados antes de crear sesión",()=>{
  let accessCalls=0,sessionSheetCalls=0;
@@ -114,4 +114,12 @@ test("initiateResumableUploadUnlocked_ rechaza IDs de tarea duplicados antes de 
  vm.runInNewContext(extract("initiateResumableUploadUnlocked_"),ctx);
  assert.throws(()=>ctx.initiateResumableUploadUnlocked_({tareaId:"TASK-1",fileName:"tarea.txt",fileSize:10,totalChunks:1}),/RESOURCE_NOT_FOUND/);
  assert.deepEqual(ctx.getStats(),{accessCalls:0,sessionSheetCalls:0});
+});
+
+test("las tareas Inactiva no aceptan nuevas entregas aunque su historial siga visible",()=>{
+ const task=["TASK-1","Tarea","Inactiva","","I","Matemáticas","7","A","","","TEACHER-1","Inactiva"];
+ const ctx={normalizeString:value=>String(value||"").toLowerCase().trim()};
+ vm.runInNewContext(extract("assertTaskServiceTaskAcceptsSubmission_"),ctx);
+ assert.throws(()=>ctx.assertTaskServiceTaskAcceptsSubmission_(task),/RESOURCE_NOT_FOUND/);
+ assert.equal(ctx.assertTaskServiceTaskAcceptsSubmission_(Object.assign([],task,{11:"Activa"})),true);
 });
