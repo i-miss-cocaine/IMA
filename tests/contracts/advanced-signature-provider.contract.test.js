@@ -223,6 +223,7 @@ test("configure/get de proveedor revalidan permiso y alcance institucional despu
   const context={
    validateRolePermission:()=>({authorized:++checks===1}),
    validateAdvancedSignatureProviderConfigJSON_:()=>({}),
+   getAdvancedSignatureProviderSecretPropertyKey_:()=> "SIGNATURE_SECRET_KEY",
    getUserVerifiedRole:payload=>{payload._verifiedUserId="ADMIN-1";return "Administrador";},
    getIdentityInstitutionId_:()=>"INST-1",
    getInstitutionalDepartmentScope_:()=>({status:"success",institutionWide:true,departmentIds:[]}),
