@@ -5049,4 +5049,13 @@ C1.739 — IMA-ITER-20261201-015 — PERMISOS EN CAMBIOS DE PLANILLA Y ADJUDICAC
 - Hallazgo: updatePayrollPeriodStatus aceptaba una ruta SYSTEM_PAYROLL cuando la identidad no estaba autorizada y no exigía permiso dinámico. recordPayrollJournalAdjustment tenía allowlist de rol sin permiso por acción. submitPurchaseQuotation y adjudicatePurchaseQuotations validaban rol/ámbito pero omitían permisos dinámicos específicos.
 - Corrección: las cuatro operaciones exigen identidad verificada y permiso exacto antes de abrir datos; las operaciones mutantes revalidan identidad fresca y permiso bajo lock antes de leer/escribir. updatePayrollPeriodStatus elimina la confianza en authRole del cliente y registra actor.role verificado; se elimina el fallback no autenticado SYSTEM_PAYROLL.
 - Contrato nuevo tests/contracts/accounting-financial-mutation-permissions.contract.test.js: 10 escenarios de denegación previa, permiso revocado bajo lock, identidad cambiada y revalidación de compras.
-- HEAD de entrada: 68fba17229af32adb1e935f10d2eae45002cf745. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS. CI C1.739 pendiente tras commit.
+- HEAD de entrada: 68fba17229af32adb1e935f10d2eae45002cf745. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS. CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.740 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN MUTACIONES DE RR. HH., ACTIVOS Y CONTABILIDAD
+=============================================================================
+- Hallazgo: varias mutaciones con lock reconsultaban getVerifiedAccountingIdentity_ pero conservaban __imaVerifiedAccountingIdentity, por lo que el actor podía seguir cacheado y no detectar cambios de usuario/rol/institución/membresía.
+- Corrección: se integra revalidateAccountingIdentityAfterLock_ en reviewVacationRequest, recordMedicalLeave, submitAttendanceCorrection, reviewAttendanceCorrection, requestEmployeeLoanAdvance, approveEmployeeLoanAdvance, manageEmployeeLoanAdvance, manageAssetItem, assignAssetCustody, returnAssetCustody y recordAccountingJournalEntry. Cada operación invalida caché y compara actor fresco antes de continuar.
+- Contratos ampliados en accounting-document-session-revalidation.contract.test.js con 11 comprobaciones estáticas de integración post-lock.
+- HEAD de entrada: cdb14b743a077e87af214de6425cedff07435d28. CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. CI C1.740 pendiente tras commit.

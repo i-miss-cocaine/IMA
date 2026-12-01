@@ -2471,7 +2471,7 @@ function reviewVacationRequest(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   try {
-    actor = getVerifiedAccountingIdentity_(input);
+    actor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
     if (["recursoshumanos","director","administrador"].indexOf(normalizeVacationRole_(actor.role)) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
     permission = validateRolePermission(actor, "reviewVacationRequest", input);
@@ -2536,7 +2536,7 @@ function recordMedicalLeave(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   try {
-    actor = getVerifiedAccountingIdentity_(input);
+    actor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
     if (normalizeVacationRole_(actor.role) !== "recursoshumanos") return { status: "error", code: "ROLE_NOT_ALLOWED" };
     permission = validateRolePermission(actor, "recordMedicalLeave", input);
@@ -3208,7 +3208,7 @@ function submitAttendanceCorrection(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   try {
-    actor = getVerifiedAccountingIdentity_(input);
+    actor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
     permission = validateRolePermission(actor, "submitAttendanceCorrection", input);
     if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
@@ -3252,7 +3252,7 @@ function reviewAttendanceCorrection(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: "error", code: "CONCURRENT_UPDATE_RETRY" };
   try {
-    actor = getVerifiedAccountingIdentity_(input);
+    actor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
     role = String(actor.role || "").trim().toLowerCase().replace(/\s+/g, "");
     if (["recursoshumanos","administrador"].indexOf(role) === -1) return { status: "error", code: "ROLE_NOT_ALLOWED" };
@@ -3345,7 +3345,7 @@ function requestEmployeeLoanAdvance(payload){
  if(!pre.authorized)return {status:"error",code:pre.code||"RESOURCE_NOT_FOUND",message:"No existe un expediente laboral disponible."};
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La operación está ocupada. Intente nuevamente."};
  try{
-  const refreshedActor=getVerifiedAccountingIdentity_(p);
+  const refreshedActor=revalidateAccountingIdentityAfterLock_(p,actor);
   if(!refreshedActor||!refreshedActor.authorized)return {status:"error",code:refreshedActor&&refreshedActor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
   const refreshedRole=String(refreshedActor.role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
   const refreshedSelf=["EMPLEADO","TRABAJADOR","PERSONAL"].includes(refreshedRole),refreshedManager=["RECURSOSHUMANOS","ADMINISTRADOR"].includes(refreshedRole);
@@ -3381,7 +3381,7 @@ function approveEmployeeLoanAdvance(payload){
  const target=String(found[0].r[2]||"").trim();if(!resolveEmployeeLoanAdvanceAccess_(p,ss,target,true).authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Solicitud de préstamo no disponible."};
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La operación está ocupada. Intente nuevamente."};
  try{
-  actor=getVerifiedAccountingIdentity_(p);
+  actor=revalidateAccountingIdentityAfterLock_(p,actor);
   if(!actor||!actor.authorized)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
   role=String(actor.role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
   if(!["RECURSOSHUMANOS","ADMINISTRADOR"].includes(role))return {status:"error",code:"ROLE_NOT_ALLOWED",message:"Acceso denegado."};
@@ -6960,7 +6960,7 @@ function manageAssetItem(payload) {
   var permission=validateRolePermission(actor,"manageAssetItem",input);if(!permission||permission.authorized!==true)return{status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
   var lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
-    actor=getVerifiedAccountingIdentity_(input);if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+    actor=revalidateAccountingIdentityAfterLock_(input,actor);if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
     permission=validateRolePermission(actor,"manageAssetItem",input);if(!permission||permission.authorized!==true)return{status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),schema=ensureAssetAcquisitionSchema_(ss),sheet=schema.assets,headers=schema.assetHeaders,serial=String(input.numeroSerie||input.SerieModel||"").trim(),code=String(input.codigoPatrimonial||"").trim();
     if(!code||!String(input.nombre||"").trim())throw new Error("ASSET_REQUIRED_FIELDS_MISSING");
@@ -7083,7 +7083,7 @@ function assignAssetCustody(payload) {
   var permission=validateRolePermission(actor,"assignAssetCustody",p);if(!permission||permission.authorized!==true)return{status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
   var lock=LockService.getScriptLock();lock.waitLock(15000);var assetBefore=null,assetRowIndex=0,assignmentSheet=null,historySheet=null,assignmentLast=0,historyLast=0;
   try{
-    var refreshedActor=getVerifiedAccountingIdentity_(p);if(!refreshedActor||refreshedActor.authorized!==true||String(refreshedActor.userId||"")!==String(actor.userId||"")||String(refreshedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");actor=refreshedActor;permission=validateRolePermission(actor,"assignAssetCustody",p);if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+    var refreshedActor=revalidateAccountingIdentityAfterLock_(p,actor);if(!refreshedActor||refreshedActor.authorized!==true||String(refreshedActor.userId||"")!==String(actor.userId||"")||String(refreshedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");actor=refreshedActor;permission=validateRolePermission(actor,"assignAssetCustody",p);if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),schema=ensureAssetAcquisitionSchema_(ss),assetSheet=schema.assets,headers=schema.assetHeaders,assetId=String(p.activoId||p.assetId||"").trim(),custodianId=String(p.custodioUserId||"").trim();
     if(!assetId||!custodianId)throw new Error("ASSET_CUSTODY_ASSIGNMENT_FIELDS_REQUIRED");
     var found=assetCustodyFindAsset_(assetSheet,headers,assetId),row=found.row,idx=found.index,employee=assetCustodyResolveEmployee_(ss,custodianId),map={};headers.forEach(function(h,i){map[h]=i;});
@@ -7144,7 +7144,7 @@ function returnAssetCustody(payload) {
   var accessoriesReceived=assetCustodyParseList_(p.accesoriosRecibidosJSON||p.accesoriosRecibidos),evidence=[];
   var lock=LockService.getScriptLock();lock.waitLock(15000);var pdf=null,assetBefore=null,assignmentBefore=null,assetRowIndex=0,assignmentRowIndex=0,returnSheet=null,historySheet=null,maintenanceSheet=null,returnLast=0,historyLast=0,maintenanceLast=0;
   try{
-    var refreshedActor=getVerifiedAccountingIdentity_(p);if(!refreshedActor||refreshedActor.authorized!==true||String(refreshedActor.userId||"")!==String(actor.userId||"")||String(refreshedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");actor=refreshedActor;permission=validateRolePermission(actor,"returnAssetCustody",p);if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");if(receiver!==String(actor.userId||"").trim())throw new Error("ASSET_CUSTODY_RECEIVER_MUST_BE_VERIFIED_USER");evidence=assetCustodyValidateEvidence_(p.evidenciasJSON||p.evidencias);
+    var refreshedActor=revalidateAccountingIdentityAfterLock_(p,actor);if(!refreshedActor||refreshedActor.authorized!==true||String(refreshedActor.userId||"")!==String(actor.userId||"")||String(refreshedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");actor=refreshedActor;permission=validateRolePermission(actor,"returnAssetCustody",p);if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");if(receiver!==String(actor.userId||"").trim())throw new Error("ASSET_CUSTODY_RECEIVER_MUST_BE_VERIFIED_USER");evidence=assetCustodyValidateEvidence_(p.evidenciasJSON||p.evidencias);
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),schema=ensureAssetAcquisitionSchema_(ss),assetId=String(p.activoId||p.assetId||"").trim(),assetHeaders=schema.assetHeaders,assetMap={};assetHeaders.forEach(function(h,i){assetMap[h]=i;});
     var assignmentRows=schema.assignments.getDataRange().getValues(),ah=assignmentRows[0].map(function(v){return String(v||"").trim();}),ai={};ah.forEach(function(h,i){ai[h]=i;});
     var assignmentId=String(p.asignacionId||p.assignmentId||"").trim();
@@ -12599,7 +12599,7 @@ function manageEmployeeLoanAdvance(payload) {
   if(!access.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Préstamo no disponible."};
   const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return {status:"error",code:"CONCURRENT_UPDATE_RETRY",message:"La operación está ocupada. Intente nuevamente."};
   try{
-    actor=getVerifiedAccountingIdentity_(p);
+    actor=revalidateAccountingIdentityAfterLock_(p,actor);
     if(!actor||!actor.authorized)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
     const refreshedRole=String(actor.role||"").toUpperCase().replace(/[ÁÀÄ]/g,"A").replace(/[ÉÈË]/g,"E").replace(/[ÍÌÏ]/g,"I").replace(/[ÓÒÖ]/g,"O").replace(/[ÚÙÜ]/g,"U").replace(/Ñ/g,"N").replace(/[^A-Z0-9]/g,"");
     if(!["RECURSOSHUMANOS","ADMINISTRADOR"].includes(refreshedRole))return {status:"error",code:"ROLE_NOT_ALLOWED",message:"Acceso denegado."};
@@ -13214,7 +13214,7 @@ function recordAccountingJournalEntry(payload) {
   var lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return{status:"error",code:"CONCURRENT_UPDATE_RETRY"};
   try{
-    var verified=getVerifiedAccountingIdentity_(input);
+    var verified=revalidateAccountingIdentityAfterLock_(input,identity);
     if(!verified||verified.authorized!==true)return{status:"error",code:verified&&verified.code||"VERIFIED_IDENTITY_REQUIRED"};
     if(String(verified.userId||"")!==String(identity.userId||"")||String(verified.role||"")!==String(identity.role||""))
       return{status:"error",code:"VERIFIED_IDENTITY_CHANGED"};

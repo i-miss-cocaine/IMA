@@ -244,4 +244,14 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Corrección: identidad y permiso específico antes de abrir datos en las cuatro operaciones; revalidación fresca y permiso bajo lock en escrituras. updatePayrollPeriodStatus ya no confía en authRole del cliente ni permite fallback no autenticado SYSTEM_PAYROLL; auditoría registra actor.role verificado.
 - Contrato nuevo: tests/contracts/accounting-financial-mutation-permissions.contract.test.js, diez escenarios de permiso previo, revocación bajo lock, cambio de identidad y permisos de compras.
 - CI C1.738: run 46699295765 falló por harnesses VM que no cargaban el nuevo helper; corregidos ambos harnesses. Run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
-- CI C1.739 pendiente. TASK-153 continúa En ejecución; no se crea C3.018.
+- CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. TASK-153 continúa En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.740 — TASK-153: identidad fresca en mutaciones de RR. HH., activos y contabilidad (2026-12-01)
+
+- HEAD de entrada: cdb14b743a077e87af214de6425cedff07435d28; C3.017 sigue siendo el último checkpoint formal.
+- Hallazgo: once operaciones con lock reconsultaban getVerifiedAccountingIdentity_ sin invalidar el objeto cacheado, permitiendo que el actor previo se reutilizara después de esperar el lock.
+- Corrección: revalidateAccountingIdentityAfterLock_ ahora se utiliza en reviewVacationRequest, recordMedicalLeave, submitAttendanceCorrection, reviewAttendanceCorrection, requestEmployeeLoanAdvance, approveEmployeeLoanAdvance, manageEmployeeLoanAdvance, manageAssetItem, assignAssetCustody, returnAssetCustody y recordAccountingJournalEntry. Se comparan userId, rol, institución y membershipId.
+- Pruebas: 11 contratos estáticos nuevos en accounting-document-session-revalidation.contract.test.js confirman que la identidad se refresca después del lock.
+- CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. CI C1.740 pendiente.
+- TASK-153 sigue En ejecución; no se crea C3.018.

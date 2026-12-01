@@ -56,3 +56,14 @@ test("uploadEmployeeDocument reutiliza el actor fresco para validar ownership",(
  const fn=extract("uploadEmployeeDocument");
  assert.match(fn,/assertEmployeeExpedienteScopeAccess_\(input,ss,expedienteId,refreshedActor\)/);
 });
+
+
+for(const name of ["reviewVacationRequest","recordMedicalLeave","submitAttendanceCorrection","reviewAttendanceCorrection","requestEmployeeLoanAdvance","approveEmployeeLoanAdvance","manageEmployeeLoanAdvance","manageAssetItem","assignAssetCustody","returnAssetCustody","recordAccountingJournalEntry"]){
+ test(name+" invalida identidad cacheada después de adquirir el lock",()=>{
+  const fn=extract(name);
+  const lockIndex=Math.max(fn.indexOf("lock.tryLock"),fn.indexOf("lock.waitLock"));
+  const refreshIndex=fn.indexOf("revalidateAccountingIdentityAfterLock_");
+  assert.ok(lockIndex>=0,"La operación debe conservar el lock");
+  assert.ok(refreshIndex>lockIndex,"La identidad debe refrescarse después del lock");
+ });
+}
