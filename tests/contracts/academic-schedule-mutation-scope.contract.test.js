@@ -68,6 +68,19 @@ test("publishClassSchedules publica solo borradores del departamento y limita la
  assert.match(version[4],/SCH-A/);
  assert.doesNotMatch(version[4],/SCH-B/);
 });
+test("publishClassSchedules rechaza filtros de oferta con tipo inválido",()=>{
+ const c=context();
+ assert.equal(c.publishClassSchedules({ofertaIds:"OFE-A"}).code,"SCHEDULE_OFFER_FILTER_INVALID");
+ assert.equal(c.sheets.HorariosClase.rows().length,1);
+});
+test("publishClassSchedules no activa ofertas inactivas",()=>{
+ const offers=[{ofertaId:"OFE-A",departmentId:"DEP-A",materia:"Matemáticas",anoId:"2026",estado:"Inactiva"}];
+ const c=context({offers,sheets:{HorariosClase:sheet([scheduleHeaders,["SCH-A","OFE-A","Lunes","08:00","09:00","ROOM-A","T-A","Borrador",""]])}});
+ const result=c.publishClassSchedules({});
+ assert.equal(result.status,"success");
+ assert.equal(result.publishedCount,0);
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Borrador");
+});
 test("publishClassSchedules rechaza un filtro explícito de oferta fuera del ámbito",()=>{
  const c=context({sheets:{HorariosClase:sheet([scheduleHeaders,["SCH-B","OFE-B","Lunes","08:00","09:00","ROOM-B","T-B","Borrador",""]])}});
  const result=c.publishClassSchedules({ofertaIds:["OFE-B"]});
@@ -120,6 +133,15 @@ test("publishClassSchedules no escribe si hay conflictos o el lock está ocupado
 const versionHeaders=["VersionID","AnoLectivo","Descripcion","TotalBloques","BloquesJSON","CreadoPor","Timestamp"];
 function versionRow(id,blocks){return[id,"2026","Matriz publicada",blocks.length,JSON.stringify(blocks),"STAFF-1","2026-11-30T12:00:00.000Z"];}
 function block(id,offerId,start="08:00",day="Lunes"){return{horarioId:id,ofertaId:offerId,diaSemana:day,horaInicio:start,horaFin:"09:00",aulaCodigo:"ROOM-A",docenteUserId:"T-A",estado:"Activo"};}
+test("las versiones de ofertas inactivas no se exponen ni se restauran",()=>{
+ const versions=sheet([versionHeaders,versionRow("VER-INACTIVE",[block("SCH-A","OFE-A")])]);
+ const offers=[{ofertaId:"OFE-A",departmentId:"DEP-A",materia:"Matemáticas",anoId:"2026",estado:"Inactiva"}];
+ const schedules=sheet([scheduleHeaders,["SCH-A","OFE-A","Lunes","07:00","08:00","ROOM-A","T-A","Borrador",""]]);
+ const c=context({offers,sheets:{VersionesHorarios:versions,HorariosClase:schedules}});
+ assert.deepEqual(Array.from(c.getScheduleVersions({}).data),[]);
+ assert.equal(c.restoreScheduleVersion({versionId:"VER-INACTIVE",codigoConfirmacion:"RESTORE-SCHEDULE-CONFIRMED"}).code,"RESOURCE_NOT_FOUND");
+ assert.equal(c.sheets.HorariosClase.rows()[1][7],"Borrador");
+});
 test("getScheduleVersions muestra solo versiones con bloques del ámbito y no revela conteos ajenos",()=>{
  const versions=sheet([versionHeaders,
   versionRow("VER-MIX",[block("SCH-A","OFE-A"),block("SCH-B","OFE-B")]),
