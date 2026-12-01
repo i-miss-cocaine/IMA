@@ -10241,28 +10241,98 @@ function submitAdministrativeRequest(payload) {
 }
 
 
-function updateRequestStatus(payload) {
-  const { solicitudId, nuevoEstado, observacionesAdmin, asignadoA } = payload || {};
-  if (!solicitudId || !nuevoEstado) throw new Error("solicitudId y nuevoEstado son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
-  const data = sheet.getDataRange().getValues();
-  const idx = data.findIndex(r => String(r[0]).trim() === String(solicitudId).trim());
-  if (idx === -1) throw new Error("Solicitud no encontrada.");
-  if (String(data[idx][3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
-
-  sheet.getRange(idx + 1, 7).setValue(nuevoEstado);
-  if (observacionesAdmin) sheet.getRange(idx + 1, 9).setValue(observacionesAdmin);
-  if (asignadoA) sheet.getRange(idx + 1, 8).setValue(asignadoA);
-  sheet.getRange(idx + 1, 11).setValue(new Date());
-
-  return { status: "success", message: `Estado de la solicitud actualizado a ${nuevoEstado}.` };
+function resolveAdministrativeRequestScope_(payload, ss, requestId, requestRow, operation) {
+  const deny = function(code) { return { authorized: false, code: code || "RESOURCE_SCOPE_DENIED" }; };
+  const actorRole = String(getUserVerifiedRole(payload) || "").trim();
+  const actorUserId = String(payload && payload._verifiedUserId || "").trim();
+  if (!actorRole || actorRole === "NO_ACCESS" || !actorUserId) return deny("VERIFIED_IDENTITY_REQUIRED");
+  const normalizedRole = actorRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const institutionId = String(getIdentityInstitutionId_() || "").trim();
+  const claims = payload && payload._verifiedClaims || {};
+  const claimedInstitutionId = String((payload && payload._verifiedInstitutionId) || claims.institutionId || "").trim();
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId)) return deny("ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+  const studentId = String(requestRow && requestRow[2] || "").trim();
+  if (studentId) {
+    const studentScope = resolveAuthorizationRequestStudentScope_(payload, ss, studentId, operation);
+    if (!studentScope || studentScope.authorized !== true) return deny(studentScope && studentScope.code);
+    if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+      const links = getAuthorizationRequestGuardianLinks_(payload, ss, actorUserId);
+      if (!links || links.authorized !== true) return deny(links && links.code);
+      const linked = links.links.filter(function(item) {
+        return item.studentUserId === studentScope.studentUserId || item.expedienteId === studentScope.expedienteId;
+      });
+      if (linked.length !== 1) return deny("GUARDIAN_STUDENT_SCOPE_DENIED");
+    }
+    return studentScope;
+  }
+  try {
+    const departmentScope = getInstitutionalDepartmentScope_(payload, actorRole);
+    if (departmentScope && departmentScope.status === "success" && departmentScope.institutionWide === true) {
+      return { authorized: true, institutionId: institutionId,
+        actorUserId: actorUserId, actorRole: actorRole, accessType: "INSTITUTION_WIDE" };
+    }
+  } catch (_) {}
+  const access = assertRecordOwnership(payload, "SOLICITUD_TRAMITE", String(requestId || "").trim(), operation);
+  if (!access || access.authorized !== true || !institutionId ||
+      String(access.institutionId || "").trim() !== institutionId) {
+    return deny(access && access.code || "RESOURCE_SCOPE_DENIED");
+  }
+  return { authorized: true, institutionId: institutionId, actorUserId: actorUserId,
+    actorRole: actorRole, accessType: "REQUEST_OWNERSHIP", departmentId: access.departmentId || "" };
 }
 
-// ---------------------------------------------------------------------------
-// FASE 24: FORMULARIOS INSTITUCIONALES Y TRÁMITES DIGITALES
-// ---------------------------------------------------------------------------
+function updateRequestStatus(payload) {
+  const p = payload || {};
+  const solicitudId = String(p.solicitudId || "").trim();
+  const nuevoEstado = String(p.nuevoEstado || "").trim();
+  if (!solicitudId || !nuevoEstado) throw new Error("solicitudId y nuevoEstado son requeridos.");
+  if (nuevoEstado.length > 80) throw new Error("REQUEST_STATUS_INVALID");
+  if (["Aprobada", "Rechazada", "Cancelada"].indexOf(nuevoEstado) !== -1) {
+    throw new Error("WORKFLOW_DECISION_REQUIRES_CANONICAL_WORKFLOW");
+  }
+  const actorRole = String(getUserVerifiedRole(p) || "").trim();
+  const callerId = String(p._verifiedUserId || "").trim();
+  const normalizedRole = actorRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!callerId || !actorRole || actorRole === "NO_ACCESS" ||
+      ["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) {
+    throw new Error("AUTH_PERMISSION_DENIED");
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("REQUEST_STATUS_CONCURRENCY_LOCKED");
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("SolicitudesTramites");
+    if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    const data = sheet.getDataRange().getValues();
+    const matches = [];
+    for (let i = 1; i < data.length; i++) {
+      if (String((data[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: data[i], index: i });
+    }
+    if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
+    const found = matches[0], currentRow = found.row.slice();
+    if (String(currentRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
+    const scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, currentRow, "UPDATE");
+    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    const assignedTo = String(p.asignadoA || "").trim();
+    if (assignedTo && assignedTo !== String(currentRow[7] || "").trim()) {
+      const departmentScope = getInstitutionalDepartmentScope_(p, actorRole);
+      if (!departmentScope || departmentScope.institutionWide !== true) throw new Error("DEPARTMENT_ASSIGNMENT_CHANGE_REQUIRES_INSTITUTION_WIDE_SCOPE");
+    }
+    const updatedRow = currentRow.slice();
+    updatedRow[6] = nuevoEstado;
+    if (p.observacionesAdmin) updatedRow[8] = String(p.observacionesAdmin).slice(0, 2000);
+    if (assignedTo) updatedRow[7] = assignedTo.slice(0, 120);
+    updatedRow[10] = new Date();
+    sheet.getRange(found.index + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
+    try {
+      logStructuredEvent("USER", "updateRequestStatus", "INFO", "REQUEST_STATUS_UPDATED",
+        "Estado de trámite actualizado con ownership institucional verificado.",
+        { solicitudId: solicitudId, actorUserId: callerId, institutionId: scope.institutionId || "" }, actorRole);
+    } catch (_) {}
+    return { status: "success", message: "Estado de la solicitud actualizado a " + nuevoEstado + "." };
+  } finally { lock.releaseLock(); }
+}
+
 
 function saveInstitutionalForm(payload) {
   const {
@@ -11330,7 +11400,7 @@ function resolveAuthorizationRequestStudentScope_(payload, ss, requestedStudentI
   const departmentId = String(ownershipRows[0][4] || "").trim();
   if (!departmentId) return deny("RESOURCE_DEPARTMENT_UNRESOLVED");
 
-  if (isStaff) {
+  if (isStaff && role !== "ADMINISTRADOR") {
     const access = assertRecordOwnership(payload, "EXPEDIENTE_ESTUDIANTE", expedienteId, operation);
     if (!access || access.authorized !== true ||
         String(access.institutionId || "").trim() !== institutionId) {
@@ -12242,32 +12312,41 @@ function processWorkflowDecision(payload) {
   payload = payload || {};
   var solicitudId = String(payload.solicitudId || "").trim();
   var accionDecision = String(payload.accionDecision || "").trim();
+  var callerRole = String(getUserVerifiedRole(payload) || "").trim();
   var callerId = String(payload._verifiedUserId || "").trim();
-  var callerRole = String(payload._verifiedRole || "").trim();
-  var etapaNombre = String(payload.etapaNombre || "").trim();
+  var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
   var observacionesInternas = String(payload.observacionesInternas || "").slice(0, 2000);
   var observacionesPublicas = String(payload.observacionesPublicas || "").slice(0, 2000);
   if (!solicitudId || !accionDecision) throw new Error("solicitudId y accionDecision son requeridos para procesar la revisión.");
-  if (!callerId || !callerRole) throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
+  if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
+  if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
   if (["APROBADO", "RECHAZADO", "DEVUELTO_CORRECCION", "DERIVADO"].indexOf(accionDecision) === -1) throw new Error("WORKFLOW_DECISION_ACTION_INVALID");
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error("WORKFLOW_CONCURRENCY_LOCKED");
   var workflowResponse = null, workflowNotificationContext = null;
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var solSheet = getOrCreateSheet(ss, "SolicitudesTramites");
+    var solSheet = ss.getSheetByName("SolicitudesTramites");
+    if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
     var solData = solSheet.getDataRange().getValues();
-    var idx = solData.findIndex(function(row) { return String(row[0] || "").trim() === solicitudId; });
-    if (idx < 1) throw new Error("SOLICITUD_NOT_FOUND");
-    var solRow = solData[idx].slice();
+    var matches = [];
+    for (var i = 1; i < solData.length; i++) {
+      if (String((solData[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: solData[i], index: i });
+    }
+    if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
+    var idx = matches[0].index;
+    var solRow = matches[0].row.slice();
     if (String(solRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
+    var scope = resolveAdministrativeRequestScope_(payload, ss, solicitudId, solRow, "UPDATE");
+    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     var estadoActual = String(solRow[6] || "").trim(), asignadoAActual = String(solRow[7] || "").trim();
     if (["Aprobada", "Rechazada", "Cancelada"].indexOf(estadoActual) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
     var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
     var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: callerId }, true);
     if (!integrity.cadenaValida) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var decData = decSheet.getDataRange().getValues();
-    var targetEtapa = etapaNombre || asignadoAActual || "Revisión General";
+    // La etapa efectiva procede del registro del servidor; no se acepta una etapa elegida por el cliente.
+    var targetEtapa = asignadoAActual || "Revisión General";
     var etapaYaResuelta = decData.slice(1).find(function(row) {
       return String(row[1] || "").trim() === solicitudId && String(row[2] || "").trim().toLowerCase() === targetEtapa.toLowerCase() &&
         ["APROBADO", "RECHAZADO"].indexOf(String(row[4] || "").trim()) !== -1;
@@ -12323,16 +12402,38 @@ function processWorkflowDecision(payload) {
   }
   return workflowResponse;
 }
+
+
 function getWorkflowHistory(payload) {
+  var request = payload || {};
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error("WORKFLOW_AUDIT_LOCKED");
   try {
-    var solicitudId = String(payload && payload.solicitudId || "").trim();
+    var callerRole = String(getUserVerifiedRole(request) || "").trim();
+    var callerId = String(request._verifiedUserId || "").trim();
+    var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
+    if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
+    var solicitudId = String(request.solicitudId || "").trim();
     if (!solicitudId) throw new Error("solicitudId es requerido.");
-    var integrity = verifyWorkflowDecisionAuditChain({ solicitudId: solicitudId, _verifiedUserId: payload && payload._verifiedUserId }, true);
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var decData = decSheet.getDataRange().getValues();
+    var solSheet = ss.getSheetByName("SolicitudesTramites");
+    if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var solData = solSheet.getDataRange().getValues();
+    var requestMatches = [];
+    for (var i = 1; i < solData.length; i++) {
+      if (String((solData[i] || [])[0] || "").trim() === solicitudId) requestMatches.push(solData[i]);
+    }
+    if (requestMatches.length !== 1) throw new Error(requestMatches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
+    var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, requestMatches[0], "READ");
+    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+
+    var decSheet = ss.getSheetByName("RevisionesDecisionesTramite");
+    if (decSheet) decSheet = ensureWorkflowDecisionAuditSchema_(decSheet);
+    var decData = decSheet ? decSheet.getDataRange().getValues() : [];
+    var integrity = decSheet
+      ? verifyWorkflowDecisionAuditChain({ solicitudId: solicitudId, _verifiedUserId: callerId }, true)
+      : { cadenaValida: true, totalDecisionesAuditadas: 0, inconsistencias: [], advertencias: [] };
     var history = decData.length > 1 ? decData.slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; }).map(function(row) {
       return { decisionId: row[0], solicitudId: row[1], etapaNombre: row[2], revisorId: row[3],
         accionDecision: row[4], observacionesInternas: row[5], observacionesPublicas: row[6],
@@ -12341,18 +12442,21 @@ function getWorkflowHistory(payload) {
         motivoCorreccion: row[12] || "", hashSchemaVersion: row[13] || "legacy",
         actorRole: row[14] || "", correlationId: row[15] || "", executionSource: row[16] || "" };
     }) : [];
-    var firmSheet = getOrCreateSheet(ss, "FirmasConformidades"), firmData = firmSheet.getDataRange().getValues();
+    var firmSheet = ss.getSheetByName("FirmasConformidades");
+    var firmData = firmSheet ? firmSheet.getDataRange().getValues() : [];
     var signatures = firmData.length > 1 ? firmData.slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; }).map(function(row) {
       return { firmaId: row[0], solicitudId: row[1], documentoId: row[2], firmanteId: row[3], rolFirmante: row[4],
-        tipoFirma: row[5], tokenVerificacion: row[6], fechaFirma: row[7] ? new Date(row[7]).toISOString() : null,
-        ipOrigen: row[8] || "", documentoHash: row[9] || "", signatureHash: row[10] || "",
+        tipoFirma: row[5], fechaFirma: row[7] ? new Date(row[7]).toISOString() : null,
+        documentoHash: row[9] || "", signatureHash: row[10] || "",
         versionDocumento: row[11] || "", metodoAutenticacion: row[12] || "", transaccionId: row[13] || "" };
     }) : [];
     return { status: "success", historialDecisiones: history, firmas: signatures,
       integridadAuditoria: { cadenaValida: integrity.cadenaValida, totalDecisionesAuditadas: integrity.totalDecisionesAuditadas,
         inconsistencias: integrity.inconsistencias, advertencias: integrity.advertencias || [] } };
   } finally { lock.releaseLock(); }
-}// [TASK-039] [F22-Task02] - Registro de firma electrónica y conformidad institucional con vinculación criptográfica SHA-256
+}
+
+
 function ensureDocumentSignatureSchema_(sheet) {
   const headers = ["FirmaID","SolicitudID","DocumentoID","FirmanteID","RolFirmante","TipoFirma","TokenVerificacion",
     "FechaFirma","IpMetadata","DocumentoHash","SignatureHash","VersionDocumento","MetodoAutenticacion","TransaccionID"];

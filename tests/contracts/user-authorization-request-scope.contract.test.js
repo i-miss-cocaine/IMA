@@ -19,7 +19,11 @@ const requestHeaders = ["SolicitudAutorizacionID","ActividadOPermiso","Estudiant
 function makeHarness(options) {
   const settings = options || {};
   const rows = (settings.rows || []).map(row => row.slice());
+  const adminRows = (settings.adminRows || []).map(row => row.slice());
+  const decisionRows = (settings.workflowRows || []).map(row => row.slice());
+  const signatureRows = (settings.signatureRows || []).map(row => row.slice());
   const writes = [];
+  let auditAppendCalls = 0, integrityCalls = 0;
   const sheet = {
     getDataRange: () => ({ getValues: () => [requestHeaders].concat(rows.map(row => row.slice())) }),
     getLastRow: () => rows.length + 1,
@@ -56,10 +60,23 @@ function makeHarness(options) {
     SolicitudesTramites: {
       getDataRange: () => ({ getValues: () => [
         ["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion"],
-        ...(settings.adminRows || [])
+        ...adminRows.map(row => row.slice())
       ] }),
       getLastColumn: () => 11,
-      appendRow: () => {}
+      appendRow: row => { adminRows.push(row.slice()); },
+      getRange: (row, column, numRows, numColumns) => ({
+        setValue: value => { adminRows[row - 2][column - 1] = value; writes.push({ type: "admin-set", row, column, value }); },
+        setValues: values => { adminRows[row - 2] = values[0].slice(); writes.push({ type: "admin-setValues", row, values: values[0].slice() }); }
+      })
+    },
+    RevisionesDecisionesTramite: {
+      getDataRange: () => ({ getValues: () => [["DecisionID","SolicitudID","Etapa","RevisorID","Accion","Internas","Publicas","Fecha","x","HashPrevio","HashActual","Original","Motivo","Schema","Rol","Correlation","Source"], ...decisionRows.map(row => row.slice())] }),
+      getLastRow: () => decisionRows.length + 1,
+      appendRow: row => decisionRows.push(row.slice()),
+      deleteRow: row => decisionRows.splice(row - 2, 1)
+    },
+    FirmasConformidades: {
+      getDataRange: () => ({ getValues: () => [["FirmaID","SolicitudID","DocumentoID","FirmanteID","Rol","Tipo","Token","Fecha","IP","DocHash","SigHash","Version","Metodo","Tx"], ...signatureRows.map(row => row.slice())] })
     }
   };
   const ss = { getSheetByName: name => sheets[name] || null };
@@ -68,7 +85,7 @@ function makeHarness(options) {
     SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: () => settings.role || "NO_ACCESS",
     getIdentityInstitutionId_: () => settings.institutionId || "INST-1",
-    SpreadsheetApp: { openById: () => ss },
+    SpreadsheetApp: { openById: () => ss, flush: () => {} },
     getOrCreateSheet: (spreadsheet, name) => sheets[name] || sheet,
     assertRecordOwnership: (payload, type, id, operation) => {
       if (typeof settings.ownership === "function") return settings.ownership(payload, type, id, operation);
@@ -78,7 +95,8 @@ function makeHarness(options) {
     ensureRequestAttachmentIntegritySchema_: () => ({ SolicitudID: 0, UserId: 1, EstudianteID: 2, TipoTramite: 3, Descripcion: 4, AdjuntoUrl: 5, Estado: 6, AsignadoA: 7, ObservacionesAdmin: 8, FechaSolicitud: 9, FechaResolucion: 10 }),
     ensureUserAbsenceRequestSchema_: () => ({ SolicitudID: 0, UserId: 1, EstudianteID: 2, TipoTramite: 3, Descripcion: 4, AdjuntoUrl: 5, Estado: 6, AsignadoA: 7, ObservacionesAdmin: 8, FechaSolicitud: 9, FechaResolucion: 10, JustificacionID: 11, FechaAfectada: 12, Periodo: 13, SesionIDsJSON: 14, SyncEstado: 15, MotivoJustificacion: 16, EvidenciaIDsJSON: 17, AdjuntoSHA256: 18, AdjuntoVersion: 19, AdjuntoSizeBytes: 20, AdjuntoMimeType: 21, AdjuntoFechaRecepcion: 22, AdjuntoIntegridadEstado: 23, FechasAfectadasJSON: 24 }),
     hasExplicitGuardianDomainPermission_: () => true,
-    getInstitutionalDepartmentScope_: () => ({ status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" }),
+    getInstitutionalDepartmentScope_: (payload, role) => settings.departmentScope ||
+      (role === "Administrador" ? { status: "success", institutionWide: true, departmentIds: [] } : { status: "error", code: "ROLE_SCOPE_NOT_ASSIGNED" }),
     requestAttachmentHeaderMap_: () => ({}),
     resolveAbsenceReviewExpedienteId_: () => ({ status: "success", expedienteId: "EXP-1" }),
     createPrivateRequestAttachmentWithIntegrity_: () => { attachmentCalls++; return null; },
@@ -96,11 +114,26 @@ function makeHarness(options) {
       waitLock: () => { lockCalls++; if (settings.lockAvailable === false) throw new Error("LOCK_BUSY"); }
     }) },
     Utilities: { getUuid: () => "uuid-" + (++uuidCounter) },
+    ensureWorkflowDecisionAuditSchema_: sheet => sheet,
+    verifyWorkflowDecisionAuditChain: () => { integrityCalls++; return { cadenaValida: true, totalDecisionesAuditadas: decisionRows.length, inconsistencias: [], advertencias: [] }; },
+    appendWorkflowDecisionAuditEvent_: (sheet, row, actorId) => {
+      auditAppendCalls++;
+      decisionRows.push(row.slice());
+      return { rowNumber: decisionRows.length + 1, hashActual: "hash-actual", checkpointBefore: { updatedBy: actorId } };
+    },
+    saveWorkflowDecisionAuditCheckpoint_: () => {},
+    verifyWorkflowDecisionAuditRows_: rows => rows,
+    dispatchWorkflowStatusNotification_: () => ({ status: "success" }),
+    normalizeWorkflowDecisionAuditDate_: value => new Date(value).toISOString(),
     logStructuredEvent: () => { if (settings.auditFails) throw new Error("AUDIT_DOWN"); },
     sendMultiChannelNotification: () => { notificationCalls++; }
   };
   const names = [
     "resolveAuthorizationRequestStudentScope_",
+    "resolveAdministrativeRequestScope_",
+    "updateRequestStatus",
+    "processWorkflowDecision",
+    "getWorkflowHistory",
     "getAuthorizationRequestGuardianLinks_",
     "isAuthorizationRequestGuardianLinked_",
     "resolveVerifiedRequestSubmitter_",
@@ -113,7 +146,7 @@ function makeHarness(options) {
     "respondToAuthorizationRequest"
   ];
   vm.runInNewContext(names.map(name => extractFunction(source, name)).join("\n\n"), context);
-  return { context, rows, writes, sheet, get notificationCalls() { return notificationCalls; }, get lockCalls() { return lockCalls; }, get attachmentCalls() { return attachmentCalls; } };
+  return { context, rows, writes, sheet, get notificationCalls() { return notificationCalls; }, get lockCalls() { return lockCalls; }, get attachmentCalls() { return attachmentCalls; }, get auditAppendCalls() { return auditAppendCalls; }, get integrityCalls() { return integrityCalls; }, get adminRows() { return adminRows; }, get decisionRows() { return decisionRows; } };
 }
 
 const linkedTutor = {
@@ -389,4 +422,180 @@ test("un cambio de ownership entre preflight y persistencia bloquea el trámite"
   assert.equal(calls, 2);
   assert.equal(h.attachmentCalls, 1);
   assert.equal(h.context.SpreadsheetApp.openById("SS-1").getSheetByName("SolicitudesTramites").getDataRange().getValues().length, 1);
+});
+
+
+test("un administrador puede operar sobre expedientes de su institución sin saltar el límite de tenant", () => {
+  const h = makeHarness({ role: "Administrador", ownership: () => { throw new Error("Admin bypass should not call department ownership"); } });
+  const scope = h.context.resolveAuthorizationRequestStudentScope_({
+    _verifiedUserId: "ADMIN-1"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "STU-2", "UPDATE");
+  assert.equal(scope.authorized, true);
+  const wrongTenant = h.context.resolveAuthorizationRequestStudentScope_({
+    _verifiedUserId: "ADMIN-1", _verifiedInstitutionId: "INST-2"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "STU-2", "UPDATE");
+  assert.equal(wrongTenant.authorized, false);
+  assert.equal(wrongTenant.code, "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+});
+
+test("updateRequestStatus rechaza cambios fuera del ámbito y evita IDs duplicados", () => {
+  const denied = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-2","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } }
+  });
+  assert.throws(() => denied.context.updateRequestStatus({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", nuevoEstado: "En Revisión"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.equal(denied.adminRows[0][6], "Enviada");
+  const duplicate = makeHarness({
+    role: "Director",
+    adminRows: [
+      ["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""],
+      ["TRAM-1","STAFF-2","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-02T00:00:00Z",""]
+    ]
+  });
+  assert.throws(() => duplicate.context.updateRequestStatus({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", nuevoEstado: "En Revisión"
+  }), /SOLICITUD_AMBIGUOUS/);
+  assert.equal(duplicate.writes.length, 0);
+});
+
+test("updateRequestStatus no permite aprobar o rechazar sin la cadena canónica de workflow", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]]
+  });
+  assert.throws(() => h.context.updateRequestStatus({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", nuevoEstado: "Aprobada"
+  }), /WORKFLOW_DECISION_REQUIRES_CANONICAL_WORKFLOW/);
+  assert.equal(h.adminRows[0][6], "Enviada");
+});
+
+test("processWorkflowDecision rechaza expedientes fuera de ámbito antes de escribir auditoría", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-2","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } }
+  });
+  assert.throws(() => h.context.processWorkflowDecision({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", accionDecision: "APROBADO", etapaNombre: "Dirección"
+  }), /RESOURCE_SCOPE_DENIED/);
+  assert.equal(h.auditAppendCalls, 0);
+  assert.equal(h.adminRows[0][6], "Enviada");
+});
+
+test("processWorkflowDecision usa la etapa asignada en servidor, no la etapa enviada por cliente", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]]
+  });
+  const result = h.context.processWorkflowDecision({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", accionDecision: "APROBADO",
+    etapaNombre: "Dirección/Comité", correlationId: "CORR-1"
+  });
+  assert.equal(result.status, "success");
+  assert.equal(result.etapaResuelta, "Secretaría");
+  assert.equal(h.decisionRows[0][2], "Secretaría");
+  assert.equal(h.adminRows[0][6], "Aprobada");
+});
+
+test("getWorkflowHistory bloquea historial y firmas de expedientes fuera de ámbito", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-2","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    ownership: { "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" }],
+    workflowRows: [["DEC-1","TRAM-1","Secretaría","DIR-2","APROBADO","","", "2026-01-01T00:00:00Z"]],
+    signatureRows: [["SIG-1","TRAM-1","DOC-1","DIR-2","Director","Conformidad","token","2026-01-01T00:00:00Z"]]
+  });
+  assert.throws(() => h.context.getWorkflowHistory({ _verifiedUserId: "DIR-1", solicitudId: "TRAM-1" }), /RESOURCE_SCOPE_DENIED/);
+  assert.equal(h.integrityCalls, 0);
+});
+
+test("getWorkflowHistory devuelve historial solo después de validar ownership", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    workflowRows: [["DEC-1","TRAM-1","Secretaría","DIR-2","APROBADO","","", "2026-01-01T00:00:00Z"]],
+    signatureRows: [["SIG-1","TRAM-1","DOC-1","DIR-2","Director","Conformidad","token","2026-01-01T00:00:00Z"]]
+  });
+  const result = h.context.getWorkflowHistory({ _verifiedUserId: "DIR-1", solicitudId: "TRAM-1" });
+  assert.equal(result.status, "success");
+  assert.equal(result.historialDecisiones.length, 1);
+  assert.equal(result.firmas.length, 1);
+  assert.equal(result.firmas[0].tokenVerificacion, undefined);
+  assert.equal(result.firmas[0].ipOrigen, undefined);
+  assert.equal(h.integrityCalls, 1);
+});
+
+test("getWorkflowHistory no revela notas internas a tutores", () => {
+  const h = makeHarness({
+    role: "Padre",
+    adminRows: [["TRAM-1","TUT-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    guardianLinks: linkedTutor
+  });
+  assert.throws(() => h.context.getWorkflowHistory({ _verifiedUserId: "TUT-1", solicitudId: "TRAM-1" }), /AUTH_PERMISSION_DENIED/);
+});
+
+
+test("el bypass institucional de Administrador sigue limitado al tenant verificado", () => {
+  const h = makeHarness({
+    role: "Administrador",
+    adminRows: [["TRAM-1","STAFF-1","","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]]
+  });
+  const denied = h.context.resolveAdministrativeRequestScope_({
+    _verifiedUserId: "ADMIN-1", _verifiedInstitutionId: "INST-2"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "TRAM-1", h.adminRows[0], "UPDATE");
+  assert.equal(denied.authorized, false);
+  assert.equal(denied.code, "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+});
+
+test("un rol departamental no puede reasignar solicitudes a otro departamento", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]]
+  });
+  assert.throws(() => h.context.updateRequestStatus({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", nuevoEstado: "En Revisión", asignadoA: "Dirección/Comité"
+  }), /DEPARTMENT_ASSIGNMENT_CHANGE_REQUIRES_INSTITUTION_WIDE_SCOPE/);
+  assert.equal(h.adminRows[0][7], "Secretaría");
+});
+
+test("processWorkflowDecision rechaza IDs duplicados sin añadir decisiones", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [
+      ["TRAM-1","STAFF-1","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""],
+      ["TRAM-1","STAFF-2","STU-1","Permiso","detalle","","Enviada","Secretaría","","2026-01-02T00:00:00Z",""]
+    ]
+  });
+  assert.throws(() => h.context.processWorkflowDecision({
+    _verifiedUserId: "DIR-1", solicitudId: "TRAM-1", accionDecision: "APROBADO"
+  }), /SOLICITUD_AMBIGUOUS/);
+  assert.equal(h.auditAppendCalls, 0);
+});
+
+test("el ámbito de solicitudes sin estudiante exige ownership de la solicitud", () => {
+  const h = makeHarness({
+    role: "Director",
+    adminRows: [["TRAM-1","STAFF-1","","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]],
+    ownership: { "TRAM-1": { authorized: false, code: "RESOURCE_SCOPE_DENIED" } }
+  });
+  const scope = h.context.resolveAdministrativeRequestScope_({
+    _verifiedUserId: "DIR-1"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "TRAM-1", h.adminRows[0], "READ");
+  assert.equal(scope.authorized, false);
+  assert.equal(scope.code, "RESOURCE_SCOPE_DENIED");
+});
+
+test("Administrador puede operar solicitudes institucionales sin estudiante solo dentro de su institución", () => {
+  const h = makeHarness({
+    role: "Administrador",
+    adminRows: [["TRAM-1","STAFF-1","","Permiso","detalle","","Enviada","Secretaría","","2026-01-01T00:00:00Z",""]]
+  });
+  const scope = h.context.resolveAdministrativeRequestScope_({
+    _verifiedUserId: "ADMIN-1"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "TRAM-1", h.adminRows[0], "UPDATE");
+  assert.equal(scope.authorized, true);
+  assert.equal(scope.institutionId, "INST-1");
 });
