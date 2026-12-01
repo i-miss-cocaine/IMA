@@ -99,6 +99,7 @@ function makeHarness(settings = {}) {
     }
   };
   vm.runInNewContext(extractFunction(source, "resolveAuthorizationRequestStudentScope_"), context);
+  vm.runInNewContext(extractFunction(source, "resolveLearningActivityAccess_"), context);
   vm.runInNewContext(extractFunction(source, "getLearningProfile"), context);
   return {
     context, ownershipCalls,
