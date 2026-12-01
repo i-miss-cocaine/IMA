@@ -89,8 +89,8 @@ test("publishClassSchedules rechaza un filtro explícito de oferta fuera del ám
 });
 test("publishClassSchedules filtra por el año de la oferta, no por subcadena del ID",()=>{
  const offers=[
-  {ofertaId:"OFE-2026-A",departmentId:"DEP-A",anoId:"2026"},
-  {ofertaId:"OFE-2027-A",departmentId:"DEP-A",anoId:"2027"}
+  {ofertaId:"OFE-2026-A",departmentId:"DEP-A",anoId:"2026",estado:"Activa"},
+  {ofertaId:"OFE-2027-A",departmentId:"DEP-A",anoId:"2027",estado:"Activa"}
  ];
  const c=context({scope:{authorized:true,institutionId:"INST-1",departmentIds:["DEP-A","DEP-B"],institutionWide:false},offers,
   sheets:{HorariosClase:sheet([scheduleHeaders,
