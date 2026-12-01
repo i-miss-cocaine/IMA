@@ -55,12 +55,12 @@ test("actividad docente excluye entregas de estudiantes fuera del departamento o
  const c=makeContext();
  const result=c.context.getTeacherExamActivityUnlocked_({}, {actor,ss:c.ss,scope:departmentScope});
  assert.equal(result.status,"success");
- assert.deepEqual(result.data.map(item=>item.entregaId),["DEL-A"]);
+ assert.deepEqual(Array.from(result.data,item=>item.entregaId),["DEL-A"]);
  assert.equal(result.data[0].alumnoNombre,"Ana");
 });
 test("ámbito institucional amplio conserva estudiantes de otros departamentos con ownership válido",()=>{
  const c=makeContext({institutionWide:true});
  const scope={...departmentScope,institutionWide:true,departmentIds:[]};
  const result=c.context.getTeacherExamActivityUnlocked_({}, {actor:{...actor,role:"Director"},ss:c.ss,scope});
- assert.deepEqual(result.data.map(item=>item.entregaId),["DEL-B","DEL-A"]);
+ assert.deepEqual(Array.from(result.data,item=>item.entregaId),["DEL-B","DEL-A"]);
 });
