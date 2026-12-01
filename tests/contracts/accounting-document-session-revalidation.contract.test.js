@@ -67,3 +67,14 @@ for(const name of ["reviewVacationRequest","recordMedicalLeave","submitAttendanc
   assert.ok(refreshIndex>lockIndex,"La identidad debe refrescarse después del lock");
  });
 }
+
+
+test("getTransportEfficiencyMetrics invalida identidad cacheada después de adquirir el lock",()=>{
+ const fn=extract("getTransportEfficiencyMetrics");
+ const lockIndex=fn.indexOf("lock.tryLock");
+ const refreshIndex=fn.indexOf("revalidateAccountingIdentityAfterLock_(data, actor)");
+ assert.ok(lockIndex>=0,"La analítica debe conservar el lock de lectura");
+ assert.ok(refreshIndex>lockIndex,"La identidad debe refrescarse después de esperar el lock");
+ assert.match(fn,/validateRolePermission\(lockedActor,\s*"getTransportEfficiencyMetrics"\)/);
+ assert.match(fn,/transportManagementReadScope_\(data,\s*ss,\s*lockedActor,\s*scope\)/);
+});

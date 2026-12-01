@@ -255,3 +255,10 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Pruebas: 11 contratos estáticos nuevos en accounting-document-session-revalidation.contract.test.js confirman que la identidad se refresca después del lock.
 - CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. CI C1.740 pendiente.
 - TASK-153 sigue En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.741 — TASK-153: identidad fresca en analítica de transporte (2026-12-01)
+- Hallazgo: getTransportEfficiencyMetrics reconsultaba getVerifiedAccountingIdentity_ bajo lock, pero el payload podía conservar __imaVerifiedAccountingIdentity; la supuesta revalidación podía reutilizar el actor cacheado tras esperar.
+- Corrección: se usa revalidateAccountingIdentityAfterLock_(data, actor), que invalida caché y compara userId, rol, institución y membershipId; los permisos y el ámbito de gestión se vuelven a evaluar con el actor fresco.
+- Contrato agregado en accounting-document-session-revalidation.contract.test.js para asegurar revalidación post-lock y uso del actor fresco en permisos/ámbito.
+- Estado TASK-153: En ejecución; este subalcance no cierra la tarea ni genera C3.018. CI posterior al commit pendiente.

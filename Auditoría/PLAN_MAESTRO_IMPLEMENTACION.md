@@ -6766,3 +6766,9 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - GitHub Actions run 46550155782 SUCCESS sobre HEAD fbc73dd65339e9b25070d977f389f297ddcfabb7: 285/285 pruebas Node.js PASS; nueve node --check PASS; git diff --check PASS (Node.js 24.22.3).
 - Los fallos iniciales 46549847750/46550079742 se limitaron a fixtures incompletos; corregidos sin alterar lógica de producción. La suite completa queda verde.
 - BETA de Drive real y despliegue de Apps Script no ejecutados; no se declara verificada la integración real de Drive ni el flujo de emisión en producción.
+
+
+### Ejecución C1.741 — TASK-153 — identidad fresca en analítica de transporte
+- Se corrige getTransportEfficiencyMetrics para invalidar la identidad cacheada y compararla con el actor inicial después de adquirir el lock. La autorización y el ámbito de gestión se verifican con la identidad fresca.
+- Contrato agregado para la secuencia lock → revalidación → permiso/ámbito.
+- TASK-153 continúa En ejecución; no se emite C3.018 hasta completar los criterios restantes.

@@ -16048,7 +16048,7 @@ function getTransportEfficiencyMetrics(payload) {
 
   try {
     // Revalidar identidad/rol dentro del lock para evitar TOCTOU durante la espera.
-    const lockedActor = getVerifiedAccountingIdentity_(data);
+    const lockedActor = revalidateAccountingIdentityAfterLock_(data, actor);
     if (!lockedActor || lockedActor.authorized !== true) {
       return { status: "error", code: lockedActor && lockedActor.code || "VERIFIED_IDENTITY_REQUIRED",
         message: "La identidad dejó de ser válida." };

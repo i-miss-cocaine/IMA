@@ -5059,3 +5059,13 @@ C1.740 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN MUTACIONES DE RR. HH., 
 - Corrección: se integra revalidateAccountingIdentityAfterLock_ en reviewVacationRequest, recordMedicalLeave, submitAttendanceCorrection, reviewAttendanceCorrection, requestEmployeeLoanAdvance, approveEmployeeLoanAdvance, manageEmployeeLoanAdvance, manageAssetItem, assignAssetCustody, returnAssetCustody y recordAccountingJournalEntry. Cada operación invalida caché y compara actor fresco antes de continuar.
 - Contratos ampliados en accounting-document-session-revalidation.contract.test.js con 11 comprobaciones estáticas de integración post-lock.
 - HEAD de entrada: cdb14b743a077e87af214de6425cedff07435d28. CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. CI C1.740 pendiente tras commit.
+
+
+=============================================================================
+C1.741 — IMA-ITER-20261201-016 — IDENTIDAD FRESCA EN ANALÍTICA DE TRANSPORTE
+=============================================================================
+- Hallazgo: getTransportEfficiencyMetrics podía reutilizar identidad cacheada después de esperar el lock global.
+- Corrección: revalidateAccountingIdentityAfterLock_ invalida caché y compara userId, rol, institución y membershipId; permisos y ámbito se revalidan con el actor fresco.
+- Contrato post-lock añadido a accounting-document-session-revalidation.contract.test.js.
+- HEAD de entrada: 5bb2abc32096df3d9181429147a28148efd92e71. CI C1.740 run 46700425714 SUCCESS; verificación C1.741 pendiente tras commit.
+- TASK-153 permanece En ejecución; no se crea checkpoint formal ni se marca la tarea completada.
