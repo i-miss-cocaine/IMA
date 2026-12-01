@@ -68,11 +68,11 @@ test("el índice de estudiantes falla cerrado si falta ResourceOwnership",()=>{
 test("el informe curricular excluye calificaciones de otros departamentos, instituciones y alumnos no vinculados",()=>{
  const gradeHeaders=["ID","EvaluacionID","UserID","NotaObtenida","PuntajePonderado","EsBorrador","EsPublicada","Observaciones","FechaRegistro","AnoID","PeriodoID","Grado","Seccion","Asignatura","InstitutionID","ContextKey"];
  const grades=[gradeHeaders,
-  ["G-A","E-A","USER-A",95,95,false,true,"","","2026","P1","7","A","MAT-1","INST-1","CTX-A"],
-  ["G-B","E-B","USER-B",40,40,false,true,"","","2026","P1","7","B","MAT-1","INST-1","CTX-B"],
-  ["G-C","E-C","USER-C",100,100,false,true,"","","2026","P1","7","C","MAT-1","INST-2","CTX-C"],
-  ["G-X","E-X","UNKNOWN",0,0,false,true,"","","2026","P1","7","X","MAT-1","INST-1","CTX-X"],
-  ["G-A2","E-A2","USER-A",20,20,false,true,"","","2026","P1","7","A","MAT-1","INST-2","CTX-A2"]];
+  ["G-A","E-A","USER-A",95,95,false,true,"","","2026","P1","7","A","MAT-1","INST-1",`["inst-1","2026","p1","7","a","mat-1","e-a","user-a"]`],
+  ["G-B","E-B","USER-B",40,40,false,true,"","","2026","P1","7","B","MAT-1","INST-1",`["inst-1","2026","p1","7","b","mat-1","e-b","user-b"]`],
+  ["G-C","E-C","USER-C",100,100,false,true,"","","2026","P1","7","C","MAT-1","INST-2",`["inst-2","2026","p1","7","c","mat-1","e-c","user-c"]`],
+  ["G-X","E-X","UNKNOWN",0,0,false,true,"","","2026","P1","7","X","MAT-1","INST-1",`["inst-1","2026","p1","7","x","mat-1","e-x","unknown"]`],
+  ["G-A2","E-A2","USER-A",20,20,false,true,"","","2026","P1","7","A","MAT-1","INST-2",`["inst-2","2026","p1","7","a","mat-1","e-a2","user-a"]`]];
  const ctx=ownershipContext({CalificacionesEstudiantes:grades});
  vm.runInNewContext(ownershipRuntime+"\n"+extract("getCurricularAnalyticsReport"),ctx);
  const result=ctx.getCurricularAnalyticsReport({});
@@ -210,4 +210,26 @@ test("getStudentFile rechaza identidad inválida antes de abrir hojas",()=>{
  assert.equal(result.status,"error");
  assert.equal(result.code,"VERIFIED_IDENTITY_REQUIRED");
  assert.equal(opens,0);
+});
+
+test("el informe curricular excluye IDs de calificación duplicados y ContextKey ambiguos",()=>{
+ const gradeHeaders=["ID","EvaluacionID","UserID","NotaObtenida","PuntajePonderado","EsBorrador","EsPublicada","Observaciones","FechaRegistro","AnoID","PeriodoID","Grado","Seccion","Asignatura","InstitutionID","ContextKey"];
+ const contextKey=(evaluationId,userId)=>JSON.stringify(["INST-1","2026","P1","7","A","MAT-1",evaluationId,userId]
+  .map(value=>String(value).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
+ const grades=[gradeHeaders,
+  ["G-A","E-A","USER-A",95,95,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-A","USER-A")],
+  ["G-DUP","E-D1","USER-A",80,80,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-D1","USER-A")],
+  ["G-DUP","E-D2","USER-A",100,100,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-D2","USER-A")],
+  ["G-P1","E-P","USER-A",60,60,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-P","USER-A")],
+  ["G-P2","E-P","USER-A",70,70,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-P","USER-A")],
+  ["G-U","E-U","USER-A",85,85,false,true,"","","2026","P1","7","A","MAT-1","INST-1",contextKey("E-U","USER-A")]];
+ const ctx=ownershipContext({CalificacionesEstudiantes:grades});
+ vm.runInNewContext(ownershipRuntime+"\n"+extract("getCurricularAnalyticsReport"),ctx);
+ const result=ctx.getCurricularAnalyticsReport({});
+ assert.equal(result.status,"success");
+ assert.equal(result.data.metrics.totalEvaluaciones,2);
+ assert.equal(result.data.metrics.evaluadasCount,2);
+ assert.equal(result.data.metrics.promedioConsolidado,90);
+ assert.equal(result.data.duplicateRowsExcluded,4);
+ assert.equal(result.data.invalidContextRowsExcluded,0);
 });

@@ -5576,10 +5576,24 @@ function getCurricularAnalyticsReport(payload) {
   }
 
   const validScores = [];
-  let totalEvaluations = 0, pendingCount = 0, legacyRowsExcluded = 0, unmatchedCatalogRows = 0, outOfScopeRowsExcluded = 0;
+  let totalEvaluations = 0, pendingCount = 0, legacyRowsExcluded = 0, unmatchedCatalogRows = 0,
+    outOfScopeRowsExcluded = 0, duplicateRowsExcluded = 0, invalidContextRowsExcluded = 0;
   const rows = califData.length > 1 ? califData.slice(1) : [];
+  const gradeIdCounts = Object.create(null), contextKeyCounts = Object.create(null);
+  rows.forEach(row => {
+    const gradeId = String(row[0] || "").trim(), contextKey = String(row[15] || "").trim();
+    if (gradeId) gradeIdCounts[gradeId] = (gradeIdCounts[gradeId] || 0) + 1;
+    if (contextKey) contextKeyCounts[contextKey] = (contextKeyCounts[contextKey] || 0) + 1;
+  });
   rows.forEach(row => {
     if (!hasContext) { legacyRowsExcluded++; return; }
+    const gradeId = String(row[0] || "").trim(), contextKey = String(row[15] || "").trim();
+    if (!gradeId || gradeIdCounts[gradeId] !== 1 || !contextKey || contextKeyCounts[contextKey] !== 1) {
+      duplicateRowsExcluded++; return;
+    }
+    const expectedContextKey = JSON.stringify([row[14], row[9], row[10], row[11], row[12], row[13], row[1], row[2]]
+      .map(value => normalize(value)));
+    if (contextKey !== expectedContextKey) { invalidContextRowsExcluded++; return; }
     if (String(row[14]||"").trim() !== String(scope.institutionId||"").trim()) { outOfScopeRowsExcluded++; return; }
     if (!studentIndex.userIds.has(String(row[2]||"").trim())) { outOfScopeRowsExcluded++; return; }
     if (hasContext) {
@@ -5626,6 +5640,8 @@ function getCurricularAnalyticsReport(payload) {
       filtersApplied: filters,
       legacyRowsExcluded: legacyRowsExcluded,
       outOfScopeRowsExcluded: outOfScopeRowsExcluded,
+      duplicateRowsExcluded: duplicateRowsExcluded,
+      invalidContextRowsExcluded: invalidContextRowsExcluded,
       unmatchedCatalogRows: unmatchedCatalogRows,
       metrics: {
         totalEvaluaciones: totalEvaluations,
