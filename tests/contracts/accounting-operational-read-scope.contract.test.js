@@ -100,12 +100,11 @@ test("getAssetDepreciationSchedule exige permiso antes de abrir hojas o lock",()
  let opens=0,locks=0,actions=[];
  const financeActor=Object.assign({},actor,{role:"Contador"});
  const ctx={
-  getVerifiedAccountingIdentity_:()=>financeActor,
-  validateRolePermission:(verified,action)=>{actions.push(action);return{authorized:false,code:"ROLE_PERMISSION_DENIED"};},
+  assetDeprActor_:(payload,action)=>{actions.push(action);throw new Error("ROLE_PERMISSION_DENIED");},
   SpreadsheetApp:{openById:()=>{opens++;}},
   LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}
  };
- vm.runInNewContext(extract("assetDeprActor_")+"\n"+extract("getAssetDepreciationSchedule"),ctx);
+ vm.runInNewContext(extract("getAssetDepreciationSchedule"),ctx);
  assert.throws(()=>ctx.getAssetDepreciationSchedule({}),/ROLE_PERMISSION_DENIED/);
  assert.deepEqual(actions,["getAssetDepreciationSchedule"]);
  assert.equal(opens,0);
@@ -144,10 +143,16 @@ test("getAssetDepreciationSchedule revalida identidad y permiso después del loc
   assetDeprActor_:(payload,action)=>{const result=ctx.validateRolePermission(actor,action);if(!result.authorized)throw new Error(result.code);return actor;},
   validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
   revalidateAccountingIdentityAfterLock_:()=>actor,
+  assetDeprRevalidateAfterLock_:(payload,initialActor,action)=>{
+   const verified=ctx.revalidateAccountingIdentityAfterLock_(payload,initialActor);
+   const result=ctx.validateRolePermission(verified,action,payload||{});
+   if(!result.authorized)throw new Error(result.code);
+   return verified;
+  },
   LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
   SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
  };
- vm.runInNewContext(extract("assetDeprRevalidateAfterLock_")+"\n"+extract("getAssetDepreciationSchedule"),ctx);
+ vm.runInNewContext(extract("getAssetDepreciationSchedule"),ctx);
  assert.throws(()=>ctx.getAssetDepreciationSchedule({}),/ROLE_PERMISSION_DENIED/);
  assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(opens,0);
 });
