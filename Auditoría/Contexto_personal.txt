@@ -148,3 +148,14 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Dependencia de puesta en marcha: no se inventó ni cargó un mapeo real. Antes de aceptar solicitudes públicas en una institución, un usuario institucional autorizado debe guardar el parámetro con los grados/años/departamentos reales. Sin configuración válida, el intake falla cerrado y no crea solicitudes ni ownership huérfano.
 - TASK-153 permanece En ejecución; no se crea C3.018. HEAD de código verificado: `85c3e44854488ef7e198ccec2c7bba4772072cd6`.
 - Siguiente superficie: continuar revisión de documentos/firma, operaciones masivas y búsquedas/exportaciones; verificar también la ruta de administración del parámetro en la interfaz existente.
+
+
+### Continuidad C1.731 — TASK-153: permiso de operación en autoservicio laboral (2026-12-01)
+
+- HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e; último checkpoint formal: C3.017.
+- Hallazgo: getEmployeeSelfServicePortal estaba incluido en employeeScopeActions y tenía una lista de roles permitidos, pero el endpoint no llamaba validateRolePermission. Por ello no aplicaba el permiso dinámico específico de la operación antes de consultar datos laborales, salariales y de préstamos.
+- Corrección: se exige permiso explícito getEmployeeSelfServicePortal antes de abrir la hoja; para el acceso administrativo se pasa el actor autenticado ya verificado a assertEmployeeExpedienteScopeAccess_, conservando la validación de ownership y evitando resolver la identidad otra vez.
+- Contrato añadido: tests/contracts/accounting-employee-self-service-portal-scope.contract.test.js cubre denegación antes de lecturas, no suplantación de usuario objetivo en self-service, acceso de personal dentro/fuera de ámbito, reutilización de identidad y usuario ambiguo.
+- Archivos: backend/accounting-service/Code.gs, contrato nuevo, changueslogs.txt y este contexto.
+- HEAD inicial verificado: 809f36f496caf02d81df92ee591aefe00db7049e. Run base 46658952609 SUCCESS: 501/501 Node tests, diez comprobaciones node --check y git diff --check PASS. La ejecución del nuevo contrato queda pendiente de CI después de publicar.
+- TASK-153 permanece En ejecución; no se crea C3.018 hasta completar todos sus criterios. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.

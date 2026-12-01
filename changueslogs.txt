@@ -4959,3 +4959,13 @@ C1.726-A2: se completa SPREADSHEET_ID en el segundo fixture CUV; sin cambios de 
 
 
 C1.726 — VERIFICACIÓN FINAL: GitHub Actions 46550155782 SUCCESS; 285/285 Node tests, 9 node --check y git diff --check PASS. Los fallos anteriores fueron fixtures sin SPREADSHEET_ID, ya corregidos. BETA de Drive real pendiente.
+
+
+=============================================================================
+C1.731 — IMA-ITER-20261201-015 — PERMISO EXPLÍCITO EN AUTOSERVICIO LABORAL
+=============================================================================
+- Hallazgo TASK-153: getEmployeeSelfServicePortal estaba expuesto como acción del servicio y aparecía en employeeScopeActions, pero su endpoint no invocaba validateRolePermission. El allowlist interno de roles no sustituye el permiso dinámico por operación.
+- Corrección: el endpoint exige validateRolePermission(actor, "getEmployeeSelfServicePortal", input) antes de leer hojas; para personal administrativo reutiliza el actor ya verificado al comprobar ownership departamental, evitando una segunda resolución innecesaria de identidad.
+- Pruebas contractuales nuevas: denegación antes de leer datos si falta permiso; usuario propio no puede sustituir targetUserId; personal solo accede al expediente dentro del ámbito; identidad verificada se reutiliza; IDs de usuario ambiguos fallan cerrados.
+- Verificación previa del HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e. CI base: run 46658952609 SUCCESS, 501/501 pruebas Node.js, diez node --check y git diff --check PASS.
+- Pruebas del cambio: pendientes de ejecución en GitHub Actions tras el commit. No se declara cierre de TASK-153 ni se crea checkpoint nuevo.

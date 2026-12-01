@@ -5520,6 +5520,8 @@ function getTripPassengerManifest(payload) {
 function getEmployeeSelfServicePortal(payload) {
   var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
   if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  var permission=validateRolePermission(actor,"getEmployeeSelfServicePortal",input);
+  if(!permission||permission.authorized!==true)return{status:"error",code:permission&&permission.code||"ROLE_PERMISSION_DENIED"};
   var role=normalizeVacationRole_(actor.role),selfRoles=["empleado","profesor"],staffRoles=["recursoshumanos","director","subdirector","administrador"];
   var isSelf=selfRoles.indexOf(role)!==-1;
   if(!isSelf&&staffRoles.indexOf(role)===-1)return{status:"error",code:"ROLE_NOT_ALLOWED"};
@@ -5534,7 +5536,7 @@ function getEmployeeSelfServicePortal(payload) {
   var employees=employeeValues.slice(1).filter(function(row){return String(row[employeeIndex.UserId]||"").trim()===targetUserId;});
   if(employees.length!==1)return{status:"error",code:"RESOURCE_NOT_FOUND"};
   var employee=employees[0],expedienteId=String(employee[employeeIndex.ExpedienteID]||"").trim();
-  if(!isSelf){var access=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId);if(!access||access.authorized!==true)return{status:"error",code:"RESOURCE_NOT_FOUND"};}
+  if(!isSelf){var access=assertEmployeeExpedienteScopeAccess_(input,ss,expedienteId,actor);if(!access||access.authorized!==true)return{status:"error",code:"RESOURCE_NOT_FOUND"};}
   var expediente={expedienteId:expedienteId,personaId:employee[employeeIndex.PersonaId],puesto:employee[employeeIndex.Puesto],
     departamento:employee[employeeIndex.Departamento],centroCosto:employee[employeeIndex.CentroCosto],
     fechaIngreso:employee[employeeIndex.FechaIngreso],fechaSalida:employee[employeeIndex.FechaSalida],estadoLaboral:employee[employeeIndex.EstadoLaboral]};
