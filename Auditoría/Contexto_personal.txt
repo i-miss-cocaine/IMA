@@ -150,11 +150,33 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Siguiente superficie: continuar revisión de documentos/firma, operaciones masivas y búsquedas/exportaciones; verificar también la ruta de administración del parámetro en la interfaz existente.
 
 
+### Continuidad C1.731 — TASK-153: permiso de operación en autoservicio laboral (2026-12-01)
+
+- HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e; último checkpoint formal: C3.017.
+- Hallazgo: getEmployeeSelfServicePortal estaba incluido en employeeScopeActions y tenía una lista de roles permitidos, pero el endpoint no llamaba validateRolePermission. Por ello no aplicaba el permiso dinámico específico de la operación antes de consultar datos laborales, salariales y de préstamos.
+- Corrección: se exige permiso explícito getEmployeeSelfServicePortal antes de abrir la hoja; para el acceso administrativo se pasa el actor autenticado ya verificado a assertEmployeeExpedienteScopeAccess_, conservando la validación de ownership y evitando resolver la identidad otra vez.
+- Contrato añadido: tests/contracts/accounting-employee-self-service-portal-scope.contract.test.js cubre denegación antes de lecturas, no suplantación de usuario objetivo en self-service, acceso de personal dentro/fuera de ámbito, reutilización de identidad y usuario ambiguo.
+- CI base run 46658952609 SUCCESS: 501/501 Node tests, diez node --check y git diff --check PASS. Runs 46695155307 y 46695378016 fallaron por el harness (inicialización global y fixture SPREADSHEET_ID), corregidos sin reducir escenarios. Run final 46695555506 SUCCESS: 506/506 Node tests, diez node --check y git diff --check PASS.
+- TASK-153 permanece En ejecución; no se crea C3.018. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
+
+- Correcciones de harness C1.731: el primer run falló al incluir inicialización global Apps Script en el extractor VM; el segundo falló por falta de SPREADSHEET_ID sintético. Ambos defects del fixture se corrigieron. El run final 46695555506 aprobó los 506 tests.
+
+
+### Continuidad C1.732 — TASK-153: permisos explícitos en operaciones laborales (2026-12-01)
+
+- HEAD de entrada: e15ae3dd1d262a55501c0917d3746f8c7479e85b; C3.017 continúa como último checkpoint formal.
+- Revisión de employeeScopeActions encontró endpoints incluidos en la matriz dinámica, pero sin validateRolePermission en su entrada: getStaffAttendanceLogs, getEmployeeLoansAdvances, recordStaffCheckIn, getLeaveVacationRequests y getVacationRequests. getLoanAmortizationSchedule delegaba en el listado y no distinguía su permiso.
+- Corrección: permiso exacto antes de lectura en cada endpoint; el lector de préstamos acepta internamente la acción efectiva para que amortización use getLoanAmortizationSchedule sin heredar permiso de listado. recordStaffCheckIn revalida actor, institución y permiso después del lock antes de escribir. Se reutiliza actor verificado en ownership de asistencia y préstamos.
+- Pruebas añadidas a tests/contracts/accounting-employee-permission-guards.contract.test.js: siete escenarios, incluyendo denegación antes de lectura y revocación bajo lock sin escritura.
+- CI run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. El clon local falló por DNS (NOT RUN local); CI usó runner GitHub Actions Node.js 24.
+- TASK-153 sigue En ejecución; no se crea C3.018. Siguiente revisión: descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
+
+
 ### Continuidad C1.733 — TASK-153: autorización del historial legal cross-user (2026-12-01)
 
 - HEAD de entrada: 9c09b19fb1ea20a9647496a80f4ea5c8ee1ea6f2; checkpoint formal más reciente C3.017.
 - Hallazgo: getLegalDocumentAcceptances verificaba identidad, tenant y alcance institucional antes de mostrar el historial de otra persona, pero no aplicaba el permiso dinámico específico que ya figura en el catálogo de acciones USER.
 - Corrección: el historial de terceros exige getLegalDocumentAcceptances en validateRolePermission antes de leer AceptacionesPoliticas. El historial propio conserva autoservicio autenticado y no requiere el permiso institucional cross-user.
 - Contrato ampliado en tests/contracts/legal-document-acceptance-scope.contract.test.js: denegación cross-user antes de lectura y conservación del historial propio.
-- Archivos: backend/user-service/Code.gs, contrato legal de aceptación, changueslogs.txt y este contexto. CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 pendiente tras publicar.
+- CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS.
 - TASK-153 sigue En ejecución; no se crea C3.018.
