@@ -10702,232 +10702,405 @@ function getAnnouncementReadReport(payload) {
 }
 
 // [F11-Task05] [P1] - Motor de confirmaciones de lectura, respuestas y solicitudes de autorización
+function resolveAuthorizationRequestStudentScope_(payload, ss, requestedStudentId, operation) {
+  const deny = function(code) { return { authorized: false, code: code || "RESOURCE_SCOPE_DENIED" }; };
+  const actorRole = String(getUserVerifiedRole(payload) || "").trim();
+  const actorUserId = String(payload && payload._verifiedUserId || "").trim();
+  if (!actorUserId || !actorRole || actorRole === "NO_ACCESS") return deny("VERIFIED_IDENTITY_REQUIRED");
+
+  const normalizeRole = function(value) {
+    return String(value || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  };
+  const role = normalizeRole(actorRole);
+  const staffRoles = ["ADMINISTRADOR", "DESARROLLADOR", "DIRECTOR", "SUBDIRECTOR", "SECRETARIA", "COORDINADOR", "PROFESOR", "CONSEJEROS"];
+  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
+  const studentRoles = ["ESTUDIANTE", "ALUMNO"];
+  const isStaff = staffRoles.indexOf(role) !== -1;
+  const isGuardian = guardianRoles.indexOf(role) !== -1;
+  const isStudent = studentRoles.indexOf(role) !== -1;
+  if (!isStaff && !isGuardian && !isStudent) return deny("AUTH_PERMISSION_DENIED");
+
+  const claims = payload && payload._verifiedClaims || {};
+  const institutionId = String(getIdentityInstitutionId_() || "").trim();
+  const claimedInstitutionId = String((payload && payload._verifiedInstitutionId) || claims.institutionId || "").trim();
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId)) {
+    return deny("ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+  }
+
+  const studentRef = String(requestedStudentId || "").trim();
+  if (!studentRef) return deny("RESOURCE_REFERENCE_INVALID");
+  const usersSheet = ss && ss.getSheetByName ? ss.getSheetByName("Usuarios") : null;
+  const expedientesSheet = ss && ss.getSheetByName ? ss.getSheetByName("ExpedientesEstudiantes") : null;
+  const ownershipSheet = ss && ss.getSheetByName ? ss.getSheetByName("ResourceOwnership") : null;
+  if (!usersSheet || !expedientesSheet || !ownershipSheet) return deny("RESOURCE_OWNER_UNRESOLVED");
+
+  const userData = usersSheet.getDataRange().getValues();
+  const userHeaders = (userData[0] || []).map(function(value) { return String(value || "").trim().toLowerCase(); });
+  const userColumn = function(name, fallback) {
+    const index = userHeaders.indexOf(name.toLowerCase());
+    return index >= 0 ? index : fallback;
+  };
+  const userIdIndex = userColumn("userid", 0);
+  const personIdIndex = userColumn("personaid", 9);
+  const roleIndex = userColumn("rol", 6);
+  const stateIndex = userColumn("estadocuenta", 10);
+  const expedienteData = expedientesSheet.getDataRange().getValues();
+  const expedienteHeaders = (expedienteData[0] || []).map(function(value) { return String(value || "").trim().toLowerCase(); });
+  const expedienteColumn = function(name, fallback) {
+    const index = expedienteHeaders.indexOf(name.toLowerCase());
+    return index >= 0 ? index : fallback;
+  };
+  const expedienteIdIndex = expedienteColumn("expedienteid", 0);
+  const expedientePersonIndex = expedienteColumn("personaid", 1);
+
+  let userMatches = userData.slice(1).filter(function(row) {
+    return String(row[userIdIndex] || "").trim() === studentRef;
+  });
+  let expedienteById = expedienteData.slice(1).filter(function(row) {
+    return String(row[expedienteIdIndex] || "").trim() === studentRef;
+  });
+  if (userMatches.length > 1 || expedienteById.length > 1) return deny("RESOURCE_OWNER_AMBIGUOUS");
+
+  let personId = "";
+  let studentUserId = "";
+  if (userMatches.length === 1) {
+    studentUserId = String(userMatches[0][userIdIndex] || "").trim();
+    personId = String(userMatches[0][personIdIndex] || "").trim();
+    if (expedienteById.length === 1 &&
+        String(expedienteById[0][expedientePersonIndex] || "").trim() !== personId) {
+      return deny("RESOURCE_REFERENCE_AMBIGUOUS");
+    }
+  } else if (expedienteById.length === 1) {
+    personId = String(expedienteById[0][expedientePersonIndex] || "").trim();
+    const byPerson = userData.slice(1).filter(function(row) {
+      return String(row[personIdIndex] || "").trim() === personId;
+    });
+    if (byPerson.length !== 1) return deny(byPerson.length > 1 ? "RESOURCE_OWNER_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED");
+    userMatches = byPerson;
+    studentUserId = String(byPerson[0][userIdIndex] || "").trim();
+  } else {
+    return deny("RESOURCE_OWNER_UNRESOLVED");
+  }
+  if (!studentUserId || !personId) return deny("RESOURCE_OWNER_UNRESOLVED");
+  const accountState = String(userMatches[0][stateIndex] || "Activa").trim().toUpperCase();
+  if (["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) === -1) return deny("RESOURCE_OWNER_INACTIVE");
+  const studentRole = normalizeRole(userMatches[0][roleIndex]);
+  if (studentRole && studentRoles.indexOf(studentRole) === -1) return deny("RESOURCE_OWNER_TYPE_MISMATCH");
+
+  const expedienteMatches = expedienteData.slice(1).filter(function(row) {
+    return String(row[expedientePersonIndex] || "").trim() === personId;
+  });
+  if (expedienteMatches.length !== 1) {
+    return deny(expedienteMatches.length > 1 ? "RESOURCE_OWNER_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED");
+  }
+  const expedienteId = String(expedienteMatches[0][expedienteIdIndex] || "").trim();
+  if (!expedienteId) return deny("RESOURCE_OWNER_UNRESOLVED");
+
+  const ownershipRows = ownershipSheet.getDataRange().getValues().slice(1).filter(function(row) {
+    return String(row[1] || "").trim() === institutionId &&
+      String(row[2] || "").trim().toUpperCase() === "EXPEDIENTE_ESTUDIANTE" &&
+      String(row[3] || "").trim() === expedienteId &&
+      String(row[5] || "").trim().toUpperCase() === "ACTIVE";
+  });
+  if (ownershipRows.length !== 1) {
+    return deny(ownershipRows.length > 1 ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_OWNERSHIP_UNVERIFIED");
+  }
+  const departmentId = String(ownershipRows[0][4] || "").trim();
+  if (!departmentId) return deny("RESOURCE_DEPARTMENT_UNRESOLVED");
+
+  if (isStaff) {
+    const access = assertRecordOwnership(payload, "EXPEDIENTE_ESTUDIANTE", expedienteId, operation);
+    if (!access || access.authorized !== true ||
+        String(access.institutionId || "").trim() !== institutionId) {
+      return deny(access && access.code || "RESOURCE_SCOPE_DENIED");
+    }
+  } else if (isStudent && studentUserId !== actorUserId) {
+    return deny("RESOURCE_SCOPE_DENIED");
+  }
+
+  return {
+    authorized: true, studentUserId: studentUserId, expedienteId: expedienteId,
+    personId: personId, institutionId: institutionId, departmentId: departmentId,
+    actorUserId: actorUserId, actorRole: actorRole, accessType: isStaff ? "STAFF" : (isGuardian ? "GUARDIAN" : "SELF")
+  };
+}
+
+function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, studentScope) {
+  const deny = function(code) { return { authorized: false, code: code || "GUARDIAN_STUDENT_SCOPE_DENIED" }; };
+  const guardianId = String(guardianUserId || "").trim();
+  if (!guardianId || !studentScope || studentScope.authorized !== true) return deny();
+  const usersSheet = ss && ss.getSheetByName ? ss.getSheetByName("Usuarios") : null;
+  if (!usersSheet) return deny();
+  const rows = usersSheet.getDataRange().getValues();
+  const headers = (rows[0] || []).map(function(value) { return String(value || "").trim().toLowerCase(); });
+  const column = function(name, fallback) { const index = headers.indexOf(name.toLowerCase()); return index >= 0 ? index : fallback; };
+  const userIdIndex = column("userid", 0), roleIndex = column("rol", 6), stateIndex = column("estadocuenta", 10);
+  const guardians = rows.slice(1).filter(function(row) { return String(row[userIdIndex] || "").trim() === guardianId; });
+  if (guardians.length !== 1) return deny(guardians.length > 1 ? "RESOURCE_OWNER_AMBIGUOUS" : "SIGNATURE_SIGNER_NOT_FOUND");
+  const state = String(guardians[0][stateIndex] || "Activa").trim().toUpperCase();
+  const role = String(guardians[0][roleIndex] || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  if (["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(state) === -1 ||
+      ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"].indexOf(role) === -1) return deny("SIGNATURE_SIGNER_SCOPE_DENIED");
+  const lookupPayload = Object.assign({}, payload || {}, { userId: guardianId, userIdResponsable: guardianId });
+  const linked = getGuardianStudents(lookupPayload);
+  if (!linked || linked.status !== "success" || !Array.isArray(linked.data)) return deny();
+  const matches = linked.data.filter(function(student) {
+    if (!student || typeof student !== "object") return false;
+    return String(student.studentUserId || student.userId || "").trim() === studentScope.studentUserId ||
+      String(student.expedienteEstudianteId || "").trim() === studentScope.expedienteId;
+  });
+  if (matches.length !== 1) return deny(matches.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "GUARDIAN_STUDENT_SCOPE_DENIED");
+  return { authorized: true, guardianUserId: guardianId, studentUserId: studentScope.studentUserId, expedienteId: studentScope.expedienteId };
+}
+
 function submitAuthorizationRequest(payload) {
+  const p = payload || {};
   try {
-    const verifiedRole = (typeof getUserVerifiedRole === "function" ? getUserVerifiedRole(payload) : null) || (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
-    const callerId = (payload && payload._verifiedUserId) || "Sistema";
-    const isAuthorized = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor", "Consejeros"].indexOf(verifiedRole) !== -1;
-    if (!isAuthorized) {
+    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
+    const callerId = String(p._verifiedUserId || "").trim();
+    const allowedRoles = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor", "Consejeros"];
+    if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || allowedRoles.indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
     }
-
-    const { actividadOPermiso, estudianteId, tutorUserId, detalles, detallesJSON, fechaLimite } = payload || {};
-    if (!actividadOPermiso || !estudianteId) {
+    const actividadOPermiso = String(p.actividadOPermiso || "").trim();
+    const requestedStudentId = String(p.estudianteId || "").trim();
+    if (!actividadOPermiso || !requestedStudentId) {
       return { status: "error", code: "VALIDATION_ERROR", message: "actividadOPermiso y estudianteId son requeridos." };
     }
-
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
-
+    const studentScope = resolveAuthorizationRequestStudentScope_(p, ss, requestedStudentId, "CREATE");
+    if (!studentScope || studentScope.authorized !== true) {
+      return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
+    }
+    const tutorUserId = String(p.tutorUserId || "TODOS").trim() || "TODOS";
+    if (tutorUserId !== "TODOS") {
+      const tutorAccess = isAuthorizationRequestGuardianLinked_(p, ss, tutorUserId, studentScope);
+      if (!tutorAccess || tutorAccess.authorized !== true) {
+        return { status: "error", code: tutorAccess && tutorAccess.code || "GUARDIAN_STUDENT_SCOPE_DENIED" };
+      }
+    }
     const now = new Date();
     const nowISO = now.toISOString();
-    const solId = "AUT-REQ-" + now.getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000);
-
-    const detStr = typeof (detallesJSON || detalles) === "object" ? JSON.stringify(detallesJSON || detalles) : String(detalles || detallesJSON || "");
-    const limitStr = fechaLimite ? String(fechaLimite).split('T')[0] : "";
-
-    sheet.appendRow([
-      solId,
-      String(actividadOPermiso).trim(),
-      String(estudianteId).trim(),
-      tutorUserId ? String(tutorUserId).trim() : "TODOS",
-      detStr,
-      limitStr,
-      "Pendiente",
-      "",
-      "",
-      "PlataformaWeb",
-      nowISO,
-      callerId
-    ]);
-
-    logStructuredEvent("USER", "submitAuthorizationRequest", "INFO", "AUTHORIZATION_REQUEST_CREATED", `Solicitud de autorización ${solId} creada para estudiante ${estudianteId}`, { solicitudAutorizacionId: solId, estudianteId, tutorUserId }, verifiedRole);
-
-    if (tutorUserId && tutorUserId !== "TODOS") {
+    const limitStr = p.fechaLimite ? String(p.fechaLimite).split("T")[0] : "";
+    const detailsValue = p.detallesJSON || p.detalles;
+    const detailsText = typeof detailsValue === "object" ? JSON.stringify(detailsValue) : String(detailsValue || "");
+    const lock = LockService.getScriptLock();
+    let acquired = false, solId = "";
+    try {
+      acquired = lock.tryLock(10000);
+      if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
+      const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
+      const data = sheet.getDataRange().getValues();
+      for (let attempt = 0; attempt < 5 && !solId; attempt++) {
+        const candidate = "AUT-REQ-" + now.getFullYear() + "-" + String(Utilities.getUuid()).replace(/-/g, "").slice(0, 12).toUpperCase();
+        if (!data.slice(1).some(function(row) { return String(row[0] || "").trim() === candidate; })) solId = candidate;
+      }
+      if (!solId) throw new Error("AUTHORIZATION_REQUEST_ID_ALLOCATION_FAILED");
+      sheet.appendRow([
+        solId, actividadOPermiso, studentScope.studentUserId, tutorUserId,
+        detailsText, limitStr, "Pendiente", "", "", "PlataformaWeb", nowISO, callerId
+      ]);
+    } finally {
+      if (acquired) { try { lock.releaseLock(); } catch (_) {} }
+    }
+    let auditRecorded = true;
+    try {
+      logStructuredEvent("USER", "submitAuthorizationRequest", "INFO", "AUTHORIZATION_REQUEST_CREATED",
+        "Solicitud de autorización creada para un expediente con ownership verificado.",
+        { solicitudAutorizacionId: solId, estudianteId: studentScope.studentUserId,
+          tutorUserId: tutorUserId, expedienteId: studentScope.expedienteId,
+          institutionId: studentScope.institutionId, departmentId: studentScope.departmentId }, verifiedRole);
+    } catch (_) { auditRecorded = false; }
+    if (tutorUserId !== "TODOS") {
       try {
         sendMultiChannelNotification({
           userId: tutorUserId,
-          titulo: `Solicitud de Autorización: ${actividadOPermiso}`,
-          mensaje: `Se requiere su autorización para la actividad/permiso '${actividadOPermiso}' antes del ${limitStr || 'plazo estipulado'}.`,
-          tipo: "SolicitudAutorizacion",
-          categoria: "Autorizaciones",
-          deduplicationKey: `NOTIF_AUT_${solId}`,
-          authRole: verifiedRole
+          titulo: "Solicitud de Autorización: " + actividadOPermiso,
+          mensaje: "Se requiere su autorización para la actividad/permiso '" + actividadOPermiso + "' antes del " + (limitStr || "plazo estipulado") + ".",
+          tipo: "SolicitudAutorizacion", categoria: "Autorizaciones",
+          deduplicationKey: "NOTIF_AUT_" + solId, authRole: verifiedRole
         });
-      } catch (eNotif) {
-        logStructuredEvent("USER", "submitAuthorizationRequest", "WARN", "NOTIF_AUT_DISPATCH_WARN", eNotif.message, { solicitudAutorizacionId: solId }, verifiedRole);
+      } catch (notificationError) {
+        try { logStructuredEvent("USER", "submitAuthorizationRequest", "WARN", "NOTIF_AUT_DISPATCH_WARN",
+          "No se pudo despachar la notificación de una solicitud ya registrada.", { solicitudAutorizacionId: solId }, verifiedRole); } catch (_) {}
       }
     }
-
     return {
-      status: "success",
-      solicitudAutorizacionId: solId,
-      estado: "Pendiente",
-      fechaCreacion: nowISO,
-      message: `Solicitud de autorización '${actividadOPermiso}' registrada exitosamente.`
+      status: "success", solicitudAutorizacionId: solId, estado: "Pendiente",
+      fechaCreacion: nowISO, auditRecorded: auditRecorded,
+      message: "Solicitud de autorización '" + actividadOPermiso + "' registrada exitosamente."
     };
   } catch (error) {
-    logStructuredEvent("USER", "submitAuthorizationRequest", "ERROR", "AUTHORIZATION_REQUEST_CREATE_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    try { logStructuredEvent("USER", "submitAuthorizationRequest", "ERROR", "AUTHORIZATION_REQUEST_CREATE_FAILED",
+      error && error.message || "AUTHORIZATION_REQUEST_CREATE_FAILED", { actorUserId: p._verifiedUserId || "" }, p._verifiedRole || "NO_ACCESS"); } catch (_) {}
+    return { status: "error", code: error && error.message || "AUTHORIZATION_REQUEST_CREATE_FAILED" };
   }
 }
 
+
 function getAuthorizationRequests(payload) {
+  const p = payload || {};
   try {
-    const verifiedRole = (typeof getUserVerifiedRole === "function" ? getUserVerifiedRole(payload) : null) || (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
-    const callerId = (payload && payload._verifiedUserId) || "";
-    const isStaff = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor"].indexOf(verifiedRole) !== -1;
-
-    const { tutorUserId, estudianteId, estado, solicitudAutorizacionId } = payload || {};
+    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
+    const callerId = String(p._verifiedUserId || "").trim();
+    const staffRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor"];
+    const guardianRoles = ["Padre", "Tutor", "Responsable"];
+    const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
+    const isGuardian = guardianRoles.indexOf(verifiedRole) !== -1;
+    if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || (!isStaff && !isGuardian)) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para consultar solicitudes de autorización." };
+    }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
+    const sheet = ss.getSheetByName("SolicitudesAutorizacion");
+    if (!sheet) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
     const data = sheet.getDataRange().getValues();
+    if (data.length <= 1) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
 
-    if (data.length <= 1) return { status: "success", solicitudes: [] };
-
-    const nowDate = new Date().toISOString().split('T')[0];
+    let guardianLinks = [];
+    if (isGuardian) {
+      const linked = getGuardianStudents(p);
+      if (!linked || linked.status !== "success" || !Array.isArray(linked.data)) {
+        return { status: "error", code: "GUARDIAN_STUDENT_SCOPE_DENIED" };
+      }
+      guardianLinks = linked.data;
+    }
+    const requestedId = String(p.solicitudAutorizacionId || "").trim();
+    const requestedStudent = String(p.estudianteId || "").trim();
+    const requestedTutor = String(p.tutorUserId || "").trim();
+    const requestedStatus = String(p.estado || "").trim();
+    const nowDate = new Date().toISOString().slice(0, 10);
     const solicitudes = [];
-
+    const toIso = function(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      return Number.isFinite(date.getTime()) ? date.toISOString() : "";
+    };
     for (let i = 1; i < data.length; i++) {
-      const row = data[i];
-      const solId = String(row[0] || "");
-      const actividad = String(row[1] || "");
-      const estId = String(row[2] || "");
-      const tutorId = String(row[3] || "");
-      const detallesRaw = row[4];
-      const fLimite = row[5] ? String(row[5]).split('T')[0] : "";
-      let st = String(row[6] || "Pendiente");
-      const fResp = row[7] ? new Date(row[7]).toISOString() : "";
-      const respTutor = String(row[8] || "");
-      const meta = String(row[9] || "");
-      const fCrea = row[10] ? new Date(row[10]).toISOString() : "";
-      const creadoPor = String(row[11] || "");
-
-      // Expiration check
-      if (st === "Pendiente" && fLimite && nowDate > fLimite) {
-        st = "Vencido";
-        sheet.getRange(i + 1, 7).setValue("Vencido");
+      const row = data[i] || [];
+      const solId = String(row[0] || "").trim();
+      const rawStudentId = String(row[2] || "").trim();
+      const assignedTutorId = String(row[3] || "").trim();
+      if (!solId || !rawStudentId) continue;
+      const studentScope = resolveAuthorizationRequestStudentScope_(p, ss, rawStudentId, "READ");
+      if (!studentScope || studentScope.authorized !== true) continue;
+      if (isGuardian) {
+        if (assignedTutorId !== "TODOS" && assignedTutorId !== callerId) continue;
+        const linkedMatches = guardianLinks.filter(function(student) {
+          return student && (String(student.studentUserId || student.userId || "").trim() === studentScope.studentUserId ||
+            String(student.expedienteEstudianteId || "").trim() === studentScope.expedienteId);
+        });
+        if (linkedMatches.length !== 1) continue;
       }
+      if (requestedId && requestedId !== solId) continue;
+      if (requestedStudent && requestedStudent !== studentScope.studentUserId && requestedStudent !== studentScope.expedienteId) continue;
+      if (isStaff && requestedTutor && requestedTutor !== "TODOS" && requestedTutor !== assignedTutorId) continue;
+      if (isGuardian && requestedTutor && requestedTutor !== "TODOS" && requestedTutor !== callerId) continue;
 
-      if (solicitudAutorizacionId && String(solicitudAutorizacionId).trim() !== solId) continue;
-      if (estudianteId && String(estudianteId).trim() !== estId) continue;
-
-      if (!isStaff) {
-        if (tutorId !== "TODOS" && tutorId !== callerId && tutorUserId !== callerId) {
-          continue;
-        }
-      } else if (tutorUserId && tutorUserId !== "TODOS" && String(tutorUserId).trim() !== tutorId) {
-        continue;
-      }
-
-      if (estado && estado !== "Todos" && st !== estado) continue;
-
-      let detallesObj = {};
-      try {
-        detallesObj = typeof detallesRaw === "object" ? detallesRaw : JSON.parse(detallesRaw || "{}");
-      } catch (e) {
-        detallesObj = { text: String(detallesRaw || "") };
-      }
-
+      const fechaLimite = row[5] ? String(row[5]).split("T")[0] : "";
+      let estado = String(row[6] || "Pendiente").trim();
+      if (estado === "Pendiente" && fechaLimite && nowDate > fechaLimite) estado = "Vencido";
+      if (requestedStatus && requestedStatus !== "Todos" && estado !== requestedStatus) continue;
+      let detalles = {};
+      try { detalles = typeof row[4] === "object" ? row[4] : JSON.parse(row[4] || "{}"); }
+      catch (_) { detalles = { text: String(row[4] || "") }; }
       solicitudes.push({
-        solicitudAutorizacionId: solId,
-        actividadOPermiso: actividad,
-        estudianteId: estId,
-        tutorUserId: tutorId,
-        detalles: detallesObj,
-        fechaLimite: fLimite,
-        estado: st,
-        fechaRespuesta: fResp,
-        respuestaTutor: respTutor,
-        metadata: meta,
-        fechaCreacion: fCrea,
-        creadoPor: creadoPor
+        solicitudAutorizacionId: solId, actividadOPermiso: String(row[1] || ""),
+        estudianteId: studentScope.studentUserId, tutorUserId: assignedTutorId,
+        detalles: detalles, fechaLimite: fechaLimite, estado: estado,
+        fechaRespuesta: toIso(row[7]), respuestaTutor: String(row[8] || ""),
+        metadata: String(row[9] || ""), fechaCreacion: toIso(row[10]), creadoPor: String(row[11] || "")
       });
     }
-
     solicitudes.reverse();
     return { status: "success", totalSolicitudes: solicitudes.length, solicitudes: solicitudes };
   } catch (error) {
-    logStructuredEvent("USER", "getAuthorizationRequests", "ERROR", "GET_AUTHORIZATION_REQUESTS_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    try { logStructuredEvent("USER", "getAuthorizationRequests", "ERROR", "GET_AUTHORIZATION_REQUESTS_FAILED",
+      error && error.message || "GET_AUTHORIZATION_REQUESTS_FAILED", { actorUserId: p._verifiedUserId || "" }, p._verifiedRole || "NO_ACCESS"); } catch (_) {}
+    return { status: "error", code: error && error.message || "GET_AUTHORIZATION_REQUESTS_FAILED" };
   }
 }
+
 
 function respondToAuthorizationRequest(payload) {
+  const p = payload || {};
+  const lock = LockService.getScriptLock();
+  let acquired = false;
   try {
-    const verifiedRole = (typeof getUserVerifiedRole === "function" ? getUserVerifiedRole(payload) : null) || (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
-    const callerId = (payload && payload._verifiedUserId) || "";
-    const { solicitudAutorizacionId, respuesta, observacion } = payload || {};
-
-    if (!solicitudAutorizacionId || !respuesta) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "solicitudAutorizacionId y respuesta ('Aceptado' o 'Rechazado') son requeridos." };
+    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
+    const callerId = String(p._verifiedUserId || "").trim();
+    const staffRoles = ["Administrador", "Director", "Subdirector"];
+    const guardianRoles = ["Padre", "Tutor", "Responsable"];
+    const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
+    const isGuardian = guardianRoles.indexOf(verifiedRole) !== -1;
+    if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || (!isStaff && !isGuardian)) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder solicitudes de autorización." };
     }
-
-    const normResp = String(respuesta).trim();
-    if (normResp !== "Aceptado" && normResp !== "Rechazado") {
-      return { status: "error", code: "VALIDATION_ERROR", message: "Respuesta inválida. Debe ser 'Aceptado' o 'Rechazado'." };
-    }
+    const requestId = String(p.solicitudAutorizacionId || "").trim();
+    const response = String(p.respuesta || "").trim();
+    if (!requestId || !response) return { status: "error", code: "VALIDATION_ERROR", message: "solicitudAutorizacionId y respuesta son requeridos." };
+    if (response !== "Aceptado" && response !== "Rechazado") return { status: "error", code: "VALIDATION_ERROR", message: "Respuesta inválida." };
+    acquired = lock.tryLock(10000);
+    if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
+    const sheet = ss.getSheetByName("SolicitudesAutorizacion");
+    if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const data = sheet.getDataRange().getValues();
-
-    let foundIdx = -1;
-    let reqRow = null;
+    const matches = [];
     for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(solicitudAutorizacionId).trim()) {
-        foundIdx = i;
-        reqRow = data[i];
-        break;
+      if (String((data[i] || [])[0] || "").trim() === requestId) matches.push({ row: data[i], index: i });
+    }
+    if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND" };
+    const found = matches[0], row = found.row;
+    const rawStudentId = String(row[2] || "").trim();
+    const assignedTutorId = String(row[3] || "").trim();
+    const studentScope = resolveAuthorizationRequestStudentScope_(p, ss, rawStudentId, isStaff ? "UPDATE" : "READ");
+    if (!studentScope || studentScope.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    if (isGuardian) {
+      if (assignedTutorId !== "TODOS" && assignedTutorId !== callerId) {
+        return { status: "error", code: "AUTH_PERMISSION_DENIED" };
       }
+      const guardianAccess = isAuthorizationRequestGuardianLinked_(p, ss, callerId, studentScope);
+      if (!guardianAccess || guardianAccess.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     }
 
-    if (foundIdx === -1) {
-      return { status: "error", code: "NOT_FOUND", message: "Solicitud de autorización no encontrada." };
+    const currentStatus = String(row[6] || "Pendiente").trim();
+    if (currentStatus === "Aceptado" || currentStatus === "Rechazado" || currentStatus !== "Pendiente") {
+      return { status: "error", code: "INVALID_STATE" };
     }
-
-    const currentTutorId = String(reqRow[3] || "").trim();
-    const currentStatus = String(reqRow[6] || "Pendiente").trim();
-    const fechaLimite = reqRow[5] ? String(reqRow[5]).split('T')[0] : "";
-    const nowDate = new Date().toISOString().split('T')[0];
-
-    // Impedir modificaciones extemporáneas si ya venció o ya fue respondida
-    if (currentStatus === "Aceptado" || currentStatus === "Rechazado") {
-      return { status: "error", code: "INVALID_STATE", message: "La solicitud ya fue respondida anteriormente y no se permite su modificación extemporánea." };
+    const deadlineValue = row[5] ? String(row[5]).split("T")[0] : "";
+    const now = new Date(), nowDate = now.toISOString().slice(0, 10);
+    if (deadlineValue && nowDate > deadlineValue) {
+      sheet.getRange(found.index + 1, 7).setValue("Vencido");
+      return { status: "error", code: "EXPIRED_REQUEST" };
     }
-
-    if (currentStatus === "Vencido" || (fechaLimite && nowDate > fechaLimite)) {
-      sheet.getRange(foundIdx + 1, 7).setValue("Vencido");
-      return { status: "error", code: "EXPIRED_REQUEST", message: "La fecha límite de autorización ha expirado y no se permiten respuestas extemporáneas." };
-    }
-
-    const isStaff = ["Administrador", "Director", "Subdirector"].indexOf(verifiedRole) !== -1;
-    if (!isStaff && currentTutorId !== "TODOS" && currentTutorId !== callerId) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder a esta solicitud en representación de otro tutor." };
-    }
-
-    const now = new Date();
     const nowISO = now.toISOString();
-
-    sheet.getRange(foundIdx + 1, 7).setValue(normResp);
-    sheet.getRange(foundIdx + 1, 8).setValue(nowISO);
-    sheet.getRange(foundIdx + 1, 9).setValue(callerId + (observacion ? `: ${observacion}` : ""));
-
-    logStructuredEvent("USER", "respondToAuthorizationRequest", "INFO", "AUTHORIZATION_REQUEST_RESPONDED", `Solicitud ${solicitudAutorizacionId} ${normResp} por tutor/usuario ${callerId}`, { solicitudAutorizacionId, respuesta: normResp, callerId }, verifiedRole);
-
+    const observation = String(p.observacion || "").slice(0, 1000);
+    sheet.getRange(found.index + 1, 7).setValue(response);
+    sheet.getRange(found.index + 1, 8).setValue(nowISO);
+    sheet.getRange(found.index + 1, 9).setValue(callerId + (observation ? ": " + observation : ""));
+    let auditRecorded = true;
+    try {
+      logStructuredEvent("USER", "respondToAuthorizationRequest", "INFO", "AUTHORIZATION_REQUEST_RESPONDED",
+        "Solicitud de autorización respondida por un usuario con relación/ownership verificado.",
+        { solicitudAutorizacionId: requestId, estudianteId: studentScope.studentUserId,
+          respuesta: response, callerId: callerId, expedienteId: studentScope.expedienteId,
+          institutionId: studentScope.institutionId, departmentId: studentScope.departmentId }, verifiedRole);
+    } catch (_) { auditRecorded = false; }
     return {
-      status: "success",
-      solicitudAutorizacionId: solicitudAutorizacionId,
-      estado: normResp,
-      fechaRespuesta: nowISO,
-      respondidoPor: callerId,
-      message: `Solicitud de autorización registrada como '${normResp}' con timestamp ${nowISO}.`
+      status: "success", solicitudAutorizacionId: requestId, estado: response,
+      fechaRespuesta: nowISO, respondidoPor: callerId, auditRecorded: auditRecorded,
+      message: "Solicitud de autorización registrada como '" + response + "'."
     };
   } catch (error) {
-    logStructuredEvent("USER", "respondToAuthorizationRequest", "ERROR", "AUTHORIZATION_RESPONSE_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    try { logStructuredEvent("USER", "respondToAuthorizationRequest", "ERROR", "AUTHORIZATION_RESPONSE_FAILED",
+      error && error.message || "AUTHORIZATION_RESPONSE_FAILED", { actorUserId: p._verifiedUserId || "" }, p._verifiedRole || "NO_ACCESS"); } catch (_) {}
+    return { status: "error", code: error && error.message || "AUTHORIZATION_RESPONSE_FAILED" };
+  } finally {
+    if (acquired) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
+
 
 function normalizeCalendarTimestamp(dateVal, timeVal, isEnd) {
   if (!dateVal) return NaN;

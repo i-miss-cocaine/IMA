@@ -1,0 +1,263 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/Code.gs"), "utf8");
+
+function extractFunction(code, name) {
+  const start = code.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "Falta " + name);
+  const next = /\nfunction [A-Za-z0-9_$]+\s*\(/g;
+  next.lastIndex = start + 10;
+  const match = next.exec(code);
+  return code.slice(start, match ? match.index : code.length);
+}
+
+const requestHeaders = ["SolicitudAutorizacionID","ActividadOPermiso","EstudianteID","TutorUserID","Detalles","FechaLimite","Estado","FechaRespuesta","RespuestaTutor","Metadata","FechaCreacion","CreadoPor"];
+function makeHarness(options) {
+  const settings = options || {};
+  const rows = (settings.rows || []).map(row => row.slice());
+  const writes = [];
+  const sheet = {
+    getDataRange: () => ({ getValues: () => [requestHeaders].concat(rows.map(row => row.slice())) }),
+    getLastRow: () => rows.length + 1,
+    appendRow: row => { rows.push(row.slice()); writes.push({ type: "append", row: row.slice() }); },
+    getRange: (row, column) => ({
+      setValue: value => {
+        rows[row - 2][column - 1] = value;
+        writes.push({ type: "set", row, column, value });
+      }
+    })
+  };
+  const userRows = [
+    ["UserID","Nombre","Rol","Email","Telefono","Estado","PersonaID","EstadoCuenta"],
+    ["STU-1","Estudiante Uno","Estudiante","","","Activa","PERSON-1","Activa"],
+    ["STU-2","Estudiante Dos","Estudiante","","","Activa","PERSON-2","Activa"],
+    ["TUT-1","Tutor Uno","Padre","","","Activa","PERSON-T1","Activa"],
+    ["TUT-2","Tutor Dos","Padre","","","Activa","PERSON-T2","Activa"]
+  ];
+  const expedienteRows = [
+    ["ExpedienteID","PersonaID"],
+    ["EXP-1","PERSON-1"],
+    ["EXP-2","PERSON-2"]
+  ];
+  const ownershipRows = [
+    ["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status"],
+    ["OWN-1","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE"],
+    ["OWN-2","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-2","DEP-2","ACTIVE"]
+  ].concat(settings.ownershipRows || []);
+  const sheets = {
+    SolicitudesAutorizacion: sheet,
+    Usuarios: { getDataRange: () => ({ getValues: () => userRows }) },
+    ExpedientesEstudiantes: { getDataRange: () => ({ getValues: () => expedienteRows }) },
+    ResourceOwnership: { getDataRange: () => ({ getValues: () => ownershipRows }) }
+  };
+  const ss = { getSheetByName: name => sheets[name] || null };
+  let uuidCounter = 0, notificationCalls = 0, lockCalls = 0;
+  const context = {
+    SPREADSHEET_ID: "SS-1",
+    getUserVerifiedRole: () => settings.role || "NO_ACCESS",
+    getIdentityInstitutionId_: () => settings.institutionId || "INST-1",
+    SpreadsheetApp: { openById: () => ss },
+    getOrCreateSheet: (spreadsheet, name) => sheets[name] || sheet,
+    assertRecordOwnership: (payload, type, id, operation) => {
+      if (settings.ownership && settings.ownership[id]) return settings.ownership[id];
+      return { authorized: true, institutionId: "INST-1", departmentId: id === "EXP-2" ? "DEP-2" : "DEP-1", resourceType: type, resourceId: id, operation };
+    },
+    getGuardianStudents: payload => {
+      const role = settings.role || "NO_ACCESS";
+      const guardianId = ["Padre","Tutor","Responsable"].indexOf(role) !== -1
+        ? payload._verifiedUserId
+        : (payload.userIdResponsable || payload.userId || payload._verifiedUserId);
+      const links = (settings.guardianLinks || {})[guardianId] || [];
+      return { status: "success", data: links };
+    },
+    LockService: { getScriptLock: () => ({
+      tryLock: () => { lockCalls++; return settings.lockAvailable !== false; },
+      releaseLock: () => {}
+    }) },
+    Utilities: { getUuid: () => "uuid-" + (++uuidCounter) },
+    logStructuredEvent: () => { if (settings.auditFails) throw new Error("AUDIT_DOWN"); },
+    sendMultiChannelNotification: () => { notificationCalls++; }
+  };
+  const names = [
+    "resolveAuthorizationRequestStudentScope_",
+    "isAuthorizationRequestGuardianLinked_",
+    "submitAuthorizationRequest",
+    "getAuthorizationRequests",
+    "respondToAuthorizationRequest"
+  ];
+  vm.runInNewContext(names.map(name => extractFunction(source, name)).join("\n\n"), context);
+  return { context, rows, writes, sheet, get notificationCalls() { return notificationCalls; }, get lockCalls() { return lockCalls; } };
+}
+
+const linkedTutor = {
+  "TUT-1": [{ studentUserId: "STU-1", expedienteEstudianteId: "EXP-1" }],
+  "TUT-2": [{ studentUserId: "STU-2", expedienteEstudianteId: "EXP-2" }]
+};
+
+test("USER no confía en _verifiedRole ni authRole enviados por el cliente", () => {
+  const h = makeHarness({ role: "NO_ACCESS" });
+  const result = h.context.getAuthorizationRequests({
+    _verifiedRole: "Padre", authRole: "Padre", _verifiedUserId: "TUT-1",
+    tutorUserId: "TUT-1"
+  });
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(result.solicitudes, undefined);
+});
+
+test("un tutor no puede ampliar su lectura manipulando tutorUserId ni ver solicitudes de otro estudiante", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [
+      ["AUT-1","Excursión","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"],
+      ["AUT-2","Permiso","STU-2","TUT-2","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]
+    ],
+    guardianLinks: linkedTutor
+  });
+  const result = h.context.getAuthorizationRequests({
+    _verifiedUserId: "TUT-1", tutorUserId: "TUT-1", estudianteId: "STU-2"
+  });
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.solicitudes, item => item.solicitudAutorizacionId), []);
+  const own = h.context.getAuthorizationRequests({ _verifiedUserId: "TUT-1", tutorUserId: "TUT-1" });
+  assert.deepEqual(Array.from(own.solicitudes, item => item.solicitudAutorizacionId), ["AUT-1"]);
+});
+
+test("el personal solo consulta solicitudes cuyo expediente tiene ownership en su ámbito", () => {
+  const h = makeHarness({
+    role: "Director",
+    rows: [
+      ["AUT-1","Excursión","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"],
+      ["AUT-2","Permiso","STU-2","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]
+    ],
+    ownership: {
+      "EXP-1": { authorized: true, institutionId: "INST-1", departmentId: "DEP-1" },
+      "EXP-2": { authorized: false, code: "RESOURCE_SCOPE_DENIED" }
+    }
+  });
+  const result = h.context.getAuthorizationRequests({ _verifiedUserId: "DIR-1" });
+  assert.deepEqual(Array.from(result.solicitudes, item => item.solicitudAutorizacionId), ["AUT-1"]);
+});
+
+test("las lecturas vencidas no mutan filas como efecto lateral", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [["AUT-1","Excursión","STU-1","TODOS","{}","2000-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]],
+    guardianLinks: linkedTutor
+  });
+  const result = h.context.getAuthorizationRequests({ _verifiedUserId: "TUT-1" });
+  assert.equal(result.solicitudes[0].estado, "Vencido");
+  assert.equal(h.writes.length, 0);
+});
+
+test("un tutor no puede responder una solicitud asignada a otro tutor", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [["AUT-1","Excursión","STU-1","TUT-2","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]],
+    guardianLinks: linkedTutor
+  });
+  const result = h.context.respondToAuthorizationRequest({
+    _verifiedUserId: "TUT-1", solicitudAutorizacionId: "AUT-1", respuesta: "Aceptado"
+  });
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(h.rows[0][6], "Pendiente");
+  assert.equal(h.writes.length, 0);
+});
+
+test("una solicitud TODOS solo puede responderla un tutor con vínculo activo al estudiante", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [["AUT-1","Excursión","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]],
+    guardianLinks: { "TUT-2": [{ studentUserId: "STU-2", expedienteEstudianteId: "EXP-2" }] }
+  });
+  const result = h.context.respondToAuthorizationRequest({
+    _verifiedUserId: "TUT-2", solicitudAutorizacionId: "AUT-1", respuesta: "Aceptado"
+  });
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(h.rows[0][6], "Pendiente");
+});
+
+test("dos respuestas serializadas no pueden sobrescribir la primera decisión", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [["AUT-1","Excursión","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"]],
+    guardianLinks: linkedTutor
+  });
+  const payload = { _verifiedUserId: "TUT-1", solicitudAutorizacionId: "AUT-1", respuesta: "Aceptado" };
+  const first = h.context.respondToAuthorizationRequest(payload);
+  const second = h.context.respondToAuthorizationRequest({ ...payload, respuesta: "Rechazado" });
+  assert.equal(first.status, "success");
+  assert.equal(second.code, "INVALID_STATE");
+  assert.equal(h.rows[0][6], "Aceptado");
+  assert.equal(h.writes.filter(write => write.column === 7).length, 1);
+});
+
+test("la respuesta rechaza IDs de solicitud duplicados sin modificar filas", () => {
+  const h = makeHarness({
+    role: "Padre",
+    rows: [
+      ["AUT-1","Excursión","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-01T00:00:00Z","STAFF-1"],
+      ["AUT-1","Permiso","STU-1","TODOS","{}","2099-01-01","Pendiente","","","PlataformaWeb","2026-01-02T00:00:00Z","STAFF-1"]
+    ],
+    guardianLinks: linkedTutor
+  });
+  const result = h.context.respondToAuthorizationRequest({
+    _verifiedUserId: "TUT-1", solicitudAutorizacionId: "AUT-1", respuesta: "Aceptado"
+  });
+  assert.equal(result.code, "RESOURCE_REFERENCE_AMBIGUOUS");
+  assert.equal(h.writes.length, 0);
+});
+
+test("una creación no puede asignarse a un tutor sin vínculo activo con el estudiante", () => {
+  const h = makeHarness({ role: "Director", guardianLinks: linkedTutor });
+  const result = h.context.submitAuthorizationRequest({
+    _verifiedUserId: "DIR-1", actividadOPermiso: "Excursión", estudianteId: "STU-1", tutorUserId: "TUT-2"
+  });
+  assert.equal(result.code, "GUARDIAN_STUDENT_SCOPE_DENIED");
+  assert.equal(h.rows.length, 0);
+  assert.equal(h.notificationCalls, 0);
+});
+
+test("la creación valida ownership, normaliza el estudiante y notifica solo al tutor vinculado", () => {
+  const h = makeHarness({ role: "Director", guardianLinks: linkedTutor });
+  const result = h.context.submitAuthorizationRequest({
+    _verifiedUserId: "DIR-1", actividadOPermiso: "Excursión", estudianteId: "STU-1", tutorUserId: "TUT-1",
+    detalles: { destino: "Museo" }, fechaLimite: "2099-01-01"
+  });
+  assert.equal(result.status, "success");
+  assert.equal(h.rows.length, 1);
+  assert.equal(h.rows[0][2], "STU-1");
+  assert.equal(h.rows[0][3], "TUT-1");
+  assert.equal(h.rows[0][11], "DIR-1");
+  assert.equal(h.notificationCalls, 1);
+});
+
+test("la creación falla cerrada si el lock está ocupado", () => {
+  const h = makeHarness({ role: "Director", lockAvailable: false });
+  const result = h.context.submitAuthorizationRequest({
+    _verifiedUserId: "DIR-1", actividadOPermiso: "Excursión", estudianteId: "STU-1", tutorUserId: "TODOS"
+  });
+  assert.equal(result.code, "AUTHORIZATION_REQUEST_SERVICE_BUSY");
+  assert.equal(h.rows.length, 0);
+});
+
+test("el helper rechaza ownership de otro tenant y ownership ambiguo", () => {
+  const h = makeHarness({ role: "Director" });
+  const mismatch = h.context.resolveAuthorizationRequestStudentScope_({
+    _verifiedUserId: "DIR-1", _verifiedInstitutionId: "INST-2"
+  }, h.context.SpreadsheetApp.openById("SS-1"), "STU-1", "READ");
+  assert.equal(mismatch.authorized, false);
+  assert.equal(mismatch.code, "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH");
+  const duplicate = makeHarness({
+    role: "Director",
+    ownershipRows: [["OWN-DUP","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-1","DEP-1","ACTIVE"]]
+  });
+  const result = duplicate.context.resolveAuthorizationRequestStudentScope_({
+    _verifiedUserId: "DIR-1"
+  }, duplicate.context.SpreadsheetApp.openById("SS-1"), "STU-1", "READ");
+  assert.equal(result.authorized, false);
+  assert.equal(result.code, "RESOURCE_OWNERSHIP_AMBIGUOUS");
+});
