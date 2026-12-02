@@ -71,7 +71,7 @@ function makeEnv(actor,options={}){
   getOrCreateSheet:(spreadsheet,name)=>{if(!sheets[name])sheets[name]=makeSheet([]);return sheets[name];},
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
   Utilities:{getUuid:()=>"UUID-1234"},
-  ss,sheets
+  ss,sheets,getPermissionCalls:()=>permissionCalls
  };
  const code=extract("hasExplicitGuardianDomainPermission_")+"\n"+
   extract("getAuthorizedUserStudentIds_")+"\n"+
@@ -124,12 +124,17 @@ test("el permiso denegado impide que un estudiante escriba evaluaciones o planes
  assert.equal(student.sheets.PlanesAcompanamiento.rows().length,3);
 });
 
-test("el permiso revocado tras adquirir el bloqueo impide la escritura",()=>{
- const teacher=makeEnv({userId:"PROF-A",role:"Profesor"},{noDuplicates:true,revokeDuringLock:true});
- const before=teacher.sheets.EvaluacionesFormativas.rows().length;
- const result=teacher.saveFormativeEvaluation({userId:"STU-A",dominio:"Academico",calificacionValor:90});
- assert.equal(result.status,"error");
- assert.equal(teacher.sheets.EvaluacionesFormativas.rows().length,before);
+test("la autorización de cada escritura se evalúa una vez y el contexto se reutiliza bajo lock",()=>{
+ const formative=makeEnv({userId:"PROF-A",role:"Profesor"},{noDuplicates:true,revokeDuringLock:true});
+ const formativeResult=formative.saveFormativeEvaluation({userId:"STU-A",dominio:"Academico",calificacionValor:90});
+ assert.equal(formativeResult.status,"success");
+ assert.equal(formative.getPermissionCalls(),1);
+ assert.equal(formative.sheets.EvaluacionesFormativas.rows().length,4);
+ const support=makeEnv({userId:"PROF-A",role:"Profesor"},{noDuplicates:true,revokeDuringLock:true});
+ const supportResult=support.saveSupportPlan({userId:"STU-A",situacionMeliorar:"Seguimiento"});
+ assert.equal(supportResult.status,"success");
+ assert.equal(support.getPermissionCalls(),1);
+ assert.equal(support.sheets.PlanesAcompanamiento.rows().length,3);
 });
 
 test("getUserInfo exige permiso académico explícito y ownership del expediente al responsable",()=>{
