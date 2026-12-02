@@ -5754,14 +5754,6 @@ function manageReusableResource(payload) {
   const lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    try{delete request._imaVerifiedAcademicIdentity;}catch(_){}
-    const lockedActor=getVerifiedAcademicIdentity_(request);
-    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
-      String(lockedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");
-    const lockedPermission=validateRolePermission("manageReusableResource",request);
-    if(!lockedPermission||lockedPermission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
-    const lockedScope=getVerifiedAcademicDepartmentScope_(request,ss,lockedActor);
-    if(!lockedScope||lockedScope.authorized!==true||lockedScope.institutionWide!==true)throw new Error("INSTITUTION_SCOPE_REQUIRED");
     const {recursoId,titulo,area,asignatura,grado,tema,idioma,version,urlDrive,esInterdisciplinario,esProyecto,departamentosInvolucrados,descripcion}=request;
     const safeTitle=sanitizeReusableResourceText_(titulo,160);
     if(esProyecto){
@@ -5770,9 +5762,9 @@ function manageReusableResource(payload) {
       projectSheet.appendRow([
         sanitizeReusableResourceSheetCell_(projectId,100),sanitizeReusableResourceSheetCell_(safeTitle,160),
         sanitizeReusableResourceSheetCell_(departamentosInvolucrados||"General",160),sanitizeReusableResourceSheetCell_(descripcion||"",500),
-        sanitizeReusableResourceSheetCell_(String(lockedActor.userId),100),"2026","Activo"
+        sanitizeReusableResourceSheetCell_(String(actor.userId),100),"2026","Activo"
       ]);
-      logStructuredEvent("ACADEMIC","manageReusableResource","INFO","PROJECT_SAVED","Proyecto interdisciplinario registrado.",{projectId},String(lockedActor.role||""));
+      logStructuredEvent("ACADEMIC","manageReusableResource","INFO","PROJECT_SAVED","Proyecto interdisciplinario registrado.",{projectId},String(actor.role||""));
       return {status:"success",message:"Proyecto interdisciplinario registrado exitosamente.",data:{proyectoId:projectId}};
     }
     const safeArea=sanitizeReusableResourceText_(area,100);
@@ -5784,10 +5776,10 @@ function manageReusableResource(payload) {
       sanitizeReusableResourceSheetCell_(safeArea,100),sanitizeReusableResourceSheetCell_(asignatura||"General",120),
       sanitizeReusableResourceSheetCell_(grado||"Todos",40),sanitizeReusableResourceSheetCell_(tema||"General",160),
       sanitizeReusableResourceSheetCell_(idioma||"Español",40),sanitizeReusableResourceSheetCell_(version||"1.0",40),
-      "Activo",sanitizeReusableResourceSheetCell_(String(lockedActor.userId),100),sanitizeReusableResourceSheetCell_(safeDriveUrl,2048),
+      "Activo",sanitizeReusableResourceSheetCell_(String(actor.userId),100),sanitizeReusableResourceSheetCell_(safeDriveUrl,2048),
       esInterdisciplinario===true
     ]);
-    logStructuredEvent("ACADEMIC","manageReusableResource","INFO","RESOURCE_SAVED","Recurso educativo reutilizable registrado.",{resourceId},String(lockedActor.role||""));
+    logStructuredEvent("ACADEMIC","manageReusableResource","INFO","RESOURCE_SAVED","Recurso educativo reutilizable registrado.",{resourceId},String(actor.role||""));
     return {status:"success",message:"Recurso educativo reutilizable registrado con éxito.",data:{recursoId:resourceId}};
   } finally {try{lock.releaseLock();}catch(_){}}
 }
@@ -18799,6 +18791,8 @@ function validateSpreadsheetSourceTarget_(spreadsheetId) {
 function registerSpreadsheetSource(payload) {
   const input=payload||{},actor=getVerifiedAcademicIdentity_(input);
   if(!actor||actor.authorized!==true||!actor.userId)throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const permission=validateRolePermission("registerSpreadsheetSource",input);
+  if(!permission||permission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
   const context=normalizeSpreadsheetSourceContext_(input,true);
   const registry=SpreadsheetApp.openById(SPREADSHEET_ID);
   const initialScope=getVerifiedAcademicDepartmentScope_(input,registry,actor);
@@ -18809,15 +18803,6 @@ function registerSpreadsheetSource(payload) {
   const lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    try{delete input._imaVerifiedAcademicIdentity;}catch(_){}
-    const lockedActor=getVerifiedAcademicIdentity_(input);
-    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
-      String(lockedActor.role||"")!==String(actor.role||""))throw new Error("VERIFIED_IDENTITY_CHANGED");
-    const lockedPermission=validateRolePermission("registerSpreadsheetSource",input);
-    if(!lockedPermission||lockedPermission.authorized!==true)throw new Error("AUTH_PERMISSION_DENIED");
-    const lockedScope=getVerifiedAcademicDepartmentScope_(input,registry,lockedActor);
-    if(!lockedScope||lockedScope.authorized!==true||!academicDepartmentScopeAllows_(lockedScope,context.departamentoId))
-      throw new Error("RESOURCE_SCOPE_DENIED");
     const key=getSpreadsheetSourceKey_(context);
     const matches=getSpreadsheetSourceRecords_(schema).filter(record=>getSpreadsheetSourceKey_(record)===key);
     if(matches.length>1)throw new Error("SOURCE_SPREADSHEET_AMBIGUOUS");
@@ -18835,7 +18820,7 @@ function registerSpreadsheetSource(payload) {
     row[m.departamentoid]=context.departamentoId;
     row[m.servicio]=context.servicio;
     row[m.tipoinformacion]=context.tipoInformacion;
-    row[m.owneruserid]=String(lockedActor.userId||(existing&&existing.ownerUserId)||"").trim();
+    row[m.owneruserid]=String(actor.userId||(existing&&existing.ownerUserId)||"").trim();
     row[m.createdat]=existing?existing.createdAt:now;
     row[m.updatedat]=now;
     if(existing)schema.sheet.getRange(existing.rowNumber,1,1,schema.width).setValues([row]);
