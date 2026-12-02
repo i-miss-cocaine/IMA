@@ -9,47 +9,65 @@ const planRows=[["PlanificacionID","DocenteUserID","Grado","Seccion","Asignatura
 const reviewRows=[["RevisionID","PlanificacionID","Version","Estado","Observaciones","RevisorUserID","RevisorRol","FechaRevision"],
  ["REV-A","PLAN-A",1,"Aprobada","Correcta","DIR-1","Director","2026-01-03"],
  ["REV-B","PLAN-B",1,"Rechazada","Privada","DIR-1","Director","2026-01-03"]];
+const offerIndex={authorized:true,byId:{
+ "OF-A":{ofertaId:"OF-A",departmentId:"DEP-A",asignaturaId:"MAT-1",materia:"MAT-1",grado:"7",seccion:"A",periodoId:"P1",estado:"Activa"},
+ "OF-B":{ofertaId:"OF-B",departmentId:"DEP-B",asignaturaId:"MAT-2",materia:"MAT-2",grado:"8",seccion:"B",periodoId:"P1",estado:"Activa"}
+}};
 function planningHarness(options={}){
  const state={creates:0,reads:[]},sheets={};
  if(options.plans!==null)sheets.PlanificacionesPedagogicas=sheet(options.plans||planRows);
  if(options.reviews!==null)sheets.RevisionesPlanificacion=sheet(options.reviews||reviewRows);
  const ss={getSheetByName:name=>{state.reads.push(name);return sheets[name]||null;},insertSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");}};
  const context={SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
+  getVerifiedAcademicDepartmentScope_:()=>options.scope||{authorized:true,institutionId:"INST-A",departmentIds:["DEP-A"],institutionWide:false},
+  getAcademicOfferDepartmentIndex_:()=>options.offerIndex||offerIndex,
+  getAcademicTeacherAssignedOfferIds_:(spreadsheet,teacher)=>({authorized:true,offerIds:teacher==="PROF-1"?{"OF-A":true}:{"OF-B":true}}),
+  academicDepartmentScopeAllows_:(scope,department)=>scope.institutionWide===true||scope.departmentIds.includes(department),
   getVerifiedAcademicCoordinatorAreaIds_:()=>options.coordinatorScope||{authorized:true,areaIds:["AREA-A"]},
   resolveAcademicAreaIdForCoordinator_:(spreadsheet,subject)=>subject==="MAT-1"?"AREA-A":"AREA-B",
-  hasActiveTeacherPlanningAssignment_:(spreadsheet,teacher,subject,grade,section,period)=>teacher==="PROF-1"&&subject==="MAT-1"&&grade==="7"&&section==="A"&&period==="P1",
   assertAcademicCoordinatorAreaAccess_:()=>options.coordinatorAccess||{authorized:true},
   getOrCreateSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");},state};
+ vm.runInNewContext(extract("isAcademicPlanningAssignmentInScope_"),context);
  vm.runInNewContext(extract("getPedagogicalPlannings"),context);
  vm.runInNewContext(extract("getPlanningReviewHistory"),context);
  return{context,state,sheets};
 }
-test("getPedagogicalPlannings no falla por targetRow y limita al profesor a asignaciones activas propias",()=>{
+test("getPedagogicalPlannings elimina targetRow indefinido y limita al profesor a sus asignaciones activas",()=>{
  const h=planningHarness(),r=h.context.getPedagogicalPlannings({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1"});
  assert.equal(r.status,"success");assert.equal(r.totalPlanificaciones,1);assert.equal(r.planificaciones[0].planificacionId,"PLAN-A");
  assert.equal(h.state.creates,0);
 });
-test("getPedagogicalPlannings limita al coordinador a sus áreas y falla cerrado si scope no está configurado",()=>{
- const h=planningHarness(),r=h.context.getPedagogicalPlannings({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"});
- assert.equal(r.status,"success");assert.equal(r.totalPlanificaciones,1);assert.equal(r.planificaciones[0].planificacionId,"PLAN-A");
- const denied=planningHarness({coordinatorScope:{authorized:false}}),d=denied.context.getPedagogicalPlannings({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"});
- assert.equal(d.status,"error");assert.equal(d.code,"NOT_FOUND");assert.equal(denied.state.creates,0);
+test("getPedagogicalPlannings aplica scope departamental a Director y área a Coordinador",()=>{
+ const director=planningHarness(),d=director.context.getPedagogicalPlannings({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(d.status,"success");assert.equal(d.totalPlanificaciones,1);assert.equal(d.planificaciones[0].planificacionId,"PLAN-A");
+ const institutional=planningHarness({scope:{authorized:true,institutionId:"INST-A",departmentIds:[],institutionWide:true}});
+ const all=institutional.context.getPedagogicalPlannings({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(all.totalPlanificaciones,2);
+ const coord=planningHarness(),c=coord.context.getPedagogicalPlannings({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"});
+ assert.equal(c.status,"success");assert.equal(c.totalPlanificaciones,1);assert.equal(c.planificaciones[0].planificacionId,"PLAN-A");
+ const denied=planningHarness({coordinatorScope:{authorized:false}}),x=denied.context.getPedagogicalPlannings({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"});
+ assert.equal(x.status,"error");assert.equal(x.code,"NOT_FOUND");
 });
-test("getPedagogicalPlannings devuelve vacío sin crear hoja ausente",()=>{
+test("getPedagogicalPlannings devuelve vacío sin crear hoja ausente y falla cerrado sin catálogo de ofertas",()=>{
  const h=planningHarness({plans:null}),r=h.context.getPedagogicalPlannings({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
  assert.equal(r.status,"success");assert.equal(r.totalPlanificaciones,0);assert.equal(h.state.creates,0);
+ const bad=planningHarness({offerIndex:{authorized:false,code:"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE"}}),d=bad.context.getPedagogicalPlannings({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(d.status,"error");assert.equal(d.code,"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
 });
-test("getPlanningReviewHistory resuelve callerId verificado y limita al profesor a su plan",()=>{
- const h=planningHarness(),r=h.context.getPlanningReviewHistory({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1",planificacionId:"PLAN-A"});
- assert.equal(r.status,"success");assert.equal(r.totalRevisiones,1);assert.equal(r.revisiones[0].revisionId,"REV-A");
+test("getPlanningReviewHistory limita al profesor a su plan y al Director al departamento",()=>{
+ const h=planningHarness(),own=h.context.getPlanningReviewHistory({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1",planificacionId:"PLAN-A"});
+ assert.equal(own.status,"success");assert.equal(own.totalRevisiones,1);assert.equal(own.revisiones[0].revisionId,"REV-A");
  const other=h.context.getPlanningReviewHistory({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1",planificacionId:"PLAN-B"});
- assert.equal(other.status,"error");assert.equal(other.code,"NOT_FOUND");assert.equal(h.state.creates,0);
+ assert.equal(other.status,"error");assert.equal(other.code,"NOT_FOUND");
+ const director=planningHarness(),denied=director.context.getPlanningReviewHistory({_verifiedRole:"Director",_verifiedUserId:"DIR-1",planificacionId:"PLAN-B"});
+ assert.equal(denied.status,"error");assert.equal(denied.code,"NOT_FOUND");
+ const institutional=planningHarness({scope:{authorized:true,institutionId:"INST-A",departmentIds:[],institutionWide:true}});
+ const allowed=institutional.context.getPlanningReviewHistory({_verifiedRole:"Director",_verifiedUserId:"DIR-1",planificacionId:"PLAN-B"});
+ assert.equal(allowed.status,"success");assert.equal(allowed.totalRevisiones,1);
 });
-test("getPlanningReviewHistory devuelve vacío si la hoja de revisiones falta y no crea estructura",()=>{
- const h=planningHarness({reviews:null}),r=h.context.getPlanningReviewHistory({_verifiedRole:"Director",_verifiedUserId:"DIR-1",planificacionId:"PLAN-A"});
- assert.equal(r.status,"success");assert.equal(r.totalRevisiones,0);assert.equal(h.state.creates,0);
-});
-test("getPlanningReviewHistory no crea hojas ni revela planes cuando el plan del profesor no existe",()=>{
+test("getPlanningReviewHistory no crea hojas ni revela planes o revisiones ausentes",()=>{
  const h=planningHarness({plans:null}),r=h.context.getPlanningReviewHistory({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1",planificacionId:"PLAN-A"});
  assert.equal(r.status,"error");assert.equal(r.code,"NOT_FOUND");assert.equal(h.state.creates,0);
+ const noReviews=planningHarness({reviews:null}),empty=noReviews.context.getPlanningReviewHistory({_verifiedRole:"Director",_verifiedUserId:"DIR-1",planificacionId:"PLAN-A"});
+ assert.equal(empty.status,"success");assert.equal(empty.totalRevisiones,0);assert.equal(noReviews.state.creates,0);
 });
