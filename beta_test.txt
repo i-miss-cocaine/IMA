@@ -427,7 +427,7 @@
 - **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
 
 
-## BETA-FUNC-152 — TASK-153: asignaciones docentes por área y departamento
+## BETA-FUNC-154 — TASK-153: asignaciones docentes por área y departamento
 
 - Estado: Pendiente beta; no bloquea los contratos/CI.
 - Objetivo: verificar que coordinadores consulten solo sus áreas activas y que los roles de gestión respeten el alcance departamental/institucional.
@@ -440,3 +440,33 @@
   5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
 - Resultado esperado: ninguna enumeración de docentes/áreas fuera del scope verificado y consultas sin efectos laterales.
 - Evidencia requerida: deployment, asignaciones y scopes sintéticos, respuestas anonimizadas y estado de hojas antes/después; sin PII.
+
+
+## BETA-FUNC-153 — TASK-153: evaluación concurrente de alertas tempranas
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** comprobar que la evaluación de alertas no cruza departamentos ni duplica alertas/casos bajo concurrencia.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/DEP-A y STU-B/DEP-B con matrículas/asistencias y ownership activo; usuarios Coordinador DEP-A y Director.
+- **Pasos:**
+  1. Ejecutar evaluación como Coordinador DEP-A sin UserID; comprobar que solo evalúa STU-A.
+  2. Solicitar STU-B desde DEP-A; verificar denegación antes de crear o modificar AlertasTempranas.
+  3. Ejecutar dos evaluaciones simultáneas para STU-A; comprobar una sola alerta activa por clave de deduplicación y un solo caso de seguimiento.
+  4. Ejecutar una evaluación sin estudiantes autorizados; verificar que no crea AlertasTempranas ni hojas de entrada.
+  5. Simular lock ocupado y comprobar respuesta de timeout sin lecturas/escrituras.
+- **Resultado esperado:** alcance por ownership, cero duplicados bajo concurrencia y creación de hoja de salida solo cuando se genera una alerta nueva.
+- **Evidencia requerida:** IDs anonimizados, secuencia temporal de ejecuciones, lock/resultado, claves deduplicadas y filas antes/después; sin PII.
+
+
+## BETA-FUNC-154 — TASK-153: asignaciones docentes por área y departamento
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar que coordinadores consulten solo sus áreas activas y que los roles de gestión respeten el alcance departamental/institucional.
+- **Precondiciones:** deployment ACADEMIC; áreas AREA-A/DEP-A y AREA-B/DEP-B; coordinador asignado solo a AREA-A; docentes sintéticos con asignaciones en ambas áreas.
+- **Pasos:**
+  1. Como Coordinador de AREA-A, consultar docentes de AREA-A y comprobar que AREA-B devuelve NOT_FOUND.
+  2. Consultar áreas de un docente y comprobar que solo aparecen las áreas autorizadas para el coordinador.
+  3. Como Director con scope DEP-A, consultar docentes/áreas y comprobar que solo se devuelven asignaciones de AREA-A.
+  4. Como Director con alcance institucional, comprobar que puede consultar AREA-A y AREA-B.
+  5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
+- **Resultado esperado:** alcance por área/departamento verificado y cero mutaciones durante lectura.
+- **Evidencia requerida:** IDs de área/docente anonimizados, roles/scope, respuestas y estado de hojas antes/después.

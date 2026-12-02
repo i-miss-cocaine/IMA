@@ -5456,10 +5456,19 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
 
 
-[2026-12-02] TASK-153 — C1.750-T153-20: consultas de asignaciones docentes limitadas por área/departamento
+[2026-12-02] TASK-153 — C1.750-T153-22: consultas de asignaciones docentes limitadas por área/departamento
 - Se incorpora `getVerifiedAcademicAreaReadScope_`: Coordinador obtiene solo áreas de su scope verificado; otros roles requieren scope departamental/institucional verificado y el mapeo área→departamento vigente.
 - `getTeachersByAcademicArea` y `getAcademicAreasByTeacher` ya no crean `DocentesAreasAcademicas` al leer y filtran filas por área autorizada; áreas fuera de alcance responden NOT_FOUND.
 - Contrato nuevo `academic-teacher-area-read-scope.contract.test.js`: 6 escenarios de coordinador, departamento, institución, área fuera de alcance, hoja ausente e identidad inválida.
 - GitHub Actions run 46903317861, SHA exacto 41966a57d650e97bb3300e19f5393b52c1e91ead: SUCCESS; 969/969 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-152 para validar asignaciones por área en deployment.
 - TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-21: evaluación de alertas con alcance verificado e idempotencia concurrente
+- `evaluateAndDispatchEarlyWarningAlerts` deriva rol e identidad de sesión verificada, valida ámbito departamental y limita la evaluación al índice de UserIDs con ownership activo; un UserID explícito fuera de alcance se deniega antes de leer o escribir.
+- La evaluación se serializa con ScriptLock (timeout 10 s, liberación en finally); el chequeo de claves activas y la inserción quedan dentro de la sección crítica para evitar alertas duplicadas por invocaciones concurrentes.
+- `RegistrosAsistencia` y `Matriculas` se consultan sin crear hojas. `AlertasTempranas` se crea únicamente si existe una alerta nueva que insertar; una ejecución vacía no modifica estructura.
+- Contrato nuevo `academic-early-warning-evaluation-scope.contract.test.js`: 5 escenarios de filtrado por ownership, ejecución vacía, idempotencia de segunda ejecución, rol/target fuera de alcance y timeout de lock.
+- GitHub Actions run 46903113450, SHA exacto 19a75be6afbb2e6cce812be6436ab1e1eac31b47: SUCCESS, 963/963 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-153 pendiente para validar dos invocaciones concurrentes en deployment. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
