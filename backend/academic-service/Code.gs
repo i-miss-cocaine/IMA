@@ -20267,7 +20267,7 @@ function generateMigrationReport(payload) {
   const totalDetectadas = Number(stats.totalDetectadas), totalMigradas = Number(stats.totalMigradas);
   if (!Number.isSafeInteger(totalDetectadas) || totalDetectadas < 0 ||
       !Number.isSafeInteger(totalMigradas) || totalMigradas < 0 ||
-      !Array.isArray(stats.asignaturas)) return { status: "error", code: "MIGRATION_STATS_INVALID" };
+      (!stats.asignaturas || typeof stats.asignaturas !== "object")) return { status: "error", code: "MIGRATION_STATS_INVALID" };
   const asignaturasJson = JSON.stringify(stats.asignaturas);
   const detalle = String(stats.detalle || "");
   if (asignaturasJson.length > 50000 || detalle.length > 5000) return { status: "error", code: "MIGRATION_REPORT_TOO_LARGE" };
