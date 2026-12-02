@@ -5649,8 +5649,8 @@ function getCurricularAnalyticsReport(payload) {
   if(!scope||scope.authorized!==true)return {status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   const studentIndex=getAcademicScopedStudentIdentityIndex_(input,ss,scope);
   if(!studentIndex||studentIndex.authorized!==true)return {status:"error",code:studentIndex&&studentIndex.code||"RESOURCE_SCOPE_DENIED"};
-  const califSheet = getOrCreateSheet(ss, "CalificacionesEstudiantes");
-  const califData = califSheet.getDataRange().getValues();
+  const califSheet = ss.getSheetByName("CalificacionesEstudiantes");
+  const califData = califSheet ? califSheet.getDataRange().getValues() : [];
   const baseHeaders = ["ID","EvaluacionID","UserID","NotaObtenida","PuntajePonderado","EsBorrador","EsPublicada","Observaciones","FechaRegistro"];
   const contextHeaders = ["AnoID","PeriodoID","Grado","Seccion","Asignatura","InstitutionID","ContextKey"];
   const hasHeader = califData.length > 0;
@@ -5665,8 +5665,12 @@ function getCurricularAnalyticsReport(payload) {
 
   let subjects = [], areas = [];
   if (needsCatalogJoin) {
-    areas = getInstitutionalAreaRecords_(ss);
-    subjects = getInstitutionalSubjectRecords_(ss, areas);
+    const areaCatalogSheet = ss.getSheetByName("AreasCurricularesExtensiones");
+    const subjectCatalogSheet = ss.getSheetByName("CatalogoAsignaturas");
+    if (areaCatalogSheet && subjectCatalogSheet) {
+      areas = getInstitutionalAreaRecords_(ss);
+      subjects = getInstitutionalSubjectRecords_(ss, areas);
+    }
   }
   const areaById = Object.create(null);
   areas.forEach(item => { areaById[normalize(item.areaId)] = item; });
