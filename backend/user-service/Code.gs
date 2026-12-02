@@ -8660,98 +8660,127 @@ function auditIdentityMappingConsistency_(ss) {
 }
 
 function auditAndReconcileIdentityInconsistencies(payload) {
-  const { autoFix } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-
-  const usersSheet = ss.getSheetByName("Usuarios");
-  const usersData = usersSheet ? usersSheet.getDataRange().getValues() : [];
-  const validUserIds = new Set();
-
-  if (usersData.length > 1) {
-    for (let i = 1; i < usersData.length; i++) {
-      const uid = String(usersData[i][0] || "").trim();
-      if (uid) validUserIds.add(uid);
+  const request = payload || {};
+  const autoFix = request.autoFix === true;
+  let lock = null;
+  let lockAcquired = false;
+  try {
+    let access = getVerifiedInstitutionWideAuditContext_(request);
+    if (!access || access.authorized !== true) {
+      return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
     }
-  }
+    if (autoFix) {
+      lock = LockService.getScriptLock();
+      try {
+        lock.waitLock(30000);
+        lockAcquired = true;
+      } catch (_) {
+        return { status: "error", code: "IDENTITY_RECONCILIATION_LOCK_TIMEOUT" };
+      }
+      // Revalida el ámbito después de adquirir el lock, antes de leer o modificar filas.
+      access = getVerifiedInstitutionWideAuditContext_(request);
+      if (!access || access.authorized !== true) {
+        return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
+      }
+    }
 
-  let issuesFound = [];
-  let fixedCount = 0;
-  // Mapping integrity is reported for human review; autoFix never merges or rewrites identities.
-  const identityMappingIssues = auditIdentityMappingConsistency_(ss);
-  issuesFound = issuesFound.concat(identityMappingIssues);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const usersSheet = ss.getSheetByName("Usuarios");
+    const usersData = usersSheet ? usersSheet.getDataRange().getValues() : [];
+    const validUserIds = new Set();
+    if (usersData.length > 1) {
+      for (let i = 1; i < usersData.length; i++) {
+        const uid = String(usersData[i][0] || "").trim();
+        if (uid) validUserIds.add(uid);
+      }
+    }
 
-  const delSheet = ss.getSheetByName("DelegacionesSeguridad");
-  if (delSheet) {
-    const delData = delSheet.getDataRange().getValues();
-    for (let d = 1; d < delData.length; d++) {
-      const row = delData[d];
-      const delId = String(row[0] || "").trim();
-      const delegante = String(row[1] || "").trim();
-      const delegado = String(row[2] || "").trim();
-      const estado = String(row[7] || "").trim();
+    const issuesFound = [];
+    const fixes = [];
+    let fixedCount = 0;
+    const identityMappingIssues = auditIdentityMappingConsistency_(ss);
+    issuesFound.push.apply(issuesFound, identityMappingIssues);
 
-      if (estado === "Activa") {
-        const deleganteExists = validUserIds.has(delegante);
-        const delegadoExists = validUserIds.has(delegado);
-
-        if (!deleganteExists || !delegadoExists) {
-          issuesFound.push({
+    const delSheet = ss.getSheetByName("DelegacionesSeguridad");
+    if (delSheet) {
+      const delData = delSheet.getDataRange().getValues();
+      for (let d = 1; d < delData.length; d++) {
+        const row = delData[d];
+        const delId = String(row[0] || "").trim();
+        const delegante = String(row[1] || "").trim();
+        const delegado = String(row[2] || "").trim();
+        const estado = String(row[7] || "").trim();
+        if (estado === "Activa" && (!validUserIds.has(delegante) || !validUserIds.has(delegado))) {
+          const issue = {
             type: "ORPHAN_DELEGATION",
             id: delId,
-            description: `Delegación ${delId} hace referencia a usuario inexistente (Delegante: ${delegante}, Delegado: ${delegado})`,
-            status: autoFix ? "CORREGIDO" : "PENDIENTE"
-          });
-
-          if (autoFix) {
-            delSheet.getRange(d + 1, 8).setValue("Revocada");
-            fixedCount++;
-          }
+            description: "Delegación " + delId + " hace referencia a usuario inexistente (Delegante: " + delegante + ", Delegado: " + delegado + ")",
+            status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE"
+          };
+          issuesFound.push(issue);
+          if (autoFix) fixes.push({ sheet: delSheet, row: d + 1, column: 8, value: "Revocada", issue: issue });
         }
       }
     }
-  }
 
-  const adsSheet = ss.getSheetByName("HistorialAdscripciones");
-  if (adsSheet) {
-    const adsData = adsSheet.getDataRange().getValues();
-    for (let a = 1; a < adsData.length; a++) {
-      const row = adsData[a];
-      const adsId = String(row[0] || "").trim();
-      const userId = String(row[1] || "").trim();
-      const estado = String(row[6] || "").trim();
-
-      if (estado === "Activa" && !validUserIds.has(userId)) {
-        issuesFound.push({
-          type: "ORPHAN_AFFILIATION",
-          id: adsId,
-          description: `Adscripción ${adsId} vinculada a usuario inexistente ${userId}`,
-          status: autoFix ? "CORREGIDO" : "PENDIENTE"
-        });
-
-        if (autoFix) {
-          adsSheet.getRange(a + 1, 7).setValue("Inactiva");
-          fixedCount++;
+    const adsSheet = ss.getSheetByName("HistorialAdscripciones");
+    if (adsSheet) {
+      const adsData = adsSheet.getDataRange().getValues();
+      for (let a = 1; a < adsData.length; a++) {
+        const row = adsData[a];
+        const adsId = String(row[0] || "").trim();
+        const userId = String(row[1] || "").trim();
+        const estado = String(row[6] || "").trim();
+        if (estado === "Activa" && !validUserIds.has(userId)) {
+          const issue = {
+            type: "ORPHAN_AFFILIATION",
+            id: adsId,
+            description: "Adscripción " + adsId + " vinculada a usuario inexistente " + userId,
+            status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE"
+          };
+          issuesFound.push(issue);
+          if (autoFix) fixes.push({ sheet: adsSheet, row: a + 1, column: 7, value: "Inactiva", issue: issue });
         }
       }
     }
+
+    for (let i = 0; i < fixes.length; i++) {
+      const fix = fixes[i];
+      try {
+        fix.sheet.getRange(fix.row, fix.column).setValue(fix.value);
+        fix.issue.status = "CORREGIDO";
+        fixedCount++;
+      } catch (_) {
+        fix.issue.status = "ERROR_CORRECCION";
+      }
+    }
+
+    logStructuredEvent("USER", "auditAndReconcileIdentityInconsistencies", "WARN",
+      "IDENTITY_INCONSISTENCIES_AUDITED",
+      "Escáner de coherencia ejecutado. Detectados: " + issuesFound.length + ", Corregidos: " + fixedCount,
+      { issuesCount: issuesFound.length, fixedCount, autoFix }, access.role);
+
+    return {
+      status: fixes.some(function(fix) { return fix.issue.status === "ERROR_CORRECCION"; }) ? "partial" : "success",
+      service: "USER",
+      resumen: {
+        totalUsuariosRegistrados: validUserIds.size,
+        inconsistenciasDetectadas: issuesFound.length,
+        inconsistenciasCorregidas: fixedCount,
+        modoAutoCorreccion: autoFix,
+        fechaEscaner: new Date().toISOString()
+      },
+      inconsistencias: issuesFound,
+      inconsistenciasIdentidad: identityMappingIssues,
+      timestamp: new Date().toISOString()
+    };
+  } catch (error) {
+    return { status: "error", code: "IDENTITY_RECONCILIATION_FAILED", message: "No fue posible completar la auditoría de identidades." };
+  } finally {
+    if (lockAcquired && lock) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
-
-  logStructuredEvent("USER", "auditAndReconcileIdentityInconsistencies", "WARN", "IDENTITY_INCONSISTENCIES_AUDITED", `Escáner de coherencia ejecutado. Detectados: ${issuesFound.length}, Corregidos: ${fixedCount}`, { issuesCount: issuesFound.length, fixedCount, autoFix }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    service: "USER",
-    resumen: {
-      totalUsuariosRegistrados: validUserIds.size,
-      inconsistenciasDetectadas: issuesFound.length,
-      inconsistenciasCorregidas: fixedCount,
-      modoAutoCorreccion: !!autoFix,
-      fechaEscaner: new Date().toISOString()
-    },
-    inconsistencias: issuesFound,
-    inconsistenciasIdentidad: identityMappingIssues,
-    timestamp: new Date().toISOString()
-  };
 }
 
 // [TAREA-F4-P3-02] [Fase 4: Paginación de Auditoría] - Paginación eficiente en servidor para consultas masivas sobre BitacoraEventos y BitacoraTraceability
