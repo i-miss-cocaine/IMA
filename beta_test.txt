@@ -470,3 +470,18 @@
   5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
 - **Resultado esperado:** alcance por área/departamento verificado y cero mutaciones durante lectura.
 - **Evidencia requerida:** IDs de área/docente anonimizados, roles/scope, respuestas y estado de hojas antes/después.
+
+
+## BETA-FUNC-155 — TASK-153: informe curricular y aislamiento de calificaciones
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar que los informes de calificaciones respeten ownership institucional/departamental y que las consultas no creen hojas.
+- **Precondiciones:** deployment ACADEMIC; notas sintéticas de STU-A/DEP-A y STU-B/DEP-B; catálogos de área/asignatura completos e incompletos.
+- **Pasos:**
+  1. Consultar como Coordinador DEP-A y comprobar que solo se incluyen calificaciones de STU-A.
+  2. Consultar como Director institucional y comprobar el agregado permitido por su scope.
+  3. Probar hoja CalificacionesEstudiantes ausente y confirmar métricas vacías sin creación.
+  4. Probar filtros de área/asignatura con uno o ambos catálogos ausentes; confirmar exclusión de filas no verificables sin crear catálogos.
+  5. Enviar identidad o scope inválidos y comprobar denegación antes de leer.
+- **Resultado esperado:** métricas correctas y aisladas, sin creación de hojas ni joins basados en catálogos incompletos.
+- **Evidencia requerida:** conteos anonimizados por departamento, filtros utilizados, roles/scope y estado de hojas antes/después.

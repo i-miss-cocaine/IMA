@@ -5472,3 +5472,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-early-warning-evaluation-scope.contract.test.js`: 5 escenarios de filtrado por ownership, ejecución vacía, idempotencia de segunda ejecución, rol/target fuera de alcance y timeout de lock.
 - GitHub Actions run 46903113450, SHA exacto 19a75be6afbb2e6cce812be6436ab1e1eac31b47: SUCCESS, 963/963 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-153 pendiente para validar dos invocaciones concurrentes en deployment. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-23: informe curricular sin mutaciones y con ownership estudiantil
+- `getCurricularAnalyticsReport` consulta `CalificacionesEstudiantes` sin crearla; hoja ausente produce métricas vacías.
+- Los joins de área/asignatura solo se ejecutan cuando ambos catálogos existen; filtros que requieren catálogos ausentes excluyen filas no verificables sin crear hojas ni confiar en joins incompletos.
+- Se mantiene la identidad firmada, el scope institucional/departamental y el filtro por UserIDs del índice de ownership; las notas fuera de alcance se excluyen.
+- Contrato nuevo `academic-curricular-analytics-read-no-side-effects.contract.test.js`: 4 escenarios de libro ausente, aislamiento por ownership, catálogos ausentes y fallo cerrado de identidad/scope.
+- GitHub Actions run 46904095881, SHA exacto 9dd62f0d1b03e9a92cb52fad96d5214630cd9b78: SUCCESS, 973/973 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-155 pendiente para validar datos reales de calificaciones y filtros. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
