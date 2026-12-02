@@ -9613,13 +9613,13 @@ function getPedagogicalPlannings(payload) {
 
     const { planificacionId, docenteUserId, grado, seccion, asignatura, periodo, estado } = payload || {};
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "PlanificacionesPedagogicas");
-    const data = sheet.getDataRange().getValues();
+    const sheet = ss.getSheetByName("PlanificacionesPedagogicas");
+    const data = sheet ? sheet.getDataRange().getValues() : [];
 
     if (data.length <= 1) return { status: "success", totalPlanificaciones: 0, planificaciones: [] };
 
     const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
-    if (coordinatorScope && !coordinatorScope.authorized) return { status: "error", code: "NOT_FOUND" };
+    if (verifiedRole === "Coordinador" && (!coordinatorScope || coordinatorScope.authorized !== true || !Array.isArray(coordinatorScope.areaIds))) return { status: "error", code: "NOT_FOUND" };
     const planificaciones = [];
     for (let i = 1; i < data.length; i++) {
       const r = data[i];
@@ -9652,11 +9652,6 @@ function getPedagogicalPlannings(payload) {
       if (verifiedRole === "Profesor" &&
           (docId !== callerId || !hasActiveTeacherPlanningAssignment_(ss, callerId, pAsig, pGrado, pSeccion, pPeriodo))) continue;
 
-      // Restricción: un profesor general solo puede ver sus propias planificaciones a menos que se trate de coordinación/dirección
-      if (verifiedRole === "Profesor" &&
-        (docId !== callerId || !hasActiveTeacherPlanningAssignment_(ss, callerId, targetRow[4], targetRow[2], targetRow[3], targetRow[5]))) {
-        continue;
-      }
       if (planificacionId && pId !== String(planificacionId).trim()) continue;
       if (docenteUserId && docId !== String(docenteUserId).trim()) continue;
       if (grado && pGrado.toLowerCase() !== String(grado).toLowerCase().trim()) continue;
@@ -9863,6 +9858,7 @@ function reviewPedagogicalPlanning(payload) {
 function getPlanningReviewHistory(payload) {
   try {
     const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
+    const callerId = (payload && payload._verifiedUserId) || "";
     const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(verifiedRole) !== -1;
     if (!isAuthorized) {
       return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para consultar historial de revisiones." };
@@ -9874,8 +9870,11 @@ function getPlanningReviewHistory(payload) {
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (verifiedRole === "Profesor" && !callerId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     if (verifiedRole === "Profesor") {
-      const plans = getOrCreateSheet(ss, "PlanificacionesPedagogicas").getDataRange().getValues();
+      const plansSheet = ss.getSheetByName("PlanificacionesPedagogicas");
+      if (!plansSheet) return { status: "error", code: "NOT_FOUND" };
+      const plans = plansSheet.getDataRange().getValues();
       const matchingPlans = plans.slice(1).filter(function(row) { return String(row[0] || "").trim() === String(planificacionId).trim(); });
       if (matchingPlans.length !== 1 || String(matchingPlans[0][1] || "").trim() !== callerId ||
           !hasActiveTeacherPlanningAssignment_(ss, callerId, matchingPlans[0][4], matchingPlans[0][2], matchingPlans[0][3], matchingPlans[0][5])) {
@@ -9883,15 +9882,17 @@ function getPlanningReviewHistory(payload) {
       }
     }
     if (verifiedRole === "Coordinador") {
-      const plans = getOrCreateSheet(ss, "PlanificacionesPedagogicas").getDataRange().getValues();
+      const plansSheet = ss.getSheetByName("PlanificacionesPedagogicas");
+      if (!plansSheet) return { status: "error", code: "NOT_FOUND" };
+      const plans = plansSheet.getDataRange().getValues();
       const matchingPlans = plans.slice(1).filter(function(row) { return String(row[0] || "").trim() === String(planificacionId).trim(); });
       if (matchingPlans.length !== 1 ||
           !assertAcademicCoordinatorAreaAccess_(payload, ss, matchingPlans[0][4], true).authorized) {
         return { status: "error", code: "NOT_FOUND" };
       }
     }
-    const revSheet = getOrCreateSheet(ss, "RevisionesPlanificacion");
-    const data = revSheet.getDataRange().getValues();
+    const revSheet = ss.getSheetByName("RevisionesPlanificacion");
+    const data = revSheet ? revSheet.getDataRange().getValues() : [];
 
     if (data.length <= 1) return { status: "success", totalRevisiones: 0, revisiones: [] };
 
