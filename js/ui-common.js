@@ -3929,32 +3929,74 @@ window.renderReportsCenterUI = function(containerId) {
     }
 };
 
-window.triggerReportGeneration = function(reportId, category) {
-    if (!window.sendApiRequest) return;
-    if (window.Swal) {
-        Swal.fire({
-            title: 'Generando Informe',
-            text: 'Procesando datos institucionales...',
-            allowOutsideClick: false,
-            didOpen: function() { Swal.showLoading(); }
-        });
-    }
-
-    window.sendApiRequest('generateInstitutionalReport', {
-        reportId: reportId,
-        category: category,
-        authRole: window.currentUser ? window.currentUser.rol : 'Administrador'
-    }, function(res) {
-        if (window.Swal) Swal.close();
-        if (res && res.status === 'success') {
-            window.displayReportModal(res);
-        } else {
-            if (window.Swal) {
-                Swal.fire('Error', (res && res.message) || 'No se pudo generar el informe.', 'error');
-            } else {
-                alert('Error: ' + ((res && res.message) || 'No se pudo generar el informe.'));
-            }
+function escapeInstitutionalReportHtml_(value) {
+    return String(value === null || value === undefined ? "" : value)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+window.triggerReportGeneration = function(reportId, category, filters) {
+    var sources = {
+        "REP-ACAD-01": { service: "ACADEMIC", action: "getCurricularAnalyticsReport", kind: "academic" },
+        "REP-CONT-01": { service: "ACCOUNTING", action: "getPaymentVouchers", kind: "payment-vouchers" }
+    };
+    var source = sources[String(reportId || "").trim()];
+    var showError = function(message) {
+        if (window.Swal && typeof window.Swal.fire === "function") window.Swal.fire("Error", message || "No se pudo generar el informe.", "error");
+        else if (typeof window.alert === "function") window.alert("Error: " + (message || "No se pudo generar el informe."));
+    };
+    if (!source) { showError("Este informe todavía no tiene una acción disponible en su servicio propietario."); return Promise.resolve({ status: "error", code: "REPORT_NOT_IMPLEMENTED" }); }
+    if (typeof window.fetchApi !== "function") { showError("El cliente de servicios no está disponible."); return Promise.resolve({ status: "error", code: "API_CLIENT_UNAVAILABLE" }); }
+    if (window.Swal && typeof window.Swal.fire === "function") window.Swal.fire({
+        title: "Generando informe", text: "Consultando el servicio propietario y aplicando su control de acceso...",
+        allowOutsideClick: false, didOpen: function() { window.Swal.showLoading(); }
+    });
+    return Promise.resolve().then(function() { return window.fetchApi(source.service, source.action, filters || {}); }).then(function(response) {
+        if (window.Swal && typeof window.Swal.close === "function") window.Swal.close();
+        if (!response || response.status !== "success") {
+            showError(response && response.message || "El servicio propietario no pudo generar el informe.");
+            return response || { status: "error", code: "INVALID_REPORT_RESPONSE" };
         }
+        var data = response.data && typeof response.data === "object" ? response.data : response;
+        var view = { category: category || "INSTITUCIONAL", columns: [], rows: [], summary: {}, generatedAt: new Date().toISOString() };
+        if (source.kind === "academic") {
+            var metrics = data.metrics;
+            if (!metrics || typeof metrics !== "object") { showError("El servicio académico devolvió un contrato de informe incompleto."); return { status: "error", code: "REPORT_RESPONSE_SCHEMA_INVALID" }; }
+            view.title = "Rendimiento académico por grado y sección";
+            view.columns = ["Indicador", "Resultado"];
+            view.rows = [
+                ["Evaluaciones totales", metrics.totalEvaluaciones],
+                ["Evaluaciones publicadas", metrics.evaluadasCount],
+                ["Notas pendientes", metrics.notasPendientes],
+                ["Promedio consolidado", metrics.promedioConsolidado],
+                ["Alertas de acompañamiento", metrics.alertasAcompanamiento]
+            ];
+            var distribution = metrics.distribucion || {};
+            view.rows.push(["Distribución: excelente", distribution.excelente || 0]);
+            view.rows.push(["Distribución: bueno", distribution.bueno || 0]);
+            view.rows.push(["Distribución: satisfactorio", distribution.satisfactorio || 0]);
+            view.rows.push(["Distribución: necesita mejora", distribution.necesitaMejora || 0]);
+            view.summary = { "Año lectivo": data.anoId || "Todos", "Período": data.periodo || "Todos",
+                "Grado": data.grado || "Todos", "Sección": data.seccion || "Todas",
+                "Filas excluidas por ámbito": data.outOfScopeRowsExcluded || 0 };
+        } else {
+            var vouchers = Array.isArray(data.comprobantes) ? data.comprobantes : [];
+            view.title = "Comprobantes de pago registrados";
+            view.columns = ["Comprobante", "Estudiante", "Cargo", "Monto reportado", "Método", "Referencia", "Estado", "Integridad"];
+            view.rows = vouchers.map(function(item) {
+                return [item.comprobanteId, item.alumno, item.cargoId, item.montoReportado, item.metodoPago,
+                    item.referencia, item.estado, item.estadoIntegridad];
+            });
+            if (!view.rows.length) view.rows = [["No hay comprobantes visibles en el ámbito autorizado.", "", "", "", "", "", "", ""]];
+            view.summary = { "Comprobantes visibles": vouchers.length,
+                "Alcance": "Registros permitidos por el servicio ACCOUNTING",
+                "Nota": "Este listado no constituye un estado de resultados consolidado." };
+        }
+        if (typeof window.displayReportModal === "function") window.displayReportModal(view);
+        return { status: "success", report: view };
+    }).catch(function(error) {
+        if (window.Swal && typeof window.Swal.close === "function") window.Swal.close();
+        showError(error && error.message || "No fue posible conectar con el servicio propietario.");
+        return { status: "error", code: "REPORT_SOURCE_UNAVAILABLE" };
     });
 };
 
@@ -3971,22 +4013,22 @@ window.displayReportModal = function(reportData) {
     if (reportData.summary) {
         summaryHtml += '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">';
         for (var key in reportData.summary) {
-            summaryHtml += '<div><span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">' + key + '</span><span class="text-sm font-extrabold text-slate-800">' + reportData.summary[key] + '</span></div>';
+            summaryHtml += '<div><span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">' + escapeInstitutionalReportHtml_(key) + '</span><span class="text-sm font-extrabold text-slate-800">' + escapeInstitutionalReportHtml_(reportData.summary[key]) + '</span></div>';
         }
         summaryHtml += '</div>';
     }
 
-    var tableHeadHtml = '<tr>' + (reportData.columns || []).map(function(c) { return '<th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-50">' + c + '</th>'; }).join('') + '</tr>';
+    var tableHeadHtml = '<tr>' + (reportData.columns || []).map(function(c) { return '<th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-50">' + escapeInstitutionalReportHtml_(c) + '</th>'; }).join('') + '</tr>';
     var tableBodyHtml = (reportData.rows || []).map(function(r) {
-        return '<tr class="hover:bg-gray-50/80 transition-colors">' + r.map(function(cell) { return '<td class="px-4 py-3 text-xs text-gray-700 font-medium border-t border-gray-100">' + cell + '</td>'; }).join('') + '</tr>';
+        return '<tr class="hover:bg-gray-50/80 transition-colors">' + r.map(function(cell) { return '<td class="px-4 py-3 text-xs text-gray-700 font-medium border-t border-gray-100">' + escapeInstitutionalReportHtml_(cell) + '</td>'; }).join('') + '</tr>';
     }).join('');
 
     modal.innerHTML = [
         '<div class="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up">',
         '  <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">',
         '    <div>',
-        '      <span class="text-[10px] font-bold text-green-400 uppercase tracking-widest">' + reportData.category + '</span>',
-        '      <h3 class="text-base font-bold text-white uppercase tracking-wider">' + reportData.title + '</h3>',
+        '      <span class="text-[10px] font-bold text-green-400 uppercase tracking-widest">' + escapeInstitutionalReportHtml_(reportData.category) + '</span>',
+        '      <h3 class="text-base font-bold text-white uppercase tracking-wider">' + escapeInstitutionalReportHtml_(reportData.title) + '</h3>',
         '    </div>',
         '    <button onclick="document.getElementById(\'modal-report-viewer\').classList.add(\'hidden\')" class="text-slate-400 hover:text-white p-2 rounded-xl"><i class="fa-solid fa-xmark text-lg"></i></button>',
         '  </div>',
@@ -4000,7 +4042,7 @@ window.displayReportModal = function(reportData) {
         '    </div>',
         '  </div>',
         '  <div class="px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-between">',
-        '    <span class="text-xs text-gray-400">Generado el: ' + (reportData.generatedAt || '').substring(0, 10) + '</span>',
+        '    <span class="text-xs text-gray-400">Generado el: ' + escapeInstitutionalReportHtml_((reportData.generatedAt || '').substring(0, 10)) + '</span>',
         '    <div class="flex gap-3">',
         '      <button onclick="window.print()" class="px-4 py-2 text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-all"><i class="fa-solid fa-print"></i> Imprimir</button>',
         '      <button onclick="document.getElementById(\'modal-report-viewer\').classList.add(\'hidden\')" class="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md transition-all">Aceptar</button>',
