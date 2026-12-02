@@ -19597,8 +19597,8 @@ function getAdmissionAnalyticsReport(payload) {
   const ss = ctx.ss;
   const allowedRequestIds = getAuthorizedAdmissionRequestIds_(ss, ctx.scope, payload, "READ");
 
-  const sheet = getOrCreateSheet(ss, "SolicitudesAdmision");
-  const rows = sheet.getDataRange().getValues();
+  const sheet = ss.getSheetByName("SolicitudesAdmision");
+  const rows = sheet ? sheet.getDataRange().getValues() : [];
   if (rows.length <= 1) {
     return {
       status: "success",

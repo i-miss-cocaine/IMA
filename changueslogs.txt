@@ -5386,3 +5386,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Las migraciones de esquema permanecen en los flujos de escritura/restauración que las requieren; no se alteran las operaciones de mutación.
 - Contrato nuevo \`academic-student-document-read-no-side-effects.contract.test.js\`: 5 escenarios de historial válido, ausente, vacío, esquema ambiguo y exenciones presentes/ausentes.
 - GitHub Actions run 46898767754, SHA exacto 906f7c7f5467120a280107669ac598c047dc7991: SUCCESS, 928/928 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-14: analítica de admisiones sin creación de hojas durante lectura
+- \`getAdmissionAnalyticsReport\` consulta \`SolicitudesAdmision\` mediante \`getSheetByName\`; si la hoja no existe, conserva el contrato de reporte vacío sin crear estructura.
+- Se preserva el filtro por IDs de solicitudes autorizadas y el rechazo temprano cuando el contexto de alcance no está autorizado.
+- Contrato nuevo \`academic-admission-analytics-read-no-side-effects.contract.test.js\`: 3 escenarios de hoja ausente, aislamiento por IDs autorizados y denegación de alcance.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
