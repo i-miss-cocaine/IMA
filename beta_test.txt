@@ -364,3 +364,18 @@
   5. Comparar con Director dentro de su alcance para verificar que los detalles siguen disponibles a roles autorizados y que Auditor no hereda privilegios.
 - **Resultado esperado:** Auditor limitado a metadatos, sin acceso a archivos ni datos personales/sensibles fuera de su ámbito.
 - **Evidencia requerida:** respuestas anonimizadas por rol, campos presentes/ausentes y eventos de denegación; nunca PII ni enlaces privados.
+
+
+## BETA-FUNC-150 — TASK-153: serialización de concesiones interdepartamentales
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que autorización, creación, revocación y cambio de política de referencias locales se serializan en ACADEMIC y ACCOUNTING.
+- Precondiciones: deployments ACADEMIC y ACCOUNTING; concesiones sintéticas para DEP-A -> DEP-B; dos sesiones concurrentes con actor administrador y lector; registros de auditoría sintéticos.
+- Pasos:
+  1. Ejecutar autorización de lectura mientras se revoca una concesión; comprobar que la lectura obtiene una decisión consistente y que toda solicitud iniciada después de la revocación es denegada.
+  2. Ejecutar dos creaciones concurrentes de la misma concesión; comprobar que solo una queda ACTIVE y la otra recibe ALREADY_ACTIVE o AMBIGUOUS según estado real.
+  3. Ejecutar revocaciones concurrentes del mismo grant; comprobar una transición a REVOKED, idempotencia y un único estado final verificable.
+  4. Forzar contención del ScriptLock y comprobar timeout seguro sin lectura, escritura ni evento de autorización parcial.
+  5. Verificar que cada decisión permitida/denegada y cada mutación conserva su evento de auditoría correlacionado.
+- Resultado esperado: ninguna concesión duplicada activa, revocación efectiva para nuevas solicitudes, decisiones serializadas y auditoría íntegra.
+- Evidencia requerida: IDs sintéticos, secuencia temporal de operaciones, estados antes/después y filas de auditoría; sin PII ni tokens.

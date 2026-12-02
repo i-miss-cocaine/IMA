@@ -5429,7 +5429,9 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 
 
 [2026-12-02] TASK-153 — C1.750-T153-18: serialización de autorización y revocación de referencias
-- \`authorizeAcademicDepartmentReferenceRead_\` y \`authorizeAccountingDepartmentReferenceRead_\` adquieren el mismo ScriptLock que usan la creación, revocación y cambio de política antes de leer ownership/policy/grants y registrar la decisión.
-- Si el lock no se obtiene en 10 segundos, la autorización falla cerrada con \`DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT\`; todas las salidas posteriores liberan el lock.
-- Se amplía \`department-reference-local-authorization.contract.test.js\` con pruebas por servicio de serialización, liberación y timeout sin auditoría parcial.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- `authorizeAcademicDepartmentReferenceRead_` y `authorizeAccountingDepartmentReferenceRead_` adquieren el mismo ScriptLock que usan la creación, revocación y cambio de política antes de leer ownership/policy/grants y registrar la decisión.
+- Si el lock no se obtiene en 10 segundos, la autorización falla cerrada con `DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT`; todas las salidas posteriores liberan el lock.
+- Se amplía `department-reference-local-authorization.contract.test.js` con pruebas por servicio de serialización, liberación y timeout sin auditoría parcial.
+- GitHub Actions run 46901644855, SHA exacto f4758463e6a0d68c1884daf95880e46763373f7f: SUCCESS; 952/952 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-150 para prueba concurrente en deployment.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
