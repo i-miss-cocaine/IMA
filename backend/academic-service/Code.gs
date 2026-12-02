@@ -22483,80 +22483,88 @@ function assignTeacherToAcademicArea(payload) {
   }
 }
 
-function getTeachersByAcademicArea(payload) {
-  try {
-    const { areaId, soloActivos = true } = payload || {};
-    if (!areaId) throw new Error("areaId es requerido para consultar los docentes del área.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "DocentesAreasAcademicas");
-    const rows = sheet.getDataRange().getValues().slice(1);
-    const cleanAreaId = String(areaId).trim().toUpperCase();
-
-    const filtered = rows.filter(r => {
-      if (String(r[3]).trim().toUpperCase() !== cleanAreaId) return false;
-      if (soloActivos && String(r[10]).trim() !== "Activo") return false;
-      return true;
-    }).map(r => ({
-      asignacionId: r[0],
-      docenteId: r[1],
-      nombreDocente: r[2],
-      areaId: r[3],
-      nombreArea: r[4],
-      tipoVinculacion: r[5],
-      esCoordinadorTitular: String(r[6]).toLowerCase() === "sí" || String(r[6]).toLowerCase() === "true",
-      esCoordinadorSuplente: String(r[7]).toLowerCase() === "sí" || String(r[7]).toLowerCase() === "true",
-      fechaInicio: r[8],
-      fechaFin: r[9],
-      estado: r[10],
-      motivoAsignacion: r[11],
-      asignadoPor: r[12]
-    }));
-
-    return { status: "success", areaId: cleanAreaId, totalIntegrantes: filtered.length, data: filtered };
-  } catch (error) {
-    return { status: "error", message: error.message };
+function getVerifiedAcademicAreaReadScope_(payload, ss) {
+  const actor = getVerifiedAcademicIdentity_(payload);
+  if (!actor || actor.authorized !== true) return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+  const role = String(actor.role || "").trim().toUpperCase();
+  if (role === "COORDINADOR") {
+    const verifiedPayload = Object.assign({}, payload || {}, {
+      _verifiedUserId: String(actor.userId || "").trim(),
+      _verifiedRole: "Coordinador"
+    });
+    const coordinatorScope = getVerifiedAcademicCoordinatorAreaIds_(verifiedPayload);
+    if (!coordinatorScope || coordinatorScope.authorized !== true) {
+      return { authorized:false, code:coordinatorScope && coordinatorScope.code || "COORDINATION_SCOPE_UNVERIFIED" };
+    }
+    return {
+      authorized:true, actor:actor,
+      areaIds:new Set((coordinatorScope.areaIds || []).map(value => String(value || "").trim().toUpperCase())),
+      scopeType:"COORDINATOR"
+    };
   }
+  const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+  if (!scope || scope.authorized !== true) return { authorized:false, code:scope && scope.code || "RESOURCE_SCOPE_DENIED" };
+  if (scope.institutionWide === true) return { authorized:true, actor:actor, scope:scope, areaIds:null, scopeType:"INSTITUTION" };
+  const areaSheet = ss && ss.getSheetByName("AreasCurricularesExtensiones");
+  if (!areaSheet) return { authorized:false, code:"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+  let areas = [];
+  try { areas = getInstitutionalAreaRecords_(ss); } catch (_) {
+    return { authorized:false, code:"ACADEMIC_SCOPE_CATALOG_INVALID" };
+  }
+  const departments = new Set((scope.departmentIds || []).map(value => String(value || "").trim().toUpperCase()));
+  const areaIds = new Set(areas
+    .filter(area => departments.has(String(area.departmentId || "").trim().toUpperCase()))
+    .map(area => String(area.areaId || "").trim().toUpperCase())
+    .filter(Boolean));
+  return { authorized:true, actor:actor, scope:scope, areaIds:areaIds, scopeType:"DEPARTMENT" };
+}
+
+function getTeachersByAcademicArea(payload) {
+  const request = payload || {};
+  const areaId = String(request.areaId || "").trim().toUpperCase();
+  const soloActivos = request.soloActivos !== false;
+  if (!areaId) return { status:"error", code:"RESOURCE_REFERENCE_INVALID", message:"areaId es requerido." };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const areaScope = getVerifiedAcademicAreaReadScope_(request, ss);
+  if (!areaScope || areaScope.authorized !== true) return { status:"error", code:areaScope && areaScope.code || "RESOURCE_SCOPE_DENIED" };
+  if (areaScope.areaIds && !areaScope.areaIds.has(areaId)) return { status:"error", code:"NOT_FOUND" };
+  const sheet = ss.getSheetByName("DocentesAreasAcademicas");
+  const rows = sheet ? sheet.getDataRange().getValues().slice(1) : [];
+  const filtered = rows.filter(r => {
+    if (String(r[3] || "").trim().toUpperCase() !== areaId) return false;
+    if (soloActivos && String(r[10] || "").trim() !== "Activo") return false;
+    return true;
+  }).map(r => ({
+    asignacionId:r[0], docenteId:r[1], nombreDocente:r[2], areaId:r[3], nombreArea:r[4],
+    tipoVinculacion:r[5], esCoordinadorTitular:String(r[6]).toLowerCase()==="sí"||String(r[6]).toLowerCase()==="true",
+    esCoordinadorSuplente:String(r[7]).toLowerCase()==="sí"||String(r[7]).toLowerCase()==="true",
+    fechaInicio:r[8], fechaFin:r[9], estado:r[10], motivoAsignacion:r[11], asignadoPor:r[12]
+  }));
+  return { status:"success", areaId:areaId, totalIntegrantes:filtered.length, data:filtered };
 }
 
 function getAcademicAreasByTeacher(payload) {
-  try {
-    const { docenteId, soloActivas = true } = payload || {};
-    if (!docenteId) throw new Error("docenteId es requerido para consultar sus áreas académicas.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "DocentesAreasAcademicas");
-    const rows = sheet.getDataRange().getValues().slice(1);
-    const cleanDocId = String(docenteId).trim();
-    const verifiedRole = String(payload && payload._verifiedRole || "").trim();
-    const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
-    if (coordinatorScope && !coordinatorScope.authorized) return { status: "error", code: "NOT_FOUND" };
-
-    const filtered = rows.filter(r => {
-      if (String(r[1]).trim() !== cleanDocId) return false;
-      if (soloActivas && String(r[10]).trim() !== "Activo") return false;
-      if (coordinatorScope && !coordinatorScope.areaIds.some(function(value) {
-        return String(value).trim().toUpperCase() === String(r[3] || "").trim().toUpperCase();
-      })) return false;
-      return true;
-    }).map(r => ({
-      asignacionId: r[0],
-      docenteId: r[1],
-      nombreDocente: r[2],
-      areaId: r[3],
-      nombreArea: r[4],
-      tipoVinculacion: r[5],
-      esCoordinadorTitular: String(r[6]).toLowerCase() === "sí" || String(r[6]).toLowerCase() === "true",
-      esCoordinadorSuplente: String(r[7]).toLowerCase() === "sí" || String(r[7]).toLowerCase() === "true",
-      fechaInicio: r[8],
-      fechaFin: r[9],
-      estado: r[10]
-    }));
-
-    return { status: "success", docenteId: cleanDocId, totalAreas: filtered.length, data: filtered };
-  } catch (error) {
-    return { status: "error", message: error.message };
-  }
+  const request = payload || {};
+  const docenteId = String(request.docenteId || "").trim();
+  const soloActivas = request.soloActivas !== false;
+  if (!docenteId) return { status:"error", code:"RESOURCE_REFERENCE_INVALID", message:"docenteId es requerido." };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const areaScope = getVerifiedAcademicAreaReadScope_(request, ss);
+  if (!areaScope || areaScope.authorized !== true) return { status:"error", code:areaScope && areaScope.code || "RESOURCE_SCOPE_DENIED" };
+  const sheet = ss.getSheetByName("DocentesAreasAcademicas");
+  const rows = sheet ? sheet.getDataRange().getValues().slice(1) : [];
+  const filtered = rows.filter(r => {
+    if (String(r[1] || "").trim() !== docenteId) return false;
+    if (soloActivas && String(r[10] || "").trim() !== "Activo") return false;
+    if (areaScope.areaIds && !areaScope.areaIds.has(String(r[3] || "").trim().toUpperCase())) return false;
+    return true;
+  }).map(r => ({
+    asignacionId:r[0], docenteId:r[1], nombreDocente:r[2], areaId:r[3], nombreArea:r[4],
+    tipoVinculacion:r[5], esCoordinadorTitular:String(r[6]).toLowerCase()==="sí"||String(r[6]).toLowerCase()==="true",
+    esCoordinadorSuplente:String(r[7]).toLowerCase()==="sí"||String(r[7]).toLowerCase()==="true",
+    fechaInicio:r[8], fechaFin:r[9], estado:r[10]
+  }));
+  return { status:"success", docenteId:docenteId, totalAreas:filtered.length, data:filtered };
 }
 
 function removeTeacherFromAcademicArea(payload) {
