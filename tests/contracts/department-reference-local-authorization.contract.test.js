@@ -18,7 +18,7 @@ function harness(service,options={}){
  const ownershipRows=[ownershipHeaders,["OWN-1","INST-1",resourceType,"RES-1","DEP-A","ACTIVE","OWNER",new Date("2026-01-01"),new Date("2026-01-01")]];
  if(options.duplicateOwner)ownershipRows.push(["OWN-2","INST-1",resourceType,"RES-1","DEP-A","ACTIVE","OWNER",new Date(),new Date()]);
  const configRows=options.policy?[["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"],["POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL",options.policy,"Activo","ADMIN",new Date()]]:[["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"]];
- const grantRows=options.grant?[grantHeaders,["INST-1","GRANT-1",resourceType,"RES-1","DEP-A","DEP-B",JSON.stringify(options.grantFields||allowedFields),JSON.stringify(["DOC-1"]),"ADMIN",new Date("2026-01-01"),new Date("2026-01-01"),options.expired?new Date("2025-01-01"):new Date("2027-01-01"),"ACTIVE","",""]]:[grantHeaders];
+ const grantRows=options.grant?[grantHeaders,["INST-1","GRANT-1",resourceType,"RES-1","DEP-A","DEP-B",JSON.stringify(options.grantFields||allowedFields),JSON.stringify(["DOC-1"]),"ADMIN",new Date("2026-01-01"),new Date("2026-01-01"),options.expired?new Date("2025-01-01"):new Date("2027-01-01"),options.revoked?"REVOKED":"ACTIVE",options.revoked?new Date("2026-06-01"):"",options.revoked?"ADMIN":""]]:[grantHeaders];
  const sheets={
   ResourceOwnership:makeSheet(ownershipRows),
   ConfiguracionInstitucional:makeSheet(configRows),
@@ -67,6 +67,10 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
   const h=harness(service,{policy:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",grant:true}),result=h.invoke();
   assert.equal(result.status,"success");assert.equal(result.code,"DEPARTMENT_REFERENCE_ALLOWED");
   assert.equal(result.grantId,"GRANT-1");assert.deepEqual(result.approvedDocumentIds,["DOC-1"]);assert.equal(h.state.remoteCalls,0);
+ });
+ test(service+" local reference denies a revoked grant immediately",()=>{
+  const h=harness(service,{policy:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",grant:true,revoked:true}),result=h.invoke();
+  assert.equal(result.status,"error");assert.equal(result.code,"DEPARTMENT_REFERENCE_GRANT_NOT_FOUND");
  });
  test(service+" local reference denies an expired grant",()=>{
   const h=harness(service,{policy:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",grant:true,expired:true}),result=h.invoke();

@@ -59,7 +59,9 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
  });
  test(service+" creates a local grant with exact owner, target and allowlists",()=>{
   const h=harness(service),result=h.createDepartmentReferenceGrant(createPayload);
-  assert.equal(result.status,"success");assert.match(result.grantId,/^DRG-/);
+  assert.equal(result.status,"success");assert.equal(result.grantStatus,"ACTIVE");assert.match(result.grantId,/^DRG-/);
+  if(service==="ACCOUNTING")assert.ok(h.state.permissionCalls.some(args=>args[0]==="Director"&&args[1]==="ACCOUNTING"&&args[2]==="createDepartmentReferenceGrant"&&args[3]==="INST-1"));
+  else assert.ok(h.state.permissionCalls.some(args=>args[0]==="Director"&&args[1]==="createDepartmentReferenceGrant"));
   const sheet=h.sheets.DepartmentReferenceGrants;
   assert.equal(sheet.rows().length,2);assert.equal(sheet.rows()[1][4],"DEP-A");assert.equal(sheet.rows()[1][5],"DEP-B");
   assert.deepEqual(JSON.parse(sheet.rows()[1][6]),allowedFields);assert.deepEqual(JSON.parse(sheet.rows()[1][7]),["DOC-1"]);
