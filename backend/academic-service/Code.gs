@@ -10507,58 +10507,73 @@ function getTeacherAssignments(payload) {
   return { status: "success", data: assignments };
 }
 
+function getAcademicAssignmentMutationContext_(payload, ofertaId, verifiedActor) {
+  const request = payload || {}, actor = verifiedActor || getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true || !scope.institutionId) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const index = getAcademicOfferDepartmentIndex_(ss);
+  if (!index || index.authorized !== true || !index.byId) throw new Error(index && index.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
+  const offerId = String(ofertaId || "").trim(), offer = offerId ? index.byId[offerId] : null;
+  const departmentId = String(offer && offer.departmentId || "").trim();
+  if (!offer || !departmentId || !isAcademicOfferActive(offer.estado) || !academicDepartmentScopeAllows_(scope, departmentId)) throw new Error("RESOURCE_SCOPE_DENIED");
+  return { actor: actor, ss: ss, scope: scope, offer: offer, offerIndex: index };
+}
+function getAcademicSectionAssignmentMutationContext_(payload, verifiedActor) {
+  const request = payload || {}, actor = verifiedActor || getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true || !scope.institutionId) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const index = getAcademicOfferDepartmentIndex_(ss);
+  if (!index || index.authorized !== true || !Array.isArray(index.offers)) throw new Error(index && index.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");
+  const year = String(request.anoLectivo || "").trim(), grade = String(request.grado || "").trim().toLowerCase(), section = String(request.seccion || "").trim().toLowerCase();
+  const offers = index.offers.filter(function(offer) {
+    return isAcademicOfferActive(offer && offer.estado) && String(offer && offer.grado || "").trim().toLowerCase() === grade &&
+      String(offer && offer.seccion || "").trim().toLowerCase() === section && (!year || String(offer && offer.anoId || "").trim() === year);
+  });
+  if (!offers.length) throw new Error("SECTION_OFFER_OWNERSHIP_UNRESOLVED");
+  for (let i = 0; i < offers.length; i++) {
+    const departmentId = String(offers[i].departmentId || "").trim();
+    if (!departmentId || !academicDepartmentScopeAllows_(scope, departmentId)) throw new Error("RESOURCE_SCOPE_DENIED");
+  }
+  return { actor: actor, ss: ss, scope: scope, offers: offers, offerIndex: index };
+}
 function assignTeacherToClass(payload) {
-  const { ofertaId, docenteUserId, rolDocente, fechaInicio, fechaFin, autorizadoPor } = payload || {};
+  const request = payload || {}, ofertaId = String(request.ofertaId || "").trim(), docenteUserId = String(request.docenteUserId || "").trim();
   if (!ofertaId || !docenteUserId) throw new Error("ofertaId y docenteUserId son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "AsignacionesDocentes");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["AsignacionID", "OfertaID", "DocenteUserId", "RolDocente", "FechaInicio", "FechaFin", "Estado", "AutorizadoPor", "SeccionKey"]);
-  }
-
-  const asigId = "ASGD-" + Date.now();
-  sheet.appendRow([asigId, ofertaId, docenteUserId, rolDocente || "Titular", fechaInicio || new Date(), fechaFin || "", "Activo", autorizadoPor || "Secretaría", ""]);
-
-  return { status: "success", message: "Docente asignado a la clase exitosamente.", data: { asignacionId: asigId } };
+  const initial = getAcademicAssignmentMutationContext_(request, ofertaId), lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("TEACHER_ASSIGNMENT_LOCK_TIMEOUT");
+  try {
+    delete request._imaVerifiedDepartmentScope;
+    const current = getAcademicAssignmentMutationContext_(request, ofertaId, initial.actor);
+    const start = request.fechaInicio ? new Date(request.fechaInicio) : new Date(), end = request.fechaFin ? new Date(request.fechaFin) : null;
+    if (isNaN(start.getTime()) || (end && isNaN(end.getTime())) || (end && end.getTime() < start.getTime())) throw new Error("TEACHER_ASSIGNMENT_DATE_RANGE_INVALID");
+    const sheet = getOrCreateSheet(current.ss, "AsignacionesDocentes");
+    if (sheet.getLastRow() === 0) sheet.appendRow(["AsignacionID", "OfertaID", "DocenteUserId", "RolDocente", "FechaInicio", "FechaFin", "Estado", "AutorizadoPor", "SeccionKey"]);
+    const asigId = "ASGD-" + Utilities.getUuid(), rows = sheet.getDataRange().getValues();
+    if (rows.slice(1).some(row => String(row[0] || "").trim() === asigId)) throw new Error("TEACHER_ASSIGNMENT_ID_COLLISION");
+    sheet.appendRow([asigId, ofertaId, docenteUserId, request.rolDocente || "Titular", start, end || "", "Activo", current.actor.userId, ""]);
+    return { status: "success", message: "Docente asignado a la clase exitosamente.", data: { asignacionId: asigId, ofertaId: ofertaId, departmentId: current.offer.departmentId } };
+  } finally { lock.releaseLock(); }
 }
-
 function assignTeacherToSection(payload) {
-  const { anoLectivo, grado, seccion, docenteUserId, esMaestroGuia, autorizadoPor } = payload || {};
+  const request = payload || {}, grado = String(request.grado || "").trim(), seccion = String(request.seccion || "").trim(), docenteUserId = String(request.docenteUserId || "").trim();
   if (!grado || !seccion || !docenteUserId) throw new Error("Grado, Sección y Docente son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "AsignacionesDocentes");
-  const data = sheet.getDataRange().getValues();
-
-  const secKey = `${grado}_${seccion}`;
-  const existingOtherSection = data.slice(1).find(r =>
-    String(r[2]).trim() === String(docenteUserId).trim() &&
-    String(r[6]).trim() === "Activo" &&
-    String(r[8] || "").trim() !== "" &&
-    String(r[8] || "").trim() !== secKey
-  );
-
-  if (existingOtherSection) {
-    throw new Error(`Regla Institucional: El docente ya está asignado como encargado principal a otra sección (${existingOtherSection[8]}). Un docente solo puede encargarse de una sección por año escolar.`);
-  }
-
-  const asigId = "ASGS-" + Date.now();
-  sheet.appendRow([
-    asigId,
-    secKey,
-    docenteUserId,
-    esMaestroGuia ? "MaestroGuia" : "Titular",
-    new Date().toISOString(),
-    "",
-    "Activo",
-    autorizadoPor || "Coordinador",
-    secKey
-  ]);
-
-  return { status: "success", message: `Docente '${docenteUserId}' asignado a la sección ${grado} '${seccion}' correctamente.` };
+  const initial = getAcademicSectionAssignmentMutationContext_(request), lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("TEACHER_ASSIGNMENT_LOCK_TIMEOUT");
+  try {
+    delete request._imaVerifiedDepartmentScope;
+    const current = getAcademicSectionAssignmentMutationContext_(request, initial.actor), sheet = getOrCreateSheet(current.ss, "AsignacionesDocentes");
+    const data = sheet.getDataRange().getValues(), secKey = grado + "_" + seccion;
+    const existingOtherSection = data.slice(1).find(row => String(row[2] || "").trim() === docenteUserId &&
+      String(row[6] || "").trim().toUpperCase() === "ACTIVO" && String(row[8] || "").trim() !== "" && String(row[8] || "").trim() !== secKey);
+    if (existingOtherSection) throw new Error("TEACHER_ALREADY_ASSIGNED_TO_ANOTHER_SECTION");
+    const asigId = "ASGS-" + Utilities.getUuid();
+    if (data.slice(1).some(row => String(row[0] || "").trim() === asigId)) throw new Error("TEACHER_ASSIGNMENT_ID_COLLISION");
+    sheet.appendRow([asigId, secKey, docenteUserId, request.esMaestroGuia ? "MaestroGuia" : "Titular", new Date().toISOString(), "", "Activo", current.actor.userId, secKey]);
+    return { status: "success", message: "Docente asignado a la sección correctamente.", data: { asignacionId: asigId, sectionKey: secKey, departmentIds: Array.from(new Set(current.offers.map(offer => String(offer.departmentId).trim()))) } };
+  } finally { lock.releaseLock(); }
 }
-
 function getCoordinatorOverview(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const offerSheet = getOrCreateSheet(ss, "OfertaAcademica");
@@ -10760,74 +10775,41 @@ function getScheduleScenarios(payload) {
  * traslapes de horarios y límites de carga docente para el sustituto sin alterar la asignación titular.
  */
 function createTeacherSubstitution(payload) {
-  const { ofertaId, sustitutoUserId, fechaInicio, fechaFin, motivo, autorizadoPor, forzarSustitucion } = payload || {};
+  const request = payload || {}, ofertaId = String(request.ofertaId || "").trim(), sustitutoUserId = String(request.sustitutoUserId || "").trim();
   if (!ofertaId || !sustitutoUserId) throw new Error("ofertaId y sustitutoUserId son requeridos.");
-
-  const startIso = fechaInicio ? new Date(fechaInicio).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
-  const endIso = fechaFin ? new Date(fechaFin).toISOString().split('T')[0] : "";
-
-  // Validar si el sustituto tiene conflictos de horario en las clases pertenecientes a la oferta
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const schedSheet = getOrCreateSheet(ss, "HorariosClase");
-  const schedData = schedSheet.getDataRange().getValues();
-  const offerSchedules = schedData.slice(1).filter(r => String(r[1]).trim() === String(ofertaId).trim() && String(r[8] || "Activo") === "Activo");
-
-  const conflictosSustituto = [];
-  if (offerSchedules.length > 0 && !forzarSustitucion) {
-    for (const sched of offerSchedules) {
-      const conflictCheck = checkScheduleConflict({
-        docenteUserId: sustitutoUserId,
-        diaSemana: sched[3],
-        horaInicio: sched[4],
-        horaFin: sched[5],
-        anoLectivo: sched[6]
-      });
-      if (conflictCheck && conflictCheck.hasConflict) {
-        conflictosSustituto.push({
-          horarioId: sched[0],
-          diaSemana: sched[3],
-          horaInicio: sched[4],
-          horaFin: sched[5],
-          motivo: conflictCheck.message
-        });
+  const initial = getAcademicAssignmentMutationContext_(request, ofertaId);
+  const start = request.fechaInicio ? new Date(request.fechaInicio) : new Date(), end = request.fechaFin ? new Date(request.fechaFin) : null;
+  if (isNaN(start.getTime()) || (end && isNaN(end.getTime())) || (end && end.getTime() < start.getTime())) throw new Error("TEACHER_SUBSTITUTION_DATE_RANGE_INVALID");
+  const startIso = start.toISOString().split("T")[0], endIso = end ? end.toISOString().split("T")[0] : "", lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("TEACHER_SUBSTITUTION_LOCK_TIMEOUT");
+  try {
+    delete request._imaVerifiedDepartmentScope;
+    const current = getAcademicAssignmentMutationContext_(request, ofertaId, initial.actor), schedSheet = getOrCreateSheet(current.ss, "HorariosClase");
+    const scheduleInfo = getAcademicScheduleColumnMap_(schedSheet);
+    if ((!scheduleInfo || scheduleInfo.authorized !== true) && schedSheet.getLastRow() > 0) throw new Error(scheduleInfo && scheduleInfo.code || "SCHEDULE_SCHEMA_INVALID");
+    const map = scheduleInfo && scheduleInfo.map || {}, schedules = scheduleInfo && scheduleInfo.authorized === true ? scheduleInfo.data.slice(1) : [];
+    const offerSchedules = schedules.filter(row => String(row[map.ofertaid] || "").trim() === ofertaId &&
+      ["ACTIVO", "ACTIVA", "ACTIVE"].indexOf(String(row[map.estado] || "").trim().toUpperCase()) !== -1);
+    const conflicts = [];
+    if (offerSchedules.length && !request.forzarSustitucion) {
+      for (let i = 0; i < offerSchedules.length; i++) {
+        const schedule = offerSchedules[i], conflictCheck = checkScheduleConflict({ docenteUserId: sustitutoUserId,
+          diaSemana: schedule[map.diasemana], horaInicio: schedule[map.horainicio], horaFin: schedule[map.horafin], anoLectivo: current.offer.anoId });
+        if (conflictCheck && conflictCheck.hasConflict) conflicts.push({ horarioId: schedule[map.horarioid], diaSemana: schedule[map.diasemana],
+          horaInicio: schedule[map.horainicio], horaFin: schedule[map.horafin], motivo: conflictCheck.message });
       }
     }
-  }
-
-  if (conflictosSustituto.length > 0 && !forzarSustitucion) {
-    return {
-      status: "warning",
-      hasConflict: true,
-      message: `El docente sustituto tiene ${conflictosSustituto.length} traslape(s) de horario en las clases de la oferta.`,
-      conflictos: conflictosSustituto
-    };
-  }
-
-  const sheet = getOrCreateSheet(ss, "AsignacionesDocentes");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["AsignacionID", "OfertaID", "DocenteUserId", "RolDocente", "FechaInicio", "FechaFin", "Estado", "AutorizadoPor", "Motivo"]);
-  }
-
-  const asigId = "SUB-" + Date.now();
-  sheet.appendRow([asigId, ofertaId, sustitutoUserId, "Sustituto", startIso, endIso, "Activa", autorizadoPor || "Secretaría", motivo || "Licencia / Permiso"]);
-
-  return {
-    status: "success",
-    message: "Sustitución docente registrada exitosamente.",
-    data: {
-      asignacionId: asigId,
-      ofertaId,
-      sustitutoUserId,
-      fechaInicio: startIso,
-      fechaFin: endIso,
-      clasesAfectadasCount: offerSchedules.length
-    }
-  };
+    if (conflicts.length && !request.forzarSustitucion) return { status: "warning", hasConflict: true,
+      message: "El docente sustituto tiene " + conflicts.length + " traslape(s) de horario en las clases de la oferta.", conflictos: conflicts };
+    const sheet = getOrCreateSheet(current.ss, "AsignacionesDocentes");
+    if (sheet.getLastRow() === 0) sheet.appendRow(["AsignacionID", "OfertaID", "DocenteUserId", "RolDocente", "FechaInicio", "FechaFin", "Estado", "AutorizadoPor", "Motivo"]);
+    const asigId = "SUB-" + Utilities.getUuid(), rows = sheet.getDataRange().getValues();
+    if (rows.slice(1).some(row => String(row[0] || "").trim() === asigId)) throw new Error("TEACHER_SUBSTITUTION_ID_COLLISION");
+    sheet.appendRow([asigId, ofertaId, sustitutoUserId, "Sustituto", startIso, endIso, "Activa", current.actor.userId, request.motivo || "Licencia / Permiso"]);
+    return { status: "success", message: "Sustitución docente registrada exitosamente.", data: { asignacionId: asigId, ofertaId: ofertaId,
+      sustitutoUserId: sustitutoUserId, fechaInicio: startIso, fechaFin: endIso, clasesAfectadasCount: offerSchedules.length, departmentId: current.offer.departmentId } };
+  } finally { lock.releaseLock(); }
 }
-
-/**
- * [TAREA-F7-IMP-16] Consulta el catálogo de sustituciones docentes con cálculo de caducidad
- */
 function getTeacherSubstitutions(payload) {
   const { ofertaId, docenteUserId, incluirVencidas } = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
