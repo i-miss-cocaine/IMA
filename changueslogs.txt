@@ -5408,4 +5408,4 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - \`getPaginatedAcademicHistory\` valida identidad y alcance institucional verificado antes de leer. El esquema legado no contiene un ID estable del estudiante ni DepartmentID; los actores con alcance solo departamental fallan cerrados para evitar una búsqueda transversal no atribuible.
 - La consulta usa \`getSheetByName\`; si \`HistorialAcademico\` no existe devuelve página vacía sin crear estructura. Se conservan búsqueda, ordenación y paginación para el alcance institucional autorizado.
 - Contrato nuevo \`academic-paginated-history-institution-scope.contract.test.js\`: 3 escenarios de hoja ausente, consulta institucional y denegación por ámbito/identidad.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- GitHub Actions run 46899731961, SHA exacto 55f10b7ff137d37fdb85dad846f0cd2c19cbe21b: SUCCESS, 935/935 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.

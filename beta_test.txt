@@ -320,3 +320,17 @@
   4. Repetir con contexto de alcance denegado y confirmar rechazo antes de consultar la hoja.
 - Resultado esperado: reporte limitado al conjunto de IDs autorizados, lectura sin efectos laterales y respuesta no reveladora ante denegación.
 - Evidencia requerida: deployment, IDs sintéticos, filas de ownership, conteos anonimizados y estado de hojas antes/después; sin PII ni tokens.
+
+
+## BETA-FUNC-147 — TASK-153: historial académico paginado con alcance institucional
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar que el historial legado sin DepartmentID no pueda consultarse con un alcance departamental ambiguo y que las lecturas no creen hojas.
+- **Precondiciones:** deployment ACADEMIC; actor con alcance institucional y actores con alcance DEP-A/DEP-B; registros sintéticos anonimizados en HistorialAcademico.
+- **Pasos:**
+  1. Consultar como actor institucional y verificar búsqueda, ordenación y paginación.
+  2. Consultar como actor de un solo departamento y confirmar denegación sin lectura transversal.
+  3. Probar hoja HistorialAcademico ausente y confirmar página vacía sin creación.
+  4. Confirmar que identidad inválida se rechaza antes de leer.
+- **Resultado esperado:** solo el alcance institucional verificado consulta el historial legado; no se crean hojas ni se exponen registros fuera de ámbito.
+- **Evidencia requerida:** deployment, rol/alcance anonimizados, consulta, resultado paginado y estado de la hoja antes/después.
