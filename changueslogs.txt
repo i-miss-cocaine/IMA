@@ -5378,3 +5378,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-student-timeline-read-no-side-effects.contract.test.js`: 2 escenarios de hojas ausentes e identidad denegada. `academic-student-file-read-scope.contract.test.js` amplía cobertura para descarga segura.
 - GitHub Actions run 46898279978, SHA exacto 99f1552df318ef0b95e8d7692dc1f33fa35c94dc: SUCCESS, 923/923 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. La validación integrada de Drive/Apps Script permanece pendiente en BETA-FUNC-144. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-13: lecturas de documentos y exenciones sin migraciones laterales
+- \`getStudentDocuments\` deja de invocar \`ensureDocumentVersionHistorySchema_\` durante lectura. Valida encabezados requeridos y opcionales sin escribir; historial ausente/vacío se trata como colección vacía y un esquema ambiguo falla cerrado.
+- \`getPendingDocumentsReport\` consulta \`ExencionesDocumentales\` mediante \`getSheetByName\`; la hoja ausente no se crea y las exenciones existentes conservan su mapeo.
+- Las migraciones de esquema permanecen en los flujos de escritura/restauración que las requieren; no se alteran las operaciones de mutación.
+- Contrato nuevo \`academic-student-document-read-no-side-effects.contract.test.js\`: 5 escenarios de historial válido, ausente, vacío, esquema ambiguo y exenciones presentes/ausentes.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.

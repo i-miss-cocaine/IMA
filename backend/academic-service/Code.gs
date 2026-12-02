@@ -18103,8 +18103,30 @@ function getStudentDocuments(payload) {
     return rowSolId === cleanSolId;
   });
   const versionSheet = ss.getSheetByName("HistorialVersionesDocumentos");
-  if (versionSheet) ensureDocumentVersionHistorySchema_(versionSheet);
-  const verRows = versionSheet ? versionSheet.getDataRange().getValues().slice(1) : [];
+  let verRows = [];
+  if (versionSheet) {
+    const versionData = versionSheet.getDataRange().getValues();
+    if (versionData.length) {
+      const expectedHeaders = ["VersionID","DocumentoID","NombreArchivo","DriveFileId","DriveUrl","FechaCreacion",
+        "ArchivadoPor","MotivoArchivado","FechaArchivado","VersionDocumento","SHA256"];
+      const currentHeaders = versionData[0] || [];
+      const emptyHeader = currentHeaders.every(value => String(value || "").trim() === "");
+      if (!emptyHeader) {
+        const requiredMismatch = expectedHeaders.slice(0, 9).some((header, index) =>
+          String(currentHeaders[index] || "").trim().toLowerCase() !== header.toLowerCase());
+        const optionalMismatch = expectedHeaders.slice(9).some((header, offset) => {
+          const actual = String(currentHeaders[offset + 9] || "").trim();
+          return !!actual && actual.toLowerCase() !== header.toLowerCase();
+        });
+        if (requiredMismatch || optionalMismatch) {
+          return { status: "error", code: "DOCUMENT_VERSION_HISTORY_SCHEMA_MISMATCH" };
+        }
+        verRows = versionData.slice(1);
+      } else if (versionData.length > 1) {
+        return { status: "error", code: "DOCUMENT_VERSION_HISTORY_SCHEMA_MISMATCH" };
+      }
+    }
+  }
   const mapped = candidates.map(function(row) {
     const docId = String(row[0] || "");
     const fileId = String(row[5] || "").trim();
@@ -18382,8 +18404,8 @@ function getPendingDocumentsReport(payload) {
   if (!docRes || docRes.status !== "success") return docRes || { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
   const presentDocs = docRes.documents || [];
 
-  const exempSheet = getOrCreateSheet(ss, "ExencionesDocumentales");
-  const exempRows = exempSheet.getDataRange().getValues().slice(1);
+  const exempSheet = ss.getSheetByName("ExencionesDocumentales");
+  const exempRows = exempSheet ? exempSheet.getDataRange().getValues().slice(1) : [];
   const activeExemptions = exempRows.filter(r => (expedienteId && String(r[1]).trim() === String(expedienteId).trim()) || (solicitudId && String(r[2]).trim() === String(solicitudId).trim()));
 
   const now = new Date().getTime();
