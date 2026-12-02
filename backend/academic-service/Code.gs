@@ -16480,7 +16480,11 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
 
 function getEarlyWarningAlerts(payload) {
   try {
-    const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
+    const actor = getVerifiedAcademicIdentity_(payload);
+    if (!actor || actor.authorized !== true || !actor.userId || !actor.role) {
+      return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+    }
+    const verifiedRole = String(actor.role).trim();
     const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Consejeros", "Orientacion"].indexOf(verifiedRole) !== -1;
     if (!isAuthorized) {
       return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para consultar alertas tempranas." };
@@ -16488,6 +16492,18 @@ function getEarlyWarningAlerts(payload) {
 
     const { userId, grado, seccion, periodo, nivelRiesgo, estado } = payload || {};
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+    if (!scope || scope.authorized !== true) {
+      return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    const studentIndex = getAcademicScopedStudentIdentityIndex_(payload, ss, scope);
+    if (!studentIndex || studentIndex.authorized !== true || !(studentIndex.userIds instanceof Set)) {
+      return { status: "error", code: studentIndex && studentIndex.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    const requestedUserId = String(userId || "").trim();
+    if (requestedUserId && !studentIndex.userIds.has(requestedUserId)) {
+      return { status: "success", totalAlertas: 0, alertas: [] };
+    }
     const alertSheet = ss.getSheetByName("AlertasTempranas");
     const data = alertSheet ? alertSheet.getDataRange().getValues() : [];
 
@@ -16514,7 +16530,8 @@ function getEarlyWarningAlerts(payload) {
       const fechaGen = r[11];
       const fechaAct = r[12];
 
-      if (userId && uId !== String(userId).trim()) continue;
+      if (!studentIndex.userIds.has(uId)) continue;
+      if (requestedUserId && uId !== requestedUserId) continue;
       if (grado && aGrado.toLowerCase() !== String(grado).toLowerCase().trim()) continue;
       if (seccion && aSeccion.toLowerCase() !== String(seccion).toLowerCase().trim()) continue;
       if (periodo && aPeriodo !== String(periodo).trim()) continue;
