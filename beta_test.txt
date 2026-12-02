@@ -284,6 +284,9 @@
   4. Probar ownership ausente, duplicado, inactivo y fuera de departamento; confirmar denegación no reveladora.
   5. En copia de prueba sin hojas auxiliares, consultar el expediente y comprobar colecciones vacías y ausencia de nuevas hojas.
   6. Abrir el modal docente y verificar que desempaqueta studentFile del envelope del servicio.
+  7. Consultar las pestañas de tutores, documentos e historial; confirmar que envían expedienteId y consumen guardians/documents/timeline del API.
+  8. Probar la descarga documental con documentoId y expedienteId; comprobar que el archivo se entrega por el endpoint autorizado y que la UI no utiliza URLs públicas de Drive.
+  9. Añadir y desvincular un tutor usando nombres/apellidos y relacionId; comprobar que el servicio modifica solo la relación autorizada.
 - **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
 - **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
 

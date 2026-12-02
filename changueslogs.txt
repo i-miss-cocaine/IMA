@@ -5370,3 +5370,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hoja ausente, encabezado ausente, lectura válida y hash duplicado; cero escrituras comprobadas.
 - GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 permanece pendiente para validación real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-12: timeline y descarga documental sin efectos laterales
+- `getStudentTimeline` consulta `HistorialCambiosEntidad` y `FusionesExpedientes` mediante `getSheetByName`; hojas de auditoría/fusión ausentes se tratan como vacías y no se crean durante lectura.
+- La UI docente muestra la fecha recibida por el API y descarga documentos mediante `getStudentDocumentFile`, enviando `documentoId` y `expedienteId`; deja de exponer URLs de Drive en enlaces directos y valida la respuesta binaria antes de descargar.
+- Contrato nuevo `academic-student-timeline-read-no-side-effects.contract.test.js`: 2 escenarios de hojas ausentes e identidad denegada. `academic-student-file-read-scope.contract.test.js` amplía cobertura para descarga segura.
+- GitHub Actions run 46898279978, SHA exacto 99f1552df318ef0b95e8d7692dc1f33fa35c94dc: SUCCESS, 923/923 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. La validación integrada de Drive/Apps Script permanece pendiente en BETA-FUNC-144. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
