@@ -9320,13 +9320,11 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
             if (!currentStudentFile) return;
 
             const updatedData = {
-                studentId: currentStudentFile.userId || currentStudentFile.studentId,
-                nombreCompleto: document.getElementById('stfile-nombre').value.trim(),
-                identificacion: document.getElementById('stfile-identificacion').value.trim(),
+                expedienteId: currentStudentFile.expedienteId,
                 fechaNacimiento: document.getElementById('stfile-fecha-nacimiento').value,
                 nacionalidad: document.getElementById('stfile-nacionalidad').value.trim(),
                 estadoExpediente: document.getElementById('stfile-estado-expediente').value,
-                direccion: document.getElementById('stfile-direccion').value.trim(),
+                direccionResidencia: document.getElementById('stfile-direccion').value.trim(),
                 observaciones: document.getElementById('stfile-observaciones').value.trim()
             };
 
@@ -9358,8 +9356,8 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
         container.innerHTML = '<div class="col-span-2 text-center p-4 text-slate-400 text-xs">Cargando tutores...</div>';
 
         try {
-            const res = await fetchApi('ACADEMIC', 'getStudentGuardians', { studentId: currentStudentFile.userId || currentStudentFile.studentId });
-            const guardians = (res && res.status === 'success' && Array.isArray(res.data)) ? res.data : [];
+            const res = await fetchApi('ACADEMIC', 'getStudentGuardians', { expedienteId: currentStudentFile.expedienteId });
+            const guardians = (res && res.status === 'success' && res.data && Array.isArray(res.data.guardians)) ? res.data.guardians : [];
 
             if (guardians.length === 0) {
                 container.innerHTML = '<div class="col-span-2 text-center p-6 text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">No hay tutores o responsables vinculados aún.</div>';
@@ -9369,8 +9367,8 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
             container.innerHTML = guardians.map(g => `
                 <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
                     <div class="flex items-center justify-between">
-                        <div class="font-bold text-xs text-slate-800">${g.nombreTutor || g.nombre || 'Tutor Registrado'}</div>
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-blue-100 text-blue-700">${g.parentesco || 'Responsable'}</span>
+                        <div class="font-bold text-xs text-slate-800">${[g.nombres, g.apellidos].filter(Boolean).join(' ') || 'Tutor Registrado'}</div>
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-blue-100 text-blue-700">${g.tipoParentesco || 'Responsable'}</span>
                     </div>
                     <div class="text-[11px] text-slate-600 space-y-1">
                         <div><i class="fa-solid fa-phone mr-1 text-slate-400"></i> ${g.telefono || 'Sin teléfono'}</div>
@@ -9382,7 +9380,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                         </div>
                     </div>
                     <div class="pt-2 flex justify-end">
-                        <button class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-xl text-[10px] font-bold uppercase hover:bg-red-100 btn-unlink-guardian" data-guardian-id="${g.guardianId || g.id}">
+                        <button class="px-2.5 py-1 bg-red-50 text-red-600 border border-red-200 rounded-xl text-[10px] font-bold uppercase hover:bg-red-100 btn-unlink-guardian" data-guardian-id="${g.relacionId}">
                             Desvincular
                         </button>
                     </div>
@@ -9395,10 +9393,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                     if (!confirm('¿Desea desvincular este tutor del estudiante?')) return;
                     try {
                         if (window.showLoading) window.showLoading('Desvinculando tutor...');
-                        const unres = await fetchApi('ACADEMIC', 'unlinkStudentGuardian', {
-                            studentId: currentStudentFile.userId || currentStudentFile.studentId,
-                            guardianId: gId
-                        });
+                        const unres = await fetchApi('ACADEMIC', 'unlinkStudentGuardian', { relacionId: gId });
                         if (window.hideLoading) window.hideLoading();
                         if (unres && unres.status === 'success') {
                             alert('Tutor desvinculado correctamente.');
@@ -9422,8 +9417,10 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
     if (btnOpenAddGuardian) {
         btnOpenAddGuardian.addEventListener('click', async () => {
             if (!currentStudentFile) return;
-            const name = prompt('Ingrese nombre completo del tutor:');
-            if (!name) return;
+            const nombres = prompt('Ingrese los nombres del tutor:');
+            if (!nombres) return;
+            const apellidos = prompt('Ingrese los apellidos del tutor:');
+            if (!apellidos) return;
             const parentesco = prompt('Parentesco (ej: Padre, Madre, Tutor Legal):') || 'Tutor';
             const email = prompt('Correo electrónico del tutor:') || '';
             const telefono = prompt('Teléfono de contacto:') || '';
@@ -9431,9 +9428,10 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
             try {
                 if (window.showLoading) window.showLoading('Vinculando tutor...');
                 const res = await fetchApi('ACADEMIC', 'saveStudentGuardian', {
-                    studentId: currentStudentFile.userId || currentStudentFile.studentId,
-                    nombreTutor: name,
-                    parentesco: parentesco,
+                    expedienteId: currentStudentFile.expedienteId,
+                    nombres: nombres,
+                    apellidos: apellidos,
+                    tipoParentesco: parentesco,
                     email: email,
                     telefono: telefono,
                     esRepresentanteLegal: true,
@@ -9461,8 +9459,8 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
         container.innerHTML = '<div class="text-center p-4 text-slate-400 text-xs">Cargando documentos...</div>';
 
         try {
-            const res = await fetchApi('ACADEMIC', 'getStudentDocuments', { studentId: currentStudentFile.userId || currentStudentFile.studentId });
-            const docs = (res && res.status === 'success' && Array.isArray(res.data)) ? res.data : [];
+            const res = await fetchApi('ACADEMIC', 'getStudentDocuments', { expedienteId: currentStudentFile.expedienteId });
+            const docs = (res && res.status === 'success' && res.data && Array.isArray(res.data.documents)) ? res.data.documents : [];
 
             if (docs.length === 0) {
                 container.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs bg-slate-50 rounded-2xl border border-slate-200">No hay documentos cargados en el expediente.</div>';
@@ -9512,11 +9510,10 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                 try {
                     if (window.showLoading) window.showLoading('Subiendo documento a Google Drive...');
                     const res = await fetchApi('ACADEMIC', 'uploadStudentDocument', {
-                        studentId: currentStudentFile.userId || currentStudentFile.studentId,
+                        expedienteId: currentStudentFile.expedienteId,
                         tipoDocumento: docType,
                         fileName: file.name,
-                        mimeType: file.type,
-                        fileDataBase64: base64Data
+                        fileData: event.target.result
                     });
                     if (window.hideLoading) window.hideLoading();
 
@@ -9546,8 +9543,8 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
         container.innerHTML = '<div class="text-slate-400 text-xs">Cargando historial de movimientos...</div>';
 
         try {
-            const res = await fetchApi('ACADEMIC', 'getStudentTimeline', { studentId: currentStudentFile.userId || currentStudentFile.studentId });
-            const events = (res && res.status === 'success' && Array.isArray(res.data)) ? res.data : [];
+            const res = await fetchApi('ACADEMIC', 'getStudentTimeline', { expedienteId: currentStudentFile.expedienteId });
+            const events = (res && res.status === 'success' && res.data && Array.isArray(res.data.timeline)) ? res.data.timeline : [];
 
             if (events.length === 0) {
                 container.innerHTML = '<div class="text-slate-400 text-xs">No hay registros de movimientos en la línea de tiempo.</div>';
@@ -9616,14 +9613,14 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                         try {
                             if (window.showLoading) window.showLoading('Procesando fusión auditada de expedientes...');
                             const mres = await fetchApi('ACADEMIC', 'mergeStudentFiles', {
-                                targetStudentId: currentStudentFile.userId || currentStudentFile.studentId,
-                                sourceStudentId: targetId
+                                targetExpedienteId: currentStudentFile.expedienteId,
+                                sourceExpedienteId: targetId
                             });
                             if (window.hideLoading) window.hideLoading();
 
                             if (mres && mres.status === 'success') {
                                 alert('Expedientes fusionados correctamente.');
-                                window.openStudentFileModal(currentStudentFile.userId || currentStudentFile.studentId);
+                                window.openStudentFileModal(currentStudentFile.expedienteId);
                             } else {
                                 alert(mres && mres.message ? mres.message : 'No se pudo realizar la fusión.');
                             }
