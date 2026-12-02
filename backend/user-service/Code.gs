@@ -15606,10 +15606,8 @@ function getAuditReport(payload) {
 // [TASK-050] [F24-Task01] [P0] Catálogo de Informes - Catálogo Centralizado de Informes Institucionales con Permisos por Perfil
 function getInstitutionalReportCatalog(payload) {
   try {
-    let verifiedRole = getUserVerifiedRole(payload);
-    if (!verifiedRole || verifiedRole === "NO_ACCESS") {
-      verifiedRole = (payload && (payload.requesterRole || payload.authRole || payload._verifiedRole)) || "NO_ACCESS";
-    }
+    const verifiedRole = getUserVerifiedRole(payload);
+    if (!verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     const { categoria, area, query, soloActivos = true } = payload || {};
 
     const catalogMaster = [

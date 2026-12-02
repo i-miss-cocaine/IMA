@@ -18740,7 +18740,9 @@ function changeStudentSection(payload) {
 // [TASK-050] [F24-Task01] [P0] Catálogo de Informes Académicos Integrado
 function getAcademicInstitutionalReportCatalog(payload) {
   try {
-    const verifiedRole = (payload && (payload.requesterRole || payload.authRole || payload._verifiedRole)) || "Director";
+    const actor = getVerifiedAcademicIdentity_(payload || {});
+    if (!actor || actor.authorized !== true || !actor.role) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+    const verifiedRole = String(actor.role).trim();
     const { soloActivos = true, query } = payload || {};
 
     const catalogAcademic = [
