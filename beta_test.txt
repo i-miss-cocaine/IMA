@@ -287,6 +287,7 @@
   7. Consultar las pestañas de tutores, documentos e historial; confirmar que envían expedienteId y consumen guardians/documents/timeline del API.
   8. Probar la descarga documental con documentoId y expedienteId; comprobar que el archivo se entrega por el endpoint autorizado y que la UI no utiliza URLs públicas de Drive.
   9. Añadir y desvincular un tutor usando nombres/apellidos y relacionId; comprobar que el servicio modifica solo la relación autorizada.
+  10. Verificar que el expediente devuelve UserID y PersonaID distintos; un UserID duplicado en Usuarios no debe vincular matrículas ni devolver un perfil arbitrario. Probar además búsqueda de duplicados y permitir fusión solo entre expedientes.
 - **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
 - **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
 

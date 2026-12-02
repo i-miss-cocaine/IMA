@@ -5392,4 +5392,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - \`getAdmissionAnalyticsReport\` consulta \`SolicitudesAdmision\` mediante \`getSheetByName\`; si la hoja no existe, conserva el contrato de reporte vacío sin crear estructura.
 - Se preserva el filtro por IDs de solicitudes autorizadas y el rechazo temprano cuando el contexto de alcance no está autorizado.
 - Contrato nuevo \`academic-admission-analytics-read-no-side-effects.contract.test.js\`: 3 escenarios de hoja ausente, aislamiento por IDs autorizados y denegación de alcance.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- GitHub Actions run 46899191291, SHA exacto cf7feaf8d762ef62f5ccb5f187a72c6afb46924d: SUCCESS, 932/932 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-15: identidad canónica y ambigüedad de UserID
+- `getStudentFile` resuelve el perfil desde la fila única de Usuarios que corresponde al UserID derivado del PersonaID del expediente; separa `userId` (UserID) de `personaId` (PersonaID).
+- Si un UserID aparece duplicado en Usuarios, el endpoint falla cerrado para los datos dependientes de esa identidad: no devuelve un perfil arbitrario ni vincula matrículas a una identidad ambigua.
+- El contrato `academic-student-file-read-scope.contract.test.js` agrega un escenario de UserID duplicado y verifica que el perfil/matrículas no se vinculen, manteniendo el expediente autorizado y sin crear hojas.
+- GitHub Actions run 46899023798, SHA exacto 5314a750cc5902055512ec0094d42b3fafa74308: SUCCESS, 929/929 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 pendiente para comprobar datos reales de Usuarios y matrículas. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
