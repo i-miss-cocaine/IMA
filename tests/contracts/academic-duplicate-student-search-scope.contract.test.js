@@ -50,7 +50,7 @@ function harness(options={}){
 test("findDuplicateStudents solo devuelve expedientes y solicitudes con ownership del departamento activo",()=>{
  const h=harness(),result=h.findDuplicateStudents({nombres:"Ana",apellidos:"Lopez",identificacion:"1234567890123",email:"ana@example.test"});
  assert.equal(result.status,"success");
- assert.deepEqual(result.candidates.map(item=>item.id).sort(),["EXP-A","SOL-A"]);
+ assert.deepEqual(Array.from(result.candidates,item=>item.id).sort(),["EXP-A","SOL-A"]);
  assert.equal(result.candidates.some(item=>item.id==="EXP-B"||item.id==="SOL-B"),false);
  assert.equal(result.candidates.find(item=>item.id==="EXP-A").identificacion,"1234****23");
  assert.equal(h.state.createSheetCalls,0);
