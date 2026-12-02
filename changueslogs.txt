@@ -5385,4 +5385,4 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - \`getPendingDocumentsReport\` consulta \`ExencionesDocumentales\` mediante \`getSheetByName\`; la hoja ausente no se crea y las exenciones existentes conservan su mapeo.
 - Las migraciones de esquema permanecen en los flujos de escritura/restauración que las requieren; no se alteran las operaciones de mutación.
 - Contrato nuevo \`academic-student-document-read-no-side-effects.contract.test.js\`: 5 escenarios de historial válido, ausente, vacío, esquema ambiguo y exenciones presentes/ausentes.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- GitHub Actions run 46898767754, SHA exacto 906f7c7f5467120a280107669ac598c047dc7991: SUCCESS, 928/928 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
