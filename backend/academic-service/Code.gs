@@ -20255,8 +20255,41 @@ function saveQuestion(payload) {
   return { status: "success", preguntaId: payload.PreguntaID };
 }
 function generateMigrationReport(payload) {
-  getOrCreateSheet(SpreadsheetApp.openById(SPREADSHEET_ID), "MigrationLogs").appendRow([new Date(), payload.stats.totalDetectadas, payload.stats.totalMigradas, JSON.stringify(payload.stats.asignaturas), payload.stats.detalle]);
-  return { status: "success" };
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  if (scope.institutionWide !== true) return { status: "error", code: "INSTITUTION_SCOPE_REQUIRED" };
+  const stats = request.stats;
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return { status: "error", code: "MIGRATION_STATS_INVALID" };
+  const totalDetectadas = Number(stats.totalDetectadas), totalMigradas = Number(stats.totalMigradas);
+  if (!Number.isSafeInteger(totalDetectadas) || totalDetectadas < 0 ||
+      !Number.isSafeInteger(totalMigradas) || totalMigradas < 0 ||
+      !Array.isArray(stats.asignaturas)) return { status: "error", code: "MIGRATION_STATS_INVALID" };
+  const asignaturasJson = JSON.stringify(stats.asignaturas);
+  const detalle = String(stats.detalle || "");
+  if (asignaturasJson.length > 50000 || detalle.length > 5000) return { status: "error", code: "MIGRATION_REPORT_TOO_LARGE" };
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) return { status: "error", code: "MIGRATION_REPORT_LOCK_TIMEOUT" };
+    const freshActor = getVerifiedAcademicIdentity_(request);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== String(actor.userId).trim() ||
+        String(freshActor.role || "").trim() !== String(actor.role || "").trim()) return { status: "error", code: "SESSION_IDENTITY_CHANGED" };
+    const freshScope = getVerifiedAcademicDepartmentScope_(request, ss, freshActor);
+    if (!freshScope || freshScope.authorized !== true || freshScope.institutionWide !== true) {
+      return { status: "error", code: freshScope && freshScope.code || "INSTITUTION_SCOPE_REQUIRED" };
+    }
+    const sheet = getOrCreateSheet(ss, "MigrationLogs");
+    if (sheet.getLastRow() === 0) sheet.appendRow(["Fecha", "TotalDetectadas", "TotalMigradas", "AsignaturasJSON", "Detalle", "UsuarioResponsable"]);
+    sheet.appendRow([new Date(), totalDetectadas, totalMigradas, asignaturasJson, detalle, freshActor.userId]);
+    return { status: "success", code: "MIGRATION_REPORT_RECORDED" };
+  } finally {
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 // Módulo de Matrícula
