@@ -18078,10 +18078,8 @@ function restoreDocumentVersion(payload) {
     const now = new Date(), currentFileId = String(currDoc[5] || "").trim();
     const currentHash = String(currDoc[15] || currDoc[14] || "").trim().toLowerCase();
     if (currentFileId) getPrivateStudentDocumentFile_(currentFileId, currDoc[4], { makePrivate: true });
-    const versionHistoryId = "VER-" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
-    verSheet.appendRow([versionHistoryId, documentoId, currDoc[4] || "", currentFileId, "",
-      currDoc[7] || now, freshActor.userId, "Reemplazado por restauración a versión " + versionId + ". Motivo: " + (motivo || "Restauración manual"),
-      now, String(currDoc[13] || "legacy"), currentHash]);
+    const previousDocumentRow = currDoc.slice(0, 18);
+    while (previousDocumentRow.length < 18) previousDocumentRow.push("");
     const updated = currDoc.slice(0, 18);
     while (updated.length < 18) updated.push("");
     updated[4] = targetVerified.fileName;
@@ -18094,7 +18092,54 @@ function restoreDocumentVersion(payload) {
     updated[13] = targetVersion;
     updated[14] = targetHash;
     updated[15] = targetHash;
-    docSheet.getRange(docIdx + 1, 1, 1, 18).setValues([updated]);
+    const versionHistoryId = "VER-" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
+    try {
+      verSheet.appendRow([versionHistoryId, documentoId, currDoc[4] || "", currentFileId, "",
+        currDoc[7] || now, freshActor.userId, "Reemplazado por restauración a versión " + versionId + ". Motivo: " + (motivo || "Restauración manual"),
+        now, String(currDoc[13] || "legacy"), currentHash]);
+      docSheet.getRange(docIdx + 1, 1, 1, 18).setValues([updated]);
+    } catch (writeError) {
+      let reconciled;
+      try {
+        reconciled = findDocument(docSheet);
+        if (reconciled.matches.length !== 1) throw new Error("DOCUMENT_ROW_AMBIGUOUS_OR_MISSING");
+      } catch (reconcileError) {
+        throw new Error("DOCUMENT_RESTORE_COMMIT_STATE_UNCERTAIN: " +
+          String(reconcileError && reconcileError.message || reconcileError));
+      }
+      const actual = reconciled.matches[0].row;
+      const matchesExpected = updated.every(function(value, index) {
+        return String(actual[index] || "") === String(value || "");
+      });
+      if (matchesExpected) {
+        try { logStructuredEvent("ACADEMIC", "restoreDocumentVersion", "WARN", "DOCUMENT_VERSION_RESTORE_ACK_LOST",
+          "La restauración quedó persistida aunque Sheets devolvió error; se reconcilió por documento y versión.",
+          { documentoId: documentoId, versionId: versionId }, freshActor.role); } catch (_) {}
+        return { status: "success", documentoId: documentoId, versionId: versionId,
+          versionDocumento: targetVersion, persistenciaRecuperada: true, message: "Documento restaurado exitosamente." };
+      }
+      const rollbackFailures = [];
+      try { docSheet.getRange(reconciled.matches[0].index + 1, 1, 1, previousDocumentRow.length).setValues([previousDocumentRow]); }
+      catch (rollbackError) { rollbackFailures.push("document row: " + String(rollbackError && rollbackError.message || rollbackError)); }
+      try {
+        const historyRows = verSheet.getDataRange().getValues(), historyMatches = [];
+        for (let i = 1; i < historyRows.length; i++) {
+          if (String(historyRows[i][0] || "").trim() === versionHistoryId) historyMatches.push(i + 1);
+        }
+        if (historyMatches.length === 1) verSheet.deleteRow(historyMatches[0]);
+        else if (historyMatches.length > 1) rollbackFailures.push("duplicate version history ID");
+      } catch (rollbackError) {
+        rollbackFailures.push("version history: " + String(rollbackError && rollbackError.message || rollbackError));
+      }
+      if (rollbackFailures.length) {
+        try { logStructuredEvent("ACADEMIC", "restoreDocumentVersion", "ERROR", "DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE",
+          "No fue posible completar la compensación de la restauración documental.",
+          { documentoId: documentoId, versionId: versionId, rollbackFailures: rollbackFailures }, freshActor.role); } catch (_) {}
+        throw new Error("DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
+          "; original failure: " + String(writeError && writeError.message || writeError));
+      }
+      throw writeError;
+    }
     try {
       logStructuredEvent("ACADEMIC", "restoreDocumentVersion", "INFO", "DOCUMENT_VERSION_RESTORED",
         "Documento restaurado desde una versión privada.",
