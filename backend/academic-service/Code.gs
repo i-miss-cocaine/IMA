@@ -2953,7 +2953,8 @@ function getAdmissionInterviews(payload) {
     return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
   }
   const allowedIds = solicitudId ? new Set([solicitudId]) : getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
-  const rows = getOrCreateSheet(ctx.ss, "EntrevistasAdmision").getDataRange().getValues().slice(1);
+  const interviewSheet = ctx.ss.getSheetByName("EntrevistasAdmision");
+  const rows = interviewSheet ? interviewSheet.getDataRange().getValues().slice(1) : [];
   let filtered = rows.filter(function(row) { return allowedIds.has(String(row[1] || "").trim()); });
   if (evaluadorUserId) filtered = filtered.filter(function(row) { return String(row[5] || "").trim() === evaluadorUserId; });
   const mapped = filtered.map(function(r) {
@@ -3066,7 +3067,8 @@ function getAdmissionEvaluations(payload) {
   const ctx = getAcademicAdmissionScopeContext_(payload, "getAdmissionEvaluations", solicitudId, "READ");
   if (!ctx.authorized) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
   const allowedIds = solicitudId ? new Set([solicitudId]) : getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
-  const rows = getOrCreateSheet(ctx.ss, "EvaluacionesAdmision").getDataRange().getValues().slice(1);
+  const evaluationSheet = ctx.ss.getSheetByName("EvaluacionesAdmision");
+  const rows = evaluationSheet ? evaluationSheet.getDataRange().getValues().slice(1) : [];
   const filtered = rows.filter(function(row) { return allowedIds.has(String(row[1] || "").trim()); });
   const mapped = filtered.map(function(r) {
     return {
@@ -3195,8 +3197,10 @@ function getWaitlist(payload) {
   if (!ctx.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
   const ss = ctx.ss;
   const allowedRequestIds = getAuthorizedAdmissionRequestIds_(ss, ctx.scope, payload, "READ");
-  const rows = getOrCreateSheet(ss, "ListaEsperaAdmision").getDataRange().getValues().slice(1);
-  const admRows = getOrCreateSheet(ss, "SolicitudesAdmision").getDataRange().getValues().slice(1);
+  const waitlistSheet = ss.getSheetByName("ListaEsperaAdmision");
+  const requestSheet = ss.getSheetByName("SolicitudesAdmision");
+  const rows = waitlistSheet ? waitlistSheet.getDataRange().getValues().slice(1) : [];
+  const admRows = requestSheet ? requestSheet.getDataRange().getValues().slice(1) : [];
 
   let filtered = rows.filter(function(row) { return allowedRequestIds.has(String(row[1] || "").trim()); });
   if (anolectivo) filtered = filtered.filter(r => String(r[2]).trim() === String(anolectivo).trim());
