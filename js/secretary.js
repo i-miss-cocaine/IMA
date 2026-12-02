@@ -185,7 +185,7 @@ window.openAdmissionDetailModal = function(solicitudId) {
     window.loadGuardianLinkageStatus(found);
 
     // [TAREA-F5-010] Cargar disponibilidad de cupos
-    window.loadAdmissionCapacityStatus(found.anolectivo, found.gradoSolicitado);
+    window.loadAdmissionCapacityStatus(found.anolectivo, found.gradoSolicitado, found.departmentId);
 
     // [TAREA-F5-011] Cargar seguimiento de notificaciones enviadas
     window.loadAdmissionNotificationLogs(found.solicitudId);
@@ -1488,14 +1488,14 @@ window.loadAdmissionNotificationLogs = async function(solicitudId) {
 };
 
 // [TAREA-F5-010] [Fase 5: Admisiones y Matrícula] - Consulta y visualización del desglose de capacidad de cupos por grado
-window.loadAdmissionCapacityStatus = async function(anolectivo, grado) {
+window.loadAdmissionCapacityStatus = async function(anolectivo, grado, departmentId) {
     const container = document.getElementById('modal-adm-capacity-container');
     if (!container) return;
 
     container.innerHTML = `<p class="text-gray-400"><i class="fas fa-spinner fa-spin mr-1"></i> Consultando disponibilidad de cupos...</p>`;
 
     try {
-        const res = await window.fetchApi('ACADEMIC', 'checkEnrollmentCapacity', { anolectivo, grado });
+        const res = await window.fetchApi('ACADEMIC', 'checkEnrollmentCapacity', { anolectivo, grado, departmentId });
         if (res && res.status === 'success') {
             let statusBadge = "bg-green-100 text-green-800 border-green-200";
             let statusText = "Cupos Disponibles";

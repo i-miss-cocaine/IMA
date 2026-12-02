@@ -2532,10 +2532,15 @@ function getAdmissionRequests(payload) {
     totalPages=Math.ceil(totalRecords/limit)||1;
     const startIndex=(pageNum-1)*limit;paginatedRows=filtered.slice(startIndex,startIndex+limit);
   }
-  const mapped=paginatedRows.map(row=>({solicitudId:row[0],fechaSolicitud:row[1],anolectivo:row[2],gradoSolicitado:row[3],
-    nombresAspirante:row[4],apellidosAspirante:row[5],identificacion:row[6],fechaNacimiento:row[7],
-    nombreResponsable:row[8],telefonoContacto:row[9],emailContacto:row[10],estadoSolicitud:row[11],
-    canalIngreso:row[12],observaciones:row[13],expedienteId:row[14]}));
+  const mapped=paginatedRows.map(row=>{
+    const requestOwner=assertAcademicAdmissionRequestScopeAccess_(ss,scope,String(row[0]||"").trim(),payload,"READ");
+    if(!requestOwner||requestOwner.authorized!==true||!String(requestOwner.departmentId||"").trim())return null;
+    return {solicitudId:row[0],fechaSolicitud:row[1],anolectivo:row[2],gradoSolicitado:row[3],
+      nombresAspirante:row[4],apellidosAspirante:row[5],identificacion:row[6],fechaNacimiento:row[7],
+      nombreResponsable:row[8],telefonoContacto:row[9],emailContacto:row[10],estadoSolicitud:row[11],
+      canalIngreso:row[12],observaciones:row[13],expedienteId:row[14],departmentId:String(requestOwner.departmentId).trim()};
+  });
+  if(mapped.some(function(item){return !item;}))return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   return {status:"success",requests:mapped,pagination:{currentPage:pageNum,pageSize:limit,totalRecords,totalPages}};
 }
 function generateConsolidatedAttendanceAndCoexistenceReport(payload) {
@@ -18426,8 +18431,10 @@ function checkEnrollmentCapacity(payload) {
     return {
       status: "success", anolectivo: anolectivo, grado: grado, seccion: seccion, departmentId: departmentId,
       ofertaId: selectedOffer ? selectedOffer.ofertaId : "",
-      capacidadMaxima: capacidadMaxima, totalMatriculados: currentEnrolled, cuposReservados: reservedSlots,
-      totalOcupados: totalOcupados, cuposLibres: Math.max(0, capacidadMaxima - totalOcupados), hayCupo: hayCupo
+      capacidadMaxima: capacidadMaxima, totalMatriculados: currentEnrolled, inscritosActuales: currentEnrolled,
+      cuposReservados: reservedSlots, plazasReservadas: reservedSlots,
+      totalOcupados: totalOcupados, cuposLibres: Math.max(0, capacidadMaxima - totalOcupados),
+      cuposDisponibles: Math.max(0, capacidadMaxima - totalOcupados), hayCupo: hayCupo
     };
   } finally {
     if (held) { try { lock.releaseLock(); } catch (_) {} }
