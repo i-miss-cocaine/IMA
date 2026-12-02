@@ -5361,4 +5361,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - \`getStudentGuardians\` conserva autorización, identidad y ownership, pero consulta \`RelacionesEstudianteTutor\` y \`ResponsablesTutores\` mediante \`getSheetByName\`; hojas ausentes producen colección vacía sin crear estructura.
 - Se preserva el mapeo de relaciones activas y se excluyen responsables inexistentes o ambiguos; no se alteran rutas de escritura.
 - Contrato \`academic-student-guardians-read-no-side-effects.contract.test.js\`: 4 escenarios de datos existentes, hojas ausentes, denegaciones y selector inválido.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- GitHub Actions run 46897868342, SHA exacto 8326040e733a2c1d644e000fe75263c60cda84d0: SUCCESS, 920/920 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-11: consultas públicas de admisión sin mutación de esquema
+- `getAdmissionDraft` y `getPublicAdmissionStatus` consultan solo hojas y encabezados de token existentes; una hoja o columna ausente produce respuesta no reveladora de no encontrado sin crear hojas ni modificar encabezados.
+- La validación y el hash de token opaco se mantienen. Los hashes duplicados fallan cerrados; `ensureAdmissionTokenColumn` queda reservado a flujos de escritura/migración.
+- Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hoja ausente, encabezado ausente, lectura válida y hash duplicado; cero escrituras comprobadas.
+- GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 permanece pendiente para validación real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
