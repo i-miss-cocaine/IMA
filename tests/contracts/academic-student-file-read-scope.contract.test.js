@@ -70,3 +70,10 @@ test("la UI del expediente envía los identificadores y campos que esperan los e
  assert.match(teacher,/unlinkStudentGuardian', \{ relacionId: gId \}/);
  assert.match(teacher,/targetExpedienteId: currentStudentFile\.expedienteId/);
 });
+
+test("la UI descarga documentos por endpoint autorizado sin exponer URL de Drive",()=>{
+ const teacher=fs.readFileSync(path.join(__dirname,"../../js/teacher.js"),"utf8");
+ assert.match(teacher,/getStudentDocumentFile',[\s\S]{0,180}documentoId: documentoId,[\s\S]{0,100}expedienteId: currentStudentFile\.expedienteId/);
+ assert.match(teacher,/atob\(file\.fileData\)/);
+ assert.doesNotMatch(teacher,/href="\$\{d\.archivoUrl \|\| d\.driveUrl\}"/);
+});

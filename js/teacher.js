@@ -9475,14 +9475,48 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                         </div>
                         <div>
                             <div class="font-bold text-xs text-slate-800">${d.nombreArchivo || d.tipoDocumento || 'Documento'}</div>
-                            <div class="text-[10px] text-slate-500">${d.tipoDocumento || 'General'} | Fecha: ${d.fechaCarga ? window.IMARegionalFormatters.formatDate(d.fechaRecepcion) : 'Reciente'}</div>
+                            <div class="text-[10px] text-slate-500">${d.tipoDocumento || 'General'} | Fecha: ${d.fechaRecepcion ? window.IMARegionalFormatters.formatDate(d.fechaRecepcion) : 'Reciente'}</div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        ${d.archivoUrl || d.driveUrl ? `<a href="${d.archivoUrl || d.driveUrl}" target="_blank" class="px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold uppercase hover:bg-blue-700">Ver / Descargar</a>` : ''}
+                        ${d.tieneArchivo ? `<button type="button" class="btn-open-student-document px-3 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold uppercase hover:bg-blue-700" data-document-id="${d.documentoId}">Ver / Descargar</button>` : '<span class="text-[10px] text-slate-400">Sin archivo</span>'}
                     </div>
                 </div>
             `).join('');
+
+            container.querySelectorAll('.btn-open-student-document').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const documentoId = btn.getAttribute('data-document-id');
+                    if (!documentoId || !currentStudentFile) return;
+                    try {
+                        btn.disabled = true;
+                        const fileResponse = await fetchApi('ACADEMIC', 'getStudentDocumentFile', {
+                            documentoId: documentoId,
+                            expedienteId: currentStudentFile.expedienteId
+                        });
+                        const file = fileResponse && fileResponse.data;
+                        if (!fileResponse || fileResponse.status !== 'success' || !file || !file.fileData) {
+                            throw new Error(fileResponse && fileResponse.message || 'El archivo no está disponible.');
+                        }
+                        const binary = atob(file.fileData);
+                        const bytes = new Uint8Array(binary.length);
+                        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                        const blob = new Blob([bytes], { type: file.mimeType || 'application/octet-stream' });
+                        const url = window.URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = file.fileName || 'documento';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+                    } catch (error) {
+                        alert(error && error.message || 'No fue posible descargar el documento.');
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
+            });
         } catch (err) {
             console.error('Error al cargar documentos:', err);
             container.innerHTML = '<div class="text-center p-4 text-red-500 text-xs">Error al consultar documentos del expediente.</div>';

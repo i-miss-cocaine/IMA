@@ -16842,8 +16842,8 @@ function getStudentTimeline(payload) {
   // Consultar auditoría de cambios de entidad (HistorialCambiosEntidad) y Fusiones de Expedientes (FusionesExpedientes)
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const histSheet = getOrCreateSheet(ss, "HistorialCambiosEntidad");
-    const histRows = histSheet.getDataRange().getValues().slice(1);
+    const histSheet = ss.getSheetByName("HistorialCambiosEntidad");
+    const histRows = histSheet ? histSheet.getDataRange().getValues().slice(1) : [];
 
     histRows.forEach(h => {
       if (String(h[3]).trim() === targetExpId) {
@@ -16860,8 +16860,8 @@ function getStudentTimeline(payload) {
       }
     });
 
-    const mergeSheet = getOrCreateSheet(ss, "FusionesExpedientes");
-    const mergeRows = mergeSheet.getDataRange().getValues().slice(1);
+    const mergeSheet = ss.getSheetByName("FusionesExpedientes");
+    const mergeRows = mergeSheet ? mergeSheet.getDataRange().getValues().slice(1) : [];
     mergeRows.forEach(m => {
       if (String(m[1]).trim() === targetExpId || String(m[2]).trim() === targetExpId) {
         events.push({
