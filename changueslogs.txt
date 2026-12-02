@@ -5208,3 +5208,20 @@ PROCESO DE DESARROLLO — DESBLOQUEO DE PRUEBAS Y EJECUCIÓN ALTERNATIVA (2026-1
 - **Normativa:** registrado en `Normas_Desarollo.md` §17.9 (versión 1.7), con pasos reutilizables y el caso documentado.
 - **Continuidad:** TASK-153 sigue En ejecución; este registro no constituye cierre global ni crea C3.018.
 
+
+
+[2026-12-02] TASK-153 — continuidad USER/ACADEMIC: auditorías, documentos, importaciones y reportes
+- Auditoría de planificación y auditoría académica: actor autenticado y alcance institucional según el esquema; las bitácoras departamentales solo muestran acciones del actor y redactan identificadores/datos anteriores/nuevos. USER: reportes globales de auditoría y privilegios requieren ámbito institucional; conciliación de identidades serializa autoFix y revalida ámbito.
+- Documentos ACADEMIC: auditoría de identificadores limitada a ámbito institucional; conciliación de Drive y avisos de vencimiento filtran ownership; notificaciones usan userId real. Exenciones, actualización de estado y restauración de versiones tienen preflight, lock y revalidación, evitan duplicados y verifican hash/versionado.
+- Horarios: exportación filtra por año lectivo; importación valida identidad/ámbito antes del lock, revalida bajo lock y valida año y límites horarios. Reportes de migración requieren ámbito institucional, métricas válidas y append serializado.
+- Catálogos USER/ACADEMIC usan rol de sesión. La ruta heredada USER.generateInstitutionalReport queda fail-closed por fuentes cross-service sin ownership, esquema académico obsoleto y datos ficticios; devuelve las acciones propietarias ACADEMIC.getCurricularAnalyticsReport y ACCOUNTING.getPaymentVouchers. Integración de interfaz pendiente.
+- Pruebas añadidas/extendidas en 10 contratos de auditoría, documentos, horarios, migración y reportes. Runs iniciales: 46795734846 (706/708), 46796573230 (725/727), 46798049638 (760/761); fallos diagnosticados y corregidos sin retirar escenarios. CI final 46798190723, SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063: 761/761 Node PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS (Node 24).
+- Node CLI local NOT RUN por DNS de github.com. CI/REMOTO PASS; Apps Script/Sheets/Drive real Pendiente beta. TASK-153 sigue En ejecución; C3.017 último checkpoint formal.
+
+=============================================================================
+PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD (2026-12-02)
+=============================================================================
+- **Causa raíz y resolución:** los fallos de pruebas no se silenciaron ni se eliminaron. Se inspeccionaron logs de Actions y código exacto; se corrigieron el esquema/fixture de auditoría, el escape y captura del patrón horario y la verificación explícita de roles permitidos en reportes. Se añadieron pruebas de límites y aislamiento para conservar evidencia.
+- **Estrategia de ejecución:** al no poder clonar por DNS, se usó la API GitHub para preparar commits en la rama autorizada y el workflow existente para ejecutar Node 24. Las ejecuciones se correlacionaron por SHA; se consultaron jobs, pasos y logs antes de declarar PASS.
+- **Resultado reproducible:** run 46798190723 sobre SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063, 761/761 pruebas, 11 node --check y git diff --check PASS. El resultado es CI/REMOTO, no Node CLI local ni prueba BETA de servicios Google.
+- **Limitación abierta:** la ruta USER.generateInstitutionalReport no se reactivará con datos sintéticos ni sin ownership. La interfaz debe dirigir las consultas al servicio propietario. Permanecen pendientes la revisión de checkEnrollmentCapacity, merge/unmerge y BETA real.

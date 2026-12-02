@@ -5442,3 +5442,6 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 
 
 - C1.726 verificado: GitHub Actions 46550155782 SUCCESS; 285/285 Node tests, 9 node --check y git diff --check PASS. Queda pendiente la prueba BETA con Drive real/despliegue Apps Script; no se declara verificada en producción.
+
+
+- **Avance C1.742 — TASK-153, auditorías USER/ACADEMIC, documentos e informes:** se limitaron las bitácoras y reportes globales por identidad/ámbito; la conciliación de identidades ahora usa lock y revalidación; la conciliación documental y alertas de vencimiento aplican ownership y resuelven el userId real. Se protegieron exenciones, estados y restauración de documentos con preflight y revalidación bajo lock. Importación/exportación de horarios filtra año lectivo y protege el lock. Los catálogos usan rol verificado; la agregación heredada generateInstitutionalReport queda fail-closed y remite a ACADEMIC/ACCOUNTING porque usaba fuentes sin ownership, esquema obsoleto y datos ficticios. CI run 46798190723 sobre SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063: 761/761 pruebas, 11 node --check y git diff --check PASS. Node CLI local NOT RUN por DNS; beta Apps Script/Sheets/Drive pendiente. TASK-153 sigue En ejecución; C3.017 sigue último checkpoint formal. Siguiente: checkEnrollmentCapacity, merge/unmerge y enrutamiento de interfaz de informes.
