@@ -272,3 +272,12 @@ test("importBulkClassSchedules rechaza un año lectivo que no coincide con la of
  const r=c.importBulkClassSchedules({anoLectivo:"2026",filas:[{horarioId:"N1",ofertaId:"OFE-A",diaSemana:"Lunes",horaInicio:"08:00",horaFin:"09:00"}]});
  assert.equal(r.status,"warning");assert.equal(r.conflictos[0].reason,"ACADEMIC_YEAR_MISMATCH");assert.equal(c.sheets.HorariosClase.rows().length,1);
 });
+
+test("importBulkClassSchedules rechaza horas fuera de rango y fin anterior al inicio",()=>{
+ const c1=context();
+ const invalid=c1.importBulkClassSchedules({filas:[{horarioId:"N1",ofertaId:"OFE-A",diaSemana:"Lunes",horaInicio:"25:00",horaFin:"26:00"}]});
+ assert.equal(invalid.status,"warning");assert.equal(invalid.conflictos[0].reason,"SCHEDULE_TIME_INVALID");
+ const c2=context();
+ const reversed=c2.importBulkClassSchedules({filas:[{horarioId:"N2",ofertaId:"OFE-A",diaSemana:"Lunes",horaInicio:"09:00",horaFin:"08:00"}]});
+ assert.equal(reversed.status,"warning");assert.equal(reversed.conflictos[0].reason,"SCHEDULE_TIME_INVALID");
+});
