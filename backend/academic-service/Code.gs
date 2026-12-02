@@ -6236,16 +6236,122 @@ function importBulkClassSchedules(payload) {
         validos: valid, conflictos: conflicts, duplicados: duplicates };
     }
     const now = new Date().toISOString();
-    valid.forEach(item => {
-      const at = rows.findIndex(row => String(row[m.horarioid] || "").trim() === item.id);
-      const values = [item.offerId, item.day, item.start, item.end, item.room, item.doc, item.state, now];
-      if (at >= 0) sh.getRange(at + 2, m.ofertaid + 1, 1, 8).setValues([values]);
-      else sh.appendRow([item.id].concat(values));
+    const lastModifiedIndex = info.data[0].map(value => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "")).indexOf("ultimamodificacion");
+    const writePlan = valid.map(item => {
+      const existingIndex = rows.findIndex(row => String(row[m.horarioid] || "").trim() === item.id);
+      const previousRow = existingIndex >= 0 ? rows[existingIndex].slice() : null;
+      const expectedRow = previousRow ? previousRow.slice() : new Array(info.data[0].length).fill("");
+      expectedRow[m.horarioid] = item.id;
+      expectedRow[m.ofertaid] = item.offerId;
+      expectedRow[m.diasemana] = item.day;
+      expectedRow[m.horainicio] = item.start;
+      expectedRow[m.horafin] = item.end;
+      expectedRow[m.aulacodigo] = item.room;
+      expectedRow[m.docenteuserid] = item.doc;
+      expectedRow[m.estado] = item.state;
+      if (lastModifiedIndex >= 0) expectedRow[lastModifiedIndex] = now;
+      return { id: item.id, existingIndex: existingIndex, previousRow: previousRow, expectedRow: expectedRow };
     });
-    logStructuredEvent("ACADEMIC", "importBulkClassSchedules", "INFO", "BULK_SCHEDULE_IMPORTED",
-      "Importación limitada al ámbito departamental verificado.",
-      { institutionId: scope.institutionId, actorUserId: refreshedActor.userId, countInserted: valid.length }, refreshedActor.role);
-    return { status: "success", countInserted: valid.length };
+    const rowMatches = function(actual, expected) {
+      if (!actual || !expected) return false;
+      for (let i = 0; i < expected.length; i++) {
+        if (String(actual[i] === undefined || actual[i] === null ? "" : actual[i]) !==
+            String(expected[i] === undefined || expected[i] === null ? "" : expected[i])) return false;
+      }
+      return true;
+    };
+    try {
+      writePlan.forEach(operation => {
+        if (operation.existingIndex >= 0) {
+          sh.getRange(operation.existingIndex + 2, 1, 1, operation.expectedRow.length).setValues([operation.expectedRow]);
+        } else {
+          sh.appendRow(operation.expectedRow);
+        }
+      });
+    } catch (writeError) {
+      let currentRows;
+      try { currentRows = sh.getDataRange().getValues(); }
+      catch (reconcileError) {
+        throw new Error("SCHEDULE_IMPORT_COMMIT_STATE_UNCERTAIN: " +
+          String(reconcileError && reconcileError.message || reconcileError));
+      }
+      const located = writePlan.map(operation => {
+        const matches = [];
+        for (let i = 1; i < currentRows.length; i++) {
+          if (String(currentRows[i][m.horarioid] || "").trim() === operation.id) matches.push({ row: currentRows[i], rowNumber: i + 1 });
+        }
+        return { operation: operation, matches: matches };
+      });
+      const allPersisted = located.every(item => item.matches.length === 1 &&
+        rowMatches(item.matches[0].row, item.operation.expectedRow));
+      if (!allPersisted) {
+        const rollbackFailures = [];
+        for (let i = located.length - 1; i >= 0; i--) {
+          const item = located[i], operation = item.operation;
+          if (item.matches.length > 1) {
+            rollbackFailures.push(operation.id + ": ambiguous rows");
+            continue;
+          }
+          if (operation.existingIndex >= 0) {
+            if (!item.matches.length) {
+              rollbackFailures.push(operation.id + ": previous row missing");
+              continue;
+            }
+            const actual = item.matches[0].row;
+            if (rowMatches(actual, operation.previousRow)) continue;
+            if (!rowMatches(actual, operation.expectedRow)) {
+              rollbackFailures.push(operation.id + ": row differs from previous and expected state");
+              continue;
+            }
+            try {
+              sh.getRange(item.matches[0].rowNumber, 1, 1, operation.previousRow.length).setValues([operation.previousRow]);
+            } catch (rollbackError) {
+              let restored = false;
+              try {
+                const afterRows = sh.getDataRange().getValues(), afterMatches = [];
+                for (let j = 1; j < afterRows.length; j++) {
+                  if (String(afterRows[j][m.horarioid] || "").trim() === operation.id) afterMatches.push(afterRows[j]);
+                }
+                restored = afterMatches.length === 1 && rowMatches(afterMatches[0], operation.previousRow);
+              } catch (_) {}
+              if (!restored) rollbackFailures.push(operation.id + ": " + String(rollbackError && rollbackError.message || rollbackError));
+            }
+          } else if (item.matches.length) {
+            if (!rowMatches(item.matches[0].row, operation.expectedRow)) {
+              rollbackFailures.push(operation.id + ": inserted row differs from expected state");
+              continue;
+            }
+            try { sh.deleteRow(item.matches[0].rowNumber); }
+            catch (rollbackError) {
+              let removed = false;
+              try {
+                const afterRows = sh.getDataRange().getValues();
+                removed = !afterRows.slice(1).some(row => String(row[m.horarioid] || "").trim() === operation.id);
+              } catch (_) {}
+              if (!removed) rollbackFailures.push(operation.id + ": " + String(rollbackError && rollbackError.message || rollbackError));
+            }
+          }
+        }
+        if (rollbackFailures.length) {
+          try {
+            logStructuredEvent("ACADEMIC", "importBulkClassSchedules", "ERROR", "SCHEDULE_IMPORT_ROLLBACK_INCOMPLETE",
+              "No fue posible completar la compensación de la importación de horarios.",
+              { institutionId: scope.institutionId, actorUserId: refreshedActor.userId, rollbackFailures: rollbackFailures },
+              refreshedActor.role);
+          } catch (_) {}
+          throw new Error("SCHEDULE_IMPORT_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
+            "; original failure: " + String(writeError && writeError.message || writeError));
+        }
+        throw writeError;
+      }
+    }
+    let auditCompletionRecorded = true;
+    try {
+      logStructuredEvent("ACADEMIC", "importBulkClassSchedules", "INFO", "BULK_SCHEDULE_IMPORTED",
+        "Importación limitada al ámbito departamental verificado.",
+        { institutionId: scope.institutionId, actorUserId: refreshedActor.userId, countInserted: valid.length }, refreshedActor.role);
+    } catch (_) { auditCompletionRecorded = false; }
+    return { status: "success", countInserted: valid.length, auditCompletionRecorded: auditCompletionRecorded };
   } finally {
     if (held) lock.releaseLock();
   }
