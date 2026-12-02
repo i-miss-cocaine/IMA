@@ -16984,10 +16984,10 @@ function mergeStudentFiles(payload) {
     const collectIds = function(data, idColumn, ownerColumn) {
       const ids = [], counts = Object.create(null);
       for (let i = 1; i < data.length; i++) {
-        if (String(data[i][ownerColumn] || "").trim() !== sourceExpedienteId) continue;
         const id = String(data[i][idColumn] || "").trim();
+        if (id) counts[id] = (counts[id] || 0) + 1;
+        if (String(data[i][ownerColumn] || "").trim() !== sourceExpedienteId) continue;
         if (!id) throw new Error("MERGE_TRANSFER_ID_MISSING");
-        counts[id] = (counts[id] || 0) + 1;
         ids.push({ id: id, row: i + 1 });
       }
       if (ids.some(function(item) { return counts[item.id] !== 1; })) throw new Error("MERGE_TRANSFER_ID_AMBIGUOUS");
@@ -17146,7 +17146,7 @@ function unmergeStudentFiles(payload) {
       documentIds = JSON.parse(String(records[0].row[6] || ""));
       movementIds = JSON.parse(String(records[0].row[7] || ""));
     } catch (_) { throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED"); }
-    if (!String(records[0].row[1] || "").trim() || !Array.isArray(documentIds) || !Array.isArray(movementIds) ||
+    if (!String(records[0].row[1] || "").trim() || String(records[0].row[1] || "").trim() === sourceExpedienteId || !Array.isArray(documentIds) || !Array.isArray(movementIds) ||
         new Set(documentIds).size !== documentIds.length || new Set(movementIds).size !== movementIds.length ||
         documentIds.some(function(id) { return typeof id !== "string" || !id.trim(); }) ||
         movementIds.some(function(id) { return typeof id !== "string" || !id.trim(); })) {

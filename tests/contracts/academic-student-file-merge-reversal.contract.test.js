@@ -95,3 +95,19 @@ test("unmergeStudentFiles rechaza evidencia duplicada sin adquirir lock",()=>{
  assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
  assert.equal(c.state.lockCalls,0);assert.equal(c.docs.rows()[1][1],"EXP-T");
 });
+
+test("mergeStudentFiles rechaza IDs de documentos duplicados fuera del expediente origen",()=>{
+ const c=context();
+ c.docs.appendRow(["DOC-S","EXP-T"]);
+ vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/MERGE_TRANSFER_ID_AMBIGUOUS/);
+ assert.equal(c.state.lockCalls,1);assert.equal(c.docs.rows()[1][1],"EXP-S");assert.equal(c.exp.rows()[2][7],"Activo");
+});
+test("unmergeStudentFiles rechaza un ledger que apunta al mismo expediente",()=>{
+ const header=["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"];
+ const c=context({mergeRows:[header,["FUS-1","EXP-S","EXP-S","Motivo","DIR-1",new Date().toISOString(),'[]','[]',"ACTIVA"]]});
+ c.exp.getRange(3,8).setValue("Fusionado");
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
+ assert.equal(c.state.lockCalls,0);
+});
