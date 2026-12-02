@@ -6181,13 +6181,10 @@ function saveFormativeEvaluation(payload) {
   const permission=validateRolePermission("saveFormativeEvaluation",request);
   if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
   const actorId=String(request._verifiedUserId||"").trim();
-  if(!actorId||getUserVerifiedRole(request)==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  if(!actorId)return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {status:"error",code:"FORMATIVE_EVALUATION_LOCK_TIMEOUT"};
   try {
-    const lockedPermission=validateRolePermission("saveFormativeEvaluation",request);
-    if(!lockedPermission||lockedPermission.authorized!==true||
-        String(request._verifiedUserId||"").trim()!==actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     const access=getAuthorizedUserStudentIds_(request,ss);
     if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
@@ -6241,13 +6238,10 @@ function saveSupportPlan(payload) {
   const permission=validateRolePermission("saveSupportPlan",request);
   if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
   const actorId=String(request._verifiedUserId||"").trim();
-  if(!actorId||getUserVerifiedRole(request)==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  if(!actorId)return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {status:"error",code:"SUPPORT_PLAN_LOCK_TIMEOUT"};
   try {
-    const lockedPermission=validateRolePermission("saveSupportPlan",request);
-    if(!lockedPermission||lockedPermission.authorized!==true||
-        String(request._verifiedUserId||"").trim()!==actorId)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=getAuthorizedUserStudentIds_(request,ss);
     if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
     const sheet=getOrCreateSheet(ss,"PlanesAcompanamiento");
