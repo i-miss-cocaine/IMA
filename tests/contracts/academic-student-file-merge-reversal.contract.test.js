@@ -46,14 +46,14 @@ test("mergeStudentFiles no modifica datos si el lock no está disponible",()=>{
 });
 test("unmergeStudentFiles rechaza fusiones antiguas sin evidencia de filas transferidas",()=>{
  const c=context({mergeRows:[["FUS-OLD","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString()]]});
- c.exp.rows()[2][7]="Fusionado";
+ c.exp.getRange(3,8).setValue("Fusionado");
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
  assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
  assert.equal(c.state.lockCalls,0);assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
 test("unmergeStudentFiles restaura únicamente IDs registrados y revierte el ledger",()=>{
  const c=context({mergeRows:[["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"],["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
- c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-T";c.mov.rows()[1][1]="EXP-T";
+ c.exp.getRange(3,8).setValue("Fusionado");c.docs.getRange(2,2).setValue("EXP-T");c.mov.getRange(2,2).setValue("EXP-T");
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
  const r=c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"});
  assert.equal(r.status,"success");assert.equal(r.restoredDocuments,1);assert.equal(r.restoredMovements,1);
@@ -62,14 +62,14 @@ test("unmergeStudentFiles restaura únicamente IDs registrados y revierte el led
 });
 test("unmergeStudentFiles falla cerrado si un recurso transferido cambió desde la fusión",()=>{
  const c=context({mergeRows:[["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"],["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
- c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-OTHER";c.mov.rows()[1][1]="EXP-T";
+ c.exp.getRange(3,8).setValue("Fusionado");c.docs.getRange(2,2).setValue("EXP-OTHER");c.mov.getRange(2,2).setValue("EXP-T");
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
  assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_STATE_CONFLICT/);
  assert.equal(c.mov.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
 test("unmergeStudentFiles revalida ownership bajo lock antes de restaurar",()=>{
  const c=context({mergeRows:[["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"],["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
- c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-T";c.mov.rows()[1][1]="EXP-T";
+ c.exp.getRange(3,8).setValue("Fusionado");c.docs.getRange(2,2).setValue("EXP-T");c.mov.getRange(2,2).setValue("EXP-T");
  const accessSeq=[{authorized:true,departmentId:"DEP-A"},{authorized:true,departmentId:"DEP-A"},{authorized:false,code:"RESOURCE_SCOPE_DENIED"}];
  c.assertStudentExpedienteScopeAccess_=()=>{c.state.accessCalls++;return accessSeq[Math.min(c.state.accessCalls-1,accessSeq.length-1)];};
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
