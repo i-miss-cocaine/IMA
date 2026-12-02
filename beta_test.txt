@@ -500,3 +500,18 @@
   5. Probar hojas de planificación/revisiones ausentes y confirmar lecturas vacías/NOT_FOUND sin crear hojas.
 - **Resultado esperado:** ningún plan o historial cruza departamentos sin permiso explícito y las lecturas no mutan estructura.
 - **Evidencia requerida:** roles, scopes, ofertas y planes anonimizados, resultados y estado de hojas antes/después.
+
+
+## BETA-FUNC-157 — TASK-153: supervisiones y planes de mejora por ownership
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** validar que cada docente solo vea sus supervisiones y que los roles de gestión solo vean docentes de departamentos autorizados.
+- **Precondiciones:** deployment ACADEMIC; docentes PROF-A/DEP-A y PROF-B/DEP-B; supervisiones, observaciones y planes de mejora de ambos.
+- **Pasos:**
+  1. Como PROF-A, consultar supervisiones, observaciones y planes; confirmar que solo ve SUP-A.
+  2. Solicitar explícitamente SUP-B/PROF-B desde PROF-A y confirmar NOT_FOUND/colección vacía.
+  3. Como Director con scope DEP-A, confirmar que solo aparecen SUP-A y PLAN-A.
+  4. Como Director institucional, verificar acceso global permitido.
+  5. Probar asignaciones ambiguas, docentes sin asignación activa y hojas ausentes; confirmar exclusión segura sin crear estructura.
+- **Resultado esperado:** ninguna observación o plan de mejora cruza departamentos ni docentes sin permiso.
+- **Evidencia requerida:** roles/scopes anonimizados, IDs de supervisión/plan, resultados y estado de hojas antes/después; sin datos personales.

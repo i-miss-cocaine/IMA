@@ -5491,3 +5491,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-pedagogical-planning-read-scope.contract.test.js`: 5 escenarios de self-scope docente, scope departamental, scope de coordinador, catálogos ausentes y ausencia de hojas.
 - GitHub Actions run 46905469167, SHA exacto da7cc6982deaba16d166fca1e77e077fa1b1dc22: SUCCESS, 981/981 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-156 pendiente para validar asignaciones y revisiones reales. TASK-153 continúa En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-25: lecturas de supervisión y planes de mejora con ownership
+- Se incorpora `getAcademicSupervisionReadContext_`: Profesor queda limitado a sus propias supervisiones; Dirección/Subdirección/Secretaría requieren scope departamental verificado y una asignación docente activa, única y mapeable a una oferta dentro del departamento.
+- `getTeacherSupervisions`, `getSupervisionObservation` y `getTeacherImprovementPlans` aplican ese contexto; los IDs fuera de alcance devuelven vacío/NOT_FOUND y observaciones duplicadas se tratan como ambiguas.
+- Las consultas usan `getSheetByName` y no crean hojas. La asociación docente/oferta ambigua entre departamentos falla cerrada.
+- Contrato nuevo `academic-supervision-read-scope.contract.test.js`: 4 escenarios de self-scope, aislamiento por departamento, acceso a observaciones/planes y ausencia de hojas/catálogos.
+- GitHub Actions run 46905992341, SHA exacto b9a2fb6b960d6bb07d66bfd7f8ddad5a3c2371b7: SUCCESS, 985/985 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-157 pendiente para validar expedientes docentes reales y ownership. TASK-153 sigue En ejecución; C3.017 sigue siendo el último checkpoint formal.
