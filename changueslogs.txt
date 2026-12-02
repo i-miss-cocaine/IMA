@@ -5297,3 +5297,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato academic-schedule-mutation-scope ampliado con 4 escenarios: rollback de escritura parcial, append con ACK perdido, encabezados reordenados/columnas extra y rollback incompleto.
 - CI run 46894151273, SHA exacto c4cd22438218fcda870250c37fba43610dfc15c3: SUCCESS, 889/889 Node PASS, 11/11 node --check PASS, git diff --check PASS. Node CLI local NOT RUN; evidencia CI/REMOTO. BETA-FUNC-067 Pendiente beta para Apps Script/Sheets reales.
 - TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal. Siguiente alcance elegible: continuar la auditoría de búsquedas e importaciones/exportaciones restantes por ownership y evitar efectos laterales de lectura.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-03: búsquedas de duplicados sin efectos laterales
+- `findDuplicateStudents` ya no usa `getOrCreateSheet` para leer SolicitudesAdmision y ExpedientesEstudiantes. Las hojas ausentes se tratan como conjuntos vacíos; una búsqueda no crea ni modifica hojas.
+- Se mantiene la validación de permiso/identidad/ámbito y el filtrado de candidatos por ownership único activo de expedientes y solicitudes. Los contratos verifican aislamiento DEP-A/DEP-B, payload de departamento ignorado, DNI enmascarado, identidad/permiso/scope denegados y ausencia de creación de hojas.
+- Contrato nuevo `academic-duplicate-student-search-scope.contract.test.js`: 4 escenarios. El primer CI run 46894547467 tuvo 892/893 PASS por una aserción deepStrictEqual entre realms VM; se normalizó la colección del fixture sin cambiar la lógica ni retirar cobertura.
+- CI final run 46894696795, SHA exacto 1ffe830602fb794bfe8ef2b5f671aa0d4bfe695a: SUCCESS, 893/893 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. No requiere prueba beta adicional para el comportamiento de lectura aislado. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
