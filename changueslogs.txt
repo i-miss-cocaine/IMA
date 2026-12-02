@@ -5192,3 +5192,19 @@ C1.757–C1.758 — IMA-ITER-20261201-019 — TASK-153: ANALÍTICA CURRICULAR Y 
 - ACADEMIC: `registerSpreadsheetSource` valida el permiso antes de validar el destino/adquirir lock; `registerSpreadsheetSource` y `manageReusableResource` reutilizan identidad, permiso y ámbito ya verificados durante la escritura bloqueada. Se mantienen locks e integridad funcional.
 - Contratos actualizados para verificar autorización única, denegación temprana y reutilización del contexto. Commits: `a38b7fc6`, `066bf181`, `e96984d8`, `77de6e97`, `50fde6f1`.
 - Node CLI local NOT RUN: git clone falló por DNS. GitHub Actions/status checks para el HEAD actual no verificables; no se declara PASS. Apps Script real y beta no ejecutados. TASK-153 sigue En ejecución; no emitir C3.018.
+
+
+=============================================================================
+PROCESO DE DESARROLLO — DESBLOQUEO DE PRUEBAS Y EJECUCIÓN ALTERNATIVA (2026-12-02)
+=============================================================================
+
+- **Tarea:** TASK-153, cambios USER/ACADEMIC; rama exclusiva `NG_beta_0.0.0.1_work`.
+- **Bloqueo:** el checkout local por `git clone` falló con `Could not resolve host: github.com`; Node CLI local quedó sin ejecución. La consulta especializada de workflows por commit tampoco mostraba los runs push.
+- **Diagnóstico y estrategia alternativa:** se consultó el repositorio mediante la API GitHub para verificar archivos, commits y workflow. Se inspeccionó `.github/workflows/developer-service-registry.yml` y se comprobó que ya ejecutaba Node 24, once `node --check`, `git diff --check` y toda la suite `node --test tests/contracts/*.test.js`. Se consultó directamente REST `/actions/runs?branch=NG_beta_0.0.0.1_work`, filtrando por SHA, y se recuperaron jobs/logs.
+- **Primer resultado:** run `46790721054`, SHA `77de6e9728c2ad6af7ab2730d53797bf4789709d`: 701 pruebas, 698 PASS y 3 FAIL. Los tres fallos correspondían a expectativas obsoletas que todavía exigían revalidar permiso/ámbito dentro del lock, mientras el cambio debía garantizar una única autorización al entrar. Se revisaron los stack traces y se corrigieron los contratos para comprobar la autorización única y la reutilización del contexto, sin retirar casos ni debilitar aserciones.
+- **Resultado corregido:** commit `50fde6f197a53541192228cdc50610ea1e806ef4`; run `46790767684` (311), mismo SHA: **701/701 pruebas PASS, 0 FAIL; 11/11 node --check PASS; git diff --check PASS; job contract SUCCESS**.
+- **Método de desbloqueo:** CI remoto existente, activado por push a la rama autorizada; consulta directa de ejecuciones REST y lectura de jobs/logs. No fue necesario clonar el repositorio ni introducir un workflow adicional.
+- **Clasificación de evidencia:** CI/REMOTO PASS. Node CLI local: NOT RUN. Pruebas beta con Apps Script, Sheets y Drive reales: Pendiente beta. La ejecución cubre el SHA funcional `50fde6f...`; no se atribuye automáticamente a commits documentales posteriores.
+- **Normativa:** registrado en `Normas_Desarollo.md` §17.9 (versión 1.7), con pasos reutilizables y el caso documentado.
+- **Continuidad:** TASK-153 sigue En ejecución; este registro no constituye cierre global ni crea C3.018.
+
