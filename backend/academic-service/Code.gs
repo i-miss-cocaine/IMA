@@ -16497,7 +16497,7 @@ function getEarlyWarningAlerts(payload) {
       return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
     }
     const studentIndex = getAcademicScopedStudentIdentityIndex_(payload, ss, scope);
-    if (!studentIndex || studentIndex.authorized !== true || !(studentIndex.userIds instanceof Set)) {
+    if (!studentIndex || studentIndex.authorized !== true || (!studentIndex.userIds || typeof studentIndex.userIds.has !== "function")) {
       return { status: "error", code: studentIndex && studentIndex.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
     }
     const requestedUserId = String(userId || "").trim();

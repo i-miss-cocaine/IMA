@@ -67,4 +67,3 @@ test("getEarlyWarningAlerts ignora rol de cliente y falla antes de leer con iden
  const scope=alertHarness({scope:{authorized:false,code:"DEPARTMENT_SCOPE_NOT_ASSIGNED"}}),scopeResult=scope.context.getEarlyWarningAlerts({_verifiedRole:"Director"});
  assert.equal(scopeResult.status,"error");assert.equal(scopeResult.code,"DEPARTMENT_SCOPE_NOT_ASSIGNED");assert.deepEqual(scope.state.reads,[]);
 });
-
