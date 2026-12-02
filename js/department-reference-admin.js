@@ -80,9 +80,41 @@
         return (messages[code] || "No se pudo completar la operación.") + " (" + code + ")";
     }
 
+    function resolveServiceForResourceType(resourceType) {
+        var type = String(resourceType || "").trim().toUpperCase();
+        if (type === "EXPEDIENTE_LABORAL") return "ACCOUNTING";
+        if (type === "EXPEDIENTE_ESTUDIANTE" || type === "SOLICITUD_ADMISION") return "ACADEMIC";
+        throw new Error("El tipo de recurso no pertenece a un servicio propietario admitido.");
+    }
+
+    function selectedService() {
+        var select = byId("department-reference-service");
+        var service = String(select && select.value || "ACCOUNTING").trim().toUpperCase();
+        if (service !== "ACCOUNTING" && service !== "ACADEMIC") throw new Error("Selecciona un servicio propietario válido.");
+        return service;
+    }
+
+    function syncServiceFields() {
+        var service = selectedService();
+        var type = byId("department-reference-resource-type");
+        var fields = byId("department-reference-allowed-fields");
+        if (type) type.value = service === "ACADEMIC" ? "EXPEDIENTE_ESTUDIANTE" : "EXPEDIENTE_LABORAL";
+        if (fields) fields.placeholder = service === "ACADEMIC"
+            ? "tipoDocumento, fechaRecepcion, estadoRevision"
+            : "categoriaDoc, fechaCarga, estadoVisibilidad";
+    }
+
     function api(action, payload) {
-        if (typeof global.fetchApi !== "function") return Promise.reject(new Error("El cliente USER no está disponible."));
-        return global.fetchApi("USER", action, payload || {});
+        if (typeof global.fetchApi !== "function") return Promise.reject(new Error("El cliente de servicios no está disponible."));
+        var service;
+        try {
+            service = selectedService();
+            if (action === "createDepartmentReferenceGrant" &&
+                resolveServiceForResourceType(payload && payload.resourceType) !== service) {
+                throw new Error("El tipo de recurso no pertenece al servicio seleccionado.");
+            }
+        } catch (error) { return Promise.reject(error); }
+        return global.fetchApi(service, action, payload || {});
     }
 
     function clearNode(node) {
@@ -232,7 +264,11 @@
         var policyButton = byId("btn-save-department-reference-policy");
         var grantForm = byId("department-reference-grant-form");
         var refreshButton = byId("btn-refresh-department-reference-grants");
-        if (openButton) openButton.addEventListener("click", function() { if (modal) modal.classList.remove("hidden"); load(); });
+        var serviceSelect = byId("department-reference-service");
+        if (serviceSelect) serviceSelect.addEventListener("change", function() {
+            try { syncServiceFields(); load(); } catch (error) { setStatus(error.message, "error"); }
+        });
+        if (openButton) openButton.addEventListener("click", function() { if (modal) modal.classList.remove("hidden"); syncServiceFields(); load(); });
         if (closeButton) closeButton.addEventListener("click", function() { if (modal) modal.classList.add("hidden"); });
         if (policyButton) policyButton.addEventListener("click", savePolicy);
         if (grantForm) grantForm.addEventListener("submit", createGrant);
@@ -244,6 +280,8 @@
         parseCsvList: parseCsvList,
         buildGrantPayload: buildGrantPayload,
         buildPolicyPayload: buildPolicyPayload,
+        resolveServiceForResourceType: resolveServiceForResourceType,
+        api: api,
         load: load,
         renderGrants: renderGrants
     };
