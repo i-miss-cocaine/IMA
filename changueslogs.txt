@@ -5322,3 +5322,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Run inicial 46895895373 sobre SHA 44508cf1fd90d28d084a63a42e3639b56b5afcd5: 899/900 PASS; el fallo fue un fixture previo de reportes administrativos cuyo encabezado de matrícula decía PersonaID aunque el esquema real usa UserId. Se corrigió el fixture sin cambiar lógica productiva ni retirar cobertura.
 - Verificación final GitHub Actions run 46896131212, SHA exacto 54adb76113c7502f40650eaaa180111d6497d9c2: SUCCESS, 901/901 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-07: consultas de entrevistas, evaluaciones y lista de espera sin efectos laterales
+- `getAdmissionInterviews`, `getAdmissionEvaluations` y `getWaitlist` dejaron de usar `getOrCreateSheet` para leer. Consultan las hojas existentes y tratan las ausentes como conjuntos vacíos; `getWaitlist` ya no crea ni la lista ni las solicitudes asociadas durante lectura.
+- Se conserva la autorización de la solicitud, filtro por evaluador, mapeo de registros y orden de prelación. No se modificaron las rutas de mutación.
+- Contrato nuevo `academic-admission-read-no-side-effects.contract.test.js`: 4 escenarios para hojas ausentes, cero llamadas de creación y preservación de resultados cuando los datos existen.
+- GitHub Actions run 46896431978, SHA exacto 756bc7d77679cf1e86658d4db9b9820bc5556fb8: SUCCESS, 905/905 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por DNS al resolver github.com; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
