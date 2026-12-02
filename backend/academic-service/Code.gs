@@ -17848,30 +17848,64 @@ function restoreDocumentVersion(payload) {
   }
 }
 function updateDocumentStatus(payload) {
-  const { documentoId, nuevoEstado, observaciones } = payload || {};
-  if (!documentoId || !nuevoEstado) throw new Error("documentoId y nuevoEstado requeridos.");
+  const request = payload || {};
+  const documentoId = String(request.documentoId || "").trim();
+  const requestedStatus = String(request.nuevoEstado || "").trim();
+  if (!documentoId || !requestedStatus) throw new Error("documentoId y nuevoEstado requeridos.");
+  const statusMap = {
+    PENDIENTE: "Pendiente", ENREVISION: "EnRevision", APROBADO: "Aprobado",
+    RECHAZADO: "Rechazado", EXENTO: "Exento"
+  };
+  const statusKey = requestedStatus.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const nuevoEstado = statusMap[statusKey];
+  if (!nuevoEstado) return { status: "error", code: "DOCUMENT_STATUS_INVALID" };
+  const observaciones = request.observaciones === undefined || request.observaciones === null
+    ? null : String(request.observaciones).trim();
+  if (observaciones !== null && observaciones.length > 2000) return { status: "error", code: "DOCUMENT_OBSERVATIONS_TOO_LONG" };
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "DocumentosEstudiante");
-  const data = sheet.getDataRange().getValues();
-
-  const documentMatches = data.map((row, index) => ({ row: row, index: index }))
-    .filter(item => item.index > 0 && String(item.row[0] || "").trim() === String(documentoId).trim());
-  if (documentMatches.length === 0) throw new Error("Documento no encontrado.");
-  if (documentMatches.length > 1) {
-    return { status: "error", code: "RESOURCE_AMBIGUOUS", message: "Documento no disponible." };
+  const sheet = ss.getSheetByName("DocumentosEstudiante");
+  if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  const initialData = sheet.getDataRange().getValues();
+  const initialMatches = initialData.map(function(row, index) { return { row: row, index: index }; })
+    .filter(function(item) { return item.index > 0 && String(item.row[0] || "").trim() === documentoId; });
+  if (initialMatches.length !== 1) return { status: "error", code: initialMatches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  const preflight = assertStudentDocumentScopeAccess_(request, ss, sheet, initialMatches[0].row, ss.getSheetByName("ExpedientesEstudiantes"));
+  if (!preflight || preflight.authorized !== true || ["SELF", "GUARDIAN"].indexOf(preflight.accessType) !== -1) {
+    return { status: "error", code: preflight && preflight.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
   }
-  const idx = documentMatches[0].index;
-  const access = assertStudentDocumentScopeAccess_(payload, ss, sheet, data[idx], ss.getSheetByName("ExpedientesEstudiantes"));
-  if (!access.authorized || ["SELF", "GUARDIAN"].indexOf(access.accessType) !== -1) return { status: "error", code: access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
-  const actor = getVerifiedAcademicIdentity_(payload);
-  if (!actor.authorized) return { status: "error", code: actor.code, message: "Acceso denegado." };
+  const actorId = String(request._verifiedUserId || "").trim();
+  const actorRole = String(request._verifiedRole || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
 
-  sheet.getRange(idx + 1, 10).setValue(nuevoEstado);
-  sheet.getRange(idx + 1, 12).setValue(actor.userId);
-  if (observaciones) sheet.getRange(idx + 1, 13).setValue(observaciones);
-
-  return { status: "success", message: `Estado del documento actualizado a '${nuevoEstado}'.` };
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) return { status: "error", code: "DOCUMENT_STATUS_LOCK_TIMEOUT" };
+    const freshData = sheet.getDataRange().getValues();
+    const matches = freshData.map(function(row, index) { return { row: row, index: index }; })
+      .filter(function(item) { return item.index > 0 && String(item.row[0] || "").trim() === documentoId; });
+    if (matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+    const freshAccess = assertStudentDocumentScopeAccess_(request, ss, sheet, matches[0].row, ss.getSheetByName("ExpedientesEstudiantes"));
+    if (!freshAccess || freshAccess.authorized !== true || ["SELF", "GUARDIAN"].indexOf(freshAccess.accessType) !== -1) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+    }
+    const freshActorId = String(request._verifiedUserId || "").trim();
+    const freshActorRole = String(request._verifiedRole || "").trim();
+    if (!freshActorId || freshActorId !== actorId || freshActorRole !== actorRole) return { status: "error", code: "SESSION_IDENTITY_CHANGED" };
+    const row = matches[0].row, rowIndex = matches[0].index;
+    const nextValues = [nuevoEstado, row[10] || "", freshActorId, observaciones === null ? row[12] || "" : observaciones];
+    sheet.getRange(rowIndex + 1, 10, 1, 4).setValues([nextValues]);
+    try {
+      logStructuredEvent("ACADEMIC", "updateDocumentStatus", "INFO", "DOCUMENT_STATUS_UPDATED",
+        "Estado documental actualizado dentro del ámbito verificado.",
+        { documentoId: documentoId, nuevoEstado: nuevoEstado, actorUserId: freshActorId }, freshActorRole);
+    } catch (_) {}
+    return { status: "success", message: "Estado del documento actualizado a '" + nuevoEstado + "'." };
+  } finally {
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 // [TAREA-F6-017] [Fase 6: Expediente Institucional y Ciclo de Vida] - Reporte de documentos pendientes, faltantes, vencidos y exenciones por expediente
@@ -18018,42 +18052,75 @@ function checkAndNotifyExpiringStudentDocuments(payload) {
 
 // [TAREA-F6-017] [Fase 6: Expediente Institucional y Ciclo de Vida] - Concesión de exención documental justificada para expedientes o trámites específicos
 function grantDocumentExemption(payload) {
-  const { expedienteId, solicitudId, tipoDocumento, motivo, fechaVencimientoExencion } = payload || {};
+  const request = payload || {};
+  const expedienteId = String(request.expedienteId || "").trim();
+  const solicitudId = String(request.solicitudId || "").trim();
+  const tipoDocumento = String(request.tipoDocumento || "").trim();
+  const motivo = String(request.motivo || "").trim();
+  const fechaVencimientoExencion = request.fechaVencimientoExencion || "Indefinido";
   if ((!expedienteId && !solicitudId) || !tipoDocumento || !motivo) {
     throw new Error("expedienteId/solicitudId, tipoDocumento y motivo son requeridos.");
   }
-
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const access = assertStudentRequestScopeAccess_(payload, ss, expedienteId, solicitudId);
-  if (!access.authorized || ["SELF", "GUARDIAN"].indexOf(access.accessType) !== -1) return { status: "error", code: access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
-  const actor = getVerifiedAcademicIdentity_(payload);
-  const sheet = getOrCreateSheet(ss, "ExencionesDocumentales");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["ExencionID", "ExpedienteID", "SolicitudID", "TipoDocumento", "Motivo", "OtorgadoPor", "FechaOtorgamiento", "FechaVencimientoExencion"]);
+  const preflight = assertStudentRequestScopeAccess_(request, ss, expedienteId, solicitudId);
+  if (!preflight || preflight.authorized !== true || ["SELF", "GUARDIAN"].indexOf(preflight.accessType) !== -1) {
+    return { status: "error", code: preflight && preflight.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
   }
-
-  const exencionId = "EXEMP-" + Date.now();
-  const now = new Date();
-  const author = actor.userId;
-
-  sheet.appendRow([
-    exencionId,
-    expedienteId || "",
-    solicitudId || "",
-    String(tipoDocumento).trim(),
-    String(motivo).trim(),
-    author,
-    now,
-    fechaVencimientoExencion || "Indefinido"
-  ]);
-
-  logStructuredEvent("ACADEMIC", "grantDocumentExemption", "INFO", "DOCUMENT_EXEMPTION_GRANTED", `Exención otorgada para ${tipoDocumento} en ${expedienteId || solicitudId}`, { exencionId, tipoDocumento, motivo, author }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    exencionId: exencionId,
-    message: `Exención de documento '${tipoDocumento}' otorgada con éxito.`
-  };
+  const actorId = String(request._verifiedUserId || "").trim();
+  const actorRole = String(request._verifiedRole || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) return { status: "error", code: "DOCUMENT_EXEMPTION_LOCK_TIMEOUT" };
+    const freshAccess = assertStudentRequestScopeAccess_(request, ss, expedienteId, solicitudId);
+    if (!freshAccess || freshAccess.authorized !== true || ["SELF", "GUARDIAN"].indexOf(freshAccess.accessType) !== -1) {
+      return { status: "error", code: freshAccess && freshAccess.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    const freshActorId = String(request._verifiedUserId || "").trim();
+    const freshActorRole = String(request._verifiedRole || "").trim();
+    if (!freshActorId || freshActorId !== actorId || freshActorRole !== actorRole) {
+      return { status: "error", code: "SESSION_IDENTITY_CHANGED" };
+    }
+    const sheet = getOrCreateSheet(ss, "ExencionesDocumentales");
+    const headers = ["ExencionID", "ExpedienteID", "SolicitudID", "TipoDocumento", "Motivo", "OtorgadoPor", "FechaOtorgamiento", "FechaVencimientoExencion"];
+    if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+    const data = sheet.getDataRange().getValues();
+    if (!data.length || headers.some(function(header, index) { return String(data[0][index] || "").trim().toUpperCase() !== header.toUpperCase(); })) {
+      return { status: "error", code: "DOCUMENT_EXEMPTION_SCHEMA_INVALID" };
+    }
+    const now = new Date();
+    let expiry = "Indefinido";
+    if (fechaVencimientoExencion !== "Indefinido" && fechaVencimientoExencion !== "") {
+      const expiryDate = new Date(fechaVencimientoExencion);
+      if (!Number.isFinite(expiryDate.getTime())) return { status: "error", code: "DOCUMENT_EXEMPTION_DATE_INVALID" };
+      expiry = expiryDate.toISOString();
+    }
+    const matching = data.slice(1).filter(function(row) {
+      return String(row[1] || "").trim() === expedienteId &&
+        String(row[2] || "").trim() === solicitudId &&
+        String(row[3] || "").trim().toLowerCase() === tipoDocumento.toLowerCase();
+    });
+    const active = matching.filter(function(row) {
+      const value = String(row[7] || "").trim();
+      if (!value || value.toLowerCase() === "indefinido") return true;
+      const date = new Date(value);
+      return !Number.isFinite(date.getTime()) || date.getTime() >= now.getTime();
+    });
+    if (active.length > 1) return { status: "error", code: "DOCUMENT_EXEMPTION_AMBIGUOUS" };
+    if (active.length === 1) return { status: "error", code: "DOCUMENT_EXEMPTION_ALREADY_ACTIVE", exencionId: String(active[0][0] || "") };
+    const exencionId = "EXEMP-" + (Utilities.getUuid ? Utilities.getUuid().replace(/-/g, "").toUpperCase() : String(Date.now()));
+    sheet.appendRow([exencionId, expedienteId, solicitudId, tipoDocumento, motivo, actorId, now, expiry]);
+    try {
+      logStructuredEvent("ACADEMIC", "grantDocumentExemption", "INFO", "DOCUMENT_EXEMPTION_GRANTED",
+        "Exención documental otorgada dentro del ámbito verificado.",
+        { exencionId: exencionId, tipoDocumento: tipoDocumento, actorUserId: actorId }, actorRole);
+    } catch (_) {}
+    return { status: "success", exencionId: exencionId, message: "Exención de documento '" + tipoDocumento + "' otorgada con éxito." };
+  } finally {
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 // ---------------------------------------------------------------------------
