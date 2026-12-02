@@ -6163,7 +6163,7 @@ function importBulkClassSchedules(payload) {
     rows.forEach(r => { const id = String(r[m.horarioid] || "").trim(); if (id) counts[id] = (counts[id] || 0) + 1; });
     const valid = [], conflicts = [], duplicates = [], seen = Object.create(null), pending = [];
     const requestedYear = String(p.anoLectivo || "").trim();
-    const mins = value => { const match = /^([01]\\d|2[0-3]):[0-5]\\d$/.exec(String(value || "")); return match ? Number(match[1]) * 60 + Number(match[2]) : -1; };
+    const mins = value => { const match = /^([01]\d|2[0-3]):[0-5]\d$/.exec(String(value || "")); return match ? Number(match[1]) * 60 + Number(match[2]) : -1; };
     p.filas.forEach((f, i) => {
       f = f || {};
       const id = String(f.horarioId || f.HorarioID || ("HOR-IMP-" + (i + 1))).trim();
