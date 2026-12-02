@@ -2613,7 +2613,7 @@ function generateConsolidatedAttendanceAndCoexistenceReport(payload) {
 // [F10-Task03] [P1] - Fortalecer el modelo de asistencia y su configuración institucional
 function getAttendanceConfig(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "ConfiguracionAcademica");
+  const sheet = ss.getSheetByName("ConfiguracionAcademica");
 
   let config = {
     modalidad: "DiariaYPorClase",
@@ -2623,7 +2623,7 @@ function getAttendanceConfig(payload) {
     requiereAprobacionJustificacion: true
   };
 
-  const data = sheet.getDataRange().getValues();
+  const data = sheet ? sheet.getDataRange().getValues() : [];
   if (data.length > 1) {
     for (let i = 1; i < data.length; i++) {
       const clave = String(data[i][0] || "").trim();
