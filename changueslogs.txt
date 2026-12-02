@@ -5402,3 +5402,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - El contrato `academic-student-file-read-scope.contract.test.js` agrega un escenario de UserID duplicado y verifica que el perfil/matrículas no se vinculen, manteniendo el expediente autorizado y sin crear hojas.
 - GitHub Actions run 46899023798, SHA exacto 5314a750cc5902055512ec0094d42b3fafa74308: SUCCESS, 929/929 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 pendiente para comprobar datos reales de Usuarios y matrículas. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-16: historial académico paginado con alcance institucional verificado
+- \`getPaginatedAcademicHistory\` valida identidad y alcance institucional verificado antes de leer. El esquema legado no contiene un ID estable del estudiante ni DepartmentID; los actores con alcance solo departamental fallan cerrados para evitar una búsqueda transversal no atribuible.
+- La consulta usa \`getSheetByName\`; si \`HistorialAcademico\` no existe devuelve página vacía sin crear estructura. Se conservan búsqueda, ordenación y paginación para el alcance institucional autorizado.
+- Contrato nuevo \`academic-paginated-history-institution-scope.contract.test.js\`: 3 escenarios de hoja ausente, consulta institucional y denegación por ámbito/identidad.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.

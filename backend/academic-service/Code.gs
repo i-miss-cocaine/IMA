@@ -5987,13 +5987,24 @@ function previewBackupRestoreImpact(payload) {
 
 // [FASE2-T10] [Fase 2 - Paginación Eficiente y Consultas Escalables] - Paginación, ordenación y filtrado en servidor con metadatos de total de páginas y registros.
 function getPaginatedAcademicHistory(payload) {
-  const { page, pageSize, searchQuery, sortBy, sortOrder } = payload || {};
+  const request = payload || {};
+  const { page, pageSize, searchQuery, sortBy, sortOrder } = request;
   const pageNum = parseInt(page) || 1;
   const size = parseInt(pageSize) || 15;
 
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+  }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "HistorialAcademico");
-  const rows = sheet.getDataRange().getValues().slice(1);
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  // El esquema legado no incluye un ID estable del estudiante ni DepartmentID.
+  // Solo un alcance institucional verificado puede consultar el conjunto completo.
+  if (!scope || scope.authorized !== true || scope.institutionWide !== true) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+  }
+  const sheet = ss.getSheetByName("HistorialAcademico");
+  const rows = sheet ? sheet.getDataRange().getValues().slice(1) : [];
 
   const cleanQuery = searchQuery ? String(searchQuery).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
 
