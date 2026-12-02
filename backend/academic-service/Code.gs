@@ -10457,26 +10457,53 @@ function createAcademicOffer(payload) {
 }
 
 function getTeacherAssignments(payload) {
-  const { docenteUserId, ofertaId } = payload || {};
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", data: [] };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "AsignacionesDocentes");
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED", data: [] };
+  const role = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E")
+    .replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
+  const isTeacher = role === "PROFESOR" || role === "DOCENTE";
+  const requestedTeacherId = String(request.docenteUserId || "").trim();
+  if (isTeacher && requestedTeacherId && requestedTeacherId !== String(actor.userId).trim()) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  }
+  const targetTeacherId = isTeacher ? String(actor.userId).trim() : requestedTeacherId;
+  const requestedOfferId = String(request.ofertaId || "").trim();
+  const sheet = ss.getSheetByName("AsignacionesDocentes");
+  if (!sheet) return { status: "success", data: [] };
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true) return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE", data: [] };
+  const offerById = offerIndex.byId || Object.create(null);
+  if (requestedOfferId) {
+    const requestedOffer = offerById[requestedOfferId];
+    if (!requestedOffer || !academicDepartmentScopeAllows_(scope, requestedOffer.departmentId)) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", data: [] };
+    }
+  }
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
-
-  const assignments = data.slice(1).filter(r => {
-    if (docenteUserId && String(r[2]).trim() !== String(docenteUserId).trim()) return false;
-    if (ofertaId && String(r[1]).trim() !== String(ofertaId).trim()) return false;
-    return true;
-  }).map(r => ({
-    asignacionId: r[0],
-    ofertaId: r[1],
-    docenteUserId: r[2],
-    rolDocente: r[3] || "Titular",
-    fechaInicio: r[4] ? new Date(r[4]).toISOString() : null,
-    fechaFin: r[5] ? new Date(r[5]).toISOString() : null,
-    estado: r[6] || "Activo",
-    autorizadoPor: r[7]
-  }));
+  const assignments = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i] || [];
+    const assignmentTeacherId = String(row[2] || "").trim();
+    const assignmentOfferId = String(row[1] || "").trim();
+    if (targetTeacherId && assignmentTeacherId !== targetTeacherId) continue;
+    if (requestedOfferId && assignmentOfferId !== requestedOfferId) continue;
+    const offer = offerById[assignmentOfferId];
+    if (!offer || !String(offer.departmentId || "").trim()) {
+      return { status: "error", code: "ACADEMIC_ASSIGNMENT_OWNERSHIP_UNRESOLVED", data: [] };
+    }
+    if (!academicDepartmentScopeAllows_(scope, offer.departmentId)) continue;
+    assignments.push({
+      asignacionId: row[0], ofertaId: row[1], docenteUserId: row[2], rolDocente: row[3] || "Titular",
+      fechaInicio: row[4] ? new Date(row[4]).toISOString() : null,
+      fechaFin: row[5] ? new Date(row[5]).toISOString() : null,
+      estado: row[6] || "Activo", autorizadoPor: row[7], departmentId: String(offer.departmentId).trim()
+    });
+  }
   return { status: "success", data: assignments };
 }
 

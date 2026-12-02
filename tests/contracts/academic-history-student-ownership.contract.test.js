@@ -20,7 +20,7 @@ function context(options={}){
 test("getAcademicHistory ignora un estudiante suplantado y devuelve solo el historial propio",()=>{
  const c=context();vm.runInNewContext(extract("getAcademicHistory"),c);
  const r=c.getAcademicHistory({estudianteId:"USER-B",grado:"1er Grado",seccion:"A"});
- assert.equal(r.status,"success");assert.equal(r.data.length,1);assert.deepEqual(r.data[0].asignaturas,["Matemáticas"]);
+ assert.equal(r.status,"success");assert.equal(r.data.length,1);assert.deepEqual(Array.from(r.data[0].asignaturas),["Matemáticas"]);
 });
 test("getAcademicHistory exige destino explícito para personal que consulta otro expediente",()=>{
  const c=context({actor:{authorized:true,userId:"DIR-1",role:"Director"}});vm.runInNewContext(extract("getAcademicHistory"),c);
@@ -35,7 +35,7 @@ test("getAcademicHistory bloquea al personal sin ownership del expediente objeti
 test("getAcademicHistory permite a personal autorizado consultar solo el estudiante seleccionado",()=>{
  const c=context({actor:{authorized:true,userId:"DIR-1",role:"Director"}});vm.runInNewContext(extract("getAcademicHistory"),c);
  const r=c.getAcademicHistory({estudianteId:"USER-B",grado:"1er Grado",seccion:"A"});
- assert.equal(r.status,"success");assert.equal(r.data.length,1);assert.deepEqual(r.data[0].asignaturas,["Ciencias"]);
+ assert.equal(r.status,"success");assert.equal(r.data.length,1);assert.deepEqual(Array.from(r.data[0].asignaturas),["Ciencias"]);
 });
 test("getAcademicHistory permite selector por expediente y valida identidad",()=>{
  const c=context({actor:{authorized:true,userId:"DIR-1",role:"Director"}});vm.runInNewContext(extract("getAcademicHistory"),c);
