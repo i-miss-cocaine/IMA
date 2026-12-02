@@ -5435,3 +5435,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - GitHub Actions run 46901644855, SHA exacto f4758463e6a0d68c1884daf95880e46763373f7f: SUCCESS; 952/952 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-150 para prueba concurrente en deployment.
 - TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-19: alertas tempranas limitadas por ownership departamental verificado
+- `getEarlyWarningAlerts` deriva el rol de la identidad verificada y resuelve el índice de estudiantes autorizados por ámbito departamental; no trata `authRole` ni un UserID del cliente como autorización.
+- Cada fila se filtra por UserID del índice de ownership. Un UserID solicitado fuera del ámbito devuelve colección vacía no reveladora; identidad, alcance o índice inválidos fallan cerrados antes de leer AlertasTempranas.
+- Se conservan filtros por grado, sección, período, nivel de riesgo y estado; la lectura no crea hojas.
+- Contrato `academic-student-attendance-read-no-side-effects.contract.test.js` ampliado con ownership cruzado, UserID fuera de ámbito, rol de cliente falsificado e identidad/alcance inválidos.
+- GitHub Actions run 46901569553, SHA exacto 11bc9fb52eb2343c5bc70be962133acb9b878317: SUCCESS, 948/948 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-151 pendiente para validación real por departamento. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.

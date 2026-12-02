@@ -379,3 +379,18 @@
   5. Verificar que cada decisión permitida/denegada y cada mutación conserva su evento de auditoría correlacionado.
 - Resultado esperado: ninguna concesión duplicada activa, revocación efectiva para nuevas solicitudes, decisiones serializadas y auditoría íntegra.
 - Evidencia requerida: IDs sintéticos, secuencia temporal de operaciones, estados antes/después y filas de auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-151 — TASK-153: alertas tempranas con ownership departamental
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** confirmar que las alertas de estudiantes solo son visibles para roles y departamentos con ownership activo.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/DEP-A y STU-B/DEP-B; alertas para ambos; Director institucional y Coordinadores DEP-A/DEP-B.
+- **Pasos:**
+  1. Consultar como Director institucional y verificar las alertas dentro de su alcance.
+  2. Consultar como Coordinador DEP-A sin filtro y confirmar que solo aparecen alertas de STU-A.
+  3. Solicitar explícitamente STU-B desde DEP-A y comprobar respuesta vacía no reveladora.
+  4. Repetir como Coordinador DEP-B y confirmar que solo aparece STU-B.
+  5. Probar identidad, alcance u ownership ausentes/ambiguos; confirmar denegación antes de leer.
+- **Resultado esperado:** ninguna alerta cruza departamentos; rol y alcance proceden de la sesión verificada, no del payload.
+- **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
