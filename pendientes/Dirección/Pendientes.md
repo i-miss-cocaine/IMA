@@ -931,6 +931,11 @@
 - **Pendiente técnico:** la autorización de referencias metadata sigue pasando por USER desde ACCOUNTING/ACADEMIC; se debe migrar a evaluación local para cumplir NDASC 1.6 §17.8. TASK-153 permanece abierto.
 - **Estado:** TASK-153 sigue En ejecución. No emitir C3.018 hasta cerrar la revisión de tenant indicada y verificar los puntos restantes del alcance. No hay resultados de GitHub Actions ni status checks para los commits consultados.
 - **Avance C1.714 — corrección de regresión EXAM:** el commit `313cc15b` había retirado `getExamStudentResourceScope_`, debilitado el cruce del estudiante solicitado con ownership y eliminado cuatro pruebas conductuales. Se restauraron el guard y los contratos desde el commit inmediatamente anterior; se recuperó también BETA-FUNC-058 desde su versión previa a la eliminación. GitHub Actions run `46531820525` SUCCESS: 264/264 pruebas Node.js PASS, nueve `node --check` PASS y `git diff --check` PASS (Node.js 24.22.3). TASK-153 continúa En ejecución; el pendiente de referencias ACCOUNTING/ACADEMIC y otros criterios no queda cerrado.
+
+- **Continuidad técnica 2026-12-01:** en USER se retiró la autorización RBAC repetida bajo lock de `saveFormativeEvaluation` y `saveSupportPlan`; en ACADEMIC se adelantó el permiso de `registerSpreadsheetSource` al límite de entrada y se retiró la revalidación redundante de identidad/permiso/ámbito de `registerSpreadsheetSource` y `manageReusableResource`. Se conservaron ScriptLock y las verificaciones funcionales de ownership/ámbito.
+- Contratos actualizados: `user-formative-support-ownership-scope.contract.test.js` y `academic-spreadsheet-source-scope.contract.test.js`. Commits funcionales/prueba: `a38b7fc6`, `066bf181`, `e96984d8`, `77de6e97`, `50fde6f1`.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com. Status checks y ejecuciones push de GitHub Actions no verificables con la conexión disponible; no se declara PASS. TASK-153 continúa En ejecución y C3.018 no procede.
+
 <!-- ID: AUD-NG-164 | Fuentes: Pendientes.md -->
 ### [ ] [AUD-NG-164] Completar catálogo curricular maestro y relaciones de asignaturas/planes/ofertas
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
