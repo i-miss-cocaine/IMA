@@ -6104,6 +6104,7 @@ function exportBulkClassSchedules(payload) {
  if(!scope||scope.authorized!==true||!scope.institutionId)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
  const index=getAcademicOfferDepartmentIndex_(ss);
  if(!index||index.authorized!==true)return{status:"error",code:index&&index.code||"RESOURCE_SCOPE_DENIED"};
+ const requestedYear=String(input.anoLectivo||"2026").trim();
  const csvHeader="HorarioID,OfertaID,DiaSemana,HoraInicio,HoraFin,AulaCodigo,DocenteUserId,Estado\n",sheet=ss.getSheetByName("HorariosClase");
  if(!sheet)return{status:"success",csvData:csvHeader,totalRecords:0,schedules:[]};
  const schedule=getAcademicScheduleColumnMap_(sheet);
@@ -6113,7 +6114,7 @@ function exportBulkClassSchedules(payload) {
  rows.forEach(row=>{const id=String(row[map.horarioid]||"").trim();if(id)idCounts[id]=(idCounts[id]||0)+1;});
  const schedules=rows.filter(row=>{
   const id=String(row[map.horarioid]||"").trim(),offer=index.byId[String(row[map.ofertaid]||"").trim()];
-  if(!id||idCounts[id]!==1||!offer||!academicDepartmentScopeAllows_(scope,offer.departmentId))return false;
+  if(!id||idCounts[id]!==1||!offer||String(offer.anoId||"").trim()!==requestedYear||!academicDepartmentScopeAllows_(scope,offer.departmentId))return false;
   return["CANCELADO","INACTIVO"].indexOf(String(row[map.estado]||"").trim().toUpperCase())===-1;
  }).map(row=>({horarioId:row[map.horarioid],ofertaId:row[map.ofertaid],diaSemana:row[map.diasemana],horaInicio:row[map.horainicio],horaFin:row[map.horafin],aulaCodigo:row[map.aulacodigo],docenteUserId:row[map.docenteuserid],estado:row[map.estado]||"Activo"}));
  const cell=value=>{let text=String(value===null||value===undefined?"":value);if(/^[\s\u0000-\u001F]*[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
@@ -6124,31 +6125,107 @@ function exportBulkClassSchedules(payload) {
 }
 
 
-function importBulkClassSchedules(payload){
- const p=payload||{},lock=LockService.getScriptLock();let held=false;
- try{
-  held=lock.tryLock(15000);if(!held)throw Error("SCHEDULE_IMPORT_LOCK_TIMEOUT");
-  const actor=getVerifiedAcademicIdentity_(p);if(!actor||actor.authorized!==true||!actor.userId)throw Error("VERIFIED_IDENTITY_REQUIRED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(p,ss,actor);if(!scope||scope.authorized!==true||!scope.institutionId)throw Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
-  const ix=getAcademicOfferDepartmentIndex_(ss);if(!ix||ix.authorized!==true)throw Error("RESOURCE_SCOPE_DENIED");if(!Array.isArray(p.filas)||!p.filas.length)throw Error("IMPORT_ROWS_REQUIRED");
-  const role=String(actor.role||"").toUpperCase().replace(/[^A-Z0-9]/g,""),teacher=role==="PROFESOR"||role==="DOCENTE",sh=getOrCreateSheet(ss,"HorariosClase");
-  if(sh.getLastRow()===0)sh.appendRow(["HorarioID","OfertaID","DiaSemana","HoraInicio","HoraFin","AulaCodigo","DocenteUserId","Estado","UltimaModificacion"]);
-  const info=getAcademicScheduleColumnMap_(sh);if(!info||info.authorized!==true)throw Error("SCHEDULE_SCHEMA_INVALID");const m=info.map,rows=info.data.slice(1),counts=Object.create(null);rows.forEach(r=>{const id=String(r[m.horarioid]||"").trim();if(id)counts[id]=(counts[id]||0)+1;});
-  const valid=[],conflicts=[],duplicates=[],seen=Object.create(null),pending=[],mins=v=>{const x=/^([01]\d|2[0-3]):[0-5]\d$/.exec(String(v||""));return x?Number(x[1])*60+Number(x[2]):-1;};
-  p.filas.forEach((f,i)=>{f=f||{};const id=String(f.horarioId||f.HorarioID||("HOR-IMP-"+(i+1))).trim(),offerId=String(f.ofertaId||f.OfertaID||"").trim(),o=ix.byId[offerId],day=f.diaSemana||f.DiaSemana,start=f.horaInicio||f.HoraInicio,end=f.horaFin||f.HoraFin,room=f.aulaCodigo||f.AulaCodigo||"AULA-1";let doc=String(f.docenteUserId||f.DocenteUserId||"").trim(),state=f.estado||f.Estado||"Borrador";
-   if(!id||!o||!academicDepartmentScopeAllows_(scope,o.departmentId)||!isAcademicOfferActive(o.estado)){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}
-   if(teacher){const a=getAcademicTeacherAssignedOfferIds_(ss,actor.userId);if(!a||a.authorized!==true||a.offerIds[offerId]!==true||(doc&&doc!==String(actor.userId).trim())){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}doc=String(actor.userId).trim();}
-   const sm=mins(start),em=mins(end);if(!day||sm<0||em<=sm){conflicts.push({filaIdx:i+1,horarioId:id,reason:"SCHEDULE_TIME_INVALID"});return;}
-   if(seen[id]){duplicates.push({horarioId:id,ofertaId:offerId});conflicts.push({filaIdx:i+1,horarioId:id,reason:"DUPLICATE_IMPORT_ID"});return;}seen[id]=true;
-   const old=rows.map((r,j)=>({r,j})).filter(x=>String(x.r[m.horarioid]||"").trim()===id);if(old.length>1){conflicts.push({filaIdx:i+1,horarioId:id,reason:"SCHEDULE_ID_AMBIGUOUS"});return;}if(old.length){const prev=ix.byId[String(old[0].r[m.ofertaid]||"").trim()];if(!prev||!academicDepartmentScopeAllows_(scope,prev.departmentId)){conflicts.push({filaIdx:i+1,horarioId:id,reason:"RESOURCE_SCOPE_DENIED"});return;}}
-   const c=checkScheduleConflict({diaSemana:day,horaInicio:start,horaFin:end,aulaCodigo:room,docenteUserId:doc,ofertaId:offerId,excludeHorarioId:id,authRole:actor.role});if(c&&c.hasConflict){conflicts.push({filaIdx:i+1,horarioId:id,reason:c.reason});return;}
-   if(pending.some(x=>x.day===day&&(room===x.room||(doc&&doc===x.doc)||offerId===x.offer)&&String(start)<String(x.end)&&String(end)>String(x.start))){conflicts.push({filaIdx:i+1,horarioId:id,reason:"IMPORT_BATCH_SCHEDULE_CONFLICT"});return;}
-   pending.push({day,start,end,room,doc,offer:offerId});valid.push({id,offerId,day,start,end,room,doc,state});
-  });
-  if(p.previsualizar===true||conflicts.length)return{status:conflicts.length?"warning":"success",esPrevisualizacion:true,resumen:{totalRecibidos:p.filas.length,validosCount:valid.length,conflictosCount:conflicts.length,duplicadosCount:duplicates.length},validos:valid,conflictos:conflicts,duplicados:duplicates};
-  const now=new Date().toISOString();valid.forEach(x=>{const at=rows.findIndex(r=>String(r[m.horarioid]||"").trim()===x.id),values=[x.offerId,x.day,x.start,x.end,x.room,x.doc,x.state,now];if(at>=0)sh.getRange(at+2,m.ofertaid+1,1,8).setValues([values]);else sh.appendRow([x.id].concat(values));});
-  logStructuredEvent("ACADEMIC","importBulkClassSchedules","INFO","BULK_SCHEDULE_IMPORTED","Importación limitada al ámbito departamental verificado.",{institutionId:scope.institutionId,actorUserId:actor.userId,countInserted:valid.length},actor.role);return{status:"success",countInserted:valid.length};
- }finally{if(held)lock.releaseLock();}
+function importBulkClassSchedules(payload) {
+  const p = payload || {};
+  if (!Array.isArray(p.filas) || !p.filas.length) throw new Error("IMPORT_ROWS_REQUIRED");
+  const actor = getVerifiedAcademicIdentity_(p);
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let scope = getVerifiedAcademicDepartmentScope_(p, ss, actor);
+  if (!scope || scope.authorized !== true || !scope.institutionId) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(15000);
+    if (!held) throw new Error("SCHEDULE_IMPORT_LOCK_TIMEOUT");
+    const refreshedActor = getVerifiedAcademicIdentity_(p);
+    if (!refreshedActor || refreshedActor.authorized !== true || !refreshedActor.userId ||
+        String(refreshedActor.userId).trim() !== String(actor.userId).trim() ||
+        String(refreshedActor.role || "").trim() !== String(actor.role || "").trim()) {
+      throw new Error("SESSION_IDENTITY_CHANGED");
+    }
+    scope = getVerifiedAcademicDepartmentScope_(p, ss, refreshedActor);
+    if (!scope || scope.authorized !== true || !scope.institutionId) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+    const ix = getAcademicOfferDepartmentIndex_(ss);
+    if (!ix || ix.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    const role = String(refreshedActor.role || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const teacher = role === "PROFESOR" || role === "DOCENTE";
+    const teacherAssignments = teacher ? getAcademicTeacherAssignedOfferIds_(ss, refreshedActor.userId) : null;
+    if (teacher && (!teacherAssignments || teacherAssignments.authorized !== true || !teacherAssignments.offerIds)) {
+      throw new Error("TEACHER_ASSIGNMENT_SCOPE_UNVERIFIED");
+    }
+    const sh = getOrCreateSheet(ss, "HorariosClase");
+    if (sh.getLastRow() === 0) sh.appendRow(["HorarioID", "OfertaID", "DiaSemana", "HoraInicio", "HoraFin", "AulaCodigo", "DocenteUserId", "Estado", "UltimaModificacion"]);
+    const info = getAcademicScheduleColumnMap_(sh);
+    if (!info || info.authorized !== true) throw new Error("SCHEDULE_SCHEMA_INVALID");
+    const m = info.map, rows = info.data.slice(1), counts = Object.create(null);
+    rows.forEach(r => { const id = String(r[m.horarioid] || "").trim(); if (id) counts[id] = (counts[id] || 0) + 1; });
+    const valid = [], conflicts = [], duplicates = [], seen = Object.create(null), pending = [];
+    const requestedYear = String(p.anoLectivo || "").trim();
+    const mins = value => { const match = /^([01]\\d|2[0-3]):[0-5]\\d$/.exec(String(value || "")); return match ? Number(match[1]) * 60 + Number(match[2]) : -1; };
+    p.filas.forEach((f, i) => {
+      f = f || {};
+      const id = String(f.horarioId || f.HorarioID || ("HOR-IMP-" + (i + 1))).trim();
+      const offerId = String(f.ofertaId || f.OfertaID || "").trim();
+      const offer = ix.byId[offerId];
+      const day = f.diaSemana || f.DiaSemana, start = f.horaInicio || f.HoraInicio, end = f.horaFin || f.HoraFin;
+      const room = f.aulaCodigo || f.AulaCodigo || "AULA-1";
+      let doc = String(f.docenteUserId || f.DocenteUserId || "").trim();
+      const state = f.estado || f.Estado || "Borrador";
+      if (!id || !offer || !academicDepartmentScopeAllows_(scope, offer.departmentId) || !isAcademicOfferActive(offer.estado)) {
+        conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "RESOURCE_SCOPE_DENIED" }); return;
+      }
+      if (requestedYear && String(offer.anoId || "").trim() !== requestedYear) {
+        conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "ACADEMIC_YEAR_MISMATCH" }); return;
+      }
+      if (teacher && (teacherAssignments.offerIds[offerId] !== true || (doc && doc !== String(refreshedActor.userId).trim()))) {
+        conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "RESOURCE_SCOPE_DENIED" }); return;
+      }
+      if (teacher) doc = String(refreshedActor.userId).trim();
+      const startMinute = mins(start), endMinute = mins(end);
+      if (!day || startMinute < 0 || endMinute <= startMinute) {
+        conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "SCHEDULE_TIME_INVALID" }); return;
+      }
+      if (seen[id]) { duplicates.push({ horarioId: id, ofertaId: offerId }); conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "DUPLICATE_IMPORT_ID" }); return; }
+      seen[id] = true;
+      const old = rows.map((row, index) => ({ row: row, index: index })).filter(item => String(item.row[m.horarioid] || "").trim() === id);
+      if (old.length > 1) { conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "SCHEDULE_ID_AMBIGUOUS" }); return; }
+      if (old.length) {
+        const previousOffer = ix.byId[String(old[0].row[m.ofertaid] || "").trim()];
+        if (!previousOffer || !academicDepartmentScopeAllows_(scope, previousOffer.departmentId)) {
+          conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "RESOURCE_SCOPE_DENIED" }); return;
+        }
+      }
+      const conflict = checkScheduleConflict({ diaSemana: day, horaInicio: start, horaFin: end, aulaCodigo: room,
+        docenteUserId: doc, ofertaId: offerId, excludeHorarioId: id, authRole: refreshedActor.role });
+      if (conflict && conflict.hasConflict) { conflicts.push({ filaIdx: i + 1, horarioId: id, reason: conflict.reason }); return; }
+      if (pending.some(item => item.day === day && (room === item.room || (doc && doc === item.doc) || offerId === item.offer) &&
+          String(start) < String(item.end) && String(end) > String(item.start))) {
+        conflicts.push({ filaIdx: i + 1, horarioId: id, reason: "IMPORT_BATCH_SCHEDULE_CONFLICT" }); return;
+      }
+      pending.push({ day: day, start: start, end: end, room: room, doc: doc, offer: offerId });
+      valid.push({ id: id, offerId: offerId, day: day, start: start, end: end, room: room, doc: doc, state: state });
+    });
+    if (p.previsualizar === true || conflicts.length) {
+      return { status: conflicts.length ? "warning" : "success", esPrevisualizacion: true,
+        resumen: { totalRecibidos: p.filas.length, validosCount: valid.length, conflictosCount: conflicts.length, duplicadosCount: duplicates.length },
+        validos: valid, conflictos: conflicts, duplicados: duplicates };
+    }
+    const now = new Date().toISOString();
+    valid.forEach(item => {
+      const at = rows.findIndex(row => String(row[m.horarioid] || "").trim() === item.id);
+      const values = [item.offerId, item.day, item.start, item.end, item.room, item.doc, item.state, now];
+      if (at >= 0) sh.getRange(at + 2, m.ofertaid + 1, 1, 8).setValues([values]);
+      else sh.appendRow([item.id].concat(values));
+    });
+    logStructuredEvent("ACADEMIC", "importBulkClassSchedules", "INFO", "BULK_SCHEDULE_IMPORTED",
+      "Importación limitada al ámbito departamental verificado.",
+      { institutionId: scope.institutionId, actorUserId: refreshedActor.userId, countInserted: valid.length }, refreshedActor.role);
+    return { status: "success", countInserted: valid.length };
+  } finally {
+    if (held) lock.releaseLock();
+  }
 }
 function getPlanningQualityAndOccupancyReport(payload){
  const p=payload||{},actor=getVerifiedAcademicIdentity_(p);
