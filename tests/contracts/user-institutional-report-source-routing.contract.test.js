@@ -30,3 +30,17 @@ test("generateInstitutionalReport no genera filas ficticias para informes sin im
  const r=c.generateInstitutionalReport({reportId:"REP-OTHER"});
  assert.equal(r.status,"error");assert.equal(r.code,"REPORT_NOT_AUTHORIZED");
 });
+
+function extractCatalog(){const start=source.indexOf("function getInstitutionalReportCatalog(");assert.notEqual(start,-1);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const m=next.exec(source);return source.slice(start,m?m.index:source.length);}
+test("el catálogo de comprobantes solo ofrece roles admitidos por el servicio ACCOUNTING",()=>{
+ const run=role=>{const c={getUserVerifiedRole:()=>role};vm.runInNewContext(extractCatalog(),c);return c.getInstitutionalReportCatalog({}).catalog||[];};
+ assert.equal(run("Contador").some(item=>item.id==="REP-CONT-01"),false);
+ assert.equal(run("Director").some(item=>item.id==="REP-CONT-01"),true);
+ assert.equal(run("Subdirector").some(item=>item.id==="REP-CONT-01"),true);
+});
+test("el catálogo no describe la lista de comprobantes como un estado de resultados consolidado",()=>{
+ const c={getUserVerifiedRole:()=>"Director"};vm.runInNewContext(extractCatalog(),c);
+ const report=c.getInstitutionalReportCatalog({}).catalog.find(item=>item.id==="REP-CONT-01");
+ assert.equal(report.title,"Comprobantes de pago registrados");
+ assert.match(report.description,/no constituye un estado de resultados consolidado/);
+});

@@ -15691,15 +15691,15 @@ function getInstitutionalReportCatalog(payload) {
       },
       {
         id: "REP-CONT-01",
-        title: "Estado de Resultados y Cobranza Confirmada",
+        title: "Comprobantes de pago registrados",
         category: "CONTABILIDAD",
         area: "Financiera",
         service: "ACCOUNTING",
-        description: "Ingresos reales confirmados, excluyendo estrictamente valores pendientes o cancelados.",
-        supportedFormats: ["PDF", "EXCEL", "PANTALLA"],
-        filters: ["anoLectivo", "fechaInicio", "fechaFin"],
-        indicators: ["IND-FIN-01", "IND-FIN-03"],
-        rolesPermitidos: ["Director", "Contador", "Administrador"],
+        description: "Consulta de comprobantes de pago visibles mediante el servicio ACCOUNTING; no constituye un estado de resultados consolidado.",
+        supportedFormats: ["PANTALLA"],
+        filters: [],
+        indicators: ["IND-FIN-01"],
+        rolesPermitidos: ["Director", "Subdirector", "Administrador"],
         estado: "Activo"
       },
       {
