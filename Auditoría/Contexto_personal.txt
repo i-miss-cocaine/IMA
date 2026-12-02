@@ -3,10 +3,10 @@ IMA — CONTEXTO ACTIVO DEL CICLO 3
 
 Rama exclusiva: NG_beta_0.0.0.1_work
 Rama base de solo lectura: NG_beta_0.0.0.1
-Sesión de continuidad: IMA-ITER-20261130-015
+Sesión de continuidad: IMA-ITER-20261201-016
 Último checkpoint de tarea cerrado: C3.017 (IMA-ITER-20261126-014)
-HEAD de código funcional verificado en esta iteración: 855d9015c42544c7118200b4616ede6241988144
-HEAD de rama antes de esta actualización documental: bb355cbb1c21c15e4b7d20551625586b4e62b6e0
+HEAD de código funcional verificado en esta iteración: 50fde6f197a53541192228cdc50610ea1e806ef4
+HEAD de rama antes de esta actualización documental: 7a3343f73746b08780cc574f0451b58def022bcf
 Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios).
 
 ESTADO OPERATIVO
@@ -358,3 +358,15 @@ CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --chec
 - Beta: BETA-FUNC-061 añadida para analítica curricular, ContextKey/IDs duplicados, separación de capacidad por departamento y MatriculaID duplicado. Pendiente deployment beta.
 - Ejecución local Node CLI no disponible por fallo DNS de git clone; no se declara como ejecutada. CI remoto valida suite Node, node --check y diff check. Apps Script real y escenarios de dos departamentos continúan Pendiente beta.
 - TASK-153 permanece En ejecución. Siguiente subalcance elegible: continuar el inventario de endpoints ACADEMIC/USER y recursos documentales, verificando lecturas, escrituras, importaciones/exportaciones y operaciones de búsqueda bajo ownership.
+
+
+CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
+- USER: `saveFormativeEvaluation` y `saveSupportPlan` validan RBAC una vez en el punto de entrada y reutilizan el actor verificado durante la escritura bajo ScriptLock. Se eliminaron las autorizaciones repetidas y la comprobación de identidad redundante. Se conservan ownership/ámbito del estudiante, unicidad de IDs y registro de autor.
+- ACADEMIC: `registerSpreadsheetSource` valida permiso antes de abrir/validar el destino o adquirir lock; `registerSpreadsheetSource` y `manageReusableResource` reutilizan el actor, permiso y ámbito iniciales dentro del lock. Se conservan los locks y la integridad de la clave/registro.
+- Contratos modificados: `tests/contracts/user-formative-support-ownership-scope.contract.test.js` y `tests/contracts/academic-spreadsheet-source-scope.contract.test.js`.
+- Commits de código y contratos: `a38b7fc6e7cd5a811ef33e8f83090226bba030e7`, `066bf181af0b1e93fc73b1da303367c49f1a0e34`, `e96984d8e164ff7138f077e45db34845d1e363f2`, `77de6e9728c2ad6af7ab2730d53797bf4789709d`, `50fde6f197a53541192228cdc50610ea1e806ef4`.
+- Revisión de diff: cambios limitados a los dos servicios y sus dos contratos; sin modificaciones ajenas al alcance.
+- Node CLI local NOT RUN: el checkout falló por DNS (`Could not resolve host: github.com`). El estado combinado de checks consultado no devolvió status checks; el conector de workflows solo expone ejecuciones de pull request y no confirmó ejecuciones push. CI queda sin verificar. No se ejecutó Apps Script/Sheets/Drive real ni beta.
+- HEAD de código funcional: `50fde6f197a53541192228cdc50610ea1e806ef4`. Rama base: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin modificaciones.
+- TASK-153 permanece En ejecución. C3.017 sigue siendo el último checkpoint formal; no se crea C3.018 porque no se ha demostrado el cierre integral.
+- Siguiente trabajo elegible: continuar el inventario y revisión de los endpoints restantes USER/ACADEMIC, documentos, búsquedas, exportaciones e importaciones, y completar pruebas Node/Actions y beta real cuando estén disponibles.
