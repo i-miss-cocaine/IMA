@@ -16997,8 +16997,9 @@ function mergeStudentFiles(payload) {
     const mergeSheet = getOrCreateSheet(ss, "FusionesExpedientes");
     if (mergeSheet.getLastRow() === 0) mergeSheet.appendRow(["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"]);
     const mergeRows = mergeSheet.getDataRange().getValues();
-    const existing = mergeRows.filter(function(row, index) {
-      return index > 0 && String(row[2] || "").trim() === sourceExpedienteId &&
+    const mergeStart = mergeRows.length && String(mergeRows[0][0] || "").trim() === "MergeID" ? 1 : 0;
+    const existing = mergeRows.slice(mergeStart).filter(function(row) {
+      return String(row[2] || "").trim() === sourceExpedienteId &&
         String(row[8] || "ACTIVA").trim().toUpperCase() === "ACTIVA";
     });
     if (existing.length) throw new Error("EXPEDIENTE_ALREADY_MERGED");
