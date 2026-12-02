@@ -5447,8 +5447,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 
 
 [2026-12-02] TASK-153 — C1.750-T153-19: sesiones docentes limitadas por identidad y oferta académica
-- \`getPendingSessionRecoveries\` y \`getTeachingHoursSummary\` dejan de confiar en \`docenteUserId\`/ \`ofertaId\` enviados por el cliente. Profesor/Docente queda limitado a su identidad verificada; los roles de gestión quedan filtrados por las ofertas cuyo departamento pertenece al alcance verificado, o por alcance institucional global.
-- El mapeo oferta→departamento usa \`getAcademicOfferDepartmentIndex_\`; ofertas ambiguas o fuera de ámbito no se devuelven. La hoja de sesiones ausente produce respuesta vacía sin crear estructura.
-- Helper \`getVerifiedTeachingSessionReadScope_\` centraliza identidad, scope y conjunto permitido de ofertas.
-- Contrato nuevo \`academic-teaching-session-read-scope.contract.test.js\`: 6 escenarios de identidad propia, ID ajeno, oferta fuera de ámbito, alcance departamental, alcance institucional, hoja ausente y actor no verificado.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- `getPendingSessionRecoveries` y `getTeachingHoursSummary` dejan de confiar en `docenteUserId`/`ofertaId` enviados por el cliente. Profesor/Docente queda limitado a su identidad verificada; los roles de gestión quedan filtrados por las ofertas cuyo departamento pertenece al alcance verificado, o por alcance institucional global.
+- El mapeo oferta→departamento usa `getAcademicOfferDepartmentIndex_`; ofertas ambiguas o fuera de ámbito no se devuelven. La hoja de sesiones ausente produce respuesta vacía sin crear estructura.
+- Helper `getVerifiedTeachingSessionReadScope_` centraliza identidad, scope y conjunto permitido de ofertas.
+- Contrato nuevo `academic-teaching-session-read-scope.contract.test.js`: 6 escenarios de identidad propia, ID ajeno, oferta fuera de ámbito, alcance departamental, alcance institucional, hoja ausente y actor no verificado.
+- GitHub Actions run 46902550338, SHA exacto ee73c50a3b8deea530dedb5805b0eaf1b790d927: SUCCESS; 958/958 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-151 para validar roles/ámbitos reales.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.

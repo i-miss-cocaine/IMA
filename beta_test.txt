@@ -394,3 +394,19 @@
   5. Probar identidad, alcance u ownership ausentes/ambiguos; confirmar denegación antes de leer.
 - **Resultado esperado:** ninguna alerta cruza departamentos; rol y alcance proceden de la sesión verificada, no del payload.
 - **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
+
+
+## BETA-FUNC-151 — TASK-153: consultas de sesiones docentes por identidad y oferta autorizada
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que recuperaciones pendientes y resumen de horas lectivas respeten la identidad docente y el alcance departamental de las ofertas.
+- Precondiciones: deployment ACADEMIC; sesiones sintéticas de docentes TEACHER-A/TEACHER-B en ofertas O-A/DEP-A y O-B/DEP-B; roles Profesor, Secretaría y Director.
+- Pasos:
+  1. Como Profesor A, consultar sin docenteUserId y comprobar que solo recibe sus sesiones de ofertas dentro de sus departamentos verificados.
+  2. Intentar solicitar docenteUserId de Profesor B y una oferta O-B fuera de ámbito; confirmar RESOURCE_SCOPE_DENIED.
+  3. Como Secretaría con alcance DEP-A, consultar resumen/recuperaciones y comprobar que solo aparecen sesiones de ofertas DEP-A, incluso al pedir un docente concreto.
+  4. Como Director con alcance institucional, comprobar que el resumen incluye las ofertas de ambos departamentos.
+  5. Retirar el catálogo OfertaAcademica/Asignaturas/Departamentos en una copia de prueba con alcance departamental y confirmar fallo cerrado.
+  6. En copia sin SesionesClaseImpartidas, comprobar respuesta vacía sin crear hoja ni modificar datos.
+- Resultado esperado: self-scope para Profesor, filtrado por oferta/Departamento para gestión y alcance global solo con permiso institucional verificado.
+- Evidencia requerida: deployment, identidades/roles/scope sintéticos, IDs de oferta, resultados anonimizados y estado de hojas antes/después; sin PII.
