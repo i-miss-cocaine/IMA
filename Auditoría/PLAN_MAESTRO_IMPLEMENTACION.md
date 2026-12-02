@@ -6855,3 +6855,11 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - Contrato nuevo `academic-student-document-upload-rollback.contract.test.js`: 6 escenarios (fallo antes/después de setValues, append de historial con ACK perdido, fallo al limpiar historial, alta con append persistido y alta sin persistencia).
 - CI: GitHub Actions run 46887713413, SHA exacto 37b3d4ebb9fabbe5c967dc948c226972ed98f816, SUCCESS: 840/840 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
 - Node CLI local NOT RUN; evidencia CI remota. BETA-FUNC-064 Pendiente para Apps Script/Sheets/Drive real. TASK-153 permanece En ejecución; no se crea C3.018.
+
+
+### Ejecución C1.748 — TASK-153 — restauración transaccional de versiones documentales (2026-12-02)
+- Auditoría de `restoreDocumentVersion` encontró que el historial de la versión actual se anexaba antes de actualizar el documento, pero un error de Sheets podía dejar un historial falso o una restauración aplicada que el cliente recibía como fallida.
+- Se conserva snapshot de la fila actual y se verifica la fila esperada después de cualquier error de escritura. Si la restauración quedó persistida, se reconcilia como éxito; si no, se restaura la fila anterior y se elimina el VersionID de historial creado por el intento. Lecturas ambiguas o fallos de compensación producen `DOCUMENT_RESTORE_COMMIT_STATE_UNCERTAIN` o `DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE`, sin borrar evidencia.
+- Contrato nuevo `academic-document-restore-rollback.contract.test.js`: 5 escenarios de fallo antes/después de setValues, append de historial con ACK perdido, fallo de limpieza y lock ocupado.
+- CI: GitHub Actions run 46888249930, SHA exacto ad9369d0c19ceec8868d67005522659fb7aec196, SUCCESS: 845/845 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
+- Node CLI local NOT RUN; evidencia CI remota. BETA-FUNC-065 Pendiente para Apps Script/Sheets/Drive real. TASK-153 permanece En ejecución; no se crea C3.018.

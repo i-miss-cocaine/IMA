@@ -211,3 +211,17 @@
   5. Revisar logs de `STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN`/`STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE` si existen; reconciliar manualmente sin sobrescribir filas ni eliminar archivos referenciados.
 - **Resultado esperado:** el historial coincide con las versiones efectivamente persistidas, el documento actual apunta a un archivo privado íntegro y una falla no deja referencias rotas ni historial ficticio.
 - **Evidencia requerida:** deployment, IDs anonimizados, versión antes/después, DriveFileId, hash/tamaño/MIME, estado de historial y lock; sin PII ni enlaces/tokens sensibles.
+
+
+## BETA-FUNC-065 — TASK-153: restauración de versiones de documentos estudiantiles
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** comprobar con Sheets/Drive reales que restaurar una versión histórica mantiene coherencia entre la fila actual y el historial de versiones.
+- **Precondiciones:** deployment ACADEMIC privado; expediente/documento sintético con ownership válido; versión actual y versión histórica con archivos privados, hashes y metadatos verificables; usuario administrativo autorizado.
+- **Pasos:**
+  1. Restaurar una versión histórica; comprobar que la versión actual anterior se agrega una sola vez al historial y que la fila actual apunta al archivo histórico, versión y hash correctos.
+  2. Intentar restaurar un VersionID de otro DocumentoID, duplicado o con hash/archivo inválido; comprobar denegación sin escrituras.
+  3. Ejecutar dos restauraciones concurrentes; comprobar serialización por ScriptLock y una única versión actual coherente.
+  4. Revisar errores de `DOCUMENT_RESTORE_COMMIT_STATE_UNCERTAIN` o `DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE`; reconciliar manualmente antes de nuevas operaciones, sin borrar archivos referenciados ni sobrescribir historial.
+- **Resultado esperado:** la fila actual y el historial representan exactamente la restauración persistida; una falla no deja una versión falsa ni un documento apuntando a archivo incorrecto.
+- **Evidencia requerida:** deployment, IDs anonimizados, versión y hash antes/después, estado de historial, permisos Drive y evidencia de lock; sin PII ni tokens.

@@ -5267,3 +5267,9 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Se valida el contenido esperado por DocumentoID tras un error de escritura; una respuesta perdida con fila íntegra se reconoce como éxito sin eliminar el archivo. Las altas nuevas también se reconcilian por ID antes de compensar.
 - Contrato nuevo `academic-student-document-upload-rollback.contract.test.js`: 6 escenarios. CI run 46887713413, SHA 37b3d4ebb9fabbe5c967dc948c226972ed98f816: SUCCESS, 840/840 Node PASS, 11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN. BETA-FUNC-064 Pendiente para Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.748: rollback y reconciliación de restauración documental
+- `restoreDocumentVersion` conserva snapshot de la fila actual, reconcilia escrituras con ACK perdido y elimina el VersionID del historial si la restauración no se aplicó. Fallos de reconciliación/compensación se reportan explícitamente sin destruir evidencia.
+- Contrato nuevo `academic-document-restore-rollback.contract.test.js`: 5 escenarios. CI run 46888249930, SHA ad9369d0c19ceec8868d67005522659fb7aec196: SUCCESS, 845/845 Node PASS, 11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN. BETA-FUNC-065 Pendiente para Apps Script/Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
