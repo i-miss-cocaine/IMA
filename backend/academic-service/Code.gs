@@ -5107,17 +5107,29 @@ function getStudentFile(payload) {
   const actor=getVerifiedAcademicIdentity_(input);
   if(!actor||actor.authorized!==true)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  const expSheet=getOrCreateSheet(ss,"ExpedientesEstudiantes");
+  const expSheet=ss.getSheetByName("ExpedientesEstudiantes");
+  if(!expSheet)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Expediente de estudiante no disponible."};
   const expRows=expSheet.getDataRange().getValues().slice(1);
   const actorRole = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
   const isStudentActor = actorRole === "ESTUDIANTE" || actorRole === "ALUMNO";
-  const effectiveUserId = isStudentActor ? getStudentPersonIdForUser_(ss, actor.userId) : userId;
   const requestedExpedienteId = String(expedienteId || "").trim();
-  const requestedUserId = String(effectiveUserId || "").trim();
   const requestedCodigo = String(codigoInstitucional || "").trim();
+  const requestedStudentId = String(input.studentId || "").trim();
+  const requestedUserId = String(userId || "").trim();
+  const requestedPersonId = String(input.personaId || "").trim();
   const selectors = [];
   if (requestedExpedienteId) selectors.push({ name: "expedienteId", value: requestedExpedienteId, index: 0 });
-  if (requestedUserId) selectors.push({ name: "userId", value: requestedUserId, index: 1 });
+  if (isStudentActor) {
+    const verifiedPersonId = getStudentPersonIdForUser_(ss, actor.userId);
+    if (!verifiedPersonId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Expediente de estudiante no disponible." };
+    selectors.push({ name: "verifiedStudent", value: verifiedPersonId, index: 1 });
+  } else {
+    [requestedStudentId, requestedUserId].filter(Boolean).forEach(function(value, index) {
+      const mappedPersonId = getStudentPersonIdForUser_(ss, value);
+      selectors.push({ name: index === 0 ? "studentId" : "userId", value: mappedPersonId || value, index: 1 });
+    });
+    if (requestedPersonId) selectors.push({ name: "personaId", value: requestedPersonId, index: 1 });
+  }
   if (requestedCodigo) selectors.push({ name: "codigoInstitucional", value: requestedCodigo, index: 2 });
   if (!selectors.length) return { status: "error", code: "RESOURCE_TARGET_REQUIRED", message: "Debe indicar un expediente de estudiante." };
 
@@ -5142,16 +5154,20 @@ function getStudentFile(payload) {
 
   const targetExpId = exp[0];
   const targetUserId = exp[1];
-  const matRows = getOrCreateSheet(ss, "Matriculas").getDataRange().getValues().slice(1);
-  const enrollments = matRows.filter(r => String(r[2]).trim() === String(targetUserId).trim()).map(r => ({
+  const studentIdentity = getStudentIdentityForPerson_(ss, targetUserId);
+  const studentUserId = studentIdentity && studentIdentity.userId ? String(studentIdentity.userId).trim() : "";
+  const matSheet = ss.getSheetByName("Matriculas");
+  const matRows = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
+  const enrollments = studentUserId ? matRows.filter(r => String(r[2] || "").trim() === studentUserId).map(r => ({
     matriculaId: r[0], fecha: r[1], userId: r[2], alumno: r[3], grado: r[4], seccion: r[5],
     periodo: r[6], tipo: r[7], estado: r[8], becaDescuento: r[9], observaciones: r[10]
-  }));
-  const relRows = getOrCreateSheet(ss, "RelacionesEstudianteTutor").getDataRange().getValues().slice(1);
-  const tutRows = getOrCreateSheet(ss, "ResponsablesTutores").getDataRange().getValues().slice(1);
-  const studentRels = relRows.filter(r => String(r[1]).trim() === String(targetExpId).trim());
+  })) : [];
+  const relSheet = ss.getSheetByName("RelacionesEstudianteTutor"),tutSheet = ss.getSheetByName("ResponsablesTutores");
+  const relRows = relSheet ? relSheet.getDataRange().getValues().slice(1) : [];
+  const tutRows = tutSheet ? tutSheet.getDataRange().getValues().slice(1) : [];
+  const studentRels = relRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim());
   const guardians = studentRels.map(r => {
-    const tut = tutRows.find(t => String(t[0]).trim() === String(r[2]).trim());
+    const tut = tutRows.find(t => String(t[0] || "").trim() === String(r[2] || "").trim());
     return {
       relacionId: r[0], responsableId: r[2], nombres: tut ? tut[2] : "", apellidos: tut ? tut[3] : "",
       identificacion: tut ? tut[4] : "", telefono: tut ? tut[5] : "", email: tut ? tut[6] : "",
@@ -5159,13 +5175,14 @@ function getStudentFile(payload) {
       esResponsableFinanciero: r[6], autorizadoPickUp: r[7], accesoPortal: r[8]
     };
   });
-  const docRows = getOrCreateSheet(ss, "DocumentosEstudiante").getDataRange().getValues().slice(1);
-  const docs = docRows.filter(r => String(r[1]).trim() === String(targetExpId).trim()).map(r => ({
+  const docSheet = ss.getSheetByName("DocumentosEstudiante"),movSheet = ss.getSheetByName("MovimientosEstudiante");
+  const docRows = docSheet ? docSheet.getDataRange().getValues().slice(1) : [];
+  const docs = docRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim()).map(r => ({
     documentoId: r[0], tipoDocumento: r[3], nombreArchivo: r[4],
     fechaRecepcion: r[7], estadoRevision: r[9]
   }));
-  const movRows = getOrCreateSheet(ss, "MovimientosEstudiante").getDataRange().getValues().slice(1);
-  const moves = movRows.filter(r => String(r[1]).trim() === String(targetExpId).trim()).map(r => ({
+  const movRows = movSheet ? movSheet.getDataRange().getValues().slice(1) : [];
+  const moves = movRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim()).map(r => ({
     movimientoId: r[0], anoLectivo: r[3], tipoMovimiento: r[4], gradoOrigen: r[5],
     seccionOrigen: r[6], gradoDestino: r[7], seccionDestino: r[8], fechaEfectiva: r[9], motivo: r[10]
   }));

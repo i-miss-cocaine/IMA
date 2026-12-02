@@ -9163,7 +9163,11 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                 return;
             }
 
-            currentStudentFile = response.data;
+            currentStudentFile = response.data && response.data.studentFile ? response.data.studentFile : response.data;
+            if (!currentStudentFile || !currentStudentFile.expedienteId) {
+                alert('El servicio no devolvió un expediente válido.');
+                return;
+            }
             renderStudentFileModalData();
             modal.classList.remove('hidden');
         } catch (err) {
