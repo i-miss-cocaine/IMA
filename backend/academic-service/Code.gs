@@ -5129,6 +5129,7 @@ function getStudentFile(payload) {
   const expRows=expSheet.getDataRange().getValues().slice(1);
   const actorRole = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
   const isStudentActor = actorRole === "ESTUDIANTE" || actorRole === "ALUMNO";
+  const isAuditor = actorRole === "AUDITOR";
   const requestedExpedienteId = String(expedienteId || "").trim();
   const requestedCodigo = String(codigoInstitucional || "").trim();
   const requestedStudentId = String(input.studentId || "").trim();
@@ -5184,19 +5185,22 @@ function getStudentFile(payload) {
     matriculaId: r[0], fecha: r[1], userId: r[2], alumno: r[3], grado: r[4], seccion: r[5],
     periodo: r[6], tipo: r[7], estado: r[8], becaDescuento: r[9], observaciones: r[10]
   })) : [];
-  const relSheet = ss.getSheetByName("RelacionesEstudianteTutor"),tutSheet = ss.getSheetByName("ResponsablesTutores");
-  const relRows = relSheet ? relSheet.getDataRange().getValues().slice(1) : [];
-  const tutRows = tutSheet ? tutSheet.getDataRange().getValues().slice(1) : [];
-  const studentRels = relRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim());
-  const guardians = studentRels.map(r => {
-    const tut = tutRows.find(t => String(t[0] || "").trim() === String(r[2] || "").trim());
-    return {
-      relacionId: r[0], responsableId: r[2], nombres: tut ? tut[2] : "", apellidos: tut ? tut[3] : "",
-      identificacion: tut ? tut[4] : "", telefono: tut ? tut[5] : "", email: tut ? tut[6] : "",
-      tipoParentesco: r[3], esRepresentanteLegal: r[4], esContactoEmergencia: r[5],
-      esResponsableFinanciero: r[6], autorizadoPickUp: r[7], accesoPortal: r[8]
-    };
-  });
+  let guardians = [];
+  if (!isAuditor) {
+    const relSheet = ss.getSheetByName("RelacionesEstudianteTutor"),tutSheet = ss.getSheetByName("ResponsablesTutores");
+    const relRows = relSheet ? relSheet.getDataRange().getValues().slice(1) : [];
+    const tutRows = tutSheet ? tutSheet.getDataRange().getValues().slice(1) : [];
+    const studentRels = relRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim());
+    guardians = studentRels.map(r => {
+      const tut = tutRows.find(t => String(t[0] || "").trim() === String(r[2] || "").trim());
+      return {
+        relacionId: r[0], responsableId: r[2], nombres: tut ? tut[2] : "", apellidos: tut ? tut[3] : "",
+        identificacion: tut ? tut[4] : "", telefono: tut ? tut[5] : "", email: tut ? tut[6] : "",
+        tipoParentesco: r[3], esRepresentanteLegal: r[4], esContactoEmergencia: r[5],
+        esResponsableFinanciero: r[6], autorizadoPickUp: r[7], accesoPortal: r[8]
+      };
+    });
+  }
   const docSheet = ss.getSheetByName("DocumentosEstudiante"),movSheet = ss.getSheetByName("MovimientosEstudiante");
   const docRows = docSheet ? docSheet.getDataRange().getValues().slice(1) : [];
   const docs = docRows.filter(r => String(r[1] || "").trim() === String(targetExpId).trim()).map(r => ({
@@ -5208,6 +5212,31 @@ function getStudentFile(payload) {
     movimientoId: r[0], anoLectivo: r[3], tipoMovimiento: r[4], gradoOrigen: r[5],
     seccionOrigen: r[6], gradoDestino: r[7], seccionDestino: r[8], fechaEfectiva: r[9], motivo: r[10]
   }));
+  if (isAuditor) {
+    return {
+      status: "success",
+      studentFile: {
+        expedienteId: exp[0],
+        codigoInstitucional: exp[2],
+        estadoExpediente: exp[7],
+        fechaCreacion: exp[8],
+        enrollments: enrollments.map(e => ({
+          matriculaId: e.matriculaId, fecha: e.fecha, grado: e.grado, seccion: e.seccion,
+          periodo: e.periodo, estado: e.estado
+        })),
+        guardians: [],
+        documents: docs.map(d => ({
+          documentoId: d.documentoId, tipoDocumento: d.tipoDocumento,
+          fechaRecepcion: d.fechaRecepcion, estadoRevision: d.estadoRevision
+        })),
+        movements: moves.map(m => ({
+          movimientoId: m.movimientoId, anoLectivo: m.anoLectivo, tipoMovimiento: m.tipoMovimiento,
+          gradoOrigen: m.gradoOrigen, seccionOrigen: m.seccionOrigen,
+          gradoDestino: m.gradoDestino, seccionDestino: m.seccionDestino, fechaEfectiva: m.fechaEfectiva
+        }))
+      }
+    };
+  }
   return {
     status: "success",
     studentFile: {
@@ -18043,6 +18072,7 @@ function nextStudentDocumentVersion_(previousVersion) {
 
 function getStudentDocuments(payload) {
   const request = payload || {};
+  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
   const cleanExpId = request.expedienteId ? String(request.expedienteId).trim().toLowerCase() : "";
   const cleanSolId = request.solicitudId ? String(request.solicitudId).trim().toLowerCase() : "";
   const explicitTarget = !!(cleanExpId || cleanSolId);
@@ -18055,7 +18085,7 @@ function getStudentDocuments(payload) {
     String(request.expedienteId || "").trim(), String(request.solicitudId || "").trim());
   if (!requestAccess || requestAccess.authorized !== true) {
     // Auditor consulta solo su ámbito; no usa referencias cross-departamento.
-    if (String(request._verifiedRole || "").trim().toLowerCase() === "auditor") {
+    if (isAuditor) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
     }
     if (!requestAccess || requestAccess.code !== "RESOURCE_SCOPE_DENIED" || (!cleanExpId && !cleanSolId)) {
@@ -18156,6 +18186,32 @@ function getStudentDocuments(payload) {
       versionDocumento: version, importBatchId: String(row[16] || ""), documentoReferenciaId: String(row[17] || ""),
       esReferenciaSinCopia: !!String(row[17] || ""), totalVersionesPrevias: versions.length, historialVersiones: versions };
   });
+  if (isAuditor) {
+    const auditorDocuments = mapped.map(function(document) {
+      return {
+        documentoId: document.documentoId,
+        expedienteId: document.expedienteId,
+        solicitudId: document.solicitudId,
+        tipoDocumento: document.tipoDocumento,
+        fechaRecepcion: document.fechaRecepcion,
+        fechaVencimiento: document.fechaVencimiento,
+        estadoRevision: document.estadoRevision,
+        tieneArchivo: document.tieneArchivo,
+        versionDocumento: document.versionDocumento,
+        totalVersionesPrevias: document.totalVersionesPrevias,
+        historialVersiones: (document.historialVersiones || []).map(function(version) {
+          return {
+            versionId: version.versionId,
+            documentoId: version.documentoId,
+            fechaCreacion: version.fechaCreacion,
+            fechaArchivado: version.fechaArchivado,
+            versionDocumento: version.versionDocumento
+          };
+        })
+      };
+    });
+    return { status: "success", documents: auditorDocuments };
+  }
   return { status: "success", documents: mapped };
 }
 
@@ -18400,7 +18456,9 @@ function updateDocumentStatus(payload) {
 
 // [TAREA-F6-017] [Fase 6: Expediente Institucional y Ciclo de Vida] - Reporte de documentos pendientes, faltantes, vencidos y exenciones por expediente
 function getPendingDocumentsReport(payload) {
-  const { expedienteId, solicitudId } = payload || {};
+  const request = payload || {};
+  const { expedienteId, solicitudId } = request;
+  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const access = assertStudentRequestScopeAccess_(payload, ss, expedienteId, solicitudId);
   if (!access.authorized) return { status: "error", code: access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
@@ -18432,7 +18490,9 @@ function getPendingDocumentsReport(payload) {
     documentosVencidos: [],
     requisitosFaltantesObligatorios: [],
     requisitosFaltantesOpcionales: [],
-    exencionesOtorgadas: activeExemptions.map(e => ({ exencionId: e[0], tipoDocumento: e[3], motivo: e[4], otorgadoPor: e[5], fecha: e[6] }))
+    exencionesOtorgadas: activeExemptions.map(e => isAuditor
+      ? ({ exencionId: e[0], tipoDocumento: e[3], fecha: e[6] })
+      : ({ exencionId: e[0], tipoDocumento: e[3], motivo: e[4], otorgadoPor: e[5], fecha: e[6] }))
   };
 
   mandatoryRequirements.forEach(req => {

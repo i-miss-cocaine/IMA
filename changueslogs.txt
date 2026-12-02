@@ -5417,3 +5417,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-student-attendance-read-no-side-effects.contract.test.js`: 6 escenarios de hoja ausente, datos mezclados de dos estudiantes, identidad autenticada que ignora el UserID del payload, denegación de permiso/ownership, filtros de alertas y rol no autorizado.
 - GitHub Actions run 46900002139, SHA exacto a79c14eceb7a23c5bb937cb4d0c593d3b5586a2f: SUCCESS, 941/941 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-148 pendiente para datos reales de asistencia y alertas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-17: rol Auditor limitado a metadatos documentales
+- \`getStudentFile\` mantiene el ownership/ámbito y devuelve a Auditor solo IDs institucionales, estado/fechas y metadatos de matrícula/documento/movimiento; omite identidad personal, contacto, domicilio, fotografía, tutores, nombres de archivo, becas, observaciones y motivos.
+- \`getStudentDocuments\` limita a Auditor a metadatos allowlist; omite nombres, uploader/validador, observaciones, razones de archivo, hashes y referencias internas. Se conserva la denegación de referencias interdepartamentales para Auditor.
+- \`getPendingDocumentsReport\` mantiene estado/categoría/fecha de exenciones y omite motivo y usuario otorgante para Auditor.
+- Contrato nuevo \`academic-auditor-student-metadata-only.contract.test.js\`: 5 escenarios de redacción, no herencia para otros roles y denegación cross-departamento.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
