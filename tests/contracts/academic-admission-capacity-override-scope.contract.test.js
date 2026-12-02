@@ -17,7 +17,7 @@ function harness(options={}){
  const actor={authorized:true,userId:"STAFF-1",role:"Secretaría"};
  const context={
   SPREADSHEET_ID:"SS-1",
-  ALLOWED_ADMISSION_STATE_TRANSITIONS:{En_Revision:["Admitida"]},
+  ALLOWED_ADMISSION_STATE_TRANSITIONS:{En_Revision:["Admitida"],Admitida:[]},
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.lockAvailable!==false;},releaseLock:()=>{state.releases++;}})},
   clearRequestAuthorizationContext_:()=>{},
   validateRolePermission:()=>{state.permissionCalls++;return{authorized:true};},

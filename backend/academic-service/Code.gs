@@ -17050,10 +17050,11 @@ function mergeStudentFiles(payload) {
     const ledgerRowNumber = mergeSheet.getLastRow() + 1;
     // Persistir primero el inventario exacto y PREPARING para dejar evidencia recuperable
     // antes de modificar documentos, movimientos o el estado del expediente.
-    mergeSheet.appendRow([mergeId, targetExpedienteId, sourceExpedienteId, motivo || "Fusión de expedientes duplicados",
-      actorId, new Date().toISOString(), JSON.stringify(docIds.map(function(item) { return item.id; })),
-      JSON.stringify(movementIds.map(function(item) { return item.id; })), "PREPARING"]);
+    let sourceMutationAttempted = false;
     try {
+      mergeSheet.appendRow([mergeId, targetExpedienteId, sourceExpedienteId, motivo || "Fusión de expedientes duplicados",
+        actorId, new Date().toISOString(), JSON.stringify(docIds.map(function(item) { return item.id; })),
+        JSON.stringify(movementIds.map(function(item) { return item.id; })), "PREPARING"]);
       docIds.forEach(function(item) {
         changedDocs.push(item.row);
         docSheet.getRange(item.row, 2).setValue(targetExpedienteId);
@@ -17062,6 +17063,7 @@ function mergeStudentFiles(payload) {
         changedMovements.push(item.row);
         movSheet.getRange(item.row, 2).setValue(targetExpedienteId);
       });
+      sourceMutationAttempted = true;
       expSheet.getRange(pair.source.index + 1, 8).setValue("Fusionado");
       expSheet.getRange(pair.source.index + 1, 11).setValue("Fusionado con expediente principal " + targetExpedienteId + ". Motivo: " + (motivo || "N/A"));
       mergeSheet.getRange(ledgerRowNumber, 9).setValue("ACTIVA");
@@ -17075,15 +17077,31 @@ function mergeStudentFiles(payload) {
         try { movSheet.getRange(row, 2).setValue(sourceExpedienteId); }
         catch (rollbackError) { rollbackFailures.push("movement row " + row + ": " + String(rollbackError && rollbackError.message || rollbackError)); }
       });
-      try {
-        expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus);
-        expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote);
-      } catch (rollbackError) {
-        rollbackFailures.push("source expediente: " + String(rollbackError && rollbackError.message || rollbackError));
+      if (sourceMutationAttempted) {
+        try {
+          expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus);
+          expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote);
+        } catch (rollbackError) {
+          rollbackFailures.push("source expediente: " + String(rollbackError && rollbackError.message || rollbackError));
+        }
       }
-      try { mergeSheet.getRange(ledgerRowNumber, 9).setValue(rollbackFailures.length ? "ROLLBACK_REQUIRED" : "CANCELADA"); }
-      catch (rollbackError) { rollbackFailures.push("merge ledger: " + String(rollbackError && rollbackError.message || rollbackError)); }
+      try {
+        const ledgerRows = mergeSheet.getDataRange().getValues();
+        const ledgerIndex = ledgerRows.findIndex(function(row) { return String(row[0] || "").trim() === mergeId; });
+        if (ledgerIndex > 0) {
+          mergeSheet.getRange(ledgerIndex + 1, 9).setValue(rollbackFailures.length ? "ROLLBACK_REQUIRED" : "CANCELADA");
+        } else if (changedDocs.length || changedMovements.length || sourceMutationAttempted) {
+          rollbackFailures.push("merge preparation ledger missing after data mutation");
+        }
+      } catch (rollbackError) {
+        rollbackFailures.push("merge ledger: " + String(rollbackError && rollbackError.message || rollbackError));
+      }
       if (rollbackFailures.length) {
+        try {
+          const ledgerRows = mergeSheet.getDataRange().getValues();
+          const ledgerIndex = ledgerRows.findIndex(function(row) { return String(row[0] || "").trim() === mergeId; });
+          if (ledgerIndex > 0) mergeSheet.getRange(ledgerIndex + 1, 9).setValue("ROLLBACK_REQUIRED");
+        } catch (_) {}
         throw new Error("MERGE_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
           "; original failure: " + String(writeError && writeError.message || writeError));
       }
