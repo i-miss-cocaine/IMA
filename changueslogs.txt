@@ -5313,3 +5313,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-student-file-admin-report-scope.contract.test.js`: 7 escenarios para estado, matrículas, documentos, movimientos, hojas ausentes, permiso/identidad/scope denegados y PersonaID duplicado.
 - CI run 46895596471, SHA exacto 01c8e23d18b6c799196a7d3e030857d7f9391295: SUCCESS, 900/900 Node PASS, 11/11 node --check PASS, git diff --check PASS. Node CLI local NOT RUN; evidencia CI/REMOTO.
 - BETA-FUNC-143 pendiente para verificación con Apps Script/Sheets reales. TASK-153 sigue En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-06: lecturas de solicitudes de admisión sin efectos laterales
+- `getAdmissionRequests` y `getAuthorizedAdmissionRequestIds_` consultan `SolicitudesAdmision` mediante `getSheetByName`; si la hoja no existe, la lectura trata el conjunto como vacío y no crea ni modifica estructura institucional.
+- Se conserva el filtrado por identidad, ámbito, ownership, IDs únicos, auditoría de denegaciones y paginación; no se modificaron rutas de escritura.
+- Contrato `academic-admission-list-scope.contract.test.js` ampliado con escenario dinámico que verifica ambos lectores ante hoja ausente, resultado vacío y cero llamadas a `insertSheet`.
+- Run inicial 46895895373 sobre SHA 44508cf1fd90d28d084a63a42e3639b56b5afcd5: 899/900 PASS; el fallo fue un fixture previo de reportes administrativos cuyo encabezado de matrícula decía PersonaID aunque el esquema real usa UserId. Se corrigió el fixture sin cambiar lógica productiva ni retirar cobertura.
+- Verificación final GitHub Actions run 46896131212, SHA exacto 54adb76113c7502f40650eaaa180111d6497d9c2: SUCCESS, 901/901 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
