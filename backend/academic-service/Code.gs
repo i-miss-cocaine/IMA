@@ -6462,48 +6462,39 @@ function validateInstitutionalIdentifier(payload) {
 }
 
 function auditInstitutionalIdentifierCollisions(payload) {
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  // Las tablas auditadas no tienen una clave departamental homogénea; no es posible
+  // filtrar sus colisiones de forma fiable para un ámbito parcial.
+  if (scope.institutionWide !== true) return { status: "error", code: "INSTITUTION_SCOPE_REQUIRED" };
+
   const sheetsToCheck = ["CatalogoAsignaturas", "HistorialAcademico", "CalificacionesEstudiantes", "OfertaAcademica"];
-
-  const report = {
-    totalTablasAuditadas: sheetsToCheck.length,
-    colisionesDetectadas: 0,
-    registrosSinId: 0,
-    detallesColisiones: []
-  };
-
-  sheetsToCheck.forEach(sheetName => {
+  const report = { totalTablasAuditadas: sheetsToCheck.length, colisionesDetectadas: 0, registrosSinId: 0, detallesColisiones: [] };
+  sheetsToCheck.forEach(function(sheetName) {
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet) return;
-
     const data = sheet.getDataRange().getValues();
     if (data.length <= 1) return;
-
     const idMap = new Map();
-    data.slice(1).forEach((row, idx) => {
+    data.slice(1).forEach(function(row, idx) {
       const idVal = String(row[0] || "").trim();
       if (!idVal) {
         report.registrosSinId++;
-        report.detallesColisiones.push(`Tabla ${sheetName}, Fila ${idx + 2}: ID interno ausente o celda vacía.`);
-      } else {
-        if (idMap.has(idVal)) {
-          report.colisionesDetectadas++;
-          report.detallesColisiones.push(`Tabla ${sheetName}, Fila ${idx + 2}: ID duplicado '${idVal}' (coincide con Fila ${idMap.get(idVal)}).`);
-        } else {
-          idMap.set(idVal, idx + 2);
-        }
-      }
+        report.detallesColisiones.push("Tabla " + sheetName + ", Fila " + (idx + 2) + ": ID interno ausente o celda vacía.");
+      } else if (idMap.has(idVal)) {
+        report.colisionesDetectadas++;
+        report.detallesColisiones.push("Tabla " + sheetName + ", Fila " + (idx + 2) + ": ID duplicado '" + idVal + "' (coincide con Fila " + idMap.get(idVal) + ").");
+      } else idMap.set(idVal, idx + 2);
     });
   });
-
-  logStructuredEvent("ACADEMIC", "auditInstitutionalIdentifierCollisions", "INFO", "IDENTIFIER_AUDIT_COMPLETED", `Auditoría de identificadores completada. Colisiones: ${report.colisionesDetectadas}, IDs ausentes: ${report.registrosSinId}.`, {
-    report
-  }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    reporte: report
-  };
+  logStructuredEvent("ACADEMIC", "auditInstitutionalIdentifierCollisions", "INFO", "IDENTIFIER_AUDIT_COMPLETED",
+    "Auditoría de identificadores completada. Colisiones: " + report.colisionesDetectadas + ", IDs ausentes: " + report.registrosSinId + ".",
+    { report: report }, actor.role);
+  return { status: "success", reporte: report };
 }
 
 // [FASE2-T04] [Fase 2 - Fuente de Verdad Institucional de Catálogos] - Punto único de verdad para catálogos, configuraciones y referencias institucionales con validación en servidor.
@@ -7644,47 +7635,53 @@ function extractDriveFileId(url) {
 }
 
 function reconcileDocumentStorageIntegrity(payload) {
-  const { autoFix } = payload || {};
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const docSheet = getOrCreateSheet(ss, "DocumentosEstudiante");
-  const docRows = docSheet.getDataRange().getValues();
-
-  const missingFiles = [];
-  const validFiles = [];
-  let orphanRefCount = 0;
-
-  for (let i = 1; i < docRows.length; i++) {
-    const docId = docRows[i][0];
-    const fileUrl = docRows[i][4];
-    const fileId = extractDriveFileId(fileUrl);
-
-    if (fileId) {
-      try {
-        const driveFile = DriveApp.getFileById(fileId);
-        if (driveFile && !driveFile.isTrashed()) {
-          validFiles.push(docId);
-        } else {
-          orphanRefCount++;
-          missingFiles.push({ docId, fileId, fileUrl, reason: "FILE_TRASHED_OR_MISSING", rowIndex: i + 1 });
-        }
-      } catch (e) {
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  const docSheet = ss.getSheetByName("DocumentosEstudiante");
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!docSheet || !expSheet) return { status: "success", totalDocumentRecords: 0, validDocumentFiles: 0, orphanReferencesDetected: 0, missingFileDetails: [], reconciliationReport: { actionRecommended: "NONE", summaryMessage: "No hay documentos disponibles para conciliar." } };
+  const expData = expSheet.getDataRange().getValues();
+  if (!expData.length || String(expData[0][0] || "").trim().toUpperCase() !== "EXPEDIENTEID" ||
+      String(expData[0][1] || "").trim().toUpperCase() !== "PERSONAID") return { status: "error", code: "STUDENT_FILE_SCHEMA_INVALID" };
+  const expCounts = Object.create(null);
+  expData.slice(1).forEach(function(row) { const id = String(row[0] || "").trim(); if (id) expCounts[id] = (expCounts[id] || 0) + 1; });
+  const docRows = docSheet.getDataRange().getValues().slice(1);
+  const missingFiles = [], validFiles = [];
+  let scopedDocumentCount = 0, orphanRefCount = 0;
+  for (let i = 0; i < docRows.length; i++) {
+    const row = docRows[i], docId = String(row[0] || "").trim(), expedienteId = String(row[1] || "").trim();
+    if (!docId || !expedienteId || expCounts[expedienteId] !== 1) continue;
+    const ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ", request);
+    if (!ownership || ownership.authorized !== true) continue;
+    scopedDocumentCount++;
+    const fileId = extractDriveFileId(row[4]);
+    if (!fileId) continue;
+    try {
+      const driveFile = DriveApp.getFileById(fileId);
+      if (driveFile && !driveFile.isTrashed()) validFiles.push(docId);
+      else {
         orphanRefCount++;
-        missingFiles.push({ docId, fileId, fileUrl, reason: "INACCESSIBLE: " + e.message, rowIndex: i + 1 });
+        missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: "FILE_TRASHED_OR_MISSING", rowIndex: i + 2 });
       }
+    } catch (_) {
+      orphanRefCount++;
+      missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: "FILE_UNAVAILABLE", rowIndex: i + 2 });
     }
   }
-
-  logStructuredEvent("ACADEMIC", "reconcileDocumentStorageIntegrity", "WARN", "DOC_STORAGE_RECONCILED", `Conciliación documental completada. Total: ${docRows.length - 1}, Válidos: ${validFiles.length}, Inconsistencias: ${orphanRefCount}`, { missingFilesCount: orphanRefCount }, payload && payload.authRole);
-
+  logStructuredEvent("ACADEMIC", "reconcileDocumentStorageIntegrity", "WARN", "DOC_STORAGE_RECONCILED",
+    "Conciliación documental completada. Total: " + scopedDocumentCount + ", Válidos: " + validFiles.length + ", Inconsistencias: " + orphanRefCount,
+    { missingFilesCount: orphanRefCount, scopedDocumentCount: scopedDocumentCount }, actor.role);
   return {
-    status: "success",
-    totalDocumentRecords: docRows.length - 1,
-    validDocumentFiles: validFiles.length,
-    orphanReferencesDetected: orphanRefCount,
-    missingFileDetails: missingFiles,
+    status: "success", totalDocumentRecords: scopedDocumentCount, validDocumentFiles: validFiles.length,
+    orphanReferencesDetected: orphanRefCount, missingFileDetails: missingFiles,
     reconciliationReport: {
       actionRecommended: orphanRefCount > 0 ? "REVIEW_ORPHAN_DOCUMENTS" : "NONE",
-      summaryMessage: orphanRefCount === 0 ? "Todos los documentos catalogados cuentan con archivos válidos en Drive." : `Se detectaron ${orphanRefCount} referencias con archivos inaccesibles o eliminados.`
+      summaryMessage: orphanRefCount === 0 ? "Todos los documentos del ámbito consultado cuentan con archivos válidos en Drive." :
+        "Se detectaron " + orphanRefCount + " referencias con archivos inaccesibles o eliminados en el ámbito consultado."
     }
   };
 }
@@ -17950,64 +17947,73 @@ function getPendingDocumentsReport(payload) {
 
 // [TAREA-F6-024] [Fase 6: Expediente Institucional y Ciclo de Vida] - Escaneo de documentos próximos a vencer y generación de alertas preventivas de notificación con clave de deduplicación
 function checkAndNotifyExpiringStudentDocuments(payload) {
-  const { diasUmbral } = payload || {};
-  const umbral = diasUmbral || 30;
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const rows = getOrCreateSheet(ss, "DocumentosEstudiante").getDataRange().getValues().slice(1);
-  const now = new Date();
-
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  const docSheet = ss.getSheetByName("DocumentosEstudiante");
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!docSheet || !expSheet) return { status: "success", totalAlerts: 0, notifiedCount: 0, alerts: [] };
+  const expData = expSheet.getDataRange().getValues();
+  if (!expData.length || String(expData[0][0] || "").trim().toUpperCase() !== "EXPEDIENTEID" ||
+      String(expData[0][1] || "").trim().toUpperCase() !== "PERSONAID") return { status: "error", code: "STUDENT_FILE_SCHEMA_INVALID" };
+  const expCounts = Object.create(null), expById = Object.create(null);
+  expData.slice(1).forEach(function(row) {
+    const id = String(row[0] || "").trim();
+    if (!id) return;
+    expCounts[id] = (expCounts[id] || 0) + 1;
+    expById[id] = { personId: String(row[1] || "").trim() };
+  });
+  const rawThreshold = Number(request.diasUmbral);
+  const umbral = Number.isInteger(rawThreshold) && rawThreshold >= 0 && rawThreshold <= 365 ? rawThreshold : 30;
+  const rows = docSheet.getDataRange().getValues().slice(1), now = new Date();
+  const docCounts = Object.create(null), identityCache = Object.create(null);
+  rows.forEach(function(row) { const id = String(row[0] || "").trim(); if (id) docCounts[id] = (docCounts[id] || 0) + 1; });
   let notifiedCount = 0;
   const alerts = [];
-
-  rows.forEach(r => {
-    const docId = String(r[0]);
-    const expId = String(r[1] || "");
-    const tipoDoc = String(r[3] || "Documento");
-    const nombreArch = String(r[4] || "Adjunto");
-    const fechaVencRaw = r[8];
-    const estadoRev = String(r[9] || "");
-
-    if (fechaVencRaw) {
-      const fechaVenc = new Date(fechaVencRaw);
-      if (!isNaN(fechaVenc.getTime())) {
-        const diffDays = Math.ceil((fechaVenc - now) / (1000 * 60 * 60 * 24));
-        if (diffDays <= umbral && estadoRev !== "Rechazado" && estadoRev !== "Exento") {
-          const dedupKey = `DUE-DOC-${docId}-${fechaVenc.toISOString().slice(0, 10)}`;
-          const titulo = diffDays < 0 ? `Documento Vencido: ${tipoDoc}` : `Documento Próximo a Vencer: ${tipoDoc}`;
-          const mensaje = diffDays < 0
-            ? `El documento ${tipoDoc} (${nombreArch}) del expediente ${expId} venció el ${fechaVenc.toLocaleDateString()}. Por favor solicite la actualización.`
-            : `El documento ${tipoDoc} (${nombreArch}) del expediente ${expId} vencerá en ${diffDays} días (${fechaVenc.toLocaleDateString()}).`;
-
-          alerts.push({ docId, expId, tipoDoc, diffDays, dedupKey, titulo, mensaje });
-
-          if (typeof sendMultiChannelNotification === "function") {
-            try {
-              sendMultiChannelNotification({
-                userId: expId,
-                titulo: titulo,
-                mensaje: mensaje,
-                tipo: "AlertaVencimientoDocumental",
-                categoria: "Expediente",
-                deduplicationKey: dedupKey
-              });
-              notifiedCount++;
-            } catch (_) {}
-          }
-        }
-      }
+  rows.forEach(function(row) {
+    const docId = String(row[0] || "").trim(), expId = String(row[1] || "").trim();
+    const tipoDoc = String(row[3] || "Documento"), nombreArch = String(row[4] || "Adjunto");
+    const fechaVencRaw = row[8], estadoRev = String(row[9] || "").trim().toUpperCase();
+    if (!docId || docCounts[docId] !== 1 || !expId || expCounts[expId] !== 1 ||
+        ["RECHAZADO", "EXENTO"].indexOf(estadoRev) !== -1) return;
+    const ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", expId, "READ", request);
+    if (!ownership || ownership.authorized !== true) return;
+    const personId = expById[expId].personId;
+    if (!personId) return;
+    if (!Object.prototype.hasOwnProperty.call(identityCache, personId)) identityCache[personId] = getStudentIdentityForPerson_(ss, personId);
+    const student = identityCache[personId];
+    if (!student || !student.userId) return;
+    if (!fechaVencRaw) return;
+    const fechaVenc = new Date(fechaVencRaw);
+    if (!Number.isFinite(fechaVenc.getTime())) return;
+    const diffDays = Math.ceil((fechaVenc.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays > umbral) return;
+    const dedupKey = "DUE-DOC-" + docId + "-" + fechaVenc.toISOString().slice(0, 10);
+    const titulo = diffDays < 0 ? "Documento Vencido: " + tipoDoc : "Documento Próximo a Vencer: " + tipoDoc;
+    const mensaje = diffDays < 0
+      ? "El documento " + tipoDoc + " (" + nombreArch + ") de su expediente venció el " + fechaVenc.toLocaleDateString() + ". Por favor solicite la actualización."
+      : "El documento " + tipoDoc + " (" + nombreArch + ") de su expediente vencerá en " + diffDays + " días (" + fechaVenc.toLocaleDateString() + ").";
+    let notification = null;
+    if (typeof sendMultiChannelNotification === "function") {
+      try {
+        notification = sendMultiChannelNotification({
+          userId: student.userId, titulo: titulo, mensaje: mensaje,
+          tipo: "AlertaVencimientoDocumental", categoria: "Expediente", deduplicationKey: dedupKey
+        });
+      } catch (_) {}
     }
+    if (notification && notification.status === "success") notifiedCount++;
+    alerts.push({ docId: docId, expedienteId: expId, tipoDocumento: tipoDoc, diffDays: diffDays,
+      deduplicationKey: dedupKey, titulo: titulo, notificationStatus: notification && notification.status || "NOT_SENT" });
   });
-
-  logStructuredEvent("ACADEMIC", "checkAndNotifyExpiringStudentDocuments", "INFO", "EXPIRING_DOCUMENTS_NOTIFIED", `Escaneo de vencimientos completado. Documentos en riesgo: ${alerts.length}, Notificaciones enviadas: ${notifiedCount}`, { umbral, totalAlerts: alerts.length, notifiedCount }, payload && payload.authRole);
-
-  return {
-    status: "success",
-    umbralDias: umbral,
-    totalDocumentosEvaluados: rows.length,
-    documentosEnRiesgo: alerts.length,
-    notificacionesDespachadas: notifiedCount,
-    alertas: alerts
-  };
+  logStructuredEvent("ACADEMIC", "checkAndNotifyExpiringStudentDocuments", "INFO", "EXPIRING_DOCUMENTS_NOTIFIED",
+    "Escaneo de vencimientos completado. Documentos en riesgo: " + alerts.length + ", Notificaciones registradas: " + notifiedCount,
+    { umbral: umbral, totalAlerts: alerts.length, notifiedCount: notifiedCount, departmentIds: (scope.departmentIds || []).slice(),
+      institutionWide: scope.institutionWide === true }, actor.role);
+  return { status: "success", umbralDias: umbral, totalAlerts: alerts.length, notifiedCount: notifiedCount, alerts: alerts };
 }
 
 // [TAREA-F6-017] [Fase 6: Expediente Institucional y Ciclo de Vida] - Concesión de exención documental justificada para expedientes o trámites específicos
