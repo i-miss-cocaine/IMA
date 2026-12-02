@@ -25,7 +25,7 @@ function context(options = {}) {
   const rows = options.rows || [historyHeaders,
     ["H-1", "2026-12-01T10:00:00Z", "HorarioClase", "SCHEDULE-A", "UPDATE", "{\"student\":\"sensitive-old\"}", "{\"student\":\"sensitive-new\"}", "PROF-1", "CORR-1"],
     ["H-2", "2026-12-01T11:00:00Z", "Planificacion", "PLAN-B", "DELETE", "{\"secret\":true}", "{}", "PROF-2", "CORR-2"],
-    ["H-3", "2026-12-01T12:00:00Z", "SolicitudAdmision", "REQ-C", "APPROVE", "{}", "{}", "PROF-1", "CORR-3"]];
+    ["H-3", "2026-12-01T12:00:00Z", "SolicitudAdmision", "REQ-C", "APPROVE", "{}", "{}", "PROF-3", "CORR-3"]];
   const state = { openCalls: 0, sheetReads: 0 };
   const sheet = options.sheet === null ? null : makeSheet(rows);
   const ss = { getSheetByName: () => { state.sheetReads++; return sheet; } };

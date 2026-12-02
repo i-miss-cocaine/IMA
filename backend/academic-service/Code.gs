@@ -21140,7 +21140,7 @@ function getAcademicPlanningAuditLogs(payload) {
   const filterOperation = String(request.operacion || "").trim().toLowerCase();
   const filterStatus = String(request.estado || "").trim().toLowerCase();
   const allowedTypes = {
-    horarioClase: true,
+    horarioclase: true,
     planificacion: true,
     horarios: true,
     restriccionescurriculares: true,
