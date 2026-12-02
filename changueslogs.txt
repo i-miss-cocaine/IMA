@@ -5409,3 +5409,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - La consulta usa \`getSheetByName\`; si \`HistorialAcademico\` no existe devuelve página vacía sin crear estructura. Se conservan búsqueda, ordenación y paginación para el alcance institucional autorizado.
 - Contrato nuevo \`academic-paginated-history-institution-scope.contract.test.js\`: 3 escenarios de hoja ausente, consulta institucional y denegación por ámbito/identidad.
 - GitHub Actions run 46899731961, SHA exacto 55f10b7ff137d37fdb85dad846f0cd2c19cbe21b: SUCCESS, 935/935 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-17: resumen de asistencia y alertas tempranas sin creación de hojas
+- `getStudentAttendanceSummary` consulta `RegistrosAsistencia` mediante `getSheetByName`; la hoja ausente conserva el resumen vacío y no crea estructura. Se mantienen validación de permiso, identidad, resolución PersonaID→UserID y ownership del expediente.
+- `getEarlyWarningAlerts` consulta `AlertasTempranas` sin crearla cuando falta; conserva autorización por rol y filtros por estudiante, grado, sección, período, riesgo y estado.
+- Contrato `academic-student-attendance-read-no-side-effects.contract.test.js`: 6 escenarios de hoja ausente, datos mezclados de dos estudiantes, identidad autenticada que ignora el UserID del payload, denegación de permiso/ownership, filtros de alertas y rol no autorizado.
+- GitHub Actions run 46900002139, SHA exacto a79c14eceb7a23c5bb937cb4d0c593d3b5586a2f: SUCCESS, 941/941 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-148 pendiente para datos reales de asistencia y alertas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.

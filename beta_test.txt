@@ -334,3 +334,18 @@
   4. Confirmar que identidad inválida se rechaza antes de leer.
 - **Resultado esperado:** solo el alcance institucional verificado consulta el historial legado; no se crean hojas ni se exponen registros fuera de ámbito.
 - **Evidencia requerida:** deployment, rol/alcance anonimizados, consulta, resultado paginado y estado de la hoja antes/después.
+
+
+## BETA-FUNC-148 — TASK-153: resumen de asistencia y alertas tempranas
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar lectura de asistencia y alertas sin crear hojas y con identidad/ownership correcto.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/STU-B con PersonaID y expedientes distintos; registros de asistencia y alertas separados.
+- **Pasos:**
+  1. Consultar como Estudiante A incluyendo UserID de B en el payload; comprobar que solo se leen los registros de A.
+  2. Consultar como personal autorizado cada estudiante y comprobar que ownership/alcance se respeta.
+  3. Probar hoja RegistrosAsistencia ausente y verificar resumen vacío sin creación.
+  4. Consultar alertas por UserID, grado, sección, período, nivel de riesgo y estado; comprobar filtros.
+  5. Probar hoja AlertasTempranas ausente y rol no autorizado; verificar resultado vacío/denegado sin crear hojas.
+- **Resultado esperado:** conteos correctos y aislados por estudiante, filtros de alertas correctos y cero mutaciones de estructura durante lectura.
+- **Evidencia requerida:** IDs sintéticos, conteos anonimizados, rol/alcance y estado de hojas antes/después; sin PII.
