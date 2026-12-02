@@ -9295,13 +9295,12 @@ function getSupervisionRubrics(payload) {
 
     const { rubricaId, nivelEducativo, areaAcademica, estado } = payload || {};
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "RubricasSupervision");
-    const data = sheet.getDataRange().getValues();
+    const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
+    if (verifiedRole === "Coordinador" && (!coordinatorScope || coordinatorScope.authorized !== true || !Array.isArray(coordinatorScope.areaIds))) return { status: "error", code: "NOT_FOUND" };
+    const sheet = ss.getSheetByName("RubricasSupervision");
+    const data = sheet ? sheet.getDataRange().getValues() : [];
 
     if (data.length <= 1) return { status: "success", totalRubricas: 0, rubricas: [] };
-
-    const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
-    if (coordinatorScope && !coordinatorScope.authorized) return { status: "error", code: "NOT_FOUND" };
     const rubricas = [];
     for (let i = 1; i < data.length; i++) {
       const r = data[i];
