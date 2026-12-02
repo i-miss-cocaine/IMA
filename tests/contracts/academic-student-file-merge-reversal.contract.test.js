@@ -73,6 +73,6 @@ test("unmergeStudentFiles revalida ownership bajo lock antes de restaurar",()=>{
  const accessSeq=[{authorized:true,departmentId:"DEP-A"},{authorized:true,departmentId:"DEP-A"},{authorized:false,code:"RESOURCE_SCOPE_DENIED"}];
  c.assertStudentExpedienteScopeAccess_=()=>{c.state.accessCalls++;return accessSeq[Math.min(c.state.accessCalls-1,accessSeq.length-1)];};
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
- assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/RESOURCE_SCOPE_DENIED/);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/RESOURCE_NOT_FOUND/);
  assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);assert.equal(c.docs.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
