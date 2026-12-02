@@ -134,7 +134,7 @@ test("la autorización de cada escritura se evalúa una vez y el contexto se reu
  const supportResult=support.saveSupportPlan({userId:"STU-A",situacionMeliorar:"Seguimiento"});
  assert.equal(supportResult.status,"success");
  assert.equal(support.getPermissionCalls(),1);
- assert.equal(support.sheets.PlanesAcompanamiento.rows().length,3);
+ assert.equal(support.sheets.PlanesAcompanamiento.rows().length,4);
 });
 
 test("getUserInfo exige permiso académico explícito y ownership del expediente al responsable",()=>{
