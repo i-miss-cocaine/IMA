@@ -2801,15 +2801,30 @@ function saveAdmissionDraft(payload) {
     message: "Borrador de admisión guardado. Conserve su credencial privada para recuperarlo." };
 }
 
+function getExistingAdmissionTokenColumn_(sheet, headerName) {
+  try {
+    if (!sheet || typeof sheet.getLastColumn !== "function") return 0;
+    const lastColumn = Number(sheet.getLastColumn()) || 0;
+    if (lastColumn < 1) return 0;
+    const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(value => String(value || "").trim());
+    const index = headers.indexOf(String(headerName || "").trim());
+    return index >= 0 ? index + 1 : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
 function getAdmissionDraft(payload) {
   const accessToken = String(payload && payload.draftAccessToken || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para recuperar el borrador.");
   const accessTokenHash = hashOpaqueAdmissionAccessToken(accessToken);
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BorradoresAdmision");
-  const tokenColumn = ensureAdmissionTokenColumn(sheet, "AccessTokenHash");
+  const sheet = ss.getSheetByName("BorradoresAdmision");
+  const tokenColumn = getExistingAdmissionTokenColumn_(sheet, "AccessTokenHash");
+  if (!sheet || !tokenColumn) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
   const data = sheet.getDataRange().getValues().slice(1);
-  const found = data.find(row => String(row[tokenColumn - 1] || "") === accessTokenHash && String(row[6] || "").trim() === "Borrador");
+  const tokenMatches = data.filter(row => String(row[tokenColumn - 1] || "") === accessTokenHash);
+  const found = tokenMatches.length === 1 && String(tokenMatches[0][6] || "").trim() === "Borrador" ? tokenMatches[0] : null;
   if (!found) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
   let draftObj;
   try { draftObj = JSON.parse(found[3]); } catch (_) { throw new Error("El borrador almacenado no contiene JSON válido."); }
@@ -2823,10 +2838,12 @@ function getPublicAdmissionStatus(payload) {
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para consultar el estado de admisión.");
   const accessTokenHash = hashOpaqueAdmissionAccessToken(accessToken);
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SolicitudesAdmision");
-  const tokenColumn = ensureAdmissionTokenColumn(sheet, "PublicAccessTokenHash");
+  const sheet = ss.getSheetByName("SolicitudesAdmision");
+  const tokenColumn = getExistingAdmissionTokenColumn_(sheet, "PublicAccessTokenHash");
+  if (!sheet || !tokenColumn) return { status: "success", found: false, message: "No se encontró una solicitud para esa credencial." };
   const rows = sheet.getDataRange().getValues().slice(1);
-  const match = rows.find(row => String(row[tokenColumn - 1] || "") === accessTokenHash);
+  const tokenMatches = rows.filter(row => String(row[tokenColumn - 1] || "") === accessTokenHash);
+  const match = tokenMatches.length === 1 ? tokenMatches[0] : null;
   if (!match) return { status: "success", found: false, message: "No se encontró una solicitud para esa credencial." };
   return { status: "success", found: true, request: {
     solicitudId: match[0], fechaSolicitud: match[1], anolectivo: match[2],
