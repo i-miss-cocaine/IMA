@@ -1697,6 +1697,9 @@ function importDataWithColumnMapping(payload) {
 }
 
 function authorizeAccountingDepartmentReferenceRead_(payload,resourceId,requestedFields,requestedDocumentIds){
+  var lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT"};
+  try{
   var input=payload||{},id=String(resourceId||"").trim(),allowedFields=["categoriaDoc","fechaCarga","estadoVisibilidad"];
   var fields=Array.isArray(requestedFields)?requestedFields.map(function(v){return String(v||"").trim();}):[];
   var documents=Array.isArray(requestedDocumentIds)?requestedDocumentIds.map(function(v){return String(v||"").trim();}):[];
@@ -1721,9 +1724,9 @@ function authorizeAccountingDepartmentReferenceRead_(payload,resourceId,requeste
   catch(error){return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
   if(!decision.authorized)return{status:"error",authorized:false,code:decision.code,auditEventId:audit.id};
   return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice()};
+
+  }finally{try{lock.releaseLock();}catch(_){}}
 }
-
-
 function assertEmployeeExpedienteScopeAccess_(payload, ss, expedienteId, verifiedActor, verifiedScope, employeeSnapshot, ownershipSnapshot) {
   var input = payload || {}, actor = verifiedActor || getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };

@@ -28,10 +28,11 @@ function harness(service,options={}){
  const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{sheets[name]=makeSheet([logHeaders]);return sheets[name];}};
  const actor={authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1"};
  const scope={valid:true,authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1",departmentIds:options.multiDept?["DEP-A","DEP-B"]:(options.sameDept?["DEP-A"]:["DEP-B"]),activeDepartmentId:options.sameDept?"DEP-A":options.noActive?"": "DEP-B",institutionWide:options.institutionWide===true};
- const state={remoteCalls:0};
+ const state={remoteCalls:0,lockAttempts:0,lockReleases:0};
  const context={
   SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   Utilities:{getUuid:()=>"UUID-AUDIT-1"},
+  LockService:{getScriptLock:()=>({tryLock:()=>{state.lockAttempts++;return options.lockAvailable!==false;},releaseLock:()=>{state.lockReleases++;}})},
   getDynamicPermissionsForRole:()=>options.permission!==false,
   getVerifiedAccountingIdentity_:()=>actor,getVerifiedAccountingDepartmentScope_:()=>scope,
   getVerifiedAcademicIdentity_:()=>actor,getVerifiedAcademicDepartmentScope_:()=>scope,
@@ -94,5 +95,16 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
  test(service+" local reference fails closed when audit cannot be persisted",()=>{
   const h=harness(service,{sameDept:true,failAudit:true}),result=h.invoke();
   assert.equal(result.status,"error");assert.equal(result.code,"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED");
+ });
+
+ test(service+" local reference serializes authorization with grant mutations and releases the lock",()=>{
+  const h=harness(service,{sameDept:true}),result=h.invoke();
+  assert.equal(result.status,"success");assert.equal(h.state.lockAttempts,1);assert.equal(h.state.lockReleases,1);
+ });
+ test(service+" local reference fails closed when the shared grant lock is unavailable",()=>{
+  const h=harness(service,{sameDept:true,lockAvailable:false}),result=h.invoke();
+  assert.equal(result.status,"error");assert.equal(result.code,"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT");
+  assert.equal(h.state.lockAttempts,1);assert.equal(h.state.lockReleases,0);
+  assert.equal(h.sheets.LogsSistema.rows().length,1);
  });
 }

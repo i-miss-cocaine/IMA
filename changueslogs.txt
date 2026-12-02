@@ -5426,3 +5426,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - El primer run 46900605247 falló en el contrato de referencias porque el fixture inyecta el rol verificado durante assertStudentRequestScopeAccess_; la detección de Auditor se mueve después de resolver ese contexto. El código ahora deriva el rol del contexto verificado, no de un valor no validado antes de la autorización.
 - TASK-147 sigue Pendiente en alcance global: falta revisar los otros servicios, registrar consultas/exportaciones y verificar auditoría y mutaciones. Esta implementación es solo el segmento ACADEMIC.
 - GitHub Actions run 46900903488, SHA exacto 0d4028577f0d5f0d5cf74bf377a5755115019406: SUCCESS, 947/947 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. El segmento ACADEMIC queda implementado; falta validación beta real y auditoría de otros servicios.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-18: serialización de autorización y revocación de referencias
+- \`authorizeAcademicDepartmentReferenceRead_\` y \`authorizeAccountingDepartmentReferenceRead_\` adquieren el mismo ScriptLock que usan la creación, revocación y cambio de política antes de leer ownership/policy/grants y registrar la decisión.
+- Si el lock no se obtiene en 10 segundos, la autorización falla cerrada con \`DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT\`; todas las salidas posteriores liberan el lock.
+- Se amplía \`department-reference-local-authorization.contract.test.js\` con pruebas por servicio de serialización, liberación y timeout sin auditoría parcial.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.

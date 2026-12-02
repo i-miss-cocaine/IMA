@@ -13239,6 +13239,9 @@ function openAttendanceSession(payload) {
 const ACADEMIC_USER_SERVICE_ENDPOINT_ = "https://script.google.com/macros/s/AKfycbwwJatltmNlynkPPTZtTL8TfRJWWL_1Ho9Xe7-AWAU2ZOv6QnvaATsCzvXJzYTyIGY/exec";
 
 function authorizeAcademicDepartmentReferenceRead_(request,resourceType,resourceId,requestedFields,requestedDocumentIds){
+  var lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT"};
+  try{
   var input=request||{},type=String(resourceType||"").trim().toUpperCase(),id=String(resourceId||"").trim();
   var allowedTypes=["EXPEDIENTE_ESTUDIANTE","SOLICITUD_ADMISION"],allowedFields=["tipoDocumento","fechaRecepcion","estadoRevision"];
   var fields=Array.isArray(requestedFields)?requestedFields.map(function(v){return String(v||"").trim();}):[];
@@ -13264,9 +13267,9 @@ function authorizeAcademicDepartmentReferenceRead_(request,resourceType,resource
   catch(error){return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
   if(!decision.authorized)return{status:"error",authorized:false,code:decision.code,auditEventId:audit.id};
   return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice()};
+
+  }finally{try{lock.releaseLock();}catch(_){}}
 }
-
-
 function requestSaceStudentIdentityDirectoryFromUser_(request, studentIds, institutionId, teacherUserId, revisionOnly) {
   const input = request || {};
   const token = String(getRequestSessionToken_(input) || "");
