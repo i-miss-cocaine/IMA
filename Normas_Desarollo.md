@@ -1,6 +1,6 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
-**Versión:** 1.6  
-**Vigencia:** 2026-11-24  
+**Versión:** 1.7  
+**Vigencia:** 2026-12-02  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
 **Rama base:** `NG_beta_0.0.0.1` (solo lectura para el agente)
@@ -279,3 +279,28 @@ Este apartado concreta el requisito transversal `IMA-REQ-20261123-PORTAL-SERVICE
 - **No confundir sesión con permisos de datos:** el login es único; la visibilidad sigue las reglas del requisito: Secretaria, Dirección, Coordinador y Administrador pueden consultar información transversal conforme a sus funciones; el profesor solo consulta notas y datos de sus clases/grado-sección; el estudiante solo sus notas, métricas y tareas; el padre/tutor solo las calificaciones, métricas y notas de sus hijos/encargados. Los documentos académicos protegidos incluyen notas, calificaciones, resultados de exámenes, jornalizaciones, sílabos, planes de clase, guías de estudio y exámenes.
 
 **Criterio de despliegue fácil:** un servicio nuevo debe poder quedar registrado y utilizable con su proyecto Apps Script, Spreadsheet, carpeta Drive, cuenta institucional y URL; no debe requerir editar propiedades secretas, insertar comandos o copiar claves entre servicios. Las pruebas locales deben verificar el contrato de registro, selección por rol y reutilización del contexto de sesión; las pruebas que requieran cuentas institucionales y despliegues reales se documentan como beta.
+
+
+### 17.9 Procedimiento obligatorio de desbloqueo y registro de soluciones
+
+El primer fallo de una prueba, herramienta, conexión, checkout, CLI o runner inicia un diagnóstico; no autoriza a abandonar la verificación ni a detener la tarea. El agente debe mantener el objetivo y el criterio de aceptación, cambiando el medio de ejecución cuando sea necesario.
+
+**Secuencia mínima de desbloqueo:**
+
+1. **Capturar evidencia inicial:** anotar rama, SHA exacto, herramienta/comando, fecha, salida completa relevante, código de salida y etapa que falló. Distinguir fallo de red/DNS, permisos, wrapper/API, dependencias, configuración, fixture, test o código de producción.
+2. **Descartar transitoriedad:** reintentar una vez cuando el error sea compatible con fallo temporal; no repetir indefinidamente la misma operación. Comprobar conectividad, disponibilidad del servicio, permisos y estado real de la rama/commit.
+3. **Cambiar de canal:** si falla el checkout/CLI local por DNS o conectividad, usar la API Git del proveedor para consultar archivos, blobs, commits y referencias; si no se puede ejecutar localmente, usar un runner remoto autorizado (por ejemplo GitHub Actions) que descargue el SHA de la rama de trabajo y ejecute el mismo código y las mismas pruebas. Si falla un wrapper especializado, consultar el endpoint equivalente mediante otra herramienta/API de solo lectura disponible.
+4. **Encontrar y verificar la ejecución:** consultar las ejecuciones por rama y SHA, no depender de un listado que filtre solo eventos pull_request. Obtener los jobs, pasos y logs completos. Confirmar que el head_sha del run corresponde al commit que contiene el cambio y que los pasos requeridos terminaron en success. No atribuir al HEAD actual una ejecución de un SHA anterior si existen cambios funcionales posteriores.
+5. **Resolver fallos reales:** identificar la primera aserción/stack trace relevante; comparar el contrato con el comportamiento requerido. Corregir producción si hay defecto. Corregir fixtures o expectativas solo cuando estén obsoletos o contradigan el requisito demostrado; mantener los escenarios positivos, negativos, de aislamiento y concurrencia. Reejecutar la suite y las comprobaciones después de cada corrección.
+6. **Escalar la alternativa sin degradar evidencia:** priorizar, según disponibilidad, ejecución directa local, contenedor, runner CI existente, workflow_dispatch autorizado, runner alternativo o suite aislada más suite de regresión. Una prueba aislada no sustituye la suite completa cuando esta sea pertinente. No añadir workflows o dependencias permanentes solo para sortear un incidente puntual sin justificar su mantenimiento.
+7. **Cerrar el registro:** anotar el bloqueo original, causa raíz, alternativas intentadas y sus resultados, solución aplicada, SHA probado, URL/ID de ejecución, conteo PASS/FAIL, comprobaciones de sintaxis/diff y limitaciones que sigan pendientes. Etiquetar cada evidencia como LOCAL, CI/REMOTO o BETA; no intercambiar esas categorías.
+
+**Registro de caso resuelto — TASK-153 / USER + ACADEMIC (2026-12-02):**
+
+- **Bloqueo inicial:** el checkout mediante `git clone` no pudo resolver `github.com` (error DNS: `Could not resolve host: github.com`), por lo que no era posible ejecutar Node CLI en el contenedor local. Además, el método especializado de consulta de ejecuciones por commit no mostraba ejecuciones push.
+- **Alternativa aplicada:** se consultaron los archivos y commits por la API GitHub; se inspeccionó el workflow existente `.github/workflows/developer-service-registry.yml`, que ejecuta Node 24, `git diff --check`, once comprobaciones `node --check` y `node --test tests/contracts/*.test.js` en push a la rama autorizada. Para superar el filtro pull_request del método especializado, se consultó el listado REST de Actions por rama, y luego se recuperaron los jobs y logs de cada ejecución.
+- **Fallo detectado y corrección:** la ejecución `46790721054` sobre SHA `77de6e9728c2ad6af7ab2730d53797bf4789709d` ejecutó 701 pruebas: 698 PASS y 3 FAIL. Los tres contratos ACADEMIC aún esperaban una segunda autorización/revalidación dentro del lock, expectativa incompatible con el requisito de autorización única ya implementado. Se revisaron las aserciones y fixtures y se actualizó el contrato para comprobar una autorización en el límite de entrada y reutilización del contexto verificado. No se retiraron escenarios ni se redujeron aserciones de seguridad.
+- **Verificación de salida:** el push del commit `50fde6f197a53541192228cdc50610ea1e806ef4` disparó la ejecución `46790767684` (run 311), cuyo SHA coincide exactamente con el commit de contratos corregidos. Resultado: 701/701 pruebas PASS, 0 FAIL; once pasos `node --check` PASS y `git diff --check HEAD^ HEAD` PASS. El job `contract` terminó en success.
+- **Resultado y alcance:** bloqueo de ejecución local superado mediante CI remoto reproducible; queda registrado como CI/REMOTO, no como ejecución local. La validación cubre el código y contratos de los commits hasta `50fde6f...`; no afirma que la beta Apps Script/Sheets/Drive real haya sido probada ni que un commit documental posterior haya ejecutado otra suite.
+- **Lección operativa:** consultar directamente Actions por rama/SHA y descargar logs/jobs es una alternativa válida cuando el checkout local o un wrapper limitado impiden verificar el cambio. A partir de este caso, el diagnóstico debe continuar por una vía equivalente en la misma iteración.
+
