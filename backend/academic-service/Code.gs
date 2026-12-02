@@ -17025,6 +17025,12 @@ function mergeStudentFiles(payload) {
       changedDocs.forEach(function(row) { try { docSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
       changedMovements.forEach(function(row) { try { movSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
       try { expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus); expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote); } catch (_) {}
+      try {
+        const ledgerRows = mergeSheet.getDataRange().getValues();
+        for (let ledgerIndex = 1; ledgerIndex < ledgerRows.length; ledgerIndex++) {
+          if (String(ledgerRows[ledgerIndex][0] || "").trim() === mergeId) mergeSheet.getRange(ledgerIndex + 1, 9).setValue("CANCELADA");
+        }
+      } catch (_) {}
       throw writeError;
     }
     try {
@@ -17140,7 +17146,8 @@ function unmergeStudentFiles(payload) {
       documentIds = JSON.parse(String(records[0].row[6] || ""));
       movementIds = JSON.parse(String(records[0].row[7] || ""));
     } catch (_) { throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED"); }
-    if (!Array.isArray(documentIds) || !Array.isArray(movementIds) ||
+    if (!String(records[0].row[1] || "").trim() || !Array.isArray(documentIds) || !Array.isArray(movementIds) ||
+        new Set(documentIds).size !== documentIds.length || new Set(movementIds).size !== movementIds.length ||
         documentIds.some(function(id) { return typeof id !== "string" || !id.trim(); }) ||
         movementIds.some(function(id) { return typeof id !== "string" || !id.trim(); })) {
       throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED");

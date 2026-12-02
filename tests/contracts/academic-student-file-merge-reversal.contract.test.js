@@ -76,3 +76,22 @@ test("unmergeStudentFiles revalida ownership bajo lock antes de restaurar",()=>{
  assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/RESOURCE_NOT_FOUND/);
  assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);assert.equal(c.docs.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
+
+test("mergeStudentFiles revierte filas si el ledger falla después de anexar",()=>{
+ const c=context();
+ const original=c.merges.appendRow;
+ let calls=0;
+ c.merges.appendRow=row=>{calls++;original(row);if(calls===2)throw Error("LEDGER_WRITE_FAILED");};
+ vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/LEDGER_WRITE_FAILED/);
+ assert.equal(c.docs.rows()[1][1],"EXP-S");assert.equal(c.mov.rows()[1][1],"EXP-S");assert.equal(c.exp.rows()[2][7],"Activo");
+ assert.equal(c.merges.rows()[1][8],"CANCELADA");assert.equal(c.state.releases,1);
+});
+test("unmergeStudentFiles rechaza evidencia duplicada sin adquirir lock",()=>{
+ const header=["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"];
+ const c=context({mergeRows:[header,["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S","DOC-S"]','[]',"ACTIVA"]]});
+ c.exp.getRange(3,8).setValue("Fusionado");c.docs.getRange(2,2).setValue("EXP-T");
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
+ assert.equal(c.state.lockCalls,0);assert.equal(c.docs.rows()[1][1],"EXP-T");
+});
