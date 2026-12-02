@@ -5339,3 +5339,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-student-file-read-scope.contract.test.js`: 6 escenarios para selector, identidad autenticada, vínculo de matrícula, denegación de ownership, hojas ausentes y envelope UI.
 - GitHub Actions run 46896731225, SHA exacto 51f78530fa6a1f9ba8a1012ef157cd4a11847f62: SUCCESS, 911/911 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 queda pendiente para validación real de Apps Script/Sheets y UI. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-09: consultas públicas de borrador y estado de admisión
+- `getAdmissionDraft` y `getPublicAdmissionStatus` consultan solo hojas y columnas de token ya existentes; no crean hojas ni añaden encabezados durante lectura. Si falta hoja o columna, responden de forma no reveladora como no encontrado.
+- La validación y hash del token opaco se mantienen. Los hashes duplicados fallan cerrados para evitar selección arbitraria; `ensureAdmissionTokenColumn` sigue reservado a los flujos que escriben/migran.
+- Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hojas ausentes, encabezados ausentes, lectura válida y tokens duplicados, con verificación de cero escrituras.
+- GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 queda pendiente para validación real de tokens y hojas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.

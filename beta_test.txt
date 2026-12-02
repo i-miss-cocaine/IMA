@@ -286,3 +286,18 @@
   6. Abrir el modal docente y verificar que desempaqueta studentFile del envelope del servicio.
 - **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
 - **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
+
+
+## BETA-FUNC-145 — TASK-153: recuperación privada de borradores y consulta pública de admisión
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que las consultas con token opaco no creen hojas ni modifiquen encabezados y que cada token identifique como máximo un registro.
+- **Precondiciones:** deployment ACADEMIC; un borrador sintético con AccessTokenHash; una solicitud sintética con PublicAccessTokenHash; tokens aleatorios de prueba y encabezados válidos.
+- **Pasos:**
+  1. Consultar un borrador con token válido y comprobar que solo devuelve el borrador en estado Borrador.
+  2. Consultar el estado público con token válido y comprobar que solo devuelve los campos públicos previstos.
+  3. Probar hoja ausente y encabezado de token ausente; verificar respuesta no reveladora y ausencia de creación/modificación.
+  4. Duplicar un hash en dos filas y comprobar que ninguna se selecciona.
+  5. Repetir con token inválido y verificar rechazo antes de abrir hojas.
+- **Resultado esperado:** lectura de una única fila asociada al token opaco, sin efectos laterales ni selección arbitraria.
+- **Evidencia requerida:** IDs anonimizados, hashes no reversibles de prueba, encabezados antes/después, respuestas y conteos; nunca registrar tokens en claro.
