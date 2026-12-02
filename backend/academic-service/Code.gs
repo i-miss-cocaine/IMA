@@ -18054,7 +18054,7 @@ function checkAndNotifyExpiringStudentDocuments(payload) {
     if (typeof sendMultiChannelNotification === "function") {
       try {
         notification = sendMultiChannelNotification({
-          userId: student.userId, titulo: titulo, mensaje: mensaje,
+          userId: student.userId, titulo: titulo, mensaje: mensaje, authRole: actor.role,
           tipo: "AlertaVencimientoDocumental", categoria: "Expediente", deduplicationKey: dedupKey
         });
       } catch (_) {}

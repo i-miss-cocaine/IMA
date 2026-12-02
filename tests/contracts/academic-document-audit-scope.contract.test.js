@@ -56,7 +56,7 @@ test("checkAndNotifyExpiringStudentDocuments resuelve el userId real y filtra do
  vm.runInNewContext(extract("checkAndNotifyExpiringStudentDocuments"),c);
  const r=c.checkAndNotifyExpiringStudentDocuments({});
  assert.equal(r.status,"success");assert.equal(r.notifiedCount,1);assert.equal(c.state.notifications.length,1);
- assert.equal(c.state.notifications[0].userId,"STU-P-A");assert.notEqual(c.state.notifications[0].userId,"EXP-A");
+ assert.equal(c.state.notifications[0].userId,"STU-P-A");assert.notEqual(c.state.notifications[0].userId,"EXP-A");assert.equal(c.state.notifications[0].authRole,"Director");
 });
 test("checkAndNotifyExpiringStudentDocuments no cuenta una notificación rechazada como enviada",()=>{
  const soon=new Date(Date.now()+5*24*60*60*1000).toISOString();
