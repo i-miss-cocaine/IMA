@@ -16887,9 +16887,10 @@ function findDuplicateStudents(payload) {
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(payload,ss,actor);
   if(!scope||!scope.authorized)return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   const {nombres,apellidos,identificacion,fechaNacimiento,email,telefono,solicitudId}=payload||{};
-  const admRows=getOrCreateSheet(ss,"SolicitudesAdmision").getDataRange().getValues().slice(1);
-  const expRows=getOrCreateSheet(ss,"ExpedientesEstudiantes").getDataRange().getValues().slice(1);
-  const userRows=ss.getSheetByName("Usuarios")?ss.getSheetByName("Usuarios").getDataRange().getValues().slice(1):[];
+  const admSheet=ss.getSheetByName("SolicitudesAdmision"),expSheet=ss.getSheetByName("ExpedientesEstudiantes"),userSheet=ss.getSheetByName("Usuarios");
+  const admRows=admSheet?admSheet.getDataRange().getValues().slice(1):[];
+  const expRows=expSheet?expSheet.getDataRange().getValues().slice(1):[];
+  const userRows=userSheet?userSheet.getDataRange().getValues().slice(1):[];
   const normIdent=normalizeString(identificacion),normEmail=normalizeString(email),normPhone=String(telefono||"").replace(/\D/g,"");
   const normFullName=normalizeString(`${nombres||""} ${apellidos||""}`),normFechaNac=fechaNacimiento?String(fechaNacimiento).trim():"";
   const candidates=[],expIdCounts={};
