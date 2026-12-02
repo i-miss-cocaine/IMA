@@ -2325,7 +2325,8 @@ function getAcademicAdmissionScopeContext_(payload, action, solicitudId, operati
 }
 
 function getAuthorizedAdmissionRequestIds_(ss, scope, payload, operation) {
-  const rows = getOrCreateSheet(ss, "SolicitudesAdmision").getDataRange().getValues().slice(1);
+  const sheet = ss && ss.getSheetByName("SolicitudesAdmision");
+  const rows = sheet ? sheet.getDataRange().getValues().slice(1) : [];
   const ids = new Set();
   rows.forEach(function(row) {
     const id = String(row[0] || "").trim();
@@ -2502,7 +2503,8 @@ function getAdmissionRequests(payload) {
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(payload,ss,actor);
   if(!scope||!scope.authorized)return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   const {estado,anolectivo,grado,solicitudId,page,pageSize,fetchAll}=payload||{};
-  const allRows=getOrCreateSheet(ss,"SolicitudesAdmision").getDataRange().getValues().slice(1);
+  const requestSheet=ss.getSheetByName("SolicitudesAdmision");
+  const allRows=requestSheet?requestSheet.getDataRange().getValues().slice(1):[];
   const requestIdCounts=Object.create(null);
   allRows.forEach(row=>{const id=String(row&&row[0]||"").trim();if(id)requestIdCounts[id]=(requestIdCounts[id]||0)+1;});
   const ambiguousRequestIds=Object.keys(requestIdCounts).filter(id=>requestIdCounts[id]!==1);

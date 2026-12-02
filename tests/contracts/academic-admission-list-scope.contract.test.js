@@ -34,7 +34,9 @@ function makeContext(options={}){
   ResourceOwnership:sheet(ownership),
   AuditoriaAccesoDepartamental:sheet(options.auditRows||[auditHeaders])
  };
- const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>(sheets[name]=sheet([]))};
+ if(options.missingRequests)delete sheets.SolicitudesAdmision;
+ let createSheetCalls=0;
+ const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{createSheetCalls++;return(sheets[name]=sheet([]));}};
  let released=0,waited=0;
  const actor=options.actor||{authorized:true,userId:"STAFF-1",role:"Secretaría"};
  const scope=options.scope||{authorized:true,institutionId:"INST-1",membershipId:"MEM-1",departmentIds:["DEP-A"],activeDepartmentId:"DEP-A",institutionWide:false};
@@ -55,9 +57,10 @@ function makeContext(options={}){
   extract(academicSource,"assertResourceOwnershipForScope_"),
   extract(academicSource,"assertAcademicAdmissionRequestScopeAccess_"),
   extract(academicSource,"filterAcademicAdmissionRequestsByDepartment_"),
+  extract(academicSource,"getAuthorizedAdmissionRequestIds_"),
   extract(academicSource,"getAdmissionRequests")
  ].join("\n"),context);
- return{context,sheets,get released(){return released;},get waited(){return waited;}};
+ return{context,sheets,ss,get createSheetCalls(){return createSheetCalls;},get released(){return released;},get waited(){return waited;}};
 }
 test("la lista de admisiones limita solicitudes al departamento y audita las referencias excluidas",()=>{
  const h=makeContext(),result=h.context.getAdmissionRequests({});
@@ -130,4 +133,15 @@ test("la consulta de admisiones falla cerrada si no puede adquirir el lock de au
  assert.equal(result.status,"error");
  assert.equal(result.code,"RESOURCE_SCOPE_DENIED");
  assert.equal(h.released,0);
+});
+
+test("las lecturas de admisión no crean SolicitudesAdmision cuando la hoja falta",()=>{
+ const h=makeContext({missingRequests:true});
+ const result=h.context.getAdmissionRequests({});
+ assert.equal(result.status,"success");
+ assert.deepEqual(Array.from(result.requests),[]);
+ const ids=h.context.getAuthorizedAdmissionRequestIds_(h.ss,{authorized:true},{}, "READ");
+ assert.equal(ids.size,0);
+ assert.equal(h.createSheetCalls,0);
+ assert.equal(h.sheets.SolicitudesAdmision,undefined);
 });

@@ -255,18 +255,3 @@
   5. Ocupar el ScriptLock y repetir; comprobar rechazo sin escrituras. Revisar logs de SCHEDULE_IMPORT_ROLLBACK_INCOMPLETE o SCHEDULE_IMPORT_COMMIT_STATE_UNCERTAIN si aparecen; no corregir filas ambiguas automáticamente.
 - **Resultado esperado:** importación completa o compensada sin escrituras parciales silenciosas; exportación limitada al ámbito/año; columnas extra preservadas; ownership y permisos verificados.
 - **Evidencia requerida:** deployment, IDs anonimizados de ofertas/horarios, scope del actor, filas antes/después, encabezados, resultado de lock, conteos de export/import y logs sin PII.
-
-
-## BETA-FUNC-143 — TASK-153: reportes administrativos de expedientes y matrículas por ownership
-
-- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
-- **Objetivo:** validar que los reportes administrativos de ACADEMIC solo incluyan expedientes, matrículas, documentos y movimientos vinculados a estudiantes cuyo expediente tiene ownership único y activo en el ámbito autorizado.
-- **Precondiciones:** deployment ACADEMIC; DEP-A y DEP-B con expedientes sintéticos; PersonaID vinculados a una cuenta Estudiante activa en Usuarios; matrículas que referencian UserId; documentos y movimientos asociados a cada expediente; ownership activo único por expediente.
-- **Pasos:**
-  1. Consultar ESTADO_EXPEDIENTES y confirmar que el grado/sección se resuelve por UserId verificado, no comparando PersonaID con UserId.
-  2. Consultar MATRICULAS_POR_PERIODO, DOCUMENTOS_PENDIENTES_VENCIDOS y REINCORPORACIONES_Y_MOVIMIENTOS; comprobar que solo se devuelven los registros del expediente autorizado de DEP-A.
-  3. Crear un expediente duplicado con el mismo PersonaID en DEP-B; repetir la consulta y comprobar que la identidad ambigua se excluye de forma segura.
-  4. Probar ownership ausente, duplicado, inactivo y de otro tenant; verificar que no se incluyen datos.
-  5. Repetir con hojas auxiliares ausentes en una copia de prueba; verificar que la lectura no crea hojas ni modifica datos. Si se solicita exportLog, confirmar el registro de auditoría.
-- **Resultado esperado:** reportes consistentes con el esquema real PersonaID→UserId y aislados por ownership; lectura sin efectos laterales; ambigüedades excluidas.
-- **Evidencia requerida:** deployment, IDs anonimizados de expediente/persona/usuario, filas de ownership, conteos por reporte, comprobación de hojas sin cambios y auditoría; sin PII ni tokens.
