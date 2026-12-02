@@ -15838,7 +15838,7 @@ function generateInstitutionalReport(payload) {
   if (!reportId) return { status: "error", code: "REPORT_ID_REQUIRED" };
   const catalogResult = getInstitutionalReportCatalog(request);
   if (!catalogResult || catalogResult.status !== "success" ||
-      !(catalogResult.catalog || []).some(function(item) { return item.id === reportId; })) {
+      !(catalogResult.catalog || []).some(function(item) { return item.id === reportId && Array.isArray(item.rolesPermitidos) && item.rolesPermitidos.indexOf(verifiedRole) !== -1; })) {
     return { status: "error", code: "REPORT_NOT_AUTHORIZED" };
   }
 
