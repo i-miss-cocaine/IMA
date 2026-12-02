@@ -18286,100 +18286,129 @@ function grantDocumentExemption(payload) {
 
 // [TAREA-F5-010] [Fase 5: Admisiones y Matrícula] - Control consistente de capacidad integrando matrículas activas y plazas reservadas (solicitudes Admitidas) con caducidad de reservas, estado de oferta y LockService
 function checkEnrollmentCapacity(payload) {
-  const { anolectivo, grado, seccion, skipLock, forceCapacityOverride } = payload || {};
-  if (!grado) throw new Error("Grado es requerido.");
+  const request = payload || {};
+  const anolectivo = String(request.anolectivo || request.anoLectivo || "2026").trim();
+  const grado = String(request.grado || "").trim();
+  const seccion = String(request.seccion || "A").trim();
+  const requestedDepartmentId = String(request.departmentId || request.departamentoId || "").trim().toUpperCase();
+  const requestedOfferId = String(request.ofertaId || "").trim();
+  const excludeSolicitudId = String(request.excludeSolicitudId || "").trim();
+  if (!grado || !seccion) return { status: "error", code: "CAPACITY_INPUT_INVALID" };
 
-  let hasLock = false;
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+
   const lock = LockService.getScriptLock();
+  let held = false;
   try {
-    if (!skipLock) {
-      hasLock = lock.tryLock(5000);
+    if (request.skipLock !== true) {
+      held = lock.tryLock(5000);
+      if (!held) return { status: "error", code: "CAPACITY_LOCK_BUSY" };
     }
+    const freshActor = getVerifiedAcademicIdentity_(request);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== String(actor.userId).trim() ||
+        String(freshActor.role || "").trim() !== String(actor.role || "").trim()) {
+      return { status: "error", code: "SESSION_IDENTITY_CHANGED" };
+    }
+    scope = getVerifiedAcademicDepartmentScope_(request, ss, freshActor);
+    if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
 
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const targetAno = anolectivo || "2026";
-    const targetSeccion = seccion || "A";
-
-    // 1. Consultar capacidad máxima y estado de sección en OfertaAcademica si existe
-    const offerSheet = getOrCreateSheet(ss, "OfertaAcademica");
-    const offerColumns = getAcademicOfferColumnMap(offerSheet, false);
-    const offerRows = offerSheet.getDataRange().getValues().slice(1);
-    const offer = offerRows.find(r =>
-      String(getAcademicOfferValue(r, offerColumns, "anoId", "")).trim() === String(targetAno).trim() &&
-      normalizeString(getAcademicOfferValue(r, offerColumns, "grado", "")) === normalizeString(grado) &&
-      normalizeString(getAcademicOfferValue(r, offerColumns, "seccion", "")) === normalizeString(targetSeccion)
-    );
-
-    const rawCapacity = Number(getAcademicOfferValue(offer || [], offerColumns, "capacidadMax", 35));
-    const maxCapacity = Number.isInteger(rawCapacity) && rawCapacity >= 0 ? rawCapacity : 35;
-    const offerState = offer ? String(getAcademicOfferValue(offer, offerColumns, "estado", "Activa") || "Activa").trim() : "Activa";
-    const isSectionOpen = isAcademicOfferActive(offerState);
-
-    // 2. Consultar inscritos confirmados en Matriculas
-    const matRows = getOrCreateSheet(ss, "Matriculas").getDataRange().getValues().slice(1);
-    const currentEnrolled = matRows.filter(r => String(r[6]).trim() === String(targetAno).trim() && normalizeString(r[4]) === normalizeString(grado) && normalizeString(r[5]) === normalizeString(targetSeccion) && (r[8] === "Activa" || r[8] === "Confirmada")).length;
-
-    // 3. Consultar plazas reservadas por aspirantes en estado 'Admitida' evaluando caducidad (default 5 días o RESERVATION_EXPIRATION_DAYS)
-    const expirationDays = (typeof RESERVATION_EXPIRATION_DAYS !== "undefined" && typeof RESERVATION_EXPIRATION_DAYS === "number") ? RESERVATION_EXPIRATION_DAYS : 5;
-    const nowMs = new Date().getTime();
-    const expirationThresholdMs = expirationDays * 24 * 60 * 60 * 1000;
-
-    const admRows = getOrCreateSheet(ss, "SolicitudesAdmision").getDataRange().getValues().slice(1);
-    let reservedSlots = 0;
-    let expiredReservations = 0;
-
-    admRows.forEach(r => {
-      const rowAno = String(r[2]).trim();
-      const rowGrado = String(r[3]).trim();
-      const rowEstado = String(r[11]).trim();
-      const rowObs = String(r[13] || "");
-
-      if (rowAno === targetAno && normalizeString(rowGrado) === normalizeString(grado) && rowEstado === "Admitida") {
-        // Verificar si la fecha de decisión en observaciones o fecha de solicitud indica caducidad
-        let admissionDate = r[1] instanceof Date ? r[1] : new Date(r[1]);
-        const obsMatch = rowObs.match(/\[(\d{4}-\d{2}-\d{2})\s*-\s*Admitida\]/);
-        if (obsMatch && obsMatch[1]) {
-          admissionDate = new Date(obsMatch[1]);
-        }
-
-        if (admissionDate && !isNaN(admissionDate.getTime()) && (nowMs - admissionDate.getTime()) > expirationThresholdMs) {
-          expiredReservations++;
-        } else {
-          reservedSlots++;
-        }
-      }
+    const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true) return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    let matchingOffers = (offerIndex.offers || []).filter(function(offer) {
+      return String(offer.anoId || "").trim() === anolectivo &&
+        String(offer.grado || "").trim() === grado &&
+        String(offer.seccion || "A").trim() === seccion;
     });
+    if (requestedOfferId) matchingOffers = matchingOffers.filter(function(offer) { return String(offer.ofertaId || "").trim() === requestedOfferId; });
+    if (requestedOfferId && !matchingOffers.length) return { status: "error", code: "CAPACITY_OFFER_NOT_FOUND" };
 
-    const totalOccupied = currentEnrolled + reservedSlots;
-    const availableSlots = Math.max(0, maxCapacity - totalOccupied);
-
-    // Permitir sobrecupo únicamente si la directiva OVERBOOKING_ALLOWED está activa o se proporciona autorización
-    const overbookingAllowed = typeof OVERBOOKING_ALLOWED !== "undefined" && OVERBOOKING_ALLOWED === true;
-    const isAvailable = isSectionOpen && (availableSlots > 0 || overbookingAllowed || Boolean(forceCapacityOverride));
-
-    if (forceCapacityOverride) {
-      logStructuredEvent("ACADEMIC", "checkEnrollmentCapacity", "WARN", "CAPACITY_OVERRIDE_AUTHORIZED", `Sobrecupo forzado autorizadamente para grado ${grado} sección ${targetSeccion}`, { anolectivo: targetAno, grado, seccion: targetSeccion, forceCapacityOverride: true });
+    let departmentId = requestedDepartmentId;
+    if (departmentId && !academicDepartmentScopeAllows_(scope, departmentId)) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    const allowedOffers = matchingOffers.filter(function(offer) {
+      return academicDepartmentScopeAllows_(scope, String(offer.departmentId || "").trim());
+    });
+    if (!departmentId) {
+      const departments = Array.from(new Set(allowedOffers.map(function(offer) { return String(offer.departmentId || "").trim().toUpperCase(); }).filter(Boolean)));
+      if (departments.length === 1) departmentId = departments[0];
+      else if (departments.length > 1) return { status: "error", code: "CAPACITY_DEPARTMENT_REQUIRED" };
+      else if (scope.institutionWide !== true && (scope.departmentIds || []).length === 1) departmentId = String(scope.departmentIds[0]).trim().toUpperCase();
+      else return { status: "error", code: matchingOffers.length ? "RESOURCE_NOT_FOUND" : "CAPACITY_DEPARTMENT_REQUIRED" };
     }
+    if (!academicDepartmentScopeAllows_(scope, departmentId)) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    const scopedOffers = allowedOffers.filter(function(offer) {
+      return String(offer.departmentId || "").trim().toUpperCase() === departmentId;
+    });
+    let selectedOffer = null;
+    if (requestedOfferId) {
+      selectedOffer = scopedOffers.find(function(offer) { return String(offer.ofertaId || "").trim() === requestedOfferId; }) || null;
+      if (!selectedOffer) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    } else if (scopedOffers.length) {
+      const capacities = Array.from(new Set(scopedOffers.map(function(offer) { return Number(offer.capacidadMax) || 35; })));
+      const states = Array.from(new Set(scopedOffers.map(function(offer) { return String(offer.estado || "Activa").trim().toUpperCase(); })));
+      if (capacities.length !== 1 || states.length !== 1) return { status: "error", code: "CAPACITY_OFFER_AMBIGUOUS" };
+      selectedOffer = scopedOffers[0];
+    }
+    if (selectedOffer && String(selectedOffer.estado || "Activa").trim().toUpperCase() !== "ACTIVA") {
+      return { status: "error", code: "CAPACITY_OFFER_INACTIVE" };
+    }
+    const capacidadMaxima = selectedOffer ? Number(selectedOffer.capacidadMax) || 35 : 35;
 
+    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    const matSheet = ss.getSheetByName("Matriculas");
+    if (!expSheet || !matSheet) return { status: "error", code: "CAPACITY_SOURCE_UNAVAILABLE" };
+    const expData = expSheet.getDataRange().getValues();
+    if (!expData.length || String(expData[0][0] || "").trim().toUpperCase() !== "EXPEDIENTEID" ||
+        String(expData[0][1] || "").trim().toUpperCase() !== "PERSONAID") return { status: "error", code: "CAPACITY_SOURCE_SCHEMA_INVALID" };
+    const expRows = expData.slice(1);
+    const personCache = Object.create(null);
+    const matRows = matSheet.getDataRange().getValues().slice(1);
+    let currentEnrolled = 0, unresolvedEnrollmentOwnership = 0;
+    matRows.forEach(function(row) {
+      if (String(row[6] || "").trim() !== anolectivo || String(row[4] || "").trim() !== grado ||
+          String(row[5] || "A").trim() !== seccion || ["Activa", "Confirmada"].indexOf(String(row[8] || "").trim()) === -1) return;
+      const userId = String(row[2] || "").trim();
+      if (!userId) { unresolvedEnrollmentOwnership++; return; }
+      if (!Object.prototype.hasOwnProperty.call(personCache, userId)) personCache[userId] = getStudentPersonIdForUser_(ss, userId);
+      const personId = String(personCache[userId] || "").trim();
+      if (!personId) { unresolvedEnrollmentOwnership++; return; }
+      const expMatches = expRows.filter(function(expRow) { return String(expRow[1] || "").trim() === personId; });
+      if (expMatches.length !== 1 || !String(expMatches[0][0] || "").trim()) { unresolvedEnrollmentOwnership++; return; }
+      const owner = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", String(expMatches[0][0]).trim(), "READ", request);
+      if (owner && owner.authorized === true) {
+        if (String(owner.departmentId || "").trim().toUpperCase() === departmentId) currentEnrolled++;
+      } else if (!owner || owner.code !== "RESOURCE_SCOPE_DENIED") unresolvedEnrollmentOwnership++;
+    });
+    if (unresolvedEnrollmentOwnership) return { status: "error", code: "CAPACITY_OWNERSHIP_UNRESOLVED", unresolvedEnrollmentRecords: unresolvedEnrollmentOwnership };
+
+    const solSheet = ss.getSheetByName("SolicitudesAdmision");
+    const solRows = solSheet ? solSheet.getDataRange().getValues().slice(1) : [];
+    let reservedSlots = 0, unresolvedRequestOwnership = 0;
+    solRows.forEach(function(row) {
+      if (String(row[2] || "").trim() !== anolectivo || String(row[3] || "").trim() !== grado ||
+          ["Admitida", "EnEvaluacion"].indexOf(String(row[12] || "").trim()) === -1) return;
+      const solicitudId = String(row[0] || "").trim();
+      if (!solicitudId || solicitudId === excludeSolicitudId) return;
+      const requestOwner = assertAcademicAdmissionRequestScopeAccess_(ss, scope, solicitudId, request, "READ");
+      if (requestOwner && requestOwner.authorized === true) {
+        if (String(requestOwner.departmentId || "").trim().toUpperCase() === departmentId) reservedSlots++;
+      } else if (!requestOwner || requestOwner.code !== "RESOURCE_SCOPE_DENIED") unresolvedRequestOwnership++;
+    });
+    if (unresolvedRequestOwnership) return { status: "error", code: "CAPACITY_OWNERSHIP_UNRESOLVED", unresolvedRequestRecords: unresolvedRequestOwnership };
+
+    const totalOcupados = currentEnrolled + reservedSlots;
+    const hayCupo = totalOcupados < capacidadMaxima;
     return {
-      status: "success",
-      anolectivo: targetAno,
-      grado: grado,
-      seccion: targetSeccion,
-      capacidadMaxima: maxCapacity,
-      inscritosActuales: currentEnrolled,
-      plazasReservadas: reservedSlots,
-      reservasExpiradas: expiredReservations,
-      totalOcupados: totalOccupied,
-      cuposDisponibles: availableSlots,
-      seccionAbierta: isSectionOpen,
-      estadoSeccion: offerState,
-      hayCupo: isAvailable
+      status: "success", anolectivo: anolectivo, grado: grado, seccion: seccion, departmentId: departmentId,
+      ofertaId: selectedOffer ? selectedOffer.ofertaId : "",
+      capacidadMaxima: capacidadMaxima, totalMatriculados: currentEnrolled, cuposReservados: reservedSlots,
+      totalOcupados: totalOcupados, cuposLibres: Math.max(0, capacidadMaxima - totalOcupados), hayCupo: hayCupo
     };
   } finally {
-    if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
-    }
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 
