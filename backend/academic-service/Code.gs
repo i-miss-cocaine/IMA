@@ -16217,8 +16217,17 @@ function updateGuidanceAppointmentStatusUnsafe_(payload) {
 
 // [F11-Task08] [P1] - Sistema de alertas tempranas de rendimiento académico y deserción escolar
 function evaluateAndDispatchEarlyWarningAlerts(payload) {
+  let lock = null, lockAcquired = false, verifiedRole = "NO_ACCESS";
   try {
-    const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
+    lock = LockService.getScriptLock();
+    lockAcquired = lock.tryLock(10000);
+    if (!lockAcquired) return { status: "error", code: "ALERT_EVALUATION_LOCK_TIMEOUT", message: "La evaluación está ocupada; inténtelo nuevamente." };
+
+    const actor = getVerifiedAcademicIdentity_(payload);
+    if (!actor || actor.authorized !== true || !actor.userId || !actor.role) {
+      return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+    }
+    verifiedRole = String(actor.role).trim();
     const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Consejeros", "Orientacion"].indexOf(verifiedRole) !== -1;
     if (!isAuthorized) {
       return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para procesar alertas tempranas." };
@@ -16237,7 +16246,19 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
     } = payload || {};
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const alertSheet = getOrCreateSheet(ss, "AlertasTempranas");
+    const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+    if (!scope || scope.authorized !== true) {
+      return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    const studentIndex = getAcademicScopedStudentIdentityIndex_(payload, ss, scope);
+    if (!studentIndex || studentIndex.authorized !== true || !studentIndex.userIds || typeof studentIndex.userIds.has !== "function") {
+      return { status: "error", code: studentIndex && studentIndex.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    const requestedUserId = String(userId || "").trim();
+    if (requestedUserId && !studentIndex.userIds.has(requestedUserId)) {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+    }
+    let alertSheet = ss.getSheetByName("AlertasTempranas");
 
     // Umbrales institucionales por defecto o configurables
     const minPctAsistencia = umbralPorcentajeMinAsistencia !== undefined ? Number(umbralPorcentajeMinAsistencia) : 85;
@@ -16246,7 +16267,7 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
     const maxTareasPendientes = umbralTareasPendientes !== undefined ? Number(umbralTareasPendientes) : 3;
 
     // Obtener alertas existentes activas para evitar duplicados por ciclo
-    const alertData = alertSheet.getDataRange().getValues();
+    const alertData = alertSheet ? alertSheet.getDataRange().getValues() : [];
     const existingActiveKeys = {};
     if (alertData.length > 1) {
       for (let i = 1; i < alertData.length; i++) {
@@ -16260,8 +16281,8 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
     }
 
     // 1. Recopilar métricas de asistencia desde RegistrosAsistencia
-    const regSheet = getOrCreateSheet(ss, "RegistrosAsistencia");
-    const regData = regSheet.getDataRange().getValues();
+    const regSheet = ss.getSheetByName("RegistrosAsistencia");
+    const regData = regSheet ? regSheet.getDataRange().getValues() : [];
     const attendanceMap = {};
 
     if (regData.length > 1) {
@@ -16269,7 +16290,8 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
         const r = regData[i];
         const uId = String(r[2] || "").trim();
         if (!uId) continue;
-        if (userId && uId !== String(userId).trim()) continue;
+        if (!studentIndex.userIds.has(uId)) continue;
+        if (requestedUserId && uId !== requestedUserId) continue;
 
         if (!attendanceMap[uId]) {
           attendanceMap[uId] = {
@@ -16299,8 +16321,8 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
     }
 
     // 2. Extraer lista de estudiantes objetivo (Matrículas o identificados en registros)
-    const matSheet = getOrCreateSheet(ss, "Matriculas");
-    const matData = matSheet.getDataRange().getValues();
+    const matSheet = ss.getSheetByName("Matriculas");
+    const matData = matSheet ? matSheet.getDataRange().getValues() : [];
     const studentsToEvaluate = {};
 
     if (matData.length > 1) {
@@ -16311,8 +16333,9 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
         const mSecc = String(m[5] || "").trim();
         const mEstado = String(m[8] || "").trim();
 
-        if (!uId || (mEstado && mEstado !== "Activa" && mEstado !== "Matriculado")) continue;
-        if (userId && uId !== String(userId).trim()) continue;
+        if (!uId || !studentIndex.userIds.has(uId) || (mEstado && mEstado !== "Activa" && mEstado !== "Matriculado")) continue;
+        if (!studentIndex.userIds.has(uId)) continue;
+        if (requestedUserId && uId !== requestedUserId) continue;
         if (grado && mGrado.toLowerCase() !== String(grado).toLowerCase().trim()) continue;
         if (seccion && mSecc.toLowerCase() !== String(seccion).toLowerCase().trim()) continue;
 
@@ -16326,10 +16349,10 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
     }
 
     // Si no hay matrículas o se especificó un userId puntual no registrado aún en Matrículas
-    if (userId && !studentsToEvaluate[userId]) {
-      studentsToEvaluate[userId] = {
-        userId: String(userId).trim(),
-        nombre: "Estudiante " + userId,
+    if (requestedUserId && !studentsToEvaluate[requestedUserId]) {
+      studentsToEvaluate[requestedUserId] = {
+        userId: requestedUserId,
+        nombre: "Estudiante " + requestedUserId,
         grado: grado || "General",
         seccion: seccion || "A"
       };
@@ -16337,7 +16360,7 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
 
     // Si aún no hay estudiantes, usar claves de asistencia encontradas
     Object.keys(attendanceMap).forEach(uId => {
-      if (!studentsToEvaluate[uId]) {
+      if (studentIndex.userIds.has(uId) && !studentsToEvaluate[uId]) {
         studentsToEvaluate[uId] = {
           userId: uId,
           nombre: "Estudiante " + uId,
@@ -16425,6 +16448,7 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
 
           const notificadoA = "Orientación, Coordinación, Consejería";
 
+          if (!alertSheet) alertSheet = getOrCreateSheet(ss, "AlertasTempranas");
           alertSheet.appendRow([
             alertaId,
             uId,
@@ -16483,8 +16507,10 @@ function evaluateAndDispatchEarlyWarningAlerts(payload) {
       message: `Evaluación de alertas tempranas completada. Se generaron ${generatedAlerts.length} nuevas alertas sin duplicación.`
     };
   } catch (error) {
-    logStructuredEvent("ACADEMIC", "evaluateAndDispatchEarlyWarningAlerts", "ERROR", "EARLY_WARNING_EVALUATION_FAILED", error.message, payload, payload && payload.authRole);
+    logStructuredEvent("ACADEMIC", "evaluateAndDispatchEarlyWarningAlerts", "ERROR", "EARLY_WARNING_EVALUATION_FAILED", error.message, payload, verifiedRole);
     return { status: "error", message: error.message };
+  } finally {
+    if (lockAcquired && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 
