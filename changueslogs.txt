@@ -5330,3 +5330,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-admission-read-no-side-effects.contract.test.js`: 4 escenarios para hojas ausentes, cero llamadas de creación y preservación de resultados cuando los datos existen.
 - GitHub Actions run 46896431978, SHA exacto 756bc7d77679cf1e86658d4db9b9820bc5556fb8: SUCCESS, 905/905 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por DNS al resolver github.com; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-08: lectura del expediente estudiantil y unión de identidad
+- `getStudentFile` ya no crea `ExpedientesEstudiantes`, `Matriculas`, `RelacionesEstudianteTutor`, `ResponsablesTutores`, `DocumentosEstudiante` ni `MovimientosEstudiante` durante lectura; hojas auxiliares ausentes se representan como colecciones vacías y la hoja propietaria ausente devuelve RESOURCE_NOT_FOUND.
+- Los selectores de expediente se resuelven sin confundir UserID y PersonaID: el estudiante autenticado deriva su PersonaID de la sesión; el personal puede resolver studentId/UserId mediante la relación institucional; se rechazan selectores contradictorios. Matrículas se vinculan al UserId canónico obtenido desde PersonaID.
+- La UI docente desempaqueta el objeto studentFile del envelope del servicio y valida el identificador antes de abrir el modal.
+- Contrato nuevo `academic-student-file-read-scope.contract.test.js`: 6 escenarios para selector, identidad autenticada, vínculo de matrícula, denegación de ownership, hojas ausentes y envelope UI.
+- GitHub Actions run 46896731225, SHA exacto 51f78530fa6a1f9ba8a1012ef157cd4a11847f62: SUCCESS, 911/911 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 queda pendiente para validación real de Apps Script/Sheets y UI. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.

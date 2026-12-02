@@ -270,3 +270,19 @@
   5. Repetir con hojas auxiliares ausentes en una copia de prueba; verificar que la lectura no crea hojas ni modifica datos. Si se solicita exportLog, confirmar el registro de auditoría.
 - **Resultado esperado:** reportes consistentes con el esquema real PersonaID→UserId y aislados por ownership; lectura sin efectos laterales; ambigüedades excluidas.
 - **Evidencia requerida:** deployment, IDs anonimizados de expediente/persona/usuario, filas de ownership, conteos por reporte, comprobación de hojas sin cambios y auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-144 — TASK-153: consulta de expediente estudiantil por identidad y ownership
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que getStudentFile resuelva expediente, estudiante y matrícula mediante la relación PersonaID→UserID y ownership activo, sin confiar en identificadores contradictorios del cliente ni crear hojas durante lectura.
+- **Precondiciones:** deployment ACADEMIC y UI docente; DEP-A/DEP-B con expedientes sintéticos, Usuarios activos con PersonaID único, matrículas vinculadas por UserID, ownership activo por expediente y registros auxiliares de tutor/documentos/movimientos.
+- **Pasos:**
+  1. Consultar por expedienteId, studentId, userId y personaId; comprobar que cada selector resuelva el mismo expediente y que los selectores discordantes sean rechazados.
+  2. Iniciar sesión como Estudiante A y enviar studentId de Estudiante B; confirmar que se devuelve únicamente el expediente de A.
+  3. Consultar como personal un expediente DEP-A y comprobar que la matrícula se une por UserID canónico, no por PersonaID.
+  4. Probar ownership ausente, duplicado, inactivo y fuera de departamento; confirmar denegación no reveladora.
+  5. En copia de prueba sin hojas auxiliares, consultar el expediente y comprobar colecciones vacías y ausencia de nuevas hojas.
+  6. Abrir el modal docente y verificar que desempaqueta studentFile del envelope del servicio.
+- **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
+- **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
