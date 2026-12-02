@@ -16941,12 +16941,7 @@ function mergeStudentFiles(payload) {
       if (id === targetExpedienteId) target.push({ row: data[i], index: i });
       if (id === sourceExpedienteId) source.push({ row: data[i], index: i });
     }
-    if (target.length !== 1 || source.length !== 1) throw new Error(target.length || source.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
-    if (!String(target[0].row[1] || "").trim() || String(target[0].row[1] || "").trim() !== String(source[0].row[1] || "").trim()) {
-      throw new Error("EXPEDIENTE_PERSON_MISMATCH");
-    }
-    if (String(target[0].row[7] || "Activo").trim() !== "Activo") throw new Error("EXPEDIENTE_MERGE_TARGET_NOT_ACTIVE");
-    if (String(source[0].row[7] || "").trim() === "Fusionado") throw new Error("EXPEDIENTE_ALREADY_MERGED");
+    if (target.length !== 1 || source.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
     return { data: data, target: target[0], source: source[0] };
   };
   const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
@@ -16954,8 +16949,10 @@ function mergeStudentFiles(payload) {
   let pair = resolvePair();
   let targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.target.row, "permisoDocumental", "UPDATE");
   let sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.source.row, "permisoDocumental", "UPDATE");
-  if (!targetAccess || targetAccess.authorized !== true) throw new Error(targetAccess && targetAccess.code || "RESOURCE_SCOPE_DENIED");
-  if (!sourceAccess || sourceAccess.authorized !== true) throw new Error(sourceAccess && sourceAccess.code || "RESOURCE_SCOPE_DENIED");
+  if (!targetAccess || targetAccess.authorized !== true || !sourceAccess || sourceAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+  if (!String(pair.target.row[1] || "").trim() || String(pair.target.row[1] || "").trim() !== String(pair.source.row[1] || "").trim()) throw new Error("EXPEDIENTE_PERSON_MISMATCH");
+  if (String(pair.target.row[7] || "Activo").trim() !== "Activo") throw new Error("EXPEDIENTE_MERGE_TARGET_NOT_ACTIVE");
+  if (String(pair.source.row[7] || "").trim() === "Fusionado") throw new Error("EXPEDIENTE_ALREADY_MERGED");
   if (scope.institutionWide !== true && String(targetAccess.departmentId || "") !== String(sourceAccess.departmentId || "")) {
     throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
   }
@@ -16973,7 +16970,10 @@ function mergeStudentFiles(payload) {
     pair = resolvePair();
     targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.target.row, "permisoDocumental", "UPDATE");
     sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.source.row, "permisoDocumental", "UPDATE");
-    if (!targetAccess || targetAccess.authorized !== true || !sourceAccess || sourceAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    if (!targetAccess || targetAccess.authorized !== true || !sourceAccess || sourceAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+    if (!String(pair.target.row[1] || "").trim() || String(pair.target.row[1] || "").trim() !== String(pair.source.row[1] || "").trim()) throw new Error("EXPEDIENTE_PERSON_MISMATCH");
+    if (String(pair.target.row[7] || "Activo").trim() !== "Activo") throw new Error("EXPEDIENTE_MERGE_TARGET_NOT_ACTIVE");
+    if (String(pair.source.row[7] || "").trim() === "Fusionado") throw new Error("EXPEDIENTE_ALREADY_MERGED");
     if (freshScope.institutionWide !== true && String(targetAccess.departmentId || "") !== String(sourceAccess.departmentId || "")) {
       throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
     }
@@ -17120,13 +17120,14 @@ function unmergeStudentFiles(payload) {
   const movSheet = ss.getSheetByName("MovimientosEstudiante");
   if (!expSheet || !mergeSheet || !docSheet || !movSheet) throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED");
 
-  const resolveUnmerge = function() {
+  const findSource = function() {
     const expData = expSheet.getDataRange().getValues();
     const matches = [];
     for (let i = 1; i < expData.length; i++) if (String(expData[i][0] || "").trim() === sourceExpedienteId) matches.push({ row: expData[i], index: i });
-    if (matches.length !== 1) throw new Error(matches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
-    const source = matches[0];
-    if (String(source.row[7] || "").trim() !== "Fusionado") throw new Error("EXPEDIENTE_NOT_MERGED");
+    if (matches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
+    return matches[0];
+  };
+  const resolveUnmerge = function(source) {
     const mergeData = mergeSheet.getDataRange().getValues();
     const records = mergeData.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
       return item.index > 0 && String(item.row[2] || "").trim() === sourceExpedienteId &&
@@ -17147,18 +17148,19 @@ function unmergeStudentFiles(payload) {
     return { source: source, merge: records[0], targetExpedienteId: String(records[0].row[1] || "").trim(),
       documentIds: documentIds, movementIds: movementIds };
   };
-  const initial = resolveUnmerge();
   const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
   if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const initialSource = findSource();
+  const sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, initialSource.row, "permisoDocumental", "UPDATE");
+  if (!sourceAccess || sourceAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+  if (String(initialSource.row[7] || "").trim() !== "Fusionado") throw new Error("EXPEDIENTE_NOT_MERGED");
+  const initial = resolveUnmerge(initialSource);
   const targetMatches = expSheet.getDataRange().getValues().slice(1).filter(function(row) {
     return String(row[0] || "").trim() === initial.targetExpedienteId;
   });
-  if (targetMatches.length !== 1 || String(targetMatches[0][1] || "").trim() !== String(initial.source.row[1] || "").trim()) {
-    throw new Error("EXPEDIENTE_PERSON_MISMATCH");
-  }
-  const sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, initial.source.row, "permisoDocumental", "UPDATE");
+  if (targetMatches.length !== 1 || String(targetMatches[0][1] || "").trim() !== String(initial.source.row[1] || "").trim()) throw new Error("RESOURCE_NOT_FOUND");
   const targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, targetMatches[0], "permisoDocumental", "UPDATE");
-  if (!sourceAccess || sourceAccess.authorized !== true || !targetAccess || targetAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+  if (!targetAccess || targetAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
   if (scope.institutionWide !== true && String(sourceAccess.departmentId || "") !== String(targetAccess.departmentId || "")) throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
 
   const actorId = String(actor.userId).trim(), actorRole = String(actor.role || "").trim();
@@ -17172,14 +17174,17 @@ function unmergeStudentFiles(payload) {
         String(freshActor.role || "").trim() !== actorRole) throw new Error("SESSION_IDENTITY_CHANGED");
     const freshScope = getVerifiedAcademicDepartmentScope_(request, ss, freshActor);
     if (!freshScope || freshScope.authorized !== true) throw new Error(freshScope && freshScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
-    const fresh = resolveUnmerge();
+    const freshSource = findSource();
+    const freshSourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, freshSource.row, "permisoDocumental", "UPDATE");
+    if (!freshSourceAccess || freshSourceAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+    if (String(freshSource.row[7] || "").trim() !== "Fusionado") throw new Error("EXPEDIENTE_NOT_MERGED");
+    const fresh = resolveUnmerge(freshSource);
     if (fresh.targetExpedienteId !== initial.targetExpedienteId) throw new Error("MERGE_REVERSAL_STATE_CONFLICT");
     const freshExpData = expSheet.getDataRange().getValues();
     const targetRow = freshExpData.find(function(row, index) { return index > 0 && String(row[0] || "").trim() === fresh.targetExpedienteId; });
-    if (!targetRow || String(targetRow[1] || "").trim() !== String(fresh.source.row[1] || "").trim()) throw new Error("EXPEDIENTE_PERSON_MISMATCH");
-    const freshSourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, fresh.source.row, "permisoDocumental", "UPDATE");
+    if (!targetRow || String(targetRow[1] || "").trim() !== String(fresh.source.row[1] || "").trim()) throw new Error("RESOURCE_NOT_FOUND");
     const freshTargetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, targetRow, "permisoDocumental", "UPDATE");
-    if (!freshSourceAccess || freshSourceAccess.authorized !== true || !freshTargetAccess || freshTargetAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    if (!freshTargetAccess || freshTargetAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
     if (freshScope.institutionWide !== true && String(freshSourceAccess.departmentId || "") !== String(freshTargetAccess.departmentId || "")) throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
 
     const resolveRows = function(sheet, ids) {
