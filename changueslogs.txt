@@ -5481,3 +5481,13 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo `academic-curricular-analytics-read-no-side-effects.contract.test.js`: 4 escenarios de libro ausente, aislamiento por ownership, catálogos ausentes y fallo cerrado de identidad/scope.
 - GitHub Actions run 46904095881, SHA exacto 9dd62f0d1b03e9a92cb52fad96d5214630cd9b78: SUCCESS, 973/973 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-155 pendiente para validar datos reales de calificaciones y filtros. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-24: planificación pedagógica con alcance departamental y corrección de referencias
+- `getPedagogicalPlannings` elimina la referencia a `targetRow` inexistente que provocaba errores en consultas de Profesor; el ownership se valida contra asignaciones docentes activas y ofertas únicas.
+- Se aplica scope departamental verificado para Director/Subdirector y filtros adicionales por áreas asignadas a Coordinador; ofertas ambiguas, no activas o fuera de scope se excluyen.
+- `getPlanningReviewHistory` obtiene `callerId` del contexto de sesión verificado, exige plan único y aplica el mismo scope antes de revelar revisiones.
+- Ambas consultas usan `getSheetByName`; no crean hojas de planificación ni revisiones durante lecturas.
+- Contrato `academic-pedagogical-planning-read-scope.contract.test.js`: 5 escenarios de self-scope docente, scope departamental, scope de coordinador, catálogos ausentes y ausencia de hojas.
+- GitHub Actions run 46905469167, SHA exacto da7cc6982deaba16d166fca1e77e077fa1b1dc22: SUCCESS, 981/981 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-156 pendiente para validar asignaciones y revisiones reales. TASK-153 continúa En ejecución; C3.017 permanece como último checkpoint formal.

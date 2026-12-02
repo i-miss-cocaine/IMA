@@ -485,3 +485,18 @@
   5. Enviar identidad o scope inválidos y comprobar denegación antes de leer.
 - **Resultado esperado:** métricas correctas y aisladas, sin creación de hojas ni joins basados en catálogos incompletos.
 - **Evidencia requerida:** conteos anonimizados por departamento, filtros utilizados, roles/scope y estado de hojas antes/después.
+
+
+## BETA-FUNC-156 — TASK-153: planificación pedagógica y revisiones por departamento
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** validar que docentes vean sus propios planes, coordinadores sus áreas y Dirección solo los departamentos autorizados.
+- **Precondiciones:** deployment ACADEMIC; ofertas OF-A/DEP-A y OF-B/DEP-B; planes PLAN-A/PLAN-B; asignaciones docentes activas; revisiones de ambos planes.
+- **Pasos:**
+  1. Como Profesor A, consultar plan propio y solicitar PLAN-B; confirmar que el segundo no se revela.
+  2. Como Coordinador AREA-A/DEP-A, consultar planes y revisiones; confirmar que PLAN-B de DEP-B devuelve NOT_FOUND.
+  3. Como Director con scope DEP-A, comprobar exclusión de PLAN-B; como Director institucional, comprobar acceso permitido a ambos.
+  4. Probar asignaciones duplicadas/ambiguas o catálogos incompletos; confirmar exclusión segura.
+  5. Probar hojas de planificación/revisiones ausentes y confirmar lecturas vacías/NOT_FOUND sin crear hojas.
+- **Resultado esperado:** ningún plan o historial cruza departamentos sin permiso explícito y las lecturas no mutan estructura.
+- **Evidencia requerida:** roles, scopes, ofertas y planes anonimizados, resultados y estado de hojas antes/después.
