@@ -5393,6 +5393,7 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Se preserva el filtro por IDs de solicitudes autorizadas y el rechazo temprano cuando el contexto de alcance no está autorizado.
 - Contrato nuevo \`academic-admission-analytics-read-no-side-effects.contract.test.js\`: 3 escenarios de hoja ausente, aislamiento por IDs autorizados y denegación de alcance.
 - GitHub Actions run 46899191291, SHA exacto cf7feaf8d762ef62f5ccb5f187a72c6afb46924d: SUCCESS, 932/932 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+- BETA-FUNC-146 queda pendiente para verificar alcance real y ausencia de creación de hojas en el despliegue ACADEMIC.
 
 
 [2026-12-02] TASK-153 — C1.750-T153-15: identidad canónica y ambigüedad de UserID

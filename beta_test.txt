@@ -288,6 +288,7 @@
   8. Probar la descarga documental con documentoId y expedienteId; comprobar que el archivo se entrega por el endpoint autorizado y que la UI no utiliza URLs públicas de Drive.
   9. Añadir y desvincular un tutor usando nombres/apellidos y relacionId; comprobar que el servicio modifica solo la relación autorizada.
   10. Verificar que el expediente devuelve UserID y PersonaID distintos; un UserID duplicado en Usuarios no debe vincular matrículas ni devolver un perfil arbitrario. Probar además búsqueda de duplicados y permitir fusión solo entre expedientes.
+  11. Consultar getStudentDocuments y getPendingDocumentsReport con historial de versiones y exenciones presentes, ausentes, vacíos y con encabezados inválidos; comprobar que las lecturas no creen hojas ni migren encabezados, y que los esquemas ambiguos fallen cerrados.
 - **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
 - **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
 
@@ -305,3 +306,17 @@
   5. Repetir con token inválido y verificar rechazo antes de abrir hojas.
 - **Resultado esperado:** lectura de una única fila asociada al token opaco, sin efectos laterales ni selección arbitraria.
 - **Evidencia requerida:** IDs anonimizados, hashes no reversibles de prueba, encabezados antes/después, respuestas y conteos; nunca registrar tokens en claro.
+
+
+## BETA-FUNC-146 — TASK-153: analítica de admisiones por alcance departamental
+
+- Estado: Pendiente beta; no bloquea el cierre de contratos/CI.
+- Objetivo: verificar que getAdmissionAnalyticsReport no cree SolicitudesAdmision durante lectura y solo agregue solicitudes autorizadas al departamento/institución del actor.
+- Precondiciones: deployment ACADEMIC; dos departamentos sintéticos DEP-A y DEP-B, solicitudes de admisión con ownership separado y acceso de Director/Secretaría según política vigente.
+- Pasos:
+  1. Consultar como actor de DEP-A y comprobar que total, desglose, embudo, muestra de rechazos y CSV solo incluyen IDs autorizados de DEP-A.
+  2. Consultar como actor de DEP-B y comprobar aislamiento respecto de DEP-A.
+  3. Repetir con hoja SolicitudesAdmision ausente en una copia de prueba y verificar reporte vacío sin crear hojas ni modificar datos.
+  4. Repetir con contexto de alcance denegado y confirmar rechazo antes de consultar la hoja.
+- Resultado esperado: reporte limitado al conjunto de IDs autorizados, lectura sin efectos laterales y respuesta no reveladora ante denegación.
+- Evidencia requerida: deployment, IDs sintéticos, filas de ownership, conteos anonimizados y estado de hojas antes/después; sin PII ni tokens.
