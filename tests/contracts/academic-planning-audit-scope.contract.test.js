@@ -107,3 +107,13 @@ test("getAcademicAuditLogs permite lectura solo con ámbito institucional verifi
   assert.equal(result.status, "success");
   assert.equal(result.data.length, 1);
 });
+
+test("getAcademicPlanningAuditLogs conserva una respuesta controlada ante fallos de lectura", () => {
+  const ctx = context();
+  ctx.SpreadsheetApp.openById = () => { throw new Error("simulated storage failure"); };
+  vm.runInNewContext(extract("getAcademicPlanningAuditLogs"), ctx);
+  const result = ctx.getAcademicPlanningAuditLogs({});
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "AUDIT_LOG_READ_FAILED");
+  assert.equal(result.logs.length, 0);
+});

@@ -21100,6 +21100,7 @@ function invalidateScheduleCache(docenteUserId, anolectivo, grado, seccion) {
 
 // [TAREA-F7-IMP-21] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta y consolidación de bitácora de auditoría y trazabilidad operativa de planificación
 function getAcademicPlanningAuditLogs(payload) {
+  try {
   const request = payload || {};
   const actor = getVerifiedAcademicIdentity_(request);
   if (!actor || actor.authorized !== true || !actor.userId) {
@@ -21176,6 +21177,10 @@ function getAcademicPlanningAuditLogs(payload) {
     return new Date(right.fechaHora).getTime() - new Date(left.fechaHora).getTime();
   });
   return { status: "success", logs: logs, data: logs, totalCount: logs.length };
+  } catch (error) {
+    try { if (typeof Logger !== "undefined" && Logger.log) Logger.log("Error en getAcademicPlanningAuditLogs: " + String(error && error.message || error)); } catch (_) {}
+    return { status: "error", code: "AUDIT_LOG_READ_FAILED", message: "No fue posible consultar la bitácora de planificación.", logs: [], data: [], totalCount: 0 };
+  }
 }
 
 
