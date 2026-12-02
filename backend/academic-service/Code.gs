@@ -1851,6 +1851,11 @@ function doPost(e) {
       case "saveStudentGuardian": result = saveStudentGuardian(payload); break;
       case "unlinkStudentGuardian": result = unlinkStudentGuardian(payload); break;
       case "uploadStudentDocument": result = uploadStudentDocument(payload); break;
+      case "getDepartmentReferencePolicy": result = getDepartmentReferencePolicy(payload); break;
+      case "setDepartmentReferencePolicy": result = setDepartmentReferencePolicy(payload); break;
+      case "getDepartmentReferenceGrants": result = getDepartmentReferenceGrants(payload); break;
+      case "createDepartmentReferenceGrant": result = createDepartmentReferenceGrant(payload); break;
+      case "revokeDepartmentReferenceGrant": result = revokeDepartmentReferenceGrant(payload); break;
       case "getStudentDocuments": result = getStudentDocuments(payload); break;
       case "getStudentDocumentFile": result = getStudentDocumentFile(payload); break;
       case "updateDocumentStatus": result = updateDocumentStatus(payload); break;
@@ -22421,7 +22426,7 @@ function getLocalDepartmentReferencePolicy_(ss,institutionId){
   if(!matches.length)return{status:"success",institutionId:tenant,key:LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_,value:LOCAL_DEPARTMENT_REFERENCE_POLICY_STRICT_,source:"DEFAULT"};
   var value=String(matches[0][valueIndex]||"").trim().toUpperCase();
   if([LOCAL_DEPARTMENT_REFERENCE_POLICY_STRICT_,LOCAL_DEPARTMENT_REFERENCE_POLICY_READ_ONLY_].indexOf(value)===-1)return{status:"error",code:"DEPARTMENT_REFERENCE_POLICY_UNKNOWN"};
-  return{status:"success",institutionId:tenant,key:LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_,value:value,source:"CONFIGURACION_INSTITUCIONAL"};
+  return{status:"success",institutionId:tenant,key:LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_,value:value,source:"CONFIGURACION_INSTITUCIONAL",updatedBy:String(matches[0][map.actualizadopor]||""),updatedAt:map.actualizadoen!==undefined?matches[0][map.actualizadoen]:""};
 }
 function getLocalDepartmentReferenceGrants_(ss,institutionId){
   var sheet=ss&&ss.getSheetByName?ss.getSheetByName("DepartmentReferenceGrants"):null;
@@ -22618,4 +22623,152 @@ function evaluateLocalDepartmentReferenceAccess_(input) {
     return deny("DEPARTMENT_REFERENCE_SCOPE_EXCEEDED", "La solicitud excede los campos o documentos autorizados.");
   }
   return allow("DEPARTMENT_REFERENCE_ALLOWED", "La referencia exacta está autorizada y vigente.");
+}
+
+const LOCAL_DEPARTMENT_REFERENCE_GRANT_SCOPE_HEADERS_ = ["AsignacionAmbitoID","UserID","RoleID","ScopeType","ScopeValues","Estado","CreadoPor","FechaCreacion","FechaInicio","FechaFin","EsSuplente","SuplenteDeUserID","InstitutionID","MembershipID"];
+function ensureLocalDepartmentReferenceGrantsSheet_(ss){
+  var sheet=ss.getSheetByName("DepartmentReferenceGrants");
+  if(!sheet)sheet=ss.insertSheet("DepartmentReferenceGrants");
+  if(sheet.getLastRow()===0)sheet.appendRow(LOCAL_DEPARTMENT_REFERENCE_GRANT_HEADERS_);
+  var rows=sheet.getDataRange().getValues();
+  if(!rows.length||JSON.stringify(rows[0].map(String))!==JSON.stringify(LOCAL_DEPARTMENT_REFERENCE_GRANT_HEADERS_))throw new Error("DEPARTMENT_REFERENCE_GRANT_SCHEMA_MISMATCH");
+  return sheet;
+}
+function parseLocalDepartmentReferenceAllowlist_(value,required){
+  var parsed=value;if(typeof value==="string"){try{parsed=JSON.parse(value);}catch(_){return null;}}
+  if(!Array.isArray(parsed)||(required&&parsed.length===0)||parsed.length>200)return null;
+  var result=[];for(var i=0;i<parsed.length;i++){if(typeof parsed[i]!=="string")return null;var item=parsed[i].trim();if(!item||item.indexOf("*")!==-1||item.length>200||result.indexOf(item)!==-1)return null;result.push(item);}
+  return result;
+}
+function isLocalDepartmentReferenceTargetActive_(ss,institutionId,departmentId){
+  var sheet=ss.getSheetByName("AsignacionesAmbitosRoles");if(!sheet||sheet.getLastRow()<=1)return false;
+  var data=sheet.getDataRange().getValues(),headers=LOCAL_DEPARTMENT_REFERENCE_GRANT_SCOPE_HEADERS_;
+  var extended=headers.concat(["ResponsibilityID"]);
+  if(!data.length||(JSON.stringify(data[0].map(String))!==JSON.stringify(headers)&&JSON.stringify(data[0].map(String))!==JSON.stringify(extended)))return false;
+  var now=Date.now();
+  for(var i=1;i<data.length;i++){var row=data[i]||[];
+    if(String(row[12]||"").trim()!==String(institutionId||"").trim())continue;
+    if(["ACTIVO","ACTIVA","ACTIVE"].indexOf(String(row[5]||"").trim().toUpperCase())===-1)continue;
+    if(String(row[3]||"").trim().toUpperCase()!=="DEPARTAMENTO")continue;
+    var values=[];try{var raw=row[4],parsed=Array.isArray(raw)?raw:JSON.parse(String(raw||"[]"));if(Array.isArray(parsed))values=parsed.map(function(v){return String(v||"").trim();});}catch(_){continue;}
+    if(values.indexOf(String(departmentId||"").trim())===-1)continue;
+    var start=row[8]?new Date(row[8]):null,end=row[9]?new Date(row[9]):null;
+    if(start&&isNaN(start.getTime())||end&&isNaN(end.getTime()))continue;
+    if(start&&start.getTime()>now||end&&end.getTime()<now)continue;
+    return true;
+  }
+  return false;
+}
+function ensureLocalDepartmentReferencePolicySheet_(ss){
+  var sheet=ss.getSheetByName("ConfiguracionInstitucional");
+  if(!sheet){sheet=ss.insertSheet("ConfiguracionInstitucional");sheet.appendRow(["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"]);}
+  var rows=sheet.getDataRange().getValues(),map=localDepartmentReferenceHeaderMap_(rows[0]||[]);
+  var required=["clave","valor","estado","actualizadopor","actualizadoen"];
+  if(required.some(function(key){return map[key]===undefined;}))throw new Error("DEPARTMENT_REFERENCE_POLICY_SCHEMA_MISMATCH");
+  return{sheet:sheet,map:map};
+}
+
+function requireLocalDepartmentReferenceAdmin_(payload,action,requireInstitutionWide){
+  var input=payload&&typeof payload==="object"?payload:{};
+  if(typeof clearRequestAuthorizationContext_==="function")clearRequestAuthorizationContext_(input);
+  var actor=getVerifiedAcademicIdentity_(input);
+  if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  if(getDynamicPermissionsForRole(actor.role,action)!==true)return{status:"error",code:"AUTH_PERMISSION_DENIED"};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
+  if(!scope||scope.authorized!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+  return{status:"success",actor:actor,scope:scope,ss:ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim()};
+}
+function revalidateLocalDepartmentReferenceAdmin_(payload,admin,requireInstitutionWide){
+  if(typeof clearRequestAuthorizationContext_==="function")clearRequestAuthorizationContext_(payload);
+  var actor=getVerifiedAcademicIdentity_(payload);
+  if(!actor||actor.authorized!==true||String(actor.userId||"")!==String(admin.actor.userId||"")||String(actor.role||"")!==String(admin.actor.role||"")||String(actor.institutionId||"")!==String(admin.actor.institutionId||"")||String(actor.membershipId||"")!==String(admin.actor.membershipId||""))return{status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+  var scope=getVerifiedAcademicDepartmentScope_(payload,admin.ss,actor);
+  if(!scope||scope.authorized!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
+  if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+  if(String(scope.institutionId||"")!==String(admin.scope.institutionId||"")||String(scope.membershipId||"")!==String(admin.scope.membershipId||""))return{status:"error",code:"DEPARTMENT_SCOPE_CHANGED"};
+  return{status:"success",actor:actor,scope:scope,ss:admin.ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim()};
+}
+function getDepartmentReferencePolicy(payload){
+  var admin=requireLocalDepartmentReferenceAdmin_(payload,"getDepartmentReferencePolicy",false);if(admin.status!=="success")return admin;
+  var result=getLocalDepartmentReferencePolicy_(admin.ss,admin.institutionId);if(result.status!=="success")return result;
+  return{status:"success",institutionId:result.institutionId,key:result.key,value:result.value,source:result.source,updatedBy:result.updatedBy||"",updatedAt:result.updatedAt||""};
+}
+function setDepartmentReferencePolicy(payload){
+  var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return{status:"error",code:"DEPARTMENT_REFERENCE_POLICY_LOCK_TIMEOUT"};
+  try{
+    var admin=requireLocalDepartmentReferenceAdmin_(payload,"setDepartmentReferencePolicy",true);if(admin.status!=="success")return admin;
+    var fresh=revalidateLocalDepartmentReferenceAdmin_(payload,admin,true);if(fresh.status!=="success")return fresh;
+    var value=String(payload&&payload.value||"").trim().toUpperCase();
+    if([LOCAL_DEPARTMENT_REFERENCE_POLICY_STRICT_,LOCAL_DEPARTMENT_REFERENCE_POLICY_READ_ONLY_].indexOf(value)===-1)return{status:"error",code:"DEPARTMENT_REFERENCE_POLICY_VALUE_INVALID"};
+    var target=ensureLocalDepartmentReferencePolicySheet_(fresh.ss),rows=target.sheet.getDataRange().getValues(),map=target.map;
+    var keyIndex=map.clave!==undefined?map.clave:(map.parametro!==undefined?map.parametro:map.nombre),matches=[];
+    for(var i=1;i<rows.length;i++)if(String(rows[i][keyIndex]||"").trim()===LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_&&["ACTIVO","ACTIVA","ACTIVE","HABILITADO","HABILITADA","SI","TRUE","1"].indexOf(String(rows[i][map.estado]||"").trim().toUpperCase())!==-1)matches.push(i+1);
+    if(matches.length>1)return{status:"error",code:"DEPARTMENT_REFERENCE_POLICY_AMBIGUOUS"};
+    var now=new Date().toISOString(),auditPayload={institutionId:fresh.institutionId,key:LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_,value:value,updatedBy:fresh.actor.userId};
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","setDepartmentReferencePolicy","DEPARTMENT_REFERENCE_POLICY_UPDATE_AUTHORIZED","Cambio de política autorizado antes de persistir.",auditPayload,fresh.actor.role);}catch(_){return{status:"error",code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
+    try{
+      if(matches.length){var updated=rows[matches[0]-1].slice();updated[map.valor]=value;updated[map.estado]="ACTIVO";updated[map.actualizadopor]=fresh.actor.userId;updated[map.actualizadoen]=now;target.sheet.getRange(matches[0],1,1,updated.length).setValues([updated]);}
+      else{var row=new Array(target.sheet.getLastColumn()).fill("");row[keyIndex]=LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_;row[map.valor]=value;row[map.estado]="ACTIVO";row[map.actualizadopor]=fresh.actor.userId;row[map.actualizadoen]=now;target.sheet.appendRow(row);}
+    }catch(writeError){var check=getLocalDepartmentReferencePolicy_(fresh.ss,fresh.institutionId);if(check.status!=="success"||check.value!==value)return{status:"error",code:"DEPARTMENT_REFERENCE_POLICY_WRITE_UNCONFIRMED"};}
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","setDepartmentReferencePolicy","DEPARTMENT_REFERENCE_POLICY_UPDATED","Política de referencias interdepartamentales actualizada.",auditPayload,fresh.actor.role);}catch(_){}
+    return{status:"success",institutionId:fresh.institutionId,key:LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_,value:value,updatedBy:fresh.actor.userId,updatedAt:now};
+  }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_POLICY_WRITE_FAILED"};}
+  finally{try{lock.releaseLock();}catch(_){}}
+}
+function getDepartmentReferenceGrants(payload){
+  var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT"};
+  try{
+    var admin=requireLocalDepartmentReferenceAdmin_(payload,"getDepartmentReferenceGrants",true);if(admin.status!=="success")return admin;
+    var fresh=revalidateLocalDepartmentReferenceAdmin_(payload,admin,true);if(fresh.status!=="success")return fresh;
+    var result=getLocalDepartmentReferenceGrants_(fresh.ss,fresh.institutionId);if(result.status!=="success")return result;
+    var data=result.grants.filter(function(g){return !(payload&&payload.resourceId&&String(g.ResourceID)!==String(payload.resourceId).trim())&&!(payload&&payload.targetDepartmentId&&String(g.TargetDepartmentID)!==String(payload.targetDepartmentId).trim());}).map(function(g){return{institutionId:g.InstitutionID,grantId:g.GrantID,resourceType:g.ResourceType,resourceId:g.ResourceID,ownerDepartmentId:g.OwnerDepartmentID,targetDepartmentId:g.TargetDepartmentID,allowedFields:g.AllowedFieldsJSON,allowedDocumentIds:g.AllowedDocumentIDsJSON,authorizedBy:g.AuthorizedBy,authorizedAt:g.AuthorizedAt,validFrom:g.ValidFrom,expiresAt:g.ExpiresAt,status:g.Status,revokedAt:g.RevokedAt,revokedBy:g.RevokedBy};});
+    return{status:"success",data:data};
+  }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_GRANT_READ_FAILED"};}
+  finally{try{lock.releaseLock();}catch(_){}}
+}
+function createDepartmentReferenceGrant(payload){
+  var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT"};
+  try{
+    var admin=requireLocalDepartmentReferenceAdmin_(payload,"createDepartmentReferenceGrant",true);if(admin.status!=="success")return admin;
+    var fresh=revalidateLocalDepartmentReferenceAdmin_(payload,admin,true);if(fresh.status!=="success")return fresh;
+    var resourceType=String(payload&&payload.resourceType||"").trim().toUpperCase(),id=String(payload&&payload.resourceId||"").trim(),targetDepartmentId=String(payload&&payload.targetDepartmentId||"").trim();
+    var allowedFields=["tipoDocumento","fechaRecepcion","estadoRevision"],fields=parseLocalDepartmentReferenceAllowlist_(payload&&payload.allowedFields,true),documents=parseLocalDepartmentReferenceAllowlist_(payload&&payload.allowedDocumentIds,true);
+    var validFrom=payload&&payload.validFrom?new Date(payload.validFrom):null,expiresAt=payload&&payload.expiresAt?new Date(payload.expiresAt):null;
+    if(["EXPEDIENTE_ESTUDIANTE","SOLICITUD_ADMISION"].indexOf(resourceType)===-1||!id||id.length>200||!targetDepartmentId||targetDepartmentId.length>200||!fields||fields.some(function(v){return allowedFields.indexOf(v)===-1;})||!documents||!validFrom||!expiresAt||isNaN(validFrom.getTime())||isNaN(expiresAt.getTime())||validFrom.getTime()>=expiresAt.getTime())return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_REQUEST_INVALID"};
+    var owner=getLocalDepartmentReferenceOwner_(fresh.ss,fresh.institutionId,resourceType,id);if(!owner.authorized)return{status:"error",code:owner.code||"RESOURCE_OWNERSHIP_UNVERIFIED"};
+    if(owner.departmentId===targetDepartmentId)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_TARGET_IS_OWNER"};
+    if(!isLocalDepartmentReferenceTargetActive_(fresh.ss,fresh.institutionId,targetDepartmentId))return{status:"error",code:"DEPARTMENT_REFERENCE_TARGET_NOT_ACTIVE"};
+    var sheet=ensureLocalDepartmentReferenceGrantsSheet_(fresh.ss),rows=sheet.getDataRange().getValues(),nowMs=Date.now();
+    var duplicates=rows.slice(1).filter(function(row){if(String(row[0]||"").trim()!==fresh.institutionId||String(row[2]||"").trim().toUpperCase()!==resourceType||String(row[3]||"").trim()!==id||String(row[4]||"").trim()!==owner.departmentId||String(row[5]||"").trim()!==targetDepartmentId||String(row[12]||"").trim().toUpperCase()!=="ACTIVE")return false;var expiry=row[11]?new Date(row[11]):null;return !expiry||isNaN(expiry.getTime())||expiry.getTime()>nowMs;});
+    if(duplicates.length)return{status:"error",code:duplicates.length>1?"DEPARTMENT_REFERENCE_GRANT_AMBIGUOUS":"DEPARTMENT_REFERENCE_GRANT_ALREADY_ACTIVE"};
+    var grantId="DRG-"+Utilities.getUuid(),now=new Date().toISOString(),values=[fresh.institutionId,grantId,resourceType,id,owner.departmentId,targetDepartmentId,JSON.stringify(fields),JSON.stringify(documents),fresh.actor.userId,now,validFrom.toISOString(),expiresAt.toISOString(),"ACTIVE","",""];
+    var auditPayload={institutionId:fresh.institutionId,grantId:grantId,resourceType:resourceType,resourceId:id,ownerDepartmentId:owner.departmentId,targetDepartmentId:targetDepartmentId,authorizedBy:fresh.actor.userId,validFrom:validFrom.toISOString(),expiresAt:expiresAt.toISOString()};
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","createDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_CREATE_AUTHORIZED","Creación de concesión autorizada antes de persistir.",auditPayload,fresh.actor.role);}catch(_){return{status:"error",code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
+    try{sheet.appendRow(values);}catch(writeError){var matches=sheet.getDataRange().getValues().slice(1).filter(function(row){return String(row[1]||"").trim()===grantId;});if(matches.length!==1||JSON.stringify(matches[0].slice(0,15))!==JSON.stringify(values))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_WRITE_UNCONFIRMED"};}
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","createDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_CREATED","Concesión local creada.",auditPayload,fresh.actor.role);}catch(_){}
+    return{status:"success",grantId:grantId,institutionId:fresh.institutionId,resourceType:resourceType,resourceId:id,ownerDepartmentId:owner.departmentId,targetDepartmentId:targetDepartmentId,allowedFields:fields,allowedDocumentIds:documents,validFrom:validFrom.toISOString(),expiresAt:expiresAt.toISOString(),status:"ACTIVE"};
+  }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_GRANT_CREATE_FAILED"};}
+  finally{try{lock.releaseLock();}catch(_){}}
+}
+function revokeDepartmentReferenceGrant(payload){
+  var lock=LockService.getScriptLock();if(!lock.tryLock(10000))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT"};
+  try{
+    var admin=requireLocalDepartmentReferenceAdmin_(payload,"revokeDepartmentReferenceGrant",true);if(admin.status!=="success")return admin;
+    var fresh=revalidateLocalDepartmentReferenceAdmin_(payload,admin,true);if(fresh.status!=="success")return fresh;
+    var grantId=String(payload&&payload.grantId||"").trim();if(!grantId||grantId.length>200)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_ID_REQUIRED"};
+    var sheet=fresh.ss.getSheetByName("DepartmentReferenceGrants");if(!sheet)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_NOT_FOUND"};
+    var rows=sheet.getDataRange().getValues();if(!rows.length||JSON.stringify(rows[0].map(String))!==JSON.stringify(LOCAL_DEPARTMENT_REFERENCE_GRANT_HEADERS_))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_SCHEMA_MISMATCH"};
+    var matches=[];for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===fresh.institutionId&&String(rows[i][1]||"").trim()===grantId)matches.push(i+1);
+    if(!matches.length)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_NOT_FOUND"};if(matches.length!==1)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_AMBIGUOUS"};
+    var previous=rows[matches[0]-1].slice();if(String(previous[12]||"").trim().toUpperCase()==="REVOKED")return{status:"success",unchanged:true,grantId:grantId,grantStatus:"REVOKED",revokedAt:previous[13],revokedBy:previous[14]};
+    var now=new Date().toISOString(),auditPayload={institutionId:fresh.institutionId,grantId:grantId,revokedBy:fresh.actor.userId};
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","revokeDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_REVOKE_AUTHORIZED","Revocación autorizada antes de persistir.",auditPayload,fresh.actor.role);}catch(_){return{status:"error",code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
+    var updated=previous.slice();updated[12]="REVOKED";updated[13]=now;updated[14]=fresh.actor.userId;
+    try{sheet.getRange(matches[0],1,1,updated.length).setValues([updated]);}
+    catch(writeError){var check=sheet.getDataRange().getValues(),row=check[matches[0]-1]||[];if(String(row[12]||"").trim().toUpperCase()!=="REVOKED"||String(row[14]||"").trim()!==fresh.actor.userId)return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_REVOKE_UNCONFIRMED"};}
+    try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","revokeDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_REVOKED","Concesión local revocada.",auditPayload,fresh.actor.role);}catch(_){}
+    return{status:"success",grantId:grantId,grantStatus:"REVOKED",revokedAt:now,revokedBy:fresh.actor.userId};
+  }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_GRANT_REVOKE_FAILED"};}
+  finally{try{lock.releaseLock();}catch(_){}}
 }
