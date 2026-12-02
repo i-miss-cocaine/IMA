@@ -6,6 +6,7 @@ function sheet(rows){const data=rows.map(row=>row.slice());return{getDataRange:(
 function harness(options={}){
  const sheets={
   ExpedientesEstudiantes:sheet([["ExpedienteID","PersonaID","CodigoInstitucional","FechaNacimiento","Nacionalidad","Direccion","Foto","Estado","Creacion","Actualizacion","Notas"],["EXP-A","PER-A","COD-A","2009-01-01","HN","Direccion A","","Activo","2026-01-01","",""] ,["EXP-B","PER-B","COD-B","2009-02-02","HN","Direccion B","","Activo","2026-01-02","",""]]),
+  Usuarios:sheet([["UserID","Nombre","","","Email","Telefono","Rol","","DNI","PersonaID","Estado"],["STU-A","Ana Test","","","ana@example.invalid","5551111","Estudiante","","DNI-A","PER-A","Activa"],["STU-B","Luis Test","","","luis@example.invalid","5552222","Estudiante","","DNI-B","PER-B","Activa"]]),
   Matriculas:sheet([["MatriculaID","Fecha","UserId","Alumno","Grado","Seccion","Periodo","Tipo","Estado","BecaDescuento","Observaciones"],["MAT-A","2026-01-01","STU-A","Ana","7","A","2026","Regular","Activa","",""]]),
   RelacionesEstudianteTutor:sheet([["RelacionID","ExpedienteID","ResponsableID","Parentesco","Legal","Emergencia","Financiero","PickUp","Portal"],["REL-A","EXP-A","TUT-A","Madre",true,true,false,true,true]]),
   ResponsablesTutores:sheet([["ResponsableID","","Nombres","Apellidos","Identificacion","Telefono","Email"],["TUT-A","","Maria","Lopez","ID-T","5550000","tutor-test"]]),
@@ -27,7 +28,9 @@ function harness(options={}){
 test("getStudentFile acepta studentId del cliente y vincula matrículas por UserId real",()=>{
  const h=harness(),r=h.getStudentFile({studentId:"STU-A"});
  assert.equal(r.status,"success");assert.equal(r.studentFile.expedienteId,"EXP-A");
- assert.equal(r.studentFile.personaId,"PER-A");assert.equal(r.studentFile.enrollments.length,1);
+ assert.equal(r.studentFile.personaId,"PER-A");assert.equal(r.studentFile.userId,"STU-A");
+ assert.equal(r.studentFile.nombreCompleto,"Ana Test");assert.equal(r.studentFile.identificacion,"DNI-A");
+ assert.equal(r.studentFile.email,"ana@example.invalid");assert.equal(r.studentFile.enrollments.length,1);
  assert.equal(r.studentFile.enrollments[0].matriculaId,"MAT-A");assert.equal(h.state.createSheetCalls,0);
 });
 test("getStudentFile acepta PersonaID directa y rechaza selectores contradictorios",()=>{
@@ -68,7 +71,10 @@ test("la UI del expediente envía los identificadores y campos que esperan los e
  assert.match(teacher,/getStudentTimeline', \{ expedienteId: currentStudentFile\.expedienteId \}/);
  assert.match(teacher,/expedienteId: currentStudentFile\.expedienteId,[\s\S]{0,180}fileData: event\.target\.result/);
  assert.match(teacher,/unlinkStudentGuardian', \{ relacionId: gId \}/);
+ assert.match(teacher,/findDuplicateStudents',[\s\S]{0,360}nombres: currentStudentFile\.nombreCompleto/);
+ assert.match(teacher,/res\.data\.candidates/);
  assert.match(teacher,/targetExpedienteId: currentStudentFile\.expedienteId/);
+ assert.match(teacher,/sourceExpedienteId: targetId/);
 });
 
 test("la UI descarga documentos por endpoint autorizado sin exponer URL de Drive",()=>{

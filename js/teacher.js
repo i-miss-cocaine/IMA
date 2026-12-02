@@ -9199,7 +9199,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
         if (window.applyPermanentFieldHelp) window.applyPermanentFieldHelp(document);
         document.getElementById('stfile-nacionalidad').value = data.nacionalidad || '';
         document.getElementById('stfile-estado-expediente').value = data.estadoExpediente || data.estado || 'Activo';
-        document.getElementById('stfile-direccion').value = data.direccion || '';
+        document.getElementById('stfile-direccion').value = data.direccionResidencia || '';
         document.getElementById('stfile-observaciones').value = data.observaciones || '';
 
         // [TAREA-F6-001] [Fase 6: Expediente Institucional] - Restringir controles de expedientes duplicados por rol
@@ -9615,12 +9615,15 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
 
             try {
                 const res = await fetchApi('ACADEMIC', 'findDuplicateStudents', {
-                    studentId: currentStudentFile.userId || currentStudentFile.studentId,
-                    nombre: currentStudentFile.nombreCompleto || currentStudentFile.nombres || '',
-                    identificacion: currentStudentFile.identificacion || currentStudentFile.dni || ''
+                    nombres: currentStudentFile.nombreCompleto || currentStudentFile.nombres || '',
+                    apellidos: currentStudentFile.apellidos || '',
+                    identificacion: currentStudentFile.identificacion || '',
+                    fechaNacimiento: currentStudentFile.fechaNacimiento || '',
+                    email: currentStudentFile.email || '',
+                    telefono: currentStudentFile.telefono || ''
                 });
 
-                const matches = (res && res.status === 'success' && Array.isArray(res.data)) ? res.data : [];
+                const matches = (res && res.status === 'success' && res.data && Array.isArray(res.data.candidates)) ? res.data.candidates : [];
 
                 if (matches.length === 0) {
                     resultsContainer.innerHTML = '<div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-semibold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> No se encontraron expedientes duplicados coincidentes.</div>';
@@ -9631,18 +9634,18 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                     <div class="p-4 bg-white border border-slate-200 rounded-2xl flex items-center justify-between">
                         <div>
                             <div class="font-bold text-xs text-slate-800">${m.nombreCompleto || m.nombre}</div>
-                            <div class="text-[10px] text-slate-500">ID: ${m.studentId || m.userId} | DNI: ${m.identificacion || 'N/A'} | Criterio: ${m.motivoCoincidencia || 'Similitud de nombre'}</div>
+                            <div class="text-[10px] text-slate-500">ID: ${m.id} | Tipo: ${m.tipo} | DNI: ${m.identificacion || 'N/A'} | Criterio: ${m.coincidencia || 'Similitud de nombre'}</div>
                         </div>
-                        <button class="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-amber-700 btn-merge-student" data-target-id="${m.studentId || m.userId}">
+                        ${m.tipo === 'EXPEDIENTE_ESTUDIANTE' && m.id !== currentStudentFile.expedienteId ? `<button class="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-amber-700 btn-merge-student" data-target-id="${m.id}">
                             Fusionar en este Expediente
-                        </button>
+                        </button>` : '<span class="text-[10px] text-slate-400">No fusionable</span>'}
                     </div>
                 `).join('');
 
                 resultsContainer.querySelectorAll('.btn-merge-student').forEach(btn => {
                     btn.addEventListener('click', async () => {
                         const targetId = btn.getAttribute('data-target-id');
-                        if (!confirm(`¿Está seguro de fusionar el expediente ${targetId} en este expediente principal (${currentStudentFile.userId || currentStudentFile.studentId})? Esta acción es irreversible y re-vinculará sus registros.`)) return;
+                        if (!confirm(`¿Está seguro de fusionar el expediente ${targetId} en este expediente principal (${currentStudentFile.expedienteId})? Esta acción es irreversible y re-vinculará sus registros.`)) return;
 
                         try {
                             if (window.showLoading) window.showLoading('Procesando fusión auditada de expedientes...');
@@ -9654,7 +9657,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
 
                             if (mres && mres.status === 'success') {
                                 alert('Expedientes fusionados correctamente.');
-                                window.openStudentFileModal(currentStudentFile.expedienteId);
+                                window.openStudentFileModal(currentStudentFile.userId);
                             } else {
                                 alert(mres && mres.message ? mres.message : 'No se pudo realizar la fusión.');
                             }

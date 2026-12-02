@@ -5173,6 +5173,10 @@ function getStudentFile(payload) {
   const targetUserId = exp[1];
   const studentIdentity = getStudentIdentityForPerson_(ss, targetUserId);
   const studentUserId = studentIdentity && studentIdentity.userId ? String(studentIdentity.userId).trim() : "";
+  const userSheet = ss.getSheetByName("Usuarios");
+  const userRows = userSheet ? userSheet.getDataRange().getValues().slice(1) : [];
+  const userMatches = studentUserId ? userRows.filter(row => String(row[0] || "").trim() === studentUserId) : [];
+  const studentUser = userMatches.length === 1 ? userMatches[0] : null;
   const matSheet = ss.getSheetByName("Matriculas");
   const matRows = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
   const enrollments = studentUserId ? matRows.filter(r => String(r[2] || "").trim() === studentUserId).map(r => ({
@@ -5206,7 +5210,12 @@ function getStudentFile(payload) {
   return {
     status: "success",
     studentFile: {
-      expedienteId: exp[0], personaId: exp[1], userId: targetUserId, codigoInstitucional: exp[2],
+      expedienteId: exp[0], personaId: targetUserId, userId: studentUserId, codigoInstitucional: exp[2],
+      nombreCompleto: studentUser ? String(studentUser[1] || "").trim() : "",
+      nombres: studentUser ? String(studentUser[1] || "").trim() : "", apellidos: "",
+      identificacion: studentUser ? String(studentUser[8] || "").trim() : "",
+      email: studentUser ? String(studentUser[4] || "").trim() : "",
+      telefono: studentUser ? String(studentUser[5] || "").trim() : "",
       fechaNacimiento: exp[3], nacionalidad: exp[4], direccionResidencia: exp[5], fotografiaUrl: sanitizeStudentPhotoUrl_(exp[6]),
       estadoExpediente: exp[7], fechaCreacion: exp[8], observaciones: exp[10],
       enrollments: enrollments, guardians: guardians, documents: docs, movements: moves
