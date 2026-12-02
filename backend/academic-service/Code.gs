@@ -17442,11 +17442,14 @@ function getStudentFileAdministrativeReports(payload) {
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(payload,ss,actor);
   if(!scope||!scope.authorized)return {status:"error",code:"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
   const {reporteTipo,anoLectivo,grado,seccion,estadoFilter,exportLog}=payload||{},now=new Date();
-  const expRows=getOrCreateSheet(ss,"ExpedientesEstudiantes").getDataRange().getValues().slice(1);
-  const matRows=getOrCreateSheet(ss,"Matriculas").getDataRange().getValues().slice(1);
-  const movRows=getOrCreateSheet(ss,"MovimientosEstudiante").getDataRange().getValues().slice(1);
-  const docRows=getOrCreateSheet(ss,"DocumentosEstudiante").getDataRange().getValues().slice(1);
-  const userRows=ss.getSheetByName("Usuarios")?ss.getSheetByName("Usuarios").getDataRange().getValues().slice(1):[];
+  const expSheet=ss.getSheetByName("ExpedientesEstudiantes"),matSheet=ss.getSheetByName("Matriculas");
+  const movSheet=ss.getSheetByName("MovimientosEstudiante"),docSheet=ss.getSheetByName("DocumentosEstudiante");
+  const userSheet=ss.getSheetByName("Usuarios");
+  const expRows=expSheet?expSheet.getDataRange().getValues().slice(1):[];
+  const matRows=matSheet?matSheet.getDataRange().getValues().slice(1):[];
+  const movRows=movSheet?movSheet.getDataRange().getValues().slice(1):[];
+  const docRows=docSheet?docSheet.getDataRange().getValues().slice(1):[];
+  const userRows=userSheet?userSheet.getDataRange().getValues().slice(1):[];
   const expCounts={};expRows.forEach(row=>{const id=String(row[0]||"").trim();if(id)expCounts[id]=(expCounts[id]||0)+1;});
   const authorizedExpedientes=new Map(),authorizedPersonIds=new Set();
   expRows.forEach(row=>{
