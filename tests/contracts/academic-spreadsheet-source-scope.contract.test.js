@@ -32,11 +32,11 @@ function sourceRecord(overrides={}){
 }
 function baseContext(options={}){
  const registry=options.registry||{};
- const state={targetCalls:0,schemaCalls:0,lockCalls:0,releases:0,recordReads:0,sheetReads:0,permissionCalls:0};
+ const state={targetCalls:0,schemaCalls:0,lockCalls:0,releases:0,recordReads:0,sheetReads:0,permissionCalls:0,identityCalls:0,scopeCalls:0};
  const ctx={
   SPREADSHEET_ID:"REGISTRY-1",
-  getVerifiedAcademicIdentity_:options.identity||(()=>actor),
-  getVerifiedAcademicDepartmentScope_:options.scope||(()=>departmentScope),
+  getVerifiedAcademicIdentity_:(...args)=>{state.identityCalls++;return options.identity?options.identity(...args):actor;},
+  getVerifiedAcademicDepartmentScope_:(...args)=>{state.scopeCalls++;return options.scope?options.scope(...args):departmentScope;},
   academicDepartmentScopeAllows_:(scope,departmentId)=>scope.institutionWide===true||
    (scope.departmentIds||[]).map(x=>String(x).toUpperCase()).includes(String(departmentId||"").toUpperCase()),
   SpreadsheetApp:{openById:id=>{if(id==="REGISTRY-1")return registry;state.targetCalls++;return{getId:()=>id,getName:()=>"Target",getSheets:()=>[{}]};}},
@@ -108,23 +108,28 @@ test("registerSpreadsheetSource rechaza un departamento ajeno antes de validar d
  assert.equal(ctx.state.targetCalls,0);
  assert.equal(ctx.state.lockCalls,0);
 });
-test("registerSpreadsheetSource revalida permiso después del lock antes de escribir",()=>{
+test("registerSpreadsheetSource deniega permiso antes de validar destino o adquirir lock",()=>{
  const ctx=baseContext({permission:false});
  vm.runInNewContext(extract("registerSpreadsheetSource"),ctx);
  assert.throws(()=>ctx.registerSpreadsheetSource({}),/AUTH_PERMISSION_DENIED/);
- assert.equal(ctx.state.lockCalls,1);
- assert.equal(ctx.state.releases,1);
+ assert.equal(ctx.state.permissionCalls,1);
+ assert.equal(ctx.state.targetCalls,0);
+ assert.equal(ctx.state.schemaCalls,0);
+ assert.equal(ctx.state.lockCalls,0);
+ assert.equal(ctx.state.releases,0);
  assert.equal(ctx.state.sheetReads,0);
 });
-test("registerSpreadsheetSource revalida el ámbito después del lock",()=>{
+test("registerSpreadsheetSource reutiliza el ámbito verificado durante la escritura bloqueada",()=>{
  let scopeCalls=0;
- const ctx=baseContext({scope:()=>++scopeCalls===1?departmentScope:{authorized:false,code:"DEPARTMENT_SCOPE_NOT_ASSIGNED"}});
+ const ctx=baseContext({records:[],scope:()=>++scopeCalls===1?departmentScope:{authorized:false,code:"DEPARTMENT_SCOPE_NOT_ASSIGNED"}});
  vm.runInNewContext(extract("registerSpreadsheetSource"),ctx);
- assert.throws(()=>ctx.registerSpreadsheetSource({}),/RESOURCE_SCOPE_DENIED/);
- assert.equal(scopeCalls,2);
+ const result=ctx.registerSpreadsheetSource({});
+ assert.equal(result.status,"success");
+ assert.equal(scopeCalls,1);
+ assert.equal(ctx.state.scopeCalls,1);
+ assert.equal(ctx.state.permissionCalls,1);
  assert.equal(ctx.state.lockCalls,1);
  assert.equal(ctx.state.releases,1);
- assert.equal(ctx.state.sheetReads,0);
 });
 test("el catálogo de recursos reutilizables no se expone a ámbitos departamentales sin ownership",()=>{
  const ctx=baseContext();
@@ -141,11 +146,17 @@ test("la administración de recursos reutilizables exige ámbito institucional y
  assert.equal(ctx.state.lockCalls,0);
  assert.equal(ctx.state.sheetReads,0);
 });
-test("manageReusableResource revalida permiso después del lock antes de escribir",()=>{
- const ctx=baseContext({scope:()=>institutionScope,permissionSequence:[true,false]});
+test("manageReusableResource reutiliza identidad, permiso y ámbito durante la escritura bloqueada",()=>{
+ let scopeCalls=0;
+ const ctx=baseContext({scope:()=>++scopeCalls===1?institutionScope:{authorized:false},permissionSequence:[true,false]});
  vm.runInNewContext(extract("manageReusableResource"),ctx);
- assert.throws(()=>ctx.manageReusableResource({titulo:"Recurso",area:"Ciencias",urlDrive:"https://drive.google.com/file/d/1"}),/AUTH_PERMISSION_DENIED/);
+ const result=ctx.manageReusableResource({titulo:"Recurso",area:"Ciencias",urlDrive:"https://drive.google.com/file/d/1"});
+ assert.equal(result.status,"success");
+ assert.equal(ctx.state.permissionCalls,1);
+ assert.equal(ctx.state.identityCalls,1);
+ assert.equal(ctx.state.scopeCalls,1);
+ assert.equal(scopeCalls,1);
  assert.equal(ctx.state.lockCalls,1);
  assert.equal(ctx.state.releases,1);
- assert.equal(ctx.state.sheetReads,0);
+ assert.equal(ctx.state.sheetReads,2);
 });
