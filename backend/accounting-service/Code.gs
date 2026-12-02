@@ -3681,6 +3681,7 @@ function uploadPaymentVoucher(payload) {
   }
   var attachment = createPrivatePaymentAttachmentWithIntegrity_(fileData, fileName);
   var lock = LockService.getScriptLock(), acquired = false, committed = false;
+  var supersededRows = [], schema = null, voucherId = "", appendAttempted = false;
   try {
     if (!lock.tryLock(10000)) throw new Error("LOCK_TIMEOUT");
     acquired = true;
@@ -3690,7 +3691,8 @@ function uploadPaymentVoucher(payload) {
     if (!lockedPermission || lockedPermission.authorized !== true) throw new Error("ROLE_PERMISSION_CHANGED");
     var lockedOwner = assertPaymentVoucherOwnerAccess_(input, verified.userId);
     if (!lockedOwner || lockedOwner.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
-    var schema = ensurePaymentVoucherEvidenceSchema_(ss), rows = schema.sheet.getDataRange().getValues(), map = schema.map;
+    schema = ensurePaymentVoucherEvidenceSchema_(ss);
+    var rows = schema.sheet.getDataRange().getValues(), map = schema.map;
     var matches = groupId ? rows.slice(1).map(function(row,index) { return {row:row,index:index}; })
       .filter(function(item) { return String(item.row[map.ComprobanteGrupoID] || "") === groupId; }) : [];
     var latestMatch = matches.filter(function(item) { return item.row[map.EsVersionActual] === true; });
@@ -3708,12 +3710,17 @@ function uploadPaymentVoucher(payload) {
     matches.forEach(function(item) {
       if (item.row[map.EsVersionActual] === true) {
         var previous = item.row.slice();
-        previous[map.EsVersionActual] = false;
-        previous[map.Estado] = "SUPERADA";
-        schema.sheet.getRange(item.index + 2, 1, 1, previous.length).setValues([previous]);
+        var superseded = item.row.slice();
+        superseded[map.EsVersionActual] = false;
+        superseded[map.Estado] = "SUPERADA";
+        // Registrar el snapshot antes de escribir para compensar incluso si setValues
+        // informa un error después de haber aplicado la fila.
+        supersededRows.push({ rowNumber: item.index + 2, values: previous });
+        schema.sheet.getRange(item.index + 2, 1, 1, superseded.length).setValues([superseded]);
       }
     });
     var id = "CMP-" + String(Utilities.getUuid()).replace(/-/g, "").slice(0, 22);
+    voucherId = id;
     var row = new Array(schema.sheet.getLastColumn()).fill("");
     row[map.ComprobanteID] = id;
     row[map.Fecha] = new Date();
@@ -3740,6 +3747,7 @@ function uploadPaymentVoucher(payload) {
     row[map.DecisionIntegrityWarning] = false;
     row[map.DecisionState] = "Pendiente";
     row[map.ComprobanteGrupoID] = groupId;
+    appendAttempted = true;
     schema.sheet.appendRow(row);
     committed = true;
     try { logStructuredEvent("ACCOUNTING", "uploadPaymentVoucher", "INFO", "PAYMENT_VOUCHER_RECEIVED",
@@ -3748,7 +3756,46 @@ function uploadPaymentVoucher(payload) {
     return { status: "success", comprobanteId: id, comprobanteGrupoId: groupId, versionNumero: version,
       sha256: attachment.sha256, estado: "Pendiente" };
   } catch (error) {
+    // appendRow puede confirmar la escritura en Sheets y perder la respuesta.
+    // Antes de borrar el archivo o restaurar la versión anterior, reconciliar el ID.
+    if (!committed && appendAttempted && schema && voucherId) {
+      try {
+        var reconciledRows = schema.sheet.getDataRange().getValues();
+        var persisted = reconciledRows.slice(1).filter(function(row) {
+          return String(row[map.ComprobanteID] || "").trim() === voucherId;
+        });
+        if (persisted.length === 1 &&
+            String(persisted[0][map.DriveFileID] || "").trim() === String(attachment.fileId || "").trim() &&
+            String(persisted[0][map.ComprobanteGrupoID] || "").trim() === groupId &&
+            String(persisted[0][map.SHA256] || "").trim() === String(attachment.sha256 || "").trim()) {
+          committed = true;
+          try { logStructuredEvent("ACCOUNTING", "uploadPaymentVoucher", "WARN", "PAYMENT_VOUCHER_APPEND_ACK_LOST",
+            "La fila del comprobante quedó persistida aunque appendRow devolvió error; se reconcilió por ID e integridad.",
+            { comprobanteId: voucherId, comprobanteGrupoId: groupId }, actor.role); } catch (_) {}
+          return { status: "success", comprobanteId: voucherId, comprobanteGrupoId: groupId,
+            versionNumero: version, sha256: attachment.sha256, estado: "Pendiente" };
+        }
+        if (persisted.length) throw new Error("PAYMENT_VOUCHER_COMMIT_STATE_UNCERTAIN");
+      } catch (reconcileError) {
+        throw new Error("PAYMENT_VOUCHER_COMMIT_STATE_UNCERTAIN: " +
+          String(reconcileError && reconcileError.message || reconcileError));
+      }
+    }
+    var rollbackFailures = [];
+    supersededRows.slice().reverse().forEach(function(snapshot) {
+      try { schema.sheet.getRange(snapshot.rowNumber, 1, 1, snapshot.values.length).setValues([snapshot.values]); }
+      catch (rollbackError) {
+        rollbackFailures.push("row " + snapshot.rowNumber + ": " + String(rollbackError && rollbackError.message || rollbackError));
+      }
+    });
     if (attachment && !committed) rollbackPrivatePaymentAttachment_(attachment.file);
+    if (rollbackFailures.length) {
+      try { logStructuredEvent("ACCOUNTING", "uploadPaymentVoucher", "ERROR", "PAYMENT_VOUCHER_ROLLBACK_INCOMPLETE",
+        "No fue posible restaurar todas las versiones anteriores del comprobante.",
+        { comprobanteId: voucherId, comprobanteGrupoId: groupId, failedRows: supersededRows.map(function(item) { return item.rowNumber; }) }, actor.role); } catch (_) {}
+      throw new Error("PAYMENT_VOUCHER_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
+        "; original failure: " + String(error && error.message || error));
+    }
     throw error;
   } finally { if (acquired) lock.releaseLock(); }
 }
