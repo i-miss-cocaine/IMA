@@ -17524,4 +17524,3 @@ function evaluateLocalDepartmentReferenceAccess_(input) {
   }
   return allow("DEPARTMENT_REFERENCE_ALLOWED", "La referencia exacta está autorizada y vigente.");
 }
-

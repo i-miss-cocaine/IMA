@@ -27,7 +27,7 @@ function harness(service,options={}){
  };
  const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{sheets[name]=makeSheet([logHeaders]);return sheets[name];}};
  const actor={authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1"};
- const scope={valid:true,authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1",departmentIds:options.multiDept?["DEP-A","DEP-B"]:["DEP-B"],activeDepartmentId:options.sameDept?"DEP-A":options.noActive?"": "DEP-B",institutionWide:options.institutionWide===true};
+ const scope={valid:true,authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1",departmentIds:options.multiDept?["DEP-A","DEP-B"]:(options.sameDept?["DEP-A"]:["DEP-B"]),activeDepartmentId:options.sameDept?"DEP-A":options.noActive?"": "DEP-B",institutionWide:options.institutionWide===true};
  const state={remoteCalls:0};
  const context={
   SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
