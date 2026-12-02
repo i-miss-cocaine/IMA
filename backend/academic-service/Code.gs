@@ -10866,40 +10866,31 @@ function getTeacherSubstitutions(payload) {
   return { status: "success", data: substitutions };
 }
 function getAcademicCalendar(payload) {
-  const { anoId, visibilidadRol } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "CalendarioAcademico");
+  const request = payload || {}, actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const anoId = String(request.anoId || "").trim();
+  const role = String(actor.role || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const institutionWide = role === "ADMINISTRADOR" || role === "DIRECTOR";
+  const normalizeVisibility = value => String(value || "Todos").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("CalendarioAcademico");
+  if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
-
-  const events = data.slice(1).filter(r => {
-    if (anoId && String(r[1]).trim() !== String(anoId).trim()) return false;
-    const vis = String(r[6] || "Todos").trim();
-    if (visibilidadRol && vis !== "Todos" && vis !== visibilidadRol && visibilidadRol !== "Administrador" && visibilidadRol !== "Director") return false;
+  const events = data.slice(1).filter(row => {
+    if (anoId && String(row[1] || "").trim() !== anoId) return false;
+    const visibility = normalizeVisibility(row[6]);
+    if (!institutionWide && visibility !== "TODOS" && visibility !== role) return false;
     return true;
-  }).map(r => ({
-    eventoId: r[0],
-    anoId: r[1],
-    nombre: r[2],
-    tipoDia: r[3],
-    fechaInicio: r[4] ? new Date(r[4]).toISOString() : null,
-    fechaFin: r[5] ? new Date(r[5]).toISOString() : null,
-    visibilidad: r[6] || "Todos",
-    estado: r[7] || "Activo",
-    aulaCodigo: r[8] || "",
-    recursosReservados: r[9] || "",
-    gruposAfectados: r[10] || "",
-    responsableUserId: r[11] || "",
-    descripcion: r[12] || ""
+  }).map(row => ({
+    eventoId: row[0], anoId: row[1], nombre: row[2], tipoDia: row[3],
+    fechaInicio: row[4] ? new Date(row[4]).toISOString() : null,
+    fechaFin: row[5] ? new Date(row[5]).toISOString() : null,
+    visibilidad: row[6] || "Todos", estado: row[7] || "Activo",
+    aulaCodigo: row[8] || "", recursosReservados: row[9] || "",
+    gruposAfectados: row[10] || "", responsableUserId: row[11] || "", descripcion: row[12] || ""
   }));
   return { status: "success", data: events };
 }
-
-/**
- * [TAREA-F7-IMP-17] Ampliar la gestión de eventos y actividades con participantes y recursos
- * Registra eventos institucionales/extracurriculares con reserva de espacio físico y equipos,
- * verificando previamente la disponibilidad frente a mantenimientos de aula y horarios de clase.
- */
 function createCalendarEvent(payload) {
   const { anoId, nombre, tipoDia, fechaInicio, fechaFin, visibilidad, aulaCodigo, recursosReservados, gruposAfectados, responsableUserId, descripcion } = payload || {};
   if (!nombre || !fechaInicio) throw new Error("Nombre y fecha de inicio son requeridos.");
