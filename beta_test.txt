@@ -425,3 +425,18 @@
   5. Probar identidad, alcance u ownership ausentes/ambiguos; confirmar denegación antes de leer.
 - **Resultado esperado:** ninguna alerta cruza departamentos; rol y alcance proceden de la sesión verificada, no del payload.
 - **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
+
+
+## BETA-FUNC-152 — TASK-153: asignaciones docentes por área y departamento
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que coordinadores consulten solo sus áreas activas y que los roles de gestión respeten el alcance departamental/institucional.
+- Precondiciones: deployment ACADEMIC; áreas AREA-A/DEP-A y AREA-B/DEP-B; coordinador asignado solo a AREA-A; docentes sintéticos con asignaciones en ambas áreas.
+- Pasos:
+  1. Como Coordinador de AREA-A, consultar docentes de AREA-A y comprobar que AREA-B devuelve NOT_FOUND.
+  2. Consultar áreas de un docente y comprobar que solo aparecen las áreas autorizadas para el coordinador.
+  3. Como Director con scope DEP-A, consultar docentes/áreas y comprobar que solo se devuelven asignaciones de AREA-A.
+  4. Como Director con alcance institucional, comprobar que puede consultar AREA-A y AREA-B.
+  5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
+- Resultado esperado: ninguna enumeración de docentes/áreas fuera del scope verificado y consultas sin efectos laterales.
+- Evidencia requerida: deployment, asignaciones y scopes sintéticos, respuestas anonimizadas y estado de hojas antes/después; sin PII.

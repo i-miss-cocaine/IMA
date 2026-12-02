@@ -5457,7 +5457,9 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 
 
 [2026-12-02] TASK-153 — C1.750-T153-20: consultas de asignaciones docentes limitadas por área/departamento
-- Se incorpora \`getVerifiedAcademicAreaReadScope_\`: Coordinador obtiene solo áreas de su scope verificado; otros roles requieren scope departamental/institucional verificado y el mapeo área→departamento vigente.
-- \`getTeachersByAcademicArea\` y \`getAcademicAreasByTeacher\` ya no crean \`DocentesAreasAcademicas\` al leer y filtran filas por área autorizada; áreas fuera de alcance responden NOT_FOUND.
-- Contrato nuevo \`academic-teacher-area-read-scope.contract.test.js\`: 6 escenarios de coordinador, departamento, institución, área fuera de alcance, hoja ausente e identidad inválida.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+- Se incorpora `getVerifiedAcademicAreaReadScope_`: Coordinador obtiene solo áreas de su scope verificado; otros roles requieren scope departamental/institucional verificado y el mapeo área→departamento vigente.
+- `getTeachersByAcademicArea` y `getAcademicAreasByTeacher` ya no crean `DocentesAreasAcademicas` al leer y filtran filas por área autorizada; áreas fuera de alcance responden NOT_FOUND.
+- Contrato nuevo `academic-teacher-area-read-scope.contract.test.js`: 6 escenarios de coordinador, departamento, institución, área fuera de alcance, hoja ausente e identidad inválida.
+- GitHub Actions run 46903317861, SHA exacto 41966a57d650e97bb3300e19f5393b52c1e91ead: SUCCESS; 969/969 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-152 para validar asignaciones por área en deployment.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
