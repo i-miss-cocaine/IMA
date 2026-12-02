@@ -229,7 +229,7 @@
 
 ## BETA-FUNC-066 — TASK-153: autorización local de referencias interdepartamentales
 
-- **Estado:** Pendiente beta y pendiente de completar C1.750 (CRUD local de concesiones/política).
+- **Estado:** Pendiente beta; el CRUD local de política/concesiones en ACCOUNTING y ACADEMIC y el enrutamiento de la consola al servicio propietario están implementados y verificados en CI.
 - **Objetivo:** verificar que ACCOUNTING y ACADEMIC resuelven referencias con su propio contexto y datos locales, sin llamar a USER para decidir acceso.
 - **Precondiciones:** deployments ACCOUNTING y ACADEMIC; ownership activo y único en cada servicio; departamentos activos; actor institucional con permiso de referencia; política local; concesión local vigente y limitada a metadatos.
 - **Pasos:**
@@ -239,4 +239,4 @@
   4. Probar concesión vencida, propietario ausente/duplicado, departamento no activo, falta de departamento activo y esquema desconocido; todos deben fallar cerrados.
   5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que `LogsSistema` registra la decisión local.
 - **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos.
-- **Evidencia requerida:** deployment, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría y comprobación de ausencia de llamada interservicio; sin PII ni tokens.
+- **Evidencia requerida:** deployments, selección de servicio en la consola, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría local y comprobación de ausencia de llamada interservicio a USER; sin PII ni tokens.
