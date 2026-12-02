@@ -5247,3 +5247,9 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - `mergeStudentFiles` escribe primero un ledger `PREPARING` con el inventario de IDs antes de transferir filas. `unmergeStudentFiles` valida el esquema del ledger. Ambos registran `ROLLBACK_REQUIRED` y propagan un error explícito cuando no pueden completar la compensación; no declaran cancelada/activa una operación con rollback incompleto.
 - Contratos añadidos/extendidos: `academic-admission-capacity-override-scope.contract.test.js` (4 escenarios) y `academic-student-file-merge-reversal.contract.test.js` (2 escenarios nuevos). El contrato de capacidad existente conserva sus 7 escenarios.
 - Verificación CI pendiente para el commit C1.745; Node CLI local NOT RUN. BETA-FUNC-062 Pendiente beta. TASK-153 continúa En ejecución; no se crea C3.018.
+
+
+[2026-12-02] C1.745 — verificación final y corrección de CI
+- Run inicial 46886144078 (SHA 3a53660e808a06300b9470fea1eb766f394069fc): 825/830 Node PASS; 11 node --check y diff-check PASS. Cuatro fallos eran fixture de transiciones incompleto; uno detectó el límite de compensación del append del ledger. Se corrigieron sin retirar pruebas.
+- Run final 46886361389 (SHA a0272d6f21626116571ba038a22e68c4c82f0fdc): SUCCESS, 830/830 Node PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
+- Commits: 3a53660e808a06300b9470fea1eb766f394069fc y a0272d6f21626116571ba038a22e68c4c82f0fdc. Node CLI local NOT RUN; CI remoto PASS. Apps Script/Sheets real Pendiente beta (BETA-FUNC-062). TASK-153 sigue En ejecución; no C3.018.
