@@ -12044,32 +12044,46 @@ function saveClassroomMaintenance(payload) {
 
 // [TAREA 3.14] [Fase 3: Planificación Académica y Horarios] - Permisos y consulta trazable de registros de auditoría de operaciones académicas.
 function getAcademicAuditLogs(payload) {
-  const { eventType, userId, fechaInicio, fechaFin } = payload || {};
+  const actor = getVerifiedAcademicIdentity_(payload);
+  if (!actor || actor.authorized !== true || !actor.userId) {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BitacoraAuditoriaEstructurada");
+  const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+  if (!scope || scope.authorized !== true) {
+    return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_UNVERIFIED" };
+  }
+  // El esquema de esta bitácora no incluye un departamento propietario fiable.
+  // Solo un ámbito institucional verificado puede consultar el conjunto completo.
+  if (scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_SCOPE_REQUIRED" };
+  }
+  const sheet = ss.getSheetByName("BitacoraAuditoriaEstructurada");
+  if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues();
-
   if (data.length <= 1) return { status: "success", data: [] };
 
+  const { eventType, userId, fechaInicio, fechaFin } = payload || {};
   const rows = data.slice(1);
-  const logs = rows.filter(r => {
-    if (r[1] !== "ACADEMIC") return false;
-    if (eventType && String(r[4]).trim() !== String(eventType).trim()) return false;
-    if (userId && String(r[7]).trim() !== String(userId).trim()) return false;
-    if (fechaInicio && new Date(r[0]) < new Date(fechaInicio)) return false;
-    if (fechaFin && new Date(r[0]) > new Date(fechaFin)) return false;
+  const logs = rows.filter(function(row) {
+    if (String(row[1] || "") !== "ACADEMIC") return false;
+    if (eventType && String(row[4] || "").trim() !== String(eventType).trim()) return false;
+    if (userId && String(row[7] || "").trim() !== String(userId).trim()) return false;
+    if (fechaInicio && new Date(row[0]).getTime() < new Date(fechaInicio).getTime()) return false;
+    if (fechaFin && new Date(row[0]).getTime() > new Date(fechaFin).getTime()) return false;
     return true;
-  }).map(r => ({
-    timestamp: r[0],
-    service: r[1],
-    functionName: r[2],
-    severity: r[3],
-    eventType: r[4],
-    message: r[5],
-    metadataJSON: r[6],
-    userRole: r[7]
-  }));
-
+  }).map(function(row) {
+    return {
+      timestamp: row[0],
+      service: row[1],
+      functionName: row[2],
+      severity: row[3],
+      eventType: row[4],
+      message: row[5],
+      metadataJSON: row[6],
+      userRole: row[7]
+    };
+  });
   return { status: "success", data: logs };
 }
 
@@ -21086,59 +21100,82 @@ function invalidateScheduleCache(docenteUserId, anolectivo, grado, seccion) {
 
 // [TAREA-F7-IMP-21] [Fase 7: Planificación Académica, Horarios y Recursos] - Consulta y consolidación de bitácora de auditoría y trazabilidad operativa de planificación
 function getAcademicPlanningAuditLogs(payload) {
-  try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var filterUsuario = (payload && payload.usuario) ? payload.usuario.toString().trim().toLowerCase() : "";
-    var filterOperacion = (payload && payload.operacion) ? payload.operacion.toString().trim().toLowerCase() : "";
-    var filterEstado = (payload && payload.estado) ? payload.estado.toString().trim().toLowerCase() : "";
-
-    var sheetHist = getOrCreateSheet(ss, "HistorialCambiosEntidad");
-    var logs = [];
-
-    if (sheetHist) {
-      var dataH = sheetHist.getDataRange().getValues();
-      for (var i = 1; i < dataH.length; i++) {
-        var row = dataH[i];
-        var entType = (row[1] || "").toString().trim().toLowerCase();
-
-        if (entType === "horarioclase" || entType === "planificacion" || entType === "horarios" || entType === "restriccionescurriculares" || entType === "aulas" || entType === "solicitudadmision" || entType === "matricula") {
-          var userActor = (row[7] || row[6] || "Sistema").toString().trim();
-          var opType = (row[3] || row[2] || "MUTACION").toString().trim();
-          var statusVal = (row[8] || "EXITOSO").toString().trim();
-          var timestamp = (row[6] || row[0] || new Date().toISOString()).toString().trim();
-          var details = (row[5] || row[4] || "").toString().trim();
-
-          if (filterUsuario && userActor.toLowerCase().indexOf(filterUsuario) === -1) continue;
-          if (filterOperacion && opType.toLowerCase().indexOf(filterOperacion) === -1) continue;
-          if (filterEstado && statusVal.toLowerCase().indexOf(filterEstado) === -1) continue;
-
-          logs.push({
-            logId: row[0] || ("LOG_AUDIT_" + i),
-            entidad: row[1] || "HorarioClase",
-            entidadId: row[2] || "N/A",
-            tipoOperacion: opType,
-            detallesPayload: details,
-            usuarioActor: userActor,
-            estadoOperacion: statusVal,
-            fechaHora: timestamp
-          });
-        }
-      }
-    }
-
-    return {
-      status: "success",
-      logs: logs,
-      data: logs,
-      totalCount: logs.length
-    };
-  } catch (error) {
-    Logger.log("Error en getAcademicPlanningAuditLogs: " + error.message);
-    return {
-      status: "error",
-      message: "Error al consultar bitácora de auditoría de planificación: " + error.message
-    };
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", logs: [], data: [], totalCount: 0 };
   }
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) {
+    return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_UNVERIFIED", logs: [], data: [], totalCount: 0 };
+  }
+  if (scope.institutionWide !== true && (!Array.isArray(scope.departmentIds) || !scope.departmentIds.length)) {
+    return { status: "error", code: "DEPARTMENT_SCOPE_UNVERIFIED", logs: [], data: [], totalCount: 0 };
+  }
+
+  const sheet = ss.getSheetByName("HistorialCambiosEntidad");
+  if (!sheet) return { status: "success", logs: [], data: [], totalCount: 0 };
+  const values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return { status: "success", logs: [], data: [], totalCount: 0 };
+
+  const normalizeHeader = function(value) {
+    return String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  };
+  const headers = values[0].map(normalizeHeader);
+  const index = {
+    id: headers.indexOf("HISTORIALID"),
+    date: headers.indexOf("FECHA"),
+    entityType: headers.indexOf("ENTIDADTIPO"),
+    entityId: headers.indexOf("ENTIDADID"),
+    action: headers.indexOf("ACCION"),
+    actor: headers.indexOf("USUARIORESPONSABLE"),
+    status: headers.indexOf("ESTADOOPERACION")
+  };
+  if ([index.id, index.date, index.entityType, index.entityId, index.action, index.actor].some(function(value) { return value < 0; })) {
+    return { status: "error", code: "HISTORY_SCHEMA_MISMATCH", logs: [], data: [], totalCount: 0 };
+  }
+
+  const filterUser = String(request.usuario || request.userId || "").trim().toLowerCase();
+  const filterOperation = String(request.operacion || "").trim().toLowerCase();
+  const filterStatus = String(request.estado || "").trim().toLowerCase();
+  const allowedTypes = {
+    horarioClase: true,
+    planificacion: true,
+    horarios: true,
+    restriccionescurriculares: true,
+    aulas: true,
+    solicitudadmision: true,
+    matricula: true
+  };
+  const logs = [];
+  values.slice(1).forEach(function(row) {
+    const entityType = String(row[index.entityType] || "").trim();
+    const entityTypeKey = entityType.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!allowedTypes[entityTypeKey]) return;
+    const userActor = String(row[index.actor] || "").trim();
+    if (scope.institutionWide !== true && userActor !== String(actor.userId).trim()) return;
+    if (filterUser && userActor.toLowerCase().indexOf(filterUser) === -1) return;
+    const operation = String(row[index.action] || "").trim();
+    if (filterOperation && operation.toLowerCase().indexOf(filterOperation) === -1) return;
+    const status = index.status >= 0 ? String(row[index.status] || "").trim() : "Registrado";
+    if (filterStatus && (index.status < 0 || status.toLowerCase().indexOf(filterStatus) === -1)) return;
+    const log = {
+      logId: String(row[index.id] || ""),
+      entidad: entityType,
+      entidadId: scope.institutionWide === true ? String(row[index.entityId] || "") : "",
+      tipoOperacion: operation,
+      detallesPayload: "Cambio registrado",
+      usuarioActor: userActor,
+      estadoOperacion: status || "Registrado",
+      fechaHora: row[index.date]
+    };
+    logs.push(log);
+  });
+  logs.sort(function(left, right) {
+    return new Date(right.fechaHora).getTime() - new Date(left.fechaHora).getTime();
+  });
+  return { status: "success", logs: logs, data: logs, totalCount: logs.length };
 }
 
 
