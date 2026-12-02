@@ -5367,33 +5367,58 @@ function createSessionException(payload) {
 }
 
 // [TAREA 3.10] [Fase 3: Planificación Académica y Horarios] - Consulta de sesiones canceladas y pendientes de recuperación.
+function getVerifiedTeachingSessionReadScope_(payload, ss, requestedDocenteUserId, requestedOfertaId) {
+  const actor = getVerifiedAcademicIdentity_(payload);
+  if (!actor || actor.authorized !== true) return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+  const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+  if (!scope || scope.authorized !== true) return { authorized:false, code:scope && scope.code || "RESOURCE_SCOPE_DENIED" };
+  const role = String(actor.role || "").trim().toUpperCase();
+  let docenteUserId = String(requestedDocenteUserId || "").trim();
+  if (role === "PROFESOR" || role === "DOCENTE") {
+    const ownUserId = String(actor.userId || "").trim();
+    if (!ownUserId) return { authorized:false, code:"VERIFIED_IDENTITY_REQUIRED" };
+    if (docenteUserId && docenteUserId !== ownUserId) return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+    docenteUserId = ownUserId;
+  }
+  let allowedOfferIds = null;
+  if (scope.institutionWide !== true) {
+    const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true) {
+      return { authorized:false, code:offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    }
+    const departments = new Set((scope.departmentIds || []).map(value => String(value || "").trim().toUpperCase()));
+    allowedOfferIds = new Set((offerIndex.offers || [])
+      .filter(offer => departments.has(String(offer.departmentId || "").trim().toUpperCase()))
+      .map(offer => String(offer.ofertaId || "").trim()));
+    const requestedOffer = String(requestedOfertaId || "").trim();
+    if (requestedOffer && !allowedOfferIds.has(requestedOffer)) return { authorized:false, code:"RESOURCE_SCOPE_DENIED" };
+  }
+  return { authorized:true, actor:actor, scope:scope, docenteUserId:docenteUserId, allowedOfferIds:allowedOfferIds };
+}
+
 function getPendingSessionRecoveries(payload) {
-  const { docenteUserId, ofertaId } = payload || {};
+  const request = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SesionesClaseImpartidas");
-  const data = sheet.getDataRange().getValues();
-
+  const readScope = getVerifiedTeachingSessionReadScope_(request, ss, request.docenteUserId, request.ofertaId);
+  if (!readScope || readScope.authorized !== true) {
+    return { status: "error", code: readScope && readScope.code || "RESOURCE_SCOPE_DENIED", data: [] };
+  }
+  const sheet = ss.getSheetByName("SesionesClaseImpartidas");
+  const data = sheet ? sheet.getDataRange().getValues() : [];
   if (data.length <= 1) return { status: "success", data: [] };
-
   const rows = data.slice(1);
   const pendingRecoveries = rows.filter(r => {
     const estado = String(r[4]);
     if (estado !== "Cancelada") return false;
-    if (docenteUserId && String(r[5]).trim() !== String(docenteUserId).trim()) return false;
-    if (ofertaId && String(r[2]).trim() !== String(ofertaId).trim()) return false;
+    if (readScope.docenteUserId && String(r[5] || "").trim() !== readScope.docenteUserId) return false;
+    if (request.ofertaId && String(r[2] || "").trim() !== String(request.ofertaId).trim()) return false;
+    if (readScope.allowedOfferIds && !readScope.allowedOfferIds.has(String(r[2] || "").trim())) return false;
     return true;
   }).map(r => ({
-    sesionId: r[0],
-    horarioId: r[1],
-    ofertaId: r[2],
-    fechaOriginal: r[3],
-    estado: r[4],
-    docenteUserId: r[5],
-    motivoCancelacion: r[6],
-    registradoPor: r[7],
-    fechaRegistro: r[8]
+    sesionId: r[0], horarioId: r[1], ofertaId: r[2], fechaOriginal: r[3],
+    estado: r[4], docenteUserId: r[5], motivoCancelacion: r[6],
+    registradoPor: r[7], fechaRegistro: r[8]
   }));
-
   return { status: "success", data: pendingRecoveries };
 }
 
@@ -5438,62 +5463,44 @@ function recordClassSessionOutcome(payload) {
 
 // [TAREA 3.9] [Fase 3: Planificación Académica y Horarios] - Consulta de resumen de horas lectivas impartidas, programadas y pendientes por docente/oferta.
 function getTeachingHoursSummary(payload) {
-  const { docenteUserId, ofertaId, fechaInicio, fechaFin } = payload || {};
+  const request = payload || {};
+  const { fechaInicio, fechaFin } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SesionesClaseImpartidas");
-  const data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) {
-    return { status: "success", data: { impartidas: 0, canceladas: 0, pendientes: 0, reprogramadas: 0, sesiones: [] } };
+  const readScope = getVerifiedTeachingSessionReadScope_(request, ss, request.docenteUserId, request.ofertaId);
+  if (!readScope || readScope.authorized !== true) {
+    return { status: "error", code: readScope && readScope.code || "RESOURCE_SCOPE_DENIED", data: { sesiones: [] } };
   }
-
+  const docenteUserId = readScope.docenteUserId;
+  const ofertaId = request.ofertaId;
+  const sheet = ss.getSheetByName("SesionesClaseImpartidas");
+  const data = sheet ? sheet.getDataRange().getValues() : [];
+  if (data.length <= 1) {
+    return { status: "success", data: { docenteUserId: docenteUserId || "TODOS", ofertaId: ofertaId || "TODAS",
+      impartidas: 0, canceladas: 0, pendientes: 0, reprogramadas: 0, totalSesionesRegistradas: 0, sesiones: [] } };
+  }
   const rows = data.slice(1);
   const filtered = rows.filter(r => {
-    if (docenteUserId && String(r[5]).trim() !== String(docenteUserId).trim()) return false;
-    if (ofertaId && String(r[2]).trim() !== String(ofertaId).trim()) return false;
+    if (docenteUserId && String(r[5] || "").trim() !== docenteUserId) return false;
+    if (ofertaId && String(r[2] || "").trim() !== String(ofertaId).trim()) return false;
+    if (readScope.allowedOfferIds && !readScope.allowedOfferIds.has(String(r[2] || "").trim())) return false;
     if (fechaInicio && new Date(r[3]) < new Date(fechaInicio)) return false;
     if (fechaFin && new Date(r[3]) > new Date(fechaFin)) return false;
     return true;
   });
-
-  let impartidas = 0;
-  let canceladas = 0;
-  let pendientes = 0;
-  let reprogramadas = 0;
-
+  let impartidas = 0, canceladas = 0, pendientes = 0, reprogramadas = 0;
   const sesiones = filtered.map(r => {
     const estado = String(r[4]);
     if (estado === "Impartida" || estado === "Recuperada") impartidas++;
     else if (estado === "Cancelada") canceladas++;
     else if (estado === "Reprogramada") reprogramadas++;
     else pendientes++;
-
-    return {
-      sesionId: r[0],
-      horarioId: r[1],
-      ofertaId: r[2],
-      fecha: r[3],
-      estado,
-      docenteUserId: r[5],
-      observaciones: r[6],
-      confirmadoPor: r[7],
-      fechaConfirmacion: r[8]
-    };
+    return { sesionId:r[0], horarioId:r[1], ofertaId:r[2], fecha:r[3], estado,
+      docenteUserId:r[5], observaciones:r[6], confirmadoPor:r[7], fechaConfirmacion:r[8] };
   });
-
-  return {
-    status: "success",
-    data: {
-      docenteUserId: docenteUserId || "TODOS",
-      ofertaId: ofertaId || "TODAS",
-      impartidas,
-      canceladas,
-      pendientes,
-      reprogramadas,
-      totalSesionesRegistradas: filtered.length,
-      sesiones
-    }
-  };
+  return { status:"success", data:{
+    docenteUserId:docenteUserId || "TODOS", ofertaId:ofertaId || "TODAS",
+    impartidas, canceladas, pendientes, reprogramadas, totalSesionesRegistradas:filtered.length, sesiones
+  }};
 }
 
 // ---------------------------------------------------------------------------

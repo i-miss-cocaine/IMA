@@ -5444,3 +5444,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-student-attendance-read-no-side-effects.contract.test.js` ampliado con ownership cruzado, UserID fuera de ámbito, rol de cliente falsificado e identidad/alcance inválidos.
 - GitHub Actions run 46901569553, SHA exacto 11bc9fb52eb2343c5bc70be962133acb9b878317: SUCCESS, 948/948 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-151 pendiente para validación real por departamento. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-19: sesiones docentes limitadas por identidad y oferta académica
+- \`getPendingSessionRecoveries\` y \`getTeachingHoursSummary\` dejan de confiar en \`docenteUserId\`/ \`ofertaId\` enviados por el cliente. Profesor/Docente queda limitado a su identidad verificada; los roles de gestión quedan filtrados por las ofertas cuyo departamento pertenece al alcance verificado, o por alcance institucional global.
+- El mapeo oferta→departamento usa \`getAcademicOfferDepartmentIndex_\`; ofertas ambiguas o fuera de ámbito no se devuelven. La hoja de sesiones ausente produce respuesta vacía sin crear estructura.
+- Helper \`getVerifiedTeachingSessionReadScope_\` centraliza identidad, scope y conjunto permitido de ofertas.
+- Contrato nuevo \`academic-teaching-session-read-scope.contract.test.js\`: 6 escenarios de identidad propia, ID ajeno, oferta fuera de ámbito, alcance departamental, alcance institucional, hoja ausente y actor no verificado.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
