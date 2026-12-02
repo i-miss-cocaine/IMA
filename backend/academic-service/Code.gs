@@ -10811,51 +10811,60 @@ function createTeacherSubstitution(payload) {
   } finally { lock.releaseLock(); }
 }
 function getTeacherSubstitutions(payload) {
-  const { ofertaId, docenteUserId, incluirVencidas } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "AsignacionesDocentes");
+  const request = payload || {}, actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true || !scope.institutionId) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED", data: [] };
+  const role = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E")
+    .replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
+  const isTeacher = role === "PROFESOR" || role === "DOCENTE";
+  const requestedTeacherId = String(request.docenteUserId || "").trim();
+  if (isTeacher && requestedTeacherId && requestedTeacherId !== String(actor.userId).trim()) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+  }
+  const targetTeacherId = isTeacher ? String(actor.userId).trim() : requestedTeacherId;
+  const requestedOfferId = String(request.ofertaId || "").trim();
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true || !offerIndex.byId) {
+    return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE", data: [] };
+  }
+  if (requestedOfferId) {
+    const requestedOffer = offerIndex.byId[requestedOfferId];
+    if (!requestedOffer || !requestedOffer.departmentId || !academicDepartmentScopeAllows_(scope, requestedOffer.departmentId)) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", data: [] };
+    }
+  }
+  const sheet = ss.getSheetByName("AsignacionesDocentes");
+  if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
-
-  const todayIso = new Date().toISOString().split('T')[0];
-
-  const substitutions = data.slice(1).filter(r => {
-    const rol = String(r[3] || "").trim();
-    if (rol !== "Sustituto") return false;
-    if (ofertaId && String(r[1]).trim() !== String(ofertaId).trim()) return false;
-    if (docenteUserId && String(r[2]).trim() !== String(docenteUserId).trim()) return false;
-
-    const fechaFinStr = r[5] ? new Date(r[5]).toISOString().split('T')[0] : "";
-    if (!incluirVencidas && fechaFinStr && fechaFinStr < todayIso) return false;
-
-    return true;
-  }).map(r => {
-    const fechaFinStr = r[5] ? new Date(r[5]).toISOString().split('T')[0] : "";
-    let estadoEfectivo = String(r[6] || "Activa");
-    if (fechaFinStr && fechaFinStr < todayIso) {
-      estadoEfectivo = "Vencida";
+  const todayIso = new Date().toISOString().split("T")[0], substitutions = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i] || [], roleName = String(row[3] || "").trim();
+    if (roleName !== "Sustituto") continue;
+    const offerId = String(row[1] || "").trim(), teacherId = String(row[2] || "").trim();
+    if (targetTeacherId && teacherId !== targetTeacherId) continue;
+    if (requestedOfferId && offerId !== requestedOfferId) continue;
+    const offer = offerIndex.byId[offerId], departmentId = String(offer && offer.departmentId || "").trim();
+    if (!offer || !departmentId) return { status: "error", code: "ACADEMIC_ASSIGNMENT_OWNERSHIP_UNRESOLVED", data: [] };
+    if (!academicDepartmentScopeAllows_(scope, departmentId)) continue;
+    const startDate = row[4] ? new Date(row[4]) : null, endDate = row[5] ? new Date(row[5]) : null;
+    if ((startDate && isNaN(startDate.getTime())) || (endDate && isNaN(endDate.getTime())) ||
+        (startDate && endDate && endDate.getTime() < startDate.getTime())) {
+      return { status: "error", code: "ACADEMIC_ASSIGNMENT_DATE_INVALID", data: [] };
     }
-
-    return {
-      asignacionId: r[0],
-      ofertaId: r[1],
-      docenteUserId: r[2],
-      rolDocente: r[3],
-      fechaInicio: r[4] ? new Date(r[4]).toISOString().split('T')[0] : "",
+    const fechaFinStr = endDate ? endDate.toISOString().split("T")[0] : "";
+    if (request.incluirVencidas !== true && fechaFinStr && fechaFinStr < todayIso) continue;
+    substitutions.push({
+      asignacionId: row[0], ofertaId: row[1], docenteUserId: row[2], rolDocente: row[3],
+      fechaInicio: startDate ? startDate.toISOString().split("T")[0] : "",
       fechaFin: fechaFinStr,
-      estado: estadoEfectivo,
-      autorizadoPor: r[7] || "",
-      motivo: r[8] || ""
-    };
-  });
-
+      estado: fechaFinStr && fechaFinStr < todayIso ? "Vencida" : String(row[6] || "Activa"),
+      autorizadoPor: row[7] || "", motivo: row[8] || "", departmentId: departmentId
+    });
+  }
   return { status: "success", data: substitutions };
 }
-
-/**
- * [TAREA-F7-IMP-17] Ampliar la gestión de eventos y actividades con participantes y recursos
- * Obtiene el calendario académico unificado incluyendo aulas reservadas, recursos y participantes.
- */
 function getAcademicCalendar(payload) {
   const { anoId, visibilidadRol } = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
