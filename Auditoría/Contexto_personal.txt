@@ -366,7 +366,14 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - Contratos modificados: `tests/contracts/user-formative-support-ownership-scope.contract.test.js` y `tests/contracts/academic-spreadsheet-source-scope.contract.test.js`.
 - Commits de código y contratos: `a38b7fc6e7cd5a811ef33e8f83090226bba030e7`, `066bf181af0b1e93fc73b1da303367c49f1a0e34`, `e96984d8e164ff7138f077e45db34845d1e363f2`, `77de6e9728c2ad6af7ab2730d53797bf4789709d`, `50fde6f197a53541192228cdc50610ea1e806ef4`.
 - Revisión de diff: cambios limitados a los dos servicios y sus dos contratos; sin modificaciones ajenas al alcance.
-- Node CLI local NOT RUN: el checkout falló por DNS (`Could not resolve host: github.com`). El estado combinado de checks consultado no devolvió status checks; el conector de workflows solo expone ejecuciones de pull request y no confirmó ejecuciones push. CI queda sin verificar. No se ejecutó Apps Script/Sheets/Drive real ni beta.
+- Node CLI local NOT RUN: el checkout falló por DNS (`Could not resolve host: github.com`). El bloqueo se superó usando el runner GitHub Actions existente y consultando directamente REST Actions por rama/SHA, jobs y logs. Run 46790721054: 698/701 PASS, 3 FAIL por contratos ACADEMIC que aún esperaban revalidación dentro del lock; contratos corregidos en 50fde6f. Run 46790767684 (311), SHA exacto 50fde6f: 701/701 Node tests PASS, 11/11 `node --check` PASS y `git diff --check` PASS. Evidencia CI/REMOTO, no ejecución local. El caso y procedimiento quedaron documentados en Normas_Desarollo.md §17.9 y changueslogs.txt. No se ejecutó Apps Script/Sheets/Drive real ni beta.
 - HEAD de código funcional: `50fde6f197a53541192228cdc50610ea1e806ef4`. Rama base: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin modificaciones.
 - TASK-153 permanece En ejecución. C3.017 sigue siendo el último checkpoint formal; no se crea C3.018 porque no se ha demostrado el cierre integral.
 - Siguiente trabajo elegible: continuar el inventario y revisión de los endpoints restantes USER/ACADEMIC, documentos, búsquedas, exportaciones e importaciones, y completar pruebas Node/Actions y beta real cuando estén disponibles.
+
+
+### Registro de desbloqueo — IMA-ITER-20261202-017
+- Norma actualizada a versión 1.7: `Normas_Desarollo.md` §17.9 establece procedimiento para diagnosticar, cambiar de estrategia, consultar runners/logs y registrar evidencia.
+- Se superó el fallo DNS del checkout local usando GitHub REST para inspección y el workflow Actions ya existente para ejecutar la suite completa. Se identificó el fallo inicial de tres expectativas de autorización obsoletas, se corrigieron sin debilitar cobertura y se confirmó el run 46790767684: 701/701 pruebas, 11 node --check y diff-check PASS.
+- Evidencia remota ligada al SHA funcional 50fde6f197a53541192228cdc50610ea1e806ef4. Node CLI local sigue NOT RUN; beta real Pendiente.
+- Registro detallado en `changueslogs.txt`. TASK-153 continúa En ejecución; C3.017 es el último checkpoint formal.
