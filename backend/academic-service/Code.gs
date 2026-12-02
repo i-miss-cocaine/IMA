@@ -20391,33 +20391,63 @@ function saveToAcademicHistory(scope) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto de historial académico por estudiante
 function getAcademicHistory(payload) {
-  const callerRole = (payload && payload._verifiedRole) || "Estudiante";
-  const verifiedUserId = payload && payload._verifiedUserId;
-  const { grado, seccion, estudianteId } = payload || {};
-
-  let targetStudentId = estudianteId;
-  if ((callerRole === "Estudiante" || callerRole === "Alumno") && verifiedUserId) {
-    targetStudentId = verifiedUserId;
+  const request = payload || {};
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) {
+    return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
   }
-
+  const role = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E")
+    .replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
+  const isStudent = role === "ESTUDIANTE" || role === "ALUMNO";
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!expSheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Expediente de estudiante no disponible." };
+  const expRows = expSheet.getDataRange().getValues().slice(1);
+  let targetUserId = isStudent ? String(actor.userId).trim() : String(request.estudianteId || request.userId || "").trim();
+  let targetExpediente = null;
+  const requestedExpedienteId = isStudent ? "" : String(request.expedienteId || "").trim();
+  if (!isStudent && !targetUserId && !requestedExpedienteId) {
+    return { status: "error", code: "RESOURCE_TARGET_REQUIRED", message: "Debe indicar el estudiante que desea consultar." };
+  }
+  if (requestedExpedienteId) {
+    const expedienteMatches = expRows.filter(function(row) { return String(row[0] || "").trim() === requestedExpedienteId; });
+    if (expedienteMatches.length !== 1) return { status: "error", code: expedienteMatches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND", message: "Expediente de estudiante no disponible." };
+    targetExpediente = expedienteMatches[0];
+    const identity = getStudentIdentityForPerson_(ss, String(targetExpediente[1] || "").trim());
+    if (!identity || !identity.userId) return { status: "error", code: "RESOURCE_OWNER_UNRESOLVED", message: "No se pudo resolver la identidad del estudiante." };
+    if (targetUserId && targetUserId !== String(identity.userId).trim()) return { status: "error", code: "RESOURCE_SELECTOR_CONFLICT", message: "Los identificadores no corresponden al mismo estudiante." };
+    targetUserId = String(identity.userId).trim();
+  } else {
+    const personId = getStudentPersonIdForUser_(ss, targetUserId);
+    if (!personId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Estudiante no disponible." };
+    const expedienteMatches = expRows.filter(function(row) { return String(row[1] || "").trim() === String(personId).trim(); });
+    if (expedienteMatches.length !== 1) return { status: "error", code: expedienteMatches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND", message: "Expediente de estudiante no disponible." };
+    targetExpediente = expedienteMatches[0];
+  }
+  const access = assertStudentExpedienteScopeAccess_(request, ss, expSheet, targetExpediente, "permisoAcademico", "READ");
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+
+  const grado = request.grado, seccion = request.seccion;
   const sheet = ss.getSheetByName("HistorialAcademico");
   if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues().slice(1);
-  const filtered = data.filter(r => {
-    if (targetStudentId && String(r[0]).trim() !== String(targetStudentId).trim()) return false;
-    const norm = (g) => {
-      const gn = normalizeString(g);
-      if (gn.includes("duodecimo") || gn.includes("12") || gn.includes("iiibtp")) return "duodécimo";
-      if (gn.includes("undecimo") || gn.includes("11") || gn.includes("iibtp")) return "undécimo";
-      if (gn.includes("decimo") || gn.includes("10") || gn.includes("ibtp")) return "décimo";
-      return gn;
-    };
-    return (!grado || norm(r[3]) === norm(grado)) && (!seccion || normalizeString(r[4]) === normalizeString(seccion));
+  const norm = function(g) {
+    const gn = normalizeString(g);
+    if (gn.includes("duodecimo") || gn.includes("12") || gn.includes("iiibtp")) return "duodécimo";
+    if (gn.includes("undecimo") || gn.includes("11") || gn.includes("iibtp")) return "undécimo";
+    if (gn.includes("decimo") || gn.includes("10") || gn.includes("ibtp")) return "décimo";
+    return gn;
+  };
+  const filtered = data.filter(function(row) {
+    if (String(row[0] || "").trim() !== targetUserId) return false;
+    return (!grado || norm(row[3]) === norm(grado)) && (!seccion || normalizeString(row[4]) === normalizeString(seccion));
   });
-  const map = {};
-  filtered.forEach(r => { if (!map[r[2]]) map[r[2]] = { fecha: r[1], parcial: r[2], unidad: r[6], asignaturas: [] }; if (map[r[2]].asignaturas.indexOf(r[5]) === -1) map[r[2]].asignaturas.push(r[5]); });
-  return { status: "success", data: Object.values(map) };
+  const grouped = {};
+  filtered.forEach(function(row) {
+    if (!grouped[row[2]]) grouped[row[2]] = { fecha: row[1], parcial: row[2], unidad: row[6], asignaturas: [] };
+    if (grouped[row[2]].asignaturas.indexOf(row[5]) === -1) grouped[row[2]].asignaturas.push(row[5]);
+  });
+  return { status: "success", data: Object.values(grouped) };
 }
 
 function getAsignaturasActivas(payload) {
