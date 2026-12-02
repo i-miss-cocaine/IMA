@@ -22663,8 +22663,9 @@ function ensureLocalDepartmentReferencePolicySheet_(ss){
   var sheet=ss.getSheetByName("ConfiguracionInstitucional");
   if(!sheet){sheet=ss.insertSheet("ConfiguracionInstitucional");sheet.appendRow(["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"]);}
   var rows=sheet.getDataRange().getValues(),map=localDepartmentReferenceHeaderMap_(rows[0]||[]);
-  var required=["clave","valor","estado","actualizadopor","actualizadoen"];
-  if(required.some(function(key){return map[key]===undefined;}))throw new Error("DEPARTMENT_REFERENCE_POLICY_SCHEMA_MISMATCH");
+  var keyIndex=map.clave!==undefined?map.clave:(map.parametro!==undefined?map.parametro:map.nombre);
+  var required=["valor","estado","actualizadopor","actualizadoen"];
+  if(keyIndex===undefined||required.some(function(key){return map[key]===undefined;}))throw new Error("DEPARTMENT_REFERENCE_POLICY_SCHEMA_MISMATCH");
   return{sheet:sheet,map:map};
 }
 
@@ -22747,7 +22748,7 @@ function createDepartmentReferenceGrant(payload){
     try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","createDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_CREATE_AUTHORIZED","Creación de concesión autorizada antes de persistir.",auditPayload,fresh.actor.role);}catch(_){return{status:"error",code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
     try{sheet.appendRow(values);}catch(writeError){var matches=sheet.getDataRange().getValues().slice(1).filter(function(row){return String(row[1]||"").trim()===grantId;});if(matches.length!==1||JSON.stringify(matches[0].slice(0,15))!==JSON.stringify(values))return{status:"error",code:"DEPARTMENT_REFERENCE_GRANT_WRITE_UNCONFIRMED"};}
     try{appendLocalDepartmentReferenceAuditEvent_(fresh.ss,"ACADEMIC","createDepartmentReferenceGrant","DEPARTMENT_REFERENCE_GRANT_CREATED","Concesión local creada.",auditPayload,fresh.actor.role);}catch(_){}
-    return{status:"success",grantId:grantId,institutionId:fresh.institutionId,resourceType:resourceType,resourceId:id,ownerDepartmentId:owner.departmentId,targetDepartmentId:targetDepartmentId,allowedFields:fields,allowedDocumentIds:documents,validFrom:validFrom.toISOString(),expiresAt:expiresAt.toISOString(),status:"ACTIVE"};
+    return{status:"success",grantId:grantId,institutionId:fresh.institutionId,resourceType:resourceType,resourceId:id,ownerDepartmentId:owner.departmentId,targetDepartmentId:targetDepartmentId,allowedFields:fields,allowedDocumentIds:documents,validFrom:validFrom.toISOString(),expiresAt:expiresAt.toISOString(),grantStatus:"ACTIVE"};
   }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_GRANT_CREATE_FAILED"};}
   finally{try{lock.releaseLock();}catch(_){}}
 }
