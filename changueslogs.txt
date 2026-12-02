@@ -5225,3 +5225,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - **Estrategia de ejecución:** al no poder clonar por DNS, se usó la API GitHub para preparar commits en la rama autorizada y el workflow existente para ejecutar Node 24. Las ejecuciones se correlacionaron por SHA; se consultaron jobs, pasos y logs antes de declarar PASS.
 - **Resultado reproducible:** run 46798190723 sobre SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063, 761/761 pruebas, 11 node --check y git diff --check PASS. El resultado es CI/REMOTO, no Node CLI local ni prueba BETA de servicios Google.
 - **Limitación abierta:** la ruta USER.generateInstitutionalReport no se reactivará con datos sintéticos ni sin ownership. La interfaz debe dirigir las consultas al servicio propietario. Permanecen pendientes la revisión de checkEnrollmentCapacity, merge/unmerge y BETA real.
+
+[2026-12-02] TASK-153 — aislamiento departamental de mutaciones de asignación docente
+- ACADEMIC protege asignaciones por oferta, asignaciones de maestro guía por sección y suplencias con identidad firmada, ámbito departamental, ownership activo, lock y revalidación dentro de la sección crítica. Se deriva AutorizadoPor del actor de sesión; los identificadores usan UUID y se validan rangos de fechas.
+- Las secciones solo pueden asignarse si existe al menos una oferta activa del año/grado/sección con ownership verificable y todas las ofertas coinciden con el ámbito autorizado. Las suplencias consultan horarios por columnas validadas y usan el año de la oferta.
+- Contrato nuevo academic-teacher-assignment-mutations-scope.contract.test.js: 13 escenarios negativos/positivos, incluyendo cross-department, lock, revocación de ámbito, suplantación de auditor y conflicto de horario.
+- Commit e75cbc07856bc428aed163a220c1ec6f79a23dbf; GitHub Actions run 46877727428, mismo SHA: 806/806 Node PASS, 11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Evidencia CI/REMOTO. Node CLI local NOT RUN. Beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; no se crea C3.018.
