@@ -6846,3 +6846,12 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI: GitHub Actions run 46886897281, SHA exacto 3a6bd454c70abf3e2e47da32f1a5eb67548342cc, SUCCESS: 834/834 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
 - Node CLI local NOT RUN; evidencia CI remota. BETA-FUNC-063 queda Pendiente beta para Sheets/Drive real. TASK-153 permanece En ejecución; no se crea C3.018.
 - Siguiente alcance elegible: continuar el inventario de superficies de documentos, búsquedas, exportaciones e importaciones en los servicios restantes, sin asumir que los contratos aislados sustituyen la verificación real de Apps Script/Drive.
+
+
+### Ejecución C1.747 — TASK-153 — consistencia de versiones de documentos estudiantiles (2026-12-02)
+- Auditoría de `uploadStudentDocument` encontró que la sustitución escribía primero el historial y luego el documento; si fallaba la actualización, el historial podía afirmar una sustitución inexistente. Además, la lectura de reconciliación se ignoraba si fallaba, lo que podía provocar que se enviara a papelera un archivo que sí había quedado referenciado.
+- Se conserva snapshot de la fila anterior, se identifica cada registro de historial con VersionID y se reconcilia el estado del documento por ID y contenido esperado antes de limpiar recursos. Si la escritura no se confirma, se restaura la fila anterior y se elimina el registro de historial creado por el intento. Si no puede determinarse el estado o la compensación falla, se falla cerrado y se conserva el archivo para recuperación.
+- La misma reconciliación cubre el alta nueva cuando appendRow pierde la respuesta: si la fila íntegra existe, se devuelve éxito; si no existe, se retira el archivo; si hay estado ambiguo, no se destruye evidencia.
+- Contrato nuevo `academic-student-document-upload-rollback.contract.test.js`: 6 escenarios (fallo antes/después de setValues, append de historial con ACK perdido, fallo al limpiar historial, alta con append persistido y alta sin persistencia).
+- CI: GitHub Actions run 46887713413, SHA exacto 37b3d4ebb9fabbe5c967dc948c226972ed98f816, SUCCESS: 840/840 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
+- Node CLI local NOT RUN; evidencia CI remota. BETA-FUNC-064 Pendiente para Apps Script/Sheets/Drive real. TASK-153 permanece En ejecución; no se crea C3.018.

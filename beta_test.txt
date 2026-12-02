@@ -196,3 +196,18 @@
   5. Revisar logs de reconciliación/rollback y cualquier estado incierto; no eliminar ni sobrescribir evidencia de un append cuya confirmación sea ambigua.
 - **Resultado esperado:** una sola versión actual por grupo, referencias Drive privadas e íntegras y ninguna versión previa perdida por una carga fallida.
 - **Evidencia requerida:** deployment, IDs anonimizados de grupo/versión, estado antes/después, SHA-256, tamaño/MIME, decisiones de lock y auditoría sin datos personales ni URLs/tokens sensibles.
+
+
+## BETA-FUNC-064 — TASK-153: carga y sustitución de documentos estudiantiles
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que una nueva versión documental no deja un historial falso ni rompe la referencia al archivo anterior cuando la escritura de Sheets falla o pierde confirmación.
+- **Precondiciones:** deployment ACADEMIC privado; expediente y solicitud sintéticos con ownership activo y único; documento previo con versión conocida; usuario autorizado; carpeta privada de documentos estudiantiles; archivos PDF de prueba.
+- **Pasos:**
+  1. Subir un documento nuevo y comprobar DocumentoID, expediente/solicitud, tipo, versión, DriveFileId, SHA-256, estado EnRevision y ACL privada.
+  2. Sustituir un documento existente; comprobar que el archivo anterior queda registrado una sola vez en HistorialVersionesDocumentos y que la fila actual referencia la nueva versión.
+  3. Repetir con dos sustituciones concurrentes del mismo documento; comprobar serialización por ScriptLock y una sola versión actual.
+  4. Provocar un lock ocupado; comprobar que no se modifica el documento ni el historial y que no queda archivo temporal huérfano.
+  5. Revisar logs de `STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN`/`STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE` si existen; reconciliar manualmente sin sobrescribir filas ni eliminar archivos referenciados.
+- **Resultado esperado:** el historial coincide con las versiones efectivamente persistidas, el documento actual apunta a un archivo privado íntegro y una falla no deja referencias rotas ni historial ficticio.
+- **Evidencia requerida:** deployment, IDs anonimizados, versión antes/después, DriveFileId, hash/tamaño/MIME, estado de historial y lock; sin PII ni enlaces/tokens sensibles.
