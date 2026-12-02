@@ -349,3 +349,18 @@
   5. Probar hoja AlertasTempranas ausente y rol no autorizado; verificar resultado vacío/denegado sin crear hojas.
 - **Resultado esperado:** conteos correctos y aislados por estudiante, filtros de alertas correctos y cero mutaciones de estructura durante lectura.
 - **Evidencia requerida:** IDs sintéticos, conteos anonimizados, rol/alcance y estado de hojas antes/después; sin PII.
+
+
+## BETA-FUNC-149 — TASK-147: acceso de Auditor limitado a metadatos documentales
+
+- **Estado:** Pendiente beta; implementación ACADEMIC verificada por CI.
+- **Objetivo:** confirmar que el rol Auditor recibe únicamente metadatos autorizados y no hereda privilegios administrativos ni referencias interdepartamentales.
+- **Precondiciones:** deployment ACADEMIC; expedientes sintéticos de DEP-A/DEP-B; documentos con campos sensibles, versiones y exenciones; cuenta Auditor y cuenta Director de control.
+- **Pasos:**
+  1. Consultar expediente propio y comprobar que no se devuelven nombres, contacto, domicilio, fotografía, tutores, becas ni observaciones.
+  2. Consultar documentos y versiones; verificar allowlist de tipo/fechas/estado y ausencia de nombres de archivo, IDs de Drive, hashes, usuarios y razones internas.
+  3. Consultar exenciones; comprobar que se omiten motivos y usuarios otorgantes.
+  4. Intentar referencia interdepartamental y descarga/preview; ambas deben denegarse.
+  5. Comparar con Director dentro de su alcance para verificar que los detalles siguen disponibles a roles autorizados y que Auditor no hereda privilegios.
+- **Resultado esperado:** Auditor limitado a metadatos, sin acceso a archivos ni datos personales/sensibles fuera de su ámbito.
+- **Evidencia requerida:** respuestas anonimizadas por rol, campos presentes/ausentes y eventos de denegación; nunca PII ni enlaces privados.
