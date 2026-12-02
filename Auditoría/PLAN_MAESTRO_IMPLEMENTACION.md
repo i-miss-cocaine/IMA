@@ -6811,3 +6811,11 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI/REMOTO: GitHub Actions run 46877727428, SHA exacto e75cbc07856bc428aed163a220c1ec6f79a23dbf, SUCCESS; 806/806 pruebas Node.js PASS, 0 FAIL; 11/11 node --check PASS; git diff --check HEAD^ HEAD PASS; job contract SUCCESS.
 - Node CLI local: NOT RUN. Beta Apps Script/Sheets real: Pendiente beta. No se declara prueba de concurrencia en el runtime real; la suite verifica lock, denegación al no adquirirlo y revalidación de ámbito en el contrato aislado.
 - TASK-153 permanece En ejecución; no se emite C3.018. La rama base no se modifica.
+
+### Ejecución C1.744 — TASK-153 — lecturas de suplencias, visibilidad del calendario y enrutamiento de informes (2026-12-02)
+- ACADEMIC: getTeacherSubstitutions exige identidad y ámbito departamental; limita al docente a sus propias suplencias, filtra al personal por ownership de oferta y falla cerrado ante referencias o fechas inválidas. getAcademicCalendar deriva la visibilidad del rol verificado, ignora visibilidad suministrada por cliente y evita crear hojas durante lecturas.
+- USER/UI: el generador de informes enruta REP-ACAD-01 a ACADEMIC.getCurricularAnalyticsReport y REP-CONT-01 a ACCOUNTING.getPaymentVouchers. El visor escapa valores dinámicos; los informes sin acción propietaria no generan datos ficticios. El catálogo contable refleja el resultado real (comprobantes registrados) y roles admitidos por ACCOUNTING; Contador deja de ver un informe cuyo endpoint no autoriza ese rol.
+- Contratos: academic-teacher-substitutions-scope (6), institutional-report-ui-routing (5), actualización user-institutional-report-source-routing (2) y academic-calendar-visibility-identity (5).
+- Verificación consolidada: GitHub Actions run 46879931440, SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 Node PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS.
+- Incidentes CI resueltos: fixture UI con doble escape de comillas; dos aserciones deepStrictEqual incompatibles entre realms VM. Se corrigieron las fixtures sin quitar escenarios. Evidencia completa en Normas_Desarollo.md §17.9.
+- Node CLI local NOT RUN; beta Apps Script/Sheets real Pendiente. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal. No se emite C3.018.

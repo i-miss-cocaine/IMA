@@ -5450,3 +5450,9 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 - Se protegieron assignTeacherToClass, assignTeacherToSection y createTeacherSubstitution con identidad verificada, ownership de oferta/sección, ámbito departamental, ScriptLock y revalidación antes de escribir. El actor de auditoría se deriva de sesión; se conservan las reglas de sección única y conflictos de horario.
 - Se añadieron 13 escenarios contractuales. CI run 46877727428 sobre SHA e75cbc07856bc428aed163a220c1ec6f79a23dbf: 806/806 Node PASS, 11 node --check PASS y git diff --check PASS.
 - Evidencia CI/REMOTO. Node CLI local NOT RUN; beta Apps Script/Sheets Pendiente. TASK-153 sigue En ejecución.
+
+### Avance C1.744 — TASK-153 — lecturas de suplencias, calendario y reportes
+- ACADEMIC: historial de suplencias limitado por identidad, rol docente y ownership departamental; calendario usa visibilidad del rol verificado, no el campo enviado por el cliente.
+- USER/UI: reportes se enrutan al servicio propietario con allowlist explícita; visor escapa contenido dinámico. El catálogo contable solo muestra el listado de comprobantes a roles admitidos por ACCOUNTING y aclara que no es un estado de resultados consolidado.
+- CI run 46879931440 sobre SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 Node PASS, 11 node --check PASS, git diff --check PASS. Incidentes de fixtures corregidos sin retirar pruebas.
+- Evidencia CI/REMOTO. Node CLI local NOT RUN; beta Apps Script/Sheets Pendiente. TASK-153 sigue En ejecución.

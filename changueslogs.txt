@@ -5232,3 +5232,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato nuevo academic-teacher-assignment-mutations-scope.contract.test.js: 13 escenarios negativos/positivos, incluyendo cross-department, lock, revocación de ámbito, suplantación de auditor y conflicto de horario.
 - Commit e75cbc07856bc428aed163a220c1ec6f79a23dbf; GitHub Actions run 46877727428, mismo SHA: 806/806 Node PASS, 11 node --check PASS, git diff --check PASS; job contract SUCCESS.
 - Evidencia CI/REMOTO. Node CLI local NOT RUN. Beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; no se crea C3.018.
+
+[2026-12-02] TASK-153 — lecturas docentes, calendario y reportes por servicio propietario
+- ACADEMIC.getTeacherSubstitutions filtra suplencias por identidad, rol y ownership departamental; los profesores no pueden consultar otro docente y los registros sin oferta propietaria verificable fallan cerrados.
+- ACADEMIC.getAcademicCalendar ignora visibilidad enviada por el cliente, aplica rol verificado y no crea hojas en una lectura.
+- USER/UI enruta REP-ACAD-01 al servicio académico y REP-CONT-01 a comprobantes ACCOUNTING; se bloquean informes sin fuente implementada y se escapa HTML en el visor. El catálogo deja de ofrecer el informe de comprobantes a Contador porque ACCOUNTING no autoriza ese rol para getPaymentVouchers, y se cambia el título/descrición para no presentarlo como estado de resultados.
+- Contratos añadidos: 6 de historial de suplencias, 5 de enrutamiento UI, 2 de catálogo y 5 de visibilidad del calendario.
+- CI final run 46879931440, SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS. Incidentes intermedios (fixture de comillas y comparaciones cross-realm) diagnosticados y corregidos; ver Normas_Desarollo.md §17.9.
+- CI/REMOTO PASS. Node CLI local NOT RUN; beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; C3.017 último checkpoint formal.
