@@ -5185,3 +5185,10 @@ C1.757–C1.758 — IMA-ITER-20261201-019 — TASK-153: ANALÍTICA CURRICULAR Y 
 - Beta: BETA-FUNC-061 añadida para analítica curricular, ContextKey/IDs duplicados, separación de capacidad por departamento y MatriculaID duplicado. Pendiente deployment beta.
 - Ejecución local Node CLI no disponible por fallo DNS de git clone; no se declara como ejecutada. CI remoto valida suite Node, node --check y diff check. Apps Script real y escenarios de dos departamentos continúan Pendiente beta.
 - TASK-153 permanece En ejecución. Siguiente subalcance elegible: continuar el inventario de endpoints ACADEMIC/USER y recursos documentales, verificando lecturas, escrituras, importaciones/exportaciones y operaciones de búsqueda bajo ownership.
+
+
+[2026-12-01] TASK-153 — continuidad USER/ACADEMIC: autorización única en escrituras
+- USER: `saveFormativeEvaluation` y `saveSupportPlan` conservan RBAC en la entrada y reutilizan el actor verificado bajo ScriptLock; se retiran la segunda autorización y la comprobación redundante de identidad. Se conservan ownership, ámbito, unicidad y registro de autor.
+- ACADEMIC: `registerSpreadsheetSource` valida el permiso antes de validar el destino/adquirir lock; `registerSpreadsheetSource` y `manageReusableResource` reutilizan identidad, permiso y ámbito ya verificados durante la escritura bloqueada. Se mantienen locks e integridad funcional.
+- Contratos actualizados para verificar autorización única, denegación temprana y reutilización del contexto. Commits: `a38b7fc6`, `066bf181`, `e96984d8`, `77de6e97`, `50fde6f1`.
+- Node CLI local NOT RUN: git clone falló por DNS. GitHub Actions/status checks para el HEAD actual no verificables; no se declara PASS. Apps Script real y beta no ejecutados. TASK-153 sigue En ejecución; no emitir C3.018.
