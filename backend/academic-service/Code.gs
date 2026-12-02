@@ -17780,69 +17780,89 @@ function restoreDocumentVersion(payload) {
   const p = payload || {};
   const documentoId = String(p.documentoId || "").trim();
   const versionId = String(p.versionId || "").trim();
-  const motivo = p.motivo || "";
+  const motivo = String(p.motivo || "").trim();
   if (!documentoId || !versionId) throw new Error("documentoId y versionId son requeridos para la restauración.");
   const actor = getVerifiedAcademicIdentity_(p);
-  if (!actor || actor.authorized !== true) return {status:"error",code:actor && actor.code || "VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let docSheet = ss.getSheetByName("DocumentosEstudiante");
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!docSheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
+  const findDocument = function(sheet) {
+    const rows = sheet.getDataRange().getValues();
+    const matches = rows.map(function(row, index) { return { row: row, index: index }; })
+      .filter(function(item) { return item.index > 0 && String(item.row[0] || "").trim() === documentoId; });
+    return { rows: rows, matches: matches };
+  };
+  const initial = findDocument(docSheet);
+  if (initial.matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
+  const preflightAccess = assertStudentDocumentScopeAccess_(p, ss, docSheet, initial.matches[0].row, expSheet);
+  if (!preflightAccess || preflightAccess.authorized !== true || ["SELF", "GUARDIAN"].indexOf(preflightAccess.accessType) !== -1) {
+    return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
+  }
+  const actorId = String(actor.userId).trim(), actorRole = String(actor.role || "").trim();
   const lock = LockService.getScriptLock();
   let hasLock = false;
   try {
     hasLock = lock.tryLock(10000);
-    if (!hasLock) throw new Error("DOCUMENT_UPLOAD_LOCK_UNAVAILABLE");
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const docSheet = ensureStudentDocumentSchema_(getOrCreateSheet(ss,"DocumentosEstudiante"));
-    const verSheet = ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss,"HistorialVersionesDocumentos"));
-    const docRows = docSheet.getDataRange().getValues();
-    const docMatches = docRows.map((row,index)=>({row:row,index:index})).filter(item=>item.index>0&&String(item.row[0]||"").trim()===documentoId);
-    if (docMatches.length !== 1) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento o versión no disponible."};
-    const docIdx = docMatches[0].index, currDoc = docMatches[0].row;
-    const access = assertStudentDocumentScopeAccess_(p,ss,docSheet,currDoc,ss.getSheetByName("ExpedientesEstudiantes"));
-    if (!access.authorized || ["SELF","GUARDIAN"].indexOf(access.accessType)!==-1) {
-      return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento o versión no disponible."};
+    if (!hasLock) return { status: "error", code: "DOCUMENT_RESTORE_LOCK_UNAVAILABLE", message: "Documento o versión no disponible." };
+    const freshActor = getVerifiedAcademicIdentity_(p);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== actorId ||
+        String(freshActor.role || "").trim() !== actorRole) {
+      return { status: "error", code: "SESSION_IDENTITY_CHANGED", message: "Documento o versión no disponible." };
     }
+    const fresh = findDocument(docSheet);
+    if (fresh.matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
+    const docIdx = fresh.matches[0].index, currDoc = fresh.matches[0].row;
+    const freshAccess = assertStudentDocumentScopeAccess_(p, ss, docSheet, currDoc, expSheet);
+    if (!freshAccess || freshAccess.authorized !== true || ["SELF", "GUARDIAN"].indexOf(freshAccess.accessType) !== -1) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
+    }
+
+    docSheet = ensureStudentDocumentSchema_(docSheet);
+    const verSheet = ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss, "HistorialVersionesDocumentos"));
     const verRows = verSheet.getDataRange().getValues();
-    const verMatches = verRows.map((row,index)=>({row:row,index:index})).filter(item=>item.index>0&&String(item.row[0]||"").trim()===versionId);
-    if (verMatches.length !== 1) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento o versión no disponible."};
+    const verMatches = verRows.map(function(row, index) { return { row: row, index: index }; })
+      .filter(function(item) { return item.index > 0 && String(item.row[0] || "").trim() === versionId; });
+    if (verMatches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
     const targetVer = verMatches[0].row;
-    if (String(targetVer[1] || "").trim() !== documentoId) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento o versión no disponible."};
+    if (String(targetVer[1] || "").trim() !== documentoId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
     const targetVersion = String(targetVer[9] || "").trim();
     const targetHash = String(targetVer[10] || "").trim().toLowerCase();
-    if (!targetVersion || !String(targetVer[3] || "").trim()) {
-      return {status:"error",code:"DOCUMENT_VERSION_INTEGRITY_UNVERIFIED",message:"La versión histórica no dispone de archivo, versión o hash verificable."};
+    if (!targetVersion || !String(targetVer[3] || "").trim() || !/^[a-f0-9]{64}$/.test(targetHash)) {
+      return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no dispone de archivo, versión o hash verificable." };
     }
     let targetVerified;
-    try { targetVerified = getPrivateStudentDocumentFile_(targetVer[3],targetVer[2],{makePrivate:false}); }
-    catch (_) { return {status:"error",code:"DOCUMENT_VERSION_INTEGRITY_UNVERIFIED",message:"La versión histórica no supera la verificación de integridad."}; }
-    const now = new Date();
-    const currentFileId = String(currDoc[5] || "").trim();
-    let currentHash = String(currDoc[15] || currDoc[14] || "").trim().toLowerCase();
-    if (currentFileId) {
-      getPrivateStudentDocumentFile_(currentFileId,currDoc[4],{makePrivate:true});
-    }
-    verSheet.appendRow(["VER-" + Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase(),documentoId,
-      currDoc[4] || "",currentFileId,"",currDoc[7] || now,actor.userId,
-      "Reemplazado por restauración a versión " + versionId + ". Motivo: " + (motivo || "Restauración manual"),
-      now,String(currDoc[13] || "legacy"),currentHash]);
-    const updated = currDoc.slice(0,18);
-    while (updated.length<18) updated.push("");
-    updated[4]=targetVerified.fileName;
-    updated[5]=String(targetVer[3]);
-    updated[6]="";
-    updated[7]=now;
-    updated[9]="Aprobado";
-    updated[10]=actor.userId;
-    updated[12]="Restaurado desde versión " + versionId + ". Motivo: " + (motivo || "Restauración de versión previa");
-    updated[13]=targetVersion;
-    updated[14]=targetHash;
-    updated[15]=targetHash;
-    docSheet.getRange(docIdx+1,1,1,18).setValues([updated]);
+    try { targetVerified = getPrivateStudentDocumentFile_(targetVer[3], targetVer[2], { makePrivate: false }); }
+    catch (_) { return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no supera la verificación de integridad." }; }
+    if (!targetVerified || !targetVerified.fileName) return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no supera la verificación de integridad." };
+    const now = new Date(), currentFileId = String(currDoc[5] || "").trim();
+    const currentHash = String(currDoc[15] || currDoc[14] || "").trim().toLowerCase();
+    if (currentFileId) getPrivateStudentDocumentFile_(currentFileId, currDoc[4], { makePrivate: true });
+    const versionHistoryId = "VER-" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
+    verSheet.appendRow([versionHistoryId, documentoId, currDoc[4] || "", currentFileId, "",
+      currDoc[7] || now, freshActor.userId, "Reemplazado por restauración a versión " + versionId + ". Motivo: " + (motivo || "Restauración manual"),
+      now, String(currDoc[13] || "legacy"), currentHash]);
+    const updated = currDoc.slice(0, 18);
+    while (updated.length < 18) updated.push("");
+    updated[4] = targetVerified.fileName;
+    updated[5] = String(targetVer[3]);
+    updated[6] = "";
+    updated[7] = now;
+    updated[9] = "Aprobado";
+    updated[10] = freshActor.userId;
+    updated[12] = "Restaurado desde versión " + versionId + ". Motivo: " + (motivo || "Restauración de versión previa");
+    updated[13] = targetVersion;
+    updated[14] = targetHash;
+    updated[15] = targetHash;
+    docSheet.getRange(docIdx + 1, 1, 1, 18).setValues([updated]);
     try {
-      logStructuredEvent("ACADEMIC","restoreDocumentVersion","INFO","DOCUMENT_VERSION_RESTORED",
+      logStructuredEvent("ACADEMIC", "restoreDocumentVersion", "INFO", "DOCUMENT_VERSION_RESTORED",
         "Documento restaurado desde una versión privada.",
-        {documentoId:documentoId,versionId:versionId,versionDocumento:targetVersion,motivo:motivo},actor.role);
+        { documentoId: documentoId, versionId: versionId, versionDocumento: targetVersion, motivo: motivo }, freshActor.role);
     } catch (_) {}
-    return {status:"success",documentoId:documentoId,versionId:versionId,versionDocumento:targetVersion,
-      message:"Documento restaurado exitosamente."};
+    return { status: "success", documentoId: documentoId, versionId: versionId, versionDocumento: targetVersion,
+      message: "Documento restaurado exitosamente." };
   } finally {
     if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
   }
