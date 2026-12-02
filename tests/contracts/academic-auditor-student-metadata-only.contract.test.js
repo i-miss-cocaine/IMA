@@ -43,11 +43,11 @@ function documentsHarness(role,access=true){const tables={
   ["VER-1","DOC-1","sensitive_filename.pdf","DRIVE-ID","https://drive.invalid/file","2026-01-01","UPLOADER-ID","Private archive reason","2026-01-02","v1","secret-hash"]])
  };
  const ss={getSheetByName:name=>tables[name]||null};
- const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},assertStudentRequestScopeAccess_:()=>({authorized:access})};
+ const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},assertStudentRequestScopeAccess_:request=>{request._verifiedRole=role;return{authorized:access};}};
  vm.runInNewContext(extract("getStudentDocuments"),context);return context;
 }
 test("Auditor recibe metadatos documentales y de versión sin nombres, usuarios, referencias ni datos internos",()=>{
- const r=documentsHarness("Auditor").getStudentDocuments({expedienteId:"EXP-1",_verifiedRole:"Auditor"});
+ const r=documentsHarness("Auditor").getStudentDocuments({expedienteId:"EXP-1"});
  assert.equal(r.status,"success");assert.equal(r.documents.length,1);
  const d=r.documents[0];
  assert.deepEqual(Object.keys(d).sort(),["documentoId","expedienteId","solicitudId","tipoDocumento","fechaRecepcion","fechaVencimiento","estadoRevision","tieneArchivo","versionDocumento","totalVersionesPrevias","historialVersiones"].sort());
@@ -56,20 +56,20 @@ test("Auditor recibe metadatos documentales y de versión sin nombres, usuarios,
  for(const secret of ["sensitive_filename.pdf","UPLOADER-ID","VALIDATOR-ID","Private document note","Private archive reason","secret-hash","DRIVE-ID","REFERENCE-ID","BATCH-ID","https://drive.invalid"])assert.equal(serialized.includes(secret),false,secret);
 });
 test("Auditor no puede usar referencias interdepartamentales desde getStudentDocuments",()=>{
- const r=documentsHarness("Auditor",false).getStudentDocuments({expedienteId:"EXP-OTHER",_verifiedRole:"Auditor",referenceRequestedFields:["tipoDocumento"],referenceDocumentIds:["DOC-1"]});
+ const r=documentsHarness("Auditor",false).getStudentDocuments({expedienteId:"EXP-OTHER",referenceRequestedFields:["tipoDocumento"],referenceDocumentIds:["DOC-1"]});
  assert.equal(r.status,"error");assert.equal(r.code,"RESOURCE_SCOPE_DENIED");
 });
 function pendingHarness(role){const ss={getSheetByName:name=>name==="ExencionesDocumentales"?sheet([["ExencionID","ExpedienteID","SolicitudID","TipoDocumento","Motivo","OtorgadoPor","Fecha"],["EX-1","EXP-1","","PartidaNacimiento","Sensitive exemption reason","DIRECTOR-ID","2026-01-01"]]):null};
- const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},assertStudentRequestScopeAccess_:()=>({authorized:true}),
+ const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},assertStudentRequestScopeAccess_:request=>{request._verifiedRole=role;return{authorized:true};},
   getStudentDocuments:()=>({status:"success",documents:[{tipoDocumento:"PartidaNacimiento",estadoRevision:"Pendiente",fechaVencimiento:""}]})};
  vm.runInNewContext(extract("getPendingDocumentsReport"),context);return context;}
 test("Auditor consulta exenciones sin motivo ni identidad de quien las otorgó",()=>{
- const r=pendingHarness("Auditor").getPendingDocumentsReport({expedienteId:"EXP-1",_verifiedRole:"Auditor"});
+ const r=pendingHarness("Auditor").getPendingDocumentsReport({expedienteId:"EXP-1"});
  assert.equal(r.status,"success");assert.deepEqual(Object.keys(r.report.exencionesOtorgadas[0]).sort(),["exencionId","tipoDocumento","fecha"].sort());
  assert.equal(JSON.stringify(r.report).includes("Sensitive exemption reason"),false);assert.equal(JSON.stringify(r.report).includes("DIRECTOR-ID"),false);
 });
 test("los roles no Auditor conservan los detalles de exenciones existentes",()=>{
- const r=pendingHarness("Director").getPendingDocumentsReport({expedienteId:"EXP-1",_verifiedRole:"Director"});
+ const r=pendingHarness("Director").getPendingDocumentsReport({expedienteId:"EXP-1"});
  assert.equal(r.status,"success");assert.equal(r.report.exencionesOtorgadas[0].motivo,"Sensitive exemption reason");
  assert.equal(r.report.exencionesOtorgadas[0].otorgadoPor,"DIRECTOR-ID");
 });

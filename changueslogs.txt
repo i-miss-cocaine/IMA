@@ -5419,9 +5419,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-148 pendiente para datos reales de asistencia y alertas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
 
 
-[2026-12-02] TASK-153 — C1.750-T153-17: rol Auditor limitado a metadatos documentales
-- \`getStudentFile\` mantiene el ownership/ámbito y devuelve a Auditor solo IDs institucionales, estado/fechas y metadatos de matrícula/documento/movimiento; omite identidad personal, contacto, domicilio, fotografía, tutores, nombres de archivo, becas, observaciones y motivos.
-- \`getStudentDocuments\` limita a Auditor a metadatos allowlist; omite nombres, uploader/validador, observaciones, razones de archivo, hashes y referencias internas. Se conserva la denegación de referencias interdepartamentales para Auditor.
-- \`getPendingDocumentsReport\` mantiene estado/categoría/fecha de exenciones y omite motivo y usuario otorgante para Auditor.
-- Contrato nuevo \`academic-auditor-student-metadata-only.contract.test.js\`: 5 escenarios de redacción, no herencia para otros roles y denegación cross-departamento.
-- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
+[2026-12-02] TASK-147 — implementación parcial ACADEMIC: rol Auditor limitado a metadatos documentales
+- `getStudentFile` mantiene ownership/ámbito y devuelve a Auditor solo IDs institucionales, estado/fechas y metadatos de matrícula/documento/movimiento; omite identidad personal, contacto, domicilio, fotografía, tutores, nombres de archivo, becas, observaciones y motivos.
+- `getStudentDocuments` limita a Auditor a metadatos allowlist; omite nombres, uploader/validador, observaciones, razones de archivo, hashes y referencias internas. Se conserva la denegación de referencias interdepartamentales para Auditor.
+- `getPendingDocumentsReport` mantiene estado/categoría/fecha de exenciones y omite motivo y usuario otorgante para Auditor.
+- El primer run 46900605247 falló en el contrato de referencias porque el fixture inyecta el rol verificado durante assertStudentRequestScopeAccess_; la detección de Auditor se mueve después de resolver ese contexto. El código ahora deriva el rol del contexto verificado, no de un valor no validado antes de la autorización.
+- TASK-147 sigue Pendiente en alcance global: falta revisar los otros servicios, registrar consultas/exportaciones y verificar auditoría y mutaciones. Esta implementación es solo el segmento ACADEMIC.
+- Reejecución Node/CI pendiente. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.

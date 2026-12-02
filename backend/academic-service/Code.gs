@@ -18072,7 +18072,6 @@ function nextStudentDocumentVersion_(previousVersion) {
 
 function getStudentDocuments(payload) {
   const request = payload || {};
-  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
   const cleanExpId = request.expedienteId ? String(request.expedienteId).trim().toLowerCase() : "";
   const cleanSolId = request.solicitudId ? String(request.solicitudId).trim().toLowerCase() : "";
   const explicitTarget = !!(cleanExpId || cleanSolId);
@@ -18083,6 +18082,7 @@ function getStudentDocuments(payload) {
   if (!documentSheet) return { status: "success", documents: [] };
   const requestAccess = assertStudentRequestScopeAccess_(request, ss,
     String(request.expedienteId || "").trim(), String(request.solicitudId || "").trim());
+  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
   if (!requestAccess || requestAccess.authorized !== true) {
     // Auditor consulta solo su ámbito; no usa referencias cross-departamento.
     if (isAuditor) {
@@ -18458,10 +18458,10 @@ function updateDocumentStatus(payload) {
 function getPendingDocumentsReport(payload) {
   const request = payload || {};
   const { expedienteId, solicitudId } = request;
-  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const access = assertStudentRequestScopeAccess_(payload, ss, expedienteId, solicitudId);
-  if (!access.authorized) return { status: "error", code: access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+  const isAuditor = String(request._verifiedRole || "").trim().toUpperCase() === "AUDITOR";
+  if (!access || access.authorized !== true) return { status: "error", code: access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
 
   const mandatoryRequirements = [
     { tipoDocumento: "PartidaNacimiento", obligatorio: true, descripcion: "Certificado o Partida de Nacimiento" },
