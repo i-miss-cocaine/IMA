@@ -3519,7 +3519,13 @@ function updateAdmissionStatus(payload) {
       // [TAREA-F5-010] Verificar disponibilidad de cupo antes de marcar como Admitida
       const anolectivoVal = String(row[2] || "2026").trim();
       const gradoVal = String(row[3] || "").trim();
-      const capCheck = checkEnrollmentCapacity({ anolectivo: anolectivoVal, grado: gradoVal, skipLock: true });
+      const capacityAccess = assertAcademicAdmissionRequestScopeAccess_(ss, scope, solicitudId, payload, "READ");
+      if (!capacityAccess || capacityAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+      const capCheck = checkEnrollmentCapacity(Object.assign({}, payload || {}, {
+        anolectivo: anolectivoVal, grado: gradoVal, seccion: String(payload.seccion || "A"),
+        departmentId: capacityAccess.departmentId, excludeSolicitudId: solicitudId, skipLock: true
+      }));
+      if (!capCheck || capCheck.status !== "success") throw new Error(capCheck && capCheck.code || "CAPACITY_VALIDATION_FAILED");
       if (capCheck && capCheck.hayCupo === false && !payload.forceCapacityOverride) {
         throw new Error(`Acción denegada: No hay cupos disponibles en el grado ${gradoVal} para el año ${anolectivoVal}. (Capacidad Máxima: ${capCheck.capacidadMaxima}, Ocupados + Reservados: ${capCheck.totalOcupados}).`);
       }
@@ -3918,7 +3924,10 @@ function convertAdmissionToStudent(payload) {
     const telefonoContacto = String(row[9] || "").trim();
     const emailContacto = String(row[10] || "").trim().toLowerCase();
 
-    const capacityCheck = checkEnrollmentCapacity({ anolectivo: anolectivo, grado: grado, seccion: targetSeccion, skipLock: true });
+    const capacityCheck = checkEnrollmentCapacity(Object.assign({}, payload || {}, {
+      anolectivo: anolectivo, grado: grado, seccion: targetSeccion,
+      departmentId: departmentId, excludeSolicitudId: solicitudId, skipLock: true
+    }));
     if (!capacityCheck || typeof capacityCheck.hayCupo !== "boolean") {
       throw new Error("CAPACITY_VALIDATION_FAILED");
     }
@@ -7073,8 +7082,18 @@ function runStudentLifecycleRegressionSuite(payload) {
       id: "TC-05-ENROLLMENT_CAPACITY_CHECK",
       name: "Verificación de Control de Capacidad y Cupos",
       run: function() {
-        const cap = checkEnrollmentCapacity({ anolectivo: "2026", grado: "1er Grado", seccion: "A", skipLock: true });
-        if (typeof cap.hayCupo !== "boolean" || typeof cap.capacidadMaxima !== "number") {
+        const actor = getVerifiedAcademicIdentity_(payload || {});
+        if (!actor || actor.authorized !== true) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+        const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+        const scope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+        const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+        const testOffer = (offerIndex.offers || []).find(function(offer) { return academicDepartmentScopeAllows_(scope, offer.departmentId); });
+        if (!testOffer) throw new Error("CAPACITY_TEST_OFFER_UNAVAILABLE");
+        const cap = checkEnrollmentCapacity(Object.assign({}, payload || {}, {
+          anolectivo: testOffer.anoId, grado: testOffer.grado, seccion: testOffer.seccion,
+          departmentId: testOffer.departmentId, ofertaId: testOffer.ofertaId, skipLock: true
+        }));
+        if (!cap || cap.status !== "success" || typeof cap.hayCupo !== "boolean" || typeof cap.capacidadMaxima !== "number") {
           throw new Error("Reporte de capacidad inválido.");
         }
         return { detail: `Capacidad: ${cap.capacidadMaxima}, Disponibles: ${cap.cuposLibres}, Hay Cupo: ${cap.hayCupo}` };
@@ -18414,27 +18433,31 @@ function checkEnrollmentCapacity(payload) {
 
 // [TAREA-F5-010] Endpoint de consulta consolidada de capacidad de cupos por año lectivo
 function getEnrollmentCapacityReport(payload) {
-  const { anolectivo } = payload || {};
-  const targetAno = anolectivo || "2026";
+  const request = payload || {};
+  const anolectivo = String(request.anolectivo || "2026").trim();
+  const actor = getVerifiedAcademicIdentity_(request);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-
-  const offerSheet = getOrCreateSheet(ss, "OfertaAcademica");
-  const offerColumns = getAcademicOfferColumnMap(offerSheet, false);
-  const offerRows = offerSheet.getDataRange().getValues().slice(1);
-  const targetOffers = offerRows.filter(r => String(getAcademicOfferValue(r, offerColumns, "anoId", "")).trim() === String(targetAno).trim());
-
-  const reports = targetOffers.map(r => {
-    const g = String(getAcademicOfferValue(r, offerColumns, "grado", "") || "").trim();
-    const sec = String(getAcademicOfferValue(r, offerColumns, "seccion", "A") || "A").trim();
-    return checkEnrollmentCapacity({ anolectivo: targetAno, grado: g, seccion: sec, skipLock: true });
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true) return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+  const seen = Object.create(null), targetOffers = [];
+  (offerIndex.offers || []).forEach(function(offer) {
+    if (String(offer.anoId || "").trim() !== anolectivo ||
+        !academicDepartmentScopeAllows_(scope, String(offer.departmentId || "").trim())) return;
+    const key = [offer.departmentId, offer.grado, offer.seccion].map(function(v) { return String(v || "").trim().toUpperCase(); }).join("|");
+    if (!seen[key]) { seen[key] = true; targetOffers.push(offer); }
   });
-
-  return {
-    status: "success",
-    anolectivo: targetAno,
-    totalSecciones: reports.length,
-    reportesCapacidad: reports
-  };
+  const reports = targetOffers.map(function(offer) {
+    return checkEnrollmentCapacity(Object.assign({}, request, {
+      anolectivo: anolectivo, grado: offer.grado, seccion: offer.seccion,
+      departmentId: offer.departmentId, ofertaId: offer.ofertaId, skipLock: true
+    }));
+  });
+  const failed = reports.find(function(report) { return !report || report.status !== "success"; });
+  if (failed) return { status: "error", code: failed && failed.code || "CAPACITY_REPORT_FAILED" };
+  return { status: "success", anolectivo: anolectivo, totalSecciones: reports.length, reportesCapacidad: reports };
 }
 
 // [TAREA-F6-002] [Fase 6: Expediente Institucional y Ciclo de Vida] - Creación de matrícula con candado de concurrencia, validación de estado institucional y prevención de matrículas duplicadas
@@ -18530,7 +18553,10 @@ function createStudentEnrollment(payload) {
 
     // 2. Validar Cupos
     if (!forceCapacityOverride) {
-      const cap = checkEnrollmentCapacity({ anolectivo: targetAno, grado, seccion, skipLock: true });
+      const cap = checkEnrollmentCapacity(Object.assign({}, payload || {}, {
+        anolectivo: targetAno, grado: grado, seccion: seccion,
+        departmentId: enrollmentAccess.departmentId, skipLock: true
+      }));
       if (!cap.hayCupo) {
         return { status: "error", code: "SECTION_FULL", message: `La sección ${seccion} del grado ${grado} ha alcanzado su capacidad máxima (${cap.capacidadMaxima}).` };
       }
@@ -18866,7 +18892,14 @@ function changeStudentSection(payload) {
 
     // Validar capacidad de la sección de destino
     if (!(payload && payload.forceCapacityOverride)) {
-      const cap = checkEnrollmentCapacity({ anolectivo: targetAno, grado: oldGrado, seccion: nuevaSeccion, skipLock: true });
+      const capacityExpRow = expData.find(function(row) { return String(row[0] || "").trim() === sExpId; });
+      if (!capacityExpRow) throw new Error("RESOURCE_NOT_FOUND");
+      const capacityAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, capacityExpRow, "permisoAcademico", "READ");
+      if (!capacityAccess || capacityAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+      const cap = checkEnrollmentCapacity(Object.assign({}, request, {
+        anolectivo: targetAno, grado: oldGrado, seccion: nuevaSeccion,
+        departmentId: capacityAccess.departmentId, skipLock: true
+      }));
       if (!cap.hayCupo) {
         return { status: "error", code: "SECTION_FULL", message: "La sección de destino " + nuevaSeccion + " para el grado " + oldGrado + " ha alcanzado su capacidad máxima (" + cap.capacidadMaxima + ")." };
       }
