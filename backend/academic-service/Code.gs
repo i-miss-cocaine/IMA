@@ -22292,22 +22292,67 @@ function uploadStudentDocument(payload) {
   const bytes=Utilities.base64Decode(base64);if(!bytes||!bytes.length)throw new Error("FILE_DATA_EMPTY");if(bytes.length>50*1024*1024)throw new Error("FILE_SIZE_LIMIT");
   if(!mimeType){const ext=(fileName.match(/\.([^.]+)$/)||[])[1],map={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",heic:"image/heic",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",m4v:"video/mp4",avi:"video/x-msvideo",mkv:"video/x-matroska","3gp":"video/3gpp",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",csv:"text/csv"};mimeType=map[String(ext||"").toLowerCase()]||"application/octet-stream";}
   const folder=getOrCreatePrivateStudentDocumentFolder_(),lock=LockService.getScriptLock();let hasLock=false,createdFile=null,persisted=false,docId="",version="",sheet=null,existingIdx=-1;
+  let historySheet=null,historyId="",historyAppendAttempted=false,previousDocumentRow=null,expectedDocumentRow=null;
   try{
     hasLock=lock.tryLock(10000);if(!hasLock)throw new Error("DOCUMENT_UPLOAD_LOCK_UNAVAILABLE");
     sheet=ensureStudentDocumentSchema_(getOrCreateSheet(ss,"DocumentosEstudiante"));
-    const history=ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss,"HistorialVersionesDocumentos")),rows=sheet.getDataRange().getValues();
+    historySheet=ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss,"HistorialVersionesDocumentos"));
+    const rows=sheet.getDataRange().getValues();
     const ex=expedienteId.toLowerCase(),sol=solicitudId.toLowerCase(),tipo=tipoDocumento.toLowerCase();
     for(let i=1;i<rows.length;i++){const re=String(rows[i][1]||"").trim().toLowerCase(),rs=String(rows[i][2]||"").trim().toLowerCase(),rt=String(rows[i][3]||"").trim().toLowerCase();const match=ex&&sol?re===ex&&rs===sol:ex?re===ex:rs===sol;if(match&&rt===tipo){if(existingIdx!==-1)throw new Error("STUDENT_DOCUMENT_RECORD_AMBIGUOUS");existingIdx=i;}}
     const now=new Date();createdFile=folder.createFile(Utilities.newBlob(bytes,mimeType,fileName));createdFile.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
     if(createdFile.getSharingAccess&&createdFile.getSharingAccess()!==DriveApp.Access.PRIVATE)throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
     if(existingIdx!==-1){const old=rows[existingIdx],oldHash=String(old[15]||old[14]||"").trim().toLowerCase();docId=String(old[0]||"").trim();
-      history.appendRow(["VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase(),docId,old[4]||"",old[5]||"","",old[7]||now,actor.userId,"Sustitución por nueva versión subida",now,String(old[13]||"legacy"),oldHash]);
+      previousDocumentRow=old.slice(0,18);while(previousDocumentRow.length<18)previousDocumentRow.push("");
       version=nextStudentDocumentVersion_(old[13]);const updated=old.slice(0,18);while(updated.length<18)updated.push("");
-      updated[4]=fileName;updated[5]=createdFile.getId();updated[6]="";updated[7]=now;updated[8]=fechaVencimiento;updated[9]="EnRevision";updated[10]=actor.userId;updated[11]="";updated[12]=observaciones;updated[13]=version;updated[14]="";updated[15]="";updated[16]=importBatchId||String(old[16]||"");updated[17]="";sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
-    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-",skipLock:true});docId=id&&id.generatedId?String(id.generatedId):"DOC-"+Utilities.getUuid().replace(/-/g,"").slice(0,20);version="1.0";sheet.appendRow([docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,fechaVencimiento,"EnRevision",actor.userId,"",observaciones,version,"","",importBatchId,""]);}
+      updated[4]=fileName;updated[5]=createdFile.getId();updated[6]="";updated[7]=now;updated[8]=fechaVencimiento;updated[9]="EnRevision";updated[10]=actor.userId;updated[11]="";updated[12]=observaciones;updated[13]=version;updated[14]="";updated[15]="";updated[16]=importBatchId||String(old[16]||"");updated[17]="";
+      expectedDocumentRow=updated.slice();
+      historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase();
+      historyAppendAttempted=true;
+      historySheet.appendRow([historyId,docId,old[4]||"",old[5]||"","",old[7]||now,actor.userId,"Sustitución por nueva versión subida",now,String(old[13]||"legacy"),oldHash]);
+      sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
+    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-",skipLock:true});docId=id&&id.generatedId?String(id.generatedId):"DOC-"+Utilities.getUuid().replace(/-/g,"").slice(0,20);version="1.0";
+      expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,fechaVencimiento,"EnRevision",actor.userId,"",observaciones,version,"","",importBatchId,""];
+      sheet.appendRow(expectedDocumentRow);
+    }
     persisted=true;try{logStructuredEvent("ACADEMIC","uploadStudentDocument","INFO",existingIdx!==-1?"DOCUMENT_VERSION_UPDATED":"DOCUMENT_UPLOADED","Archivo privado guardado y vinculado al expediente.",{docId,expedienteId,solicitudId,tipoDocumento,fileName,mimeType,versionDocumento:version,sizeBytes:bytes.length},actor.role);}catch(_){}
     return {status:"success",documentoId:docId,versionDocumento:version,mimeType,sizeBytes:bytes.length,tieneArchivo:true};
-  }catch(err){if(createdFile&&!persisted){let found=false;try{if(sheet&&docId)found=sheet.getDataRange().getValues().slice(1).some(r=>String(r[0]||"")===docId&&String(r[5]||"")===String(createdFile.getId()));}catch(_){}if(found)return {status:"success",documentoId:docId,versionDocumento:version,mimeType,sizeBytes:bytes.length,tieneArchivo:true,persistenciaRecuperada:true};rollbackPrivateStudentDocumentFile_(createdFile,err);}throw err;}
+  }catch(err){if(createdFile&&!persisted){
+    let matchingRows=[];
+    if(sheet&&docId){
+      try{const currentRows=sheet.getDataRange().getValues();for(let i=1;i<currentRows.length;i++)if(String(currentRows[i][0]||"").trim()===docId)matchingRows.push({row:currentRows[i],rowNumber:i+1});}
+      catch(reconcileError){throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: "+String(reconcileError&&reconcileError.message||reconcileError));}
+    }
+    const rowMatchesExpected=function(actual,expected){return !!actual&&!!expected&&expected.every(function(value,index){return String(actual[index]||"")===String(value||"");});};
+    if(matchingRows.length===1&&rowMatchesExpected(matchingRows[0].row,expectedDocumentRow)){
+      return {status:"success",documentoId:docId,versionDocumento:version,mimeType,sizeBytes:bytes.length,tieneArchivo:true,persistenciaRecuperada:true};
+    }
+    if(matchingRows.length>1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: DOCUMENT_ID_AMBIGUOUS");
+    const rollbackFailures=[];
+    if(existingIdx!==-1){
+      if(matchingRows.length!==1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: EXISTING_DOCUMENT_ROW_MISSING");
+      try{sheet.getRange(matchingRows[0].rowNumber,1,1,previousDocumentRow.length).setValues([previousDocumentRow]);}
+      catch(rollbackError){rollbackFailures.push("document row: "+String(rollbackError&&rollbackError.message||rollbackError));}
+    }else if(matchingRows.length===1){
+      try{sheet.deleteRow(matchingRows[0].rowNumber);}
+      catch(rollbackError){rollbackFailures.push("new document row: "+String(rollbackError&&rollbackError.message||rollbackError));}
+    }
+    if(historyAppendAttempted&&historySheet&&historyId){
+      try{
+        const historyRows=historySheet.getDataRange().getValues(),historyMatches=[];
+        for(let i=1;i<historyRows.length;i++)if(String(historyRows[i][0]||"").trim()===historyId)historyMatches.push(i+1);
+        if(historyMatches.length===1)historySheet.deleteRow(historyMatches[0]);
+        else if(historyMatches.length>1)rollbackFailures.push("duplicate version history ID");
+      }catch(rollbackError){rollbackFailures.push("version history: "+String(rollbackError&&rollbackError.message||rollbackError));}
+    }
+    if(rollbackFailures.length){
+      try{logStructuredEvent("ACADEMIC","uploadStudentDocument","ERROR","STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE",
+        "No fue posible completar la compensación de la carga documental.",
+        {docId:docId,historyId:historyId,rollbackFailures:rollbackFailures},"SYSTEM");}catch(_){}
+      throw new Error("STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE: "+rollbackFailures.join("; ")+"; original failure: "+String(err&&err.message||err));
+    }
+    rollbackPrivateStudentDocumentFile_(createdFile,err);
+  }throw err;}
   finally{if(hasLock){try{lock.releaseLock();}catch(_){}}}
 }
 
