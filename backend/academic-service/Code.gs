@@ -16459,8 +16459,8 @@ function getEarlyWarningAlerts(payload) {
 
     const { userId, grado, seccion, periodo, nivelRiesgo, estado } = payload || {};
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const alertSheet = getOrCreateSheet(ss, "AlertasTempranas");
-    const data = alertSheet.getDataRange().getValues();
+    const alertSheet = ss.getSheetByName("AlertasTempranas");
+    const data = alertSheet ? alertSheet.getDataRange().getValues() : [];
 
     if (data.length <= 1) {
       return { status: "success", totalAlertas: 0, alertas: [] };
@@ -16579,8 +16579,8 @@ function getStudentAttendanceSummary(payload) {
   const access = assertStudentExpedienteScopeAccess_(request, ss, expedienteSheet, expedienteMatches[0], "permisoAcademico", "READ");
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED" };
 
-  const regSheet = getOrCreateSheet(ss, "RegistrosAsistencia");
-  const regData = regSheet.getDataRange().getValues();
+  const regSheet = ss.getSheetByName("RegistrosAsistencia");
+  const regData = regSheet ? regSheet.getDataRange().getValues() : [];
   const userRegs = regData.length > 1 ? regData.slice(1).filter(row => String(row[2] || "").trim() === targetUserId) : [];
 
   let presentes = 0, ausentes = 0, tardanzas = 0, salidasAnticipadas = 0, justificadas = 0;
