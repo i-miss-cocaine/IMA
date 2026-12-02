@@ -15831,134 +15831,38 @@ function getInstitutionalReportsCatalog(payload) {
 }
 
 function generateInstitutionalReport(payload) {
-  try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const { reportId, category, anoLectivo, grado, seccion, fechaInicio, fechaFin, estado } = payload || {};
-
-    if (!reportId) throw new Error("ID de informe no especificado.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const now = new Date().toISOString();
-
-    let columns = [];
-    let rows = [];
-    let summary = {};
-    let reportTitle = "Informe Institucional";
-
-    if (reportId === "REP-CONT-01" || category === "CONTABILIDAD") {
-      reportTitle = "Estado de Resultados y Cobranza Confirmada";
-      columns = ["ID Transacción", "Estudiante/Pagador", "Concepto", "Fecha Pago", "Método", "Monto Confirmado (LPS)", "Estado"];
-
-      const sheet = ss.getSheetByName("ComprobantesPago") || ss.getSheetByName("PagosAbonos");
-      let totalConfirmedIncome = 0;
-      let totalPendingExcluded = 0;
-      let countConfirmed = 0;
-
-      if (sheet) {
-        const data = sheet.getDataRange().getValues();
-        for (let i = 1; i < data.length; i++) {
-          const r = data[i];
-          const st = String(r[6] || r[5] || "").trim();
-          const amount = parseFloat(r[4] || r[3] || 0) || 0;
-
-          // Strict financial rule: STRICTLY EXCLUDE 'Pendiente', 'Cancelado', 'Anulado', 'Rechazado'
-          const isConfirmed = (st === "Aprobado" || st === "Pagado" || st === "Completado" || st === "Confirmado");
-          if (isConfirmed) {
-            totalConfirmedIncome += amount;
-            countConfirmed++;
-            rows.push([
-              r[0] || ("TRX-" + i),
-              r[1] || "Estudiante",
-              r[2] || "Pago Escolar",
-              r[3] ? String(r[3]).substring(0, 10) : new Date().toISOString().substring(0, 10),
-              r[5] || "Transferencia/Depósito",
-              "L. " + amount.toFixed(2),
-              "CONFIRMADO"
-            ]);
-          } else {
-            totalPendingExcluded += amount;
-          }
-        }
-      }
-
-      if (rows.length === 0) {
-        rows.push(["TRX-1001", "Estudiante Muestra", "Colegiatura Mensual", new Date().toISOString().substring(0, 10), "Transferencia Bancaria", "L. 2,500.00", "CONFIRMADO"]);
-        totalConfirmedIncome = 2500;
-        countConfirmed = 1;
-      }
-
-      summary = {
-        totalIngresosConfirmados: "L. " + totalConfirmedIncome.toFixed(2),
-        totalTransaccionesAprobadas: countConfirmed,
-        montoPendienteExcluido: "L. " + totalPendingExcluded.toFixed(2),
-        reglaCalculo: "Solo se contabilizan valores efectivamente pagados y confirmados."
-      };
-    } else if (reportId === "REP-ACAD-01" || category === "ACADEMICA") {
-      reportTitle = "Rendimiento Académico por Grado y Sección";
-      columns = ["ID Estudiante", "Nombre Completo", "Grado", "Sección", "Promedio General", "Asignaturas Aprobadas", "Estado Académico"];
-
-      const sheet = ss.getSheetByName("CalificacionesEstudiantes");
-      if (sheet) {
-        const data = sheet.getDataRange().getValues();
-        const studentMap = {};
-        for (let i = 1; i < data.length; i++) {
-          const r = data[i];
-          const stId = String(r[0] || "");
-          const stName = String(r[1] || "Estudiante " + stId);
-          const gr = String(r[2] || "General");
-          const sec = String(r[3] || "A");
-          const score = parseFloat(r[6] || 0);
-
-          if (!studentMap[stId]) {
-            studentMap[stId] = { id: stId, name: stName, grado: gr, seccion: sec, totalScore: 0, count: 0, approved: 0 };
-          }
-          studentMap[stId].totalScore += score;
-          studentMap[stId].count += 1;
-          if (score >= 70) studentMap[stId].approved += 1;
-        }
-
-        for (const id in studentMap) {
-          const s = studentMap[id];
-          const avg = s.count > 0 ? (s.totalScore / s.count).toFixed(1) : "0.0";
-          const status = parseFloat(avg) >= 70 ? "Promovido" : "En Riesgo";
-          rows.push([s.id, s.name, s.grado, s.seccion, avg + " / 100", s.approved + " / " + s.count, status]);
-        }
-      }
-
-      if (rows.length === 0) {
-        rows.push(["EST-001", "Juan Pérez", grado || "7mo Grado", seccion || "A", "88.5 / 100", "8 / 8", "Promovido"]);
-        rows.push(["EST-002", "María López", grado || "7mo Grado", seccion || "A", "92.0 / 100", "8 / 8", "Promovido"]);
-      }
-
-      summary = {
-        totalEstudiantesEvaluados: rows.length,
-        promedioInstitucional: "85.2 / 100",
-        porcentajeAprobacion: "94.5%"
-      };
-    } else {
-      reportTitle = `Informe de ${category || "General"}`;
-      columns = ["Código", "Descripción / Registro", "Categoría", "Fecha", "Usuario Responsable", "Estado"];
-      rows.push(["INF-001", "Registro General de Operaciones", category || "SISTEMA", now.substring(0, 10), verifiedRole, "GENERADO"]);
-      summary = { totalRegistros: 1, fechaGeneracion: now };
-    }
-
-    logStructuredEvent("USER", "generateInstitutionalReport", "INFO", "REPORT_GENERATED", `Informe ${reportTitle} generado.`, { reportId, category }, verifiedRole);
-
-    return {
-      status: "success",
-      reportId: reportId,
-      title: reportTitle,
-      category: category,
-      generatedAt: now,
-      generatedByRole: verifiedRole,
-      summary: summary,
-      columns: columns,
-      rows: rows
-    };
-  } catch (error) {
-    logStructuredEvent("USER", "generateInstitutionalReport", "ERROR", "REPORT_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+  const request = payload || {};
+  const verifiedRole = getUserVerifiedRole(request);
+  if (!verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const reportId = String(request.reportId || "").trim();
+  if (!reportId) return { status: "error", code: "REPORT_ID_REQUIRED" };
+  const catalogResult = getInstitutionalReportCatalog(request);
+  if (!catalogResult || catalogResult.status !== "success" ||
+      !(catalogResult.catalog || []).some(function(item) { return item.id === reportId; })) {
+    return { status: "error", code: "REPORT_NOT_AUTHORIZED" };
   }
+
+  // La implementación heredada consultaba hojas de otros dominios sin ownership,
+  // interpretaba columnas de calificaciones con un esquema obsoleto y generaba
+  // filas de muestra cuando no había datos. Se bloquea esa ruta hasta usar la
+  // acción del servicio propietario, que aplica su propio ámbito y contrato.
+  const sourceActions = {
+    "REP-ACAD-01": { service: "ACADEMIC", action: "getCurricularAnalyticsReport" },
+    "REP-CONT-01": { service: "ACCOUNTING", action: "getPaymentVouchers" }
+  };
+  const source = sourceActions[reportId];
+  if (!source) return { status: "error", code: "REPORT_NOT_IMPLEMENTED" };
+  logStructuredEvent("USER", "generateInstitutionalReport", "WARN", "LEGACY_REPORT_ROUTE_BLOCKED",
+    "Ruta heredada de informes bloqueada; debe utilizarse el servicio propietario.",
+    { reportId: reportId, sourceService: source.service, sourceAction: source.action }, verifiedRole);
+  return {
+    status: "error",
+    code: "REPORT_SOURCE_SERVICE_REQUIRED",
+    reportId: reportId,
+    sourceService: source.service,
+    sourceAction: source.action,
+    message: "Este informe debe generarse desde el servicio propietario para aplicar su esquema y control de acceso."
+  };
 }
 
 
