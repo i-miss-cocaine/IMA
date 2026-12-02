@@ -5347,3 +5347,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hojas ausentes, encabezados ausentes, lectura válida y tokens duplicados, con verificación de cero escrituras.
 - GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 queda pendiente para validación real de tokens y hojas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-09: alineación de la UI docente con los contratos de expediente ACADEMIC
+- La revisión de la ficha docente encontró que el modal recibía `data.studentFile` pero intentaba renderizar el envelope completo; además enviaba `studentId`, `guardianId`, `fileDataBase64` y nombres de campos que los endpoints ACADEMIC no aceptan.
+- Se alinearon las llamadas de actualización, tutores, documentos, carga documental, timeline y fusión con sus contratos: expedienteId, relacionId, nombres/apellidos, tipoParentesco y fileData como data URI. La UI ahora consume `data.guardians`, `data.documents` y `data.timeline`, y renderiza los campos de timeline devueltos por el servicio.
+- Contrato `academic-student-file-read-scope.contract.test.js` ampliado con verificaciones estáticas de payloads UI; cobertura total del archivo: 7 escenarios.
+- CI run 46897406716, SHA exacto 722f70007d6c41133a40265aea61f0f2d71374e0: SUCCESS, 916/916 Node PASS, 11/11 node --check PASS (incluido js/teacher.js), git diff --check PASS. Run previo 46897164592: 915/916; falló la aserción de UI porque el commit intermedio solo había actualizado el unwrap del modal. Se aplicó el bloque completo de payloads y el run final quedó verde, sin eliminar pruebas.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 sigue Pendiente para prueba integrada real de Apps Script/Sheets/UI. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
