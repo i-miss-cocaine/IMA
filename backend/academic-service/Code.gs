@@ -18350,6 +18350,7 @@ function checkEnrollmentCapacity(payload) {
     const allowedOffers = matchingOffers.filter(function(offer) {
       return academicDepartmentScopeAllows_(scope, String(offer.departmentId || "").trim());
     });
+    if (matchingOffers.length && !allowedOffers.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     if (!departmentId) {
       const departments = Array.from(new Set(allowedOffers.map(function(offer) { return String(offer.departmentId || "").trim().toUpperCase(); }).filter(Boolean)));
       if (departments.length === 1) departmentId = departments[0];
@@ -18398,7 +18399,8 @@ function checkEnrollmentCapacity(payload) {
       if (expMatches.length !== 1 || !String(expMatches[0][0] || "").trim()) { unresolvedEnrollmentOwnership++; return; }
       const owner = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", String(expMatches[0][0]).trim(), "READ", request);
       if (owner && owner.authorized === true) {
-        if (String(owner.departmentId || "").trim().toUpperCase() === departmentId) currentEnrolled++;
+        if (!String(owner.departmentId || "").trim()) unresolvedEnrollmentOwnership++;
+        else if (String(owner.departmentId).trim().toUpperCase() === departmentId) currentEnrolled++;
       } else if (!owner || owner.code !== "RESOURCE_SCOPE_DENIED") unresolvedEnrollmentOwnership++;
     });
     if (unresolvedEnrollmentOwnership) return { status: "error", code: "CAPACITY_OWNERSHIP_UNRESOLVED", unresolvedEnrollmentRecords: unresolvedEnrollmentOwnership };
@@ -18413,7 +18415,8 @@ function checkEnrollmentCapacity(payload) {
       if (!solicitudId || solicitudId === excludeSolicitudId) return;
       const requestOwner = assertAcademicAdmissionRequestScopeAccess_(ss, scope, solicitudId, request, "READ");
       if (requestOwner && requestOwner.authorized === true) {
-        if (String(requestOwner.departmentId || "").trim().toUpperCase() === departmentId) reservedSlots++;
+        if (!String(requestOwner.departmentId || "").trim()) unresolvedRequestOwnership++;
+        else if (String(requestOwner.departmentId).trim().toUpperCase() === departmentId) reservedSlots++;
       } else if (!requestOwner || requestOwner.code !== "RESOURCE_SCOPE_DENIED") unresolvedRequestOwnership++;
     });
     if (unresolvedRequestOwnership) return { status: "error", code: "CAPACITY_OWNERSHIP_UNRESOLVED", unresolvedRequestRecords: unresolvedRequestOwnership };
