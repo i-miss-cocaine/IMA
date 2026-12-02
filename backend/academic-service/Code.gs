@@ -17566,8 +17566,11 @@ function getStudentGuardians(payload) {
   if(expMatches.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Acceso denegado."};
   const access=assertStudentExpedienteScopeAccess_(payload,ss,expSheet,expMatches[0]);
   if(!access.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Acceso denegado."};
-  const relRows=getOrCreateSheet(ss,"RelacionesEstudianteTutor").getDataRange().getValues().slice(1);
-  const tutRows=getOrCreateSheet(ss,"ResponsablesTutores").getDataRange().getValues().slice(1);
+  // Las lecturas auxiliares no deben crear estructura institucional.
+  const relationsSheet=ss.getSheetByName("RelacionesEstudianteTutor");
+  const guardiansSheet=ss.getSheetByName("ResponsablesTutores");
+  const relRows=relationsSheet?relationsSheet.getDataRange().getValues().slice(1):[];
+  const tutRows=guardiansSheet?guardiansSheet.getDataRange().getValues().slice(1):[];
   const studentRels=relRows.filter(row=>String(row[1]||"").trim()===String(expedienteId).trim()&&String(row[9]||"").trim().toUpperCase()==="ACTIVO");
   const guardians=studentRels.map(row=>{
     const matches=tutRows.filter(t=>String(t[0]||"").trim()===String(row[2]||"").trim());

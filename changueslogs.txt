@@ -5355,3 +5355,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contrato `academic-student-file-read-scope.contract.test.js` ampliado con verificaciones estáticas de payloads UI; cobertura total del archivo: 7 escenarios.
 - CI run 46897406716, SHA exacto 722f70007d6c41133a40265aea61f0f2d71374e0: SUCCESS, 916/916 Node PASS, 11/11 node --check PASS (incluido js/teacher.js), git diff --check PASS. Run previo 46897164592: 915/916; falló la aserción de UI porque el commit intermedio solo había actualizado el unwrap del modal. Se aplicó el bloque completo de payloads y el run final quedó verde, sin eliminar pruebas.
 - Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 sigue Pendiente para prueba integrada real de Apps Script/Sheets/UI. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-10: lectura de responsables estudiantiles sin efectos laterales
+- \`getStudentGuardians\` conserva autorización, identidad y ownership, pero consulta \`RelacionesEstudianteTutor\` y \`ResponsablesTutores\` mediante \`getSheetByName\`; hojas ausentes producen colección vacía sin crear estructura.
+- Se preserva el mapeo de relaciones activas y se excluyen responsables inexistentes o ambiguos; no se alteran rutas de escritura.
+- Contrato \`academic-student-guardians-read-no-side-effects.contract.test.js\`: 4 escenarios de datos existentes, hojas ausentes, denegaciones y selector inválido.
+- Resultado Node/CI y sintaxis pendientes de correlación con el SHA del commit funcional. TASK-153 continúa En ejecución.
