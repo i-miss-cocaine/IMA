@@ -9113,17 +9113,51 @@ function createTeacherSupervision(payload) {
   return { status: "success", message: "Supervisión docente programada exitosamente.", data: { supervisionId: supId } };
 }
 
-function getTeacherSupervisions(payload) {
-  const { docenteUserId, supervisorUserId, estado } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SupervisionesDocentes");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [] };
+function getAcademicSupervisionReadContext_(payload, ss) {
+  const role = String(payload && payload._verifiedRole || "").trim();
+  const callerId = String(payload && payload._verifiedUserId || "").trim();
+  const allowedRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Profesor"];
+  if (!callerId || allowedRoles.indexOf(role) === -1) return { authorized: false, code: "UNAUTHORIZED" };
+  let departmentScope = null, offerIndex = null;
+  if (role !== "Profesor") {
+    const actor = { authorized: true, userId: callerId, role: role };
+    departmentScope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+    if (!departmentScope || departmentScope.authorized !== true) return { authorized: false, code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true) return { authorized: false, code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+  }
+  const supervisionSheet = ss.getSheetByName("SupervisionesDocentes");
+  const rows = supervisionSheet ? supervisionSheet.getDataRange().getValues().slice(1) : [];
+  const assignmentCache = Object.create(null);
+  const allowedRows = rows.filter(row => {
+    const teacherId = String(row[1] || "").trim();
+    if (!teacherId) return false;
+    if (role === "Profesor") return teacherId === callerId;
+    return isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, teacherId, row[6], row[4], row[5], "", assignmentCache);
+  });
+  const supervisionIds = new Set(), teacherIds = new Set();
+  allowedRows.forEach(row => {
+    const id = String(row[0] || "").trim(), teacherId = String(row[1] || "").trim();
+    if (id) supervisionIds.add(id);
+    if (teacherId) teacherIds.add(teacherId);
+  });
+  return { authorized: true, role, callerId, supervisionSheet, rows: allowedRows, supervisionIds, teacherIds };
+}
 
-  const supervisions = data.slice(1).filter(r => {
-    if (docenteUserId && String(r[1]).trim() !== String(docenteUserId).trim()) return false;
-    if (supervisorUserId && String(r[2]).trim() !== String(supervisorUserId).trim()) return false;
-    if (estado && String(r[9]).trim() !== String(estado).trim()) return false;
+// ---------------------------------------------------------------------------
+// LECTURA SEGURA DE SUPERVISIONES DOCENTES
+// ---------------------------------------------------------------------------
+function getTeacherSupervisions(payload) {
+  const request = payload || {}, { docenteUserId, supervisorUserId, estado } = request;
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const access = getAcademicSupervisionReadContext_(request, ss);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "UNAUTHORIZED" };
+  const requestedTeacherId = String(docenteUserId || "").trim();
+  if (access.role === "Profesor" && requestedTeacherId && requestedTeacherId !== access.callerId) return { status: "success", data: [] };
+  const supervisions = access.rows.filter(r => {
+    if (requestedTeacherId && String(r[1] || "").trim() !== requestedTeacherId) return false;
+    if (supervisorUserId && String(r[2] || "").trim() !== String(supervisorUserId).trim()) return false;
+    if (estado && String(r[9] || "").trim() !== String(estado).trim()) return false;
     return true;
   }).map(r => ({
     supervisionId: r[0],
@@ -9381,14 +9415,20 @@ function saveSupervisionObservation(payload) {
 
 function getSupervisionObservation(payload) {
   const { supervisionId } = payload || {};
-  if (!supervisionId) throw new Error("supervisionId es requerido.");
+  if (!supervisionId) return { status: "error", code: "SUPERVISION_ID_REQUIRED" };
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "ObservacionesSupervision");
-  const data = sheet.getDataRange().getValues();
+  const access = getAcademicSupervisionReadContext_(payload || {}, ss);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "UNAUTHORIZED" };
+  const requestedId = String(supervisionId).trim();
+  if (!access.supervisionIds.has(requestedId)) return { status: "error", code: "NOT_FOUND" };
+  const sheet = ss.getSheetByName("ObservacionesSupervision");
+  const data = sheet ? sheet.getDataRange().getValues() : [];
   if (data.length <= 1) return { status: "success", data: null };
 
-  const obsRow = data.slice(1).find(r => String(r[1]).trim() === String(supervisionId).trim());
+  const matches = data.slice(1).filter(r => String(r[1] || "").trim() === requestedId);
+  if (matches.length > 1) return { status: "error", code: "AMBIGUOUS_SUPERVISION_OBSERVATION" };
+  const obsRow = matches[0];
   if (!obsRow) return { status: "success", data: null };
 
   return {
@@ -9442,15 +9482,23 @@ function saveTeacherImprovementPlan(payload) {
 }
 
 function getTeacherImprovementPlans(payload) {
-  const { docenteUserId, supervisionId } = payload || {};
+  const request = payload || {}, { docenteUserId, supervisionId } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PlanesMejoraPedagogica");
-  const data = sheet.getDataRange().getValues();
+  const access = getAcademicSupervisionReadContext_(request, ss);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "UNAUTHORIZED" };
+  const requestedTeacherId = String(docenteUserId || "").trim();
+  if (access.role === "Profesor" && requestedTeacherId && requestedTeacherId !== access.callerId) return { status: "success", data: [] };
+  if (supervisionId && !access.supervisionIds.has(String(supervisionId).trim())) return { status: "success", data: [] };
+  const sheet = ss.getSheetByName("PlanesMejoraPedagogica");
+  const data = sheet ? sheet.getDataRange().getValues() : [];
   if (data.length <= 1) return { status: "success", data: [] };
 
   const plans = data.slice(1).filter(r => {
-    if (docenteUserId && String(r[2]).trim() !== String(docenteUserId).trim()) return false;
-    if (supervisionId && String(r[1]).trim() !== String(supervisionId).trim()) return false;
+    const planTeacherId = String(r[2] || "").trim(), planSupervisionId = String(r[1] || "").trim();
+    if (!access.teacherIds.has(planTeacherId)) return false;
+    if (planSupervisionId && !access.supervisionIds.has(planSupervisionId)) return false;
+    if (requestedTeacherId && planTeacherId !== requestedTeacherId) return false;
+    if (supervisionId && planSupervisionId !== String(supervisionId).trim()) return false;
     return true;
   }).map(r => ({
     planId: r[0],
@@ -9626,9 +9674,10 @@ function isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, t
     return subjectMatches && norm(offer.grado) === gradeKey && norm(offer.seccion) === sectionKey &&
       (!periodKey || norm(offer.periodoId) === periodKey);
   });
-  if (matches.length !== 1) return false;
-  const offer = offerIndex.byId[matches[0]];
-  return academicDepartmentScopeAllows_(departmentScope, offer.departmentId);
+  if (!matches.length) return false;
+  const departmentIds = Array.from(new Set(matches.map(offerId => String(offerIndex.byId[offerId].departmentId || "").trim().toUpperCase()).filter(Boolean)));
+  if (departmentIds.length !== 1) return false;
+  return academicDepartmentScopeAllows_(departmentScope, departmentIds[0]);
 }
 
 // ---------------------------------------------------------------------------
