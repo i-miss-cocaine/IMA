@@ -128,26 +128,15 @@ test("ACCOUNTING mantiene Auditor en solo lectura aunque la matriz dinámica con
   }
 });
 
-test("ACCOUNTING consulta USER para validar concesión, vigencia y auditoría", () => {
-  let request = null, action = "";
-  const context = { requestAccountingUserAuthorization_: (name, payload) => {
-    action = name; request = payload;
-    return { status: "success", authorized: true, requiresStandardAuthorization: true,
-      approvedFields: ["categoriaDoc"], approvedDocumentIds: ["DOC-1"], grantId: "DRG-1", auditEventId: "LOG-1" };
-  } };
-  run(accountingSource, ["authorizeAccountingDepartmentReferenceRead_"], context);
-  const result = context.authorizeAccountingDepartmentReferenceRead_({
-    sessionToken: "SESSION", activeDepartmentId: "DEP-2"
-  }, "EXP-1", ["categoriaDoc"], ["DOC-1"]);
-  assert.equal(action, "authorizeDepartmentReferenceRead");
-  assert.deepEqual(JSON.parse(JSON.stringify(request)), {
-    sessionToken: "SESSION", activeDepartmentId: "DEP-2", resourceType: "EXPEDIENTE_LABORAL",
-    resourceId: "EXP-1", requestedFields: ["categoriaDoc"], requestedDocumentIds: ["DOC-1"]
-  });
-  assert.equal(result.status, "success");
-  assert.equal(result.grantId, "DRG-1");
-  assert.equal(result.auditEventId, "LOG-1");
-  assert.doesNotMatch(extractFunction(accountingSource, "authorizeAccountingDepartmentReferenceRead_"), /HMAC|secret|ScriptProperties/);
+test("ACCOUNTING evalúa referencias con ownership, política y concesiones locales sin consultar USER", () => {
+  const helper = extractFunction(accountingSource, "authorizeAccountingDepartmentReferenceRead_");
+  assert.match(helper, /getVerifiedAccountingIdentity_/);
+  assert.match(helper, /getLocalDepartmentReferenceOwner_/);
+  assert.match(helper, /getLocalDepartmentReferencePolicy_/);
+  assert.match(helper, /getLocalDepartmentReferenceGrants_/);
+  assert.match(helper, /appendLocalDepartmentReferenceAuditEvent_/);
+  assert.doesNotMatch(helper, /requestAccountingUserAuthorization_|UrlFetchApp|fetch\(/);
+  assert.doesNotMatch(helper, /HMAC|secret|ScriptProperties/);
 });
 
 test("USER ya no acepta sobres HMAC para autorizar referencias departamentales", () => {
@@ -267,33 +256,15 @@ test("ACADEMIC no permite a Auditor usar referencias interdepartamentales", () =
   assert.equal(referenceCalls, 0);
 });
 
-test("ACADEMIC consulta USER con la sesión existente y valida la respuesta exacta", () => {
-  let request = null, endpoint = "";
-  const context = {
-    ACADEMIC_USER_SERVICE_ENDPOINT_: "https://script.google.com/macros/s/USER/exec",
-    getRequestSessionToken_: payload => payload.sessionToken,
-    UrlFetchApp: { fetch: (url, options) => {
-      endpoint = url; request = JSON.parse(options.payload);
-      return { getResponseCode: () => 200, getContentText: () => JSON.stringify({
-        status: "success", authorized: true, requiresStandardAuthorization: true,
-        approvedFields: ["tipoDocumento"], approvedDocumentIds: ["DOC-1"],
-        grantId: "DRG-1", auditEventId: "LOG-1"
-      }) };
-    } }
-  };
-  run(academicSource, ["authorizeAcademicDepartmentReferenceRead_"], context);
-  const result = context.authorizeAcademicDepartmentReferenceRead_({
-    sessionToken: "SESSION", activeDepartmentId: "DEP-2"
-  }, "EXPEDIENTE_ESTUDIANTE", "EXP-1", ["tipoDocumento"], ["DOC-1"]);
-  assert.equal(endpoint, "https://script.google.com/macros/s/USER/exec");
-  assert.deepEqual(request, { action: "authorizeDepartmentReferenceRead", payload: {
-    sessionToken: "SESSION", activeDepartmentId: "DEP-2", resourceType: "EXPEDIENTE_ESTUDIANTE",
-    resourceId: "EXP-1", requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
-  } });
-  assert.equal(result.status, "success");
-  assert.equal(result.grantId, "DRG-1");
-  assert.equal(result.auditEventId, "LOG-1");
-  assert.doesNotMatch(extractFunction(academicSource, "authorizeAcademicDepartmentReferenceRead_"), /HMAC|secret|ScriptProperties/);
+test("ACADEMIC evalúa referencias con ownership, política y concesiones locales sin consultar USER", () => {
+  const helper = extractFunction(academicSource, "authorizeAcademicDepartmentReferenceRead_");
+  assert.match(helper, /getVerifiedAcademicIdentity_/);
+  assert.match(helper, /getLocalDepartmentReferenceOwner_/);
+  assert.match(helper, /getLocalDepartmentReferencePolicy_/);
+  assert.match(helper, /getLocalDepartmentReferenceGrants_/);
+  assert.match(helper, /appendLocalDepartmentReferenceAuditEvent_/);
+  assert.doesNotMatch(helper, /ACADEMIC_USER_SERVICE_ENDPOINT_|UrlFetchApp|fetch\(/);
+  assert.doesNotMatch(helper, /HMAC|secret|ScriptProperties/);
 });
 
 test("getStudentDocuments devuelve solo metadatos autorizados y no lee historial ni archivos en modo referencia", () => {
