@@ -5177,9 +5177,10 @@ function getStudentFile(payload) {
   const userRows = userSheet ? userSheet.getDataRange().getValues().slice(1) : [];
   const userMatches = studentUserId ? userRows.filter(row => String(row[0] || "").trim() === studentUserId) : [];
   const studentUser = userMatches.length === 1 ? userMatches[0] : null;
+  const canonicalStudentUserId = studentUser ? studentUserId : "";
   const matSheet = ss.getSheetByName("Matriculas");
   const matRows = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
-  const enrollments = studentUserId ? matRows.filter(r => String(r[2] || "").trim() === studentUserId).map(r => ({
+  const enrollments = canonicalStudentUserId ? matRows.filter(r => String(r[2] || "").trim() === canonicalStudentUserId).map(r => ({
     matriculaId: r[0], fecha: r[1], userId: r[2], alumno: r[3], grado: r[4], seccion: r[5],
     periodo: r[6], tipo: r[7], estado: r[8], becaDescuento: r[9], observaciones: r[10]
   })) : [];
@@ -5210,7 +5211,7 @@ function getStudentFile(payload) {
   return {
     status: "success",
     studentFile: {
-      expedienteId: exp[0], personaId: targetUserId, userId: studentUserId, codigoInstitucional: exp[2],
+      expedienteId: exp[0], personaId: targetUserId, userId: canonicalStudentUserId, codigoInstitucional: exp[2],
       nombreCompleto: studentUser ? String(studentUser[1] || "").trim() : "",
       nombres: studentUser ? String(studentUser[1] || "").trim() : "", apellidos: "",
       identificacion: studentUser ? String(studentUser[8] || "").trim() : "",

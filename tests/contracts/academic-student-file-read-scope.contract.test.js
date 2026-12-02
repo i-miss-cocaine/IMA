@@ -6,7 +6,7 @@ function sheet(rows){const data=rows.map(row=>row.slice());return{getDataRange:(
 function harness(options={}){
  const sheets={
   ExpedientesEstudiantes:sheet([["ExpedienteID","PersonaID","CodigoInstitucional","FechaNacimiento","Nacionalidad","Direccion","Foto","Estado","Creacion","Actualizacion","Notas"],["EXP-A","PER-A","COD-A","2009-01-01","HN","Direccion A","","Activo","2026-01-01","",""] ,["EXP-B","PER-B","COD-B","2009-02-02","HN","Direccion B","","Activo","2026-01-02","",""]]),
-  Usuarios:sheet([["UserID","Nombre","","","Email","Telefono","Rol","","DNI","PersonaID","Estado"],["STU-A","Ana Test","","","ana@example.invalid","5551111","Estudiante","","DNI-A","PER-A","Activa"],["STU-B","Luis Test","","","luis@example.invalid","5552222","Estudiante","","DNI-B","PER-B","Activa"]]),
+  Usuarios:sheet([["UserID","Nombre","","","Email","Telefono","Rol","","DNI","PersonaID","Estado"],["STU-A","Ana Test","","","ana@example.invalid","5551111","Estudiante","","DNI-A","PER-A","Activa"],["STU-B","Luis Test","","","luis@example.invalid","5552222","Estudiante","","DNI-B","PER-B","Activa"]].concat(options.duplicateUserId?[["STU-A","Otra Persona","","","other@example.invalid","5559999","Estudiante","","DNI-X","PER-X","Activa"]]:[])),
   Matriculas:sheet([["MatriculaID","Fecha","UserId","Alumno","Grado","Seccion","Periodo","Tipo","Estado","BecaDescuento","Observaciones"],["MAT-A","2026-01-01","STU-A","Ana","7","A","2026","Regular","Activa","",""]]),
   RelacionesEstudianteTutor:sheet([["RelacionID","ExpedienteID","ResponsableID","Parentesco","Legal","Emergencia","Financiero","PickUp","Portal"],["REL-A","EXP-A","TUT-A","Madre",true,true,false,true,true]]),
   ResponsablesTutores:sheet([["ResponsableID","","Nombres","Apellidos","Identificacion","Telefono","Email"],["TUT-A","","Maria","Lopez","ID-T","5550000","tutor-test"]]),
@@ -82,4 +82,11 @@ test("la UI descarga documentos por endpoint autorizado sin exponer URL de Drive
  assert.match(teacher,/getStudentDocumentFile',[\s\S]{0,180}documentoId: documentoId,[\s\S]{0,100}expedienteId: currentStudentFile\.expedienteId/);
  assert.match(teacher,/atob\(file\.fileData\)/);
  assert.doesNotMatch(teacher,/href="\$\{d\.archivoUrl \|\| d\.driveUrl\}"/);
+});
+
+test("un UserID duplicado no vincula matrículas ni perfil arbitrario",()=>{
+ const h=harness({duplicateUserId:true}),r=h.getStudentFile({expedienteId:"EXP-A"});
+ assert.equal(r.status,"success");assert.equal(r.studentFile.userId,"");
+ assert.equal(r.studentFile.nombreCompleto,"");assert.equal(r.studentFile.enrollments.length,0);
+ assert.equal(h.state.createSheetCalls,0);
 });
