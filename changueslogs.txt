@@ -5437,7 +5437,7 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
 
 
-[2026-12-02] TASK-153 — C1.750-T153-19: alertas tempranas limitadas por ownership departamental verificado
+[2026-12-02] TASK-153 — C1.750-T153-20: alertas tempranas limitadas por ownership departamental verificado
 - `getEarlyWarningAlerts` deriva el rol de la identidad verificada y resuelve el índice de estudiantes autorizados por ámbito departamental; no trata `authRole` ni un UserID del cliente como autorización.
 - Cada fila se filtra por UserID del índice de ownership. Un UserID solicitado fuera del ámbito devuelve colección vacía no reveladora; identidad, alcance o índice inválidos fallan cerrados antes de leer AlertasTempranas.
 - Se conservan filtros por grado, sección, período, nivel de riesgo y estado; la lectura no crea hojas.
