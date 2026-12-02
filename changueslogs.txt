@@ -5240,3 +5240,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contratos añadidos: 6 de historial de suplencias, 5 de enrutamiento UI, 2 de catálogo y 5 de visibilidad del calendario.
 - CI final run 46879931440, SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS. Incidentes intermedios (fixture de comillas y comparaciones cross-realm) diagnosticados y corregidos; ver Normas_Desarollo.md §17.9.
 - CI/REMOTO PASS. Node CLI local NOT RUN; beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; C3.017 último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.745: autorización de cupos y rollback de fusiones
+- `updateAdmissionStatus` ya no acepta `skipLock` del cliente: toda transición toma ScriptLock. El override de capacidad exige booleano estricto `true` y permiso dinámico `overrideEnrollmentCapacity`; un payload no autorizado no puede admitir solicitudes con cupo lleno.
+- `mergeStudentFiles` escribe primero un ledger `PREPARING` con el inventario de IDs antes de transferir filas. `unmergeStudentFiles` valida el esquema del ledger. Ambos registran `ROLLBACK_REQUIRED` y propagan un error explícito cuando no pueden completar la compensación; no declaran cancelada/activa una operación con rollback incompleto.
+- Contratos añadidos/extendidos: `academic-admission-capacity-override-scope.contract.test.js` (4 escenarios) y `academic-student-file-merge-reversal.contract.test.js` (2 escenarios nuevos). El contrato de capacidad existente conserva sus 7 escenarios.
+- Verificación CI pendiente para el commit C1.745; Node CLI local NOT RUN. BETA-FUNC-062 Pendiente beta. TASK-153 continúa En ejecución; no se crea C3.018.

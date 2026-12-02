@@ -163,3 +163,21 @@
   7. Duplicar un MatriculaID entre estudiantes distintos; verificar que las filas ambiguas no inflan la capacidad ni el conteo de matrícula.
 - **Resultado esperado:** informes separados por departamento, matrícula sin doble conteo y analítica basada solo en calificaciones únicas, contextualmente válidas y de estudiantes autorizados.
 - **Evidencia requerida:** versión de deployment, departamentos sintéticos, IDs anonimizados, filtros, métricas de exclusión y resultados. No incluir datos reales ni credenciales.
+
+
+## BETA-FUNC-062 — TASK-153: cupos de admisión y ciclo de fusión/reversión de expedientes
+
+- **Estado:** Pendiente beta; no bloquea el cierre de código/CI.
+- **Objetivo:** validar con Apps Script/Sheets reales que las decisiones de admisión respetan el último cupo disponible, que el override requiere permiso dinámico y que las fusiones/reversiones conservan la titularidad y el ledger de movimientos.
+- **Precondiciones:** deployment ACADEMIC privado; institución sintética con dos departamentos; ofertas activas con capacidad conocida; matrículas y solicitudes sintéticas con ownership único; dos expedientes duplicados de la misma persona en un departamento; documentos y movimientos de prueba; cuentas con y sin `overrideEnrollmentCapacity`.
+- **Pasos:**
+  1. Consultar capacidad como usuario departamental y como usuario institucional; comprobar que los conteos se separan por tenant/departamento/oferta.
+  2. Ejecutar simultáneamente dos decisiones de admisión cuando queda un solo cupo; comprobar que el lock evita sobreasignación y que la segunda operación recibe denegación de capacidad.
+  3. Enviar `forceCapacityOverride=true` con un rol sin permiso dinámico; comprobar denegación y ausencia de cambio de estado. Repetir con permiso explícito y comprobar la decisión auditada.
+  4. Intentar enviar `skipLock=true` a `updateAdmissionStatus`; comprobar que la operación sigue tomando el lock y no escribe si no lo obtiene.
+  5. Fusionar expedientes de la misma persona y departamento; comprobar que solo se trasladan los IDs registrados, el origen queda Fusionado y el ledger termina ACTIVA.
+  6. Intentar fusión entre departamentos, personas diferentes, IDs ambiguos o ledger con esquema incompatible; comprobar denegación sin escrituras parciales.
+  7. Revertir una fusión válida; comprobar que solo se restauran los IDs del ledger, el expediente vuelve a Activo y el ledger queda REVERTIDA.
+  8. Revisar cualquier ledger PREPARING/ROLLBACK_REQUIRED antes de permitir operaciones posteriores; no resolverlo automáticamente ni sobrescribir evidencia.
+- **Resultado esperado:** no hay sobreasignación por concurrencia ni override sin permiso; cada fusión/reversión tiene inventario exacto y estado auditable; errores parciales no se presentan como rollback completo.
+- **Evidencia requerida:** versión de deployment, cuentas/roles sintéticos, oferta y conteos antes/después, resultados ALLOW/DENY, IDs anonimizados de fusión, estados del ledger y evidencia de liberación del lock. No incluir datos personales reales, tokens ni URLs sensibles.

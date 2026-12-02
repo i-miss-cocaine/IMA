@@ -3437,7 +3437,7 @@ function respondToWaitlistSlot(payload) {
 
 // [TAREA-F5-002] [Fase 5: Admisiones y Matrícula] - Actualización controlada de estado con máquina de estados, validaciones y justificación obligatoria
 function updateAdmissionStatus(payload) {
-  const { solicitudId, nuevoEstado, observaciones, justificacion, skipLock } = payload || {};
+  const { solicitudId, nuevoEstado, observaciones, justificacion } = payload || {};
   if (!solicitudId || !nuevoEstado) {
     throw new Error("solicitudId y nuevoEstado son requeridos.");
   }
@@ -3452,11 +3452,11 @@ function updateAdmissionStatus(payload) {
   let hasLock = false;
   const lock = LockService.getScriptLock();
   try {
-    if (!skipLock) {
-      hasLock = lock.tryLock(10000);
-      if (!hasLock) {
-        throw new Error("Servicio ocupado procesando cambios de estado de admisiones en paralelo. Por favor reintente en unos segundos.");
-      }
+    // Esta acción modifica el estado de la solicitud: el lock nunca se omite
+    // mediante un indicador controlable desde el payload del cliente.
+    hasLock = lock.tryLock(10000);
+    if (!hasLock) {
+      throw new Error("Servicio ocupado procesando cambios de estado de admisiones en paralelo. Por favor reintente en unos segundos.");
     }
 
     clearRequestAuthorizationContext_(payload);
@@ -3531,7 +3531,11 @@ function updateAdmissionStatus(payload) {
         departmentId: capacityAccess.departmentId, excludeSolicitudId: solicitudId, skipLock: true
       }));
       if (!capCheck || capCheck.status !== "success") throw new Error(capCheck && capCheck.code || "CAPACITY_VALIDATION_FAILED");
-      if (capCheck && capCheck.hayCupo === false && !payload.forceCapacityOverride) {
+      const requestedCapacityOverride = payload && payload.forceCapacityOverride === true;
+      const capacityOverrideAllowed = requestedCapacityOverride &&
+        getDynamicPermissionsForRole(actor.role, "overrideEnrollmentCapacity") === true;
+      if (requestedCapacityOverride && !capacityOverrideAllowed) throw new Error("AUTH_PERMISSION_DENIED");
+      if (capCheck.hayCupo === false && !capacityOverrideAllowed) {
         throw new Error(`Acción denegada: No hay cupos disponibles en el grado ${gradoVal} para el año ${anolectivoVal}. (Capacidad Máxima: ${capCheck.capacidadMaxima}, Ocupados + Reservados: ${capCheck.totalOcupados}).`);
       }
     }
@@ -17028,42 +17032,61 @@ function mergeStudentFiles(payload) {
     };
     const docIds = collectIds(docData, 0, 1), movementIds = collectIds(movData, 0, 1);
     const mergeSheet = getOrCreateSheet(ss, "FusionesExpedientes");
-    if (mergeSheet.getLastRow() === 0) mergeSheet.appendRow(["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"]);
+    const mergeHeaders = ["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"];
+    if (mergeSheet.getLastRow() === 0) mergeSheet.appendRow(mergeHeaders);
     const mergeRows = mergeSheet.getDataRange().getValues();
-    const mergeStart = mergeRows.length && String(mergeRows[0][0] || "").trim() === "MergeID" ? 1 : 0;
-    const existing = mergeRows.slice(mergeStart).filter(function(row) {
+    if (!mergeRows.length || JSON.stringify(mergeRows[0].map(String)) !== JSON.stringify(mergeHeaders)) {
+      throw new Error("MERGE_LEDGER_SCHEMA_INVALID");
+    }
+    const existing = mergeRows.slice(1).filter(function(row) {
       return String(row[2] || "").trim() === sourceExpedienteId &&
-        String(row[8] || "ACTIVA").trim().toUpperCase() === "ACTIVA";
+        String(row[8] || "").trim().toUpperCase() !== "CANCELADA";
     });
     if (existing.length) throw new Error("EXPEDIENTE_ALREADY_MERGED");
 
     const mergeId = "FUS-" + (Utilities.getUuid ? Utilities.getUuid().replace(/-/g, "").toUpperCase() : String(Date.now()));
     const oldSourceStatus = pair.source.row[7], oldSourceNote = pair.source.row[10];
     const changedDocs = [], changedMovements = [];
+    const ledgerRowNumber = mergeSheet.getLastRow() + 1;
+    // Persistir primero el inventario exacto y PREPARING para dejar evidencia recuperable
+    // antes de modificar documentos, movimientos o el estado del expediente.
+    mergeSheet.appendRow([mergeId, targetExpedienteId, sourceExpedienteId, motivo || "Fusión de expedientes duplicados",
+      actorId, new Date().toISOString(), JSON.stringify(docIds.map(function(item) { return item.id; })),
+      JSON.stringify(movementIds.map(function(item) { return item.id; })), "PREPARING"]);
     try {
       docIds.forEach(function(item) {
-        docSheet.getRange(item.row, 2).setValue(targetExpedienteId);
         changedDocs.push(item.row);
+        docSheet.getRange(item.row, 2).setValue(targetExpedienteId);
       });
       movementIds.forEach(function(item) {
-        movSheet.getRange(item.row, 2).setValue(targetExpedienteId);
         changedMovements.push(item.row);
+        movSheet.getRange(item.row, 2).setValue(targetExpedienteId);
       });
       expSheet.getRange(pair.source.index + 1, 8).setValue("Fusionado");
       expSheet.getRange(pair.source.index + 1, 11).setValue("Fusionado con expediente principal " + targetExpedienteId + ". Motivo: " + (motivo || "N/A"));
-      mergeSheet.appendRow([mergeId, targetExpedienteId, sourceExpedienteId, motivo || "Fusión de expedientes duplicados",
-        actorId, new Date().toISOString(), JSON.stringify(docIds.map(function(item) { return item.id; })),
-        JSON.stringify(movementIds.map(function(item) { return item.id; })), "ACTIVA"]);
+      mergeSheet.getRange(ledgerRowNumber, 9).setValue("ACTIVA");
     } catch (writeError) {
-      changedDocs.forEach(function(row) { try { docSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
-      changedMovements.forEach(function(row) { try { movSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
-      try { expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus); expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote); } catch (_) {}
+      const rollbackFailures = [];
+      changedDocs.forEach(function(row) {
+        try { docSheet.getRange(row, 2).setValue(sourceExpedienteId); }
+        catch (rollbackError) { rollbackFailures.push("document row " + row + ": " + String(rollbackError && rollbackError.message || rollbackError)); }
+      });
+      changedMovements.forEach(function(row) {
+        try { movSheet.getRange(row, 2).setValue(sourceExpedienteId); }
+        catch (rollbackError) { rollbackFailures.push("movement row " + row + ": " + String(rollbackError && rollbackError.message || rollbackError)); }
+      });
       try {
-        const ledgerRows = mergeSheet.getDataRange().getValues();
-        for (let ledgerIndex = 1; ledgerIndex < ledgerRows.length; ledgerIndex++) {
-          if (String(ledgerRows[ledgerIndex][0] || "").trim() === mergeId) mergeSheet.getRange(ledgerIndex + 1, 9).setValue("CANCELADA");
-        }
-      } catch (_) {}
+        expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus);
+        expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote);
+      } catch (rollbackError) {
+        rollbackFailures.push("source expediente: " + String(rollbackError && rollbackError.message || rollbackError));
+      }
+      try { mergeSheet.getRange(ledgerRowNumber, 9).setValue(rollbackFailures.length ? "ROLLBACK_REQUIRED" : "CANCELADA"); }
+      catch (rollbackError) { rollbackFailures.push("merge ledger: " + String(rollbackError && rollbackError.message || rollbackError)); }
+      if (rollbackFailures.length) {
+        throw new Error("MERGE_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
+          "; original failure: " + String(writeError && writeError.message || writeError));
+      }
       throw writeError;
     }
     try {
@@ -17168,6 +17191,10 @@ function unmergeStudentFiles(payload) {
   };
   const resolveUnmerge = function(source) {
     const mergeData = mergeSheet.getDataRange().getValues();
+    const expectedHeaders = ["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"];
+    if (!mergeData.length || JSON.stringify(mergeData[0].map(String)) !== JSON.stringify(expectedHeaders)) {
+      throw new Error("MERGE_LEDGER_SCHEMA_INVALID");
+    }
     const records = mergeData.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
       return item.index > 0 && String(item.row[2] || "").trim() === sourceExpedienteId &&
         (!requestedMergeId || String(item.row[0] || "").trim() === requestedMergeId) &&
@@ -17243,19 +17270,43 @@ function unmergeStudentFiles(payload) {
     const changedDocs = [], changedMovements = [];
     const sourceOldNote = fresh.source.row[10];
     try {
-      docRows.forEach(function(row) { docSheet.getRange(row, 2).setValue(sourceExpedienteId); changedDocs.push(row); });
-      movementRows.forEach(function(row) { movSheet.getRange(row, 2).setValue(sourceExpedienteId); changedMovements.push(row); });
+      docRows.forEach(function(row) {
+        changedDocs.push(row);
+        docSheet.getRange(row, 2).setValue(sourceExpedienteId);
+      });
+      movementRows.forEach(function(row) {
+        changedMovements.push(row);
+        movSheet.getRange(row, 2).setValue(sourceExpedienteId);
+      });
       expSheet.getRange(fresh.source.index + 1, 8).setValue("Activo");
       expSheet.getRange(fresh.source.index + 1, 11).setValue("Desvinculación de fusión " + fresh.merge.row[0] + " por " + actorId + ". Motivo: " + motivoJustificado);
       mergeSheet.getRange(fresh.merge.index + 1, 9).setValue("REVERTIDA");
     } catch (writeError) {
-      changedDocs.forEach(function(row) { try { docSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); } catch (_) {} });
-      changedMovements.forEach(function(row) { try { movSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); } catch (_) {} });
+      const rollbackFailures = [];
+      changedDocs.forEach(function(row) {
+        try { docSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); }
+        catch (rollbackError) { rollbackFailures.push("document row " + row + ": " + String(rollbackError && rollbackError.message || rollbackError)); }
+      });
+      changedMovements.forEach(function(row) {
+        try { movSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); }
+        catch (rollbackError) { rollbackFailures.push("movement row " + row + ": " + String(rollbackError && rollbackError.message || rollbackError)); }
+      });
       try {
         expSheet.getRange(fresh.source.index + 1, 8).setValue("Fusionado");
         expSheet.getRange(fresh.source.index + 1, 11).setValue(sourceOldNote);
-        mergeSheet.getRange(fresh.merge.index + 1, 9).setValue("ACTIVA");
-      } catch (_) {}
+      } catch (rollbackError) {
+        rollbackFailures.push("source expediente: " + String(rollbackError && rollbackError.message || rollbackError));
+      }
+      try {
+        mergeSheet.getRange(fresh.merge.index + 1, 9).setValue(rollbackFailures.length ? "ROLLBACK_REQUIRED" : "ACTIVA");
+      } catch (rollbackError) {
+        rollbackFailures.push("merge ledger: " + String(rollbackError && rollbackError.message || rollbackError));
+      }
+      if (rollbackFailures.length) {
+        try { mergeSheet.getRange(fresh.merge.index + 1, 9).setValue("ROLLBACK_REQUIRED"); } catch (_) {}
+        throw new Error("MERGE_ROLLBACK_INCOMPLETE: " + rollbackFailures.join("; ") +
+          "; original failure: " + String(writeError && writeError.message || writeError));
+      }
       throw writeError;
     }
     try {

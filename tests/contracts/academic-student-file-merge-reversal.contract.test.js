@@ -45,10 +45,10 @@ test("mergeStudentFiles no modifica datos si el lock no está disponible",()=>{
  assert.equal(c.docs.rows()[1][1],"EXP-S");assert.equal(c.exp.rows()[2][7],"Activo");
 });
 test("unmergeStudentFiles rechaza fusiones antiguas sin evidencia de filas transferidas",()=>{
- const c=context({mergeRows:[["FUS-OLD","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString()]]});
+ const c=context({mergeRows:[["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha"]]});
  c.exp.getRange(3,8).setValue("Fusionado");
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
- assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",motivoJustificado:"Reversión autorizada"}),/MERGE_LEDGER_SCHEMA_INVALID/);
  assert.equal(c.state.lockCalls,0);assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
 test("unmergeStudentFiles restaura únicamente IDs registrados y revierte el ledger",()=>{
@@ -77,7 +77,7 @@ test("unmergeStudentFiles revalida ownership bajo lock antes de restaurar",()=>{
  assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);assert.equal(c.docs.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
 });
 
-test("mergeStudentFiles revierte filas si el ledger falla después de anexar",()=>{
+test("mergeStudentFiles registra PREPARING antes de transferir y cancela si falla la escritura del ledger",()=>{
  const c=context();
  const original=c.merges.appendRow;
  let calls=0;
@@ -110,4 +110,42 @@ test("unmergeStudentFiles rechaza un ledger que apunta al mismo expediente",()=>
  vm.runInNewContext(extract("unmergeStudentFiles"),c);
  assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
  assert.equal(c.state.lockCalls,0);
+});
+test("mergeStudentFiles conserva estado ROLLBACK_REQUIRED si no puede restaurar una fila",()=>{
+ const c=context();
+ const originalDocGetRange=c.docs.getRange.bind(c.docs);
+ c.docs.getRange=(row,col)=>({setValue:value=>{
+   if(value==="EXP-S")throw Error("DOCUMENT_ROLLBACK_FAILED");
+   return originalDocGetRange(row,col).setValue(value);
+ }});
+ const originalMovementGetRange=c.mov.getRange.bind(c.mov);
+ c.mov.getRange=(row,col)=>({setValue:value=>{
+   if(value==="EXP-T")throw Error("MOVEMENT_WRITE_FAILED");
+   return originalMovementGetRange(row,col).setValue(value);
+ }});
+ vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/MERGE_ROLLBACK_INCOMPLETE/);
+ assert.equal(c.docs.rows()[1][1],"EXP-T");
+ assert.equal(c.merges.rows()[1][8],"ROLLBACK_REQUIRED");
+ assert.equal(c.state.releases,1);
+});
+
+test("unmergeStudentFiles conserva estado ROLLBACK_REQUIRED si falla la restauración inversa",()=>{
+ const c=context({mergeRows:[["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"],["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
+ c.exp.getRange(3,8).setValue("Fusionado");c.docs.getRange(2,2).setValue("EXP-T");c.mov.getRange(2,2).setValue("EXP-T");
+ const originalDocGetRange=c.docs.getRange.bind(c.docs);
+ c.docs.getRange=(row,col)=>({setValue:value=>{
+   if(value==="EXP-T")throw Error("DOCUMENT_ROLLBACK_FAILED");
+   return originalDocGetRange(row,col).setValue(value);
+ }});
+ const originalMovementGetRange=c.mov.getRange.bind(c.mov);
+ c.mov.getRange=(row,col)=>({setValue:value=>{
+   if(value==="EXP-S")throw Error("MOVEMENT_RESTORE_FAILED");
+   return originalMovementGetRange(row,col).setValue(value);
+ }});
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_ROLLBACK_INCOMPLETE/);
+ assert.equal(c.docs.rows()[1][1],"EXP-S");
+ assert.equal(c.merges.rows()[1][8],"ROLLBACK_REQUIRED");
+ assert.equal(c.state.releases,1);
 });
