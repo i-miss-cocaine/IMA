@@ -240,3 +240,18 @@
   5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que `LogsSistema` registra la decisión local.
 - **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos.
 - **Evidencia requerida:** deployments, selección de servicio en la consola, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría local y comprobación de ausencia de llamada interservicio a USER; sin PII ni tokens.
+
+
+## BETA-FUNC-067 — TASK-153: importación y exportación de horarios por ámbito departamental
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** comprobar con Apps Script/Sheets reales que exportBulkClassSchedules e importBulkClassSchedules conservan el aislamiento departamental, la integridad del esquema y la consistencia del lote.
+- **Precondiciones:** deployment ACADEMIC; institución sintética con DEP-A y DEP-B; ofertas activas de ambos departamentos y años lectivos distintos; horarios de prueba; actor Director/Administrador con permiso; una cuenta docente con asignación a una oferta; hoja HorariosClase con encabezados canónicos y una variante con columnas adicionales/reordenadas.
+- **Pasos:**
+  1. Exportar horarios para un año lectivo y verificar que solo aparecen ofertas del ámbito activo y año exacto; repetir con alcance institucional explícito y comparar el conjunto esperado.
+  2. Importar un lote válido de altas y actualizaciones del departamento autorizado; verificar que cada ID es único, que se actualizan solo las columnas mapeadas y que las columnas adicionales permanecen intactas.
+  3. Intentar importar una oferta de otro departamento, una oferta inactiva, año distinto, ID duplicado y horario conflictivo; comprobar que el lote se devuelve como previsualización/advertencia y no escribe parcialmente.
+  4. Ejecutar dos importaciones concurrentes del mismo lote; comprobar serialización, ausencia de duplicados y una sola versión final por HorarioID.
+  5. Ocupar el ScriptLock y repetir; comprobar rechazo sin escrituras. Revisar logs de SCHEDULE_IMPORT_ROLLBACK_INCOMPLETE o SCHEDULE_IMPORT_COMMIT_STATE_UNCERTAIN si aparecen; no corregir filas ambiguas automáticamente.
+- **Resultado esperado:** importación completa o compensada sin escrituras parciales silenciosas; exportación limitada al ámbito/año; columnas extra preservadas; ownership y permisos verificados.
+- **Evidencia requerida:** deployment, IDs anonimizados de ofertas/horarios, scope del actor, filas antes/después, encabezados, resultado de lock, conteos de export/import y logs sin PII.
