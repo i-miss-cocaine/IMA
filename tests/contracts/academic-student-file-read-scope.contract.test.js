@@ -60,3 +60,13 @@ test("el modal docente desempaqueta el studentFile del envelope versionado del s
  const teacher=fs.readFileSync(path.join(__dirname,"../../js/teacher.js"),"utf8");
  assert.match(teacher,/response\.data\s*&&\s*response\.data\.studentFile\s*\?\s*response\.data\.studentFile\s*:\s*response\.data/);
 });
+
+test("la UI del expediente envía los identificadores y campos que esperan los endpoints ACADEMIC",()=>{
+ const teacher=fs.readFileSync(path.join(__dirname,"../../js/teacher.js"),"utf8");
+ assert.match(teacher,/getStudentGuardians', \{ expedienteId: currentStudentFile\.expedienteId \}/);
+ assert.match(teacher,/getStudentDocuments', \{ expedienteId: currentStudentFile\.expedienteId \}/);
+ assert.match(teacher,/getStudentTimeline', \{ expedienteId: currentStudentFile\.expedienteId \}/);
+ assert.match(teacher,/expedienteId: currentStudentFile\.expedienteId,[\s\S]{0,180}fileData: event\.target\.result/);
+ assert.match(teacher,/unlinkStudentGuardian', \{ relacionId: gId \}/);
+ assert.match(teacher,/targetExpedienteId: currentStudentFile\.expedienteId/);
+});

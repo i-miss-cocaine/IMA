@@ -9477,7 +9477,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                         </div>
                         <div>
                             <div class="font-bold text-xs text-slate-800">${d.nombreArchivo || d.tipoDocumento || 'Documento'}</div>
-                            <div class="text-[10px] text-slate-500">${d.tipoDocumento || 'General'} | Fecha: ${d.fechaCarga ? window.IMARegionalFormatters.formatDate(d.fechaCarga) : 'Reciente'}</div>
+                            <div class="text-[10px] text-slate-500">${d.tipoDocumento || 'General'} | Fecha: ${d.fechaCarga ? window.IMARegionalFormatters.formatDate(d.fechaRecepcion) : 'Reciente'}</div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -9509,7 +9509,6 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
             const reader = new FileReader();
 
             reader.onload = async function(event) {
-                const base64Data = event.target.result.split(',')[1];
                 try {
                     if (window.showLoading) window.showLoading('Subiendo documento a Google Drive...');
                     const res = await fetchApi('ACADEMIC', 'uploadStudentDocument', {
@@ -9560,10 +9559,10 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                     <div class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 border-2 border-white"></div>
                     <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-1">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-xs text-slate-800">${ev.tipoMovimiento || ev.evento || 'Movimiento Institucional'}</span>
+                            <span class="font-bold text-xs text-slate-800">${ev.titulo || ev.tipo || 'Movimiento Institucional'}</span>
                             <span class="text-[10px] font-semibold text-slate-400">${ev.fecha ? window.IMARegionalFormatters.formatDate(ev.fecha) : 'N/A'}</span>
                         </div>
-                        <p class="text-[11px] text-slate-600">${ev.descripcion || 'Sin descripción detallada.'}</p>
+                        <p class="text-[11px] text-slate-600">${ev.detalle || 'Sin descripción detallada.'}</p>
                     </div>
                 </div>
             `).join('');
