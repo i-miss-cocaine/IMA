@@ -5273,3 +5273,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - `restoreDocumentVersion` conserva snapshot de la fila actual, reconcilia escrituras con ACK perdido y elimina el VersionID del historial si la restauración no se aplicó. Fallos de reconciliación/compensación se reportan explícitamente sin destruir evidencia.
 - Contrato nuevo `academic-document-restore-rollback.contract.test.js`: 5 escenarios. CI run 46888249930, SHA ad9369d0c19ceec8868d67005522659fb7aec196: SUCCESS, 845/845 Node PASS, 11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN. BETA-FUNC-065 Pendiente para Apps Script/Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.749: autorización local de referencias interdepartamentales
+- ACCOUNTING y ACADEMIC ya no consultan USER para decidir una referencia. Cada servicio evalúa ownership único, política institucional local, concesión local, allowlist de campos/documentos y auditoría local; default estricto y fail-closed.
+- Contrato nuevo `department-reference-local-authorization.contract.test.js` (16 escenarios combinados) y actualización de contratos heredados para eliminar la expectativa de POST remoto.
+- CI final run 46890372737, SHA 8ecd771520214f740d75a933b2e690cbf2c3ab37: SUCCESS, 861/861 Node PASS, 11 node --check PASS, git diff --check PASS. El run inicial falló por formato y dos tests obsoletos, corregidos y documentados.
+- Node CLI local NOT RUN. C1.750 aún debe añadir gestión local de grants/policy; BETA-FUNC-066 Pendiente. TASK-153 sigue En ejecución.

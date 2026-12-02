@@ -225,3 +225,18 @@
   4. Revisar errores de `DOCUMENT_RESTORE_COMMIT_STATE_UNCERTAIN` o `DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE`; reconciliar manualmente antes de nuevas operaciones, sin borrar archivos referenciados ni sobrescribir historial.
 - **Resultado esperado:** la fila actual y el historial representan exactamente la restauración persistida; una falla no deja una versión falsa ni un documento apuntando a archivo incorrecto.
 - **Evidencia requerida:** deployment, IDs anonimizados, versión y hash antes/después, estado de historial, permisos Drive y evidencia de lock; sin PII ni tokens.
+
+
+## BETA-FUNC-066 — TASK-153: autorización local de referencias interdepartamentales
+
+- **Estado:** Pendiente beta y pendiente de completar C1.750 (CRUD local de concesiones/política).
+- **Objetivo:** verificar que ACCOUNTING y ACADEMIC resuelven referencias con su propio contexto y datos locales, sin llamar a USER para decidir acceso.
+- **Precondiciones:** deployments ACCOUNTING y ACADEMIC; ownership activo y único en cada servicio; departamentos activos; actor institucional con permiso de referencia; política local; concesión local vigente y limitada a metadatos.
+- **Pasos:**
+  1. Con política estricta por defecto, solicitar una referencia de otro departamento y comprobar denegación auditada.
+  2. Configurar política de solo lectura y crear una concesión local; comprobar que solo se devuelven campos/documentos permitidos.
+  3. Revocar la concesión y repetir la consulta; comprobar denegación inmediata.
+  4. Probar concesión vencida, propietario ausente/duplicado, departamento no activo, falta de departamento activo y esquema desconocido; todos deben fallar cerrados.
+  5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que `LogsSistema` registra la decisión local.
+- **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos.
+- **Evidencia requerida:** deployment, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría y comprobación de ausencia de llamada interservicio; sin PII ni tokens.
