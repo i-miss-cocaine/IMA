@@ -181,3 +181,18 @@
   8. Revisar cualquier ledger PREPARING/ROLLBACK_REQUIRED antes de permitir operaciones posteriores; no resolverlo automáticamente ni sobrescribir evidencia.
 - **Resultado esperado:** no hay sobreasignación por concurrencia ni override sin permiso; cada fusión/reversión tiene inventario exacto y estado auditable; errores parciales no se presentan como rollback completo.
 - **Evidencia requerida:** versión de deployment, cuentas/roles sintéticos, oferta y conteos antes/después, resultados ALLOW/DENY, IDs anonimizados de fusión, estados del ledger y evidencia de liberación del lock. No incluir datos personales reales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-063 — TASK-153: integridad de versiones de comprobantes de pago
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar con Sheets/Drive reales que la carga de una nueva versión no deja la versión anterior supersedida sin reemplazo y que el archivo asociado conserva privacidad e integridad.
+- **Precondiciones:** deployment ACCOUNTING privado; estudiante sintético con permiso de carga; comprobante previo en estado Observado, EsVersionActual=true, grupo y versión conocidos; archivo PDF sintético privado; acceso a logs de auditoría redactados.
+- **Pasos:**
+  1. Cargar una nueva versión válida; comprobar que la versión anterior queda SUPERADA/no actual, la nueva queda Pendiente/actual y DriveFileID coincide con el archivo privado.
+  2. Provocar concurrencia de dos cargas para el mismo grupo; comprobar que ScriptLock serializa las operaciones y que no quedan dos versiones actuales.
+  3. Forzar un timeout de lock; comprobar que no cambia la versión previa y que el archivo temporal se envía a papelera.
+  4. Revisar que cada versión conserva SHA-256, tamaño, MIME y referencia de Drive; comprobar que un fallo de integridad no sustituye la versión anterior.
+  5. Revisar logs de reconciliación/rollback y cualquier estado incierto; no eliminar ni sobrescribir evidencia de un append cuya confirmación sea ambigua.
+- **Resultado esperado:** una sola versión actual por grupo, referencias Drive privadas e íntegras y ninguna versión previa perdida por una carga fallida.
+- **Evidencia requerida:** deployment, IDs anonimizados de grupo/versión, estado antes/después, SHA-256, tamaño/MIME, decisiones de lock y auditoría sin datos personales ni URLs/tokens sensibles.

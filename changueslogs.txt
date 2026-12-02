@@ -5253,3 +5253,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Run inicial 46886144078 (SHA 3a53660e808a06300b9470fea1eb766f394069fc): 825/830 Node PASS; 11 node --check y diff-check PASS. Cuatro fallos eran fixture de transiciones incompleto; uno detectó el límite de compensación del append del ledger. Se corrigieron sin retirar pruebas.
 - Run final 46886361389 (SHA a0272d6f21626116571ba038a22e68c4c82f0fdc): SUCCESS, 830/830 Node PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
 - Commits: 3a53660e808a06300b9470fea1eb766f394069fc y a0272d6f21626116571ba038a22e68c4c82f0fdc. Node CLI local NOT RUN; CI remoto PASS. Apps Script/Sheets real Pendiente beta (BETA-FUNC-062). TASK-153 sigue En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.746: rollback y reconciliación de versiones de comprobantes
+- `uploadPaymentVoucher` conserva snapshots de versiones previas y las restaura si el nuevo append no quedó persistido. Los errores de compensación producen `PAYMENT_VOUCHER_ROLLBACK_INCOMPLETE`.
+- Si `appendRow` pierde la respuesta pero la fila quedó persistida, se reconcilia por ID, grupo, DriveFileID y SHA-256 y se conserva el archivo asociado; estados ambiguos fallan cerrados como `PAYMENT_VOUCHER_COMMIT_STATE_UNCERTAIN`.
+- Contrato nuevo `accounting-payment-voucher-rollback.contract.test.js`: 4 escenarios. GitHub Actions run 46886897281, SHA 3a6bd454c70abf3e2e47da32f1a5eb67548342cc: SUCCESS, 834/834 Node PASS, 11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN. BETA-FUNC-063 Pendiente beta para Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.

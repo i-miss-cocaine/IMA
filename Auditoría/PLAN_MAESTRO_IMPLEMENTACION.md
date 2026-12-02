@@ -6836,3 +6836,13 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI final: GitHub Actions run 46886361389, SHA exacto a0272d6f21626116571ba038a22e68c4c82f0fdc, SUCCESS: 830/830 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
 - Commits C1.745: 3a53660e808a06300b9470fea1eb766f394069fc (implementación/contratos/registros) y a0272d6f21626116571ba038a22e68c4c82f0fdc (corrección de harness/compensación). Node CLI local NOT RUN; la evidencia es CI remoto. Apps Script/Sheets real permanece Pendiente beta en BETA-FUNC-062.
 - TASK-153 continúa En ejecución por los criterios transversales restantes; no se crea C3.018 ni se modifica la rama base.
+
+
+### Ejecución C1.746 — TASK-153 — integridad transaccional de versiones de comprobantes (2026-12-02)
+- Auditoría de `uploadPaymentVoucher` detectó que, si fallaba el append del comprobante nuevo después de marcar la versión anterior como SUPERADA, la compensación eliminaba el archivo nuevo pero no restauraba el estado de la versión previa.
+- Se conserva un snapshot de cada fila supersedida antes de escribirla y se restaura en orden inverso cuando el append no quedó persistido. Si la restauración falla, se emite `PAYMENT_VOUCHER_ROLLBACK_INCOMPLETE` y el error no se presenta como operación revertida.
+- Se cubre el caso de respuesta perdida de `appendRow`: antes de borrar el archivo o restaurar la versión previa, se reconcilia por ComprobanteID, DriveFileID, grupo y SHA-256. Si existe exactamente una fila íntegra, se devuelve éxito y se conserva el archivo; si el estado es ambiguo, se falla cerrado con `PAYMENT_VOUCHER_COMMIT_STATE_UNCERTAIN` y se preserva evidencia para reconciliación.
+- Contrato nuevo `accounting-payment-voucher-rollback.contract.test.js`: 4 escenarios de append previo a escritura, append persistido con ACK perdido, rollback fallido y lock ocupado.
+- CI: GitHub Actions run 46886897281, SHA exacto 3a6bd454c70abf3e2e47da32f1a5eb67548342cc, SUCCESS: 834/834 pruebas Node.js PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
+- Node CLI local NOT RUN; evidencia CI remota. BETA-FUNC-063 queda Pendiente beta para Sheets/Drive real. TASK-153 permanece En ejecución; no se crea C3.018.
+- Siguiente alcance elegible: continuar el inventario de superficies de documentos, búsquedas, exportaciones e importaciones en los servicios restantes, sin asumir que los contratos aislados sustituyen la verificación real de Apps Script/Drive.
