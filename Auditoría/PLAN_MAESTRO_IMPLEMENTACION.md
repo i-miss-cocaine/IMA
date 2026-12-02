@@ -6785,3 +6785,10 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - **Verificación:** no se ejecutó Node CLI local. El intento de checkout falló por DNS (`Could not resolve host: github.com`). El estado combinado de checks consultado para el HEAD no devolvió status checks y la herramienta de consulta de workflows no expone ejecuciones push; por tanto, CI queda **sin verificar**, no PASS. No se ejecutó Apps Script/Sheets/Drive real ni beta.
 - **Estado:** son incrementos parciales de TASK-153; la tarea sigue En ejecución. No se crea C3.018 ni se modifica la rama base. HEAD de código al cierre de estos cambios: `50fde6f197a53541192228cdc50610ea1e806ef4`. Rama base `NG_beta_0.0.0.1`: `44d9891132332e692dbe2ba8602b41f50a508a59`.
 - **Siguiente alcance elegible:** continuar el inventario de endpoints USER/ACADEMIC y superficies restantes de documentos, búsquedas, exportaciones e importaciones; ejecutar Node CLI/Actions cuando el entorno de verificación esté disponible.
+
+
+### Actualización de evidencia — continuidad USER/ACADEMIC y desbloqueo CI (2026-12-02)
+- Se localizó mediante REST Actions la ejecución push que no aparecía en la consulta especializada por commit. Run 46790721054, SHA 77de6e9: 698/701 PASS y 3 FAIL por expectativas de revalidación duplicada en el contrato ACADEMIC. Tras corregir los contratos, run 46790767684 (311), SHA exacto 50fde6f: 701/701 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- La evidencia es CI/REMOTO; Node CLI local sigue NOT RUN por DNS del checkout. Se documentó el procedimiento reutilizable y el caso en Normas_Desarollo.md §17.9 (versión 1.7) y changueslogs.txt. Esta actualización sustituye el estado “CI sin verificar” de la nota anterior, sin reescribir su registro histórico.
+- Apps Script/Sheets/Drive real y beta permanecen Pendiente beta. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal y no se crea C3.018.
+
