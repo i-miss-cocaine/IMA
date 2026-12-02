@@ -17450,17 +17450,22 @@ function getStudentFileAdministrativeReports(payload) {
   const movRows=movSheet?movSheet.getDataRange().getValues().slice(1):[];
   const docRows=docSheet?docSheet.getDataRange().getValues().slice(1):[];
   const userRows=userSheet?userSheet.getDataRange().getValues().slice(1):[];
-  const expCounts={};expRows.forEach(row=>{const id=String(row[0]||"").trim();if(id)expCounts[id]=(expCounts[id]||0)+1;});
-  const authorizedExpedientes=new Map(),authorizedPersonIds=new Set();
+  const expCounts={},personCounts={};
+  expRows.forEach(row=>{
+    const id=String(row[0]||"").trim(),personId=String(row[1]||"").trim();
+    if(id)expCounts[id]=(expCounts[id]||0)+1;
+    if(id&&personId)personCounts[personId]=(personCounts[personId]||0)+1;
+  });
+  const authorizedExpedientes=new Map(),authorizedStudentUserIds=new Set();
   expRows.forEach(row=>{
     const expId=String(row[0]||"").trim(),personId=String(row[1]||"").trim();
-    if(!expId||!personId||expCounts[expId]!==1)return;
+    if(!expId||!personId||expCounts[expId]!==1||personCounts[personId]!==1)return;
     const ownership=assertResourceOwnershipForScope_(ss,scope,"EXPEDIENTE_ESTUDIANTE",expId,"READ",payload);
     if(!ownership.authorized)return;
     const student=getStudentIdentityForPerson_(ss,personId);
     if(!student||!student.userId)return;
     authorizedExpedientes.set(expId,{row,student});
-    authorizedPersonIds.add(personId);
+    authorizedStudentUserIds.add(String(student.userId).trim());
   });
   let reportData=[],type=reporteTipo||"ESTADO_EXPEDIENTES";
   if(type==="ESTADO_EXPEDIENTES"){
@@ -17469,7 +17474,7 @@ function getStudentFileAdministrativeReports(payload) {
       return !estadoFilter||state.toLowerCase()===String(estadoFilter).toLowerCase();
     }).map(([expId,item])=>{
       const user=userRows.find(row=>String(row[0]||"").trim()===item.student.userId);
-      const mat=matRows.find(row=>String(row[2]||"").trim()===String(item.row[1]||"").trim());
+      const mat=matRows.find(row=>String(row[2]||"").trim()===String(item.student.userId||"").trim());
       return {expedienteId:expId,codigoInstitucional:item.row[2],nombreCompleto:user?user[1]:"Estudiante "+expId,
         estadoExpediente:item.row[7]||"Activo",grado:mat?mat[4]:"N/A",seccion:mat?mat[5]:"N/A",
         periodoLectivo:mat?mat[6]:"2026",fechaCreacion:item.row[8]};
@@ -17480,7 +17485,7 @@ function getStudentFileAdministrativeReports(payload) {
       const matchesGrado=!grado||String(row[4]).toLowerCase()===String(grado).toLowerCase();
       const matchesSeccion=!seccion||String(row[5]).toLowerCase()===String(seccion).toLowerCase();
       const matchesEstado=!estadoFilter||String(row[8]).toLowerCase()===String(estadoFilter).toLowerCase();
-      return authorizedPersonIds.has(String(row[2]||"").trim())&&matchesAno&&matchesGrado&&matchesSeccion&&matchesEstado;
+      return authorizedStudentUserIds.has(String(row[2]||"").trim())&&matchesAno&&matchesGrado&&matchesSeccion&&matchesEstado;
     }).map(row=>({matriculaId:row[0],fecha:row[1],userId:row[2],alumno:row[3],grado:row[4],seccion:row[5],
       periodoLectivo:row[6],tipoMatricula:row[7],estadoMatricula:row[8]}));
   }else if(type==="REINCORPORACIONES_Y_MOVIMIENTOS"){
