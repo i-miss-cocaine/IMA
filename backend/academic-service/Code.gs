@@ -16924,66 +16924,118 @@ function mergeStudentFiles(payload) {
   const request = payload || {};
   const targetExpedienteId = String(request.targetExpedienteId || "").trim();
   const sourceExpedienteId = String(request.sourceExpedienteId || "").trim();
+  const motivo = String(request.motivo || "").trim();
   if (!targetExpedienteId || !sourceExpedienteId) throw new Error("targetExpedienteId y sourceExpedienteId son requeridos.");
   if (targetExpedienteId === sourceExpedienteId) throw new Error("EXPEDIENTE_MERGE_TARGET_MUST_DIFFER");
 
-  const permission = validateRolePermission("mergeStudentFiles", request);
-  if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true) throw new Error("VERIFIED_IDENTITY_REQUIRED");
-
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) throw new Error("EXPEDIENTE_MERGE_LOCK_BUSY");
-  try {
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-    if (!expSheet) throw new Error("RESOURCE_NOT_FOUND");
-    const expData = expSheet.getDataRange().getValues();
-    const targetMatches = [], sourceMatches = [];
-    for (let i = 1; i < expData.length; i++) {
-      const id = String(expData[i][0] || "").trim();
-      if (id === targetExpedienteId) targetMatches.push(i);
-      if (id === sourceExpedienteId) sourceMatches.push(i);
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!expSheet) throw new Error("RESOURCE_NOT_FOUND");
+  const resolvePair = function() {
+    const data = expSheet.getDataRange().getValues();
+    const target = [], source = [];
+    for (let i = 1; i < data.length; i++) {
+      const id = String(data[i][0] || "").trim();
+      if (id === targetExpedienteId) target.push({ row: data[i], index: i });
+      if (id === sourceExpedienteId) source.push({ row: data[i], index: i });
     }
-    if (!targetMatches.length || !sourceMatches.length) throw new Error("RESOURCE_NOT_FOUND");
-    if (targetMatches.length !== 1 || sourceMatches.length !== 1) throw new Error("RESOURCE_AMBIGUOUS");
-    const targetIdx = targetMatches[0], sourceIdx = sourceMatches[0];
-    if (String(expData[sourceIdx][7] || "").trim() === "Fusionado") throw new Error("EXPEDIENTE_ALREADY_MERGED");
-
-    const targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, expData[targetIdx], "permisoDocumental", "UPDATE");
-    if (!targetAccess || targetAccess.authorized !== true) throw new Error(targetAccess && targetAccess.code || "RESOURCE_SCOPE_DENIED");
-    const sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, expData[sourceIdx], "permisoDocumental", "UPDATE");
-    if (!sourceAccess || sourceAccess.authorized !== true) throw new Error(sourceAccess && sourceAccess.code || "RESOURCE_SCOPE_DENIED");
+    if (target.length !== 1 || source.length !== 1) throw new Error(target.length || source.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
+    if (!String(target[0].row[1] || "").trim() || String(target[0].row[1] || "").trim() !== String(source[0].row[1] || "").trim()) {
+      throw new Error("EXPEDIENTE_PERSON_MISMATCH");
+    }
+    if (String(target[0].row[7] || "Activo").trim() !== "Activo") throw new Error("EXPEDIENTE_MERGE_TARGET_NOT_ACTIVE");
+    if (String(source[0].row[7] || "").trim() === "Fusionado") throw new Error("EXPEDIENTE_ALREADY_MERGED");
+    return { data: data, target: target[0], source: source[0] };
+  };
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  let pair = resolvePair();
+  let targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.target.row, "permisoDocumental", "UPDATE");
+  let sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.source.row, "permisoDocumental", "UPDATE");
+  if (!targetAccess || targetAccess.authorized !== true) throw new Error(targetAccess && targetAccess.code || "RESOURCE_SCOPE_DENIED");
+  if (!sourceAccess || sourceAccess.authorized !== true) throw new Error(sourceAccess && sourceAccess.code || "RESOURCE_SCOPE_DENIED");
+  if (scope.institutionWide !== true && String(targetAccess.departmentId || "") !== String(sourceAccess.departmentId || "")) {
+    throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
+  }
+  const actorId = String(actor.userId).trim(), actorRole = String(actor.role || "").trim();
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) throw new Error("EXPEDIENTE_MERGE_LOCK_BUSY");
+    const freshActor = getVerifiedAcademicIdentity_(request);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== actorId ||
+        String(freshActor.role || "").trim() !== actorRole) throw new Error("SESSION_IDENTITY_CHANGED");
+    const freshScope = getVerifiedAcademicDepartmentScope_(request, ss, freshActor);
+    if (!freshScope || freshScope.authorized !== true) throw new Error(freshScope && freshScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+    pair = resolvePair();
+    targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.target.row, "permisoDocumental", "UPDATE");
+    sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, pair.source.row, "permisoDocumental", "UPDATE");
+    if (!targetAccess || targetAccess.authorized !== true || !sourceAccess || sourceAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    if (freshScope.institutionWide !== true && String(targetAccess.departmentId || "") !== String(sourceAccess.departmentId || "")) {
+      throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
+    }
 
     const docSheet = getOrCreateSheet(ss, "DocumentosEstudiante");
-    const docData = docSheet.getDataRange().getValues();
     const movSheet = getOrCreateSheet(ss, "MovimientosEstudiante");
-    const movData = movSheet.getDataRange().getValues();
-    for (let i = 1; i < docData.length; i++) {
-      if (String(docData[i][1] || "").trim() === sourceExpedienteId) {
-        docSheet.getRange(i + 1, 2).setValue(targetExpedienteId);
+    const docData = docSheet.getDataRange().getValues(), movData = movSheet.getDataRange().getValues();
+    const collectIds = function(data, idColumn, ownerColumn) {
+      const ids = [], counts = Object.create(null);
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][ownerColumn] || "").trim() !== sourceExpedienteId) continue;
+        const id = String(data[i][idColumn] || "").trim();
+        if (!id) throw new Error("MERGE_TRANSFER_ID_MISSING");
+        counts[id] = (counts[id] || 0) + 1;
+        ids.push({ id: id, row: i + 1 });
       }
-    }
-    for (let i = 1; i < movData.length; i++) {
-      if (String(movData[i][1] || "").trim() === sourceExpedienteId) {
-        movSheet.getRange(i + 1, 2).setValue(targetExpedienteId);
-      }
-    }
-
-    expSheet.getRange(sourceIdx + 1, 8).setValue("Fusionado");
-    expSheet.getRange(sourceIdx + 1, 11).setValue("Fusionado con expediente principal " + targetExpedienteId + ". Motivo: " + (request.motivo || "N/A"));
+      if (ids.some(function(item) { return counts[item.id] !== 1; })) throw new Error("MERGE_TRANSFER_ID_AMBIGUOUS");
+      return ids;
+    };
+    const docIds = collectIds(docData, 0, 1), movementIds = collectIds(movData, 0, 1);
     const mergeSheet = getOrCreateSheet(ss, "FusionesExpedientes");
-    mergeSheet.appendRow([
-      "FUS-" + Date.now(), targetExpedienteId, sourceExpedienteId,
-      request.motivo || "Fusión de expedientes duplicados", actor.userId, new Date().toISOString()
-    ]);
-    logStructuredEvent("ACADEMIC", "mergeStudentFiles", "WARN", "FILES_MERGED",
-      "Expediente " + sourceExpedienteId + " fusionado en " + targetExpedienteId,
-      { targetExpedienteId, sourceExpedienteId, motivo: request.motivo }, actor.role);
+    if (mergeSheet.getLastRow() === 0) mergeSheet.appendRow(["MergeID","TargetExpedienteID","SourceExpedienteID","Motivo","ActorUserID","Fecha","DocumentIDsJSON","MovementIDsJSON","Estado"]);
+    const mergeRows = mergeSheet.getDataRange().getValues();
+    const existing = mergeRows.filter(function(row, index) {
+      return index > 0 && String(row[2] || "").trim() === sourceExpedienteId &&
+        String(row[8] || "ACTIVA").trim().toUpperCase() === "ACTIVA";
+    });
+    if (existing.length) throw new Error("EXPEDIENTE_ALREADY_MERGED");
 
-    return { status: "success", message: "Expedientes fusionados correctamente. " + sourceExpedienteId + " se ha consolidado en " + targetExpedienteId + "." };
+    const mergeId = "FUS-" + (Utilities.getUuid ? Utilities.getUuid().replace(/-/g, "").toUpperCase() : String(Date.now()));
+    const oldSourceStatus = pair.source.row[7], oldSourceNote = pair.source.row[10];
+    const changedDocs = [], changedMovements = [];
+    try {
+      docIds.forEach(function(item) {
+        docSheet.getRange(item.row, 2).setValue(targetExpedienteId);
+        changedDocs.push(item.row);
+      });
+      movementIds.forEach(function(item) {
+        movSheet.getRange(item.row, 2).setValue(targetExpedienteId);
+        changedMovements.push(item.row);
+      });
+      expSheet.getRange(pair.source.index + 1, 8).setValue("Fusionado");
+      expSheet.getRange(pair.source.index + 1, 11).setValue("Fusionado con expediente principal " + targetExpedienteId + ". Motivo: " + (motivo || "N/A"));
+      mergeSheet.appendRow([mergeId, targetExpedienteId, sourceExpedienteId, motivo || "Fusión de expedientes duplicados",
+        actorId, new Date().toISOString(), JSON.stringify(docIds.map(function(item) { return item.id; })),
+        JSON.stringify(movementIds.map(function(item) { return item.id; })), "ACTIVA"]);
+    } catch (writeError) {
+      changedDocs.forEach(function(row) { try { docSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
+      changedMovements.forEach(function(row) { try { movSheet.getRange(row, 2).setValue(sourceExpedienteId); } catch (_) {} });
+      try { expSheet.getRange(pair.source.index + 1, 8).setValue(oldSourceStatus); expSheet.getRange(pair.source.index + 1, 11).setValue(oldSourceNote); } catch (_) {}
+      throw writeError;
+    }
+    try {
+      logStructuredEvent("ACADEMIC", "mergeStudentFiles", "WARN", "FILES_MERGED",
+        "Expediente " + sourceExpedienteId + " fusionado en " + targetExpedienteId,
+        { mergeId: mergeId, targetExpedienteId: targetExpedienteId, sourceExpedienteId: sourceExpedienteId,
+          documentCount: docIds.length, movementCount: movementIds.length, motivo: motivo }, actorRole);
+    } catch (_) {}
+    return { status: "success", mergeId: mergeId, movedDocuments: docIds.length, movedMovements: movementIds.length,
+      message: "Expedientes fusionados correctamente. " + sourceExpedienteId + " se ha consolidado en " + targetExpedienteId + "." };
   } finally {
-    lock.releaseLock();
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 
@@ -17055,50 +17107,122 @@ function unmergeStudentFiles(payload) {
   const request = payload || {};
   const sourceExpedienteId = String(request.sourceExpedienteId || "").trim();
   const motivoJustificado = String(request.motivoJustificado || "").trim();
+  const requestedMergeId = String(request.mergeId || "").trim();
   if (!sourceExpedienteId) throw new Error("sourceExpedienteId es obligatorio para desvincular un expediente.");
   if (motivoJustificado.length < 10) throw new Error("Debe proporcionar una justificación motivada de al menos 10 caracteres.");
-
-  const permission = validateRolePermission("unmergeStudentFiles", request);
-  if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actor = getVerifiedAcademicIdentity_(request);
-  if (!actor || actor.authorized !== true) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  if (!actor || actor.authorized !== true || !actor.userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  const mergeSheet = ss.getSheetByName("FusionesExpedientes");
+  const docSheet = ss.getSheetByName("DocumentosEstudiante");
+  const movSheet = ss.getSheetByName("MovimientosEstudiante");
+  if (!expSheet || !mergeSheet || !docSheet || !movSheet) throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED");
 
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) throw new Error("EXPEDIENTE_UNMERGE_LOCK_BUSY");
-  try {
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-    if (!expSheet) throw new Error("RESOURCE_NOT_FOUND");
+  const resolveUnmerge = function() {
     const expData = expSheet.getDataRange().getValues();
     const matches = [];
-    for (let i = 1; i < expData.length; i++) {
-      if (String(expData[i][0] || "").trim() === sourceExpedienteId) matches.push(i);
+    for (let i = 1; i < expData.length; i++) if (String(expData[i][0] || "").trim() === sourceExpedienteId) matches.push({ row: expData[i], index: i });
+    if (matches.length !== 1) throw new Error(matches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
+    const source = matches[0];
+    if (String(source.row[7] || "").trim() !== "Fusionado") throw new Error("EXPEDIENTE_NOT_MERGED");
+    const mergeData = mergeSheet.getDataRange().getValues();
+    const records = mergeData.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
+      return item.index > 0 && String(item.row[2] || "").trim() === sourceExpedienteId &&
+        (!requestedMergeId || String(item.row[0] || "").trim() === requestedMergeId) &&
+        String(item.row[8] || "").trim().toUpperCase() === "ACTIVA";
+    });
+    if (records.length !== 1) throw new Error(records.length ? "MERGE_RECORD_AMBIGUOUS" : "MERGE_REVERSAL_EVIDENCE_REQUIRED");
+    let documentIds, movementIds;
+    try {
+      documentIds = JSON.parse(String(records[0].row[6] || ""));
+      movementIds = JSON.parse(String(records[0].row[7] || ""));
+    } catch (_) { throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED"); }
+    if (!Array.isArray(documentIds) || !Array.isArray(movementIds) ||
+        documentIds.some(function(id) { return typeof id !== "string" || !id.trim(); }) ||
+        movementIds.some(function(id) { return typeof id !== "string" || !id.trim(); })) {
+      throw new Error("MERGE_REVERSAL_EVIDENCE_REQUIRED");
     }
-    if (!matches.length) throw new Error("RESOURCE_NOT_FOUND");
-    if (matches.length !== 1) throw new Error("RESOURCE_AMBIGUOUS");
-    const sourceIdx = matches[0];
-    if (String(expData[sourceIdx][7] || "").trim() !== "Fusionado") throw new Error("EXPEDIENTE_NOT_MERGED");
+    return { source: source, merge: records[0], targetExpedienteId: String(records[0].row[1] || "").trim(),
+      documentIds: documentIds, movementIds: movementIds };
+  };
+  const initial = resolveUnmerge();
+  const scope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+  const targetMatches = expSheet.getDataRange().getValues().slice(1).filter(function(row) {
+    return String(row[0] || "").trim() === initial.targetExpedienteId;
+  });
+  if (targetMatches.length !== 1 || String(targetMatches[0][1] || "").trim() !== String(initial.source.row[1] || "").trim()) {
+    throw new Error("EXPEDIENTE_PERSON_MISMATCH");
+  }
+  const sourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, initial.source.row, "permisoDocumental", "UPDATE");
+  const targetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, targetMatches[0], "permisoDocumental", "UPDATE");
+  if (!sourceAccess || sourceAccess.authorized !== true || !targetAccess || targetAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+  if (scope.institutionWide !== true && String(sourceAccess.departmentId || "") !== String(targetAccess.departmentId || "")) throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
 
-    const access = assertStudentExpedienteScopeAccess_(request, ss, expSheet, expData[sourceIdx], "permisoDocumental", "UPDATE");
-    if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
+  const actorId = String(actor.userId).trim(), actorRole = String(actor.role || "").trim();
+  const lock = LockService.getScriptLock();
+  let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) throw new Error("EXPEDIENTE_UNMERGE_LOCK_BUSY");
+    const freshActor = getVerifiedAcademicIdentity_(request);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== actorId ||
+        String(freshActor.role || "").trim() !== actorRole) throw new Error("SESSION_IDENTITY_CHANGED");
+    const freshScope = getVerifiedAcademicDepartmentScope_(request, ss, freshActor);
+    if (!freshScope || freshScope.authorized !== true) throw new Error(freshScope && freshScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED");
+    const fresh = resolveUnmerge();
+    if (fresh.targetExpedienteId !== initial.targetExpedienteId) throw new Error("MERGE_REVERSAL_STATE_CONFLICT");
+    const freshExpData = expSheet.getDataRange().getValues();
+    const targetRow = freshExpData.find(function(row, index) { return index > 0 && String(row[0] || "").trim() === fresh.targetExpedienteId; });
+    if (!targetRow || String(targetRow[1] || "").trim() !== String(fresh.source.row[1] || "").trim()) throw new Error("EXPEDIENTE_PERSON_MISMATCH");
+    const freshSourceAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, fresh.source.row, "permisoDocumental", "UPDATE");
+    const freshTargetAccess = assertStudentExpedienteScopeAccess_(request, ss, expSheet, targetRow, "permisoDocumental", "UPDATE");
+    if (!freshSourceAccess || freshSourceAccess.authorized !== true || !freshTargetAccess || freshTargetAccess.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    if (freshScope.institutionWide !== true && String(freshSourceAccess.departmentId || "") !== String(freshTargetAccess.departmentId || "")) throw new Error("CROSS_DEPARTMENT_MERGE_DENIED");
 
-    expSheet.getRange(sourceIdx + 1, 8).setValue("Activo");
-    expSheet.getRange(sourceIdx + 1, 11).setValue("Desvinculación/Reversión de fusión ejecutada por " + actor.userId + ". Motivo: " + motivoJustificado);
-    const histSheet = getOrCreateSheet(ss, "HistorialCambiosEntidad");
-    histSheet.appendRow([
-      "HIST-" + Date.now(), "ExpedientesEstudiantes", sourceExpedienteId,
-      "ReversionFusion", "Fusionado -> Activo", actor.userId, new Date().toISOString(), motivoJustificado
-    ]);
-    logStructuredEvent("ACADEMIC", "unmergeStudentFiles", "WARN", "FILES_UNMERGED",
-      "Fusión desvinculada para expediente " + sourceExpedienteId,
-      { sourceExpedienteId, mergeId: request.mergeId, motivoJustificado }, actor.role);
-
-    return {
-      status: "success", sourceExpedienteId, nuevoEstado: "Activo",
-      message: "Expediente " + sourceExpedienteId + " restaurado a estado Activo y desvinculado correctamente."
+    const resolveRows = function(sheet, ids) {
+      const data = sheet.getDataRange().getValues(), result = [];
+      ids.forEach(function(id) {
+        const matches = [];
+        for (let i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === id) matches.push(i);
+        if (matches.length !== 1 || String(data[matches[0]][1] || "").trim() !== fresh.targetExpedienteId) {
+          throw new Error("MERGE_REVERSAL_STATE_CONFLICT");
+        }
+        result.push(matches[0] + 1);
+      });
+      return result;
     };
+    const docRows = resolveRows(docSheet, fresh.documentIds), movementRows = resolveRows(movSheet, fresh.movementIds);
+    const changedDocs = [], changedMovements = [];
+    const sourceOldNote = fresh.source.row[10];
+    try {
+      docRows.forEach(function(row) { docSheet.getRange(row, 2).setValue(sourceExpedienteId); changedDocs.push(row); });
+      movementRows.forEach(function(row) { movSheet.getRange(row, 2).setValue(sourceExpedienteId); changedMovements.push(row); });
+      expSheet.getRange(fresh.source.index + 1, 8).setValue("Activo");
+      expSheet.getRange(fresh.source.index + 1, 11).setValue("Desvinculación de fusión " + fresh.merge.row[0] + " por " + actorId + ". Motivo: " + motivoJustificado);
+      mergeSheet.getRange(fresh.merge.index + 1, 9).setValue("REVERTIDA");
+    } catch (writeError) {
+      changedDocs.forEach(function(row) { try { docSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); } catch (_) {} });
+      changedMovements.forEach(function(row) { try { movSheet.getRange(row, 2).setValue(fresh.targetExpedienteId); } catch (_) {} });
+      try {
+        expSheet.getRange(fresh.source.index + 1, 8).setValue("Fusionado");
+        expSheet.getRange(fresh.source.index + 1, 11).setValue(sourceOldNote);
+        mergeSheet.getRange(fresh.merge.index + 1, 9).setValue("ACTIVA");
+      } catch (_) {}
+      throw writeError;
+    }
+    try {
+      logStructuredEvent("ACADEMIC", "unmergeStudentFiles", "WARN", "FILES_UNMERGED",
+        "Fusión " + fresh.merge.row[0] + " revertida para expediente " + sourceExpedienteId,
+        { sourceExpedienteId: sourceExpedienteId, targetExpedienteId: fresh.targetExpedienteId,
+          mergeId: fresh.merge.row[0], motivoJustificado: motivoJustificado }, actorRole);
+    } catch (_) {}
+    return { status: "success", sourceExpedienteId: sourceExpedienteId, nuevoEstado: "Activo",
+      restoredDocuments: docRows.length, restoredMovements: movementRows.length,
+      message: "Expediente " + sourceExpedienteId + " restaurado con evidencia de transferencia." };
   } finally {
-    lock.releaseLock();
+    if (held) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 

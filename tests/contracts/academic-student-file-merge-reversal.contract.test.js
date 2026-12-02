@@ -1,0 +1,78 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const source=fs.readFileSync(path.join(__dirname,"../../backend/academic-service/Code.gs"),"utf8");
+function extract(name){const start=source.indexOf("function "+name+"(");assert.notEqual(start,-1);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const m=next.exec(source);return source.slice(start,m?m.index:source.length);}
+function sheet(rows){let data=rows.map(r=>r.slice());return{getLastRow:()=>data.length,getDataRange:()=>({getValues:()=>data.map(r=>r.slice())}),appendRow:r=>data.push(r.slice()),getRange:(row,col)=>({setValue:v=>{data[row-1][col-1]=v;}}),rows:()=>data.map(r=>r.slice())};}
+function context(options={}){
+ const state={identityCalls:0,scopeCalls:0,accessCalls:0,lockCalls:0,releases:0};
+ const exp=sheet([["ExpedienteID","PersonaID","Codigo","","","","","EstadoExpediente","","","Observaciones"],["EXP-T","PERSON-1","T","","","","","Activo","","",""],["EXP-S",options.sourcePersonId||"PERSON-1","S","","","","","Activo","","",""]]);
+ const docs=sheet([["DocumentoID","ExpedienteID"],["DOC-S","EXP-S"],["DOC-T","EXP-T"]]);
+ const mov=sheet([["MovimientoID","ExpedienteID"],["MOV-S","EXP-S"],["MOV-T","EXP-T"]]);
+ const merges=sheet(options.mergeRows||[]);
+ const ss={getSheetByName:n=>({ExpedientesEstudiantes:exp,DocumentosEstudiante:docs,MovimientosEstudiante:mov,FusionesExpedientes:merges}[n]||null)};
+ const actor={authorized:true,userId:"DIR-1",role:"Director"};
+ const scopeSeq=options.scopeSequence||[options.scope||{authorized:true,institutionId:"INST-1",departmentIds:["DEP-A"],institutionWide:false}];
+ const accessSeq=options.accessSequence||[{authorized:true,departmentId:"DEP-A",accessType:"DEPARTMENT"},{authorized:true,departmentId:options.sourceDepartment||"DEP-A",accessType:"DEPARTMENT"},{authorized:true,departmentId:"DEP-A",accessType:"DEPARTMENT"},{authorized:true,departmentId:options.sourceDepartment||"DEP-A",accessType:"DEPARTMENT"}];
+ return{SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>ss},getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return options.actors?options.actors[Math.min(state.identityCalls-1,options.actors.length-1)]:actor;},
+  getVerifiedAcademicDepartmentScope_:()=>{state.scopeCalls++;return scopeSeq[Math.min(state.scopeCalls-1,scopeSeq.length-1)];},
+  assertStudentExpedienteScopeAccess_:()=>{state.accessCalls++;return options.accessSequence?accessSeq[Math.min(state.accessCalls-1,accessSeq.length-1)]:accessSeq[Math.min(state.accessCalls-1,accessSeq.length-1)];},
+  getOrCreateSheet:(spreadsheet,n)=>({DocumentosEstudiante:docs,MovimientosEstudiante:mov,FusionesExpedientes:merges}[n]),
+  LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.locked!==false;},releaseLock:()=>{state.releases++;}})},
+  Utilities:{getUuid:()=>"UUID-1234"},logStructuredEvent:()=>{},state,exp,docs,mov,merges};
+}
+test("mergeStudentFiles rechaza expedientes de personas diferentes antes del lock",()=>{
+ const c=context({sourcePersonId:"PERSON-2"});vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/EXPEDIENTE_PERSON_MISMATCH/);
+ assert.equal(c.state.lockCalls,0);assert.equal(c.docs.rows()[1][1],"EXP-S");
+});
+test("mergeStudentFiles bloquea fusiones entre departamentos para ámbito parcial",()=>{
+ const c=context({sourceDepartment:"DEP-B"});vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/CROSS_DEPARTMENT_MERGE_DENIED/);
+ assert.equal(c.state.lockCalls,0);
+});
+test("mergeStudentFiles mueve solo filas de origen y registra IDs para reversión exacta",()=>{
+ const c=context();vm.runInNewContext(extract("mergeStudentFiles"),c);
+ const r=c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S",motivo:"Duplicado confirmado"});
+ assert.equal(r.status,"success");assert.equal(r.movedDocuments,1);assert.equal(r.movedMovements,1);
+ assert.equal(c.docs.rows()[1][1],"EXP-T");assert.equal(c.docs.rows()[2][1],"EXP-T");
+ assert.equal(c.mov.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
+ const log=c.merges.rows()[0];assert.deepEqual(JSON.parse(log[6]),["DOC-S"]);assert.deepEqual(JSON.parse(log[7]),["MOV-S"]);assert.equal(log[8],"ACTIVA");
+ assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);
+});
+test("mergeStudentFiles no modifica datos si el lock no está disponible",()=>{
+ const c=context({locked:false});vm.runInNewContext(extract("mergeStudentFiles"),c);
+ assert.throws(()=>c.mergeStudentFiles({targetExpedienteId:"EXP-T",sourceExpedienteId:"EXP-S"}),/EXPEDIENTE_MERGE_LOCK_BUSY/);
+ assert.equal(c.docs.rows()[1][1],"EXP-S");assert.equal(c.exp.rows()[2][7],"Activo");
+});
+test("unmergeStudentFiles rechaza fusiones antiguas sin evidencia de filas transferidas",()=>{
+ const c=context({mergeRows:[["FUS-OLD","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString()]]});
+ c.exp.rows()[2][7]="Fusionado";
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_EVIDENCE_REQUIRED/);
+ assert.equal(c.state.lockCalls,0);assert.equal(c.exp.rows()[2][7],"Fusionado");
+});
+test("unmergeStudentFiles restaura únicamente IDs registrados y revierte el ledger",()=>{
+ const c=context({mergeRows:[["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
+ c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-T";c.mov.rows()[1][1]="EXP-T";
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ const r=c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"});
+ assert.equal(r.status,"success");assert.equal(r.restoredDocuments,1);assert.equal(r.restoredMovements,1);
+ assert.equal(c.docs.rows()[1][1],"EXP-S");assert.equal(c.mov.rows()[1][1],"EXP-S");assert.equal(c.exp.rows()[2][7],"Activo");assert.equal(c.merges.rows()[0][8],"REVERTIDA");
+ assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);
+});
+test("unmergeStudentFiles falla cerrado si un recurso transferido cambió desde la fusión",()=>{
+ const c=context({mergeRows:[["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
+ c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-OTHER";c.mov.rows()[1][1]="EXP-T";
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/MERGE_REVERSAL_STATE_CONFLICT/);
+ assert.equal(c.mov.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
+});
+test("unmergeStudentFiles revalida ownership bajo lock antes de restaurar",()=>{
+ const c=context({mergeRows:[["FUS-1","EXP-T","EXP-S","Motivo","DIR-1",new Date().toISOString(),'["DOC-S"]','["MOV-S"]',"ACTIVA"]]});
+ c.exp.rows()[2][7]="Fusionado";c.docs.rows()[1][1]="EXP-T";c.mov.rows()[1][1]="EXP-T";
+ const accessSeq=[{authorized:true,departmentId:"DEP-A"},{authorized:true,departmentId:"DEP-A"},{authorized:false,code:"RESOURCE_SCOPE_DENIED"}];
+ c.assertStudentExpedienteScopeAccess_=()=>{c.state.accessCalls++;return accessSeq[Math.min(c.state.accessCalls-1,accessSeq.length-1)];};
+ vm.runInNewContext(extract("unmergeStudentFiles"),c);
+ assert.throws(()=>c.unmergeStudentFiles({sourceExpedienteId:"EXP-S",mergeId:"FUS-1",motivoJustificado:"Reversión autorizada"}),/RESOURCE_SCOPE_DENIED/);
+ assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);assert.equal(c.docs.rows()[1][1],"EXP-T");assert.equal(c.exp.rows()[2][7],"Fusionado");
+});
