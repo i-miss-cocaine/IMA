@@ -70,7 +70,7 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
  });
  test(service+" local reference denies a revoked grant immediately",()=>{
   const h=harness(service,{policy:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",grant:true,revoked:true}),result=h.invoke();
-  assert.equal(result.status,"error");assert.equal(result.code,"DEPARTMENT_REFERENCE_GRANT_NOT_FOUND");
+  assert.equal(result.status,"error");assert.equal(result.code,"DEPARTMENT_REFERENCE_GRANT_INVALID");
  });
  test(service+" local reference denies an expired grant",()=>{
   const h=harness(service,{policy:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",grant:true,expired:true}),result=h.invoke();
