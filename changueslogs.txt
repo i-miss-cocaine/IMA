@@ -5546,3 +5546,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commit de código efaf7006b2bf8d23cfef4051630b143411fe9072; commit de prueba f95e6429ba61fcf3eb2df7626487db26274c3e91.
 - CI run 47039687089, SHA exacto f95e6429ba61fcf3eb2df7626487db26274c3e91: SUCCESS, 1073/1073 Node PASS, 11/11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-32: revalidación del escritor de migraciones bajo lock
+- `applyTrustedAccountingMigrationWrite_` invalida la identidad cacheada y vuelve a verificar actor, institución, membresía y permiso dinámico después de adquirir ScriptLock, antes de abrir hojas o escribir.
+- Contrato nuevo para revocación de permiso bajo lock, cambio de identidad bajo lock y denegación inicial sin lock ni acceso a Sheets.
+- Commit de código 3b17622d14a8fe2555cb126c3846a093f2199d21; commit de prueba 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11.
+- CI run 47040108904, SHA exacto 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11: SUCCESS, 1076/1076 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
