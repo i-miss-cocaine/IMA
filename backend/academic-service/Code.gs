@@ -17676,8 +17676,10 @@ function findDuplicateStudents(payload) {
   const userRows=userSheet?userSheet.getDataRange().getValues().slice(1):[];
   const normIdent=normalizeString(identificacion),normEmail=normalizeString(email),normPhone=String(telefono||"").replace(/\D/g,"");
   const normFullName=normalizeString(`${nombres||""} ${apellidos||""}`),normFechaNac=fechaNacimiento?String(fechaNacimiento).trim():"";
-  const candidates=[],expIdCounts={};
+  const candidates=[],expIdCounts=Object.create(null),admissionIdCounts=Object.create(null),userIdCounts=Object.create(null);
   expRows.forEach(row=>{const id=String(row[0]||"").trim();if(id)expIdCounts[id]=(expIdCounts[id]||0)+1;});
+  admRows.forEach(row=>{const id=String(row[0]||"").trim();if(id)admissionIdCounts[id]=(admissionIdCounts[id]||0)+1;});
+  userRows.forEach(row=>{const id=String(row[0]||"").trim();if(id)userIdCounts[id]=(userIdCounts[id]||0)+1;});
   expRows.forEach(e=>{
     const expId=String(e[0]||"").trim(),personId=String(e[1]||"").trim();
     if(!expId||!personId||expIdCounts[expId]!==1)return;
@@ -17685,6 +17687,7 @@ function findDuplicateStudents(payload) {
     if(!ownership.authorized)return;
     const studentIdentity=getStudentIdentityForPerson_(ss,personId);
     if(!studentIdentity||!studentIdentity.userId)return;
+    if(userIdCounts[studentIdentity.userId]!==1)return;
     const user=userRows.find(row=>String(row[0]||"").trim()===studentIdentity.userId);
     if(!user)return;
     const uNombre=user[1]||"",uEmail=user[4]||"",uPhone=user[5]?String(user[5]).replace(/\D/g,""):"",uIdent=normalizeString(user[8]);
@@ -17699,7 +17702,7 @@ function findDuplicateStudents(payload) {
   });
   admRows.forEach(row=>{
     const id=String(row[0]||"").trim(),state=String(row[11]||"").trim();
-    if(!id||id===String(solicitudId||"").trim()||["Rechazada","Retirada"].includes(state))return;
+    if(!id||admissionIdCounts[id]!==1||id===String(solicitudId||"").trim()||["Rechazada","Retirada"].includes(state))return;
     const ownership=assertAcademicAdmissionRequestScopeAccess_(ss,scope,id,payload);
     if(!ownership.authorized)return;
     const rowIdent=normalizeString(row[6]),rowName=normalizeString(`${row[4]||""} ${row[5]||""}`);
