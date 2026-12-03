@@ -55,6 +55,22 @@ test("findDuplicateStudents solo devuelve expedientes y solicitudes con ownershi
  assert.equal(result.candidates.find(item=>item.id==="EXP-A").identificacion,"1234****23");
  assert.equal(h.state.createSheetCalls,0);
 });
+test("findDuplicateStudents excluye usuarios con UserID ambiguo",()=>{
+ const h=harness(),rows=h.sheets.Usuarios.getDataRange().getValues();
+ rows.push(["STU-A","Identidad duplicada","","","otro@example.test","999000000","Estudiante","","0000000000000","PER-X","Activa"]);
+ h.sheets.Usuarios=sheet(rows);
+ const result=h.findDuplicateStudents({nombres:"Ana",apellidos:"Lopez",identificacion:"1234567890123",email:"ana@example.test"});
+ assert.equal(result.status,"success");
+ assert.deepEqual(Array.from(result.candidates,item=>item.id),["SOL-A"]);
+});
+test("findDuplicateStudents excluye solicitudes con SolicitudID duplicado",()=>{
+ const h=harness(),rows=h.sheets.SolicitudesAdmision.getDataRange().getValues();
+ rows.push(rows[1].slice());
+ h.sheets.SolicitudesAdmision=sheet(rows);
+ const result=h.findDuplicateStudents({nombres:"Ana",apellidos:"Lopez",identificacion:"1234567890123",email:"ana@example.test"});
+ assert.equal(result.status,"success");
+ assert.deepEqual(Array.from(result.candidates,item=>item.id),["EXP-A"]);
+});
 test("findDuplicateStudents no amplía el ámbito por ownership de otro departamento ni por payload",()=>{
  const h=harness();
  const result=h.findDuplicateStudents({nombres:"Luis",apellidos:"Perez",identificacion:"9876543210987",departamentoId:"DEP-B",institutionWide:true});
