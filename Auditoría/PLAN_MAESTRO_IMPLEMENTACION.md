@@ -6919,3 +6919,12 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI final: GitHub Actions run 47039687089, SHA exacto `f95e6429ba61fcf3eb2df7626487db26274c3e91`, SUCCESS: 1073/1073 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
 - Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
 - Siguiente alcance elegible: revisar las importaciones/exportaciones de ACADEMIC y ACCOUNTING con contratos existentes, empezando por preflight/confirmación de importaciones y filtrado departamental de exportaciones.
+
+
+### Continuidad C1.750-T153-32 — revalidación de escritor de migraciones bajo lock (2026-12-02)
+- `applyTrustedAccountingMigrationWrite_` ya no se basa únicamente en la identidad y permiso verificados antes del candado. Tras adquirir `ScriptLock`, invalida la caché de identidad de la solicitud, vuelve a verificar sesión/usuario/rol/institución/membresía, compara el actor original y revalida el permiso dinámico antes de abrir hojas o escribir.
+- Contrato nuevo `accounting-migration-writer-lock-permission.contract.test.js`: revocación de permiso bajo lock, cambio de identidad bajo lock y denegación inicial antes del lock; verifica liberación del candado y ausencia de acceso a Sheets cuando la autorización falla.
+- Commits: código `3b17622d14a8fe2555cb126c3846a093f2199d21`; pruebas `4fc8eb1ef20cc9f05da694e6fbae7c304723ab11`.
+- CI final: GitHub Actions run 47040108904, SHA exacto `4fc8eb1ef20cc9f05da694e6fbae7c304723ab11`, SUCCESS: 1076/1076 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
+- Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
+- Siguiente alcance elegible: auditar el orquestador `importDataWithColumnMapping` (previsualización confirmada, idempotencia, compensación parcial y auditoría) y sus writers remotos; después revisar exportaciones contables y reportes con alcance departamental.
