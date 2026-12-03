@@ -1,4 +1,4 @@
-name: Accounting Import Batch Resume Contract
+name: IMA Critical Data Operations Contracts
 on:
   push:
     branches:
@@ -23,7 +23,7 @@ on:
       - "tests/contracts/academic-backup-restore-dry-run.contract.test.js"
       - ".github/workflows/accounting-import-batch-resume.yml"
 jobs:
-  accounting-import-batch-resume:
+  critical-data-operations-contracts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
