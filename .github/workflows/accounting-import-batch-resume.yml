@@ -8,7 +8,11 @@ on:
       - "backend/academic-service/Code.gs"
       - "backend/user-service/Code.gs"
       - "js/accounting.js"
+      - "js/teacher.js"
+      - "teacher-dashboard.html"
+      - "tests/contracts/accounting-import-multilevel-validation.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
+      - "tests/contracts/accounting-import-multilevel-validation.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume-ui.contract.test.js"
       - "tests/contracts/accounting-import-batch-rollback.contract.test.js"
       - "tests/contracts/academic-backup-restore-dry-run.contract.test.js"
@@ -33,10 +37,12 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js tests/contracts/academic-backup-restore-dry-run.contract.test.js
+      - run: node --test tests/contracts/accounting-import-multilevel-validation.contract.test.js
       - run: node --check < backend/accounting-service/Code.gs
       - run: node --check < backend/academic-service/Code.gs
       - run: node --check < backend/user-service/Code.gs
       - run: node --check < js/accounting.js
+      - run: node --check < js/teacher.js
       - run: git diff --check HEAD^ HEAD
       - name: Check task-scoped diff from C3.020 entry HEAD
         run: git diff --check 3579be5157743a27101bbb214dc543f22040d764...HEAD
