@@ -115,6 +115,14 @@
       first.value = "";
       formSelect.appendChild(first);
       form.appendChild(wrapField("Formulario", formSelect));
+      var versionInput = element("input", "w-full rounded-xl border border-slate-300 p-3 text-sm");
+      versionInput.name = "version";
+      versionInput.placeholder = "Versión del formulario (ej. 1.0; opcional)";
+      form.appendChild(wrapField("Versión impresa (si es anterior)", versionInput));
+      formSelect.addEventListener("change", function () {
+        var selected = formSelect.options[formSelect.selectedIndex];
+        if (!versionInput.value && selected && selected.dataset.version) versionInput.value = selected.dataset.version;
+      });
       var requestId = element("input", "w-full rounded-xl border border-slate-300 p-3 text-sm");
       requestId.name = "solicitudId";
       requestId.placeholder = "ID de solicitud existente (opcional)";
@@ -377,13 +385,15 @@
       }
       var attachments = await Promise.all(files.map(base64File));
       var result = await api("registerPhysicalFormReception", {
-        formId: form.elements.formId.value, solicitudId: form.elements.solicitudId.value || "",
-        idempotencyKey: (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : "FIS-" + Date.now() + "-" + Math.random().toString(36).slice(2)),
+        formId: form.elements.formId.value, version: form.elements.version.value || (form.elements.formId.options[form.elements.formId.selectedIndex] && form.elements.formId.options[form.elements.formId.selectedIndex].dataset.version) || "",
+        solicitudId: form.elements.solicitudId.value || "",
+        idempotencyKey: form.dataset.idempotencyKey || (form.dataset.idempotencyKey = (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : "FIS-" + Date.now() + "-" + Math.random().toString(36).slice(2))),
         estudianteId: form.elements.estudianteId.value || "", personaPresenta: form.elements.personaPresenta.value,
         observaciones: form.elements.observaciones.value, adjuntos: attachments
       });
       if (!result || result.status !== "success") throw new Error(result && (result.code || result.message) || "No se pudo registrar la recepción.");
       form.reset();
+      delete form.dataset.idempotencyKey;
       window.alert("Recepción registrada. Solicitud: " + result.solicitudId);
       await loadForms();
     } catch (error) { window.alert(error.message); }
