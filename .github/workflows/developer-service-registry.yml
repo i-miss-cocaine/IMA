@@ -21,6 +21,9 @@ on:
       - "dashboard-recursos-humanos.html"
       - "dashboard-coordinacion.html"
       - "js/developer.js"
+      - "js/institutional-forms.js"
+      - "student-dashboard.html"
+      - "dashboard-secretaria.html"
       - "js/admission-department-routing-admin.js"
       - "js/teacher.js"
       - "tests/contracts/**"
@@ -28,6 +31,9 @@ on:
       - "tests/contracts/academic-student-document-secure-stream.contract.test.js"
       - "tests/contracts/academic-student-file-read-scope.contract.test.js"
       - "js/secretary.js"
+      - "js/institutional-forms.js"
+      - "student-dashboard.html"
+      - "js/student.js"
       - "js/teacher.js"
   pull_request:
     branches: [NG_beta_0.0.0.1_work]
@@ -72,6 +78,7 @@ jobs:
       - run: node --check < js/legacy-document-inventory.js
       - run: node --check < js/ui-common.js
       - run: node --check < js/developer.js
+      - run: node --check < js/institutional-forms.js
       - run: node --check < js/admission-department-routing-admin.js
       - run: node --check < js/teacher.js
       - run: node --test tests/contracts/*.test.js
