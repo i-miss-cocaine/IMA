@@ -35,7 +35,11 @@ function harness(options={}){
  const folder={createFile:()=>file},actor={authorized:true,userId:"STAFF-1",role:"Secretaría"};
  const ss={getSheetByName:name=>name==="DocumentosEstudiante"?documents:name==="HistorialVersionesDocumentos"?history:null};
  const context={
-  SPREADSHEET_ID:"SS-1",assertStudentRequestScopeAccess_:()=>({authorized:true}),getVerifiedAcademicIdentity_:()=>actor,
+  SPREADSHEET_ID:"SS-1",computeDocumentSHA256:()=>"a".repeat(64),
+  freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
+  getStudentDocumentDuplicatePolicy_:()=>"RECHAZAR_DUPLICADO_EXACTO",findStudentDocumentHashMatches_:()=>[],
+  verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"document.pdf"}),
+  assertStudentRequestScopeAccess_:()=>({authorized:true}),getVerifiedAcademicIdentity_:()=>actor,
   SpreadsheetApp:{openById:()=>ss},DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"}},
   Utilities:{base64Decode:()=>[1,2,3],newBlob:(bytes,mime,name)=>({bytes,mime,name}),getUuid:()=>"UUID-NEW-1"},
   getOrCreatePrivateStudentDocumentFolder_:()=>folder,
