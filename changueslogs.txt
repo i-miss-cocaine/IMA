@@ -5554,3 +5554,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commit de código 3b17622d14a8fe2555cb126c3846a093f2199d21; commit de prueba 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11.
 - CI run 47040108904, SHA exacto 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11: SUCCESS, 1076/1076 Node PASS, 11/11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por DNS de github.com. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-33: revalidación del ámbito de importación bajo lock
+- El writer de expedientes laborales vuelve a consultar el ámbito departamental después de ScriptLock. Los usuarios departamentales deben conservar el departamento activo; los roles institucionales deben conservar un snapshot verificado por lote/fila/institución/dominio/departamento.
+- `importDataWithColumnMapping` pasa activeDepartmentId, importBatchId, departmentId, departmentSnapshotId y departmentSnapshotRowId al writer.
+- Contratos para revocación/cambio de departamento, snapshot alterado y fila aún autorizada. El primer intento de tests falló porque el fixture omitía SPREADSHEET_ID; se corrigió sin cambiar el código probado.
+- Commits de código: feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1 y 0aa628b856c129588723211b02a27c9e94ece70e. Commits de prueba: 0b84eb0c7164d369c092fa09a1ceb12c49b7603d y f366c348966c3433585763c8e8d0f124dd3309c4.
+- CI final run 47041430611, SHA exacto f366c348966c3433585763c8e8d0f124dd3309c4: SUCCESS, 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue en ejecución; C3.017 continúa como último checkpoint formal.
