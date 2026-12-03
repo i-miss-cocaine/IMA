@@ -6,7 +6,7 @@ function sheet(rows){let data=rows.map(r=>r.slice());return{
  getDataRange:()=>({getValues:()=>data.map(r=>r.slice())}),getLastRow:()=>data.length,
  appendRow:r=>data.push(r.slice()),getRange:(row,col,nr,nc)=>({setValues:values=>{for(let i=0;i<nr;i++)for(let j=0;j<nc;j++)data[row-1+i][col-1+j]=values[i][j];}}),rows:()=>data.map(r=>r.slice())};}
 const docHeader=["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileID","X","FechaRecepcion","FechaVencimiento","EstadoRevision","SubidoPor","ValidadoPor","Observaciones","Version","Hash","SHA256","X","X"];
-const verHeader=["VersionID","DocumentoID","NombreArchivo","DriveFileID","X","FechaCreacion","ArchivadoPor","Motivo","FechaArchivado","VersionDocumento","SHA256"];
+const verHeader=["VersionID","DocumentoID","NombreArchivo","DriveFileID","X","FechaCreacion","ArchivadoPor","Motivo","FechaArchivado","VersionDocumento","SHA256","DocumentoReferenciaID"];
 function context(options={}){
  const state={accessCalls:0,identityCalls:0,lockCalls:0,releases:0,driveCalls:0};
  const docs=sheet(options.docs||[docHeader,["DOC-1","EXP-1","","PDF","current.pdf","CURRENT-FILE","","2026-12-01","","Aprobado","","DIR-1","","v2","a".repeat(64),"a".repeat(64),"",""]]);
