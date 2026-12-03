@@ -18866,7 +18866,7 @@ function computeDocumentSHA256(contentOrBase64) {
 }
 function ensureDocumentVersionHistorySchema_(sheet) {
   const headers = ["VersionID","DocumentoID","NombreArchivo","DriveFileId","DriveUrl","FechaCreacion","ArchivadoPor",
-    "MotivoArchivado","FechaArchivado","VersionDocumento","SHA256"];
+    "MotivoArchivado","FechaArchivado","VersionDocumento","SHA256","DocumentoReferenciaID"];
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
     return sheet;
@@ -19036,7 +19036,7 @@ function getStudentDocuments(payload) {
     }).map(function(versionRow) {
       return { versionId: versionRow[0], documentoId: versionRow[1], nombreArchivo: versionRow[2],
         fechaCreacion: versionRow[5], archivadoPor: versionRow[6], motivoArchivado: versionRow[7],
-        fechaArchivado: versionRow[8], versionDocumento: versionRow[9] || "", sha256Hash: versionRow[10] || "" };
+        fechaArchivado: versionRow[8], versionDocumento: versionRow[9] || "", sha256Hash: versionRow[10] || "",\n        documentoReferenciaId: String(versionRow[11] || ""), esReferenciaSinCopia: !!String(versionRow[11] || "") };
     });
     return { documentoId: docId, expedienteId: row[1], solicitudId: row[2], tipoDocumento: row[3],
       nombreArchivo: row[4], fechaRecepcion: row[7], fechaVencimiento: row[8], estadoRevision: row[9],
@@ -19205,12 +19205,12 @@ function restoreDocumentVersion(payload) {
     updated[13] = targetVersion;
     updated[14] = targetHash;
     updated[15] = targetHash;
-    updated[17] = "";
+    updated[17] = String(targetVer[11] || "");
     const versionHistoryId = "VER-" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
     try {
       verSheet.appendRow([versionHistoryId, documentoId, currDoc[4] || "", currentFileId, "",
         currDoc[7] || now, freshActor.userId, "Reemplazado por restauración a versión " + versionId + ". Motivo: " + (motivo || "Restauración manual"),
-        now, String(currDoc[13] || "legacy"), currentHash]);
+        now, String(currDoc[13] || "legacy"), currentHash, String(currDoc[17] || "")]);
       docSheet.getRange(docIdx + 1, 1, 1, 18).setValues([updated]);
     } catch (writeError) {
       let reconciled;
@@ -24140,7 +24140,7 @@ function uploadStudentDocument(payload) {
         if (oldFileId) {
           historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase(); historyAppendAttempted=true;
           historySheet.appendRow([historyId,String(old[0] || ""),old[4] || "",oldFileId,"",old[7] || now,
-            freshActor.userId,"Sustitución por referencia documental idéntica",now,String(old[13] || "legacy"),oldHash]);
+            freshActor.userId,"Sustitución por referencia documental idéntica",now,String(old[13] || "legacy"),oldHash,String(old[17] || "")]);
         }
         sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
       } else {
@@ -24180,7 +24180,7 @@ function uploadStudentDocument(payload) {
       if(oldFileId){
         historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase();historyAppendAttempted=true;
         historySheet.appendRow([historyId,String(old[0] || ""),old[4] || "",oldFileId,"",old[7] || now,
-          freshActor.userId,"Sustitución por nueva versión subida",now,String(old[13] || "legacy"),oldHash]);
+          freshActor.userId,"Sustitución por nueva versión subida",now,String(old[13] || "legacy"),oldHash,String(old[17] || "")]);
       }
       sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
     }else{
