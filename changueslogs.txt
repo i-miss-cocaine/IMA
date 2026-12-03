@@ -5608,11 +5608,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Node CLI local NOT RUN; Apps Script/Drive/Sheets real Pendiente beta en BETA-FUNC-163. TASK-133 beta BETA-FUNC-162 sigue pendiente.
 - HEAD funcional/CI: 0a0de227ffcb4da7d8d173270a04f2560821cf38; rama base intacta. Siguiente subflujo: TASK-144/F40-02 para documentos laborales y escolares; backups/migración se aíslan hasta satisfacer F27/F29.
 
-[2026-12-03] C3.025 — TASK-144 / F40-02 cerrada en código/CI.
-- Integridad SHA-256 por versión en DocumentosLaborales y DocumentosEscolaresEmitidos; verificación del binario real en descarga laboral y consulta/descarga CUV; migración histórica explícita RETROSPECTIVO.
-- Revisión corrigió revalidación de identidad bajo ScriptLock en generateSchoolDocument y verifySchoolDocumentByCUV; se cubrieron timeout y liberación del lock.
-- Se corrigió el filtro push del workflow y se añadió el contrato de timeout CUV.
-- CI final: run 47214154678 SUCCESS (80/80 + 14/14 + 11/11 contratos, node --check y diff-check PASS); run 47214154703 SUCCESS (1,185/1,185 Node PASS, 16/16 node --check, diff-check PASS), Node 24.22.3.
+[2026-12-03] C3.025 — TASK-144 / F40-02 cerrada en código/CI; cierre consolidado tras auditoría de despacho y permisos.
+- SHA-256 independiente por versión en documentos laborales y escolares; verificación del binario real en descarga laboral y consulta/descarga CUV; migración histórica explícita RETROSPECTIVO.
+- Se revalidan identidad y permisos bajo ScriptLock en configuración de plantillas, emisión, verificación CUV/descarga y migración. El despacho real de los endpoints se registra y el catálogo central USER incluye las acciones.
+- Incidencia corregida: el primer despacho no estaba completo en catálogo central; se agregaron cinco acciones ACCOUNTING y tres acciones/permiso ACADEMIC. Los fixtures de scope fueron actualizados para simular el autorizador.
+- CI final: run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check, diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check, diff-check PASS), Node.js 24.22.3.
 - Node CLI local NOT RUN; ejecución remota en runners GitHub Actions. BETA-FUNC-164 queda Pendiente beta para Apps Script/Drive/Sheets reales.
-- Commit funcional/CI: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
-- Siguiente subflujo: TASK-142 / F40-01, aislar streaming autenticado para roles autorizados; acceso Auditor pendiente de TASK-147.
+- Commits funcionales y de contratos: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8; 4b049b10325b3ec8f0707d2080bfa1f2c599a9db; 3edd0715f273dec9844903d843c27bf51ba10bdd; e7bc390c7a35f23ce95be71a68e8f51690adf827; 11e33219ea600b28576b800c09272f39e5c94905.
+- HEAD funcional/CI: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente subflujo: TASK-142 / F40-01; acceso Auditor pendiente del prerrequisito de rol/alcance.

@@ -3937,6 +3937,9 @@
 - **Evidencia CI:** run 47214154678 SUCCESS (80/80 + 14/14 + 11/11 contratos, sintaxis y diff-check PASS); run 47214154703 SUCCESS (1,185/1,185 Node PASS, 16/16 node --check, diff-check PASS), Node.js 24.22.3.
 - **Límites:** BETA-FUNC-164 pendiente para Apps Script/Drive/Sheets reales. No se cierra backup/restauración binaria (TASK-151/152), migración masiva/bitácora (F29-Task11/15) ni firma criptográfica (TASK-148).
 
+- **Ajuste de cierre posterior a C3.025 (2026-12-03):** se incorporó el despacho real de los endpoints escolares y laborales; se completó el catálogo central con configureSchoolDocumentTemplate, generateSchoolDocument, getSchoolDocumentFile, migrateLegacyAccountingDocumentHash y verifySchoolDocumentByCUV; cada operación escolar exige su permiso específico y revalida identidad/permisos bajo ScriptLock. Los fixtures de alcance reflejan el autorizador y conservan las pruebas de denegación/timeout.
+- **Evidencia CI consolidada:** run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check y diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check y diff-check PASS). HEAD funcional/CI: 11e33219ea600b28576b800c09272f39e5c94905.
+
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6241-6272; clave TASK-145; asignación única: Secretaria -->
 
 ---

@@ -377,3 +377,10 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - Se superó el fallo DNS del checkout local usando GitHub REST para inspección y el workflow Actions ya existente para ejecutar la suite completa. Se identificó el fallo inicial de tres expectativas de autorización obsoletas, se corrigieron sin debilitar cobertura y se confirmó el run 46790767684: 701/701 pruebas, 11 node --check y diff-check PASS.
 - Evidencia remota ligada al SHA funcional 50fde6f197a53541192228cdc50610ea1e806ef4. Node CLI local sigue NOT RUN; beta real Pendiente.
 - Registro detallado en `changueslogs.txt`. TASK-153 continúa En ejecución; C3.017 es el último checkpoint formal.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-144 cierre consolidado
+- Se revisó el despacho real de ACCOUNTING: commit 4b049b1 añadió rutas escolares/laborales que faltaban; la primera ejecución de Developer Service Registry detectó cinco acciones fuera del catálogo central.
+- Commit 3edd071 añadió las acciones al catálogo USER y permisos operativos para configurar plantillas, emitir, verificar CUV/descargar y migrar hashes; la identidad y permiso se revalidan bajo ScriptLock. Los commits e7bc390 y 11e3321 ajustaron contratos/fixtures para reflejar la autorización sin reducir cobertura.
+- CI final: run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check, diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check, diff-check PASS), Node.js 24.22.3.
+- HEAD funcional/CI verificado: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- BETA-FUNC-164 sigue Pendiente beta real; Node CLI local NOT RUN. Siguiente subflujo: TASK-142 / F40-01; no conceder acceso Auditor mientras su prerrequisito específico permanezca pendiente.
