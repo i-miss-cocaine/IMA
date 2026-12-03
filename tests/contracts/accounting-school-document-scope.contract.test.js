@@ -132,7 +132,7 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
     DocumentosEscolaresEmitidos: { getDataRange: () => ({ getValues: () => rows }) },
     FirmasConformidades: { getLastRow: () => 2, getDataRange: () => ({ getValues: () => signatures }) }
   };
-  const file = { isTrashed: () => false, getSharingAccess: () => "PRIVATE", getBlob: () => ({ getBytes: () => [1,2,3] }), getName: () => "documento.pdf" };
+  const file = { isTrashed: () => false, getSharingAccess: () => "PRIVATE", getSize: () => 3, getBlob: () => ({ getBytes: () => [1,2,3], getContentType: () => "application/pdf" }), getMimeType: () => "application/pdf", getName: () => "documento.pdf" };
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
@@ -144,7 +144,7 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
     computeDocumentSHA256: () => hash,
     logStructuredEvent: () => { auditCalls++; }
   };
-  vm.runInNewContext(extractFunction(source, "verifySchoolDocumentByCUV"), context);
+  for (const name of ["logAccountingDocumentIntegrityEvent_","readPrivateAccountingDocumentBinary_","verifyAccountingDocumentIntegritySha256_","verifySchoolDocumentByCUV"]) vm.runInNewContext(extractFunction(source, name), context);
   const result = context.verifySchoolDocumentByCUV({ cuv: "CUV-2026-123456" });
   assert.equal(result.status, "success");
   assert.equal(result.documento.integridadVerificada, true);
