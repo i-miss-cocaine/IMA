@@ -104,4 +104,3 @@ test("getTeacherImprovementPlans rechaza esquema de columnas desconocido",()=>{
  const r=h.context.getTeacherImprovementPlans({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
  assert.equal(r.status,"error");assert.equal(r.code,"IMPROVEMENT_PLAN_SCHEMA_MISMATCH");
 });
-
