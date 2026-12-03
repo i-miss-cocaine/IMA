@@ -21658,6 +21658,22 @@ function executeSelectiveRestoreWithIntegrity(payload) {
     var actorRole = String(input._verifiedRole || input.authRole || row[5] || "UNKNOWN");
     var preBackup = createSystemBackup({ userId: actorId, authRole: actorRole });
     if (!preBackup || preBackup.status !== "success" || !preBackup.fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_FAILED", details: preBackup };
+    if (String(preBackup.fileId) === fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_ID_COLLISION" };
+    var preBackupValidation;
+    try {
+      var preBackupFile = DriveApp.getFileById(preBackup.fileId);
+      preBackupValidation = backupValidateContent_(preBackupFile.getBlob().getDataAsString());
+    } catch (preBackupReadError) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["PRE_BACKUP_INVALID", row[11], preBackup.fileId,
+        JSON.stringify({ code: "RESTORE_PRE_BACKUP_INVALID", message: preBackupReadError.message })]]);
+      return { status: "error", code: "RESTORE_PRE_BACKUP_INVALID", preRestoreBackupFileId: preBackup.fileId, message: preBackupReadError.message };
+    }
+    if (!preBackupValidation.isValid || !preBackupValidation.restoreEligible) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["PRE_BACKUP_INVALID", row[11], preBackup.fileId,
+        JSON.stringify({ code: "RESTORE_PRE_BACKUP_INVALID", validation: preBackupValidation.code || "BACKUP_SHA256_REQUIRED" })]]);
+      return { status: "error", code: "RESTORE_PRE_BACKUP_INVALID", preRestoreBackupFileId: preBackup.fileId,
+        validation: preBackupValidation.code || "BACKUP_SHA256_REQUIRED" };
+    }
     var preserveGrades = getPreserveHistoricGradesOnRestore_(), applied = [], postCheck = null;
     try {
       var preApplyComparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: selected, spreadsheet: ss });
