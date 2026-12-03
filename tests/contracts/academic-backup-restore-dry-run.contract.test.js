@@ -470,3 +470,30 @@ test("execution invalidates a preview when live rows change after simulation", (
   assert.equal(simSheet.getDataRange().getValues()[1][10], "STALE");
   assert.equal(runtime.logs.some(entry => entry[3] === "RESTORE_PREVIEW_STALE"), true);
 });
+
+
+test("selective restore blocks deletion of records referenced by an unselected live dataset", () => {
+  const writes = [];
+  const ss = makeSpreadsheet({
+    Matriculas: makeSheet("Matriculas", [
+      ["MatriculaID", "UserId"], ["M-1", "U-1"], ["M-2", "U-1"]
+    ], writes),
+    Usuarios: makeSheet("Usuarios", [["UserId", "PersonaID"], ["U-1", "P-1"]], writes),
+    CalificacionesEstudiantes: makeSheet("CalificacionesEstudiantes", [
+      ["ID", "MatriculaID", "Nota"], ["G-1", "M-2", 85]
+    ], writes)
+  }, writes);
+  const runtime = makeRuntime({ ss });
+  const backup = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"]]
+  });
+  const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: backup.data, selectedDatasets: ["Matriculas"], spreadsheet: ss
+  });
+  assert.equal(impact.canRestore, false);
+  assert.ok(impact.blockedDatasets.includes("Matriculas"));
+  assert.ok(impact.brokenDependencies.some(item =>
+    item.direction === "INBOUND" && item.targetDataset === "Matriculas" && item.referenceId === "M-2"
+  ));
+  assert.equal(writes.length, 0);
+});
