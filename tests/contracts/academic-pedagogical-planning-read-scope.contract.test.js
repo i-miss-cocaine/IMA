@@ -3,7 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const source=fs.readFileSync(path.join(__dirname,"../../backend/academic-service/Code.gs"),"utf8");
 function extract(name){const start=source.indexOf("function "+name+"(");assert.notEqual(start,-1);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const match=next.exec(source);return source.slice(start,match?match.index:source.length);}
 function sheet(rows){const data=rows.map(row=>row.slice());return{getDataRange:()=>({getValues:()=>data.map(row=>row.slice())})};}
-const planRows=[["PlanificacionID","DocenteUserID","Grado","Seccion","Asignatura","Periodo","Titulo","CompetenciasJSON","Objetivo","ContenidosJSON","RecursosJSON","Version","Estado","FechaCreacion","FechaActualizacion"],
+const planRows=[["PlanificacionID","DocenteUserId","Grado","Seccion","Asignatura","Periodo","TituloUnidad","CompetenciasJSON","ObjetivosAprendizaje","ContenidosJSON","RecursosActividadesJSON","Version","Estado","FechaCreacion","UltimaActualizacion"],
  ["PLAN-A","PROF-1","7","A","MAT-1","P1","Unidad A","[]","Obj A","[]","[]",1,"Activa","2026-01-01","2026-01-02"],
  ["PLAN-B","PROF-2","8","B","MAT-2","P1","Unidad B","[]","Obj B","[]","[]",1,"Activa","2026-01-01","2026-01-02"]];
 const reviewRows=[["RevisionID","PlanificacionID","Version","Estado","Observaciones","RevisorUserID","RevisorRol","FechaRevision"],
