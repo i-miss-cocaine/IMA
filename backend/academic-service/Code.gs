@@ -9989,265 +9989,280 @@ function saveTeacherImprovementPlan(payload) {
 
 
 // [F11-Task09] [P1] - Gestión de planificación pedagógica, jornalizaciones y guiones docentes
+function getVerifiedAcademicPlanningWriteScope_(payload, ss, actor) {
+  const role = String(actor && actor.role || "").trim();
+  if (role === "Profesor") return { authorized: true, role: role, actor: actor, departmentScope: null, areaScope: null, offerIndex: null };
+  const areaScope = getVerifiedAcademicAreaReadScope_(payload, ss);
+  if (!areaScope || areaScope.authorized !== true) {
+    return { authorized: false, code: areaScope && areaScope.code || "RESOURCE_SCOPE_DENIED" };
+  }
+  const institutionWide = areaScope.scopeType === "INSTITUTION" && areaScope.areaIds === null;
+  if (!institutionWide && (!areaScope.areaIds || typeof areaScope.areaIds.has !== "function")) {
+    return { authorized: false, code: "ACADEMIC_AREA_SCOPE_UNVERIFIED" };
+  }
+
+  let departmentScope = null;
+  if (role === "Coordinador") {
+    const areaSheet = ss && ss.getSheetByName("AreasCurricularesExtensiones");
+    if (!areaSheet) return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    let areaRecords;
+    try { areaRecords = getInstitutionalAreaRecords_(ss); }
+    catch (_) { return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_INVALID" }; }
+    const departmentIds = new Set();
+    for (const areaId of areaScope.areaIds) {
+      const matches = areaRecords.filter(item =>
+        String(item.areaId || "").trim().toUpperCase() === String(areaId || "").trim().toUpperCase() &&
+        item.isActive === true && String(item.departmentId || "").trim()
+      );
+      if (matches.length !== 1) return { authorized: false, code: "COORDINATION_SCOPE_AMBIGUOUS" };
+      departmentIds.add(String(matches[0].departmentId).trim().toUpperCase());
+    }
+    let institutionId = String(areaScope.scope && areaScope.scope.institutionId || "").trim();
+    if (!institutionId) {
+      try { if (typeof getIdentityInstitutionId_ === "function") institutionId = String(getIdentityInstitutionId_() || "").trim(); } catch (_) {}
+    }
+    if (!institutionId) {
+      try { institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim(); } catch (_) {}
+    }
+    if (!institutionId || !departmentIds.size) return { authorized: false, code: "COORDINATION_SCOPE_UNVERIFIED" };
+    departmentScope = { authorized: true, institutionId: institutionId, departmentIds: Array.from(departmentIds), institutionWide: false };
+  } else {
+    departmentScope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+    if (!departmentScope || departmentScope.authorized !== true) {
+      return { authorized: false, code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+  }
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true) {
+    return { authorized: false, code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+  }
+  return { authorized: true, role: role, actor: actor, areaScope: areaScope,
+    departmentScope: departmentScope, offerIndex: offerIndex };
+}
+
 function savePedagogicalPlanning(payload) {
+  const input = payload && typeof payload === "object" ? payload : {};
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PEDAGOGICAL_PLANNING_LOCK_TIMEOUT" };
   try {
-    const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
-    const callerId = (payload && payload._verifiedUserId) || "";
-    const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(verifiedRole) !== -1;
-    if (!isAuthorized) {
-      return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para gestionar planificación pedagógica." };
+    if (typeof clearRequestAuthorizationContext_ === "function") clearRequestAuthorizationContext_(input);
+    const actor = getVerifiedAcademicIdentity_(input);
+    if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    const role = String(actor.role || "").trim();
+    if (["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(role) === -1) {
+      return { status: "error", code: "UNAUTHORIZED" };
+    }
+    if (getDynamicPermissionsForRole(role, "savePedagogicalPlanning") !== true) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED" };
     }
 
-    const {
-      planificacionId,
-      docenteUserId,
-      grado,
-      seccion,
-      asignatura,
-      periodo,
-      tituloUnidad,
-      competencias,
-      objetivosAprendizaje,
-      contenidos,
-      recursosActividades,
-      estado,
-      version
-    } = payload || {};
-
-    const effectiveDocente = verifiedRole === "Profesor" ? callerId : (docenteUserId || "DOCENTE-TITULAR");
-    if (!effectiveDocente || !asignatura || !grado || (verifiedRole === "Profesor" && !callerId)) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "docenteUserId, asignatura y grado son campos requeridos." };
+    const planificacionId = String(input.planificacionId || "").trim();
+    if (planificacionId.length > 200) return { status: "error", code: "PEDAGOGICAL_PLAN_ID_INVALID" };
+    const effectiveDocente = role === "Profesor" ? String(actor.userId).trim() : String(input.docenteUserId || "").trim();
+    if (role === "Profesor" && input.docenteUserId && String(input.docenteUserId).trim() !== effectiveDocente) {
+      return { status: "error", code: "NOT_FOUND" };
+    }
+    const grado = String(input.grado || "").trim();
+    const seccion = String(input.seccion || "A").trim();
+    const asignatura = String(input.asignatura || "").trim();
+    const periodo = String(input.periodo || "1").trim();
+    if (!effectiveDocente || !grado || !seccion || !asignatura || !periodo) {
+      return { status: "error", code: "VALIDATION_ERROR", message: "docenteUserId, grado, sección, asignatura y periodo son requeridos." };
+    }
+    const competencias = input.competencias === undefined ? [] : input.competencias;
+    const contenidos = input.contenidos === undefined ? [] : input.contenidos;
+    const recursos = input.recursosActividades === undefined ? [] : input.recursosActividades;
+    if (!Array.isArray(competencias) || !Array.isArray(contenidos) || !Array.isArray(recursos)) {
+      return { status: "error", code: "PEDAGOGICAL_PLAN_PAYLOAD_INVALID" };
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "PlanificacionesPedagogicas");
-    const data = sheet.getDataRange().getValues();
+    const scope = getVerifiedAcademicPlanningWriteScope_(input, ss, actor);
+    if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED" };
+    const assignmentCache = Object.create(null);
+    const assignmentAllowed = function(teacherId, subject, grade, section, period) {
+      if (role === "Profesor") {
+        return hasActiveTeacherPlanningAssignment_(ss, teacherId, subject, grade, section, period);
+      }
+      if (!isAcademicPlanningAssignmentInScope_(ss, scope.departmentScope, scope.offerIndex, teacherId, subject, grade, section, period, assignmentCache)) return false;
+      const areaId = resolveAcademicAreaIdForCoordinator_(ss, subject, true);
+      if (!areaId) return false;
+      if (scope.areaScope.scopeType === "INSTITUTION" && scope.areaScope.areaIds === null) return true;
+      return !!scope.areaScope.areaIds && scope.areaScope.areaIds.has(String(areaId).trim().toUpperCase());
+    };
+    if (!assignmentAllowed(effectiveDocente, asignatura, grado, seccion, periodo)) {
+      return { status: "error", code: "NOT_FOUND" };
+    }
+
+    const headers = ["PlanificacionID", "DocenteUserId", "Grado", "Seccion", "Asignatura", "Periodo", "TituloUnidad", "CompetenciasJSON", "ObjetivosAprendizaje", "ContenidosJSON", "RecursosActividadesJSON", "Version", "Estado", "FechaCreacion", "UltimaActualizacion"];
+    let sheet = ss.getSheetByName("PlanificacionesPedagogicas");
+    let data = sheet ? sheet.getDataRange().getValues() : [];
+    let matches = [];
+    if (planificacionId) {
+      if (!sheet || data.length <= 1) return { status: "error", code: "PEDAGOGICAL_PLAN_NOT_FOUND" };
+      const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+      if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "PEDAGOGICAL_PLAN_SCHEMA_MISMATCH" };
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][0] || "").trim() === planificacionId) matches.push({ row: data[i], rowIndex: i });
+      }
+      if (matches.length !== 1) return { status: "error", code: matches.length ? "PEDAGOGICAL_PLAN_AMBIGUOUS" : "PEDAGOGICAL_PLAN_NOT_FOUND" };
+      const previous = matches[0].row;
+      if (String(previous[1] || "").trim() !== effectiveDocente ||
+          !assignmentAllowed(effectiveDocente, String(previous[4] || "").trim(), String(previous[2] || "").trim(),
+            String(previous[3] || "").trim(), String(previous[5] || "").trim())) {
+        return { status: "error", code: "NOT_FOUND" };
+      }
+    }
+
+    if (!sheet) {
+      if (planificacionId) return { status: "error", code: "PEDAGOGICAL_PLAN_NOT_FOUND" };
+      sheet = getOrCreateSheet(ss, "PlanificacionesPedagogicas");
+      data = sheet.getDataRange().getValues();
+    }
+    const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+    if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "PEDAGOGICAL_PLAN_SCHEMA_MISMATCH" };
 
     const now = new Date();
     const nowISO = now.toISOString();
-    let targetId = planificacionId ? String(planificacionId).trim() : "";
-    let nextVersion = version !== undefined ? Number(version) : 1;
-    let foundIdx = -1;
+    const requestedVersion = input.version === undefined ? null : Number(input.version);
+    let targetId = planificacionId;
+    let nextVersion = 1;
+    let auditCompletionRecorded = true;
+    const title = String(input.tituloUnidad || "").trim();
+    const objectives = String(input.objetivosAprendizaje || "").trim();
+    const status = String(input.estado || "Borrador").trim();
+    const compJson = JSON.stringify(competencias);
+    const contJson = JSON.stringify(contenidos);
+    const resourcesJson = JSON.stringify(recursos);
 
-    if (targetId && data.length > 1) {
-      for (let i = 1; i < data.length; i++) {
-        if (String(data[i][0]).trim() === targetId) {
-          foundIdx = i;
-          const currentVer = Number(data[i][11] || 1);
-          if (version === undefined) nextVersion = currentVer + 1;
-          break;
-        }
+    if (matches.length === 1) {
+      const previous = matches[0].row.slice();
+      const currentVersion = Number(previous[11] || 1);
+      nextVersion = requestedVersion === null ? currentVersion + 1 : requestedVersion;
+      if (!Number.isInteger(nextVersion) || nextVersion !== currentVersion + 1) {
+        return { status: "error", code: "PEDAGOGICAL_PLAN_VERSION_CONFLICT", currentVersion: currentVersion };
       }
-    }
-
-    if (verifiedRole === "Coordinador") {
-      const requestedArea = assertAcademicCoordinatorAreaAccess_(payload, ss, asignatura, true);
-      if (!requestedArea.authorized) return { status: "error", code: requestedArea.code || "COORDINATION_SCOPE_DENIED" };
-      if (foundIdx !== -1) {
-        const existingArea = assertAcademicCoordinatorAreaAccess_(payload, ss, data[foundIdx][4], true);
-        if (!existingArea.authorized) return { status: "error", code: existingArea.code || "COORDINATION_SCOPE_DENIED" };
-      }
-    }
-
-    if (verifiedRole === "Profesor") {
-      if (docenteUserId && String(docenteUserId).trim() !== callerId) return { status: "error", code: "NOT_FOUND" };
-      if (foundIdx !== -1 && String(data[foundIdx][1] || "").trim() !== callerId) return { status: "error", code: "NOT_FOUND" };
-      if (!hasActiveTeacherPlanningAssignment_(ss, callerId, asignatura, grado, seccion || "A", periodo || "1")) {
-        return { status: "error", code: "ACADEMIC_ASSIGNMENT_REQUIRED" };
-      }
-    }
-
-    const compJSON = JSON.stringify(competencias || []);
-    const contJSON = JSON.stringify(contenidos || []);
-    const recJSON = JSON.stringify(recursosActividades || []);
-    const planEstado = estado || "Borrador";
-
-    if (foundIdx !== -1) {
-      sheet.getRange(foundIdx + 1, 2).setValue(effectiveDocente);
-      sheet.getRange(foundIdx + 1, 3).setValue(grado);
-      sheet.getRange(foundIdx + 1, 4).setValue(seccion || "A");
-      sheet.getRange(foundIdx + 1, 5).setValue(asignatura);
-      sheet.getRange(foundIdx + 1, 6).setValue(periodo || "1");
-      sheet.getRange(foundIdx + 1, 7).setValue(tituloUnidad || "");
-      sheet.getRange(foundIdx + 1, 8).setValue(compJSON);
-      sheet.getRange(foundIdx + 1, 9).setValue(objetivosAprendizaje || "");
-      sheet.getRange(foundIdx + 1, 10).setValue(contJSON);
-      sheet.getRange(foundIdx + 1, 11).setValue(recJSON);
-      sheet.getRange(foundIdx + 1, 12).setValue(nextVersion);
-      sheet.getRange(foundIdx + 1, 13).setValue(planEstado);
-      sheet.getRange(foundIdx + 1, 15).setValue(nowISO);
-
-      logStructuredEvent("ACADEMIC", "savePedagogicalPlanning", "INFO", "PEDAGOGICAL_PLANNING_UPDATED", `Planificación ${targetId} actualizada a versión ${nextVersion}`, { planificacionId: targetId, version: nextVersion, estado: planEstado }, verifiedRole);
-
-      return {
-        status: "success",
-        planificacionId: targetId,
-        version: nextVersion,
-        estado: planEstado,
-        message: `Planificación pedagógica ${targetId} actualizada exitosamente a versión ${nextVersion}.`
-      };
+      const updated = previous.slice();
+      updated[1] = effectiveDocente;
+      updated[2] = grado;
+      updated[3] = seccion;
+      updated[4] = asignatura;
+      updated[5] = periodo;
+      updated[6] = title;
+      updated[7] = compJson;
+      updated[8] = objectives;
+      updated[9] = contJson;
+      updated[10] = resourcesJson;
+      updated[11] = nextVersion;
+      updated[12] = status;
+      updated[14] = nowISO;
+      const write = writeAcademicSupervisionRowUnderLock_(sheet, matches[0].rowIndex, previous, updated, "PEDAGOGICAL_PLAN");
+      if (!write || write.status !== "success") return write || { status: "error", code: "PEDAGOGICAL_PLAN_WRITE_FAILED" };
     } else {
-      targetId = "PLAN-PED-" + now.getFullYear() + "-" + Math.floor(100000 + Math.random() * 900000);
-      sheet.appendRow([
-        targetId,
-        effectiveDocente,
-        grado,
-        seccion || "A",
-        asignatura,
-        periodo || "1",
-        tituloUnidad || "",
-        compJSON,
-        objetivosAprendizaje || "",
-        contJSON,
-        recJSON,
-        nextVersion,
-        planEstado,
-        nowISO,
-        nowISO
-      ]);
-
-      logStructuredEvent("ACADEMIC", "savePedagogicalPlanning", "INFO", "PEDAGOGICAL_PLANNING_CREATED", `Planificación pedagógica ${targetId} creada exitosamente`, { planificacionId: targetId, docenteUserId: effectiveDocente, asignatura }, verifiedRole);
-
-      return {
-        status: "success",
-        planificacionId: targetId,
-        version: nextVersion,
-        estado: planEstado,
-        message: `Planificación pedagógica ${targetId} registrada exitosamente.`
-      };
-    }
-  } catch (error) {
-    logStructuredEvent("ACADEMIC", "savePedagogicalPlanning", "ERROR", "SAVE_PEDAGOGICAL_PLANNING_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
-  }
-}
-
-function isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, teacherUserId, subjectReference, grade, section, periodId, assignmentCache) {
-  const teacherId = String(teacherUserId || "").trim();
-  if (!teacherId || !departmentScope || departmentScope.authorized !== true ||
-      !offerIndex || offerIndex.authorized !== true || !offerIndex.byId) return false;
-  const cache = assignmentCache || Object.create(null);
-  if (!Object.prototype.hasOwnProperty.call(cache, teacherId)) {
-    cache[teacherId] = getAcademicTeacherAssignedOfferIds_(ss, teacherId);
-  }
-  const assignments = cache[teacherId];
-  if (!assignments || assignments.authorized !== true || !assignments.offerIds) return false;
-  const norm = value => String(value == null ? "" : value).normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-  const subjectKey = norm(subjectReference), gradeKey = norm(grade), sectionKey = norm(section), periodKey = norm(periodId);
-  if (!subjectKey || !gradeKey || !sectionKey) return false;
-  const matches = Object.keys(assignments.offerIds).filter(offerId => {
-    if (assignments.offerIds[offerId] !== true) return false;
-    const offer = offerIndex.byId[offerId];
-    if (!offer) return false;
-    const state = String(offer.estado || "").trim().toUpperCase();
-    if (["ACTIVO", "ACTIVA", "ACTIVE"].indexOf(state) === -1) return false;
-    const subjectMatches = norm(offer.asignaturaId) === subjectKey || norm(offer.materia) === subjectKey;
-    return subjectMatches && norm(offer.grado) === gradeKey && norm(offer.seccion) === sectionKey &&
-      (!periodKey || norm(offer.periodoId) === periodKey);
-  });
-  if (!matches.length) return false;
-  const departmentIds = Array.from(new Set(matches.map(offerId => String(offerIndex.byId[offerId].departmentId || "").trim().toUpperCase()).filter(Boolean)));
-  if (departmentIds.length !== 1) return false;
-  return academicDepartmentScopeAllows_(departmentScope, departmentIds[0]);
-}
-
-// ---------------------------------------------------------------------------
-// PLANIFICACIÓN PEDAGÓGICA Y REVISIÓN
-// ---------------------------------------------------------------------------
-function getPedagogicalPlannings(payload) {
-  try {
-    const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
-    const callerId = (payload && payload._verifiedUserId) || "";
-    const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(verifiedRole) !== -1;
-    if (!isAuthorized) {
-      return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para consultar planificaciones pedagógicas." };
-    }
-
-    const { planificacionId, docenteUserId, grado, seccion, asignatura, periodo, estado } = payload || {};
-    if (!callerId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const actor = { authorized: true, userId: callerId, role: verifiedRole };
-    const departmentScope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
-    if (!departmentScope || departmentScope.authorized !== true) return { status: "error", code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-    const sheet = ss.getSheetByName("PlanificacionesPedagogicas");
-    const data = sheet ? sheet.getDataRange().getValues() : [];
-
-    if (data.length <= 1) return { status: "success", totalPlanificaciones: 0, planificaciones: [] };
-
-    const offerIndex = getAcademicOfferDepartmentIndex_(ss);
-    if (!offerIndex || offerIndex.authorized !== true) return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
-    const assignmentCache = Object.create(null);
-    const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
-    if (verifiedRole === "Coordinador" && (!coordinatorScope || coordinatorScope.authorized !== true || !Array.isArray(coordinatorScope.areaIds))) return { status: "error", code: "NOT_FOUND" };
-    const planificaciones = [];
-    for (let i = 1; i < data.length; i++) {
-      const r = data[i];
-      const pId = String(r[0] || "").trim();
-      const docId = String(r[1] || "").trim();
-      const pGrado = String(r[2] || "").trim();
-      const pSeccion = String(r[3] || "").trim();
-      const pAsig = String(r[4] || "").trim();
-      const pPeriodo = String(r[5] || "").trim();
-      const pTitulo = String(r[6] || "").trim();
-      let comp = [];
-      try { comp = JSON.parse(r[7] || "[]"); } catch (e) { comp = [String(r[7] || "")]; }
-      const obj = String(r[8] || "").trim();
-      let cont = [];
-      try { cont = JSON.parse(r[9] || "[]"); } catch (e) { cont = [String(r[9] || "")]; }
-      let rec = [];
-      try { rec = JSON.parse(r[10] || "[]"); } catch (e) { rec = [String(r[10] || "")]; }
-      const ver = Number(r[11] || 1);
-      const est = String(r[12] || "").trim();
-      const fCreacion = r[13];
-      const fAct = r[14];
-
-      if (coordinatorScope) {
-        const areaId = resolveAcademicAreaIdForCoordinator_(ss, pAsig, true);
-        if (!areaId || !coordinatorScope.areaIds.some(function(value) {
-          return String(value).trim().toUpperCase() === areaId.toUpperCase();
-        })) continue;
+      nextVersion = requestedVersion === null ? 1 : requestedVersion;
+      if (nextVersion !== 1) return { status: "error", code: "PEDAGOGICAL_PLAN_VERSION_INVALID" };
+      targetId = "PLAN-PED-" + now.getFullYear() + "-" + Utilities.getUuid();
+      if (data.slice(1).some(row => String(row[0] || "").trim() === targetId)) {
+        return { status: "error", code: "PEDAGOGICAL_PLAN_ID_COLLISION" };
       }
-
-      if (!isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, docId, pAsig, pGrado, pSeccion, pPeriodo, assignmentCache)) continue;
-      if (verifiedRole === "Profesor" && docId !== callerId) continue;
-
-      if (planificacionId && pId !== String(planificacionId).trim()) continue;
-      if (docenteUserId && docId !== String(docenteUserId).trim()) continue;
-      if (grado && pGrado.toLowerCase() !== String(grado).toLowerCase().trim()) continue;
-      if (seccion && pSeccion.toLowerCase() !== String(seccion).toLowerCase().trim()) continue;
-      if (asignatura && pAsig.toLowerCase() !== String(asignatura).toLowerCase().trim()) continue;
-      if (periodo && pPeriodo !== String(periodo).trim()) continue;
-      if (estado && est.toLowerCase() !== String(estado).toLowerCase().trim()) continue;
-
-      planificaciones.push({
-        planificacionId: pId,
-        docenteUserId: docId,
-        grado: pGrado,
-        seccion: pSeccion,
-        asignatura: pAsig,
-        periodo: pPeriodo,
-        tituloUnidad: pTitulo,
-        competencias: comp,
-        objetivosAprendizaje: obj,
-        contenidos: cont,
-        recursosActividades: rec,
-        version: ver,
-        estado: est,
-        fechaCreacion: fCreacion,
-        ultimaActualizacion: fAct
-      });
+      const row = [targetId, effectiveDocente, grado, seccion, asignatura, periodo, title, compJson, objectives,
+        contJson, resourcesJson, nextVersion, status, nowISO, nowISO];
+      let appendError = null;
+      try { sheet.appendRow(row); } catch (error) { appendError = error; }
+      let persisted = [];
+      let readbackFailed = false;
+      try { persisted = sheet.getDataRange().getValues().slice(1).filter(item => String(item[0] || "").trim() === targetId); }
+      catch (_) { readbackFailed = true; }
+      if (persisted.length !== 1 || JSON.stringify(persisted[0]) !== JSON.stringify(row)) {
+        return { status: "error", code: readbackFailed ? "PEDAGOGICAL_PLAN_WRITE_UNCONFIRMED" :
+          (persisted.length > 1 ? "PEDAGOGICAL_PLAN_AMBIGUOUS" : (appendError ? "PEDAGOGICAL_PLAN_WRITE_FAILED" : "PEDAGOGICAL_PLAN_WRITE_UNCONFIRMED")) };
+      }
     }
 
-    return {
-      status: "success",
-      totalPlanificaciones: planificaciones.length,
-      planificaciones: planificaciones
-    };
+    try {
+      logStructuredEvent("ACADEMIC", "savePedagogicalPlanning", "INFO", planificacionId ? "PEDAGOGICAL_PLANNING_UPDATED" : "PEDAGOGICAL_PLANNING_CREATED",
+        "Planificación pedagógica guardada.", { planificacionId: targetId, version: nextVersion, estado: status, docenteUserId: effectiveDocente, actorId: actor.userId }, role);
+    } catch (_) { auditCompletionRecorded = false; }
+    return { status: "success", planificacionId: targetId, version: nextVersion, estado: status,
+      auditCompletionRecorded: auditCompletionRecorded,
+      message: "Planificación pedagógica guardada exitosamente." };
   } catch (error) {
-    logStructuredEvent("ACADEMIC", "getPedagogicalPlannings", "ERROR", "GET_PEDAGOGICAL_PLANNINGS_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    return { status: "error", code: error && error.message || "SAVE_PEDAGOGICAL_PLANNING_FAILED" };
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
+}
+
+function getPedagogicalPlannings(payload) {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const role = String(request._verifiedRole || "").trim();
+  const callerId = String(request._verifiedUserId || "").trim();
+  if (["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(role) === -1) {
+    return { status: "error", code: "UNAUTHORIZED" };
+  }
+  if (!callerId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const actor = { authorized: true, userId: callerId, role: role };
+  const departmentScope = getVerifiedAcademicDepartmentScope_(request, ss, actor);
+  if (!departmentScope || departmentScope.authorized !== true) {
+    return { status: "error", code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+  }
+  const sheet = ss.getSheetByName("PlanificacionesPedagogicas");
+  const data = sheet ? sheet.getDataRange().getValues() : [];
+  if (data.length <= 1) return { status: "success", totalPlanificaciones: 0, planificaciones: [] };
+  const headers = ["PlanificacionID", "DocenteUserId", "Grado", "Seccion", "Asignatura", "Periodo", "TituloUnidad", "CompetenciasJSON", "ObjetivosAprendizaje", "ContenidosJSON", "RecursosActividadesJSON", "Version", "Estado", "FechaCreacion", "UltimaActualizacion"];
+  const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+  if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "PEDAGOGICAL_PLAN_SCHEMA_MISMATCH" };
+  const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+  if (!offerIndex || offerIndex.authorized !== true) return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+  const coordinatorScope = role === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(request) : null;
+  if (role === "Coordinador" && (!coordinatorScope || coordinatorScope.authorized !== true || !Array.isArray(coordinatorScope.areaIds))) {
+    return { status: "error", code: "NOT_FOUND" };
+  }
+  const planIdCounts = Object.create(null);
+  data.slice(1).forEach(row => {
+    const id = String(row[0] || "").trim();
+    if (id) planIdCounts[id] = (planIdCounts[id] || 0) + 1;
+  });
+  const assignmentCache = Object.create(null);
+  const planificaciones = [];
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    const planId = String(row[0] || "").trim();
+    const docenteId = String(row[1] || "").trim();
+    const grado = String(row[2] || "").trim();
+    const seccion = String(row[3] || "").trim();
+    const asignatura = String(row[4] || "").trim();
+    const periodo = String(row[5] || "").trim();
+    if (!planId || planIdCounts[planId] !== 1) continue;
+    if (!isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, docenteId, asignatura, grado, seccion, periodo, assignmentCache)) continue;
+    if (role === "Profesor" && docenteId !== callerId) continue;
+    if (coordinatorScope) {
+      const areaId = resolveAcademicAreaIdForCoordinator_(ss, asignatura, true);
+      if (!areaId || !coordinatorScope.areaIds.some(value => String(value || "").trim().toUpperCase() === String(areaId).trim().toUpperCase())) continue;
+    }
+    if (request.planificacionId && planId !== String(request.planificacionId).trim()) continue;
+    if (request.docenteUserId && docenteId !== String(request.docenteUserId).trim()) continue;
+    if (request.grado && grado.toLowerCase() !== String(request.grado).toLowerCase().trim()) continue;
+    if (request.seccion && seccion.toLowerCase() !== String(request.seccion).toLowerCase().trim()) continue;
+    if (request.asignatura && asignatura.toLowerCase() !== String(request.asignatura).toLowerCase().trim()) continue;
+    if (request.periodo && periodo !== String(request.periodo).trim()) continue;
+    if (request.estado && String(row[12] || "").trim().toLowerCase() !== String(request.estado).toLowerCase().trim()) continue;
+    const parseArray = value => {
+      try { const parsed = value ? (typeof value === "string" ? JSON.parse(value) : value) : []; return Array.isArray(parsed) ? parsed : []; }
+      catch (_) { return []; }
+    };
+    const safeDate = value => { if (!value) return null; try { return new Date(value).toISOString(); } catch (_) { return null; } };
+    planificaciones.push({
+      planificacionId: planId, docenteUserId: docenteId, grado: grado, seccion: seccion, asignatura: asignatura,
+      periodo: periodo, tituloUnidad: row[6], competencias: parseArray(row[7]), objetivosAprendizaje: row[8],
+      contenidos: parseArray(row[9]), recursosActividades: parseArray(row[10]), version: Number(row[11] || 1),
+      estado: String(row[12] || "").trim(), fechaCreacion: safeDate(row[13]), ultimaActualizacion: safeDate(row[14])
+    });
+  }
+  return { status: "success", totalPlanificaciones: planificaciones.length, planificaciones: planificaciones };
 }
 
 // [F11-Task10] [P1] - Flujo de entrega, observaciones y aprobación de documentación docente
