@@ -5522,3 +5522,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commits: `3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c` (helper) y `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74` (fixture).
 - CI inicial run 47016432773 falló por helper ausente; run 47038046064 expuso 3 fallos de fixture obsoleto. CI final run 47038197717, SHA exacto `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74`: SUCCESS, 1064/1064 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
 - Node CLI local NOT RUN por fallo DNS del checkout (`Could not resolve host: github.com`); evidencia CI/REMOTO. Apps Script/Sheets real y beta Pendiente beta (BETA-FUNC-156/157). TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-29: integridad de observaciones y esquema de supervisión
+- Las actualizaciones parciales de observaciones por supervisores conservan las respuestas de rúbrica omitidas; se rechaza ObservacionID vacío o duplicado antes de escribir. Las lecturas de supervisión validan encabezados canónicos y fallan cerradas ante esquema incompatible o error de lectura.
+- Contratos añadidos para actualización parcial, ID duplicado y esquema inválido; se mantiene cobertura de ownership, ámbito, lock, compensación, ACK perdido y auditoría.
+- Commits de código: 5654b2460db455d330077f794a19438451a643ab, 36c25b406eb36d1ad13771fd3af3ac80171ebd08, 7dc82e69bdfa537eef75376036781ff77caaa9cb. Commits de prueba: 79beff09fbe79c68055fc936c094023df71cafb3, 8ec93cb2a6447c1df1b9d3514b4e31630dc15290, eea3a9c69a23f5c06c811400b2b43e529d2ded84.
+- CI final run 47038918018, SHA exacto eea3a9c69a23f5c06c811400b2b43e529d2ded84: SUCCESS, 1067/1067 Node PASS, 11/11 node --check PASS, git diff --check PASS. Un fallo intermedio run 47038621880 fue por sintaxis del fixture de prueba; corregido antes del CI final.
+- Node CLI local NOT RUN por DNS de github.com. Apps Script/Sheets real Pendiente beta (BETA-FUNC-157). TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
