@@ -367,7 +367,7 @@ test("los tres servicios rechazan DOCX/XLSX cuando la validación XML no está d
   for(const source of [academic,accounting,user]){
     const openXml=extractFunction(source,"validateOpenXmlPackageStructure_");
     const validator=extractFunction(source,"validateFileBinaryIntegrity");
-    const validate=new Function("Utilities",openXml+"\\n"+validator+";return validateFileBinaryIntegrity;")(Utilities);
+    const validate=new Function("Utilities",openXml+"\n"+validator+";return validateFileBinaryIntegrity;")(Utilities);
     assert.throws(()=>validate(archive,"documento.docx"),/OPENXML_XML_VALIDATION_UNAVAILABLE/);
     assert.match(validator,/OPENXML_XML_VALIDATION_UNAVAILABLE/);
   }
