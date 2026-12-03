@@ -28,29 +28,36 @@ function makeSheet(headers,rows,options,kind){
 }
 function harness(options={}){
  const old=Array(docHeaders.length).fill("");
- old[0]="DOC-1";old[1]="EXP-1";old[2]="SOL-1";old[3]="Identidad";old[4]="old.pdf";old[5]="FILE-OLD";old[7]=new Date("2026-01-01T00:00:00Z");old[9]="Aprobado";old[10]="STAFF-OLD";old[13]="1.0";old[14]="a".repeat(64);
+ old[0]="DOC-1";old[1]="EXP-1";old[2]="SOL-1";old[3]="Identidad";old[4]="old.pdf";old[5]="FILE-OLD";old[7]=new Date("2026-01-01T00:00:00Z");old[9]="Aprobado";old[10]="STAFF-OLD";old[13]="1.0";old[14]="b".repeat(64);old[15]="b".repeat(64);
  const documents=makeSheet(docHeaders,[old],options,"documents"),history=makeSheet(historyHeaders,[],options,"history");
  const state={lockCalls:0,releases:0,fileTrashed:false,events:[]};
  const file={getId:()=>"FILE-NEW",setSharing:()=>{},getSharingAccess:()=>"PRIVATE",setTrashed:()=>{state.fileTrashed=true;}};
+ const oldFile={getId:()=>"FILE-OLD",getName:()=>"old.pdf",getMimeType:()=>"application/pdf",isTrashed:()=>false,
+  getSharingAccess:()=>"PRIVATE",getBlob:()=>({getBytes:()=>[9,8,7],getContentType:()=>"application/pdf"})};
  const folder={createFile:()=>file},actor={authorized:true,userId:"STAFF-1",role:"Secretaría"};
  const ss={getSheetByName:name=>name==="DocumentosEstudiante"?documents:name==="HistorialVersionesDocumentos"?history:null};
  const context={
-  SPREADSHEET_ID:"SS-1",computeDocumentSHA256:()=>"f".repeat(64),
+  SPREADSHEET_ID:"SS-1",computeDocumentSHA256:()=>"a".repeat(64),
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
   getStudentDocumentDuplicatePolicy_:()=>"RECHAZAR_DUPLICADO_EXACTO",findStudentDocumentHashMatches_:()=>[],
   verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"document.pdf"}),
   assertStudentRequestScopeAccess_:()=>({authorized:true}),getVerifiedAcademicIdentity_:()=>actor,
-  SpreadsheetApp:{openById:()=>ss},DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"}},
-  Utilities:{base64Decode:()=>[1,2,3],newBlob:(bytes,mime,name)=>({bytes,mime,name}),getUuid:()=>"UUID-NEW-1"},
+  SpreadsheetApp:{openById:()=>ss},DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"},getFileById:id=>id==="FILE-OLD"?oldFile:file},
+  Utilities:{DigestAlgorithm:{SHA_256:"SHA_256"},base64Decode:()=>[1,2,3],newBlob:(bytes,mime,name)=>({bytes,mime,name}),getUuid:()=>"UUID-NEW-1",
+  computeDigest:(algorithm,bytes)=>Array(32).fill(bytes[0]===9?0xBB:0xAA)},
   getOrCreatePrivateStudentDocumentFolder_:()=>folder,
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.lockAvailable!==false;},releaseLock:()=>{state.releases++;}})},
   getOrCreateSheet:(sheetSs,name)=>name==="DocumentosEstudiante"?documents:history,
+  freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
+  absenceInstitutionalPolicyValue_:(sheet,key,allowed,defaultValue)=>defaultValue,
   ensureStudentDocumentSchema_:sheet=>sheet,ensureDocumentVersionHistorySchema_:sheet=>sheet,
   nextStudentDocumentVersion_:()=> "2.0",generateInstitutionalId:()=>({generatedId:"DOC-NEW"}),
   rollbackPrivateStudentDocumentFile_:()=>{state.fileTrashed=true;},logStructuredEvent:(...args)=>state.events.push(args),
   state,documents,history,file
  };
- vm.runInNewContext(extract("uploadStudentDocument"),context);return context;
+ const helpers=["computeDocumentSHA256","freshStudentDocumentRequestPayload_","getStudentDocumentDuplicatePolicy_",
+  "findStudentDocumentHashMatches_","verifyDocumentIntegritySha256","getPrivateStudentDocumentFile_"];
+ vm.runInNewContext(helpers.map(extract).join(String.fromCharCode(10))+String.fromCharCode(10)+extract("uploadStudentDocument"),context);return context;
 }
 const existingPayload={expedienteId:"EXP-1",solicitudId:"SOL-1",tipoDocumento:"Identidad",fileName:"new.pdf",fileData:"data:application/pdf;base64,QUJD",fechaVencimiento:"",observaciones:"reemplazo"};
 test("uploadStudentDocument restaura la fila previa y elimina historial si falla la escritura de la nueva versión",()=>{
