@@ -3735,7 +3735,7 @@ function renderMigrationImportModule(container) {
     resumeButton.textContent = "Reanudando…";
     const results = document.getElementById("migration-import-results");
     try {
-      const response = await fetchApi("ACCOUNTING", "resumeFailedImportBatch", { executionId: migrationImportExecutionId });
+      const response = await fetchApi("ACCOUNTING", "importDataWithColumnMapping", { operation: "resume", executionId: migrationImportExecutionId });
       if (response.status !== "success") {
         if (["IMPORT_BATCH_NOT_FOUND","IMPORT_PERMISSION_DENIED","IMPORT_EXECUTION_ID_INVALID"].includes(String(response.code || ""))) {
           migrationImportExecutionId = "";
@@ -3760,7 +3760,7 @@ function renderMigrationImportModule(container) {
     downloadErrorsButton.disabled = true;
     downloadErrorsButton.textContent = "Preparando CSV…";
     try {
-      const response = await fetchApi("ACCOUNTING", "getFailedImportBatchErrors", { executionId: migrationImportExecutionId });
+      const response = await fetchApi("ACCOUNTING", "importDataWithColumnMapping", { operation: "exportErrors", executionId: migrationImportExecutionId });
       if (response.status !== "success" || typeof response.csv !== "string") throw new Error(response.code || "IMPORT_BATCH_ERRORS_EXPORT_FAILED");
       const blob = new Blob(["\\uFEFF", response.csv], { type: response.contentType || "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob), link = document.createElement("a");

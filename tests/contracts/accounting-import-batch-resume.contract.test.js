@@ -151,8 +151,10 @@ test("los errores por cambio de destino o compensación incompleta son permanent
   assert.equal(c.accountingImportClassifyFailure_(new Error("MIGRATION_COMPENSATION_REQUIRED")).permanent, true);
   assert.equal(c.accountingImportClassifyFailure_(new Error("MIGRATION_IDEMPOTENCY_CONFLICT")).permanent, true);
 });
-test("la reanudación y la exportación heredan exactamente el permiso de importación existente", () => {
-  assert.match(source, /\["resumeFailedImportBatch","getFailedImportBatchErrors"\][\s\S]{0,180}importDataWithColumnMapping/);
+test("la reanudación y la exportación se despachan bajo la acción ya autorizada de importación", () => {
+  assert.match(source, /importOperation === "resume"[\s\S]{0,120}resumeFailedImportBatch/);
+  assert.match(source, /importOperation === "exporterrors"[\s\S]{0,120}getFailedImportBatchErrors/);
+  assert.match(source, /request\.action === "importDataWithColumnMapping"/);
 });
 test("la huella de ejecución cambia con filas fuente, mapeo o departamento activo", () => {
   const c = load(["accountingImportBuildFingerprint_"]);
@@ -166,4 +168,3 @@ test("la huella de ejecución cambia con filas fuente, mapeo o departamento acti
   assert.notEqual(first, c.accountingImportBuildFingerprint_(Object.assign({}, base, { activeDepartmentId: "DEP-2" }), preview, actor));
   assert.notEqual(first, c.accountingImportBuildFingerprint_(Object.assign({}, base, { filasData: [{ LegacyID: "1", Name: "Bea" }] }), preview, actor));
 });
-

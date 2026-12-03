@@ -2602,10 +2602,8 @@ function validateRolePermission(actorOrPayload, action, payloadContext) {
       return { authorized: false, actor: actor, code: "ROLE_NOT_ALLOWED" };
     }
   }
-  var permissionAction = ["resumeFailedImportBatch","getFailedImportBatchErrors"].indexOf(String(action || "")) !== -1
-    ? "importDataWithColumnMapping" : String(action || "");
   var matrixDecision = typeof getDynamicPermissionsForRole === "function"
-    ? getDynamicPermissionsForRole(actor.role, "ACCOUNTING", permissionAction, actor.institutionId) : null;
+    ? getDynamicPermissionsForRole(actor.role, "ACCOUNTING", String(action || ""), actor.institutionId) : null;
   if (matrixDecision !== true) return { authorized: false, actor: actor, code: "ROLE_PERMISSION_DENIED" };
   var staffingActions = ["manageStaffingNeeds", "getStaffingNeedsPlanning", "manageWorkShiftAndSubstitution"];
   if (staffingActions.indexOf(String(action || "")) !== -1) {
@@ -10878,9 +10876,12 @@ function doPost(e) {
     if (request.action === "saveImportMappingProfile") return respond(saveImportMappingProfile(actionPayload));
     if (request.action === "validateImportPreview") return respond(validateImportPreview(actionPayload));
     if (request.action === "getAccountingMigrationFileAudit") return respond(getAccountingMigrationFileAudit(actionPayload));
-    if (request.action === "importDataWithColumnMapping") return respond(importDataWithColumnMapping(actionPayload));
-    if (request.action === "resumeFailedImportBatch") return respond(resumeFailedImportBatch(actionPayload));
-    if (request.action === "getFailedImportBatchErrors") return respond(getFailedImportBatchErrors(actionPayload));
+    if (request.action === "importDataWithColumnMapping") {
+      var importOperation = String(actionPayload.operation || "").trim().toLowerCase();
+      if (importOperation === "resume") return respond(resumeFailedImportBatch(actionPayload));
+      if (importOperation === "exporterrors") return respond(getFailedImportBatchErrors(actionPayload));
+      return respond(importDataWithColumnMapping(actionPayload));
+    }
     return respond({ status: "error", code: "ACTION_NOT_ALLOWED" });
   } catch (error) {
     var rawCode = String(error && error.message || "").split(":")[0].trim();
