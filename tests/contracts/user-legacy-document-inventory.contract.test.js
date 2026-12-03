@@ -178,5 +178,6 @@ test("la interfaz cubre registro, edición, filtros y exportación sin interpola
   assert.match(ui,/getLegacyDocumentInventory/);
   assert.match(ui,/export:\s*true/);
   assert.match(ui,/cell\.textContent/);
+  assert.match(ui,/requestSequence/);
   assert.doesNotMatch(ui,/innerHTML\s*=\s*['"]\s*\+/);
 });
