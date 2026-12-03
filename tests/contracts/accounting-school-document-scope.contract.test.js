@@ -189,3 +189,21 @@ test("CUV fuera del ámbito se oculta como no encontrado y no accede a Drive", (
   assert.equal(refreshCalls, 1);
   assert.equal(releaseCalls, 1);
 });
+
+test("CUV no abre Sheets ni Drive cuando no puede adquirir el lock", () => {
+  let spreadsheetCalls = 0, driveCalls = 0, refreshCalls = 0;
+  const context = {
+    getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
+    revalidateAccountingIdentityAfterLock_: () => { refreshCalls++; throw new Error("No debe revalidar sin lock"); },
+    LockService: { getScriptLock: () => ({ tryLock: () => false, releaseLock: () => { throw new Error("No debe liberar un lock no adquirido"); } }) },
+    SpreadsheetApp: { openById: () => { spreadsheetCalls++; throw new Error("No debe abrir Sheets"); } },
+    DriveApp: { getFileById: () => { driveCalls++; throw new Error("No debe acceder a Drive"); } }
+  };
+  vm.runInNewContext(extractFunction(source, "verifySchoolDocumentByCUV"), context);
+  const result = context.verifySchoolDocumentByCUV({ cuv: "CUV-2026-123456" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "LOCK_TIMEOUT");
+  assert.equal(spreadsheetCalls, 0);
+  assert.equal(driveCalls, 0);
+  assert.equal(refreshCalls, 0);
+});
