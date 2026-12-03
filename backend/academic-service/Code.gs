@@ -21377,7 +21377,10 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   });
   datasets.forEach(function(dataset) { dataset.dataLossCount = dataset.onlyInLive + dataset.modified; dataset.recoveryCount = dataset.onlyInBackup; });
   var selectedDatasets = datasets.filter(function(d) { return selected.indexOf(d.key) !== -1 || selected.indexOf(d.sheetName) !== -1; });
-  var blocked = selectedDatasets.filter(function(d) { return !d.canRestore; }).map(function(d) { return d.key; });
+  var missingSelectedDatasets = selected.filter(function(key) {
+    return !selectedDatasets.some(function(dataset) { return dataset.key === key && dataset.backupPresent; });
+  });
+  var blocked = selectedDatasets.filter(function(d) { return !d.canRestore; }).map(function(d) { return d.key; }).concat(missingSelectedDatasets);
   var summary = selectedDatasets.map(function(d) {
     return { key: d.key, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
       onlyInLive: d.onlyInLive, modified: d.modified, idCollisions: d.idCollisions,
@@ -21385,7 +21388,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
       schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
   });
   var impact = { status: "success", selectedDatasets: selected, datasets: summary, brokenDependencies: broken,
-    blockedDatasets: blocked, canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
+    blockedDatasets: blocked, missingSelectedDatasets: missingSelectedDatasets, canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
     dataLossCount: selectedDatasets.reduce(function(total, d) { return total + d.dataLossCount; }, 0),
     recoveryCount: selectedDatasets.reduce(function(total, d) { return total + d.recoveryCount; }, 0),
     overwriteCount: selectedDatasets.reduce(function(total, d) { return total + d.modified; }, 0) };
@@ -21451,9 +21454,14 @@ function runBackupRestoreIntegritySuite_(backupData, selectedKeys, preserveGrade
     if (!(preserveGrades && ["CalificacionesEstudiantes", "RecuperacionesEstudiante"].indexOf(dataset.key) !== -1) &&
         (dataset.onlyInBackup || dataset.onlyInLive || dataset.modified)) failures.push({ code: "RESTORE_POST_DATASET_DIFF_REMAINS", dataset: dataset.key });
   });
-  var reconciliation;
-  try { reconciliation = reconcileRestoredDataIntegrity(payload || {}); }
-  catch (error) { failures.push({ code: "RESTORE_POST_RECONCILIATION_FAILED", message: error.message }); }
+  var reconciliation = null;
+  var needsAcademicReconciliation = selectedKeys.some(function(key) {
+    return ["CalificacionesEstudiantes", "RecuperacionesEstudiante", "Matriculas", "ExpedientesEstudiantes"].indexOf(key) !== -1;
+  });
+  if (needsAcademicReconciliation) {
+    try { reconciliation = reconcileRestoredDataIntegrity(payload || {}); }
+    catch (error) { failures.push({ code: "RESTORE_POST_RECONCILIATION_FAILED", message: error.message }); }
+  }
   if (reconciliation && reconciliation.reporte &&
       (Number(reconciliation.reporte.registrosInconsistentes || 0) > 0 || Number(reconciliation.reporte.referenciasHuerfanasDetectadas || 0) > 0)) {
     failures.push({ code: "RESTORE_POST_REFERENTIAL_INTEGRITY_FAILED", report: reconciliation.reporte });
