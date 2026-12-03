@@ -6,7 +6,6 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
-| C3.009 | IMA-ITER-20261124-007 | AUD-NG-086: autorización por dominio/rol/acción y versión de contrato | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.010 | IMA-ITER-20261124-008 | AUD-NG-087: continuidad global y checkpoint confiable de decisiones | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.011 | IMA-ITER-20261124-009 | AUD-NG-088: hash canónico v2 de todos los campos probatorios | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.012 | IMA-ITER-20261124-010 | AUD-NG-089: correcciones autorizadas, inmutables y serializadas | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
@@ -17,3 +16,4 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | C3.017 | IMA-ITER-20261126-014 | PM-01 / TASK-068 cerrada; TASK-153 seleccionada | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 
 | C3.018 | IMA-ITER-20261202-015 | PM-01 / TASK-153 (F41-Task03) cerrada en código/CI; TASK-154 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
+| C3.019 | IMA-ITER-20261203-016 | PM-04 / TASK-154 cerrada en código/CI; TASK-155 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |

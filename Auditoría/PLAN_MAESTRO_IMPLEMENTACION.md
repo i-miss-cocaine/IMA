@@ -7,11 +7,11 @@
 **Fecha:** 2026-11-25
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama de trabajo:** `NG_beta_0.0.0.1_work`  
-**Estado:** Implementación continua; tarea en ejecución: PM-01 / TASK-153.
+**Estado:** Implementación continua; tarea en ejecución: PM-04 / TASK-155.
 **Línea base operativa Ciclo 3:** todas las tareas conservadas en los siete backlogs y en el Plan Maestro inician en `Pendiente`; no se elimina, resume ni sustituye ningún requisito técnico, criterio, dependencia ni identificador de tarea.  
 **Checkpoint de origen:** C3.001 (base histórica del ciclo 3).  
-**Checkpoint de planificación:** C3.017.
-**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. Siguiente tarea elegible: TASK-153 (PM-01, P0, orden 1). El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
+**Checkpoint de planificación:** C3.019.
+**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. TASK-153 / F41-Task03 cerrada en C3.018 en alcance de código/CI; TASK-154 / F41-Task02 cerrada en C3.019 en alcance de código/CI; la validación real Apps Script/Sheets de TASK-154 queda Pendiente beta. Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3). El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
 
 ---
 
@@ -6946,3 +6946,12 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - La ejecución local Node CLI no fue posible por DNS de github.com; no se afirma ejecución local. Integración real Apps Script/Sheets/Drive y navegador sigue Pendiente beta, no bloqueante para el cierre de código/CI.
 - Checkpoint formal C3.018 registrado en `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt` e índice actualizado conservando los diez más recientes. Estado TASK-153 actualizado en `Auditoría/legacy/Pendientes.md`.
 - Siguiente tarea elegible: TASK-154 / F41-Task02 (P0, orden 2), reanudación idempotente y procesamiento por lotes de importaciones masivas. Dependencia TASK-153 cerrada; `LockService` y `SecuenciasIDs` existen. Primera revisión requerida: el bypass `skipLock` de `generateInstitutionalId` y su exposición por `doPost`, antes de diseñar el registro persistente de lotes y checkpoints por fila.
+
+
+## C3.019 — cierre de TASK-154 y selección de TASK-155 (2026-12-03)
+- TASK-154 / F41-Task02 queda completada en código/CI: ejecución por lotes con tamaño validado, ejecución persistente, clave idempotente por fila, ledger durable, reintentos limitados, reanudación selectiva, exportación de errores y progreso UI reconciliado con estados confirmados.
+- Se revisó el bypass interno de generateInstitutionalId: las llamadas con lockAlreadyHeld=true ocurren dentro de secciones críticas con ScriptLock; skipLock/isInternalCall suministrados por el cliente no habilitan el bypass.
+- Evidencia específica: GitHub Actions run 47087644648 — 14/14 pruebas PASS, sintaxis de ACCOUNTING/UI y diff check PASS. Evidencia transversal: run 47087644865 — 1100/1100 contratos Node PASS, 11/11 node --check PASS y git diff --check PASS, Node.js 24.22.3.
+- No se ejecutó CLI en máquina local ni despliegues reales. La integración Apps Script/Sheets, el escenario real de interrupción 249/500, la persistencia y el estado visual quedan Pendiente beta en BETA-FUNC-158; no bloquean la implementación.
+- Rama de trabajo al iniciar el cierre: 2da2d39860fe339037e41b0217c9bc513655d24b; rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3), reversión selectiva con snapshots, detección de dependencias y conflictos, previsualización y auditoría. La dependencia TASK-154 queda satisfecha; no existe implementación de las tres funciones de rollback en ACCOUNTING.

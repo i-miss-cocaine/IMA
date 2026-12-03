@@ -518,3 +518,21 @@
   9. Revisar LogsSistema y la respuesta auditCompletionRecorded ante fallo de auditoría posterior; no presentar el evento como confirmado si no se persistió.
 - **Resultado esperado:** ningún docente, coordinador o gestor departamental cruza áreas/departamentos sin alcance; las escrituras quedan serializadas, reconciliables y auditables.
 - **Evidencia requerida:** deployments, roles/scopes anonimizados, IDs de supervisión/rúbrica/plan, filas antes/después, resultados de concurrencia y estado de auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-158 — TASK-154: importación masiva reanudable e idempotente
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar con Apps Script/Sheets reales que una importación masiva mantiene checkpoints durables, no duplica registros y reanuda únicamente filas no confirmadas tras timeout o desconexión.
+- **Precondiciones:** deployment ACCOUNTING y deployments propietarios USER/ACADEMIC privados; Spreadsheet aislada; usuario sintético autorizado con permiso dinámico de importación; archivo sintético de 500 filas; IDs institucionales de prueba; datos sin PII real.
+- **Pasos:**
+  1. Confirmar una importación de 500 filas con tamaño de lote 50 y provocar una interrupción controlada después de 249 escrituras confirmadas.
+  2. Consultar AuditoriaMigraciones y DetalleRegistrosImportados; comprobar que cada fila conserva executionId, idempotencyKey, estado, intentos y checkpoint; verificar que el último bloque confirmado no retrocede.
+  3. Reanudar con el mismo executionId; confirmar que solo se reclaman filas pendientes/reintentables y que las 249 filas confirmadas no vuelven a insertarse ni cambian de ID institucional.
+  4. Ejecutar dos solicitudes de reanudación concurrentes; comprobar leases exclusivos, ausencia de escrituras duplicadas y que un worker vencido no sobrescribe el estado de un lease nuevo.
+  5. Provocar un error de validación en una fila y un error transitorio en otra; comprobar que las filas válidas continúan, el error transitorio usa backoff limitado y los errores permanentes no se reintentan indefinidamente.
+  6. Repetir la misma solicitud con el mismo executionId/idempotencyKey; comprobar que los writers propietarios devuelven el resultado existente y no duplican inserciones.
+  7. Comparar contadores de UI con ledger y hojas destino; confirmar que una ejecución parcial nunca se presenta como completada y que los errores exportados identifican fila y código.
+  8. Revocar el permiso o cambiar el tenant durante una reanudación; comprobar denegación y que no se procesan filas adicionales.
+- **Resultado esperado:** 500/500 filas conciliadas como completadas, omitidas o rechazadas con causa; 0 duplicados; IDs estables; reintentos idempotentes; progreso y CSV consistentes; aislamiento institucional intacto.
+- **Evidencia requerida:** fecha, versiones de deployments, executionId anonimizado, conteos antes/después, estados por fila, IDs redactados, resultados concurrentes y capturas de UI sin datos personales ni tokens.

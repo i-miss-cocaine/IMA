@@ -5566,3 +5566,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 
 
 [2026-12-02] C3.018 — TASK-153 / F41-Task03 cerrada en código/CI; TASK-154 / F41-Task02 seleccionada como siguiente tarea P0. CI final run 47041430611: 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS. Rama base sin cambios; beta Apps Script/Sheets/Drive pendiente y no bloqueante. El índice conserva los diez checkpoints más recientes.
+
+
+[2026-12-03] C3.019 — TASK-154 / F41-Task02 completada en código/CI; TASK-155 seleccionada.
+- Reanudación idempotente por lotes, ledger persistente por fila, leases, backoff limitado, progreso UI y exportación CSV de errores; revisión del lock de SecuenciasIDs y de los callsites internos.
+- GitHub Actions run 47087644648 SUCCESS: 14/14 contratos específicos PASS, sintaxis ACCOUNTING/UI y diff check PASS.
+- GitHub Actions run 47087644865 SUCCESS: 1100/1100 contratos Node PASS, 11/11 node --check PASS, git diff --check PASS (Node 24.22.3).
+- BETA-FUNC-158 queda Pendiente beta para Apps Script/Sheets y escenario real de interrupción 249/500; no bloquea el cierre de código.
+- HEAD funcional verificado: 2da2d39860fe339037e41b0217c9bc513655d24b; rama base intacta en 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Siguiente: TASK-155 / F41-Task01, reversión selectiva segura de importaciones masivas.

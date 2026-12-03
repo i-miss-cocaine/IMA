@@ -6622,7 +6622,7 @@ REGLA RECTORA INNEGOCIABLE DEL BACKLOG:
   - [ ] Errores de validación en filas aisladas no bloquean el procesamiento de las filas válidas del lote.
   - [ ] El estado mostrado en pantalla coincide exactamente con los registros confirmados en la base de datos.
 - **Dependencias:** F41-Task03, `LockService` y `SecuenciasIDs`.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; validación Apps Script/Sheets real Pendiente beta (no bloqueante).
 
 ---
 ---

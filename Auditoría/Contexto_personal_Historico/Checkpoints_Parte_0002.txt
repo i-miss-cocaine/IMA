@@ -70,3 +70,23 @@
 - Beta: validación real de Apps Script, Sheets, Drive, despliegues privados y navegador continúa Pendiente beta en los casos existentes; no se declara ejecutada ni bloquea el cierre de código/CI.
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-154 / F41-Task02 (P0, orden 2), reanudación idempotente y procesamiento por lotes de importaciones masivas. LockService y SecuenciasIDs existen; revisar el bypass skipLock en generateInstitutionalId antes de implementar checkpoints persistentes por fila y reanudación.
+
+
+# IMA — Checkpoint C3.019
+- Sesión: IMA-ITER-20261203-016.
+- Rama exclusiva: NG_beta_0.0.0.1_work.
+- Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de reanudación desde C3.018: d9b42b40e0b34a7afdcad99cf1db46fcf896d85d.
+- HEAD funcional/de contratos verificado al cierre de TASK-154: 2da2d39860fe339037e41b0217c9bc513655d24b.
+- Checkpoint anterior: C3.018.
+- TASK-154 / F41-Task02: Completada en alcance de código y CI; Apps Script/Sheets real pendiente de beta.
+- Implementación recuperada sin repetir trabajo: lotes configurables de 1–100 filas (50 por defecto), executionId persistente, huella de importación, clave idempotente por fila, ledger durable en DetalleRegistrosImportados, estados por fila, leases y reintentos limitados, checkpoint de progreso en AuditoriaMigraciones, reanudación selectiva, exportación CSV de errores y progreso UI.
+- Revisión de ID institucional: generateInstitutionalId conserva lock atómico; las llamadas internas con lockAlreadyHeld=true se realizan dentro de secciones críticas con ScriptLock. Los indicadores de bypass suministrados en payload no omiten el lock y se eliminan del contexto de solicitud. Los IDs preparados se conservan en el ledger para reintentos y los writers propietarios devuelven el resultado previo por idempotencyKey.
+- Pruebas de concurrencia/recuperación: reclamo de fila exclusivo mientras el lease está vigente; worker con lease obsoleto no puede sobrescribir el estado de un worker nuevo; escenario de 500 filas con 249 confirmadas reanuda solo las 251 restantes y no reclama filas completadas.
+- CI específica: GitHub Actions run 47087644648 — SUCCESS; 14/14 contratos Node PASS; node --check de ACCOUNTING y UI PASS; git diff --check PASS.
+- CI transversal: GitHub Actions run 47087644865 — SUCCESS sobre este HEAD; 1100/1100 contratos Node PASS, 0 FAIL; 11/11 comprobaciones node --check PASS; git diff --check PASS; Node.js 24.22.3.
+- CLI en máquina local: NOT RUN. Las pruebas de código se ejecutaron en runners aislados de GitHub Actions; no se afirma validación contra deployments.
+- Beta: BETA-FUNC-158 registra la validación real de Apps Script/Sheets, corte tras 249/500 filas, reanudación, IDs estables, permisos y conciliación UI; Pendiente beta y no bloquea el cierre de código/CI.
+- Archivos funcionales de la tarea: backend/accounting-service/Code.gs; backend/academic-service/Code.gs; js/accounting.js; tests/contracts/academic-institutional-id-sequence-lock.contract.test.js; tests/contracts/accounting-import-batch-resume.contract.test.js; tests/contracts/accounting-import-batch-resume-ui.contract.test.js; .github/workflows/accounting-import-batch-resume.yml.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3), motor de reversión selectiva de importaciones masivas. TASK-154 y AuditoriaMigraciones están disponibles como dependencias; AUD-NG-393 continúa pendiente de recuperar el conjunto de bloques ausentes del backlog y no bloquea este subflujo.
