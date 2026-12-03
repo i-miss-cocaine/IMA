@@ -4135,13 +4135,19 @@ REGLA RECTORA INNEGOCIABLE DEL BACKLOG:
      - Requerir confirmación reforzada y crear obligatoriamente un respaldo del estado vivo inmediatamente antes de aplicar la restauración definitiva.
      - Ejecutar suite de integridad referencial posterior al proceso de recuperación.
 - **Criterios de Aceptación:**
-  - [ ] La simulación se ejecuta sin modificar ninguna celda o documento vivo.
-  - [ ] Se identifican con precisión matemática registros agregados, eliminados y modificados.
-  - [ ] Se detectan conflictos de identificadores y advertencias por sobrescritura de transacciones posteriores.
-  - [ ] Se genera automáticamente un respaldo previo al inicio de cualquier restauración definitiva.
-  - [ ] La restauración queda auditada y es seguida por chequeos de integridad referencial automáticos.
-  - [ ] Se comprueba la respuesta controlada ante una restauración fallida y su protocolo de contingencia.
-- **Estado:** [ ] Pendiente
+  - [x] La simulación se ejecuta sin modificar ninguna celda o documento vivo.
+  - [x] Se identifican con precisión matemática registros agregados, eliminados y modificados.
+  - [x] Se detectan conflictos de identificadores y advertencias por sobrescritura de transacciones posteriores.
+  - [x] Se genera automáticamente un respaldo previo al inicio de cualquier restauración definitiva.
+  - [x] La restauración queda auditada y es seguida por chequeos de integridad referencial automáticos.
+  - [x] Se comprueba la respuesta controlada ante una restauración fallida y su protocolo de contingencia.
+- **Estado:** [x] Completada en código/CI; validación real Apps Script/Sheets/Drive pendiente en beta.
+- **Evidencia de cierre (2026-12-03):**
+  - `backend/academic-service/Code.gs` implementa validación SHA-256, comparación por dataset, selección por grupos, dependencias salientes/entrantes, simulación persistida, pre-backup verificado, revalidación bajo lock, restauración selectiva, preservación configurable de calificaciones y rollback.
+  - `tests/contracts/academic-backup-restore-dry-run.contract.test.js` cubre integridad/tampering, diff, esquemas, IDs duplicados, dependencias, grupos, simulación no destructiva, stale preview, pre-backup inválido, rollback e idempotencia.
+  - GitHub Actions run 47104866832, SHA `0b07a1bc04ce4da596f2b8a3c6b91837fc1fd801`: SUCCESS; 49/49 pruebas Node PASS, 4/4 `node --check` PASS y diff check del alcance de tarea PASS.
+  - El diff global base→rama contiene whitespace histórico en archivos anteriores a esta tarea; no se modificaron. El diff de TASK-087 desde el HEAD de entrada C3.020 pasa `git diff --check`.
+  - No se declara prueba local ni despliegue real: Node se ejecutó en runner GitHub Actions; beta real queda en `BETA-FUNC-160`.
 
 ---
 ---
