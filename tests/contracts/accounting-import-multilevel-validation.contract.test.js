@@ -207,23 +207,23 @@ test("el clasificador PDF del navegador distingue texto, vectores, escaneo, mixt
 test("la validación binaria rechaza archivos vacíos, truncados, MIME discordante y contenido activo", () => {
   const fn = extractFunction(academic,"validateFileBinaryIntegrity");
   const validate = new Function(fn+";return validateFileBinaryIntegrity;")();
-  const pdfPrefix = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\n";
+  const pdfPrefix = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n";
   const xrefOffset = Buffer.byteLength(pdfPrefix,"utf8");
-  const pdf = pdfPrefix + "xref\\n0 1\\n0000000000 65535 f \\ntrailer\\n<< /Size 1 >>\\nstartxref\\n" + xrefOffset + "\\n%%EOF";
+  const pdf = pdfPrefix + "xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Size 1 >>\nstartxref\n" + xrefOffset + "\n%%EOF";
   const encoded = Buffer.from(pdf,"utf8").toString("base64");
   const valid = validate(encoded,"evidencia.pdf",{allowedExtensions:[".pdf"]});
   assert.equal(valid.valid,true);
   assert.equal(valid.detectedFormat,"pdf");
   assert.throws(()=>validate("","evidencia.pdf"),/FILE_MISSING|EMPTY_FILE_REJECTED/);
-  assert.throws(()=>validate(Buffer.from("%PDF-1.4\\ntruncated","utf8").toString("base64"),"evidencia.pdf"),/PDF_STRUCTURE_INVALID/);
+  assert.throws(()=>validate(Buffer.from("%PDF-1.4\ntruncated","utf8").toString("base64"),"evidencia.pdf"),/PDF_STRUCTURE_INVALID/);
   assert.throws(()=>validate("data:image/png;base64,"+encoded,"evidencia.pdf"),/FILE_MIME_MISMATCH/);
-  assert.throws(()=>validate(Buffer.from(pdf+"\\n/JavaScript","utf8").toString("base64"),"evidencia.pdf"),/PDF_ACTIVE_CONTENT_NOT_ALLOWED/);
+  assert.throws(()=>validate(Buffer.from(pdf+"\n/JavaScript","utf8").toString("base64"),"evidencia.pdf"),/PDF_ACTIVE_CONTENT_NOT_ALLOWED/);
   assert.throws(()=>validate(encoded,"evidencia.xlsx"),/OPENXML_ZIP_INVALID/);
 });
 
 test("el clasificador PDF del servicio separa páginas vectoriales, escaneadas, mixtas y vacías", () => {
   const start = academic.indexOf("function classifyPdfDocumentPages_(rawBytes)");
-  const end = academic.indexOf("\\n\\n// Requires Google Apps Script Advanced Drive Service",start);
+  const end = academic.indexOf("function extractPdfTextWithOcr_",start);
   assert.notEqual(start,-1);
   assert.notEqual(end,-1);
   const fn = academic.slice(start,end);
@@ -233,13 +233,13 @@ test("el clasificador PDF del servicio separa páginas vectoriales, escaneadas, 
     "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
     "2 0 obj << /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R] /Count 4 >> endobj",
     "3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj",
-    "4 0 obj << /Length 20 >> stream\\n0 0 m 10 10 l S\\nendstream endobj",
+    "4 0 obj << /Length 20 >> stream\n0 0 m 10 10 l S\nendstream endobj",
     "5 0 obj << /Type /Page /Parent 2 0 R /Contents 6 0 R >> endobj",
-    "6 0 obj << /Length 30 >> stream\\nBI /W 1 /H 1 /BPC 8 /CS /G ID x EI\\nendstream endobj",
+    "6 0 obj << /Length 30 >> stream\nBI /W 1 /H 1 /BPC 8 /CS /G ID x EI\nendstream endobj",
     "7 0 obj << /Type /Page /Parent 2 0 R /Contents 8 0 R >> endobj",
-    "8 0 obj << /Length 40 >> stream\\nBT /F1 12 Tf (Texto) Tj ET BI /W 1 /H 1 /BPC 8 /CS /G ID x EI\\nendstream endobj",
+    "8 0 obj << /Length 40 >> stream\nBT /F1 12 Tf (Texto) Tj ET BI /W 1 /H 1 /BPC 8 /CS /G ID x EI\nendstream endobj",
     "9 0 obj << /Type /Page /Parent 2 0 R >> endobj"
-  ].join("\\n");
+  ].join("\n");
   const result = classify(Buffer.from(objects,"utf8"));
   assert.equal(result.verified,true);
   assert.equal(result.pageCount,4);
