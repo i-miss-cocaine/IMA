@@ -80,6 +80,13 @@ test("lecturas de supervisión no crean hojas y fallan cerrado para roles o cat�
  const denied=bad.context.getTeacherSupervisions({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
  assert.equal(denied.status,"error");assert.equal(denied.code,"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");assert.equal(bad.state.creates,0);
 });
+test("lecturas de supervisión fallan cerradas ante encabezados de hoja incompatibles",()=>{
+ const h=harness();
+ h.sheets.SupervisionesDocentes=sheet([["SupervisionID_BAD"],["SUP-A"]]);
+ const result=h.context.getTeacherSupervisions({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(result.status,"error");assert.equal(result.code,"SUPERVISION_SCHEMA_MISMATCH");
+ assert.equal(h.state.creates,0);
+});
 test("getSupervisionObservation falla cerrado ante IDs de observación duplicados o esquema inválido",()=>{
  const duplicate=observations.concat([["OBS-A","SUP-B","{}","","","","","2026-01-05"]]);
  const d=harness();d.sheets.ObservacionesSupervision=sheet(duplicate);
