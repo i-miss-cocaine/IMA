@@ -10,9 +10,15 @@ on:
       - "backend/exam-service/Code.gs"
       - "backend/developer-service/Code.gs"
       - "js/api.js"
+      - "js/legacy-document-inventory.js"
+      - "inventario-documental.html"
       - "js/ui-common.js"
       - "developer-dashboard.html"
       - "dashboard-direccion.html"
+      - "dashboard-secretaria.html"
+      - "dashboard-contabilidad.html"
+      - "dashboard-recursos-humanos.html"
+      - "dashboard-coordinacion.html"
       - "js/developer.js"
       - "js/admission-department-routing-admin.js"
       - "js/teacher.js"
@@ -35,6 +41,7 @@ on:
       - "tests/contracts/academic-attendance-ownership.contract.test.js"
       - "tests/contracts/academic-admission-routing-admin-ui.contract.test.js"
       - "tests/contracts/user-signature-document-ownership.contract.test.js"
+      - "tests/contracts/user-legacy-document-inventory.contract.test.js"
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,6 +63,7 @@ jobs:
       - run: node --check < backend/exam-service/Code.gs
       - run: node --check < backend/developer-service/Code.gs
       - run: node --check < js/api.js
+      - run: node --check < js/legacy-document-inventory.js
       - run: node --check < js/ui-common.js
       - run: node --check < js/developer.js
       - run: node --check < js/admission-department-routing-admin.js
