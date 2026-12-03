@@ -43,12 +43,12 @@ function harness(opts){
   "ensureStudentDocumentSchema_","ensureDocumentVersionHistorySchema_","getOrCreatePrivateStudentDocumentFolder_",
   "assertStudentRequestScopeAccess_","getVerifiedAcademicIdentity_","assertStudentDocumentScopeAccess_",
   "absenceInstitutionalPolicyValue_","nextStudentDocumentVersion_","generateInstitutionalId","logStructuredEvent",
-  "rollbackPrivateStudentDocumentFile_","require",src+"\nreturn {uploadStudentDocument,docs,hist,verifyDocumentIntegritySha256};");
+  "rollbackPrivateStudentDocumentFile_","require",src+"\nreturn {uploadStudentDocument,verifyDocumentIntegritySha256};");
  const api=factory({openById:()=>ss},"TEST",{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},Utilities,DriveApp,
   (s,n)=>s.getSheetByName(n),s=>s,s=>s,()=>folder,scope,
   ()=>({authorized:true,userId:"U1",role:"Administrador"}),()=>({authorized:true}),
   (ss,key,allowed,def)=>opts.policy||def,()=>"2.0",()=>({generatedId:"DOC-NEW"}),()=>{},f=>{delete files[f.getId()];},require);
- api.created=()=>created;api.scopeCalls=()=>scopeCalls;api.files=files;return api;
+ api.docs=docs;api.hist=hist;api.created=()=>created;api.scopeCalls=()=>scopeCalls;api.files=files;return api;
 }
 test("computeDocumentSHA256 usa bytes binarios reales",()=>{
  const fn=new Function("Utilities","require",extractFunction(academic,"computeDocumentSHA256")+";return computeDocumentSHA256;")({
