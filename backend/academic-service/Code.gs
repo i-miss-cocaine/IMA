@@ -18826,6 +18826,10 @@ function validateFileBinaryIntegrity(fileData, fileName, options) {
     if (activeContentEntry) throw new Error("OPENXML_ACTIVE_CONTENT_NOT_ALLOWED: Macros, ActiveX, objetos embebidos o vínculos externos no permitidos.");
     openXmlStructure=validateOpenXmlPackageStructure_(rawBytes,policy.format,entries,maxExpandedBytes);
   }
+  if ((policy.format === "docx" || policy.format === "xlsx") &&
+      (!openXmlStructure || openXmlStructure.verified !== true || openXmlStructure.format !== policy.format)) {
+    throw new Error("OPENXML_XML_VALIDATION_UNAVAILABLE: No se pudo verificar íntegramente la estructura documental.");
+  }
   return {valid:true,fileName:normalizedName,detectedFormat:policy.format,byteLength:byteLength,mimeType:policy.mime,openXmlStructure:openXmlStructure};
 }
 
