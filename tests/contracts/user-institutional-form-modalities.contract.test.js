@@ -1,0 +1,124 @@
+"use strict";
+const test=require("node:test"), assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path"), vm=require("node:vm");
+const source=fs.readFileSync(path.join(__dirname,"../../backend/user-service/Code.gs"),"utf8");
+const ui=fs.readFileSync(path.join(__dirname,"../../js/institutional-forms.js"),"utf8");
+const studentHtml=fs.readFileSync(path.join(__dirname,"../../student-dashboard.html"),"utf8");
+const secretaryHtml=fs.readFileSync(path.join(__dirname,"../../dashboard-secretaria.html"),"utf8");
+function extract(code,name){const start=code.indexOf("function "+name+"(");assert.notEqual(start,-1,"Falta "+name);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const match=next.exec(code);return code.slice(start,match?match.index:code.length);}
+function context(names,extra){const ctx=Object.assign({},extra||{});vm.runInNewContext(names.map(n=>extract(source,n)).join("\n"),ctx);return ctx;}
+
+test("modalidades configurables no habilitan recepción física por defecto",()=>{
+ const c=context(["normalizeInstitutionalFormMode_","institutionalFormModeAllows_"]);
+ assert.equal(c.normalizeInstitutionalFormMode_(undefined),"SOLO_ONLINE");
+ assert.equal(c.normalizeInstitutionalFormMode_("SOLO_FISICA"),"SOLO_FISICA");
+ assert.equal(c.normalizeInstitutionalFormMode_(["SOLO_ONLINE","SOLO_FISICA"]),"HIBRIDA_ONLINE_Y_FISICA");
+ assert.equal(c.institutionalFormModeAllows_("SOLO_FISICA","ONLINE"),false);
+ assert.equal(c.institutionalFormModeAllows_("SOLO_FISICA","FISICA"),true);
+ assert.equal(c.institutionalFormModeAllows_("SOLO_ONLINE","FISICA"),false);
+ assert.equal(c.institutionalFormModeAllows_("HIBRIDA_ONLINE_Y_FISICA","ONLINE"),true);
+ assert.equal(c.institutionalFormModeAllows_("HIBRIDA_ONLINE_Y_FISICA","FISICA"),true);
+ assert.throws(()=>c.normalizeInstitutionalFormMode_("UNKNOWN"),/FORM_MODALITY_INVALID/);
+});
+
+test("el PDF imprimible omite respuestas y valores por defecto y mantiene espacios manuales",()=>{
+ const c=context(["escapeInstitutionalFormHtml_","buildInstitutionalBlankFormHtml_"]);
+ const html=c.buildInstitutionalBlankFormHtml_({titulo:"Solicitud",codigoFormulario:"FRM-1",departamento:"Secretaría",version:"1.0",instruccionesFisicas:"Entregar en ventanilla.",requisitosDocumentalesJSON:'["Identidad"]'},
+  {secciones:[{titulo:"Datos personales",campos:[
+   {id:"nombre",label:"Nombre completo",type:"text",required:true,value:"DATO PRIVADO",defaultValue:"BORRADOR"},
+   {id:"motivo",label:"Motivo",type:"textarea",rows:4,respuesta:"RESPUESTA PRIVADA"},
+   {id:"tipo",label:"Tipo",type:"checkbox",options:["A","B"]},{id:"firma",label:"Firma",type:"signature"}]}]});
+ assert.match(html,/NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE/);
+ assert.match(html,/Nombre completo/); assert.match(html,/Firma y nombre completo/);
+ assert.match(html,/@page/); assert.match(html,/break-inside:avoid/); assert.match(html,/Entregar en ventanilla/);
+ assert.doesNotMatch(html,/DATO PRIVADO|BORRADOR|RESPUESTA PRIVADA/);
+});
+
+test("la descarga PDF deniega modalidad física deshabilitada antes de renderizar",()=>{
+ let renders=0;
+ const c=context(["getFormBlankTemplatePdf"],{SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",modalidadesPermitidas:"SOLO_ONLINE"}),
+  institutionalFormModeAllows_:()=>false,HtmlService:{createHtmlOutput:()=>{renders++;return{getAs:()=>({getBytes:()=>[37,80,68,70,45]})};}},
+  MimeType:{PDF:"application/pdf"},Utilities:{base64Encode:()=>"JVBERi0="}});
+ const result=c.getFormBlankTemplatePdf({_verifiedUserId:"STU-1",_verifiedRole:"Estudiante",formId:"FORM-1"});
+ assert.equal(result.code,"PHYSICAL_MODALITY_DISABLED");assert.equal(renders,0);
+});
+
+test("la descarga entrega PDF firmado por MIME y respeta la versión solicitada",()=>{
+ let rendered="";
+ const form={status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",codigoFormulario:"FRM-1",titulo:"Solicitud",
+  departamento:"Secretaría",modalidadesPermitidas:"HIBRIDA_ONLINE_Y_FISICA",definicionJSON:'{"campos":[{"id":"x","label":"Nombre","value":"NO"}]}',
+  instruccionesFisicas:"Entregar.",requisitosDocumentalesJSON:"[]"};
+ const c=context(["getFormBlankTemplatePdf","parseInstitutionalFormDefinition_","buildInstitutionalBlankFormHtml_","escapeInstitutionalFormHtml_"],
+  {SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},getInstitutionalFormSnapshot_:(ss,id,version)=>{assert.equal(version,"1.0");return form;},
+   institutionalFormModeAllows_:()=>true,HtmlService:{createHtmlOutput:html=>{rendered=html;return{getAs:()=>({getBytes:()=>[37,80,68,70,45,49]})};}},
+   MimeType:{PDF:"application/pdf"},Utilities:{base64Encode:bytes=>Buffer.from(bytes).toString("base64")}});
+ const result=c.getFormBlankTemplatePdf({_verifiedUserId:"STU-1",_verifiedRole:"Estudiante",formId:"FORM-1",version:"1.0"});
+ assert.equal(result.status,"success");assert.equal(result.mimeType,"application/pdf");assert.match(result.fileName,/FRM-1-v1\.0\.pdf/);
+ assert.equal(result.pdfBase64,"JVBERi0x");assert.match(rendered,/Nombre/);assert.doesNotMatch(rendered,/"value":"NO"/);
+});
+
+test("la consulta de formularios no modifica el esquema ni muestra borradores a estudiantes",()=>{
+ const headers=["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version","RequiereFirma","PlantillaDocumentoId","FechaCreacion","CreadoPor"];
+ const rows=[headers,["FORM-1","FRM-1","Solicitud","Desc","Secretaría","[]","publicado","1.0","NO","","",""],["FORM-2","FRM-2","Borrador","Desc","Secretaría","[]","borrador","1.0","NO","","",""]];
+ let writes=0;const sheet={getLastRow:()=>rows.length,getLastColumn:()=>headers.length,getRange:()=>({getValues:()=>[headers.slice()],setValue:()=>writes++}),getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())})};
+ const c=context(["getInstitutionalForms","normalizeInstitutionalFormMode_"],{SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet})}});
+ const result=c.getInstitutionalForms({_verifiedUserId:"STU-1",_verifiedRole:"Estudiante"});
+ assert.equal(result.status,"success");assert.equal(result.formularios.length,1);assert.equal(result.formularios[0].modalidadesPermitidas,"SOLO_ONLINE");assert.equal(writes,0);
+});
+
+test("recepción física deniega formulario no habilitado sin crear archivos",()=>{
+ let creates=0;
+ const c=context(["registerPhysicalFormReception"],{getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",modalidadesPermitidas:"SOLO_ONLINE"}),
+  institutionalFormModeAllows_:()=>false,createPrivateRequestAttachmentWithIntegrity_:()=>{creates++;return null;}});
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",personaPresenta:"Persona",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.code,"PHYSICAL_MODALITY_DISABLED");assert.equal(creates,0);
+});
+
+test("timeout del lock revierte archivo creado y no registra evidencia ni solicitud",()=>{
+ let rollbacks=0,evidenceWrites=0,rowWrites=0;
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion"];
+ const sheet={getDataRange:()=>({getValues:()=>[headers]}),getLastColumn:()=>headers.length,getLastRow:()=>1,appendRow:()=>rowWrites++};
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i]));
+ const c=context(["registerPhysicalFormReception"],{getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",titulo:"Solicitud",definicionJSON:"[]",modalidadesPermitidas:"SOLO_FISICA"}),
+  institutionalFormModeAllows_:()=>true,getOrCreateSheet:()=>sheet,ensureRequestAttachmentIntegritySchema_:()=>map,ensurePhysicalRequestMetadataSchema_:()=>map,
+  createPrivateRequestAttachmentWithIntegrity_:()=>({file:{getId:()=>"FILE-1"},fileId:"FILE-1",sha256:"a".repeat(64),sizeBytes:4,mimeType:"application/pdf"}),
+  rollbackPrivateAttachment_:()=>rollbacks++,registerDocumentEvidence_:()=>evidenceWrites++,
+  LockService:{getScriptLock:()=>({waitLock:()=>{throw Error("LOCK_BUSY");},releaseLock:()=>{}})},Utilities:{getUuid:()=>"UUID-1"}});
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",personaPresenta:"Persona",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.code,"PHYSICAL_RECEPTION_LOCK_TIMEOUT");assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rowWrites,0);
+});
+
+test("el snapshot de versión anterior conserva definición y metadatos",()=>{
+ const fh=["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version","RequiereFirma","PlantillaDocumentoId","FechaCreacion","CreadoPor","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON"];
+ const fr=["FORM-1","FRM-1","Título nuevo","Desc nueva","Secretaría",'{"campos":[{"id":"new"}]}',"publicado","2.0","NO","","","","SOLO_FISICA","Nueva","[]"];
+ const vh=["FormID","Version","DefinicionJSON","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON","FechaPublicacion","CreadoPor","HashDefinicion","Titulo","CodigoFormulario","Descripcion","Departamento"];
+ const vr=["FORM-1","1.0",'{"campos":[{"id":"old"}]}',"SOLO_ONLINE","Antigua","[]","2026-01-01","USR","hash","Título antiguo","FRM-1","Desc antigua","Secretaría"];
+ const sheet=(h,r)=>({getLastRow:()=>2,getLastColumn:()=>h.length,getRange:()=>({getValues:()=>[h.slice()]}),getDataRange:()=>({getValues:()=>[h.slice(),r.slice()]})});
+ const ss={getSheetByName:n=>n==="FormulariosInstitucionales"?sheet(fh,fr):n==="FormulariosInstitucionalesVersiones"?sheet(vh,vr):null};
+ const c=context(["getInstitutionalFormSnapshot_","normalizeInstitutionalFormMode_"]);
+ const result=c.getInstitutionalFormSnapshot_(ss,"FORM-1","1.0");
+ assert.equal(result.titulo,"Título antiguo");assert.equal(result.modalidadesPermitidas,"SOLO_ONLINE");assert.equal(result.definicionJSON,'{"campos":[{"id":"old"}]}');
+});
+
+test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
+ const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_");
+ assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
+ assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);
+});
+
+test("la interfaz oculta modalidades no habilitadas y enruta acciones desde ambas pantallas",()=>{
+ const submit=extract(source,"submitInstitutionalFormRequest"), dispatcher=extract(source,"doPost"), auth=extract(source,"validateRolePermission");
+ assert.match(submit,/institutionalFormModeAllows_\(formSnapshot\.modalidadesPermitidas, "ONLINE"\)/);
+ assert.match(dispatcher,/getFormBlankTemplatePdf/);assert.match(dispatcher,/registerPhysicalFormReception/);
+ assert.match(auth,/formStaffRoles/);assert.match(auth,/formReadRoles/);
+ assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "ONLINE"\)/);assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "FISICA"\)/);
+ assert.match(ui,/getFormBlankTemplatePdf/);assert.match(ui,/registerPhysicalFormReception/);
+ assert.match(studentHtml,/js\/institutional-forms\.js/);assert.match(secretaryHtml,/js\/institutional-forms\.js/);
+});
+
+test("la recepción física guarda anexos privados con hash, versión, receptor y fecha",()=>{
+ const f=extract(source,"registerPhysicalFormReception");
+ for(const pattern of [/createPrivateRequestAttachmentWithIntegrity_/ ,/registerDocumentEvidence_/,/DriveUrl: ""/,/SHA256:/,/VersionFormulario:/,/FuncionarioReceptor:/,/FechaRecepcionFisica:/,/PersonaPresenta:/,/IdempotencyKey:/,/REQUEST_FORM_VERSION_MISMATCH/]) assert.match(f,pattern);
+});
