@@ -10690,6 +10690,20 @@ function applyTrustedAccountingMigrationWrite_(payload) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    try { delete input.__imaVerifiedAccountingIdentity; } catch (_) {}
+    var lockedActor = getVerifiedAccountingIdentity_(input);
+    if (!lockedActor || lockedActor.authorized !== true ||
+        String(lockedActor.userId || "") !== String(actor.userId || "") ||
+        String(lockedActor.role || "") !== String(actor.role || "") ||
+        String(lockedActor.institutionId || "") !== String(actor.institutionId || "") ||
+        String(lockedActor.membershipId || "") !== String(actor.membershipId || "") ||
+        String(input.institutionId || "") !== String(lockedActor.institutionId || "")) {
+      throw new Error("VERIFIED_IDENTITY_CHANGED");
+    }
+    actor = lockedActor;
+    if (getDynamicPermissionsForRole(actor.role, "ACCOUNTING", "importDataWithColumnMapping", actor.institutionId) !== true) {
+      throw new Error("IMPORT_PERMISSION_DENIED");
+    }
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
     var journal = ensureMigrationWriterSheet_(ss, MIGRATION_WRITER_JOURNAL_SHEET_, MIGRATION_WRITER_JOURNAL_HEADERS_);
