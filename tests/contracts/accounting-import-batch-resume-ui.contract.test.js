@@ -21,3 +21,9 @@ test("la UI permite descargar las filas fallidas mediante el endpoint autorizado
   assert.match(source, /response\.csv/);
   assert.match(source, /migration-import-download-errors/);
 });
+test("cada nueva confirmación crea y persiste un executionId antes de enviar la petición", () => {
+  assert.match(source, /createMigrationImportExecutionId_\(\)/);
+  assert.match(source, /ejecucionId: migrationImportExecutionId/);
+  assert.match(source, /sessionStorage\.setItem\(MIGRATION_IMPORT_EXECUTION_STORAGE_KEY/);
+});
+

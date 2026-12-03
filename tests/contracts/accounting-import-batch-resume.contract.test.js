@@ -154,4 +154,16 @@ test("los errores por cambio de destino o compensación incompleta son permanent
 test("la reanudación y la exportación heredan exactamente el permiso de importación existente", () => {
   assert.match(source, /\["resumeFailedImportBatch","getFailedImportBatchErrors"\][\s\S]{0,180}importDataWithColumnMapping/);
 });
+test("la huella de ejecución cambia con filas fuente, mapeo o departamento activo", () => {
+  const c = load(["accountingImportBuildFingerprint_"]);
+  const preview = { fileHash: "f".repeat(64) };
+  const actor = { institutionId: "INST-1", userId: "DIR-1" };
+  const base = { tipoEntidad: "estudiante", sistemaOrigen: "LEGACY", destinoModulo: "ACADEMIC",
+    columnaMapeo: { identificador: "LegacyID", campos: { Nombre: "Name" } },
+    filasData: [{ LegacyID: "1", Name: "Ana" }], activeDepartmentId: "DEP-1" };
+  const first = c.accountingImportBuildFingerprint_(base, preview, actor);
+  assert.equal(first, c.accountingImportBuildFingerprint_(base, preview, actor));
+  assert.notEqual(first, c.accountingImportBuildFingerprint_(Object.assign({}, base, { activeDepartmentId: "DEP-2" }), preview, actor));
+  assert.notEqual(first, c.accountingImportBuildFingerprint_(Object.assign({}, base, { filasData: [{ LegacyID: "1", Name: "Bea" }] }), preview, actor));
+});
 

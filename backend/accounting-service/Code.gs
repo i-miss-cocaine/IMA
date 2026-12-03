@@ -1544,6 +1544,8 @@ function accountingImportNormalizeBatchSize_(value) {
 }
 
 function accountingImportBuildFingerprint_(input, preview, actor) {
+  var structural = input && input.analisisEstructural || {};
+  var sourceRows = input && Array.isArray(input.filasData) ? input.filasData : [];
   return migrationHash_(migrationStableJson_({
     institutionId: String(actor && actor.institutionId || ""),
     actorUserId: String(actor && actor.userId || ""),
@@ -1552,7 +1554,11 @@ function accountingImportBuildFingerprint_(input, preview, actor) {
     sourceSystem: String(input && input.sistemaOrigen || ""),
     destination: String(input && input.destinoModulo || ""),
     mapping: input && input.columnaMapeo || {},
-    duplicatePolicy: String(input && input.politicaDuplicados || "RECHAZAR")
+    duplicatePolicy: String(input && input.politicaDuplicados || "RECHAZAR"),
+    activeDepartmentId: String(input && input.activeDepartmentId || ""),
+    importBatchId: String(input && input.importBatchId || ""),
+    selectedSheet: String(input && input.hojaSeleccionada || structural.selectedSheet || ""),
+    sourceRowsHash: migrationHash_(migrationStableJson_(sourceRows))
   }));
 }
 
@@ -1772,21 +1778,26 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     }
     var auditRow = accountingImportFindAuditRow_(auditSheet, executionId);
     var created = !auditRow;
+    var existingDetails = detailSheet.getDataRange().getValues().slice(1).filter(function(row) {
+      return String(row[0] || "") === executionId;
+    });
+    if (!auditRow && existingDetails.length) throw new Error("IMPORT_BATCH_AUDIT_MISSING");
     if (auditRow) {
-      var existing = (auditSheet.getDataRange().getValues()[auditRow - 1] || []);
+      var existing = auditSheet.getDataRange().getValues()[auditRow - 1] || [];
       var existingMetadata = {};
       try { existingMetadata = JSON.parse(String(existing[7] || "{}")); } catch (ignoredMetadata) {}
-      var existingDetails = detailSheet.getDataRange().getValues().slice(1).filter(function(row) {
-        return String(row[0] || "") === executionId;
+      var storedFingerprint = String(existingMetadata.batch && existingMetadata.batch.fingerprint || "");
+      var detailsContextInvalid = existingDetails.some(function(row) {
+        return String(row[1] || "") !== String(actor.institutionId || "") ||
+          String(row[2] || "") !== String(actor.userId || "") ||
+          String(row[3] || "") !== String(preview.fileHash || "") ||
+          String(row[4] || "") !== String(existing[10] || "") ||
+          String(row[5] || "") !== String(fingerprint || "");
       });
       if (String(existing[11] || "") !== String(actor.userId || "") ||
           String(existing[12] || "") !== String(preview.fileHash || "") ||
-          String(existingMetadata.batch && existingMetadata.batch.fingerprint || "") !== String(fingerprint) ||
-          existingDetails.some(function(row) {
-            return String(row[1] || "") !== String(actor.institutionId || "") ||
-              String(row[2] || "") !== String(actor.userId || "") ||
-              String(row[5] || "") !== String(fingerprint || "");
-          })) {
+          storedFingerprint !== String(fingerprint) || detailsContextInvalid ||
+          (!existingDetails.length && String(existing[10] || "") !== String(preview.previewHash || ""))) {
         throw new Error("IMPORT_BATCH_CONTEXT_MISMATCH");
       }
     } else {
@@ -1810,6 +1821,10 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     }
     var expectedRows = accountingImportBuildDetailRows_(input, preview, actor, executionId, fingerprint);
     var missingRows = expectedRows.filter(function(row) { return !existingIndexes[String(row[6])]; });
+    if (missingRows.length && existingDetails.length &&
+        String(preview.previewHash || "") !== String((auditSheet.getDataRange().getValues()[auditRow - 1] || [])[10] || "")) {
+      throw new Error("IMPORT_BATCH_DETAIL_INCOMPLETE");
+    }
     if (missingRows.length) {
       var firstNewRow = detailSheet.getLastRow() + 1;
       detailSheet.getRange(firstNewRow, 1, missingRows.length, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues(missingRows);
@@ -2071,9 +2086,20 @@ function accountingImportVerifyBatchAccess_(ss, input, executionId) {
     return { error: { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED" } };
   }
   var rows = accountingImportReadBatchRows_(ss, executionId);
-  if (!rows.length || rows.some(function(row) {
-    return row.institutionId !== String(actor.institutionId) || row.actorUserId !== String(actor.userId);
-  })) return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } };
+  var audit;
+  try { audit = accountingImportReadAuditMetadata_(ss, executionId); }
+  catch (auditError) { return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } }; }
+  var auditRow = audit.row || [], fingerprint = String(audit.metadata && audit.metadata.batch && audit.metadata.batch.fingerprint || "");
+  if (!rows.length || !fingerprint || String(auditRow[11] || "") !== String(actor.userId || "") ||
+      rows.some(function(row) {
+        return row.institutionId !== String(actor.institutionId) ||
+          row.actorUserId !== String(actor.userId) ||
+          row.fileHash !== String(auditRow[12] || "") ||
+          row.previewHash !== String(auditRow[10] || "") ||
+          row.fingerprint !== fingerprint;
+      })) return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } };
+  var expectedRows = Number(audit.metadata.batch.totalFilas || rows.length);
+  if (rows.length !== expectedRows) return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } };
   return { actor: actor, rows: rows };
 }
 
