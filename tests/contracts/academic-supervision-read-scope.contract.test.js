@@ -17,7 +17,7 @@ const offerIndex={authorized:true,byId:{
  "OF-B":{departmentId:"DEP-B",asignaturaId:"MAT-2",materia:"MAT-2",grado:"8",seccion:"B",periodoId:"P1",estado:"Activa"}
 }};
 function harness(options={}){
- const state={creates:0,reads:[]},sheets={SupervisionesDocentes:sheet(supervisions),ObservacionesSupervision:sheet(observations),PlanesMejoraPedagogica:sheet(plans)};
+ const state={creates:0,reads:[]},sheets={SupervisionesDocentes:sheet(supervisions),ObservacionesSupervision:sheet(observations),PlanesMejoraPedagogica:sheet(plans),AreasCurricularesExtensiones:sheet([["AreaID","DepartamentoID"],["AREA-A","DEP-A"],["AREA-B","DEP-B"]])};
  if(options.missingSupervisions)delete sheets.SupervisionesDocentes;
  if(options.missingObservations)delete sheets.ObservacionesSupervision;
  if(options.missingPlans)delete sheets.PlanesMejoraPedagogica;
@@ -25,6 +25,10 @@ function harness(options={}){
  const context={SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   getVerifiedAcademicDepartmentScope_:()=>options.scope||{authorized:true,institutionId:"INST-A",departmentIds:["DEP-A"],institutionWide:false},
   getAcademicOfferDepartmentIndex_:()=>options.offerIndex||offerIndex,
+  getVerifiedAcademicAreaReadScope_:()=>options.areaScope||{authorized:true,scopeType:"COORDINATOR",areaIds:new Set(["AREA-A"])},
+  getInstitutionalAreaRecords_:()=>options.areaRecords||[{areaId:"AREA-A",departmentId:"DEP-A",isActive:true},{areaId:"AREA-B",departmentId:"DEP-B",isActive:true}],
+  getIdentityInstitutionId_:()=>"INST-A",
+  resolveAcademicAreaIdForCoordinator_:(spreadsheet,subject)=>String(subject)==="MAT-1"?"AREA-A":(String(subject)==="MAT-2"?"AREA-B":""),
   getAcademicTeacherAssignedOfferIds_:(spreadsheet,teacher)=>({authorized:true,offerIds:teacher==="PROF-1"?{"OF-A":true}:{"OF-B":true}}),
   academicDepartmentScopeAllows_:(scope,department)=>scope.institutionWide===true||scope.departmentIds.includes(department),
   state};
@@ -56,6 +60,16 @@ test("getTeacherImprovementPlans limita planes a supervisiones/teachers dentro d
  assert.equal(r.status,"success");assert.equal(r.data.length,1);assert.equal(r.data[0].planId,"PLAN-A");
  const prof=harness(),own=prof.context.getTeacherImprovementPlans({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1"});
  assert.equal(own.status,"success");assert.equal(own.data.length,1);assert.equal(own.data[0].planId,"PLAN-A");
+});
+test("Coordinador solo obtiene supervisiones de sus áreas activas y departamento",()=>{
+ const h=harness({areaScope:{authorized:true,scopeType:"COORDINATOR",areaIds:new Set(["AREA-A"])}});
+ const access=h.context.getAcademicSupervisionReadContext_({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"},h.ss);
+ assert.equal(access.authorized,true);assert.equal(access.rows.length,1);assert.equal(access.rows[0][0],"SUP-A");
+});
+test("Coordinador falla cerrado si el área no tiene departamento único",()=>{
+ const h=harness({areaScope:{authorized:true,scopeType:"COORDINATOR",areaIds:new Set(["AREA-A"])},areaRecords:[{areaId:"AREA-A",departmentId:"DEP-A",isActive:true},{areaId:"AREA-A",departmentId:"DEP-B",isActive:true}]});
+ const access=h.context.getAcademicSupervisionReadContext_({_verifiedRole:"Coordinador",_verifiedUserId:"COORD-1"},h.ss);
+ assert.equal(access.authorized,false);assert.equal(access.code,"COORDINATION_SCOPE_AMBIGUOUS");
 });
 test("lecturas de supervisión no crean hojas y fallan cerrado para roles o catálogos no autorizados",()=>{
  const unauthorized=harness(),r=unauthorized.context.getTeacherSupervisions({_verifiedRole:"Estudiante",_verifiedUserId:"STU-1"});
