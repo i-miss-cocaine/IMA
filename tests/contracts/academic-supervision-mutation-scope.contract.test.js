@@ -92,6 +92,13 @@ test("observación duplicada falla cerrada sin modificar filas",()=>{
  assert.equal(result.status,"error");assert.equal(result.code,"SUPERVISION_OBSERVATION_AMBIGUOUS");
  assert.equal(h.state.writes,0);
 });
+test("ObservacionID duplicado en otra supervisión no actualiza una fila arbitraria",()=>{
+ const rows=[...observationRows,["OBS-A","SUP-B","{}","Evidencia B","","","","2026-01-04"]];
+ const h=harness({observationRows:rows,allowedIds:["SUP-A"]});
+ const result=h.saveSupervisionObservation({supervisionId:"SUP-A",evidenciasTexto:"Cambio no permitido"});
+ assert.equal(result.status,"error");assert.equal(result.code,"SUPERVISION_OBSERVATION_AMBIGUOUS");
+ assert.equal(h.state.writes,0);
+});
 test("si falla el cambio de estado, compensa la observación nueva",()=>{
  const h=harness({missingObservations:true,allowedIds:["SUP-A"],supervisionOptions:{failSetBeforeOnce:true}});
  const result=h.saveSupervisionObservation({supervisionId:"SUP-A",respuestasRubrica:{C1:4}});
