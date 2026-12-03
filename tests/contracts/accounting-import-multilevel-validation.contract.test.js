@@ -35,7 +35,7 @@ function buildPreviewContext(overrides = {}) {
       idField:"CursoID",existingTargetIds:[],targetRows:[],duplicateMatches:[],referenceErrors:[]}),
     migrationHash_: () => "preview-hash",
     migrationStableJson_: value => JSON.stringify(value),
-    MIGRATION_OWNER_SCHEMAS_: {curso:schema}
+    MIGRATION_OWNER_SCHEMAS_: {curso:schema}, SPREADSHEET_ID:"SS-1"
   };
   const context = Object.assign(defaults, overrides);
   const code = [
@@ -57,7 +57,9 @@ function basePayload(overrides = {}) {
 }
 
 test("el validador binario recibe bytes Base64 reales, MIME y devuelve hash", () => {
-  const fn = extractFunction(accounting,"validateImportWorkbookBinary_");
+  const start = accounting.indexOf("function validateImportWorkbookBinary_(payload)");
+  const end = accounting.indexOf("\n\n// Restored payroll",start);
+  const fn = accounting.slice(start,end);
   let received = null;
   const run = new Function("validateFileBinaryIntegrity","Utilities",fn+";return validateImportWorkbookBinary_;")(
     (data,name,options)=>{received={data,name,options};return {valid:true,byteLength:4,mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -119,10 +121,12 @@ test("el mapeo no puede introducir campos fuera del esquema propietario", () => 
 });
 
 test("el endpoint de escritura exige confirmación booleana y bloquea strings truthy", () => {
-  const fn = extractFunction(accounting,"importDataWithColumnMapping");
+  const start = accounting.indexOf("function importDataWithColumnMapping(payload)");
+  const end = accounting.indexOf("  try {\n    var actor = getVerifiedAccountingIdentity_",start);
+  const fn = accounting.slice(start,end) + "\n}";
   let opened = 0;
   const preview = {status:"success",previewHash:"hash",fileHash:"a".repeat(64),validForImport:false,validForPartialImport:true};
-  const run = new Function("buildImportPreview_","SpreadsheetApp",fn+";return importDataWithColumnMapping_;")(
+  const run = new Function("buildImportPreview_","SpreadsheetApp",fn+";return importDataWithColumnMapping;")(
     ()=>preview,{openById:()=>{opened++;return {};}}
   );
   const stringConfirm = run({previewConfirmed:"true",previewHash:"hash",allowPartialImport:true});
@@ -150,16 +154,19 @@ test("el constructor de payload Excel exige y envía el archivo binario y la fil
 });
 
 test("el analizador Excel detecta encabezados duplicados, fórmulas sin caché, filas repetidas y celdas combinadas", () => {
-  const fn = extractFunction(teacher,"analyzeExcelWorkbook");
+  const start = teacher.indexOf("function analyzeExcelWorkbook(workbook, sheetName, headerRowIndex)");
+  const end = teacher.indexOf("window.analyzeExcelWorkbook = analyzeExcelWorkbook;",start);
+  const fn = teacher.slice(start,end);
   const analyze = new Function("XLSX",fn+";return analyzeExcelWorkbook;")({
     utils:{sheet_to_json:()=>[
+      ["Título","",""],
       ["LegacyID","Nombre","Nombre"],
       ["LEG-1","Ana","Ana"],
       ["LegacyID","Nombre","Nombre"],
       [null,null,null]
     ]}
   });
-  const sheet = {"!merges":[{s:{r:0,c:0},e:{r:0,c:1}}],"A2":{f:"1+1"}};
+  const sheet = {"!ref":"A1:C5","!merges":[{s:{r:1,c:0},e:{r:1,c:1}}],"A3":{f:"1+1"}};
   const result = analyze({SheetNames:["Cursos","Oculta"],Workbook:{Sheets:[{name:"Cursos",Hidden:0},{name:"Oculta",Hidden:1}]},Sheets:{Cursos:sheet,Oculta:{}}},"Cursos",1);
   const codes = result.errors.map(item=>item.code);
   assert.ok(codes.includes("DUPLICATE_HEADERS"));
