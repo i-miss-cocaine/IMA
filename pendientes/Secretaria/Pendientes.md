@@ -3422,7 +3422,7 @@
 ---
 
 <!-- ID: TASK-133 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [x] [TASK-133] [P0] Implementación de un motor de validación multinivel de archivos y documentos
+### [ ] [TASK-133] [P0] Implementación de un motor de validación multinivel de archivos y documentos
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 2 (Validación profunda previa a cualquier incorporación)
@@ -3457,7 +3457,7 @@
   - [x] Los registros válidos no se pierden por errores aislados de otras filas.
   - [x] Los errores nunca se transforman silenciosamente en valores predeterminados.
 - **Dependencias:** F39-Task01.
-- **Estado:** Completada en alcance de código/CI (C3.023); validación beta real pendiente.
+- **Estado:** Implementada y verificada en código/CI; cierre de dependencia pendiente de F39-Task02 / TASK-134 y validación beta real pendiente.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 5864-5896; clave TASK-134; asignación única: Secretaria -->
 
@@ -3489,8 +3489,8 @@
 
 
 
-- **Cierre C3.023 (2026-12-03):** se cerró el preflight multinivel con validación binaria y estructural OpenXML, clasificación PDF por página, análisis Excel, validación semántica/relacional tenant-scoped, vista previa sin escritura y modo parcial explícito. Se corrigió la inicialización de colecciones de diagnóstico, la clasificación UI de páginas PDF vectoriales frente a vacías y el rechazo fail-closed de DOCX/XLSX cuando no puede verificarse la estructura XML en cualquiera de los tres servicios propietarios.
-- **Pruebas de cierre:** contrato específico 14/14 PASS; suite Node.js 24 completa 1,156/1,156 PASS; 12/12 verificaciones `node --check`; `git diff --check` y control de alcance PASS. GitHub Actions: run 47137972312 (49/49 contratos complementarios + 14/14 TASK-133) y run 47137972182 (1,156/1,156 contratos globales), ambos SUCCESS.
+- **Implementación C3.023 (2026-12-03):** se completó el alcance de código/CI del preflight multinivel con validación binaria y estructural OpenXML, clasificación PDF por página, análisis Excel, validación semántica/relacional tenant-scoped, vista previa sin escritura y modo parcial explícito. Se corrigió la inicialización de colecciones de diagnóstico, la clasificación UI de páginas PDF vectoriales frente a vacías y el rechazo fail-closed de DOCX/XLSX cuando no puede verificarse la estructura XML en cualquiera de los tres servicios propietarios.
+- **Pruebas de implementación:** contrato específico 14/14 PASS; suite Node.js 24 completa 1,156/1,156 PASS; 12/12 verificaciones `node --check`; `git diff --check` y control de alcance PASS. GitHub Actions: run 47137972312 (49/49 contratos complementarios + 14/14 TASK-133) y run 47137972182 (1,156/1,156 contratos globales), ambos SUCCESS.
 - **Alcance no declarado como verificado:** Node CLI local no ejecutado; Apps Script/Drive/Sheets reales, OCR con Drive Advanced Service v2, pruebas con documentos institucionales anonimizados y accesibilidad manual quedan en BETA-FUNC-162.
 
 ---
