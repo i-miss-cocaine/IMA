@@ -113,3 +113,50 @@ test("InventarioDocumentalLegado calcula HashSHA256 y rechaza duplicados exactos
  assert.equal(fn(b.toString("base64")),h);
  const register=extractFunction(user,"registerLegacyDocumentInventory");assert.match(register,/HashSHA256/);assert.match(register,/LEGACY_DOCUMENT_HASH_DUPLICATE/);
 });
+
+
+test("reconcileDocumentStorageIntegrity verifica el DriveFileId y el SHA-256 registrado",()=>{
+ const hash="c".repeat(64),documentRow=row({id:"DOC-REC",exp:"EXP-1",sol:"",type:"Identidad",file:"FILE-1",hash});
+ const docs=sheet([DOC_HEADERS,documentRow]),exp=sheet([["ExpedienteID","PersonaID"],["EXP-1","P-1"]]);
+ const ss={getSheetByName:name=>name==="DocumentosEstudiante"?docs:name==="ExpedientesEstudiantes"?exp:null};
+ const calls=[];
+ const fn=extractFunction(academic,"reconcileDocumentStorageIntegrity");
+ const reconcile=new Function("SpreadsheetApp","SPREADSHEET_ID","getVerifiedAcademicIdentity_","getVerifiedAcademicDepartmentScope_",
+  "assertResourceOwnershipForScope_","extractDriveFileId","getPrivateStudentDocumentFile_","verifyDocumentIntegritySha256","logStructuredEvent",
+  fn+";return reconcileDocumentStorageIntegrity;")(
+   {openById:()=>ss},"SS",()=>({authorized:true,userId:"DIR-1",role:"Director"}),()=>({authorized:true}),
+   ()=>({authorized:true}),()=>"",()=>({file:{}}),(fileId,expectedHash,fileName,documentId)=>{
+    calls.push({fileId,expectedHash,fileName,documentId});return{status:"success",verified:true,hashSHA256:expectedHash};
+   },()=>{}
+  );
+ const result=reconcile({});
+ assert.equal(result.status,"success");
+ assert.equal(result.validDocumentFiles,1);
+ assert.equal(result.hashVerifiedCount,1);
+ assert.equal(result.accessibleDocumentFiles,1);
+ assert.deepEqual(calls,[{fileId:"FILE-1",expectedHash:hash,fileName:"doc.pdf",documentId:"DOC-REC"}]);
+});
+
+test("reconcileDocumentStorageIntegrity distingue hash discrepante y hash histórico ausente",()=>{
+ const hash="d".repeat(64);
+ const mismatched=row({id:"DOC-BAD",exp:"EXP-1",sol:"",type:"Identidad",file:"FILE-BAD",hash});
+ const legacy=row({id:"DOC-LEGACY",exp:"EXP-1",sol:"",type:"Identidad",file:"FILE-LEGACY",hash:""});
+ const docs=sheet([DOC_HEADERS,mismatched,legacy]),exp=sheet([["ExpedienteID","PersonaID"],["EXP-1","P-1"]]);
+ const ss={getSheetByName:name=>name==="DocumentosEstudiante"?docs:name==="ExpedientesEstudiantes"?exp:null};
+ const fn=extractFunction(academic,"reconcileDocumentStorageIntegrity");
+ const reconcile=new Function("SpreadsheetApp","SPREADSHEET_ID","getVerifiedAcademicIdentity_","getVerifiedAcademicDepartmentScope_",
+  "assertResourceOwnershipForScope_","extractDriveFileId","getPrivateStudentDocumentFile_","verifyDocumentIntegritySha256","logStructuredEvent",
+  fn+";return reconcileDocumentStorageIntegrity;")(
+   {openById:()=>ss},"SS",()=>({authorized:true,userId:"DIR-1",role:"Director"}),()=>({authorized:true}),
+   ()=>({authorized:true}),()=>"",()=>({file:{}}),(fileId,expectedHash)=>{
+    return fileId==="FILE-BAD"?{status:"error",code:"DOCUMENT_HASH_MISMATCH"}:{status:"success",verified:true};
+   },()=>{}
+  );
+ const result=reconcile({});
+ assert.equal(result.status,"success");
+ assert.equal(result.hashMismatchCount,1);
+ assert.equal(result.hashMissingCount,1);
+ assert.equal(result.orphanReferencesDetected,1);
+ assert.equal(result.unverifiedHashDocuments[0].docId,"DOC-LEGACY");
+ assert.equal(result.reconciliationReport.actionRecommended,"REVIEW_ORPHAN_DOCUMENTS");
+});
