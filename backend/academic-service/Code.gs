@@ -9204,6 +9204,50 @@ function createTeacherSupervision(payload) {
   }
 }
 
+function isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, teacherId, subjectReference, grade, section, periodId, assignmentCache) {
+  const teacher = String(teacherId || "").trim();
+  const subject = String(subjectReference || "").trim().toUpperCase();
+  const requestedGrade = String(grade || "").trim().toUpperCase();
+  const requestedSection = String(section || "").trim().toUpperCase();
+  const requestedPeriod = String(periodId || "").trim().toUpperCase();
+  if (!ss || !teacher || !subject || !requestedGrade || !requestedSection ||
+      !departmentScope || departmentScope.authorized !== true ||
+      !offerIndex || offerIndex.authorized !== true ||
+      !offerIndex.byId || typeof offerIndex.byId !== "object") return false;
+
+  const cache = assignmentCache && typeof assignmentCache === "object" ? assignmentCache : Object.create(null);
+  let assignment = Object.prototype.hasOwnProperty.call(cache, teacher) ? cache[teacher] : undefined;
+  if (assignment === undefined) {
+    try { assignment = getAcademicTeacherAssignedOfferIds_(ss, teacher); }
+    catch (_) { assignment = { authorized: false }; }
+    cache[teacher] = assignment || { authorized: false };
+  }
+  if (!assignment || assignment.authorized !== true || !assignment.offerIds ||
+      typeof assignment.offerIds !== "object") return false;
+
+  const normalize = value => String(value === undefined || value === null ? "" : value).trim().toUpperCase();
+  let matches = 0;
+  for (const offerId of Object.keys(assignment.offerIds)) {
+    if (assignment.offerIds[offerId] !== true) continue;
+    const offer = offerIndex.byId[offerId];
+    if (!offer || normalize(offer.ofertaId || offerId) !== normalize(offerId)) continue;
+    const state = normalize(offer.estado);
+    const active = offer.active === true || ["ACTIVO", "ACTIVA", "ACTIVE"].indexOf(state) !== -1;
+    if (!active) continue;
+    const departmentId = normalize(offer.departmentId);
+    if (!departmentId || typeof academicDepartmentScopeAllows_ !== "function" ||
+        academicDepartmentScopeAllows_(departmentScope, departmentId) !== true) continue;
+    const subjectId = normalize(offer.asignaturaId);
+    const subjectName = normalize(offer.materia);
+    if (subject !== subjectId && subject !== subjectName) continue;
+    if (normalize(offer.grado) !== requestedGrade || normalize(offer.seccion) !== requestedSection) continue;
+    if (requestedPeriod && normalize(offer.periodoId) !== requestedPeriod) continue;
+    matches++;
+    if (matches > 1) return false;
+  }
+  return matches === 1;
+}
+
 function getAcademicSupervisionReadContext_(payload, ss) {
   const role = String(payload && payload._verifiedRole || "").trim();
   const callerId = String(payload && payload._verifiedUserId || "").trim();
