@@ -68,7 +68,8 @@
 
   async function api(action, payload) {
     if (typeof window.fetchApi !== "function") throw new Error("El cliente API no está disponible.");
-    return window.fetchApi("USER", action, payload || {});
+    var response = await window.fetchApi("USER", action, payload || {});
+    return response && response.data && typeof response.data === "object" ? response.data : response;
   }
 
   function createPanel(isSecretary) {
@@ -249,7 +250,7 @@
       if (type.indexOf("textarea") !== -1 || type.indexOf("texto_largo") !== -1 || type.indexOf("observ") !== -1) {
         control = element("textarea", "w-full rounded-lg border border-slate-300 p-2 text-sm");
         control.rows = 3;
-      } else if (type.indexOf("select") !== -1 || type.indexOf("opcion") !== -1) {
+      } else if (type.indexOf("select") !== -1 || type.indexOf("opcion") !== -1 || type.indexOf("radio") !== -1) {
         control = element("select", "w-full rounded-lg border border-slate-300 p-2 text-sm");
         var empty = element("option", "", "Seleccione...");
         empty.value = "";
