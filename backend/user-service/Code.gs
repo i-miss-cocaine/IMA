@@ -11514,7 +11514,7 @@ function registerPhysicalFormReception(payload) {
     documentRows.sort(function(a, b) { return b.row - a.row; }).forEach(function(item) { try { item.sheet.deleteRow(item.row); } catch (_) {} });
     if (existing && originalMetadata) {
       Object.keys(originalMetadata).forEach(function(key) {
-        try { requestSheet.getRange(existing.index, requestMap[key] + 1).setValue(originalMetadata[key]); } catch (_) {}
+        try { requestSheet.getRange(targetRequestRow || existing.index, requestMap[key] + 1).setValue(originalMetadata[key]); } catch (_) {}
       });
     }
     if (appendedRequest) {
@@ -11531,7 +11531,7 @@ function registerPhysicalFormReception(payload) {
     lock.releaseLock();
   }
   return { status: "success", solicitudId: requestId, formId: formId, version: form.version,
-    modalidad: existing && originalMetadata && String(originalMetadata.ModalidadPresentacion || "").toUpperCase() === "ONLINE" ? "HIBRIDA" : "FISICA",
+    modalidad: modality || "FISICA",
     fechaRecepcion: receivedAt, documentos: evidence.map(function(item) { return item.EvidenciaID; }) };
 }
 
