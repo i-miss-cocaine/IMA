@@ -1105,6 +1105,9 @@ function buildImportPreview_(payload) {
   }
   var mapping = input.columnaMapeo || {};
   var fields = mapping.campos || {};
+  var errors = [];
+  var warnings = [];
+  var structuralBlockers = [];
   var requiredFields = migrationImportRequiredFields_(entityType);
   requiredFields.forEach(function(field) {
     if (!String(fields[field] || "").trim()) addError("REQUIRED_FIELD_MAPPING_MISSING", "Debe mapear el campo obligatorio " + field + ".");
@@ -1136,9 +1139,6 @@ function buildImportPreview_(payload) {
       validForImport: false, errores: [] };
   }
   var structural = input.analisisEstructural || {};
-  var errors = [];
-  var warnings = [];
-  var structuralBlockers = [];
   function addError(code, message, rowNumber) {
     var item = { codigo: code, mensaje: message };
     if (rowNumber !== undefined && rowNumber !== null) item.fila = rowNumber;
