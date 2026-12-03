@@ -6899,3 +6899,13 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI final: GitHub Actions run 47038918018, SHA exacto `eea3a9c69a23f5c06c811400b2b43e529d2ded84`, SUCCESS: 1067/1067 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS. Run 47038621880 falló por escape incorrecto en el fixture nuevo; se corrigió el fixture y la ejecución final quedó verde.
 - Node CLI local NOT RUN por DNS al clonar el repositorio; evidencia CI/REMOTO. Apps Script/Sheets real continúa Pendiente beta (BETA-FUNC-157). TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
 - Siguiente alcance elegible: continuar el inventario transversal de búsquedas, exportaciones e importaciones restantes de USER, ACADEMIC, ACCOUNTING, TASK y EXAM; revisar las dependencias de autorización/ownership y sus pruebas sin duplicar superficies ya cerradas.
+
+
+### Continuidad C1.750-T153-30 — búsqueda de duplicados con identidades ambiguas (2026-12-02)
+- `findDuplicateStudents` ahora excluye expedientes cuyo UserID resuelve a más de una fila de `Usuarios`, evitando seleccionar datos personales de una identidad ambigua. También excluye solicitudes de admisión cuyo SolicitudID aparece más de una vez, en vez de devolver coincidencias duplicadas o arbitrarias.
+- Los contadores de IDs de expediente, solicitud y usuario usan mapas sin prototipo (`Object.create(null)`) para evitar colisiones con propiedades heredadas.
+- Contratos nuevos: UserID duplicado y SolicitudID duplicado; se conserva la búsqueda por ownership departamental, la exclusión de otros departamentos y la ausencia de efectos secundarios de lectura.
+- Commits: código `e0b54395256ce5d6f1fbfdf8c844d614f11192ef`; pruebas `d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219`.
+- CI final: GitHub Actions run 47039303416, SHA exacto `d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219`, SUCCESS: 1069/1069 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
+- Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+- Siguiente alcance elegible: auditoría de `searchGlobalOmnibox` y de las importaciones/exportaciones de ACADEMIC y ACCOUNTING; confirmar autorización, filtrado de ámbito, unicidad, integridad de esquemas y límites de datos sin reactivar exportaciones heredadas ya bloqueadas.
