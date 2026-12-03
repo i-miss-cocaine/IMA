@@ -9692,7 +9692,6 @@ function saveSupervisionObservation(payload) {
   }
 }
 
-function getSupervisionObservation(
 function getSupervisionObservation(payload) {
   const { supervisionId } = payload || {};
   if (!supervisionId) return { status: "error", code: "SUPERVISION_ID_REQUIRED" };
