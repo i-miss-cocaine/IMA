@@ -9602,7 +9602,9 @@ function saveSupervisionObservation(payload) {
     }
     if (matches.length > 1) return { status: "error", code: "SUPERVISION_OBSERVATION_AMBIGUOUS" };
     if (!isSupervisor && matches.length !== 1) return { status: "error", code: "NOT_FOUND" };
-    if (!isSupervisor && input.comentarioDocente === undefined) return { status: "error", code: "SUPERVISION_COMMENT_REQUIRED" };
+    if (!isSupervisor && input.comentarioDocente === undefined) {
+      return { status: "success", auditCompletionRecorded: true, message: "No se recibió comentario docente; no se modificó la observación." };
+    }
 
     const now = new Date();
     const nowISO = now.toISOString();

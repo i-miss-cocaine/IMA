@@ -124,3 +124,12 @@ test("IDs de supervisión duplicados no seleccionan una fila arbitraria",()=>{
  assert.equal(result.status,"error");assert.equal(result.code,"SUPERVISION_AMBIGUOUS");
  assert.equal(h.state.writes,0);
 });
+test("Profesor sin comentario no borra la observación existente ni escribe",()=>{
+ const actor={authorized:true,userId:"PROF-1",role:"Profesor"};
+ const h=harness({actor,allowedIds:["SUP-A"]});
+ const before=h.observationRows()[1].slice();
+ const result=h.saveSupervisionObservation({supervisionId:"SUP-A",respuestasRubrica:{forged:5}});
+ assert.equal(result.status,"success");
+ assert.equal(h.observationRows()[1][6],before[6]);
+ assert.equal(h.state.writes,0);
+});

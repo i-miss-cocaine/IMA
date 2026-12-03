@@ -6690,7 +6690,7 @@ function toBase64(file) {
             });
 
             if (res.status === 'success') {
-                alert("Observación pedagógica guardada correctamente.");
+                alert(res.message || "Observación pedagógica guardada correctamente.");
                 document.getElementById('sup-obs-evidencias').value = "";
                 document.getElementById('sup-obs-fortalezas').value = "";
                 document.getElementById('sup-obs-oportunidades').value = "";
