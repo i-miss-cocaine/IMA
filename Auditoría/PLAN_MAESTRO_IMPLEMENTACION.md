@@ -6878,3 +6878,14 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - Node CLI local NOT RUN por la limitación DNS ya registrada en Normas_Desarollo.md §17.9; la evidencia es GitHub Actions remoto. La validación real de Apps Script/Sheets permanece en BETA-FUNC-066 y BETA-FUNC-157.
 - TASK-153 continúa En ejecución. C3.017 sigue siendo el último checkpoint formal; no se declara cierre global ni se crea C3.018.
 - Siguiente alcance elegible: auditar las mutaciones restantes del módulo de supervisión (observaciones, cambio de estado y planes de mejora) para verificar identidad, ámbito, permiso dinámico, lock, consistencia y compensación; después continuar el inventario transversal de búsquedas, importaciones y exportaciones.
+
+
+### Continuidad C1.750-T153-28 — resolver de asignaciones para planificación y supervisión (2026-12-02)
+- Se restauró `isAcademicPlanningAssignmentInScope_`, que era invocado por las lecturas de supervisión y planificación pedagógica y por las escrituras de planificación, pero no existía en el servicio. El helper resuelve asignaciones activas del docente, oferta única, materia, grado, sección, periodo cuando se proporciona y pertenencia al ámbito departamental; usa caché por docente y falla cerrado ante catálogo/identidad/asignación ausente o resultados ambiguos.
+- Se corrigió el fixture de lectura `academic-pedagogical-planning-read-scope.contract.test.js`: sus encabezados eran de un esquema anterior y no coincidían con el contrato canónico de `savePedagogicalPlanning` / `getPedagogicalPlannings`. Solo se alinearon nombres de encabezados; se conservaron escenarios y aserciones.
+- Commits: `3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c` (helper) y `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74` (fixture).
+- Diagnóstico CI: run 47016432773 falló porque el helper faltaba; run 47038046064, tras restaurarlo, expuso tres fallos de fixture por esquema legado. Sin retirar pruebas ni relajar aserciones, se alineó el fixture.
+- CI final: GitHub Actions run 47038197717, SHA exacto `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74`, SUCCESS: 1064/1064 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
+- Node CLI local NOT RUN: el checkout volvió a fallar por DNS (`Could not resolve host: github.com`). Evidencia CI/REMOTO, no local. Apps Script/Sheets real y pruebas beta permanecen Pendiente beta (BETA-FUNC-156/157).
+- TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal. No se crea C3.018 ni se modifica la rama base.
+- Siguiente alcance elegible: auditar y completar las mutaciones de observaciones, cambio de estado y planes de mejora de supervisión (identidad, ámbito, permiso dinámico, lock, unicidad, compensación y ACK perdido); después continuar búsquedas, importaciones y exportaciones restantes.
