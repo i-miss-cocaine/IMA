@@ -11158,6 +11158,14 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
   if (snapshots.length > 1) return { status: "error", code: "FORM_VERSION_AMBIGUOUS" };
   if (snapshots.length === 1) {
     var saved = snapshots[0];
+    var storedVersionHash = String(saved[versions.map.HashDefinicion] || "").trim().toLowerCase();
+    var expectedVersionHash = institutionalFormDefinitionHash_(
+      saved[versions.map.DefinicionJSON], saved[versions.map.ModalidadesPermitidas],
+      saved[versions.map.InstruccionesFisicas], saved[versions.map.RequisitosDocumentalesJSON],
+      saved[versions.map.Titulo], saved[versions.map.CodigoFormulario],
+      saved[versions.map.Descripcion], saved[versions.map.Departamento]
+    );
+    if (!storedVersionHash || storedVersionHash !== expectedVersionHash) return { status: "error", code: "FORM_VERSION_INTEGRITY_FAILED" };
     return { status: "success", formId: formId, version: requestedVersion,
       titulo: String(saved[versions.map.Titulo] || current[formMap.Titulo] || ""),
       codigoFormulario: String(saved[versions.map.CodigoFormulario] || current[formMap.CodigoFormulario] || ""),
