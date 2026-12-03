@@ -14,7 +14,6 @@ on:
       - "tests/contracts/academic-student-document-sha256-dedup.contract.test.js"
       - "tests/contracts/accounting-document-integrity.contract.test.js"
       - "tests/contracts/accounting-employee-document-download.contract.test.js"
-      - "tests/contracts/accounting-school-document-scope.contract.test.js tests/contracts/accounting-document-session-revalidation.contract.test.js"
       - "tests/contracts/accounting-document-session-revalidation.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
       - "tests/contracts/accounting-import-multilevel-validation.contract.test.js"

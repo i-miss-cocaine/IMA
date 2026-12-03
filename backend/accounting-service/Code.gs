@@ -18195,6 +18195,9 @@ function generateSchoolDocument(payload) {
   try {
     acquired = lock.tryLock(10000);
     if (!acquired) throw new Error("No se pudo obtener el bloqueo de concurrencia para generar documento.");
+    var refreshedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!refreshedActor || refreshedActor.authorized !== true) throw new Error(refreshedActor && refreshedActor.code || "VERIFIED_IDENTITY_CHANGED");
+    actor = refreshedActor;
     var lockedScopeAccess = assertSchoolDocumentTargetScope_(input, ss, actor, targetUserId, solicitudId, "WRITE");
     if (!lockedScopeAccess || lockedScopeAccess.authorized !== true) throw new Error(lockedScopeAccess && lockedScopeAccess.code || "RESOURCE_SCOPE_DENIED");
     scopeAccess = lockedScopeAccess;
@@ -18340,7 +18343,15 @@ function verifySchoolDocumentByCUV(payload) {
   if (!code) throw new Error("codigoVerificacion es requerido para la consulta.");
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
+  try {
+    var refreshedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!refreshedActor || refreshedActor.authorized !== true) {
+      return { status: "error", code: refreshedActor && refreshedActor.code || "VERIFIED_IDENTITY_CHANGED" };
+    }
+    actor = refreshedActor;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("DocumentosEscolaresEmitidos");
   if (!sheet) return { status: "not_found", message: "No se encontró ningún documento oficial con el CUV solicitado." };
   var values = sheet.getDataRange().getValues();
@@ -18412,6 +18423,9 @@ function verifySchoolDocumentByCUV(payload) {
     response.sizeBytes = verified.sizeBytes;
   }
   return response;
+  } finally {
+    lock.releaseLock();
+  }
 }
 function verifySACETemplateCompatibility(payload) {
   var input = payload || {}, columns = Array.isArray(input.columnasReporte) ? input.columnasReporte :

@@ -43,7 +43,7 @@ test("revalidateAccountingIdentityAfterLock falla cerrado si la sesión ya no es
  assert.equal(result.authorized,false);
  assert.equal(result.code,"SESSION_REVOKED");
 });
-for(const name of ["getEmployeeDocumentFile","uploadEmployeeDocument","uploadPaymentVoucher","getPaymentVouchers","revokeLegacyPaymentVoucherPublicLinks","getPaymentVoucherFile","reviewPaymentVoucher"]){
+for(const name of ["getEmployeeDocumentFile","uploadEmployeeDocument","generateSchoolDocument","verifySchoolDocumentByCUV","uploadPaymentVoucher","getPaymentVouchers","revokeLegacyPaymentVoucherPublicLinks","getPaymentVoucherFile","reviewPaymentVoucher"]){
  test(name+" refresca la identidad después de adquirir el lock",()=>{
   const fn=extract(name);
   const lockIndex=fn.indexOf("lock.tryLock");
