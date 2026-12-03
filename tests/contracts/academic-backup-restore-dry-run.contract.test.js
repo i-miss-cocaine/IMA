@@ -416,3 +416,57 @@ test("historic grades are merged without overwriting or deleting live records wh
   assert.equal(rows.find(row => row[0] === "G-3")[2], 75);
   assert.equal(rows.find(row => row[0] === "G-2")[2], 88);
 });
+
+
+test("historic grade preview reports preserved live values as protected rather than data loss", () => {
+  const writes = [];
+  const ss = makeSpreadsheet({
+    CalificacionesEstudiantes: makeSheet("CalificacionesEstudiantes", [
+      ["ID", "NotaObtenida"], ["G-1", 90], ["G-3", 75]
+    ], writes)
+  }, writes);
+  const runtime = makeRuntime({ ss });
+  const backup = makeBackup(runtime.context, {
+    CalificacionesEstudiantes: [["ID", "NotaObtenida"], ["G-1", 50], ["G-2", 88]]
+  });
+  const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: backup.data, selectedDatasets: ["Calificaciones"], spreadsheet: ss
+  });
+  const dataset = impact.datasets.find(item => item.key === "CalificacionesEstudiantes");
+  assert.equal(impact.canRestore, true);
+  assert.equal(dataset.preserveHistoricGrades, true);
+  assert.equal(dataset.dataLossCount, 0);
+  assert.equal(dataset.overwriteCount, 0);
+  assert.equal(dataset.preservedLiveCount, 1);
+  assert.equal(dataset.preservedModifiedCount, 1);
+  assert.equal(impact.recoveryCount, 1);
+});
+
+test("execution invalidates a preview when live rows change after simulation", () => {
+  const writes = [];
+  const ss = makeSpreadsheet({
+    Matriculas: makeSheet("Matriculas", [
+      ["MatriculaID", "UserId", "Estado"], ["M-1", "U-1", "Activa"]
+    ], writes),
+    Usuarios: makeSheet("Usuarios", [["UserId", "PersonaID"], ["U-1", "P-1"]], writes)
+  }, writes);
+  const runtime = makeRuntime({ ss });
+  const backup = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId", "Estado"], ["M-1", "U-1", "Activa"], ["M-2", "U-1", "Activa"]]
+  });
+  runtime.files.backup = makeFile("backup", backup.content);
+  const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: backup.data, selectedDatasets: ["Matriculas"], spreadsheet: ss
+  });
+  const simulation = createSimulationRow(runtime.context, "backup", backup.data, ["Matriculas"], impact.impactHash);
+  const simSheet = runtime.context.ensureBackupRestoreSimulationSheet_(ss);
+  simSheet.appendRow(simulation.row);
+  ss.getSheetByName("Matriculas").getRange(2, 3, 1, 1).setValues([["Cerrada"]]);
+  const result = runtime.context.executeSelectiveRestoreWithIntegrity({
+    simulationId: simulation.simulationId, simulationHash: simulation.simulationHash,
+    confirmed: true, confirmCode: "RESTORE-CONFIRMED", _verifiedUserId: "operator-2", _verifiedRole: "Administrador"
+  });
+  assert.equal(result.code, "RESTORE_PREVIEW_STALE");
+  assert.equal(simSheet.getDataRange().getValues()[1][10], "STALE");
+  assert.equal(runtime.logs.some(entry => entry[3] === "RESTORE_PREVIEW_STALE"), true);
+});
