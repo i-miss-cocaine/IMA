@@ -619,3 +619,22 @@
   11. Probar teclado, lector de pantalla, foco inicial/retorno, etiquetas y anuncios de errores en la UI de revisión.
 - **Resultado esperado:** cero escrituras en vista previa; ningún archivo no verificado se incorpora; PDF no clasificable queda incompleto; documentos activos/dañados/protegidos se identifican; referencias huérfanas y sobrescrituras se informan; las filas válidas se conservan; no hay duplicados, carreras ni residuos temporales.
 - **Evidencia requerida:** IDs de deployments de prueba, versión de servicios, archivos sintéticos y sus hashes, respuestas anonimizadas, conteos antes/después de Sheets/Drive, capturas de clasificación PDF/Excel, resultados de OCR y limpieza, logs de errores/locks, y comprobaciones de accesibilidad.
+
+
+## BETA-FUNC-163 — TASK-134: deduplicación SHA-256 e integridad documental
+- **Estado:** Pendiente beta. No se considera ejecutada por contratos Node ni GitHub Actions.
+- **Objetivo:** comprobar en deployments reales que el hash del binario se conserva, que los duplicados no crean copias físicas y que cualquier sustitución/alteración bloquea la entrega.
+- **Precondiciones:** deployments privados ACADEMIC, USER y ACCOUNTING actualizados; Spreadsheet y Drive institucionales aislados; expedientes y usuarios sintéticos en dos departamentos; configuración POLITICA_DUPLICADOS_DOCUMENTALES disponible; sin datos productivos.
+- **Pasos:**
+  1. Cargar el mismo binario con dos nombres distintos en ACADEMIC; confirmar SHA-256 idéntico y clasificación de duplicado, sin crear un segundo archivo.
+  2. Con RECHAZAR_DUPLICADO_EXACTO, confirmar rechazo antes de escribir fila o crear archivo; repetir con CREAR_ENLACE_REFERENCIA_SIN_DUPLICAR_ARCHIVO y confirmar reutilización del mismo DriveFileId y DocumentoReferenciaID.
+  3. Intentar enlazar desde un usuario sin acceso al expediente origen o desde otro departamento; confirmar denegación sin revelar IDs ni metadatos ajenos.
+  4. Cargar bytes modificados; confirmar hash distinto y nueva versión/documento, preservando el hash histórico.
+  5. Descargar y ejecutar VERIFY con archivo intacto; sustituir bytes directamente en Drive sin cambiar HashSHA256 y confirmar que consulta, descarga y restauración fallan cerradas y registran el evento de integridad.
+  6. Restaurar una versión histórica intacta y otra alterada; la primera conserva su hash original y la segunda se bloquea antes de cambiar la referencia vigente.
+  7. Ejecutar reconcileDocumentStorageIntegrity con archivos válidos, alterados, ausentes y registros históricos sin hash; comparar conteos de verificados, discrepantes y no verificables.
+  8. Registrar documentos legados con fileData; subir bytes idénticos con nombres/ClavesOrigen diferentes y comprobar rechazo por hash en la misma institución; confirmar que el inventario no almacena el binario.
+  9. Ejecutar preflight contable con el mismo XLSX y nombres distintos; verificar hash ligado a previewHash y registro AuditoriaMigracionesArchivos, sin crear repositorio físico contable.
+  10. Lanzar cargas concurrentes del mismo binario desde dos sesiones autorizadas; confirmar serialización, una sola copia física, resultado idempotente/referencia y liberación del lock.
+- **Resultado esperado:** un archivo físico por binario idéntico; referencias solo dentro del scope autorizado; hashes por versión inmutables; cero entrega de archivos alterados; auditoría verificable.
+- **Evidencia requerida:** IDs de deployments y versión; SHA-256 de archivos sintéticos; IDs Drive anonimizados; conteos de filas/archivos antes y después; resultados VERIFY, restore y conciliación; eventos de integridad; prueba de concurrencia y configuración aplicada.

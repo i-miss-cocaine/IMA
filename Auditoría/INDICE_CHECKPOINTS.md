@@ -7,7 +7,6 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
 
-| C3.014 | IMA-ITER-20261124-012 | PM-00A / TASK-004: revisión y continuidad; CI aprobada, verificación local pendiente | En ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.015 | IMA-ITER-20261124-012 | PM-00A / TASK-004 cerrada; TASK-505 recuperada y seleccionada | Cerrado / tarea siguiente en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.016 | IMA-ITER-20261125-013 | PM-00A / TASK-505 / AUD-NG-225 cerrada; siguiente TASK-068 | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.017 | IMA-ITER-20261126-014 | PM-01 / TASK-068 cerrada; TASK-153 seleccionada | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
@@ -18,3 +17,5 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | C3.021 | IMA-ITER-20261203-018 | PM-04 / TASK-087 cerrada en código/CI; TASK-132 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.022 | IMA-ITER-20261203-019 | PM-04 / TASK-132 cerrada en código/CI; TASK-133 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.023 | IMA-ITER-20261203-020 | TASK-133 / F39-Task03 implementada en código/CI; cierre pendiente de F39-Task02 / TASK-134; beta pendiente | Implementación verificada / dependencia técnica pendiente | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
+
+| C3.024 | IMA-ITER-20261203-021 | TASK-133 y TASK-134 cerradas en código/CI; TASK-144 subflujo documental seleccionado; beta pendiente | Cerrado / siguiente subflujo en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |

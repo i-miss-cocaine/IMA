@@ -166,3 +166,22 @@ C3.023 — IMA-ITER-20261203-020
 - HEAD funcional/CI antes del registro: a982d1c0f8e8ab93ee8408df8416cd4ba7657bed. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-134 / F39-Task02 (PM-04, P0, orden 3), deduplicación criptográfica SHA-256. Dependencia declarada F39-Task01 satisfecha; al completarla quedará satisfecha la dependencia de TASK-133/F39-Task03. Beta TASK-132 permanece como actividad separada.
 ===============================================================================
+
+
+===============================================================================
+C3.024 — IMA-ITER-20261203-021
+===============================================================================
+- Objetivo cerrado: TASK-134 / F39-Task02 — detección criptográfica de duplicados SHA-256. Con ello se satisface el prerrequisito de TASK-133 / F39-Task03 y se cierran ambos en código/CI.
+- Rama autorizada: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD funcional/CI verificado: 0a0de227ffcb4da7d8d173270a04f2560821cf38.
+- Alcance: hash SHA-256 antes de crear archivos; HashSHA256 y metadatos de versión; detección de duplicados actuales e históricos; política institucional de rechazo o referencia al mismo DriveFileId; verificación fail-closed en consulta/descarga y restauración; conciliación periódica de integridad.
+- Integraciones verificadas: USER calcula hash del binario para InventarioDocumentalLegado y rechaza duplicados institucionales. ACCOUNTING mantiene hash del XLSX ligado a previewHash y AuditoriaMigracionesArchivos; no se inventa repositorio físico contable.
+- Corrección adicional: reconcileDocumentStorageIntegrity usa DriveFileId correcto y verifica hash real; separa discrepancias y registros históricos sin hash.
+- Revisión de regresiones/concurrencia: ScriptLock y revalidación de identidad/rol/scope; referencias reutilizan archivo físico; hash discrepante bloquea entrega/restauración; pruebas negativas cubren duplicados ambiguos, archivos alterados y estado histórico.
+- Archivos: backend/academic-service/Code.gs; tests/contracts/academic-student-document-sha256-dedup.contract.test.js; academic-document-audit-scope.contract.test.js; academic-document-restore-rollback.contract.test.js; academic-document-restore-scope.contract.test.js; academic-student-document-upload-rollback.contract.test.js; .github/workflows/accounting-import-batch-resume.yml; registros de Plan/backlog/beta/índice.
+- CI: Developer Service Registry run 47142136515 SUCCESS — 1,167/1,167 Node PASS, 12/12 node --check y git diff --check PASS, Node.js 24.22.2. Critical Data Operations Contracts run 47141897181 SUCCESS — 49/49 contratos PASS.
+- Node CLI local NOT RUN; evidencia de ejecución remota en GitHub Actions. No se declara runtime local.
+- Beta: BETA-FUNC-163 Pendiente para despliegues privados ACADEMIC/USER/ACCOUNTING, Sheets/Drive aislados, bytes reales, duplicados entre expedientes, manipulación y restauración. BETA-FUNC-162 de TASK-133 también sigue pendiente.
+- HEAD de entrada/cierre de código/CI: 0a0de227ffcb4da7d8d173270a04f2560821cf38. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente subflujo: TASK-144 / F40-02 — extender integridad SHA-256 a DocumentosLaborales y DocumentosEscolaresEmitidos. F29-Task11/15 son condicionales para migración/bitácora; F27-Task03 (TASK-151/152) para backups/restauración. TASK-135 permanece bloqueada hasta resolver TASK-144 y dependencia de IDs.
+===============================================================================

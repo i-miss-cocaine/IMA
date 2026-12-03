@@ -3422,7 +3422,7 @@
 ---
 
 <!-- ID: TASK-133 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-133] [P0] Implementación de un motor de validación multinivel de archivos y documentos
+### [x] [TASK-133] [P0] Implementación de un motor de validación multinivel de archivos y documentos
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 2 (Validación profunda previa a cualquier incorporación)
@@ -3457,7 +3457,7 @@
   - [x] Los registros válidos no se pierden por errores aislados de otras filas.
   - [x] Los errores nunca se transforman silenciosamente en valores predeterminados.
 - **Dependencias:** F39-Task01.
-- **Estado:** Implementada y verificada en código/CI; cierre de dependencia pendiente de F39-Task02 / TASK-134 y validación beta real pendiente.
+- **Estado:** Completada en código/CI en C3.024; dependencia F39-Task02 / TASK-134 satisfecha; validación beta real pendiente (BETA-FUNC-162).
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 5864-5896; clave TASK-134; asignación única: Secretaria -->
 
@@ -3495,6 +3495,8 @@
 
 ---
 
+- **Cierre C3.024:** F39-Task02 / TASK-134 quedó verificada en código/CI; los criterios locales de TASK-133 están satisfechos. La validación real de Apps Script/Drive/Sheets, OCR y accesibilidad permanece en BETA-FUNC-162.
+
 <!-- ID: TASK-134 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
 - **Avance C1.764 (2026-11-15):** se creó en ACCOUNTING el preflight semántico con snapshot tenant-scoped de CorrespondenciaIdentificadores, resolución de IDs confirmados, validación de relaciones Estudiante-Persona, fechas y calificaciones 0–100, detección de duplicados y sobrescrituras, hash invalidable por cambios del destino y modo parcial explícito. El destino ACCOUNTING local se verifica contra Sheets; USER/ACADEMIC queda marcado como no verificado cuando no existe snapshot remoto.
 - **Control departamental:** se añadieron validación de membresía/responsabilidad, departamento activo, snapshots persistidos por fila para importación institucional, rechazo de asignaciones manipuladas, registro de ownership de expedientes en USER y compensación de escrituras. Se añadió lectura referencial de documentos laborales interdepartamentales mediante HMAC y lista permitida de campos/documentos, sin exponer URL ni observaciones privadas.
@@ -3505,7 +3507,7 @@
 - **Avance C1.765 (2026-11-15):** el contrato accounting-import-semantic-preflight ahora repite una importación parcial válida y comprueba que el idempotencyKey de cada fila permanece estable entre reintentos. Harness V8 aislado PASS. No hay workflow run reportado para el HEAD de prueba; no se declara Node CLI ni Actions SUCCESS.
 - **Hallazgo C1.766 (2026-11-15):** el servicio ACCOUNTING no tiene doPost/textResponse ni un router que exponga validateImportPreview/importDataWithColumnMapping; tampoco define localmente verifySessionToken, createInterServiceEnvelope o assertEmployeeExpedienteScopeAccess_. fetchApi requiere ese endpoint y contrato. Por tanto, los helpers y contratos de preflight permanecen aislados/fail-closed y no se conecta una UI que aparentaría persistir sin backend autenticado. La restauración del router y sus adaptadores es requisito técnico previo a UI.
 
-### [ ] [TASK-134] [P0] Implementación de detección criptográfica de duplicados mediante SHA-256
+### [x] [TASK-134] [P0] Implementación de detección criptográfica de duplicados mediante SHA-256
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 3 (Deduplicación criptográfica exacta en repositorio)
@@ -3530,12 +3532,12 @@
   4. *Parametrización configurable en plataforma:*
      - Parámetro en `ConfiguracionInstitucional`: `POLITICA_DUPLICADOS_DOCUMENTALES`: Valores `RECHAZAR_DUPLICADO_EXACTO` (por defecto) vs. `CREAR_ENLACE_REFERENCIA_SIN_DUPLICAR_ARCHIVO`.
 - **Criterios de Aceptación:**
-  - [ ] Dos archivos binariamente idénticos con nombres diferentes producen el mismo hash y son reconocidos como duplicados exactos.
-  - [ ] Se evita almacenar nuevamente el mismo binario en Google Drive cuando ya existe registrado.
-  - [ ] Un archivo modificado produce un hash diferente y se clasifica como nueva versión o documento independiente.
-  - [ ] La verificación de integridad detecta si un archivo en Drive fue alterado o sustituido con posterioridad.
+  - [x] Dos archivos binariamente idénticos con nombres diferentes producen el mismo hash y son reconocidos como duplicados exactos.
+  - [x] Se evita almacenar nuevamente el mismo binario en Google Drive cuando ya existe registrado.
+  - [x] Un archivo modificado produce un hash diferente y se clasifica como nueva versión o documento independiente.
+  - [x] La verificación de integridad detecta si un archivo en Drive fue alterado o sustituido con posterioridad.
 - **Dependencias:** F39-Task01 (inventario documental institucional); TASK-134 implementa F39-Task02 y es prerrequisito de F39-Task03.
-- **Estado:** Pendiente.
+- **Estado:** Completada en código/CI en C3.024; validación beta real pendiente (BETA-FUNC-163).
 
 - **Resolución C1.768:** se corrigió el Plan Maestro: TASK-134 depende del inventario F39-Task01, implementa F39-Task02 (SHA-256) y habilita F39-Task03 (custodia protegida). Se conserva F39-Task03 como dependiente de F39-Task02; el ciclo queda eliminado.
 
@@ -3552,6 +3554,12 @@
 
 - **Avance C1.779 (2026-11-16):** se cerró una ventana TOCTOU en uploadStudentDocument: después de adquirir ScriptLock se revalidan identidad/rol y ámbito del expediente con una nueva lectura de la hoja antes de revisar duplicados o escribir. El acceso revocado o la identidad cambiada entre la validación inicial y el lock no puede crear archivo ni fila. Se amplió academic-student-document-private-storage.test.js con ambos escenarios negativos.
 - **Verificación C1.779:** GitHub Actions Accounting Import Preflight Contract run 43787956996 SUCCESS, 39/39 pasos, Node.js 24.22.2; incluye contrato SHA-256/deduplicación Academic y User. Department Scope run 43787956927 continúa FAIL por resolveEmployeeDepartmentId_ ausente en backend/accounting-service/Code.gs; no está relacionado con este cambio y no se ocultó. TASK-134 continúa En ejecución.
+- **Cierre C3.024:** SHA-256 calculado sobre bytes originales antes de crear el archivo; HashSHA256 aditivo; detección de duplicados actuales e históricos; política institucional de rechazo o referencia al mismo DriveFileId; verificación fail-closed antes de entregar/restaurar y conciliación periódica. USER conserva hash en InventarioDocumentalLegado; ACCOUNTING conserva hash del XLSX ligado a previewHash y AuditoriaMigracionesArchivos, sin crear repositorio físico contable.
+- **Corrección de revisión C3.024:** reconcileDocumentStorageIntegrity usa el DriveFileId real y verifica SHA-256; separa archivos ausentes, hashes discrepantes y documentos legados sin hash.
+- **Verificación C3.024:** Developer Service Registry run 47142136515 SUCCESS — 1,167/1,167 pruebas Node PASS, 12/12 node --check y git diff --check PASS, Node.js 24.22.2. Critical Data Operations Contracts run 47141897181 SUCCESS — 49/49 contratos PASS. Node CLI local NOT RUN; ejecución remota CI.
+- **Beta pendiente:** BETA-FUNC-163 para Apps Script/Drive/Sheets reales; no se declara prueba real ni despliegue beta.
+- **HEAD funcional/CI:** 0a0de227ffcb4da7d8d173270a04f2560821cf38. Rama base NG_beta_0.0.0.1 verificada sin cambios.
+
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 5897-5928; clave TASK-135; asignación única: Secretaria -->
 
 ---
@@ -3923,6 +3931,8 @@
 - **Estado:** [ ] Pendiente
 
 - **Resolución C1.770:** se sustituyó la dependencia circular F40-Task04 por los prerrequisitos de F40-Task02 (F34-Task04, F39-Task02, F29-Task11/15 y F27-Task03), según la auditoría Fase 40.
+- **Triage C3.024:** F34-Task04 y F39-Task02 satisfechas. F29-Task11/15 son condicionales para migración masiva/bitácora de incidencias; F27-Task03 (TASK-151/152) es condicional para manifiesto binario y restauración de respaldos. Se inicia el subflujo independiente de documentos laborales/escolares (carga, hash, consulta/streaming y verificación), sin declarar terminada la integración de backups ni migraciones.
+
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6241-6272; clave TASK-145; asignación única: Secretaria -->
 
 ---
