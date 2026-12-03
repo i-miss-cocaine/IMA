@@ -6,7 +6,6 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
-| C3.008 | IMA-ITER-20261124-006 | AUD-NG-085: resolución por dependencia de HMAC contra NDASC §17.8 | Cerrado por supersesión normativa | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.009 | IMA-ITER-20261124-007 | AUD-NG-086: autorización por dominio/rol/acción y versión de contrato | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.010 | IMA-ITER-20261124-008 | AUD-NG-087: continuidad global y checkpoint confiable de decisiones | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
 | C3.011 | IMA-ITER-20261124-009 | AUD-NG-088: hash canónico v2 de todos los campos probatorios | Cerrado | Contexto_personal_Historico/Checkpoints_Parte_0001.txt |
@@ -16,3 +15,5 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | C3.015 | IMA-ITER-20261124-012 | PM-00A / TASK-004 cerrada; TASK-505 recuperada y seleccionada | Cerrado / tarea siguiente en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.016 | IMA-ITER-20261125-013 | PM-00A / TASK-505 / AUD-NG-225 cerrada; siguiente TASK-068 | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.017 | IMA-ITER-20261126-014 | PM-01 / TASK-068 cerrada; TASK-153 seleccionada | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
+
+| C3.018 | IMA-ITER-20261202-015 | PM-01 / TASK-153 (F41-Task03) cerrada en código/CI; TASK-154 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
