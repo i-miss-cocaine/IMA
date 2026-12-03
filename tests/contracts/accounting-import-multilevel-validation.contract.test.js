@@ -157,7 +157,7 @@ test("el analizador Excel detecta encabezados duplicados, fórmulas sin caché, 
   const start = teacher.indexOf("function analyzeExcelWorkbook(workbook, sheetName, headerRowIndex)");
   const end = teacher.indexOf("window.analyzeExcelWorkbook = analyzeExcelWorkbook;",start);
   const fn = teacher.slice(start,end);
-  const analyze = new Function("XLSX","window",fn+";return analyzeExcelWorkbook;")({
+  const analyze = new Function("XLSX","window","validateExcelFileEnvelope",fn+";return analyzeExcelWorkbook;")({
     utils:{sheet_to_json:()=>[
       ["Título","",""],
       ["LegacyID","Nombre","Nombre"],
@@ -165,7 +165,7 @@ test("el analizador Excel detecta encabezados duplicados, fórmulas sin caché, 
       ["LegacyID","Nombre","Nombre"],
       [null,null,null]
     ]}
-  }, {});
+  }, {}, function validateExcelFileEnvelope() {});
   const sheet = {"!ref":"A1:C5","!merges":[{s:{r:1,c:0},e:{r:1,c:1}}],"A3":{f:"1+1"}};
   const result = analyze({SheetNames:["Cursos","Oculta"],Workbook:{Sheets:[{name:"Cursos",Hidden:0},{name:"Oculta",Hidden:1}]},Sheets:{Cursos:sheet,Oculta:{}}},"Cursos",1);
   const codes = result.errors.map(item=>item.code);
