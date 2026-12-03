@@ -11290,7 +11290,7 @@ function ensurePhysicalRequestMetadataSchema_(sheet) {
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
   ["FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
-    "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey"].forEach(function(name) {
+    "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON"].forEach(function(name) {
       if (headers.indexOf(name) === -1) {
         sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
         headers.push(name);
@@ -11353,15 +11353,19 @@ function registerPhysicalFormReception(payload) {
   var requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
   var existingRows = requestSheet.getDataRange().getValues();
   var idempotencyKey = String(p.idempotencyKey || p.correlationId || "").trim().slice(0, 180);
+  function rowHasIdempotencyKey(row) {
+    if (String(row[requestMap.IdempotencyKey] || "").trim() === idempotencyKey) return true;
+    try { return JSON.parse(row[requestMap.IdempotencyKeysJSON] || "[]").indexOf(idempotencyKey) !== -1; } catch (_) { return false; }
+  }
   if (idempotencyKey) {
-    var replayRows = existingRows.slice(1).filter(function(row) { return String(row[requestMap.IdempotencyKey] || "").trim() === idempotencyKey; });
+    var replayRows = existingRows.slice(1).filter(rowHasIdempotencyKey);
     if (replayRows.length > 1) return { status: "error", code: "PHYSICAL_RECEPTION_IDEMPOTENCY_AMBIGUOUS" };
     if (replayRows.length === 1) {
       var prior = replayRows[0], manifest = [];
       try { manifest = JSON.parse(prior[requestMap.DocumentosEntregadosJSON] || "[]"); } catch (_) {}
       return { status: "success", solicitudId: String(prior[requestMap.SolicitudID] || ""),
         formId: String(prior[requestMap.FormID] || ""), version: String(prior[requestMap.VersionFormulario] || ""),
-        modalidad: "FISICA", fechaRecepcion: String(prior[requestMap.FechaRecepcionFisica] || ""),
+        modalidad: String(prior[requestMap.ModalidadPresentacion] || "FISICA"), fechaRecepcion: String(prior[requestMap.FechaRecepcionFisica] || ""),
         documentos: manifest.map(function(item) { return item.evidenciaId; }), idempotentReplay: true };
     }
   }
@@ -11386,13 +11390,14 @@ function registerPhysicalFormReception(payload) {
       String(existing.row[requestMap.EstudianteID] || "").trim() !== studentScope.studentUserId) return { status: "error", code: "REQUEST_STUDENT_MISMATCH" };
 
   var created = [], evidence = [], documentRows = [], receivedAt = new Date().toISOString();
+  var receptionId = "FISICO-" + Utilities.getUuid();
   try {
     attachments.forEach(function(item, index) {
       var data = item && (item.data || item.fileData), name = item && (item.nombre || item.fileName || item.name);
       if (typeof data !== "string" || !data || typeof name !== "string" || !name) throw new Error("PHYSICAL_ATTACHMENT_INVALID");
       var attachment = createPrivateRequestAttachmentWithIntegrity_(data, name, "Tramites_Fisicos_Adjuntos_v1", [".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
       if (!attachment) throw new Error("PHYSICAL_ATTACHMENT_INVALID");
-      created.push({ attachment: attachment, name: name, groupId: "FISICO-" + (index + 1) });
+      created.push({ attachment: attachment, name: name, groupId: receptionId + "-" + (index + 1) });
     });
   } catch (uploadError) {
     created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-upload"); });
@@ -11407,6 +11412,20 @@ function registerPhysicalFormReception(payload) {
   var appendedRequest = false, originalMetadata = null, appendedDocCount = 0;
   try {
     var latest = requestSheet.getDataRange().getValues();
+    if (idempotencyKey) {
+      var concurrentReplayRows = latest.slice(1).filter(rowHasIdempotencyKey);
+      if (concurrentReplayRows.length > 1) throw new Error("PHYSICAL_RECEPTION_IDEMPOTENCY_AMBIGUOUS");
+      if (concurrentReplayRows.length === 1) {
+        var replay = concurrentReplayRows[0], replayManifest = [];
+        try { replayManifest = JSON.parse(replay[requestMap.DocumentosEntregadosJSON] || "[]"); } catch (_) {}
+        created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-idempotent-replay"); });
+        return { status: "success", solicitudId: String(replay[requestMap.SolicitudID] || ""),
+          formId: String(replay[requestMap.FormID] || ""), version: String(replay[requestMap.VersionFormulario] || ""),
+          modalidad: String(replay[requestMap.ModalidadPresentacion] || "FISICA"),
+          fechaRecepcion: String(replay[requestMap.FechaRecepcionFisica] || ""),
+          documentos: replayManifest.map(function(item) { return item.evidenciaId; }), idempotentReplay: true };
+      }
+    }
     var latestMatches = latest.slice(1).filter(function(row) { return String(row[requestMap.SolicitudID] || "").trim() === requestId; });
     if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
     var targetRequestRow = existing ? latest.findIndex(function(row, index) { return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId; }) + 1 : 0;
@@ -11415,9 +11434,12 @@ function registerPhysicalFormReception(payload) {
       if (["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(latestRow[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
         throw new Error("REQUEST_ALREADY_FINAL");
       }
+      if (String(latestRow[requestMap.FormID] || "").trim() && String(latestRow[requestMap.FormID] || "").trim() !== formId) throw new Error("REQUEST_FORM_MISMATCH");
+      if (String(latestRow[requestMap.VersionFormulario] || "").trim() && String(latestRow[requestMap.VersionFormulario] || "").trim() !== form.version) throw new Error("REQUEST_FORM_VERSION_MISMATCH");
+      if (studentScope && String(latestRow[requestMap.EstudianteID] || "").trim() && String(latestRow[requestMap.EstudianteID] || "").trim() !== studentScope.studentUserId) throw new Error("REQUEST_STUDENT_MISMATCH");
       originalMetadata = {};
-      ["FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
-        "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales"].forEach(function(key) {
+      ["EstudianteID", "UserId", "FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
+        "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON"].forEach(function(key) {
           originalMetadata[key] = latestRow[requestMap[key]];
         });
     }
@@ -11453,6 +11475,17 @@ function registerPhysicalFormReception(payload) {
       FechaRecepcionFisica: receivedAt, DocumentosEntregadosJSON: JSON.stringify(documentManifest),
       ObservacionesIniciales: String(p.observaciones || "").slice(0, 2000), IdempotencyKey: idempotencyKey
     };
+    var priorManifest = [], priorKeys = [];
+    if (existing) {
+      try { priorManifest = JSON.parse(latestRow[requestMap.DocumentosEntregadosJSON] || "[]"); } catch (_) {}
+      try { priorKeys = JSON.parse(latestRow[requestMap.IdempotencyKeysJSON] || "[]"); } catch (_) {}
+    }
+    var modality = existing && String(latestRow[requestMap.ModalidadPresentacion] || "").trim().toUpperCase() === "ONLINE" ? "HIBRIDA" :
+      (existing && String(latestRow[requestMap.ModalidadPresentacion] || "").trim().toUpperCase() === "HIBRIDA" ? "HIBRIDA" : "FISICA");
+    values.ModalidadPresentacion = modality;
+    values.DocumentosEntregadosJSON = JSON.stringify(priorManifest.concat(documentManifest));
+    if (idempotencyKey && priorKeys.indexOf(idempotencyKey) === -1) priorKeys.push(idempotencyKey);
+    values.IdempotencyKeysJSON = JSON.stringify(priorKeys);
     if (existing) {
       if (studentScope && !String(latestRow[requestMap.EstudianteID] || "").trim()) {
         requestSheet.getRange(targetRequestRow, requestMap.EstudianteID + 1).setValue(studentScope.studentUserId);
@@ -11498,7 +11531,8 @@ function registerPhysicalFormReception(payload) {
     lock.releaseLock();
   }
   return { status: "success", solicitudId: requestId, formId: formId, version: form.version,
-    modalidad: "FISICA", fechaRecepcion: receivedAt, documentos: evidence.map(function(item) { return item.EvidenciaID; }) };
+    modalidad: existing && originalMetadata && String(originalMetadata.ModalidadPresentacion || "").toUpperCase() === "ONLINE" ? "HIBRIDA" : "FISICA",
+    fechaRecepcion: receivedAt, documentos: evidence.map(function(item) { return item.EvidenciaID; }) };
 }
 
 function saveInstitutionalForm(payload) {
