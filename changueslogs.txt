@@ -5538,3 +5538,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commit de código e0b54395256ce5d6f1fbfdf8c844d614f11192ef; commit de pruebas d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219.
 - CI run 47039303416, SHA exacto d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219: SUCCESS, 1069/1069 Node PASS, 11/11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por DNS de github.com. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-31: búsqueda global sin selección arbitraria de registros
+- `searchGlobalOmnibox` excluye ExpedienteID y UserID ambiguos; no devuelve expedientes ni datos personales al encontrar registros duplicados. Las matrículas se seleccionan solo si hay una única coincidencia para el año solicitado; sin año único, se usa el contexto del expediente.
+- Contrato nuevo con 4 escenarios: expediente duplicado, usuario duplicado, matrícula única por año y fallback ante varios años.
+- Commit de código efaf7006b2bf8d23cfef4051630b143411fe9072; commit de prueba f95e6429ba61fcf3eb2df7626487db26274c3e91.
+- CI run 47039687089, SHA exacto f95e6429ba61fcf3eb2df7626487db26274c3e91: SUCCESS, 1073/1073 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
