@@ -320,12 +320,12 @@ test("el dispatcher difiere la autorización de token/stream hasta la revalidaci
 
 test("el catálogo central registra las rutas efímeras y el permiso de vista previa", () => {
   const userSource = fs.readFileSync(path.join(__dirname, "../../backend/user-service/Code.gs"), "utf8");
-  const marker = "const PERMISSION_MATRIX_ACTION_CATALOG_";
+  const marker = "PERMISSION_MATRIX_ACTION_CATALOG_=";
   const start = userSource.indexOf(marker);
-  const objectStart = userSource.indexOf("{", start);
-  const objectEnd = userSource.indexOf(";\\nconst PERMISSION_MATRIX_AUDIT_HEADERS_", objectStart);
-  assert.ok(start >= 0 && objectStart > start && objectEnd > objectStart, "central permission action catalog should be present");
-  const catalog = JSON.parse(userSource.slice(objectStart, objectEnd));
+  const end = userSource.indexOf(";\nconst PERMISSION_MATRIX_AUDIT_HEADERS_", start);
+  assert.notEqual(start, -1, "Falta el catálogo central");
+  assert.notEqual(end, -1, "Fin del catálogo central no encontrado");
+  const catalog = JSON.parse(userSource.slice(start + marker.length, end));
   for (const action of ["createStudentDocumentAccessToken", "getSecureDocumentStream", "previewStudentDocument"]) {
     assert.ok(catalog.ACADEMIC.includes(action), "missing ACADEMIC action: " + action);
   }

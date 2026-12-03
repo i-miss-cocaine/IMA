@@ -342,14 +342,14 @@ window.openApplicantDocumentAction = async function(documentoId, solicitudId, op
         const tokenResponse = await window.fetchApi('ACADEMIC', 'createStudentDocumentAccessToken', {
             documentoId, solicitudId, operation: accessOperation
         });
-        const tokenData = tokenResponse && tokenResponse.data;
+        const tokenData = tokenResponse && tokenResponse.data && typeof tokenResponse.data === 'object' ? tokenResponse.data : tokenResponse;
         if (!tokenResponse || tokenResponse.status !== 'success' || !tokenData || !tokenData.accessToken) {
             throw new Error((tokenResponse && tokenResponse.message) || 'No fue posible autorizar el acceso temporal al documento.');
         }
         const streamResponse = await window.fetchApi('ACADEMIC', 'getSecureDocumentStream', {
             accessToken: tokenData.accessToken, operation: accessOperation
         });
-        const res = streamResponse && streamResponse.data;
+        const res = streamResponse && streamResponse.data && typeof streamResponse.data === 'object' ? streamResponse.data : streamResponse;
         if (!streamResponse || streamResponse.status !== 'success' || !res || !res.fileData) {
             throw new Error((streamResponse && streamResponse.message) || 'El documento no está disponible o no superó la verificación de integridad.');
         }

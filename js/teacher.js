@@ -9531,7 +9531,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                             expedienteId: currentStudentFile.expedienteId,
                             operation: 'DOWNLOAD'
                         });
-                        const tokenData = tokenResponse && tokenResponse.data;
+                        const tokenData = tokenResponse && tokenResponse.data && typeof tokenResponse.data === 'object' ? tokenResponse.data : tokenResponse;
                         if (!tokenResponse || tokenResponse.status !== 'success' || !tokenData || !tokenData.accessToken) {
                             throw new Error(tokenResponse && tokenResponse.message || 'No fue posible autorizar el acceso temporal al documento.');
                         }
@@ -9539,7 +9539,7 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                             accessToken: tokenData.accessToken,
                             operation: 'DOWNLOAD'
                         });
-                        const file = fileResponse && fileResponse.data;
+                        const file = fileResponse && fileResponse.data && typeof fileResponse.data === 'object' ? fileResponse.data : fileResponse;
                         if (!fileResponse || fileResponse.status !== 'success' || !file || !file.fileData) {
                             throw new Error(fileResponse && fileResponse.message || 'El archivo no está disponible.');
                         }

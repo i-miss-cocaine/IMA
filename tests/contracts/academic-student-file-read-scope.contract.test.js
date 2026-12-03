@@ -88,6 +88,10 @@ test("la UI descarga documentos mediante token temporal y proxy autenticado",()=
  assert.doesNotMatch(teacher,/getStudentDocumentFile'/);
  assert.doesNotMatch(secretary,/getStudentDocumentFile'/);
  assert.doesNotMatch(teacher,/href=["'][^"']*(archivoUrl|driveUrl)/);
+ assert.ok(teacher.includes("tokenResponse.data && typeof tokenResponse.data === 'object' ? tokenResponse.data : tokenResponse"));
+ assert.ok(teacher.includes("fileResponse.data && typeof fileResponse.data === 'object' ? fileResponse.data : fileResponse"));
+ assert.ok(secretary.includes("tokenResponse.data && typeof tokenResponse.data === 'object' ? tokenResponse.data : tokenResponse"));
+ assert.ok(secretary.includes("streamResponse.data && typeof streamResponse.data === 'object' ? streamResponse.data : streamResponse"));
 });
 
 test("un UserID duplicado no vincula matrículas ni perfil arbitrario",()=>{

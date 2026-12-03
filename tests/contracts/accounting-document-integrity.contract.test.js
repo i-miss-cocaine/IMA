@@ -177,7 +177,9 @@ test("la carga laboral no devuelve enlaces ni identificadores directos de Drive 
   assert.ok(voucherUpload.includes("createPrivatePaymentAttachmentWithIntegrity_("));
   assert.ok(privateHelper.includes("DriveApp.Access.PRIVATE"));
   assert.doesNotMatch(privateHelper, /ANYONE_WITH_LINK/);
-  const voucherSuccess = voucherUpload.match(/return\s*\{\s*status:\s*"success"[\s\S]*?\n\s*\};/);
-  assert.ok(voucherSuccess, "voucher upload success response should exist");
-  assert.doesNotMatch(voucherSuccess[0], /comprobanteUrl|driveUrl|archivoUrl/);
+  const voucherSuccessStart = voucherUpload.indexOf('return { status: "success"');
+  const voucherSuccessEnd = voucherUpload.indexOf("};", voucherSuccessStart);
+  assert.ok(voucherSuccessStart >= 0 && voucherSuccessEnd > voucherSuccessStart, "voucher upload success response should exist");
+  const voucherSuccess = voucherUpload.slice(voucherSuccessStart, voucherSuccessEnd + 2);
+  assert.doesNotMatch(voucherSuccess, /comprobanteUrl|driveUrl|archivoUrl/);
 });
