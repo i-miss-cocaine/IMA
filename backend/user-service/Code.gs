@@ -965,7 +965,7 @@ const ROLE_PERMISSIONS = {
   "Desarrollador": ["getUserInfo","getNews","getInstitutionalAnnouncements","getUserNotifications","getUnifiedNotifications","markNotificationAsRead","getStructuredLogs","getUserHelpPreferences","saveUserHelpPreferences","getUserContextScope","validateRoleScopeAccess","getUserRoleMemberships","switchActiveRole","submitProblemTicket","getProblemTickets","replyProblemTicket"],
   "Padre": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Tutor": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
@@ -978,7 +978,7 @@ const ROLE_PERMISSIONS = {
   "Director": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile", "findPersonMatches", "createPerson", "linkPersonAccount", "manageAccountState", "generateInstitutionalId",
     "getInstitutionalCriteria", "saveInstitutionalCriterion", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans", "saveSupportPlan",
-    "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "dispatchScheduleChangeNotifications", "getScheduleChangeNotificationLogs", "getAdmissionNotificationLogs", "getStudentProcedureNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "verifyDocumentEvidenceIntegrity", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders",
+    "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "dispatchScheduleChangeNotifications", "getScheduleChangeNotificationLogs", "getAdmissionNotificationLogs", "getStudentProcedureNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "verifyDocumentEvidenceIntegrity", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "getFormBlankTemplatePdf", "registerPhysicalFormReception", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders",
     "getUserSettings", "saveUserSettings", "getSystemConfigurations", "saveSystemConfiguration", "getProviderIntegrations", "configureProviderIntegration",
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog", "verifyWorkflowDecisionAuditChain", "recordWorkflowDecisionCorrection",
     "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "updateTicketStatus", "saveVisualPaletteProposal", "approveVisualPaletteProposal", "registerAndDispatchEvent", "retryFailedEventsQueue", "recordTraceabilityLog", "getTraceabilityCorrelationLogs", "getOperationalCapacityMetrics", "runInterdepartmentalIntegrationTestSuite", "getSharedConfigurationsCatalog", "manageInstitutionalDataCache", "purgeSecurityCaches", "dispatchSecurityEvent", "processSecurityEventQueue", "getSecurityEventsQueue", "getSecurityAndComplianceDashboardData", "generatePrivilegeAndAccountAuditReport", "getPaginatedAuditLogReport", "auditAndReconcileIdentityInconsistencies", "saveEvidenceIntegrityPolicy"
@@ -3133,6 +3133,8 @@ function doPost(e) {
       case "updateRequestStatus": result = updateRequestStatus(payload); break;
       case "saveInstitutionalForm": result = saveInstitutionalForm(payload); break;
       case "getInstitutionalForms": result = getInstitutionalForms(payload); break;
+      case "getFormBlankTemplatePdf": result = getFormBlankTemplatePdf(payload); break;
+      case "registerPhysicalFormReception": result = registerPhysicalFormReception(payload); break;
       case "submitInstitutionalFormRequest": result = submitInstitutionalFormRequest(payload); break;
       case "saveApprovalWorkflow": result = saveApprovalWorkflow(payload); break;
       case "getApprovalWorkflows": result = getApprovalWorkflows(payload); break;
@@ -4102,7 +4104,7 @@ function getDynamicPermissionsForRole(role,moduleOrAction,actionArgument,institu
 // [TAREA-F4-P1-03] [Fase 4: Matriz Dinámica de Permisos] - Obtención de la matriz dinámica persistente
 
 const PERMISSION_MATRIX_MODULES_=["USER","ACADEMIC","ACCOUNTING","TASK","EXAM"];
-const PERMISSION_MATRIX_ACTION_CATALOG_={"USER":["acceptLegalDocument","acceptLinkInvitation","approveVisualPaletteProposal","archiveInstitutionalConversation","assignRoleScope","auditAndReconcileIdentityInconsistencies","authorizeDepartmentReferenceRead","bookAppointment","cancelUploadSession","checkAdvancedSignatureStatus","checkCalendarEventOverlap","closeConversationThread","configureAdvancedSignatureProvider","configureAutomationRules","configureNotificationChannel","configureProviderIntegration","confirmDepartmentalDocumentReceipt","createAdvancedSignatureRequest","createDepartmentReferenceGrant","createInstitutionalAnnouncement","createInstitutionalServiceRequest","createLinkInvitation","createNews","createPerson","createSecurityDelegation","createUserNotification","dispatchScheduleChangeNotifications","dispatchSecurityEvent","executeDataRetentionPolicyCheck","findPersonMatches","generateInstitutionalId","generateInstitutionalReport","generatePrivilegeAndAccountAuditReport","generateSignatureAuditCertificate","getActiveVisualPalette","getAdministrativeRequestAttachment","getAdministrativeRequests","getAdministrativeRequestsHistory","getAdmissionNotificationLogs","getAdvancedSignatureProviderConfig","getAnnouncementReadReport","getAppointmentBookings","getApprovalWorkflows","getAuditReport","getAuthorizationRequests","getAutomationRules","getCentralCapabilitiesCatalog","getConversationMessages","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getDepartmentalOutbox","getDepartmentalWorkInbox","getEntityAuditHistory","getFamilyConsolidatedSummary","getFamilyScholarships","getFormativeEvaluations","getGameStats","getGlobalTop","getGuardianApplicants","getGuardianStudents","getHelpGuidesCatalog","getHierarchicalConfigurationCatalog","getIdentityDecisionHistory","getInstitutionalAnnouncements","getInstitutionalCalendarEvents","getInstitutionalCommunicationsSchema","getInstitutionalConversations","getInstitutionalCriteria","getInstitutionalForms","getInstitutionalFunctionalSpaceCatalog","getInstitutionalReportCatalog","getInstitutionalResponsibilitiesCatalog","getInternalConversations","getInternalMessages","getInternalRoleAssignments","getInternalRoleCatalog","getLearningProfile","getLegacyDocumentInventory","getLegalDocumentAcceptances","getLegalDocumentVersions","getMultiPartFolderFiles","getMyDepartmentalOutbox","getMyDocumentDeliveries","getNews","getNotificationAuditLogs","getNotificationChannelConfigs","getNotificationPreferences","getOperationalCapacityMetrics","getPaginatedAuditLogReport","getPendingReminders","getPermissionMatrix","getPrivacyRightsRequests","getProblemTickets","getProviderIntegrations","getRetentionPolicies","getSaceStudentIdentityDirectory","getScheduleChangeNotificationLogs","getSecurityAndComplianceDashboardData","getSecurityDelegations","getSecurityEventsQueue","getServiceHealthReport","getSharedConfigurationsCatalog","getSpreadsheetCatalog","getStructuredLogs","getStudentAbsenceJustifications","getStudentGuardianConsolidatedList","getStudentProcedureNotificationLogs","getStudents","getStudentsByGradoSeccion","getSupportPlans","getSystemConfigurations","getTraceabilityCorrelationLogs","getUIMetadataCatalog","getUnifiedNotifications","getUploadProgress","getUserContextScope","getUserDynamicDashboardConfig","getUserHelpPreferences","getUserInfo","getUserInstitutionalAffiliations","getUserNotifications","getUserRoleMemberships","getUserScopeConfig","getUserSettings","getWorkflowHistory","initiateResumableUpload","linkPersonAccount","loginUser","logoutUser","manageAccountState","manageDepartmentPositions","manageInstitutionalDataCache","manageInternalRoleCatalog","manageUserRoleMemberships","markNotificationAsRead","mergeGuestData","openDepartmentalDocumentDelivery","ping","processSecurityEventQueue","processWorkflowDecision","purgeSecurityCaches","purgeStructuredLogs","readLegacyDocument","recordAnalytics","recordTraceabilityLog","recordWorkflowDecisionCorrection","registerAndDispatchEvent","registerDepartmentalDocumentDelivery","registerDocumentSignature","registerLegacyDocumentInventory","registerLegacyIdentifierMapping","registerLegalCustodyRestriction","registerResourceOwnership","registerSpreadsheetSource","registerUser","replyProblemTicket","requestPasswordRecovery","resetPassword","resetSystemConfigurationOverride","resolveHierarchicalConfiguration","resolveInternalIdFromLegacy","resolveLegacyIdFromInternal","resolveSpreadsheetSource","resolveUserByLegacyId","respondToAuthorizationRequest","retryDepartmentalDocumentDelivery","retryFailedEventsQueue","retryFailedNotificationsQueue","reviewAbsenceJustification","reviewLegacyIdentifierMapping","revokeDepartmentReferenceGrant","revokeDepartmentalDocumentDeliveryLink","revokeFamilyLink","revokeSecurityDelegation","revokeUserSession","runInterdepartmentalIntegrationTestSuite","saveApprovalWorkflow","saveEvidenceIntegrityPolicy","saveFormativeEvaluation","saveGameResult","saveInstitutionalCalendarEvent","saveInstitutionalCriterion","saveInstitutionalForm","saveInstitutionalResponsibility","savePermissionMatrix","saveRetentionPolicy","saveSupportPlan","saveSystemConfiguration","saveUserHelpPreferences","saveUserSettings","saveVisualPaletteProposal","searchGlobalOmnibox","sendChannelNotificationTest","sendInstitutionalDispatch","sendInstitutionalDispatchBatch","sendInstitutionalMessage","sendInternalMessage","sendMultiChannelNotification","setDepartmentReferencePolicy","submitAdministrativeRequest","submitAnnouncementReceiptConfirmation","submitAuthorizationRequest","submitFamilyScholarshipApplication","submitInstitutionalFormRequest","submitJointFamilyPayment","submitPrivacyRightsRequest","submitProblemTicket","submitStudentAbsenceJustification","switchActiveRole","updateAppointmentStatus","updateFamilyLinkPermissions","updateInstitutionalServiceRequestStatus","updateNewsStatus","updatePrivacyRightsRequestStatus","updateRequestStatus","updateTicketStatus","updateUserProfile","uploadNewsImage","validateRoleScopeAccess","verifyDocumentEvidenceIntegrity","verifyWorkflowDecisionAuditChain"],"ACADEMIC":["acknowledgeTeacherStudentJustification","addCaseCommitment","addCaseFollowUpNote","addToWaitlist","applyScheduleTemplate","assignDepartmentHead","assignTeacherToAcademicArea","assignTeacherToClass","assignTeacherToSection","auditAcademicGradesIntegrity","auditAssistantDelegatedAction","auditInstitutionalIdentifierCollisions","bulkApplyAttendanceStatus","calculateUnifiedAcademicGrade","cancelExtracurricularEnrollment","changeStudentSection","checkAndDispatchAttendanceAlerts","checkAndNotifyExpiringStudentDocuments","checkEnrollmentCapacity","closeAttendanceSession","compareScheduleVersions","configureAcademicJornada","configureAcademicLevelsAndDynamicStorage","configureSchoolYear","convertAdmissionToStudent","copyClassSchedules","createAcademicOffer","createAcademicYear","createAdmissionRequest","createCalendarEvent","createClassSchedule","createDepartmentReferenceGrant","createSessionException","createStudentEnrollment","createStudentDocumentAccessToken","createStudyPlan","createStudyPlanSubject","createSubjectCatalogItem","createSystemBackup","createTeacherSubstitution","createTeacherSupervision","deleteClassSchedule","deployAcademicMicroserviceInstance","enrollStudentInExtracurricular","evaluateAndDispatchEarlyWarningAlerts","evaluateTransactionalStorageMigrationNeed","executeCurricularMigration","exportAcademicGradesData","exportBulkClassSchedules","findDuplicateStudents","generateAutoSchedules","generateConsolidatedAttendanceAndCoexistenceReport","generateInstitutionalReport","generateInstitutionalUUID","generateMigrationReport","generateStudentReportCard","getAcademicAreaCoordinationScope","getAcademicAreaTemplateCatalog","getAcademicAreasByTeacher","getAcademicAuditLogs","getAcademicCalendar","getAcademicConfig","getAcademicHistory","getAcademicJornadas","getAcademicMicroserviceDeployments","getAcademicOffers","getAcademicPeriods","getAcademicPlanningAuditLogs","getAcademicRules","getAcademicYears","getAdmissionAnalyticsReport","getAdmissionDraft","getAdmissionEvaluations","getAdmissionInterviews","getAdmissionRequests","getAsignaturasActivas","getAttendanceConfig","getAttendanceFollowupCases","getAttendanceIncidents","getBatchAttendanceRecords","getClassAttendance","getClassSchedules","getClassroomResources","getCoordinatorOverview","getCurricularAnalyticsReport","getCurricularConstraints","getCurricularDistribution","getCurricularEquivalences","getDailyAttendance","getDepartmentAcademicPlanning","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getEarlyWarningAlerts","getExtracurricularActivities","getGuidanceAppointments","getHierarchicalConfigurationCatalog","getIndividualCalendar","getInstitutionParams","getInstitutionalAcademicDepartments","getInstitutionalActivities","getInstitutionalCatalog","getInstitutionalDepartmentLinks","getInstitutionalReportCatalog","getMergePreviewComparison","getPaginatedAcademicHistory","getPedagogicalPlannings","getPendingDocumentsReport","getPendingSessionRecoveries","getPlanningQualityAndOccupancyReport","getPlanningReviewHistory","getPublicAdmissionStatus","getQuestionBank","getReusableResourceCatalog","getSaceAttendanceSnapshot","getScheduleConflictResolutionAlternatives","getScheduleScenarios","getScheduleTemplates","getScheduleVersions","getSchoolYearConfigs","getSectionCapacityAnalyticsReport","getSectionEquivalences","getSecureDocumentStream","getServiceHealthDiagnostics","getSpreadsheetCatalog","getStorageQuotaMetricsReport","getStudentAttendanceSummary","getStudentDocumentFile","getStudentDocuments","getStudentEnrollmentHistory","getStudentEnrollments","getStudentExtracurricularEnrollments","getStudentFile","getStudentFileAdministrativeReports","getStudentFileSummary","getStudentGuardians","getStudentSchedule","getStudentTimeline","getStudyPlanSubjects","getStudyPlans","getSubjectCatalog","getSupervisionObservation","getSupervisionRubrics","getTeacherAssignments","getTeacherImprovementPlans","getTeacherJustificationEvidence","getTeacherStudentJustifications","getTeacherSubstitutions","getTeacherSupervisions","getTeacherTeachingLoad","getTeachersByAcademicArea","getTeachingHoursSummary","getUnifiedInstitutionalCalendar","getWaitlist","getWhatsAppLink","grantDocumentExemption","importBulkClassSchedules","initializeDirectionSecretaryDriveStructure","invalidateScheduleCache","linkInstitutionalDepartment","listSystemBackups","manageAcademicPeriod","manageReusableResource","mergeStudentFiles","offerWaitlistSlot","openAttendanceSession","ping","prepareNewAcademicYear","previewAcademicGradeCalculation","previewBackupRestoreImpact","previewPublishImpact","previewStudentDocument","processStudentGraduation","processStudentPromotion","processStudentReentry","publishClassSchedules","purgeSecurityCaches","reconcileDocumentStorageIntegrity","reconcileInstitutionalModulesMatrix","reconcilePendingAttendanceJustifications","reconcileRestoredDataIntegrity","reconcileStudentLifecycleState","recordClassSessionOutcome","recordCounselingSessionAct","recordEarlyDeparture","recordInterviewOutcome","recordStudentTransfer","recordStudentWithdrawal","referCounselingCase","registerCurricularAreaExtension","registerSpreadsheetSource","registerStudentEnrollment","removeTeacherFromAcademicArea","renewStudentEnrollment","reopenAdmissionRequest","reorderWaitlist","rescheduleCancelledSession","resolveAdmissionDuplicate","resolveHierarchicalConfiguration","resolveSpreadsheetSource","respondToWaitlistSlot","restoreDocumentVersion","restoreScheduleVersion","restoreSystemBackup","reviewAttendanceJustification","reviewPedagogicalPlanning","revokeDepartmentReferenceGrant","runAcademicPlanningRegressionSuite","runConcurrencyAndConsistencySuite","runCurricularAreaServiceTests","runStudentLifecycleRegressionSuite","saveAbsenceJustificationPolicies","saveAcademicRule","saveAdmissionDraft","saveAdmissionEvaluation","saveAttendanceConfig","saveAttendanceFollowupCase","saveAttendanceIncident","saveClassAttendance","saveClassroomMaintenance","saveClassroomResource","saveCurricularConstraint","saveCurricularDistribution","saveDailyAttendance","saveExtracurricularActivity","saveGuidanceFollowupPlan","saveInstitutionParam","saveInstitutionalActivity","savePedagogicalPlanning","saveQuestion","saveScheduleScenario","saveScheduleTemplate","saveStudentGuardian","saveSupervisionObservation","saveSupervisionRubric","saveTeacherImprovementPlan","saveTeacherJustificationEvidencePolicy","saveTeacherWorkLoadPreferences","saveVocationalRecommendation","saveWhatsAppLink","scheduleAdmissionInterview","scheduleCounselingAppointment","scheduleGuidanceAppointment","setDepartmentReferencePolicy","setStudyPlanSubjectStatus","submitAttendanceJustification","submitPlanningForReview","syncAcademicScheduleIntegrity","toggleCurricularAreaStatus","unlinkInstitutionalDepartment","unlinkStudentGuardian","unmergeStudentFiles","updateAcademicConfig","updateAcademicYearStatus","updateAdmissionStatus","updateAsignaturasActivas","updateAttendanceIncidentStatus","updateCaseCommitmentStatus","updateDocumentStatus","updateGuidanceAppointmentStatus","updateStudentFile","updateStudentLifecycleStatus","updateSubjectCatalogItem","updateSupervisionStatus","uploadStudentDocument","validateAcademicResponsibilityAndScopeAccess","validateApiContractsTestSuite","validateCatalogReference","validateEvidenceFileAndPermissions","validateInstitutionalIdentifier","validateStudentWelfareAccess","verifyBackupIntegrity"],"ACCOUNTING":["adjudicatePurchaseQuotations","adjustPurchaseOrderCommitment","approveAccountsPayableInvoice","approveEmployeeLoanAdvance","approveInventoryTransfer","approvePurchaseOrder","approveRouteStopsOptimization","assignAssetCustody","assignPayrollConcept","assignStudentTransport","authorizeBudgetOverrun","calculateAssetDepreciation","calculateExtraordinaryPayroll","calculatePayrollPeriod","calculateVacationBalances","cancelInventoryTransfer","cancelPurchaseOrder","cancelStudentTransportAssignment","checkBudgetAvailability","configureAssetDepreciationProfile","configureFamilyCreditApprovalPreference","configureFamilyCreditAuthorization","configureFamilyCreditPin","configureInventoryValuationPolicy","configurePaymentConcept","configureSchoolDocumentTemplate","confirmTransferReceipt","createCafeteriaOrder","createDepartmentReferenceGrant","createMaterialRequisition","createPhysicalInventoryCount","createPurchaseOrder","createPurchaseRequest","createStoreOrder","deliverMaterialRequisition","exportCatalogItems","exportValuatedInventoryReportCSV","exportValuatedInventoryReportPDF","generatePayrollPeriod","generatePayrollReceiptPDF","generatePreventiveMaintenanceOrders","generateSchoolDocument","generateTransportMonthlyCharges","getAccountingJournalEntries","getAccountingMigrationFileAudit","getAccountsPayablePortfolio","getAdvancedDashboardAnalytics","getAssetAssignments","getAssetCustodyActPDF","getAssetDepreciationSchedule","getAssetItems","getBudgetExecutionReport","getBudgets","getCafeteriaOrders","getCatalogCategories","getCatalogItems","getCatalogUnits","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getEmployeeContractAlerts","getEmployeeContracts","getEmployeeDocumentFile","getEmployeeDocuments","getEmployeeLoansAdvances","getEmployeeRecords","getEmployeeSelfServicePortal","getEmployeeTrainingHistory","getEnrollmentBillingConfiguration","getFamilyCreditApprovalPreference","getFamilyCreditAuthorizations","getFamilyCreditSalesReconciliation","getHierarchicalConfigurationCatalog","getImportMappingProfiles","getInstitutionalComplementaryServices","getInventoryKardex","getInventoryReplenishmentSuggestions","getInventoryTransfers","getLaborIncidentsHistory","getLeaveVacationRequests","getLoanAmortizationSchedule","getMaintenanceOrders","getMaterialRequisitions","getPaginatedJournalEntries","getPaymentVoucherFile","getPaymentVouchers","getPayrollBatchPreview","getPayrollConceptAssignments","getPayrollConceptCatalog","getPayrollEmployeePayConfig","getPayrollPeriodSummary","getPayrollReceiptPDFFile","getPhysicalInventoryCounts","getPreventiveMaintenanceAlerts","getPreventiveMaintenancePlans","getPreventiveMaintenanceTemplates","getPurchaseActionCapabilities","getPurchaseDossier","getPurchaseInvoiceTolerances","getPurchaseOrders","getPurchaseQuotationMatrix","getPurchaseQuotations","getPurchaseReceiptAssetCandidates","getPurchaseReceipts","getPurchaseRequests","getRouteOptimizationProposals","getSchoolDocumentFile","getServiceTariffs","getStaffAttendanceLogs","getStaffPayrollReceipt","getStaffingNeedsPlanning","getStoreOrders","getStudentAccountStatement","getSupplierBankAccount","getSuppliers","getTrainingAnalyticsReport","getTransportAssignments","getTransportEfficiencyMetrics","getTransportRoutes","getTripPassengerManifest","getVacationRequests","getValuatedInventoryReport","getWarehouseLocations","getWorkShiftsAndSubstitutionsHistory","importCatalogItems","importDataWithColumnMapping","manageAssetItem","manageCatalogCategory","manageCatalogItem","manageCatalogUnit","manageDisciplinaryMeasure","manageEmployeeLoanAdvance","manageInventoryReplenishmentPolicy","manageLaborIncident","manageMaintenanceOrder","manageMaterialRequisition","managePreventiveMaintenancePlan","manageProfessionalDevelopmentPlan","manageServiceTariff","manageStaffingNeeds","manageSupplierAddress","manageSupplierBankAccount","manageSupplierCommercialTerms","manageSupplierContact","manageTrainingCourse","manageTrainingEnrollment","manageTransportTariff","manageWarehouseLocation","manageWorkShiftAndSubstitution","migrateLegacyAccountingDocumentHash","optimizeRouteStopsSequence","previewPayrollReceiptDistribution","processFamilyCreditPurchase","processLibraryLoan","processPayrollReceiptDistribution","recalculatePayrollEmployees","recognizeAssignedMaterialConsumption","reconcilePhysicalCount","recordAccountingJournalEntry","recordAccountsPayableCreditNote","recordAccountsPayableExpense","recordAccountsPayablePayment","recordInventoryMovement","recordMedicalLeave","recordPayrollJournalAdjustment","recordPurchaseOrderConfirmation","recordPurchaseReceipt","recordStaffAttendance","recordStaffCheckIn","registerAssetsFromPurchaseReceipt","registerCapitalizableAssetImprovement","registerDepreciableAssetDisposal","registerSupplier","rejectRouteStopsOptimization","requestEmployeeLoanAdvance","reserveLibraryBook","resolveHierarchicalConfiguration","returnAssetCustody","returnMaterialToInventory","reverseAssetDepreciationEntry","reviewAttendanceCorrection","reviewLeaveVacationRequest","reviewPaymentVoucher","reviewVacationRequest","revokeDepartmentReferenceGrant","revokeLegacyPaymentVoucherPublicLinks","saveAssetDepreciationPolicy","saveBudgetPlan","saveEnrollmentBillingConfiguration","saveImportMappingProfile","saveInstitutionalComplementaryService","savePayrollConcept","savePayrollEmployeePayConfig","savePurchaseInvoiceTolerance","setDepartmentReferencePolicy","setInstitutionalComplementaryServiceStatus","setPayrollConceptAssignmentStatus","setPayrollConceptStatus","submitAttendanceCorrection","submitLeaveVacationRequest","submitPurchaseQuotation","submitVacationRequest","transferInventoryStock","updateCafeteriaOrderStatus","updateStoreOrderStatus","uploadEmployeeDocument","uploadPaymentVoucher","validateImportPreview","verifySchoolDocumentByCUV","verifyThreeWayMatch"],"TASK":["addSubmissionComment","cancelUploadSession","closeAcademicYear","createPost","createStudyMaterial","createTask","createTaskServiceAcademicYearBackup","createVirtualClassroom","deleteFile","deletePost","deleteProject","deleteStudyMaterial","deleteSubmission","deleteTask","finishChunkedUpload","generateAcademicArchiveZip","getAllStudentProjects","getAllTasks","getDriveStorageQuotaMetricsReport","getMultiPartFolderFiles","getPosts","getStudentTasks","getStudyMaterials","getSubmissionComments","getSubmissionDocumentPreviewUrl","getSubmissionVersions","getTeacherActivity","getUploadProgress","getVirtualClassrooms","gradeSubmission","gradeSubmissionWithRubric","initiateResumableUpload","listProjects","loadProject","purgeSecurityCaches","readLegacyDocument","reconcileLegacyTaskFileMetadata","reconstructFileParts","recoverTaskServiceAcademicYearRestore","restoreTaskServiceAcademicYearBackup","returnSubmissionForRevision","saveProject","saveSubmissionDraft","submitAssignment","updatePost","updateTask","uploadChunk","uploadFile","verifyTaskServiceAcademicYearBackup"],"EXAM":["bulkApplyGradebookGrades","checkExamSchedulingConflict","closePeriodGradebook","copyEvaluationSetupBetweenGroups","createExam","deleteExam","deleteExamSubmission","getAllExams","getCompetencyCatalog","getCompetencyEvaluations","getEvaluationCategories","getExamGradeDistributionAnalytics","getExamQuestions","getExamResult","getGradeRectificationHistory","getGradebookData","getGradingPerformanceAndPersistenceMetrics","getQuestionBank","getRubrics","getSaceGradebookSnapshot","getSaceGradebookSnapshots","getStudentAcademicReport","getStudentExams","getStudentRecoveries","getTeacherExamActivity","gradeExamSubmission","manageQuestionBank","purgeSecurityCaches","rectifyStudentGrade","reopenPeriodGradebook","reviewPeriodGradebook","saveCompetencyCatalogItem","saveCompetencyEvaluation","saveEvaluationCategory","saveGradebookGrades","saveRubric","saveStudentRecovery","simulateExamReschedule","submitExam","submitGradebookForReview","updateExam","updateExamStatus"]};
+const PERMISSION_MATRIX_ACTION_CATALOG_={"USER":["acceptLegalDocument","acceptLinkInvitation","approveVisualPaletteProposal","archiveInstitutionalConversation","assignRoleScope","auditAndReconcileIdentityInconsistencies","authorizeDepartmentReferenceRead","bookAppointment","cancelUploadSession","checkAdvancedSignatureStatus","checkCalendarEventOverlap","closeConversationThread","configureAdvancedSignatureProvider","configureAutomationRules","configureNotificationChannel","configureProviderIntegration","confirmDepartmentalDocumentReceipt","createAdvancedSignatureRequest","createDepartmentReferenceGrant","createInstitutionalAnnouncement","createInstitutionalServiceRequest","createLinkInvitation","createNews","createPerson","createSecurityDelegation","createUserNotification","dispatchScheduleChangeNotifications","dispatchSecurityEvent","executeDataRetentionPolicyCheck","findPersonMatches","generateInstitutionalId","generateInstitutionalReport","generatePrivilegeAndAccountAuditReport","generateSignatureAuditCertificate","getActiveVisualPalette","getAdministrativeRequestAttachment","getAdministrativeRequests","getAdministrativeRequestsHistory","getAdmissionNotificationLogs","getAdvancedSignatureProviderConfig","getAnnouncementReadReport","getAppointmentBookings","getApprovalWorkflows","getAuditReport","getAuthorizationRequests","getAutomationRules","getCentralCapabilitiesCatalog","getConversationMessages","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getDepartmentalOutbox","getDepartmentalWorkInbox","getEntityAuditHistory","getFamilyConsolidatedSummary","getFamilyScholarships","getFormativeEvaluations","getFormBlankTemplatePdf","getGameStats","getGlobalTop","getGuardianApplicants","getGuardianStudents","getHelpGuidesCatalog","getHierarchicalConfigurationCatalog","getIdentityDecisionHistory","getInstitutionalAnnouncements","getInstitutionalCalendarEvents","getInstitutionalCommunicationsSchema","getInstitutionalConversations","getInstitutionalCriteria","getInstitutionalForms","getInstitutionalFunctionalSpaceCatalog","getInstitutionalReportCatalog","getInstitutionalResponsibilitiesCatalog","getInternalConversations","getInternalMessages","getInternalRoleAssignments","getInternalRoleCatalog","getLearningProfile","getLegacyDocumentInventory","getLegalDocumentAcceptances","getLegalDocumentVersions","getMultiPartFolderFiles","getMyDepartmentalOutbox","getMyDocumentDeliveries","getNews","getNotificationAuditLogs","getNotificationChannelConfigs","getNotificationPreferences","getOperationalCapacityMetrics","getPaginatedAuditLogReport","getPendingReminders","getPermissionMatrix","getPrivacyRightsRequests","getProblemTickets","getProviderIntegrations","getRetentionPolicies","getSaceStudentIdentityDirectory","getScheduleChangeNotificationLogs","getSecurityAndComplianceDashboardData","getSecurityDelegations","getSecurityEventsQueue","getServiceHealthReport","getSharedConfigurationsCatalog","getSpreadsheetCatalog","getStructuredLogs","getStudentAbsenceJustifications","getStudentGuardianConsolidatedList","getStudentProcedureNotificationLogs","getStudents","getStudentsByGradoSeccion","getSupportPlans","getSystemConfigurations","getTraceabilityCorrelationLogs","getUIMetadataCatalog","getUnifiedNotifications","getUploadProgress","getUserContextScope","getUserDynamicDashboardConfig","getUserHelpPreferences","getUserInfo","getUserInstitutionalAffiliations","getUserNotifications","getUserRoleMemberships","getUserScopeConfig","getUserSettings","getWorkflowHistory","initiateResumableUpload","linkPersonAccount","loginUser","logoutUser","manageAccountState","manageDepartmentPositions","manageInstitutionalDataCache","manageInternalRoleCatalog","manageUserRoleMemberships","markNotificationAsRead","mergeGuestData","openDepartmentalDocumentDelivery","ping","processSecurityEventQueue","processWorkflowDecision","purgeSecurityCaches","purgeStructuredLogs","readLegacyDocument","recordAnalytics","recordTraceabilityLog","recordWorkflowDecisionCorrection","registerAndDispatchEvent","registerDepartmentalDocumentDelivery","registerDocumentSignature","registerLegacyDocumentInventory","registerPhysicalFormReception","registerLegacyIdentifierMapping","registerLegalCustodyRestriction","registerResourceOwnership","registerSpreadsheetSource","registerUser","replyProblemTicket","requestPasswordRecovery","resetPassword","resetSystemConfigurationOverride","resolveHierarchicalConfiguration","resolveInternalIdFromLegacy","resolveLegacyIdFromInternal","resolveSpreadsheetSource","resolveUserByLegacyId","respondToAuthorizationRequest","retryDepartmentalDocumentDelivery","retryFailedEventsQueue","retryFailedNotificationsQueue","reviewAbsenceJustification","reviewLegacyIdentifierMapping","revokeDepartmentReferenceGrant","revokeDepartmentalDocumentDeliveryLink","revokeFamilyLink","revokeSecurityDelegation","revokeUserSession","runInterdepartmentalIntegrationTestSuite","saveApprovalWorkflow","saveEvidenceIntegrityPolicy","saveFormativeEvaluation","saveGameResult","saveInstitutionalCalendarEvent","saveInstitutionalCriterion","saveInstitutionalForm","saveInstitutionalResponsibility","savePermissionMatrix","saveRetentionPolicy","saveSupportPlan","saveSystemConfiguration","saveUserHelpPreferences","saveUserSettings","saveVisualPaletteProposal","searchGlobalOmnibox","sendChannelNotificationTest","sendInstitutionalDispatch","sendInstitutionalDispatchBatch","sendInstitutionalMessage","sendInternalMessage","sendMultiChannelNotification","setDepartmentReferencePolicy","submitAdministrativeRequest","submitAnnouncementReceiptConfirmation","submitAuthorizationRequest","submitFamilyScholarshipApplication","submitInstitutionalFormRequest","submitJointFamilyPayment","submitPrivacyRightsRequest","submitProblemTicket","submitStudentAbsenceJustification","switchActiveRole","updateAppointmentStatus","updateFamilyLinkPermissions","updateInstitutionalServiceRequestStatus","updateNewsStatus","updatePrivacyRightsRequestStatus","updateRequestStatus","updateTicketStatus","updateUserProfile","uploadNewsImage","validateRoleScopeAccess","verifyDocumentEvidenceIntegrity","verifyWorkflowDecisionAuditChain"],"ACADEMIC":["acknowledgeTeacherStudentJustification","addCaseCommitment","addCaseFollowUpNote","addToWaitlist","applyScheduleTemplate","assignDepartmentHead","assignTeacherToAcademicArea","assignTeacherToClass","assignTeacherToSection","auditAcademicGradesIntegrity","auditAssistantDelegatedAction","auditInstitutionalIdentifierCollisions","bulkApplyAttendanceStatus","calculateUnifiedAcademicGrade","cancelExtracurricularEnrollment","changeStudentSection","checkAndDispatchAttendanceAlerts","checkAndNotifyExpiringStudentDocuments","checkEnrollmentCapacity","closeAttendanceSession","compareScheduleVersions","configureAcademicJornada","configureAcademicLevelsAndDynamicStorage","configureSchoolYear","convertAdmissionToStudent","copyClassSchedules","createAcademicOffer","createAcademicYear","createAdmissionRequest","createCalendarEvent","createClassSchedule","createDepartmentReferenceGrant","createSessionException","createStudentEnrollment","createStudentDocumentAccessToken","createStudyPlan","createStudyPlanSubject","createSubjectCatalogItem","createSystemBackup","createTeacherSubstitution","createTeacherSupervision","deleteClassSchedule","deployAcademicMicroserviceInstance","enrollStudentInExtracurricular","evaluateAndDispatchEarlyWarningAlerts","evaluateTransactionalStorageMigrationNeed","executeCurricularMigration","exportAcademicGradesData","exportBulkClassSchedules","findDuplicateStudents","generateAutoSchedules","generateConsolidatedAttendanceAndCoexistenceReport","generateInstitutionalReport","generateInstitutionalUUID","generateMigrationReport","generateStudentReportCard","getAcademicAreaCoordinationScope","getAcademicAreaTemplateCatalog","getAcademicAreasByTeacher","getAcademicAuditLogs","getAcademicCalendar","getAcademicConfig","getAcademicHistory","getAcademicJornadas","getAcademicMicroserviceDeployments","getAcademicOffers","getAcademicPeriods","getAcademicPlanningAuditLogs","getAcademicRules","getAcademicYears","getAdmissionAnalyticsReport","getAdmissionDraft","getAdmissionEvaluations","getAdmissionInterviews","getAdmissionRequests","getAsignaturasActivas","getAttendanceConfig","getAttendanceFollowupCases","getAttendanceIncidents","getBatchAttendanceRecords","getClassAttendance","getClassSchedules","getClassroomResources","getCoordinatorOverview","getCurricularAnalyticsReport","getCurricularConstraints","getCurricularDistribution","getCurricularEquivalences","getDailyAttendance","getDepartmentAcademicPlanning","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getEarlyWarningAlerts","getExtracurricularActivities","getGuidanceAppointments","getHierarchicalConfigurationCatalog","getIndividualCalendar","getInstitutionParams","getInstitutionalAcademicDepartments","getInstitutionalActivities","getInstitutionalCatalog","getInstitutionalDepartmentLinks","getInstitutionalReportCatalog","getMergePreviewComparison","getPaginatedAcademicHistory","getPedagogicalPlannings","getPendingDocumentsReport","getPendingSessionRecoveries","getPlanningQualityAndOccupancyReport","getPlanningReviewHistory","getPublicAdmissionStatus","getQuestionBank","getReusableResourceCatalog","getSaceAttendanceSnapshot","getScheduleConflictResolutionAlternatives","getScheduleScenarios","getScheduleTemplates","getScheduleVersions","getSchoolYearConfigs","getSectionCapacityAnalyticsReport","getSectionEquivalences","getSecureDocumentStream","getServiceHealthDiagnostics","getSpreadsheetCatalog","getStorageQuotaMetricsReport","getStudentAttendanceSummary","getStudentDocumentFile","getStudentDocuments","getStudentEnrollmentHistory","getStudentEnrollments","getStudentExtracurricularEnrollments","getStudentFile","getStudentFileAdministrativeReports","getStudentFileSummary","getStudentGuardians","getStudentSchedule","getStudentTimeline","getStudyPlanSubjects","getStudyPlans","getSubjectCatalog","getSupervisionObservation","getSupervisionRubrics","getTeacherAssignments","getTeacherImprovementPlans","getTeacherJustificationEvidence","getTeacherStudentJustifications","getTeacherSubstitutions","getTeacherSupervisions","getTeacherTeachingLoad","getTeachersByAcademicArea","getTeachingHoursSummary","getUnifiedInstitutionalCalendar","getWaitlist","getWhatsAppLink","grantDocumentExemption","importBulkClassSchedules","initializeDirectionSecretaryDriveStructure","invalidateScheduleCache","linkInstitutionalDepartment","listSystemBackups","manageAcademicPeriod","manageReusableResource","mergeStudentFiles","offerWaitlistSlot","openAttendanceSession","ping","prepareNewAcademicYear","previewAcademicGradeCalculation","previewBackupRestoreImpact","previewPublishImpact","previewStudentDocument","processStudentGraduation","processStudentPromotion","processStudentReentry","publishClassSchedules","purgeSecurityCaches","reconcileDocumentStorageIntegrity","reconcileInstitutionalModulesMatrix","reconcilePendingAttendanceJustifications","reconcileRestoredDataIntegrity","reconcileStudentLifecycleState","recordClassSessionOutcome","recordCounselingSessionAct","recordEarlyDeparture","recordInterviewOutcome","recordStudentTransfer","recordStudentWithdrawal","referCounselingCase","registerCurricularAreaExtension","registerSpreadsheetSource","registerStudentEnrollment","removeTeacherFromAcademicArea","renewStudentEnrollment","reopenAdmissionRequest","reorderWaitlist","rescheduleCancelledSession","resolveAdmissionDuplicate","resolveHierarchicalConfiguration","resolveSpreadsheetSource","respondToWaitlistSlot","restoreDocumentVersion","restoreScheduleVersion","restoreSystemBackup","reviewAttendanceJustification","reviewPedagogicalPlanning","revokeDepartmentReferenceGrant","runAcademicPlanningRegressionSuite","runConcurrencyAndConsistencySuite","runCurricularAreaServiceTests","runStudentLifecycleRegressionSuite","saveAbsenceJustificationPolicies","saveAcademicRule","saveAdmissionDraft","saveAdmissionEvaluation","saveAttendanceConfig","saveAttendanceFollowupCase","saveAttendanceIncident","saveClassAttendance","saveClassroomMaintenance","saveClassroomResource","saveCurricularConstraint","saveCurricularDistribution","saveDailyAttendance","saveExtracurricularActivity","saveGuidanceFollowupPlan","saveInstitutionParam","saveInstitutionalActivity","savePedagogicalPlanning","saveQuestion","saveScheduleScenario","saveScheduleTemplate","saveStudentGuardian","saveSupervisionObservation","saveSupervisionRubric","saveTeacherImprovementPlan","saveTeacherJustificationEvidencePolicy","saveTeacherWorkLoadPreferences","saveVocationalRecommendation","saveWhatsAppLink","scheduleAdmissionInterview","scheduleCounselingAppointment","scheduleGuidanceAppointment","setDepartmentReferencePolicy","setStudyPlanSubjectStatus","submitAttendanceJustification","submitPlanningForReview","syncAcademicScheduleIntegrity","toggleCurricularAreaStatus","unlinkInstitutionalDepartment","unlinkStudentGuardian","unmergeStudentFiles","updateAcademicConfig","updateAcademicYearStatus","updateAdmissionStatus","updateAsignaturasActivas","updateAttendanceIncidentStatus","updateCaseCommitmentStatus","updateDocumentStatus","updateGuidanceAppointmentStatus","updateStudentFile","updateStudentLifecycleStatus","updateSubjectCatalogItem","updateSupervisionStatus","uploadStudentDocument","validateAcademicResponsibilityAndScopeAccess","validateApiContractsTestSuite","validateCatalogReference","validateEvidenceFileAndPermissions","validateInstitutionalIdentifier","validateStudentWelfareAccess","verifyBackupIntegrity"],"ACCOUNTING":["adjudicatePurchaseQuotations","adjustPurchaseOrderCommitment","approveAccountsPayableInvoice","approveEmployeeLoanAdvance","approveInventoryTransfer","approvePurchaseOrder","approveRouteStopsOptimization","assignAssetCustody","assignPayrollConcept","assignStudentTransport","authorizeBudgetOverrun","calculateAssetDepreciation","calculateExtraordinaryPayroll","calculatePayrollPeriod","calculateVacationBalances","cancelInventoryTransfer","cancelPurchaseOrder","cancelStudentTransportAssignment","checkBudgetAvailability","configureAssetDepreciationProfile","configureFamilyCreditApprovalPreference","configureFamilyCreditAuthorization","configureFamilyCreditPin","configureInventoryValuationPolicy","configurePaymentConcept","configureSchoolDocumentTemplate","confirmTransferReceipt","createCafeteriaOrder","createDepartmentReferenceGrant","createMaterialRequisition","createPhysicalInventoryCount","createPurchaseOrder","createPurchaseRequest","createStoreOrder","deliverMaterialRequisition","exportCatalogItems","exportValuatedInventoryReportCSV","exportValuatedInventoryReportPDF","generatePayrollPeriod","generatePayrollReceiptPDF","generatePreventiveMaintenanceOrders","generateSchoolDocument","generateTransportMonthlyCharges","getAccountingJournalEntries","getAccountingMigrationFileAudit","getAccountsPayablePortfolio","getAdvancedDashboardAnalytics","getAssetAssignments","getAssetCustodyActPDF","getAssetDepreciationSchedule","getAssetItems","getBudgetExecutionReport","getBudgets","getCafeteriaOrders","getCatalogCategories","getCatalogItems","getCatalogUnits","getDepartmentReferenceGrants","getDepartmentReferencePolicy","getEmployeeContractAlerts","getEmployeeContracts","getEmployeeDocumentFile","getEmployeeDocuments","getEmployeeLoansAdvances","getEmployeeRecords","getEmployeeSelfServicePortal","getEmployeeTrainingHistory","getEnrollmentBillingConfiguration","getFamilyCreditApprovalPreference","getFamilyCreditAuthorizations","getFamilyCreditSalesReconciliation","getHierarchicalConfigurationCatalog","getImportMappingProfiles","getInstitutionalComplementaryServices","getInventoryKardex","getInventoryReplenishmentSuggestions","getInventoryTransfers","getLaborIncidentsHistory","getLeaveVacationRequests","getLoanAmortizationSchedule","getMaintenanceOrders","getMaterialRequisitions","getPaginatedJournalEntries","getPaymentVoucherFile","getPaymentVouchers","getPayrollBatchPreview","getPayrollConceptAssignments","getPayrollConceptCatalog","getPayrollEmployeePayConfig","getPayrollPeriodSummary","getPayrollReceiptPDFFile","getPhysicalInventoryCounts","getPreventiveMaintenanceAlerts","getPreventiveMaintenancePlans","getPreventiveMaintenanceTemplates","getPurchaseActionCapabilities","getPurchaseDossier","getPurchaseInvoiceTolerances","getPurchaseOrders","getPurchaseQuotationMatrix","getPurchaseQuotations","getPurchaseReceiptAssetCandidates","getPurchaseReceipts","getPurchaseRequests","getRouteOptimizationProposals","getSchoolDocumentFile","getServiceTariffs","getStaffAttendanceLogs","getStaffPayrollReceipt","getStaffingNeedsPlanning","getStoreOrders","getStudentAccountStatement","getSupplierBankAccount","getSuppliers","getTrainingAnalyticsReport","getTransportAssignments","getTransportEfficiencyMetrics","getTransportRoutes","getTripPassengerManifest","getVacationRequests","getValuatedInventoryReport","getWarehouseLocations","getWorkShiftsAndSubstitutionsHistory","importCatalogItems","importDataWithColumnMapping","manageAssetItem","manageCatalogCategory","manageCatalogItem","manageCatalogUnit","manageDisciplinaryMeasure","manageEmployeeLoanAdvance","manageInventoryReplenishmentPolicy","manageLaborIncident","manageMaintenanceOrder","manageMaterialRequisition","managePreventiveMaintenancePlan","manageProfessionalDevelopmentPlan","manageServiceTariff","manageStaffingNeeds","manageSupplierAddress","manageSupplierBankAccount","manageSupplierCommercialTerms","manageSupplierContact","manageTrainingCourse","manageTrainingEnrollment","manageTransportTariff","manageWarehouseLocation","manageWorkShiftAndSubstitution","migrateLegacyAccountingDocumentHash","optimizeRouteStopsSequence","previewPayrollReceiptDistribution","processFamilyCreditPurchase","processLibraryLoan","processPayrollReceiptDistribution","recalculatePayrollEmployees","recognizeAssignedMaterialConsumption","reconcilePhysicalCount","recordAccountingJournalEntry","recordAccountsPayableCreditNote","recordAccountsPayableExpense","recordAccountsPayablePayment","recordInventoryMovement","recordMedicalLeave","recordPayrollJournalAdjustment","recordPurchaseOrderConfirmation","recordPurchaseReceipt","recordStaffAttendance","recordStaffCheckIn","registerAssetsFromPurchaseReceipt","registerCapitalizableAssetImprovement","registerDepreciableAssetDisposal","registerSupplier","rejectRouteStopsOptimization","requestEmployeeLoanAdvance","reserveLibraryBook","resolveHierarchicalConfiguration","returnAssetCustody","returnMaterialToInventory","reverseAssetDepreciationEntry","reviewAttendanceCorrection","reviewLeaveVacationRequest","reviewPaymentVoucher","reviewVacationRequest","revokeDepartmentReferenceGrant","revokeLegacyPaymentVoucherPublicLinks","saveAssetDepreciationPolicy","saveBudgetPlan","saveEnrollmentBillingConfiguration","saveImportMappingProfile","saveInstitutionalComplementaryService","savePayrollConcept","savePayrollEmployeePayConfig","savePurchaseInvoiceTolerance","setDepartmentReferencePolicy","setInstitutionalComplementaryServiceStatus","setPayrollConceptAssignmentStatus","setPayrollConceptStatus","submitAttendanceCorrection","submitLeaveVacationRequest","submitPurchaseQuotation","submitVacationRequest","transferInventoryStock","updateCafeteriaOrderStatus","updateStoreOrderStatus","uploadEmployeeDocument","uploadPaymentVoucher","validateImportPreview","verifySchoolDocumentByCUV","verifyThreeWayMatch"],"TASK":["addSubmissionComment","cancelUploadSession","closeAcademicYear","createPost","createStudyMaterial","createTask","createTaskServiceAcademicYearBackup","createVirtualClassroom","deleteFile","deletePost","deleteProject","deleteStudyMaterial","deleteSubmission","deleteTask","finishChunkedUpload","generateAcademicArchiveZip","getAllStudentProjects","getAllTasks","getDriveStorageQuotaMetricsReport","getMultiPartFolderFiles","getPosts","getStudentTasks","getStudyMaterials","getSubmissionComments","getSubmissionDocumentPreviewUrl","getSubmissionVersions","getTeacherActivity","getUploadProgress","getVirtualClassrooms","gradeSubmission","gradeSubmissionWithRubric","initiateResumableUpload","listProjects","loadProject","purgeSecurityCaches","readLegacyDocument","reconcileLegacyTaskFileMetadata","reconstructFileParts","recoverTaskServiceAcademicYearRestore","restoreTaskServiceAcademicYearBackup","returnSubmissionForRevision","saveProject","saveSubmissionDraft","submitAssignment","updatePost","updateTask","uploadChunk","uploadFile","verifyTaskServiceAcademicYearBackup"],"EXAM":["bulkApplyGradebookGrades","checkExamSchedulingConflict","closePeriodGradebook","copyEvaluationSetupBetweenGroups","createExam","deleteExam","deleteExamSubmission","getAllExams","getCompetencyCatalog","getCompetencyEvaluations","getEvaluationCategories","getExamGradeDistributionAnalytics","getExamQuestions","getExamResult","getGradeRectificationHistory","getGradebookData","getGradingPerformanceAndPersistenceMetrics","getQuestionBank","getRubrics","getSaceGradebookSnapshot","getSaceGradebookSnapshots","getStudentAcademicReport","getStudentExams","getStudentRecoveries","getTeacherExamActivity","gradeExamSubmission","manageQuestionBank","purgeSecurityCaches","rectifyStudentGrade","reopenPeriodGradebook","reviewPeriodGradebook","saveCompetencyCatalogItem","saveCompetencyEvaluation","saveEvaluationCategory","saveGradebookGrades","saveRubric","saveStudentRecovery","simulateExamReschedule","submitExam","submitGradebookForReview","updateExam","updateExamStatus"]};
 const PERMISSION_MATRIX_AUDIT_HEADERS_=["EventID","ActorUserID","ActorRole","Operation","TargetRole","Module","Action","Scope","PreviousAllowed","NewAllowed","OccurredAt"];
 function getPermissionMatrixAdminContext_(payload){var role=getUserVerifiedRole(payload||{}),actor=String(payload&&payload._verifiedUserId||"").trim();if(!actor||["Administrador","Director"].indexOf(role)===-1)return{authorized:false,code:"PERMISSION_MATRIX_ADMIN_REQUIRED"};var institutionId=String(getPermissionMatrixInstitutionId_()||"").trim();if(!institutionId)return{authorized:false,code:"IDENTITY_CONFIGURATION_REQUIRED"};return{authorized:true,role:role,actor:actor,institutionId:institutionId};}
 function getPermissionMatrixAuditSheet_(ss){var sh=getOrCreateSheet(ss,"HistorialMatrizPermisos");if(sh.getLastRow()===0)sh.appendRow(PERMISSION_MATRIX_AUDIT_HEADERS_.slice());var h=sh.getDataRange().getValues()[0]||[];if(JSON.stringify(h.map(String))!==JSON.stringify(PERMISSION_MATRIX_AUDIT_HEADERS_))throw new Error("PERMISSION_MATRIX_AUDIT_SCHEMA_MISMATCH");return sh;}
@@ -10994,121 +10996,574 @@ function updateRequestStatus(payload) {
 }
 
 
-function saveInstitutionalForm(payload) {
-  const {
-    formId,
-    codigoFormulario,
-    titulo,
-    descripcion,
-    departamento,
-    definicionJSON,
-    estado,
-    version,
-    requiereFirma,
-    plantillaDocumentoId,
-    creadoPor
-  } = payload || {};
-
-  if (!titulo) throw new Error("El título del formulario es requerido.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "FormulariosInstitucionales");
-  const data = sheet.getDataRange().getValues();
-
-  let fId = formId;
-  let code = codigoFormulario || ("FRM-" + Math.floor(1000 + Math.random() * 9000));
-  let existingIdx = -1;
-
-  if (fId) {
-    existingIdx = data.findIndex(r => String(r[0]).trim() === String(fId).trim());
-  } else {
-    existingIdx = data.findIndex(r => String(r[1]).trim() === String(code).trim());
+function normalizeInstitutionalFormMode_(value) {
+  var raw = value;
+  if (typeof raw === "string") {
+    var text = raw.trim();
+    if (text.charAt(0) === "[") {
+      try { raw = JSON.parse(text); } catch (_) { throw new Error("FORM_MODALITY_INVALID"); }
+    } else raw = text.toUpperCase();
   }
-
-  const defJSON = typeof definicionJSON === "object" ? JSON.stringify(definicionJSON) : (definicionJSON || "[]");
-  const nowISO = new Date().toISOString();
-  let finalVersion = version || "1.0";
-  let finalState = estado || "publicado";
-
-  if (existingIdx !== -1) {
-    fId = data[existingIdx][0];
-    const prevVersion = data[existingIdx][7] || "1.0";
-    if (finalState === "publicado" && data[existingIdx][6] === "publicado" && !version) {
-      const vParts = String(prevVersion).split(".");
-      const minor = parseInt(vParts[1] || "0", 10) + 1;
-      finalVersion = (vParts[0] || "1") + "." + minor;
-    }
-
-    sheet.getRange(existingIdx + 1, 1, 1, 12).setValues([[
-      fId,
-      code,
-      titulo,
-      descripcion || "",
-      departamento || "Secretaría",
-      defJSON,
-      finalState,
-      finalVersion,
-      requiereFirma ? "SI" : "NO",
-      plantillaDocumentoId || "",
-      nowISO,
-      creadoPor || "Sistema"
-    ]]);
-  } else {
-    fId = "FORM-" + Date.now();
-    sheet.appendRow([
-      fId,
-      code,
-      titulo,
-      descripcion || "",
-      departamento || "Secretaría",
-      defJSON,
-      finalState,
-      finalVersion,
-      requiereFirma ? "SI" : "NO",
-      plantillaDocumentoId || "",
-      nowISO,
-      creadoPor || "Sistema"
-    ]);
+  if (Array.isArray(raw)) {
+    var modes = raw.map(function(item) { return String(item || "").trim().toUpperCase(); });
+    if (modes.indexOf("HIBRIDA_ONLINE_Y_FISICA") !== -1 ||
+        (modes.indexOf("SOLO_ONLINE") !== -1 && modes.indexOf("SOLO_FISICA") !== -1)) return "HIBRIDA_ONLINE_Y_FISICA";
+    if (modes.length === 1 && ["SOLO_ONLINE", "SOLO_FISICA"].indexOf(modes[0]) !== -1) return modes[0];
+    throw new Error("FORM_MODALITY_INVALID");
   }
-
-  return {
-    status: "success",
-    formId: fId,
-    version: finalVersion,
-    estado: finalState,
-    message: "Formulario institucional guardado y publicado con éxito."
-  };
+  var mode = String(raw || "SOLO_ONLINE").trim().toUpperCase();
+  if (["SOLO_ONLINE", "SOLO_FISICA", "HIBRIDA_ONLINE_Y_FISICA"].indexOf(mode) === -1) throw new Error("FORM_MODALITY_INVALID");
+  return mode;
 }
 
-function getInstitutionalForms(payload) {
-  const { departamento, estado } = payload || {};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "FormulariosInstitucionales");
-  const rows = sheet.getDataRange().getValues().slice(1);
+function institutionalFormModeAllows_(mode, modality) {
+  var normalized = normalizeInstitutionalFormMode_(mode);
+  var requested = String(modality || "").trim().toUpperCase();
+  return requested === "ONLINE"
+    ? normalized === "SOLO_ONLINE" || normalized === "HIBRIDA_ONLINE_Y_FISICA"
+    : requested === "FISICA" && (normalized === "SOLO_FISICA" || normalized === "HIBRIDA_ONLINE_Y_FISICA");
+}
 
-  let filtered = rows;
-  if (departamento) filtered = filtered.filter(r => String(r[4]).toLowerCase() === String(departamento).toLowerCase());
-  if (estado) filtered = filtered.filter(r => String(r[6]).toLowerCase() === String(estado).toLowerCase());
+function ensureInstitutionalFormMetadataSchema_(sheet) {
+  if (!sheet) throw new Error("INSTITUTIONAL_FORM_SCHEMA_INVALID");
+  var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
+    .map(function(value) { return String(value || "").trim(); });
+  ["ModalidadesPermitidas", "InstruccionesFisicas", "RequisitosDocumentalesJSON"].forEach(function(name) {
+    if (headers.indexOf(name) === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
+      headers.push(name);
+    }
+  });
+  var map = {};
+  headers.forEach(function(name, index) {
+    if (!name) return;
+    if (Object.prototype.hasOwnProperty.call(map, name)) throw new Error("INSTITUTIONAL_FORM_SCHEMA_DUPLICATE_HEADER");
+    map[name] = index;
+  });
+  return map;
+}
 
-  const mapped = filtered.map(r => ({
-    formId: r[0],
-    codigoFormulario: r[1],
-    titulo: r[2],
-    descripcion: r[3],
-    departamento: r[4],
-    definicionJSON: r[5],
-    estado: r[6],
-    version: r[7],
-    requiereFirma: r[8] === "SI",
-    plantillaDocumentoId: r[9],
-    fechaCreacion: r[10],
-    creadoPor: r[11]
-  }));
+function ensureInstitutionalFormVersionSchema_(ss) {
+  var sheet = getOrCreateSheet(ss, "FormulariosInstitucionalesVersiones");
+  var expected = ["FormID", "Version", "DefinicionJSON", "ModalidadesPermitidas", "InstruccionesFisicas",
+    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion"];
+  if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
+  var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
+    .map(function(value) { return String(value || "").trim(); });
+  expected.forEach(function(name) {
+    if (headers.indexOf(name) === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
+      headers.push(name);
+    }
+  });
+  var map = {};
+  headers.forEach(function(name, index) {
+    if (!name) return;
+    if (Object.prototype.hasOwnProperty.call(map, name)) throw new Error("INSTITUTIONAL_FORM_VERSION_SCHEMA_DUPLICATE_HEADER");
+    map[name] = index;
+  });
+  return { sheet: sheet, map: map };
+}
 
-  return {
-    status: "success",
-    formularios: mapped
+function parseInstitutionalFormDefinition_(definition) {
+  var parsed = definition;
+  if (typeof parsed === "string") {
+    try { parsed = JSON.parse(parsed || "[]"); } catch (_) { throw new Error("FORM_DEFINITION_INVALID_JSON"); }
+  }
+  if (!parsed || (typeof parsed !== "object")) throw new Error("FORM_DEFINITION_INVALID");
+  return parsed;
+}
+
+function institutionalFormDefinitionHash_(definitionJSON) {
+  try {
+    if (typeof computeDocumentSHA256 === "function") return String(computeDocumentSHA256(String(definitionJSON))).toLowerCase();
+  } catch (_) {}
+  if (typeof Utilities !== "undefined" && Utilities.computeDigest) {
+    return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(definitionJSON))
+      .map(function(value) { return ("0" + (value & 255).toString(16)).slice(-2); }).join("");
+  }
+  throw new Error("FORM_DEFINITION_HASH_UNAVAILABLE");
+}
+
+function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode, instructions, requirements, actorId) {
+  var schema = ensureInstitutionalFormVersionSchema_(ss), rows = schema.sheet.getDataRange().getValues();
+  var matches = rows.slice(1).filter(function(row) {
+    return String(row[schema.map.FormID] || "").trim() === String(formId) &&
+      String(row[schema.map.Version] || "").trim() === String(version);
+  });
+  var hash = institutionalFormDefinitionHash_(definitionJSON);
+  if (matches.length) {
+    var existingHash = String(matches[0][schema.map.HashDefinicion] || "").trim().toLowerCase();
+    if (matches.length !== 1 || existingHash !== hash) throw new Error("FORM_VERSION_IMMUTABLE");
+    return false;
+  }
+  var record = {
+    FormID: formId, Version: version, DefinicionJSON: definitionJSON, ModalidadesPermitidas: mode,
+    InstruccionesFisicas: instructions, RequisitosDocumentalesJSON: requirements,
+    FechaPublicacion: new Date().toISOString(), CreadoPor: actorId, HashDefinicion: hash
   };
+  var row = new Array(schema.sheet.getLastColumn()).fill("");
+  Object.keys(record).forEach(function(key) { row[schema.map[key]] = record[key]; });
+  schema.sheet.appendRow(row);
+  return true;
+}
+
+function getInstitutionalFormSnapshot_(ss, formId, version) {
+  var sheet = ss && ss.getSheetByName("FormulariosInstitucionales");
+  if (!sheet) return { status: "error", code: "FORM_NOT_FOUND" };
+  var formMap = ensureInstitutionalFormMetadataSchema_(sheet), rows = sheet.getDataRange().getValues();
+  var matches = rows.slice(1).filter(function(row) { return String(row[formMap.FormID] || "").trim() === String(formId || "").trim(); });
+  if (matches.length !== 1) return { status: "error", code: matches.length ? "FORM_AMBIGUOUS" : "FORM_NOT_FOUND" };
+  var current = matches[0], requestedVersion = String(version || current[7] || "1.0").trim();
+  var versions = ensureInstitutionalFormVersionSchema_(ss), versionRows = versions.sheet.getDataRange().getValues();
+  var snapshots = versionRows.slice(1).filter(function(row) {
+    return String(row[versions.map.FormID] || "").trim() === String(formId || "").trim() &&
+      String(row[versions.map.Version] || "").trim() === requestedVersion;
+  });
+  if (snapshots.length > 1) return { status: "error", code: "FORM_VERSION_AMBIGUOUS" };
+  if (snapshots.length === 1) {
+    var saved = snapshots[0];
+    return { status: "success", formId: formId, version: requestedVersion,
+      titulo: String(current[2] || ""), codigoFormulario: String(current[1] || ""),
+      descripcion: String(current[3] || ""), departamento: String(current[4] || ""),
+      estado: String(current[6] || ""), definicionJSON: String(saved[versions.map.DefinicionJSON] || "[]"),
+      modalidadesPermitidas: normalizeInstitutionalFormMode_(saved[versions.map.ModalidadesPermitidas]),
+      instruccionesFisicas: String(saved[versions.map.InstruccionesFisicas] || ""),
+      requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]") };
+  }
+  if (requestedVersion !== String(current[7] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
+  return { status: "success", formId: formId, version: requestedVersion,
+    titulo: String(current[2] || ""), codigoFormulario: String(current[1] || ""),
+    descripcion: String(current[3] || ""), departamento: String(current[4] || ""),
+    estado: String(current[6] || ""), definicionJSON: String(current[formMap.DefinicionJSON] || "[]"),
+    modalidadesPermitidas: normalizeInstitutionalFormMode_(current[formMap.ModalidadesPermitidas]),
+    instruccionesFisicas: String(current[formMap.InstruccionesFisicas] || ""),
+    requisitosDocumentalesJSON: String(current[formMap.RequisitosDocumentalesJSON] || "[]") };
+}
+
+function escapeInstitutionalFormHtml_(value) {
+  return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, function(char) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char];
+  });
+}
+
+function buildInstitutionalBlankFormHtml_(form, definition) {
+  var sections = Array.isArray(definition) ? definition :
+    (Array.isArray(definition.secciones) ? definition.secciones :
+      (Array.isArray(definition.sections) ? definition.sections : [definition]));
+  var fields = [];
+  sections.forEach(function(section) {
+    if (!section || typeof section !== "object") return;
+    var sectionFields = Array.isArray(section.campos) ? section.campos :
+      (Array.isArray(section.fields) ? section.fields : []);
+    if (sectionFields.length) {
+      fields.push({ sectionTitle: section.titulo || section.title || section.nombre || "", pageBreakBefore: !!section.pageBreakBefore });
+      sectionFields.forEach(function(field) { fields.push(field); });
+    } else if (section.label || section.nombre || section.name || section.tipo || section.type) fields.push(section);
+  });
+  var html = "<!doctype html><html lang='es'><head><meta charset='utf-8'><style>" +
+    "@page{size:A4;margin:18mm 16mm 18mm 16mm;@bottom-center{content:'Página ' counter(page);font-size:9pt;color:#555}}" +
+    "html,body{font-family:Arial,sans-serif;color:#111;font-size:10pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+    "h1{font-size:17pt;text-align:center;margin:0 0 4pt}h2{font-size:12pt;border-bottom:1px solid #222;padding-bottom:4pt;margin:15pt 0 8pt}" +
+    ".meta{text-align:center;font-size:9pt;margin-bottom:12pt}.instructions{border:1px solid #555;padding:9pt;margin:10pt 0 14pt;font-size:9pt}" +
+    ".field{margin:10pt 0 13pt;break-inside:avoid}.label{font-weight:bold;display:block;margin-bottom:5pt}" +
+    ".line{height:21pt;border-bottom:1px solid #444;margin:2pt 0}.line.dotted{border-bottom:1px dotted #555}" +
+    ".checks{display:flex;flex-wrap:wrap;gap:18pt;margin:7pt 0}.check{display:inline-flex;align-items:center;gap:6pt}.square{display:inline-block;width:12pt;height:12pt;border:1.2pt solid #111}" +
+    ".signature{height:38pt;border-bottom:1px solid #222;margin:10pt 0 4pt}.small{font-size:8pt;color:#333}.page-break{break-before:page;page-break-before:always}" +
+    "table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6pt;text-align:left}" +
+    "</style></head><body>";
+  html += "<h1>" + escapeInstitutionalFormHtml_(form.titulo) + "</h1>";
+  html += "<div class='meta'>" + escapeInstitutionalFormHtml_(form.codigoFormulario) + " · " +
+    escapeInstitutionalFormHtml_(form.departamento) + " · Versión " + escapeInstitutionalFormHtml_(form.version) + "</div>";
+  html += "<div class='instructions'><b>Instrucciones para diligenciamiento y entrega física</b><br>" +
+    escapeInstitutionalFormHtml_(form.instruccionesFisicas || "Complete con tinta azul o negra, letra legible y sin corrector. No deje campos obligatorios vacíos. Entregue el formulario y los anexos indicados en ventanilla escolar.") + "</div>";
+  fields.forEach(function(field) {
+    if (field && field.sectionTitle !== undefined) {
+      html += (field.pageBreakBefore ? "<div class='page-break'></div>" : "") +
+        "<h2>" + escapeInstitutionalFormHtml_(field.sectionTitle || "Datos del trámite") + "</h2>";
+      return;
+    }
+    if (!field || typeof field !== "object") return;
+    if (field.pageBreakBefore) html += "<div class='page-break'></div>";
+    var label = field.label || field.titulo || field.nombre || field.name || field.id || "Campo";
+    var type = String(field.tipo || field.type || field.tipoCampo || "text").toLowerCase();
+    var required = field.requerido === true || field.required === true;
+    html += "<div class='field'><span class='label'>" + escapeInstitutionalFormHtml_(label) +
+      (required ? " *" : "") + "</span>";
+    if (type.indexOf("check") !== -1 || type.indexOf("radio") !== -1 || type.indexOf("select") !== -1 || type.indexOf("opcion") !== -1) {
+      var options = Array.isArray(field.opciones) ? field.opciones : (Array.isArray(field.options) ? field.options : []);
+      if (options.length) {
+        html += "<div class='checks'>" + options.map(function(option) {
+          var text = typeof option === "object" ? (option.label || option.nombre || option.value || "") : option;
+          return "<span class='check'><i class='square'></i>" + escapeInstitutionalFormHtml_(text) + "</span>";
+        }).join("") + "</div>";
+      } else html += "<div class='line'></div><div class='line'></div>";
+    } else if (type.indexOf("firma") !== -1 || type.indexOf("signature") !== -1) {
+      html += "<div class='signature'></div><div class='small'>Firma y nombre completo</div>";
+    } else if (type.indexOf("textarea") !== -1 || type.indexOf("texto_largo") !== -1 || type.indexOf("observ") !== -1) {
+      var lines = Math.max(2, Math.min(8, Number(field.lineas || field.rows || 4)));
+      for (var line = 0; line < lines; line++) html += "<div class='line dotted'></div>";
+    } else {
+      html += "<div class='line'></div>";
+    }
+    html += "</div>";
+  });
+  var requiredDocs = [];
+  try { requiredDocs = JSON.parse(form.requisitosDocumentalesJSON || "[]"); } catch (_) {}
+  if (Array.isArray(requiredDocs) && requiredDocs.length) {
+    html += "<h2>Documentos que debe adjuntar</h2><ul>" + requiredDocs.map(function(item) {
+      return "<li>" + escapeInstitutionalFormHtml_(typeof item === "object" ? (item.nombre || item.label || "") : item) + "</li>";
+    }).join("") + "</ul>";
+  }
+  html += "<div class='field'><b>Observaciones:</b><div class='line dotted'></div><div class='line dotted'></div><div class='line dotted'></div></div>";
+  html += "<div class='field' style='margin-top:24pt'><table><tr><td style='width:50%'><div class='signature'></div>Firma de quien presenta</td><td><div class='signature'></div>Fecha de presentación</td></tr></table></div>";
+  html += "<p class='small'>Documento generado desde la definición vigente del formulario. Conserve esta versión para su radicación.</p></body></html>";
+  return html;
+}
+
+function getFormBlankTemplatePdf(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  var formId = String(p.formId || "").trim();
+  if (!actorId || !formId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var form = getInstitutionalFormSnapshot_(ss, formId, p.version);
+  if (!form || form.status !== "success") return { status: "error", code: form && form.code || "FORM_NOT_FOUND" };
+  if (String(form.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
+  if (!institutionalFormModeAllows_(form.modalidadesPermitidas, "FISICA")) return { status: "error", code: "PHYSICAL_MODALITY_DISABLED" };
+  var definition = parseInstitutionalFormDefinition_(form.definicionJSON);
+  var html = buildInstitutionalBlankFormHtml_(form, definition);
+  if (typeof HtmlService === "undefined" || typeof MimeType === "undefined" || !MimeType.PDF) {
+    return { status: "error", code: "PDF_RENDERER_UNAVAILABLE" };
+  }
+  var blob = HtmlService.createHtmlOutput(html).getAs(MimeType.PDF);
+  if (!blob || !blob.getBytes) return { status: "error", code: "PDF_RENDER_FAILED" };
+  var bytes = blob.getBytes();
+  if (!bytes || !bytes.length || bytes.length > 8 * 1024 * 1024) return { status: "error", code: "PDF_SIZE_INVALID" };
+  var signature = bytes.slice(0, 5).map(function(value) { return String.fromCharCode((Number(value) + 256) % 256); }).join("");
+  if (signature !== "%PDF-") return { status: "error", code: "PDF_SIGNATURE_INVALID" };
+  var safeCode = String(form.codigoFormulario || form.formId).replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 50);
+  return { status: "success", formId: form.formId, version: form.version,
+    fileName: "Formulario-" + safeCode + "-v" + String(form.version).replace(/[^A-Za-z0-9._-]/g, "-") + ".pdf",
+    mimeType: "application/pdf", sizeBytes: bytes.length, pdfBase64: Utilities.base64Encode(bytes) };
+}
+
+function ensurePhysicalRequestMetadataSchema_(sheet) {
+  var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
+    .map(function(value) { return String(value || "").trim(); });
+  ["FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
+    "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales"].forEach(function(name) {
+      if (headers.indexOf(name) === -1) {
+        sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
+        headers.push(name);
+      }
+    });
+  var map = {};
+  headers.forEach(function(name, index) { if (name) map[name] = index; });
+  return map;
+}
+
+function ensureStudentPhysicalDocumentSchema_(ss) {
+  var sheet = getOrCreateSheet(ss, "DocumentosEstudiante");
+  var expected = ["DocumentoID", "ExpedienteID", "SolicitudID", "TipoDocumento", "NombreArchivo", "DriveFileId",
+    "DriveUrl", "FechaRecepcion", "FechaVencimiento", "EstadoRevision", "SubidoPor", "ValidadoPor", "Observaciones",
+    "FormID", "VersionFormulario", "EvidenciaID", "SHA256", "MimeType", "SizeBytes"];
+  if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
+  var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
+    .map(function(value) { return String(value || "").trim(); });
+  expected.forEach(function(name) {
+    if (headers.indexOf(name) === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
+      headers.push(name);
+    }
+  });
+  var map = {};
+  headers.forEach(function(name, index) {
+    if (!name) return;
+    if (Object.prototype.hasOwnProperty.call(map, name)) throw new Error("STUDENT_DOCUMENT_SCHEMA_DUPLICATE_HEADER");
+    map[name] = index;
+  });
+  return { sheet: sheet, map: map };
+}
+
+function registerPhysicalFormReception(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) {
+    return { status: "error", code: "PHYSICAL_RECEPTION_PERMISSION_DENIED" };
+  }
+  var formId = String(p.formId || "").trim(), version = String(p.version || "").trim();
+  var presenter = String(p.personaPresenta || "").trim();
+  var attachments = Array.isArray(p.adjuntos) ? p.adjuntos : [];
+  if (!formId || !presenter || presenter.length > 200 || !attachments.length || attachments.length > 10) {
+    return { status: "error", code: "PHYSICAL_RECEPTION_INPUT_INVALID" };
+  }
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var form = getInstitutionalFormSnapshot_(ss, formId, version);
+  if (!form || form.status !== "success") return { status: "error", code: form && form.code || "FORM_NOT_FOUND" };
+  if (String(form.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
+  if (!institutionalFormModeAllows_(form.modalidadesPermitidas, "FISICA")) return { status: "error", code: "PHYSICAL_MODALITY_DISABLED" };
+  var studentRef = String(p.estudianteId || p.studentId || "").trim();
+  var studentScope = null;
+  if (studentRef) {
+    studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
+    if (!studentScope || studentScope.authorized !== true) return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
+  }
+  var requestId = String(p.solicitudId || "").trim() || ("SOL-FIS-" + Utilities.getUuid());
+  var requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
+  ensureRequestAttachmentIntegritySchema_(requestSheet);
+  var requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
+  var existingRows = requestSheet.getDataRange().getValues();
+  var existingMatches = existingRows.slice(1).map(function(row, index) { return { row: row, index: index + 2 }; })
+    .filter(function(item) { return String(item.row[requestMap.SolicitudID] || "").trim() === requestId; });
+  if (existingMatches.length > 1) return { status: "error", code: "REQUEST_AMBIGUOUS" };
+  var existing = existingMatches.length ? existingMatches[0] : null;
+  if (existing && String(existing.row[requestMap.FormID] || "").trim() &&
+      String(existing.row[requestMap.FormID] || "").trim() !== formId) return { status: "error", code: "REQUEST_FORM_MISMATCH" };
+  if (existing && ["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(existing.row[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
+    return { status: "error", code: "REQUEST_ALREADY_FINAL" };
+  }
+  if (existing && studentScope && String(existing.row[requestMap.EstudianteID] || "").trim() &&
+      String(existing.row[requestMap.EstudianteID] || "").trim() !== studentScope.studentUserId) return { status: "error", code: "REQUEST_STUDENT_MISMATCH" };
+
+  var created = [], evidence = [], documentRows = [], receivedAt = new Date().toISOString();
+  try {
+    attachments.forEach(function(item, index) {
+      var data = item && (item.data || item.fileData), name = item && (item.nombre || item.fileName || item.name);
+      if (typeof data !== "string" || !data || typeof name !== "string" || !name) throw new Error("PHYSICAL_ATTACHMENT_INVALID");
+      var attachment = createPrivateRequestAttachmentWithIntegrity_(data, name, "Tramites_Fisicos_Adjuntos_v1", [".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+      if (!attachment) throw new Error("PHYSICAL_ATTACHMENT_INVALID");
+      created.push({ attachment: attachment, name: name, groupId: "FISICO-" + (index + 1) });
+    });
+  } catch (uploadError) {
+    created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-upload"); });
+    return { status: "error", code: uploadError.message || "PHYSICAL_ATTACHMENT_UPLOAD_FAILED" };
+  }
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); }
+  catch (_) {
+    created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-lock"); });
+    return { status: "error", code: "PHYSICAL_RECEPTION_LOCK_TIMEOUT", retryable: true };
+  }
+  var appendedRequest = false, originalMetadata = null, appendedDocCount = 0;
+  try {
+    var latest = requestSheet.getDataRange().getValues();
+    var latestMatches = latest.slice(1).filter(function(row) { return String(row[requestMap.SolicitudID] || "").trim() === requestId; });
+    if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
+    if (existing) {
+      var latestRow = latestMatches[0];
+      if (["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(latestRow[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
+        throw new Error("REQUEST_ALREADY_FINAL");
+      }
+      originalMetadata = {};
+      ["FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
+        "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales"].forEach(function(key) {
+          originalMetadata[key] = latestRow[requestMap[key]];
+        });
+    }
+    created.forEach(function(item) {
+      var evidenceRecord = registerDocumentEvidence_(ss, { solicitudId: requestId, evidenciaGrupoId: item.groupId,
+        userId: actorId, attachment: item.attachment, nombreOriginal: item.name, tipoEvidencia: "RECEPCION_FISICA_FORMULARIO",
+        correlationId: String(p.correlationId || "") });
+      evidence.push(evidenceRecord);
+      var docs = ensureStudentPhysicalDocumentSchema_(ss);
+      var record = {
+        DocumentoID: "DOC-FIS-" + Utilities.getUuid(),
+        ExpedienteID: studentScope ? studentScope.expedienteId : "",
+        SolicitudID: requestId, TipoDocumento: "ANEXO_RECEPCION_FISICA", NombreArchivo: item.name,
+        DriveFileId: item.attachment.fileId, DriveUrl: "", FechaRecepcion: receivedAt,
+        FechaVencimiento: "", EstadoRevision: "PENDIENTE", SubidoPor: actorId, ValidadoPor: "",
+        Observaciones: String(p.observaciones || "").slice(0, 2000), FormID: formId,
+        VersionFormulario: form.version, EvidenciaID: evidenceRecord.EvidenciaID,
+        SHA256: item.attachment.sha256, MimeType: item.attachment.mimeType, SizeBytes: item.attachment.sizeBytes
+      };
+      var row = new Array(docs.sheet.getLastColumn()).fill("");
+      Object.keys(record).forEach(function(key) { row[docs.map[key]] = record[key]; });
+      docs.sheet.appendRow(row);
+      documentRows.push({ sheet: docs.sheet, row: docs.sheet.getLastRow() });
+      appendedDocCount++;
+    });
+    var documentManifest = created.map(function(item, index) {
+      return { nombre: item.name, fileId: item.attachment.fileId, evidenciaId: evidence[index].EvidenciaID,
+        mimeType: item.attachment.mimeType, sizeBytes: item.attachment.sizeBytes, sha256: item.attachment.sha256 };
+    });
+    var values = {
+      FormID: formId, VersionFormulario: form.version, DefinicionFormularioJSON: form.definicionJSON,
+      ModalidadPresentacion: "FISICA", PersonaPresenta: presenter, FuncionarioReceptor: actorId,
+      FechaRecepcionFisica: receivedAt, DocumentosEntregadosJSON: JSON.stringify(documentManifest),
+      ObservacionesIniciales: String(p.observaciones || "").slice(0, 2000)
+    };
+    if (existing) {
+      Object.keys(values).forEach(function(key) { requestSheet.getRange(existing.index, requestMap[key] + 1).setValue(values[key]); });
+    } else {
+      var row = new Array(requestSheet.getLastColumn()).fill("");
+      row[requestMap.SolicitudID] = requestId;
+      row[requestMap.UserId] = studentScope ? studentScope.studentUserId : "";
+      row[requestMap.EstudianteID] = studentScope ? studentScope.studentUserId : "";
+      row[requestMap.TipoTramite] = form.titulo;
+      row[requestMap.Descripcion] = "Recepción física en ventanilla. Presenta: " + presenter;
+      row[requestMap.AdjuntoUrl] = created.length ? created[0].attachment.fileId : "";
+      row[requestMap.Estado] = "Enviada";
+      row[requestMap.AsignadoA] = "Secretaría";
+      row[requestMap.ObservacionesAdmin] = "";
+      row[requestMap.FechaSolicitud] = receivedAt;
+      row[requestMap.FechaResolucion] = "";
+      Object.keys(values).forEach(function(key) { row[requestMap[key]] = values[key]; });
+      requestSheet.appendRow(row);
+      appendedRequest = true;
+    }
+  } catch (error) {
+    evidence.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "PHYSICAL_RECEPTION_ROLLBACK"); });
+    documentRows.forEach(function(item) { try { item.sheet.deleteRow(item.row); } catch (_) {} });
+    if (existing && originalMetadata) {
+      Object.keys(originalMetadata).forEach(function(key) {
+        try { requestSheet.getRange(existing.index, requestMap[key] + 1).setValue(originalMetadata[key]); } catch (_) {}
+      });
+    }
+    if (appendedRequest) {
+      try {
+        var rowsAfter = requestSheet.getDataRange().getValues();
+        for (var ri = rowsAfter.length - 1; ri >= 1; ri--) {
+          if (String(rowsAfter[ri][requestMap.SolicitudID] || "").trim() === requestId) { requestSheet.deleteRow(ri + 1); break; }
+        }
+      } catch (_) {}
+    }
+    created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-rollback"); });
+    return { status: "error", code: error.message || "PHYSICAL_RECEPTION_FAILED" };
+  } finally {
+    lock.releaseLock();
+  }
+  return { status: "success", solicitudId: requestId, formId: formId, version: form.version,
+    modalidad: "FISICA", fechaRecepcion: receivedAt, documentos: evidence.map(function(item) { return item.EvidenciaID; }) };
+}
+
+function saveInstitutionalForm(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) throw new Error("FORM_MANAGEMENT_PERMISSION_DENIED");
+  var title = String(p.titulo || "").trim();
+  if (!title || title.length > 180) throw new Error("FORM_TITLE_INVALID");
+  var definition = parseInstitutionalFormDefinition_(p.definicionJSON === undefined ? [] : p.definicionJSON);
+  var definitionJSON = JSON.stringify(definition);
+  if (definitionJSON.length > 100000) throw new Error("FORM_DEFINITION_TOO_LARGE");
+  var mode = normalizeInstitutionalFormMode_(p.modalidadesPermitidas);
+  var instructions = String(p.instruccionesFisicas || "").trim().slice(0, 4000);
+  var requirements = Array.isArray(p.requisitosDocumentales) ? p.requisitosDocumentales : [];
+  if (requirements.length > 40) throw new Error("FORM_REQUIREMENTS_TOO_MANY");
+  var requirementsJSON = JSON.stringify(requirements.map(function(item) {
+    return String(typeof item === "object" ? item.nombre || item.label || "" : item).trim().slice(0, 180);
+  }).filter(Boolean));
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (_) { throw new Error("FORM_SAVE_LOCK_TIMEOUT"); }
+  var snapshotCreated = false, snapshotSheet = null, snapshotRow = 0;
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "FormulariosInstitucionales");
+    var map = ensureInstitutionalFormMetadataSchema_(sheet), data = sheet.getDataRange().getValues();
+    var formId = String(p.formId || "").trim();
+    var code = String(p.codigoFormulario || "").trim();
+    if (!code) code = "FRM-" + Utilities.getUuid().replace(/-/g, "").slice(0, 10).toUpperCase();
+    var matches = data.slice(1).map(function(row, index) { return { row: row, index: index + 2 }; }).filter(function(item) {
+      return formId ? String(item.row[map.FormID] || "").trim() === formId :
+        String(item.row[map.CodigoFormulario] || "").trim() === code;
+    });
+    if (matches.length > 1) throw new Error("FORM_RECORD_AMBIGUOUS");
+    var existing = matches.length ? matches[0] : null;
+    if (existing && formId && String(existing.row[map.CodigoFormulario] || "").trim() !== code && p.codigoFormulario) {
+      throw new Error("FORM_CODE_IMMUTABLE");
+    }
+    if (!existing && formId) throw new Error("FORM_NOT_FOUND");
+    formId = existing ? String(existing.row[map.FormID]) : "FORM-" + Utilities.getUuid();
+    var previousVersion = existing ? String(existing.row[map.Version] || "1.0") : "";
+    if (existing && !p.version) {
+      var parts = previousVersion.split(".");
+      var major = parseInt(parts[0] || "1", 10), minor = parseInt(parts[1] || "0", 10);
+      if (!isFinite(major) || !isFinite(minor)) throw new Error("FORM_VERSION_INVALID");
+      p.version = major + "." + (minor + 1);
+    }
+    var version = String(p.version || "1.0").trim();
+    if (!/^\d+\.\d+$/.test(version)) throw new Error("FORM_VERSION_INVALID");
+    if (existing) {
+      var previousDefinition = String(existing.row[map.DefinicionJSON] || "[]");
+      var previousMode = normalizeInstitutionalFormMode_(existing.row[map.ModalidadesPermitidas]);
+      var previousInstructions = String(existing.row[map.InstruccionesFisicas] || "");
+      var previousRequirements = String(existing.row[map.RequisitosDocumentalesJSON] || "[]");
+      appendInstitutionalFormVersion_(ss, formId, previousVersion, previousDefinition, previousMode,
+        previousInstructions, previousRequirements, String(existing.row[map.CreadoPor] || actorId));
+    }
+    var versions = ensureInstitutionalFormVersionSchema_(ss);
+    var versionRows = versions.sheet.getDataRange().getValues();
+    var sameVersion = versionRows.slice(1).filter(function(row) {
+      return String(row[versions.map.FormID] || "").trim() === formId &&
+        String(row[versions.map.Version] || "").trim() === version;
+    });
+    if (sameVersion.length) {
+      var requestedHash = institutionalFormDefinitionHash_(definitionJSON);
+      if (sameVersion.length !== 1 || String(sameVersion[0][versions.map.HashDefinicion] || "").toLowerCase() !== requestedHash) {
+        throw new Error("FORM_VERSION_IMMUTABLE");
+      }
+    } else {
+      snapshotCreated = appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode,
+        instructions, requirementsJSON, actorId);
+      snapshotSheet = versions.sheet;
+      snapshotRow = versions.sheet.getLastRow();
+    }
+    var values = new Array(sheet.getLastColumn()).fill("");
+    values[map.FormID] = formId;
+    values[map.CodigoFormulario] = code;
+    values[map.Titulo] = title;
+    values[map.Descripcion] = String(p.descripcion || "").slice(0, 2000);
+    values[map.Departamento] = String(p.departamento || "Secretaría").slice(0, 120);
+    values[map.DefinicionJSON] = definitionJSON;
+    values[map.Estado] = String(p.estado || "publicado").toLowerCase() === "borrador" ? "borrador" : "publicado";
+    values[map.Version] = version;
+    values[map.RequiereFirma] = p.requiereFirma ? "SI" : "NO";
+    values[map.PlantillaDocumentoId] = String(p.plantillaDocumentoId || "");
+    values[map.FechaCreacion] = new Date().toISOString();
+    values[map.CreadoPor] = actorId;
+    values[map.ModalidadesPermitidas] = mode;
+    values[map.InstruccionesFisicas] = instructions;
+    values[map.RequisitosDocumentalesJSON] = requirementsJSON;
+    if (existing) sheet.getRange(existing.index, 1, 1, values.length).setValues([values]);
+    else sheet.appendRow(values);
+    return { status: "success", formId: formId, version: version, estado: values[map.Estado],
+      modalidadesPermitidas: mode, message: "Formulario institucional guardado con versión inmutable." };
+  } catch (error) {
+    if (snapshotCreated && snapshotSheet && snapshotRow > 1) {
+      try { snapshotSheet.deleteRow(snapshotRow); } catch (_) {}
+    }
+    throw error;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+function getInstitutionalForms(payload) {
+  var p = payload || {}, role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("FormulariosInstitucionales");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "success", formularios: [] };
+  var map = ensureInstitutionalFormMetadataSchema_(sheet), rows = sheet.getDataRange().getValues().slice(1);
+  var publicRoles = ["Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
+  var onlyPublished = publicRoles.indexOf(role) !== -1;
+  var filtered = rows.filter(function(row) {
+    if (onlyPublished && String(row[map.Estado] || "").trim().toLowerCase() !== "publicado") return false;
+    if (p.departamento && String(row[map.Departamento] || "").trim().toLowerCase() !== String(p.departamento).trim().toLowerCase()) return false;
+    if (p.estado && String(row[map.Estado] || "").trim().toLowerCase() !== String(p.estado).trim().toLowerCase()) return false;
+    return true;
+  });
+  return { status: "success", formularios: filtered.map(function(row) {
+    return {
+      formId: row[map.FormID], codigoFormulario: row[map.CodigoFormulario], titulo: row[map.Titulo],
+      descripcion: row[map.Descripcion], departamento: row[map.Departamento],
+      definicionJSON: row[map.DefinicionJSON], estado: row[map.Estado], version: row[map.Version],
+      requiereFirma: row[map.RequiereFirma] === "SI", modalidadesPermitidas: normalizeInstitutionalFormMode_(row[map.ModalidadesPermitidas]),
+      instruccionesFisicas: row[map.InstruccionesFisicas] || "",
+      requisitosDocumentalesJSON: row[map.RequisitosDocumentalesJSON] || "[]"
+    };
+  }) };
 }
 
 // [TASK-038] [F22-Task01] - Función auxiliar para validación binaria, seguridad y verificación de integridad
@@ -11381,6 +11836,14 @@ function submitInstitutionalFormRequest(payload) {
   if (p.solicitudId && Array.isArray(p.adjuntos)) return submitRequestEvidenceCorrection_(p, "permisoDocumental", null);
   const { estudianteId, formId, tipoTramite, respuestasFormularioJSON, adjuntoUrl, adjuntoFileId, adjuntoData, adjuntoNombre, observaciones } = p;
   if (!tipoTramite) throw new Error("tipoTramite es requerido.");
+  var formSnapshot = null;
+  if (formId) {
+    var formBook = SpreadsheetApp.openById(SPREADSHEET_ID);
+    formSnapshot = getInstitutionalFormSnapshot_(formBook, formId, p.versionFormulario || p.version);
+    if (!formSnapshot || formSnapshot.status !== "success") throw new Error(formSnapshot && formSnapshot.code || "FORM_NOT_FOUND");
+    if (String(formSnapshot.estado).toLowerCase() !== "publicado") throw new Error("FORM_NOT_PUBLISHED");
+    if (!institutionalFormModeAllows_(formSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("ONLINE_MODALITY_DISABLED");
+  }
   if (String(adjuntoUrl || "").trim() || String(adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
   let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
   const inputs = Array.isArray(p.adjuntos) && p.adjuntos.length ? p.adjuntos :
@@ -11421,11 +11884,14 @@ function submitInstitutionalFormRequest(payload) {
     submitter = lockedSubmitter;
     const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     const map = ensureRequestAttachmentIntegritySchema_(sheet);
+    var physicalMap = ensurePhysicalRequestMetadataSchema_(sheet);
     const row = new Array(sheet.getLastColumn()).fill("");
     row[map.SolicitudID] = id; row[map.UserId] = submitter.userId; row[map.EstudianteID] = submitter.estudianteId || "N/A";
     row[map.TipoTramite] = tipoTramite; row[map.Descripcion] = description; row[map.AdjuntoUrl] = fileId;
     row[map.Estado] = "Enviada"; row[map.AsignadoA] = "Secretaría/Orientación"; row[map.ObservacionesAdmin] = "";
     row[map.FechaSolicitud] = now.toISOString(); row[map.FechaResolucion] = "";
+    if (formSnapshot) { row[physicalMap.FormID] = formSnapshot.formId; row[physicalMap.VersionFormulario] = formSnapshot.version;
+      row[physicalMap.DefinicionFormularioJSON] = formSnapshot.definicionJSON; row[physicalMap.ModalidadPresentacion] = "ONLINE"; }
     setRequestAttachmentIntegrity_(row, map, primary);
     attachmentRecords.forEach(function(item) {
       evidenceRecords.push(registerDocumentEvidence_(ss, { solicitudId: id, evidenciaGrupoId: item.evidenciaGrupoId,
