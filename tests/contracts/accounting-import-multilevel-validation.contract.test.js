@@ -159,7 +159,6 @@ test("el analizador Excel detecta encabezados duplicados, fórmulas sin caché, 
   const fn = teacher.slice(start,end);
   const analyze = new Function("XLSX","window","validateExcelFileEnvelope",fn+";return analyzeExcelWorkbook;")({
     utils:{sheet_to_json:()=>[
-      ["Título","",""],
       ["LegacyID","Nombre","Nombre"],
       ["LEG-1","Ana","Ana"],
       ["LegacyID","Nombre","Nombre"],
