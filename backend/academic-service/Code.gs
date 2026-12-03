@@ -21561,10 +21561,17 @@ function executeSelectiveRestoreWithIntegrity(payload) {
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID), simulationSheet = ensureBackupRestoreSimulationSheet_(ss);
     var simulation = backupFindSimulation_(simulationSheet, simulationId), row = simulation.values;
-    if (new Date(row[11]).getTime() < Date.now()) return { status: "error", code: "RESTORE_SIMULATION_EXPIRED" };
+    var expiryTime = new Date(row[11]).getTime();
+    if (!isFinite(expiryTime) || expiryTime < Date.now()) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["EXPIRED", row[11], "", JSON.stringify({ code: "RESTORE_SIMULATION_EXPIRED" })]]);
+      return { status: "error", code: "RESTORE_SIMULATION_EXPIRED" };
+    }
     var selected = JSON.parse(String(row[6] || "[]")), fileId = String(row[1] || "");
     var file = DriveApp.getFileById(fileId), validation = backupValidateContent_(file.getBlob().getDataAsString());
-    if (!validation.isValid || !validation.restoreEligible) return { status: "error", code: validation.code || "BACKUP_SHA256_REQUIRED" };
+    if (!validation.isValid || !validation.restoreEligible) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["INVALIDATED", row[11], "", JSON.stringify({ code: validation.code || "BACKUP_SHA256_REQUIRED" })]]);
+      return { status: "error", code: validation.code || "BACKUP_SHA256_REQUIRED" };
+    }
     var simulationMaterial = { simulationId: simulationId, fileId: fileId, checksum: validation.storedChecksum,
       selectedDatasets: selected, impactHash: String(row[8] || ""), createdAt: String(row[3] || ""),
       createdBy: String(row[4] || ""), expiresAt: String(row[11] || "") };
@@ -21575,8 +21582,16 @@ function executeSelectiveRestoreWithIntegrity(payload) {
     if (String(row[10] || "") === "RESTORED") return { status: "success", idempotent: true, result: JSON.parse(String(row[13] || "{}")) };
     if (String(row[10] || "") !== "PREVIEWED") return { status: "error", code: "RESTORE_SIMULATION_NOT_EXECUTABLE" };
     var comparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: selected, spreadsheet: ss });
-    if (comparison.status !== "success" || !comparison.canRestore) return { status: "error", code: "RESTORE_DATASET_BLOCKED", impact: comparison };
-    if (comparison.impactHash !== String(row[8] || "")) return { status: "error", code: "RESTORE_PREVIEW_STALE", message: "Los datos vivos cambiaron después de la simulación; genere una nueva vista previa." };
+    if (comparison.status !== "success" || !comparison.canRestore) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["BLOCKED", row[11], "", JSON.stringify({ code: "RESTORE_DATASET_BLOCKED", impact: comparison })]]);
+      return { status: "error", code: "RESTORE_DATASET_BLOCKED", impact: comparison };
+    }
+    if (comparison.impactHash !== String(row[8] || "")) {
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["STALE", row[11], "", JSON.stringify({ code: "RESTORE_PREVIEW_STALE", impact: comparison })]]);
+      try { logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "WARN", "RESTORE_PREVIEW_STALE",
+        "La restauración se detuvo porque el estado vivo cambió después de la simulación.", { simulationId: simulationId }, input._verifiedRole || input.authRole); } catch (auditError) {}
+      return { status: "error", code: "RESTORE_PREVIEW_STALE", message: "Los datos vivos cambiaron después de la simulación; genere una nueva vista previa." };
+    }
     var actorId = String(input._verifiedUserId || input.userId || row[4] || "SYSTEM");
     var actorRole = String(input._verifiedRole || input.authRole || row[5] || "UNKNOWN");
     var preBackup = createSystemBackup({ userId: actorId, authRole: actorRole });
@@ -21587,6 +21602,8 @@ function executeSelectiveRestoreWithIntegrity(payload) {
       if (preApplyComparison.status !== "success" || !preApplyComparison.canRestore || preApplyComparison.impactHash !== String(row[8] || "")) {
         simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["STALE_AFTER_PREBACKUP", row[11], preBackup.fileId,
           JSON.stringify({ code: "RESTORE_PREVIEW_STALE_AFTER_PREBACKUP", impact: preApplyComparison })]]);
+        try { logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "WARN", "RESTORE_PREVIEW_STALE_AFTER_PREBACKUP",
+          "La restauración se detuvo tras el respaldo preventivo porque el estado vivo cambió.", { simulationId: simulationId, preRestoreBackupFileId: preBackup.fileId }, actorRole); } catch (auditError) {}
         return { status: "error", code: "RESTORE_PREVIEW_STALE_AFTER_PREBACKUP", preRestoreBackupFileId: preBackup.fileId, impact: preApplyComparison };
       }
       applied = backupApplyDatasets_(ss, validation.parsed, selected, preserveGrades);
@@ -21619,6 +21636,8 @@ function executeSelectiveRestoreWithIntegrity(payload) {
       }
       simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["ROLLED_BACK", row[11], preBackup.fileId,
         JSON.stringify({ error: restoreError.message, rollback: rollbackResult })]]);
+      try { logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "ERROR", "RESTORE_FAILED_ROLLED_BACK",
+        restoreError.message, { simulationId: simulationId, preRestoreBackupFileId: preBackup.fileId, selectedDatasets: selected }, actorRole); } catch (auditError) {}
       return { status: "error", code: "RESTORE_FAILED_ROLLED_BACK", preRestoreBackupFileId: preBackup.fileId,
         error: restoreError.message, rollback: rollbackResult };
     }
