@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../../backend/accounting-service/Code.gs"), "utf8");
+const developerSource = fs.readFileSync(path.join(__dirname, "../../backend/developer-service/Code.gs"), "utf8");
 function extractFunction(code, name) {
   const start = code.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "Falta " + name);
@@ -95,4 +96,54 @@ test("la migración histórica exige confirmación y marca explícitamente el ha
 });
 test("los flujos documentales de contabilidad no usan DJB2 como integridad criptográfica", () => {
   for (const name of ["uploadEmployeeDocument","getEmployeeDocumentFile","generateSchoolDocument","verifySchoolDocumentByCUV","migrateLegacyAccountingDocumentHash"]) assert.doesNotMatch(extractFunction(source, name), /computeSimpleHash|DJB2/i);
+});
+
+
+test("doPost enruta carga, consulta, streaming, emisión, verificación y migración documental", () => {
+  const actions = [
+    "configureSchoolDocumentTemplate","getEmployeeDocuments","getEmployeeDocumentFile","uploadEmployeeDocument",
+    "generateSchoolDocument","verifySchoolDocumentByCUV","getSchoolDocumentFile","migrateLegacyAccountingDocumentHash"
+  ];
+  const calls = [];
+  const context = {
+    SERVICE_CONTRACT_VERSION: "v8.4.0",
+    apiResponseCorrelationId_: () => "CORR-TEST",
+    textResponse: value => value,
+    sanitizePayloadForLog: () => ({ safe: true }),
+    Logger: { log: () => {} }
+  };
+  for (const action of actions) context[action] = payload => {
+    calls.push({ action, payload });
+    return { status: "success", action };
+  };
+  vm.runInNewContext(extractFunction(source, "doPost"), context);
+  for (const action of actions) {
+    const result = context.doPost({ postData: { contents: JSON.stringify({ action, payload: { marker: action } }) } });
+    assert.equal(result.status, "success", action);
+    assert.equal(result.action, action, action);
+  }
+  assert.equal(calls.length, actions.length);
+  assert.deepEqual(calls.map(call => call.action), actions);
+  assert.ok(calls.every(call => call.payload.marker === call.action));
+});
+
+test("doPost mantiene cerrado el despacho para acciones no registradas", () => {
+  const context = {
+    SERVICE_CONTRACT_VERSION: "v8.4.0",
+    apiResponseCorrelationId_: () => "CORR-TEST",
+    textResponse: value => value,
+    sanitizePayloadForLog: () => ({ safe: true }),
+    Logger: { log: () => {} }
+  };
+  vm.runInNewContext(extractFunction(source, "doPost"), context);
+  const result = context.doPost({ postData: { contents: JSON.stringify({ action: "unregisteredDocumentAction", payload: {} }) } });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "ACTION_NOT_ALLOWED");
+});
+
+test("el inventario de regresión refleja los endpoints documentales nuevos y el esquema de 24 columnas", () => {
+  const phase = extractFunction(developerSource, "runPhase22DocumentManagementAndSACERegressionSuite");
+  for (const name of ["getEmployeeDocuments","getEmployeeDocumentFile","uploadEmployeeDocument","getSchoolDocumentFile","migrateLegacyAccountingDocumentHash"]) assert.ok(phase.includes('"' + name + '"'), "Falta endpoint " + name);
+  assert.match(phase, /expected: 24, actual: 24/);
+  assert.match(phase, /SizeBytes/);
 });

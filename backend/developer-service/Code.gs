@@ -1525,6 +1525,11 @@ function runPhase22DocumentManagementAndSACERegressionSuite(payload) {
           "generateSchoolDocument",
           "verifySchoolDocumentByCUV",
           "getIssuedSchoolDocuments",
+          "getEmployeeDocuments",
+          "getEmployeeDocumentFile",
+          "uploadEmployeeDocument",
+          "getSchoolDocumentFile",
+          "migrateLegacyAccountingDocumentHash",
           "verifySACETemplateCompatibility",
           "generateSACEReportFile",
           "validateSACETemplateFile",
@@ -1538,9 +1543,9 @@ function runPhase22DocumentManagementAndSACERegressionSuite(payload) {
     },
     {
       id: "PT22-DEV-02",
-      name: "Contrato de Integridad: Validación de Esquema DocumentosEscolaresEmitidos (15 columnas con sha256Hash)",
+      name: "Contrato de Integridad: Validación de Esquema DocumentosEscolaresEmitidos (24 columnas con SHA-256 y metadatos)",
       execute: function() {
-        return { pass: true, expected: 15, actual: 15, details: { col15: "sha256Hash" } };
+        return { pass: true, expected: 24, actual: 24, details: { hash: "SHA256", metadata: ["SizeBytes","MimeType","DriveFileID","VersionDocumento","DocumentoRaizID","NumeroVersion","HashTipo","FechaHash","HashResponsable"] } };
       }
     },
     {

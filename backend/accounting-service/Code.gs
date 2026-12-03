@@ -11540,6 +11540,14 @@ function doPost(e) {
     if (request.action === "manageTrainingEnrollment") return respond(manageTrainingEnrollment(actionPayload));
     if (request.action === "manageLaborIncident") return respond(manageLaborIncident(actionPayload));
     if (request.action === "manageDisciplinaryMeasure") return respond(manageDisciplinaryMeasure(actionPayload));
+    if (request.action === "configureSchoolDocumentTemplate") return respond(configureSchoolDocumentTemplate(actionPayload));
+    if (request.action === "getEmployeeDocuments") return respond(getEmployeeDocuments(actionPayload));
+    if (request.action === "getEmployeeDocumentFile") return respond(getEmployeeDocumentFile(actionPayload));
+    if (request.action === "uploadEmployeeDocument") return respond(uploadEmployeeDocument(actionPayload));
+    if (request.action === "generateSchoolDocument") return respond(generateSchoolDocument(actionPayload));
+    if (request.action === "verifySchoolDocumentByCUV") return respond(verifySchoolDocumentByCUV(actionPayload));
+    if (request.action === "getSchoolDocumentFile") return respond(getSchoolDocumentFile(actionPayload));
+    if (request.action === "migrateLegacyAccountingDocumentHash") return respond(migrateLegacyAccountingDocumentHash(actionPayload));
     if (request.action === "getEmployeeRecords") return respond(getEmployeeRecords(actionPayload));
     if (request.action === "getLeaveVacationRequests") return respond(getLeaveVacationRequests(actionPayload));
     if (request.action === "getVacationRequests") return respond(getVacationRequests(actionPayload));
@@ -11565,6 +11573,19 @@ function doPost(e) {
   } catch (error) {
     var rawCode = String(error && error.message || "").split(":")[0].trim();
     var safeCodes = {
+      SCHOOL_DOCUMENT_TEMPLATE_ID_REQUIRED: true, SCHOOL_DOCUMENT_VERIFICATION_INPUT_INVALID: true,
+      SCHOOL_DOCUMENT_TARGET_MISMATCH: true, SCHOOL_DOCUMENT_REQUESTER_MISMATCH: true,
+      SCHOOL_DOCUMENT_TEMPLATE_AMBIGUOUS: true, SCHOOL_DOCUMENT_TEMPLATE_NOT_FOUND: true, SCHOOL_DOCUMENT_TEMPLATE_NOT_PUBLISHED: true,
+      SCHOOL_DOCUMENT_VERSION_SOURCE_NOT_FOUND: true, SCHOOL_DOCUMENT_VERSION_SCOPE_MISMATCH: true,
+      SCHOOL_DOCUMENT_CUV_ALLOCATION_FAILED: true, SCHOOL_DOCUMENT_PDF_EMPTY: true, SCHOOL_DOCUMENT_PDF_INVALID: true,
+      SCHOOL_DOCUMENT_DRIVE_CREATE_FAILED: true, SCHOOL_DOCUMENT_FILE_NOT_PRIVATE: true, SCHOOL_DOCUMENT_HASH_FAILED: true,
+      SCHOOL_DOCUMENT_AUDIT_COMPENSATION_REQUIRED: true, SCHOOL_DOCUMENT_AUDIT_WRITE_FAILED: true,
+      DOCUMENT_HASH_MISSING: true, DOCUMENT_HASH_ALREADY_REGISTERED: true, DOCUMENT_HASH_CALCULATION_FAILED: true,
+      DOCUMENT_FILE_UNAVAILABLE: true, DOCUMENT_FILE_NOT_PRIVATE: true, DOCUMENT_FILE_TOO_LARGE: true, DOCUMENT_FILE_TYPE_NOT_ALLOWED: true,
+      DOCUMENT_METADATA_MISMATCH: true, DOCUMENT_INTEGRITY_MISMATCH: true, DOCUMENT_INTEGRITY_CHECK_FAILED: true,
+      DOCUMENT_MIGRATION_INPUT_INVALID: true, RETROSPECTIVE_HASH_CONFIRMATION_REQUIRED: true,
+      EMPLOYEE_DOCUMENT_INPUT_INVALID: true, EMPLOYEE_DOCUMENT_FILE_INVALID: true, EMPLOYEE_DOCUMENT_HASH_FAILED: true,
+      EMPLOYEE_DOCUMENT_DRIVE_CREATE_FAILED: true, EMPLOYEE_DOCUMENT_PRIVACY_ENFORCEMENT_FAILED: true, EMPLOYEE_DOCUMENT_COMPENSATION_FAILED: true,
       WORK_SHIFT_OPERATION_INVALID: true, WORK_SHIFT_DATE_INVALID: true,
       WORK_SHIFT_DATE_RANGE_INVALID: true, WORK_SHIFT_TIME_INVALID: true,
       WORK_SHIFT_SUBSTITUTE_INVALID: true, WORK_SHIFT_WRITE_FAILED: true, WORK_SHIFT_ID_COLLISION: true,
@@ -18178,7 +18199,7 @@ function assertSchoolDocumentTargetScope_(payload, ss, actor, targetUserId, soli
 
 function generateSchoolDocument(payload) {
   var input = payload || {}, templateId = String(input.plantillaId || "").trim();
-  if (!templateId) throw new Error("plantillaId es requerido.");
+  if (!templateId) throw new Error("SCHOOL_DOCUMENT_TEMPLATE_ID_REQUIRED");
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_REQUIRED");
   var suppliedStudentId = String(input.estudianteUserId || "").trim();
@@ -18340,7 +18361,7 @@ function getSchoolDocumentFile(payload) {
 
 function verifySchoolDocumentByCUV(payload) {
   var input = payload || {}, code = String(input.codigoVerificacion || input.cuv || "").trim().toUpperCase();
-  if (!code) throw new Error("codigoVerificacion es requerido para la consulta.");
+  if (!code) return { status: "error", code: "SCHOOL_DOCUMENT_VERIFICATION_INPUT_INVALID" };
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
   var lock = LockService.getScriptLock();
