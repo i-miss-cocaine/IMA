@@ -1,0 +1,27 @@
+name: Accounting Import Batch Resume Contract
+on:
+  push:
+    branches:
+      - NG_beta_0.0.0.1_work
+    paths:
+      - "backend/accounting-service/Code.gs"
+      - "tests/contracts/accounting-import-batch-resume.contract.test.js"
+      - ".github/workflows/accounting-import-batch-resume.yml"
+  pull_request:
+    branches:
+      - NG_beta_0.0.0.1_work
+    paths:
+      - "backend/accounting-service/Code.gs"
+      - "tests/contracts/accounting-import-batch-resume.contract.test.js"
+      - ".github/workflows/accounting-import-batch-resume.yml"
+jobs:
+  accounting-import-batch-resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js
+      - run: node --check < backend/accounting-service/Code.gs
+      - run: git diff --check

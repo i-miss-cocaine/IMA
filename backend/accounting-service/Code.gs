@@ -1529,177 +1529,626 @@ function getImportMappingProfiles(payload){
  return{status:"success",profiles:profiles};
 }
 
+
+var ACCOUNTING_IMPORT_DETAIL_HEADERS_ = [
+  "ExecutionID","InstitutionID","ActorUserID","FileHash","PreviewHash","ImportFingerprint",
+  "RowIndex","SourceRowNumber","IdempotencyKey","Estado","TargetID","Attempts",
+  "LeaseToken","LeaseUntil","LastError","NextRetryAt","PreparedJSON","SourceJSON","UpdatedAt"
+];
+
+function accountingImportNormalizeBatchSize_(value) {
+  if (value === undefined || value === null || value === "") return 50;
+  var size = Number(value);
+  if (!Number.isInteger(size) || size < 1 || size > 100) throw new Error("IMPORT_BATCH_SIZE_INVALID");
+  return size;
+}
+
+function accountingImportBuildFingerprint_(input, preview, actor) {
+  return migrationHash_(migrationStableJson_({
+    institutionId: String(actor && actor.institutionId || ""),
+    actorUserId: String(actor && actor.userId || ""),
+    fileHash: String(preview && preview.fileHash || ""),
+    entityType: String(input && input.tipoEntidad || ""),
+    sourceSystem: String(input && input.sistemaOrigen || ""),
+    destination: String(input && input.destinoModulo || ""),
+    mapping: input && input.columnaMapeo || {},
+    duplicatePolicy: String(input && input.politicaDuplicados || "RECHAZAR")
+  }));
+}
+
+function accountingImportBuildRowKey_(executionId, sourceRow) {
+  return migrationHash_(migrationStableJson_({
+    executionId: String(executionId || ""),
+    row: sourceRow || {}
+  }));
+}
+
+function accountingImportClassifyFailure_(error) {
+  var code = String(error && error.message || error || "IMPORT_ROW_FAILED").split(":")[0].trim();
+  var fatal = [
+    "AUTH_PERMISSION_DENIED","IMPORT_PERMISSION_DENIED","VERIFIED_IDENTITY_REQUIRED",
+    "INSTITUTION_CONTEXT_REQUIRED","DEPARTMENT_IMPORT_SCOPE_DENIED",
+    "DEPARTMENT_IMPORT_SCOPE_CHANGED","DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED",
+    "DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED","VERIFIED_IDENTITY_CHANGED"
+  ].indexOf(code) !== -1;
+  var permanent = [
+    "RESOURCE_SCHEMA_INVALID","MIGRATION_DESTINATION_MISMATCH","MIGRATION_ENTITY_INVALID",
+    "MIGRATION_ROW_VALIDATION_FAILED","RESOURCE_OWNERSHIP_CONTEXT_INVALID",
+    "ID_SEQUENCE_SCHEMA_MISMATCH","ID_SEQUENCE_AMBIGUOUS","ID_SEQUENCE_PREFIX_CONFLICT",
+    "ID_SEQUENCE_VALUE_INVALID"
+  ].indexOf(code) !== -1;
+  return { code: code || "IMPORT_ROW_FAILED", fatal: fatal, permanent: permanent };
+}
+
+function accountingImportSummarizeRows_(rows) {
+  var result = {
+    total: 0, completadas: 0, omitidas: 0, rechazadas: 0,
+    erroresRecuperables: 0, pendientes: 0, procesando: 0,
+    registrosEscritos: 0, ultimoBloqueIndice: -1, errores: []
+  };
+  (Array.isArray(rows) ? rows : []).forEach(function(row) {
+    var state = String(row.estado || row.Estado || "").toLowerCase();
+    var rowIndex = Number(row.rowIndex !== undefined ? row.rowIndex : row.RowIndex);
+    result.total++;
+    if (state === "completada") { result.completadas++; result.registrosEscritos++; }
+    else if (state === "omitida") result.omitidas++;
+    else if (state === "rechazada") {
+      result.rechazadas++;
+      result.errores.push({ fila: Number(row.sourceRowNumber || row.SourceRowNumber || 0), estado: state,
+        error: String(row.lastError || row.LastError || "IMPORT_ROW_REJECTED") });
+    } else if (state === "error_recuperable") {
+      result.erroresRecuperables++;
+      result.errores.push({ fila: Number(row.sourceRowNumber || row.SourceRowNumber || 0), estado: state,
+        error: String(row.lastError || row.LastError || "IMPORT_ROW_RETRYABLE") });
+    } else if (state === "procesando") result.procesando++;
+    else result.pendientes++;
+    if ((state === "completada" || state === "omitida" || state === "rechazada") &&
+        Number.isFinite(rowIndex) && rowIndex >= 0) {
+      result.ultimoBloqueIndice = Math.max(result.ultimoBloqueIndice, rowIndex);
+    }
+  });
+  return result;
+}
+
+function accountingWithImportLock_(callback) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("IMPORT_BATCH_LOCK_TIMEOUT");
+  try { return callback(); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
+}
+
+function accountingImportEnsureDetailSheet_(ss) {
+  var sheet = ss.getSheetByName("DetalleRegistrosImportados");
+  if (!sheet) sheet = ss.insertSheet("DetalleRegistrosImportados");
+  var values = sheet.getDataRange().getValues();
+  if (!values.length || !(values[0] || []).some(function(value) { return String(value || "").trim(); })) {
+    sheet.getRange(1, 1, 1, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length)
+      .setValues([ACCOUNTING_IMPORT_DETAIL_HEADERS_.slice()]);
+    return sheet;
+  }
+  var headers = (values[0] || []).map(function(value) { return String(value || "").trim(); });
+  if (ACCOUNTING_IMPORT_DETAIL_HEADERS_.some(function(header, index) { return headers[index] !== header; })) {
+    throw new Error("IMPORT_DETAIL_SCHEMA_MISMATCH");
+  }
+  return sheet;
+}
+
+function accountingImportEnsureAuditSheet_(ss) {
+  var sheet = ss.getSheetByName("AuditoriaMigraciones");
+  if (!sheet) sheet = ss.insertSheet("AuditoriaMigraciones");
+  return sheet;
+}
+
+function accountingImportFindAuditRow_(sheet, executionId) {
+  var values = sheet.getDataRange().getValues(), matches = [];
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0] || "").trim() === String(executionId || "").trim()) matches.push(i + 1);
+  }
+  if (matches.length > 1) throw new Error("IMPORT_BATCH_AUDIT_AMBIGUOUS");
+  return matches.length ? matches[0] : 0;
+}
+
+function accountingImportBuildDetailRows_(input, preview, actor, executionId, fingerprint) {
+  var schema = MIGRATION_OWNER_SCHEMAS_[String(input.tipoEntidad || "").trim().toLowerCase()];
+  if (!schema) throw new Error("IMPORT_SCHEMA_OR_DATA_INVALID");
+  var validIndexes = Array.isArray(preview.validRowIndexes) ? preview.validRowIndexes : [];
+  var preparedRows = Array.isArray(preview.preparedRows) ? preview.preparedRows : [];
+  var identities = Array.isArray(preview.identityResolutions) ? preview.identityResolutions : [];
+  var preparedIndexBySource = Object.create(null);
+  validIndexes.forEach(function(sourceIndex, preparedIndex) { preparedIndexBySource[String(sourceIndex)] = preparedIndex; });
+  var errorsBySourceRow = Object.create(null);
+  var structural = preview.analisisEstructural || input.analisisEstructural || {};
+  (preview.errores || []).forEach(function(item) {
+    if (item && item.fila !== undefined && item.fila !== null) {
+      var key = String(Number(item.fila));
+      if (!errorsBySourceRow[key]) errorsBySourceRow[key] = [];
+      errorsBySourceRow[key].push(String(item.codigo || item.error || "IMPORT_ROW_REJECTED"));
+    }
+  });
+  var linkedSourceRows = Object.create(null);
+  (preview.linkedRows || []).forEach(function(item) {
+    var sourceNumber = Number(item.sourceRow || 0);
+    if (sourceNumber > 0) linkedSourceRows[String(sourceNumber)] = true;
+  });
+  var targetSnapshot = preview.targetExistenceSnapshot || {};
+  var targetIdField = String(targetSnapshot.idField || (schema.headers || [])[0] || "");
+  var detailRows = [];
+  (input.filasData || []).forEach(function(sourceRow, sourceIndex) {
+    var source = sourceRow || {};
+    var sourceRowNumber = Array.isArray(structural.dataRowNumbers) && structural.dataRowNumbers[sourceIndex]
+      ? Number(structural.dataRowNumbers[sourceIndex]) : sourceIndex + 2;
+    var preparedIndex = preparedIndexBySource[String(sourceIndex)];
+    var hasPrepared = preparedIndex !== undefined && !!preparedRows[preparedIndex];
+    var state = "pendiente", lastError = "", preparedJson = "";
+    var prepared = {};
+    if (hasPrepared) {
+      var row = preparedRows[preparedIndex];
+      var service = String(schema.service || "").toUpperCase();
+      var targetId = String(row[targetIdField] || "").trim();
+      var targetRows = Array.isArray(targetSnapshot.targetRows) ? targetSnapshot.targetRows : [];
+      var existingTarget = targetRows.find(function(targetRow) {
+        return String(targetRow && targetRow[targetIdField] || "").trim() === targetId;
+      });
+      var departmentPreflight = preview.departmentPreflight || {};
+      prepared = {
+        entity: row,
+        entityType: String(input.tipoEntidad || ""),
+        service: service,
+        targetIdField: targetIdField,
+        employeeId: identities[preparedIndex] && identities[preparedIndex].idNuevoPlataforma || targetId,
+        targetSnapshotVerified: (service === "ACCOUNTING" || service === "ACADEMIC") && targetSnapshot.verified === true,
+        expectedTargetPresent: !!existingTarget,
+        expectedTargetRowHash: existingTarget
+          ? String(existingTarget.__rowHash || migrationHash_(migrationStableJson_(existingTarget))) : "",
+        departmentApplicable: departmentPreflight.applicable === true,
+        departmentId: String(row.Departamento || departmentPreflight.departmentId || "").trim(),
+        departmentSnapshotId: String(departmentPreflight.snapshotId || ""),
+        departmentSnapshotRowId: String(source.RowID || ""),
+        activeDepartmentId: String(input.activeDepartmentId || ""),
+        importBatchId: String(input.importBatchId || ""),
+        fileName: String(input.nombreArchivo || ""),
+        sourceSystem: String(input.sistemaOrigen || ""),
+        destination: String(input.destinoModulo || ""),
+        legacyId: String(source[(input.columnaMapeo || {}).identificador] || "").trim(),
+        correlationId: String(input.correlationId || "")
+      };
+      if (!targetId) {
+        state = "rechazada";
+        lastError = "TARGET_ID_MISSING";
+      } else preparedJson = JSON.stringify(prepared);
+    } else if (linkedSourceRows[String(sourceRowNumber)] || linkedSourceRows[String(sourceIndex + 2)]) {
+      state = "omitida";
+      lastError = "EXISTING_TARGET_LINKED";
+    } else {
+      var rowErrors = errorsBySourceRow[String(sourceRowNumber)] || [];
+      state = "rechazada";
+      lastError = rowErrors.length ? rowErrors.join("|") : "IMPORT_ROW_NOT_ELIGIBLE";
+    }
+    var idempotencyKey = accountingImportBuildRowKey_(executionId, source);
+    detailRows.push([
+      executionId, String(actor.institutionId || ""), String(actor.userId || ""),
+      String(preview.fileHash || ""), String(preview.previewHash || ""), fingerprint,
+      sourceIndex, sourceRowNumber, idempotencyKey, state,
+      String(prepared.entity && prepared.entity[targetIdField] || ""), 0, "", "", lastError, "",
+      preparedJson, JSON.stringify(source), new Date()
+    ]);
+  });
+  return detailRows;
+}
+
+function accountingImportFindExistingExecution_(detailSheet, fingerprint, institutionId, actorUserId) {
+  var values = detailSheet.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    if (String(row[1] || "") === String(institutionId || "") &&
+        String(row[2] || "") === String(actorUserId || "") &&
+        String(row[5] || "") === String(fingerprint || "")) {
+      matches.push({ executionId: String(row[0] || ""), row: i + 1, updatedAt: row[18] });
+    }
+  }
+  if (!matches.length) return "";
+  var ids = Array.from(new Set(matches.map(function(item) { return item.executionId; })));
+  if (ids.length > 1) throw new Error("IMPORT_BATCH_FINGERPRINT_AMBIGUOUS");
+  return ids[0];
+}
+
+function accountingImportCreateBatch_(ss, input, preview, actor) {
+  var batchSize = accountingImportNormalizeBatchSize_(input.batchSize);
+  var fingerprint = accountingImportBuildFingerprint_(input, preview, actor);
+  var detailSheet = accountingImportEnsureDetailSheet_(ss);
+  var auditSheet = accountingImportEnsureAuditSheet_(ss);
+  var suppliedId = String(input.ejecucionId || input.executionId || "").trim();
+  if (suppliedId && !/^MIG-[A-Za-z0-9-]{8,100}$/.test(suppliedId)) throw new Error("IMPORT_EXECUTION_ID_INVALID");
+  var executionId = suppliedId || accountingImportFindExistingExecution_(detailSheet, fingerprint, actor.institutionId, actor.userId);
+  if (!executionId) {
+    var fingerprintHash = migrationHash_(migrationStableJson_({ fingerprint: fingerprint, fileHash: preview.fileHash })).slice(0, 16);
+    executionId = "MIG-" + Date.now() + "-" + fingerprintHash;
+  }
+  return accountingWithImportLock_(function() {
+    var auditRow = accountingImportFindAuditRow_(auditSheet, executionId);
+    var auditValues = auditSheet.getDataRange().getValues();
+    if (auditRow) {
+      var existing = auditValues[auditRow - 1] || [];
+      if (String(existing[11] || "") !== String(actor.userId || "") ||
+          String(existing[10] || "") !== String(preview.previewHash || "") ||
+          String(existing[12] || "") !== String(preview.fileHash || "")) {
+        throw new Error("IMPORT_BATCH_CONTEXT_MISMATCH");
+      }
+    } else {
+      auditSheet.appendRow([
+        executionId, String(input.nombreArchivo || ""), String(input.sistemaOrigen || ""),
+        String(input.tipoEntidad || ""), String(input.destinoModulo || ""), 0, new Date(),
+        JSON.stringify({ warnings: preview.advertencias || [], batch: { fingerprint: fingerprint, batchSize: batchSize,
+          ultimoBloqueIndice: -1, totalBloques: Math.ceil((input.filasData || []).length / batchSize) } }),
+        "initializing", "[]", String(preview.previewHash || ""), String(actor.userId || ""), String(preview.fileHash || "")
+      ]);
+      auditRow = auditSheet.getLastRow();
+    }
+    var current = detailSheet.getDataRange().getValues();
+    var existingIndexes = Object.create(null);
+    for (var i = 1; i < current.length; i++) {
+      if (String(current[i][0] || "") === executionId) {
+        var indexKey = String(current[i][6]);
+        if (existingIndexes[indexKey]) throw new Error("IMPORT_BATCH_ROW_AMBIGUOUS");
+        existingIndexes[indexKey] = true;
+      }
+    }
+    var expectedRows = accountingImportBuildDetailRows_(input, preview, actor, executionId, fingerprint);
+    var missingRows = expectedRows.filter(function(row) { return !existingIndexes[String(row[6])]; });
+    if (missingRows.length) {
+      var start = detailSheet.getLastRow() + 1;
+      detailSheet.getRange(start, 1, missingRows.length, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues(missingRows);
+    }
+    var refreshed = detailSheet.getDataRange().getValues();
+    var batchRows = refreshed.slice(1).filter(function(row) { return String(row[0] || "") === executionId; });
+    if (batchRows.length !== expectedRows.length) throw new Error("IMPORT_BATCH_DETAIL_INCOMPLETE");
+    return { executionId: executionId, created: !auditValues.some(function(row) { return String(row[0] || "") === executionId; }),
+      batchSize: batchSize, fingerprint: fingerprint };
+  });
+}
+
+function accountingImportReadBatchRows_(ss, executionId) {
+  var sheet = accountingImportEnsureDetailSheet_(ss);
+  var values = sheet.getDataRange().getValues(), rows = [];
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0] || "") !== String(executionId || "")) continue;
+    rows.push({
+      sheetRow: i + 1, executionId: String(values[i][0] || ""),
+      institutionId: String(values[i][1] || ""), actorUserId: String(values[i][2] || ""),
+      fileHash: String(values[i][3] || ""), previewHash: String(values[i][4] || ""),
+      fingerprint: String(values[i][5] || ""), rowIndex: Number(values[i][6]),
+      sourceRowNumber: Number(values[i][7]), idempotencyKey: String(values[i][8] || ""),
+      estado: String(values[i][9] || ""), targetId: String(values[i][10] || ""),
+      attempts: Number(values[i][11] || 0), leaseToken: String(values[i][12] || ""),
+      leaseUntil: values[i][13], lastError: String(values[i][14] || ""),
+      nextRetryAt: values[i][15], preparedJson: String(values[i][16] || ""),
+      sourceJson: String(values[i][17] || ""), updatedAt: values[i][18]
+    });
+  }
+  return rows;
+}
+
+function accountingImportClaimNextRow_(ss, executionId) {
+  return accountingWithImportLock_(function() {
+    var sheet = accountingImportEnsureDetailSheet_(ss);
+    var values = sheet.getDataRange().getValues(), now = Date.now();
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (String(row[0] || "") !== String(executionId || "")) continue;
+      var state = String(row[9] || "").toLowerCase();
+      if (["completada","omitida","rechazada"].indexOf(state) !== -1) continue;
+      var leaseUntil = row[13] ? new Date(row[13]).getTime() : 0;
+      var retryAt = row[15] ? new Date(row[15]).getTime() : 0;
+      if (state === "procesando" && leaseUntil > now) continue;
+      if (state === "error_recuperable" && retryAt > now) continue;
+      var attempts = Number(row[11] || 0);
+      if (attempts >= 3) {
+        row[9] = "rechazada";
+        row[14] = "MAX_RETRIES_EXCEEDED";
+        row[12] = ""; row[13] = ""; row[15] = ""; row[18] = new Date();
+        sheet.getRange(i + 1, 1, 1, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues([row.slice(0, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length)]);
+        continue;
+      }
+      var token = Utilities.getUuid();
+      row[9] = "procesando";
+      row[11] = attempts + 1;
+      row[12] = token;
+      row[13] = new Date(now + 300000);
+      row[14] = "";
+      row[15] = "";
+      row[18] = new Date();
+      sheet.getRange(i + 1, 1, 1, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues([row.slice(0, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length)]);
+      return {
+        executionId: String(row[0]), institutionId: String(row[1]), actorUserId: String(row[2]),
+        rowIndex: Number(row[6]), sourceRowNumber: Number(row[7]), idempotencyKey: String(row[8]),
+        estado: "procesando", attempts: attempts + 1, leaseToken: token,
+        preparedJson: String(row[16] || ""), sourceJson: String(row[17] || "")
+      };
+    }
+    return null;
+  });
+}
+
+function accountingImportSetRowState_(ss, claim, state, errorText, retryAt) {
+  return accountingWithImportLock_(function() {
+    var sheet = accountingImportEnsureDetailSheet_(ss), values = sheet.getDataRange().getValues(), found = [];
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0] || "") === claim.executionId && Number(values[i][6]) === Number(claim.rowIndex)) found.push(i + 1);
+    }
+    if (found.length !== 1) throw new Error(found.length ? "IMPORT_BATCH_ROW_AMBIGUOUS" : "IMPORT_BATCH_ROW_NOT_FOUND");
+    var rowNumber = found[0], row = values[rowNumber - 1];
+    if (String(row[12] || "") !== String(claim.leaseToken || "")) return false;
+    row[9] = state;
+    row[12] = ""; row[13] = "";
+    row[14] = String(errorText || "").slice(0, 1000);
+    row[15] = retryAt || "";
+    row[18] = new Date();
+    sheet.getRange(rowNumber, 1, 1, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues([row.slice(0, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length)]);
+    return true;
+  });
+}
+
+function accountingImportReadAuditMetadata_(ss, executionId) {
+  var sheet = accountingImportEnsureAuditSheet_(ss), rowNumber = accountingImportFindAuditRow_(sheet, executionId);
+  if (!rowNumber) throw new Error("IMPORT_BATCH_NOT_FOUND");
+  var row = sheet.getDataRange().getValues()[rowNumber - 1] || [];
+  var metadata = {};
+  try { metadata = JSON.parse(String(row[7] || "{}")); } catch (ignored) {}
+  return { rowNumber: rowNumber, row: row, metadata: metadata };
+}
+
+function accountingImportSummarizeBatch_(ss, executionId, batchSize) {
+  var rows = accountingImportReadBatchRows_(ss, executionId);
+  var summary = accountingImportSummarizeRows_(rows);
+  var terminal = summary.completadas + summary.omitidas + summary.rechazadas;
+  summary.estado = terminal === summary.total ? "completed" :
+    (summary.procesando ? "processing" : "partial");
+  summary.totalBloques = batchSize ? Math.ceil(summary.total / batchSize) : 0;
+  summary.ultimoBloqueIndice = summary.ultimoBloqueIndice < 0 ? -1 :
+    Math.floor(summary.ultimoBloqueIndice / (batchSize || 1));
+  summary.puedeReanudar = summary.pendientes > 0 || summary.erroresRecuperables > 0;
+  summary.registrosVinculados = summary.omitidas;
+  summary.filasOmitidasPorValidacion = summary.rechazadas;
+  return summary;
+}
+
+function accountingImportUpdateAuditProgress_(ss, executionId, summary, batchSize) {
+  return accountingWithImportLock_(function() {
+    var sheet = accountingImportEnsureAuditSheet_(ss), rowNumber = accountingImportFindAuditRow_(sheet, executionId);
+    if (!rowNumber) throw new Error("IMPORT_BATCH_NOT_FOUND");
+    var row = sheet.getDataRange().getValues()[rowNumber - 1] || [];
+    var oldMeta = {};
+    try { oldMeta = JSON.parse(String(row[7] || "{}")); } catch (ignored) {}
+    oldMeta.batch = Object.assign({}, oldMeta.batch || {}, {
+      ultimoBloqueIndice: summary.ultimoBloqueIndice,
+      totalBloques: summary.totalBloques,
+      tamanoBloque: batchSize,
+      totalFilas: summary.total,
+      completadas: summary.completadas,
+      omitidas: summary.omitidas,
+      rechazadas: summary.rechazadas,
+      erroresRecuperables: summary.erroresRecuperables,
+      pendientes: summary.pendientes,
+      procesando: summary.procesando
+    });
+    sheet.getRange(rowNumber, 6).setValue(summary.registrosEscritos);
+    sheet.getRange(rowNumber, 8).setValue(JSON.stringify(oldMeta));
+    sheet.getRange(rowNumber, 9).setValue(summary.estado);
+    sheet.getRange(rowNumber, 10).setValue(JSON.stringify(summary.errores || []));
+    return oldMeta.batch;
+  });
+}
+
+function accountingImportUpdateFileHashAudit_(ss, executionId, status, recordsWritten) {
+  return accountingWithImportLock_(function() {
+    var sheet = ss.getSheetByName("AuditoriaMigracionesArchivos");
+    if (!sheet) return false;
+    var values = sheet.getDataRange().getValues(), matches = [];
+    for (var i = 1; i < values.length; i++) if (String(values[i][0] || "") === String(executionId)) matches.push(i + 1);
+    if (matches.length > 1) throw new Error("MIGRATION_FILE_HASH_AUDIT_AMBIGUOUS");
+    if (!matches.length) return false;
+    sheet.getRange(matches[0], 11).setValue(String(status || ""));
+    sheet.getRange(matches[0], 12).setValue(Number(recordsWritten || 0));
+    return true;
+  });
+}
+
+function accountingImportProcessBatch_(ss, executionId, input, batchSize) {
+  var startedAt = Date.now(), processed = 0, stopForFatal = false;
+  var maxExecutionMs = 210000;
+  while (processed < batchSize && Date.now() - startedAt < maxExecutionMs) {
+    var claim = accountingImportClaimNextRow_(ss, executionId);
+    if (!claim) break;
+    processed++;
+    try {
+      if (!claim.preparedJson) throw new Error("IMPORT_PREPARED_ROW_MISSING");
+      var prepared = JSON.parse(claim.preparedJson);
+      var schema = MIGRATION_OWNER_SCHEMAS_[String(prepared.entityType || "").toLowerCase()];
+      if (!schema || !prepared.entity || typeof prepared.entity !== "object") throw new Error("IMPORT_PREPARED_ROW_INVALID");
+      var ownerData = {};
+      (schema.headers || []).slice(1).forEach(function(field) {
+        if (Object.prototype.hasOwnProperty.call(prepared.entity, field)) ownerData[field] = prepared.entity[field];
+      });
+      var result = sendMigrationOwnerRequest_(prepared.service, "writeMigratedEntity", {
+        sessionToken: input.sessionToken,
+        institutionId: claim.institutionId,
+        activeDepartmentId: prepared.activeDepartmentId,
+        importBatchId: prepared.importBatchId,
+        departmentId: prepared.departmentId,
+        departmentSnapshotId: prepared.departmentSnapshotId,
+        departmentSnapshotRowId: prepared.departmentSnapshotRowId,
+        tipoEntidad: prepared.entityType,
+        idNuevoPlataforma: String(prepared.entity[prepared.targetIdField] || ""),
+        targetSnapshotVerified: prepared.targetSnapshotVerified === true,
+        expectedTargetPresent: prepared.expectedTargetPresent === true,
+        expectedTargetRowHash: prepared.expectedTargetRowHash || "",
+        entity: prepared.entity,
+        datos: ownerData,
+        source: { fileName: prepared.fileName, sourceSystem: prepared.sourceSystem, legacyId: prepared.legacyId },
+        idempotencyKey: claim.idempotencyKey,
+        correlationId: prepared.correlationId
+      });
+      if (!result || result.status !== "success") throw new Error(String(result && result.code || "MIGRATION_OWNER_WRITE_FAILED"));
+      if (prepared.departmentApplicable === true) {
+        var ownershipPayload = {
+          sessionToken: input.sessionToken,
+          institutionId: claim.institutionId,
+          resourceType: "EXPEDIENTE_LABORAL",
+          resourceId: String(prepared.employeeId || prepared.entity[prepared.targetIdField] || "").trim(),
+          departmentId: String(prepared.departmentId || "").trim(),
+          rowDepartmentSnapshotId: String(prepared.departmentSnapshotId || ""),
+          rowDepartmentSnapshotRowId: String(prepared.departmentSnapshotRowId || ""),
+          idempotencyKey: migrationHash_(migrationStableJson_({
+            executionId: executionId, rowIndex: claim.rowIndex,
+            resourceId: prepared.employeeId, departmentId: prepared.departmentId,
+            snapshotId: prepared.departmentSnapshotId
+          }))
+        };
+        if (!ownershipPayload.resourceId || !ownershipPayload.departmentId) throw new Error("RESOURCE_OWNERSHIP_CONTEXT_INVALID");
+        var ownershipResult = sendMigrationOwnerRequest_("USER", "registerMigratedResourceOwnership", ownershipPayload);
+        if (!ownershipResult || ownershipResult.status !== "success") throw new Error(String(ownershipResult && ownershipResult.code || "RESOURCE_OWNERSHIP_REPAIR_REQUIRED"));
+      }
+      accountingImportSetRowState_(ss, claim, "completada", "", "");
+    } catch (error) {
+      var failure = accountingImportClassifyFailure_(error);
+      var nextState = failure.permanent || claim.attempts >= 3 ? "rechazada" : "error_recuperable";
+      var retryAt = nextState === "error_recuperable" ? new Date(Date.now() + Math.pow(2, claim.attempts) * 1000) : "";
+      accountingImportSetRowState_(ss, claim, nextState, failure.code + ": " + String(error && error.message || error), retryAt);
+      if (failure.fatal) { stopForFatal = true; break; }
+    }
+  }
+  var metadata = accountingImportReadAuditMetadata_(ss, executionId).metadata;
+  var savedBatchSize = Number(metadata.batch && metadata.batch.batchSize || batchSize);
+  var summary = accountingImportSummarizeBatch_(ss, executionId, savedBatchSize);
+  accountingImportUpdateAuditProgress_(ss, executionId, summary, savedBatchSize);
+  accountingImportUpdateFileHashAudit_(ss, executionId, summary.estado, summary.registrosEscritos);
+  summary.detencionPorPermiso = stopForFatal;
+  return summary;
+}
+
+function accountingImportVerifyBatchAccess_(ss, input, executionId) {
+  var actor = getVerifiedAccountingIdentity_(input || {});
+  if (!actor || actor.authorized !== true) return { error: { status: "error", code: "AUTH_PERMISSION_DENIED" } };
+  if (getDynamicPermissionsForRole(actor.role, "ACCOUNTING", "importDataWithColumnMapping", actor.institutionId) !== true) {
+    return { error: { status: "error", code: "IMPORT_PERMISSION_DENIED" } };
+  }
+  var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") ||
+    PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
+  if (!institutionId || institutionId !== String(actor.institutionId || "")) {
+    return { error: { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED" } };
+  }
+  var rows = accountingImportReadBatchRows_(ss, executionId);
+  if (!rows.length || rows.some(function(row) {
+    return row.institutionId !== String(actor.institutionId) || row.actorUserId !== String(actor.userId);
+  })) return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } };
+  return { actor: actor, rows: rows };
+}
+
+function resumeFailedImportBatch(payload) {
+  var input = payload || {}, executionId = String(input.ejecucionId || input.executionId || "").trim();
+  if (!/^MIG-[A-Za-z0-9-]{8,100}$/.test(executionId)) return { status: "error", code: "IMPORT_EXECUTION_ID_INVALID" };
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var access = accountingImportVerifyBatchAccess_(ss, input, executionId);
+    if (access.error) return access.error;
+    var meta = accountingImportReadAuditMetadata_(ss, executionId).metadata;
+    var batchSize = Number(meta.batch && meta.batch.batchSize || 50);
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 100) return { status: "error", code: "IMPORT_BATCH_METADATA_INVALID" };
+    var summary = accountingImportProcessBatch_(ss, executionId, input, batchSize);
+    return accountingImportBuildResponse_(executionId, summary, meta.warnings || []);
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "IMPORT_BATCH_RESUME_FAILED") };
+  }
+}
+
+function getFailedImportBatchErrors(payload) {
+  var input = payload || {}, executionId = String(input.ejecucionId || input.executionId || "").trim();
+  if (!/^MIG-[A-Za-z0-9-]{8,100}$/.test(executionId)) return { status: "error", code: "IMPORT_EXECUTION_ID_INVALID" };
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var access = accountingImportVerifyBatchAccess_(ss, input, executionId);
+    if (access.error) return access.error;
+    var rows = access.rows.filter(function(row) { return row.estado === "rechazada" || row.estado === "error_recuperable"; });
+    var csv = [["Fila","Estado","Error","DatosOrigenJSON"]].concat(rows.map(function(row) {
+      return [row.sourceRowNumber, row.estado, row.lastError, row.sourceJson];
+    })).map(function(fields) {
+      return fields.map(function(value) {
+        var text = String(value === undefined || value === null ? "" : value).replace(/"/g, '""');
+        return '"' + text + '"';
+      }).join(",");
+    }).join("\r\n");
+    return { status: "success", ejecucionId: executionId, fileName: executionId + "-errores.csv",
+      contentType: "text/csv; charset=utf-8", csv: csv, total: rows.length };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "IMPORT_BATCH_ERRORS_EXPORT_FAILED") };
+  }
+}
+
+function accountingImportBuildResponse_(executionId, summary, warnings) {
+  return {
+    status: "success",
+    estado: summary.estado,
+    ejecucionId: executionId,
+    runId: executionId,
+    registrosEscritos: summary.registrosEscritos,
+    registrosVinculados: summary.registrosVinculados,
+    filasOmitidasPorValidacion: summary.filasOmitidasPorValidacion,
+    totalFilas: summary.total,
+    completadas: summary.completadas,
+    rechazadas: summary.rechazadas,
+    erroresRecuperables: summary.erroresRecuperables,
+    pendientes: summary.pendientes,
+    procesando: summary.procesando,
+    ultimoBloqueIndice: summary.ultimoBloqueIndice,
+    totalBloques: summary.totalBloques,
+    puedeReanudar: summary.puedeReanudar,
+    detencionPorPermiso: summary.detencionPorPermiso === true,
+    errores: summary.errores,
+    advertencias: warnings || []
+  };
+}
+
 function importDataWithColumnMapping(payload) {
   var input = payload || {};
   var preview = buildImportPreview_(input);
   if (!preview || preview.status !== "success") {
-    throw new Error(String(preview && preview.code || "IMPORT_PREVIEW_INVALID_OR_STALE"));
+    return { status: "error", code: String(preview && preview.code || "IMPORT_PREVIEW_INVALID_OR_STALE") };
   }
   if (input.previewConfirmed !== true || !input.previewHash ||
       String(input.previewHash) !== String(preview.previewHash)) {
-    throw new Error("IMPORT_PREVIEW_INVALID_OR_STALE");
+    return { status: "error", code: "IMPORT_PREVIEW_INVALID_OR_STALE" };
   }
-  if (!/^[a-f0-9]{64}$/i.test(String(preview.fileHash || ""))) throw new Error("MIGRATION_FILE_HASH_REQUIRED");
+  if (!/^[a-f0-9]{64}$/i.test(String(preview.fileHash || ""))) return { status: "error", code: "MIGRATION_FILE_HASH_REQUIRED" };
   var partial = !preview.validForImport;
   if (partial && (!preview.validForPartialImport || input.allowPartialImport !== true)) {
-    throw new Error("IMPORT_PREVIEW_INVALID_OR_STALE");
+    return { status: "error", code: "IMPORT_PREVIEW_INVALID_OR_STALE" };
   }
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var actor = getVerifiedAccountingIdentity_(input);
-  if (!actor || actor.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
-  var runId = Utilities.getUuid();
-  preview.runId = runId;
-  var applied = [];
-  var errors = [];
-  var warnings = (preview.advertencias || []).slice();
-  warnings.push({ severity: "INFO", codigo: "DUPLICATE_POLICY_SELECTED", politica: String(preview.politicaDuplicados || "RECHAZAR"), filasVinculadas: Number(preview.filasVinculadas || 0) });
-  var validIndexes = Array.isArray(preview.validRowIndexes) ? preview.validRowIndexes.slice() :
-    (preview.preparedRows || []).map(function(row, index) { return index; });
-  var rowsToWrite = validIndexes;
-  var departmentPreflight = preview.departmentPreflight || null;
   try {
-    rowsToWrite.forEach(function(index) {
-      var rowPosition = Array.isArray(preview.validRowIndexes) ? preview.validRowIndexes.indexOf(index) : index;
-      var row = preview.preparedRows[rowPosition];
-      if (!row) throw new Error("MIGRATION_PREPARED_ROW_MISSING");
-      var schema = MIGRATION_OWNER_SCHEMAS_[input.tipoEntidad];
-      var service = String(schema.service || "").toUpperCase();
-      var original = input.filasData[index] || {};
-      var legacyId = String(original[(input.columnaMapeo || {}).identificador] || "").trim();
-      var idempotencyKey = migrationHash_(migrationStableJson_({
-        previewHash: preview.previewHash, entityType: input.tipoEntidad, legacyId: legacyId, entity: row
-      }));
-      var ownerData = {};
-      (schema.headers || []).slice(1).forEach(function(field) {
-        if (Object.prototype.hasOwnProperty.call(row, field)) ownerData[field] = row[field];
-      });
-      var targetSnapshot = preview.targetExistenceSnapshot || {};
-      var targetSnapshotVerified = (service === "ACCOUNTING" || service === "ACADEMIC") && targetSnapshot.verified === true;
-      var expectedTargetPresent = false;
-      var expectedTargetRowHash = "";
-      if (targetSnapshotVerified) {
-        var targetIdField = String(targetSnapshot.idField || (schema.headers || [])[0] || "");
-        var existingTargetRow = (targetSnapshot.targetRows || []).find(function(targetRow) {
-          return String(targetRow && targetRow[targetIdField] || "").trim() === String(row[(schema.headers || [])[0]] || "").trim();
-        });
-        expectedTargetPresent = !!existingTargetRow;
-        if (existingTargetRow) expectedTargetRowHash = String(existingTargetRow.__rowHash || migrationHash_(migrationStableJson_(existingTargetRow)));
-      }
-      var result = sendMigrationOwnerRequest_(service, "writeMigratedEntity", {
-        sessionToken: input.sessionToken,
-        institutionId: PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") ||
-          PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID"),
-        activeDepartmentId: String(input.activeDepartmentId || "").trim(),
-        importBatchId: String(input.importBatchId || "").trim(),
-        departmentId: String(row.Departamento || (departmentPreflight && departmentPreflight.departmentId) || "").trim(),
-        departmentSnapshotId: String(departmentPreflight && departmentPreflight.snapshotId || "").trim(),
-        departmentSnapshotRowId: String(original.RowID || "").trim(),
-        tipoEntidad: input.tipoEntidad,
-        idNuevoPlataforma: String(row[(schema.headers || [])[0]] || "").trim(),
-        targetSnapshotVerified: targetSnapshotVerified,
-        expectedTargetPresent: expectedTargetPresent,
-        expectedTargetRowHash: expectedTargetRowHash,
-        entity: row,
-        datos: ownerData,
-        source: { fileName: input.nombreArchivo || "", sourceSystem: input.sistemaOrigen || "", legacyId: legacyId },
-        idempotencyKey: idempotencyKey
-      });
-      if (!result || result.status !== "success") throw new Error("MIGRATION_OWNER_WRITE_FAILED");
-      var employeeId = preview.identityResolutions && preview.identityResolutions[index] ?
-        preview.identityResolutions[index].idNuevoPlataforma : row[(schema.headers || [])[0]];
-      if (!(result.idempotent === true)) {
-        applied.push({ tipoEntidad: input.tipoEntidad, service: service, idempotencyKey: idempotencyKey, payload: row });
-      }
-      if (departmentPreflight && departmentPreflight.applicable === true) {
-        var departmentId = String(row.Departamento || departmentPreflight.departmentId || "").trim();
-        var ownershipPayload = {
-          sessionToken: input.sessionToken,
-          institutionId: actor.institutionId,
-          resourceType: "EXPEDIENTE_LABORAL",
-          resourceId: String(employeeId || "").trim(),
-          departmentId: departmentId,
-          rowDepartmentSnapshotId: departmentPreflight.snapshotId || "",
-          rowDepartmentSnapshotRowId: original.RowID || "",
-          idempotencyKey: migrationHash_(migrationStableJson_({
-            previewHash: preview.previewHash, resourceId: employeeId, departmentId: departmentId,
-            snapshotId: departmentPreflight.snapshotId || "", rowId: original.RowID || ""
-          }))
-        };
-        if (!ownershipPayload.resourceId || !ownershipPayload.departmentId) throw new Error("RESOURCE_OWNERSHIP_CONTEXT_INVALID");
-        var ownershipIntent = { tipoEntidad: "empleadoOwnership", service: "USER", ownership: true, idempotencyKey: ownershipPayload.idempotencyKey, payload: ownershipPayload };
-        applied.push(ownershipIntent);
-        var ownershipResult;
-        try {
-          ownershipResult = sendMigrationOwnerRequest_("USER", "registerMigratedResourceOwnership", ownershipPayload);
-        } catch (ownershipError) {
-          throw new Error("RESOURCE_OWNERSHIP_REPAIR_REQUIRED");
-        }
-        if (!ownershipResult || ownershipResult.status !== "success") throw new Error("RESOURCE_OWNERSHIP_REPAIR_REQUIRED");
-        ownershipIntent.ownershipId = ownershipResult.ownershipId || "";
-      }
-    });
-    try {
-      appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, partial ? "partial" : "completed", rowsToWrite.length);
-    } catch (hashAuditError) {
-      warnings.push({ code: "MIGRATION_FILE_HASH_AUDIT_SECONDARY_FAILED" });
+    var actor = getVerifiedAccountingIdentity_(input);
+    if (!actor || actor.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    if (getDynamicPermissionsForRole(actor.role, "ACCOUNTING", "importDataWithColumnMapping", actor.institutionId) !== true) {
+      return { status: "error", code: "IMPORT_PERMISSION_DENIED" };
     }
-    var audit = getOrCreateSheet(ss, "AuditoriaMigraciones");
-    audit.appendRow([
-      runId, String(input.nombreArchivo || ""), String(input.sistemaOrigen || ""),
-      String(input.tipoEntidad || ""), String(input.destinoModulo || ""), rowsToWrite.length,
-      new Date(), JSON.stringify(warnings), partial ? "partial" : "completed",
-      JSON.stringify(errors), preview.previewHash, actor.userId || "", preview.fileHash
-    ]);
-    return {
-      status: "success",
-      estado: partial ? "partial" : "completed",
-      registrosEscritos: rowsToWrite.length,
-      registrosVinculados: Number(preview.filasVinculadas || 0),
-      filasOmitidasPorValidacion: Math.max(0, input.filasData.length - rowsToWrite.length - Number(preview.filasVinculadas || 0)),
-      errores: (preview.errores || []).map(function(item) {
-        return { error: item.error || item.codigo, fila: item.fila, mensaje: item.mensaje || item.codigo };
-      }),
-      advertencias: warnings,
-      runId: runId
-    };
+    var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") ||
+      PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
+    if (!institutionId || institutionId !== String(actor.institutionId || "")) return { status: "error", code: "INSTITUTION_CONTEXT_REQUIRED" };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var batch = accountingImportCreateBatch_(ss, input, preview, actor);
+    preview.runId = batch.executionId;
+    if (batch.created) {
+      try { appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, "processing", 0); }
+      catch (auditError) {
+        accountingImportUpdateAuditProgress_(ss, batch.executionId,
+          accountingImportSummarizeBatch_(ss, batch.executionId, batch.batchSize), batch.batchSize);
+      }
+    }
+    var summary = accountingImportProcessBatch_(ss, batch.executionId, input, batch.batchSize);
+    return accountingImportBuildResponse_(batch.executionId, summary, preview.advertencias || []);
   } catch (error) {
-    var idempotentOwnershipFailure = String(error && error.message || error) === "RESOURCE_OWNERSHIP_REPAIR_REQUIRED" &&
-      applied.some(function(item) { return item.tipoEntidad === "empleadoOwnership"; }) &&
-      !applied.some(function(item) { return item.tipoEntidad === input.tipoEntidad; });
-    var rollbackFailures = applied.length ? rollbackMigrationOwnerWrites_(applied, input.sessionToken, actor.institutionId) : [];
-    if (rollbackFailures && rollbackFailures.length) {
-      errors.push({ severity: "ERROR", codigo: "MIGRATION_COMPENSATION_REQUIRED",
-        operacionesPendientesCompensacion: rollbackFailures.length });
-      var compensationAudit = getOrCreateSheet(ss, "AuditoriaMigraciones");
-      try { appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, "compensation_required", null); } catch (hashAuditError) {}
-      compensationAudit.appendRow([runId, String(input.nombreArchivo || ""), String(input.sistemaOrigen || ""),
-        String(input.tipoEntidad || ""), String(input.destinoModulo || ""), applied.length, new Date(),
-        JSON.stringify(warnings), "compensation_required", JSON.stringify(rollbackFailures), preview.previewHash, actor.userId || "", preview.fileHash]);
-      return { status: "error", code: "MIGRATION_COMPENSATION_REQUIRED", estado: "compensation_required",
-        registrosEscritos: null, operacionesPendientesCompensacion: rollbackFailures.length,
-        errores: errors, runId: runId };
-    }
-    if (idempotentOwnershipFailure) {
-      errors.push({ severity: "ERROR", codigo: "RESOURCE_OWNERSHIP_REPAIR_REQUIRED", error: "RESOURCE_OWNERSHIP_REPAIR_REQUIRED" });
-      var repairAudit = getOrCreateSheet(ss, "AuditoriaMigraciones");
-      try { appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, "compensation_required", 0); } catch (hashAuditError) {}
-      repairAudit.appendRow([runId, String(input.nombreArchivo || ""), String(input.sistemaOrigen || ""),
-        String(input.tipoEntidad || ""), String(input.destinoModulo || ""), 0, new Date(),
-        JSON.stringify(warnings), "compensation_required", JSON.stringify(errors), preview.previewHash, actor.userId || "", preview.fileHash]);
-      return { status: "error", code: "MIGRATION_COMPENSATION_REQUIRED", estado: "compensation_required",
-        registrosEscritos: 0, errores: errors, runId: runId };
-    }
-    errors.push({ severity: "ERROR", codigo: "MIGRATION_BATCH_ROLLED_BACK", error: "MIGRATION_BATCH_ROLLED_BACK",
-      message: String(error && error.message || error) });
-    var auditRollback = getOrCreateSheet(ss, "AuditoriaMigraciones");
-    try { appendAccountingMigrationFileHashAudit_(ss, input, preview, actor, "rolled_back", 0); } catch (hashAuditError) {}
-    auditRollback.appendRow([runId, String(input.nombreArchivo || ""), String(input.sistemaOrigen || ""),
-      String(input.tipoEntidad || ""), String(input.destinoModulo || ""), 0, new Date(),
-      JSON.stringify(warnings), "rolled_back", JSON.stringify(errors), preview.previewHash, actor.userId || "", preview.fileHash]);
-    return { status: "error", code: "MIGRATION_BATCH_ROLLED_BACK", estado: "rolled_back",
-      registrosEscritos: 0, errores: errors, runId: runId };
+    return { status: "error", code: String(error && error.message || "MIGRATION_BATCH_INITIALIZATION_FAILED") };
   }
 }
+
 
 function authorizeAccountingDepartmentReferenceRead_(payload,resourceId,requestedFields,requestedDocumentIds){
   var lock=LockService.getScriptLock();
@@ -10366,6 +10815,8 @@ function doPost(e) {
     if (request.action === "validateImportPreview") return respond(validateImportPreview(actionPayload));
     if (request.action === "getAccountingMigrationFileAudit") return respond(getAccountingMigrationFileAudit(actionPayload));
     if (request.action === "importDataWithColumnMapping") return respond(importDataWithColumnMapping(actionPayload));
+    if (request.action === "resumeFailedImportBatch") return respond(resumeFailedImportBatch(actionPayload));
+    if (request.action === "getFailedImportBatchErrors") return respond(getFailedImportBatchErrors(actionPayload));
     return respond({ status: "error", code: "ACTION_NOT_ALLOWED" });
   } catch (error) {
     var rawCode = String(error && error.message || "").split(":")[0].trim();
