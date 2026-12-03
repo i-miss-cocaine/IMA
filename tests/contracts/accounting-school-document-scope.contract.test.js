@@ -127,7 +127,8 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
     ["FirmaID","SolicitudID","DocumentoID","FirmanteID","RolFirmante","TipoFirma","TokenVerificacion","FechaFirma","IpOrigen","DocumentoHash","SignatureHash","VersionDocumento","Metodo","TransaccionID"],
     ["SIG-1","","DOC-1","SIGNER-1","Director","Conformidad","TOKEN-SECRET","2026-01-02","127.0.0.1",hash,"b".repeat(64),"DOC-1:1.0","SESION","TX-1"]
   ];
-  let driveCalls = 0, auditCalls = 0;
+  const actor = { authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" };
+  let driveCalls = 0, auditCalls = 0, lockCalls = 0, refreshCalls = 0, releaseCalls = 0;
   const sheets = {
     DocumentosEscolaresEmitidos: { getDataRange: () => ({ getValues: () => rows }) },
     FirmasConformidades: { getLastRow: () => 2, getDataRange: () => ({ getValues: () => signatures }) }
@@ -135,8 +136,10 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
   const file = { isTrashed: () => false, getSharingAccess: () => "PRIVATE", getSize: () => 3, getBlob: () => ({ getBytes: () => [1,2,3], getContentType: () => "application/pdf" }), getMimeType: () => "application/pdf", getName: () => "documento.pdf" };
   const context = {
     SPREADSHEET_ID: "SS-1",
-    getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
+    getVerifiedAccountingIdentity_: () => actor,
+    revalidateAccountingIdentityAfterLock_: (input, initialActor) => { refreshCalls++; return initialActor; },
     assertSchoolDocumentTargetScope_: () => ({ authorized: true, scope: { institutionId: "INST-1" } }),
+    LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => { releaseCalls++; } }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => sheets[name] || null }) },
     DriveApp: { Access: { PRIVATE: "PRIVATE" }, getFileById: () => { driveCalls++; return file; } },
     Utilities: { base64Encode: () => "AQID" },
@@ -151,6 +154,9 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
   assert.equal(result.certificadoAuditoria.totalFirmantes, 1);
   assert.equal(driveCalls, 1);
   assert.equal(auditCalls, 1);
+  assert.equal(lockCalls, 1);
+  assert.equal(refreshCalls, 1);
+  assert.equal(releaseCalls, 1);
   for (const key of ["targetEntityId","solicitanteUserId","datosJSON","driveFileId","driveUrl","observaciones"]) {
     assert.equal(Object.prototype.hasOwnProperty.call(result.documento, key), false);
   }
@@ -160,15 +166,18 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
 });
 
 test("CUV fuera del ámbito se oculta como no encontrado y no accede a Drive", () => {
-  let driveCalls = 0;
+  const actor = { authorized: true, userId: "DIR-2", role: "Director", institutionId: "INST-1" };
+  let driveCalls = 0, lockCalls = 0, refreshCalls = 0, releaseCalls = 0;
   const rows = [
     ["DocumentoID","PlantillaID","EstudianteUserId","SolicitanteUserId","DatosJSON","EstadoDoc","CodigoVerificacion","DriveFileID","DriveURL","FechaEmision","Observaciones","VersionPlantilla","Correlativo","NumeroCorrelativo","SHA256","VersionDocumento","SolicitudID"],
     ["DOC-1","TPL-1","STUDENT-1","DIR-1","{}","issued","CUV-2026-123456","FILE-1","","2026-01-01","","1.0",1,"2026-000001","a".repeat(64),"DOC-1:1.0",""]
   ];
   const context = {
     SPREADSHEET_ID: "SS-1",
-    getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-2", role: "Director", institutionId: "INST-1" }),
+    getVerifiedAccountingIdentity_: () => actor,
+    revalidateAccountingIdentityAfterLock_: (input, initialActor) => { refreshCalls++; return initialActor; },
     assertSchoolDocumentTargetScope_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
+    LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => { releaseCalls++; } }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "DocumentosEscolaresEmitidos" ? { getDataRange: () => ({ getValues: () => rows }) } : null }) },
     DriveApp: { getFileById: () => { driveCalls++; throw new Error("No debe acceder a Drive"); } }
   };
@@ -176,4 +185,7 @@ test("CUV fuera del ámbito se oculta como no encontrado y no accede a Drive", (
   const result = context.verifySchoolDocumentByCUV({ cuv: "CUV-2026-123456" });
   assert.equal(result.status, "not_found");
   assert.equal(driveCalls, 0);
+  assert.equal(lockCalls, 1);
+  assert.equal(refreshCalls, 1);
+  assert.equal(releaseCalls, 1);
 });
