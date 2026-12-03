@@ -3260,6 +3260,7 @@ let migrationImportState = {
 };
 
 let migrationImportExecutionId = "";
+let migrationImportRollbackPreview = null;
 let migrationImportBatchPending = false;
 const MIGRATION_IMPORT_EXECUTION_STORAGE_KEY = "ima:accounting:migration-execution";
 
@@ -3296,10 +3297,15 @@ function updateMigrationImportBatchState_(response) {
   } catch (ignored) {}
   const resume = document.getElementById("migration-import-resume");
   const download = document.getElementById("migration-import-download-errors");
+  const rollbackPreviewButton = document.getElementById("migration-import-rollback-preview");
+  const rollbackConfirmButton = document.getElementById("migration-import-rollback-confirm");
   const file = document.getElementById("migration-import-file");
   if (resume) { resume.hidden = !migrationImportBatchPending; resume.disabled = !migrationImportBatchPending; }
   const errorCount = Number(response && (response.rechazadas || 0)) + Number(response && (response.erroresRecuperables || 0));
   if (download) download.hidden = !migrationImportExecutionId || errorCount < 1;
+  if (rollbackPreviewButton) rollbackPreviewButton.hidden = !migrationImportExecutionId || Number(response && response.registrosEscritos || 0) < 1;
+  if (rollbackConfirmButton) rollbackConfirmButton.hidden = true;
+  migrationImportRollbackPreview = null;
   if (file) file.disabled = migrationImportBatchPending;
   updateMigrationImportPreviewButton();
 }
@@ -3418,6 +3424,8 @@ function renderMigrationImportModule(container) {
         <button id="migration-import-commit" type="button" disabled class="rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Confirmar importación</button>
         <button id="migration-import-resume" type="button" hidden class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Reanudar importación</button>
         <button id="migration-import-download-errors" type="button" hidden class="rounded-xl bg-slate-700 px-4 py-2.5 text-xs font-bold text-white">Descargar errores CSV</button>
+        <button id="migration-import-rollback-preview" type="button" hidden class="rounded-xl bg-amber-700 px-4 py-2.5 text-xs font-bold text-white">Previsualizar reversión</button>
+        <button id="migration-import-rollback-confirm" type="button" hidden disabled class="rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Confirmar reversión</button>
       </div>
       <div id="migration-import-results" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">Seleccione un archivo y configure el mapeo para ejecutar la validación.</div>
     </section>`;
@@ -3433,6 +3441,8 @@ function renderMigrationImportModule(container) {
   const commitButton = document.getElementById("migration-import-commit");
   const resumeButton = document.getElementById("migration-import-resume");
   const downloadErrorsButton = document.getElementById("migration-import-download-errors");
+  const rollbackPreviewButton = document.getElementById("migration-import-rollback-preview");
+  const rollbackConfirmButton = document.getElementById("migration-import-rollback-confirm");
   const partialToggle = document.getElementById("migration-import-allow-partial");
   const duplicatePolicySelect = document.getElementById("migration-import-duplicate-policy");
   const profileSelect = document.getElementById("migration-import-profile");
@@ -3752,6 +3762,82 @@ function renderMigrationImportModule(container) {
       resumeButton.textContent = "Reanudar importación";
       resumeButton.disabled = !migrationImportBatchPending;
       updateMigrationImportPreviewButton();
+    }
+  });
+
+
+  if (rollbackPreviewButton) rollbackPreviewButton.addEventListener("click", async function() {
+    if (!migrationImportExecutionId) return;
+    rollbackPreviewButton.disabled = true;
+    rollbackPreviewButton.textContent = "Analizando…";
+    const results = document.getElementById("migration-import-results");
+    try {
+      const envelope = await fetchApi("ACCOUNTING", "importDataWithColumnMapping", {
+        operation: "previewRollback", executionId: migrationImportExecutionId
+      });
+      const data = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
+      const response = Object.assign({}, data || {}, { status: envelope && envelope.status || data && data.status || "error" });
+      if (response.status !== "success") throw new Error(response.code || "IMPORT_ROLLBACK_PREVIEW_FAILED");
+      migrationImportRollbackPreview = response;
+      if (results) results.textContent = "Previsualización de reversión. Registros: " +
+        Number(response.summary && response.summary.totalRecords || 0) + " · actualizaciones seguras: " +
+        Number(response.summary && response.summary.recordsToRestore || 0) + " · inserciones eliminables: " +
+        Number(response.summary && response.summary.recordsToDelete || 0) + " · dependencias bloqueantes: " +
+        Number(response.summary && response.summary.dependenciesBlocked || 0) + " · conflictos de campos: " +
+        Number(response.summary && response.summary.fieldConflicts || 0) + " · snapshots ausentes: " +
+        Number(response.summary && response.summary.missingSnapshots || 0) + ". " +
+        (response.canRevert ? "Puede confirmar la reversión segura." : "No hay filas que puedan revertirse automáticamente.");
+      if (rollbackConfirmButton) {
+        rollbackConfirmButton.hidden = !response.canRevert;
+        rollbackConfirmButton.disabled = !response.canRevert;
+      }
+    } catch (error) {
+      if (results) results.textContent = "No se pudo previsualizar la reversión: " + String(error && error.message || error);
+      if (rollbackConfirmButton) rollbackConfirmButton.hidden = true;
+    } finally {
+      rollbackPreviewButton.disabled = false;
+      rollbackPreviewButton.textContent = "Previsualizar reversión";
+    }
+  });
+  if (rollbackConfirmButton) rollbackConfirmButton.addEventListener("click", async function() {
+    if (!migrationImportExecutionId || !migrationImportRollbackPreview || migrationImportRollbackPreview.canRevert !== true) return;
+    const reason = String(window.prompt("Indique el motivo formal de la reversión (mínimo 10 caracteres):") || "").trim();
+    if (reason.length < 10 || reason.length > 500) {
+      const results = document.getElementById("migration-import-results");
+      if (results) results.textContent = "La reversión requiere un motivo formal de 10 a 500 caracteres.";
+      return;
+    }
+    if (!window.confirm("Se revertirán únicamente los cambios seguros; los conflictos y dependencias se conservarán. ¿Confirma esta operación auditada?")) return;
+    rollbackConfirmButton.disabled = true;
+    rollbackConfirmButton.textContent = "Revirtiendo…";
+    const results = document.getElementById("migration-import-results");
+    try {
+      var response = null, attempts = 0;
+      do {
+        const envelope = await fetchApi("ACCOUNTING", "importDataWithColumnMapping", {
+          operation: "revert", executionId: migrationImportExecutionId, motivo: reason, confirmar: true
+        });
+        const data = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
+        response = Object.assign({}, data || {}, { status: envelope && envelope.status || data && data.status || "error" });
+        if (response.status !== "success") throw new Error(response.code || "IMPORT_ROLLBACK_FAILED");
+        attempts++;
+        if (response.estado !== "processing") break;
+      } while (attempts < 20);
+      if (results) results.textContent = "Reversión " + String(response.estado || "finalizada") +
+        ". ID: " + String(response.rollbackId || "") + " · resumen: " + JSON.stringify(response.summary || {}) +
+        (response.conflicts && response.conflicts.length ? " · conflictos: " + response.conflicts.length : "");
+      if (response.estado !== "processing") {
+        migrationImportRollbackPreview = null;
+        rollbackConfirmButton.hidden = true;
+        rollbackPreviewButton.hidden = true;
+      } else {
+        rollbackConfirmButton.disabled = false;
+        rollbackConfirmButton.textContent = "Continuar reversión";
+      }
+    } catch (error) {
+      if (results) results.textContent = "La reversión no pudo completarse: " + String(error && error.message || error);
+      rollbackConfirmButton.disabled = false;
+      rollbackConfirmButton.textContent = "Confirmar reversión";
     }
   });
 

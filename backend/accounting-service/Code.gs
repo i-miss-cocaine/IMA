@@ -665,7 +665,9 @@ function buildAccountingRelatedPersonExistenceSnapshot_(preparedRows, entityType
     return { verified: false, service: "USER", sheet: "Personas", institutionId: institutionId, idField: "PersonaID", existingTargetIds: [], targetRows: [] };
   }
   return { verified: true, service: "USER", sheet: "Personas", institutionId: institutionId,
-    idField: "PersonaID", existingTargetIds: result.existingTargetIds.map(String).sort(), targetRows: [] };
+    idField: "PersonaID", existingTargetIds: result.existingTargetIds.map(String).sort(), targetRows: [],
+    linkedUserIds: Array.isArray(result.linkedUserIds) ? result.linkedUserIds : [],
+    linkedUserIdsVerified: result.linkedUserIdsVerified === true };
 }
 
 function getInstitutionalResponsibilityForRoleScope_(ss, responsibilityId) {
@@ -1533,7 +1535,9 @@ function getImportMappingProfiles(payload){
 var ACCOUNTING_IMPORT_DETAIL_HEADERS_ = [
   "ExecutionID","InstitutionID","ActorUserID","FileHash","PreviewHash","ImportFingerprint",
   "RowIndex","SourceRowNumber","IdempotencyKey","Estado","TargetID","Attempts",
-  "LeaseToken","LeaseUntil","LastError","NextRetryAt","PreparedJSON","SourceJSON","UpdatedAt"
+  "LeaseToken","LeaseUntil","LastError","NextRetryAt","PreparedJSON","SourceJSON","UpdatedAt",
+  "OperationType","SnapshotBeforeJSON","SnapshotAfterJSON","ChangedFieldsJSON","SnapshotAt",
+  "RollbackStatus","RollbackConflictsJSON","RollbackAt"
 ];
 
 function accountingImportNormalizeBatchSize_(value) {
@@ -1638,8 +1642,13 @@ function accountingImportEnsureDetailSheet_(ss) {
     return sheet;
   }
   var headers = (values[0] || []).map(function(value) { return String(value || "").trim(); });
-  if (ACCOUNTING_IMPORT_DETAIL_HEADERS_.some(function(header, index) { return headers[index] !== header; })) {
+  if (headers.length > ACCOUNTING_IMPORT_DETAIL_HEADERS_.length ||
+      headers.some(function(header, index) { return header !== ACCOUNTING_IMPORT_DETAIL_HEADERS_[index]; })) {
     throw new Error("IMPORT_DETAIL_SCHEMA_MISMATCH");
+  }
+  if (headers.length < ACCOUNTING_IMPORT_DETAIL_HEADERS_.length) {
+    sheet.getRange(1, 1, 1, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length)
+      .setValues([ACCOUNTING_IMPORT_DETAIL_HEADERS_.slice()]);
   }
   return sheet;
 }
@@ -1659,12 +1668,32 @@ function accountingImportFindAuditRow_(sheet, executionId) {
   return matches.length ? matches[0] : 0;
 }
 
+function accountingImportBuildRollbackSnapshot_(schema, entity, existingTarget) {
+  if (!schema || !Array.isArray(schema.headers) || !schema.headers.length || !entity) return null;
+  var before = existingTarget ? schema.headers.map(function(header) { return existingTarget[header]; }) : null;
+  var after = before ? before.slice() : schema.headers.map(function() { return ""; });
+  schema.headers.forEach(function(header, index) {
+    if (!Object.prototype.hasOwnProperty.call(entity, header)) return;
+    var value = migrationNormalizeImportDate_(header, entity[header]);
+    after[index] = migrationSafeCell_(value);
+  });
+  var changedFields = [];
+  if (before) {
+    schema.headers.forEach(function(header, index) {
+      if (index > 0 && migrationStableJson_(before[index]) !== migrationStableJson_(after[index])) changedFields.push(header);
+    });
+  } else changedFields = schema.headers.slice();
+  return { operationType: before ? "UPDATE" : "INSERT", beforeSnapshot: before,
+    afterSnapshot: after, changedFields: changedFields };
+}
+
 function accountingImportBuildDetailRows_(input, preview, actor, executionId, fingerprint) {
   var schema = MIGRATION_OWNER_SCHEMAS_[String(input.tipoEntidad || "").trim().toLowerCase()];
   if (!schema) throw new Error("IMPORT_SCHEMA_OR_DATA_INVALID");
   var validIndexes = Array.isArray(preview.validRowIndexes) ? preview.validRowIndexes : [];
   var preparedRows = Array.isArray(preview.preparedRows) ? preview.preparedRows : [];
   var identities = Array.isArray(preview.identityResolutions) ? preview.identityResolutions : [];
+  var relatedReferenceSnapshot = preview.relatedReferenceSnapshot || {};
   var preparedIndexBySource = Object.create(null);
   validIndexes.forEach(function(sourceIndex, preparedIndex) { preparedIndexBySource[String(sourceIndex)] = preparedIndex; });
   var errorsBySourceRow = Object.create(null);
@@ -1690,7 +1719,7 @@ function accountingImportBuildDetailRows_(input, preview, actor, executionId, fi
       ? Number(structural.dataRowNumbers[sourceIndex]) : sourceIndex + 2;
     var preparedIndex = preparedIndexBySource[String(sourceIndex)];
     var hasPrepared = preparedIndex !== undefined && !!preparedRows[preparedIndex];
-    var state = "pendiente", lastError = "", preparedJson = "";
+    var state = "pendiente", lastError = "", preparedJson = "", rollbackSnapshot = null;
     var prepared = {};
     if (hasPrepared) {
       var row = preparedRows[preparedIndex];
@@ -1701,6 +1730,15 @@ function accountingImportBuildDetailRows_(input, preview, actor, executionId, fi
         return String(targetRow && targetRow[targetIdField] || "").trim() === targetId;
       });
       var departmentPreflight = preview.departmentPreflight || {};
+      var personField = String(input.tipoEntidad || "").toLowerCase() === "estudiante" ? "PersonaID" :
+        (String(input.tipoEntidad || "").toLowerCase() === "empleado" ? "PersonaId" : "");
+      var personId = personField ? String(row[personField] || "").trim() : "";
+      var linkedUserEntry = (relatedReferenceSnapshot.linkedUserIds || []).find(function(item) {
+        return String(item && item.personaId || "").trim() === personId;
+      });
+      var dependencyIds = [targetId, personId].concat(linkedUserEntry && Array.isArray(linkedUserEntry.userIds) ? linkedUserEntry.userIds : [])
+        .map(function(value) { return String(value || "").trim(); }).filter(Boolean);
+      dependencyIds = dependencyIds.filter(function(value, index, values) { return values.indexOf(value) === index; });
       prepared = {
         entity: row,
         entityType: String(input.tipoEntidad || ""),
@@ -1721,12 +1759,18 @@ function accountingImportBuildDetailRows_(input, preview, actor, executionId, fi
         sourceSystem: String(input.sistemaOrigen || ""),
         destination: String(input.destinoModulo || ""),
         legacyId: String(source[(input.columnaMapeo || {}).identificador] || "").trim(),
-        correlationId: String(input.correlationId || "")
+        correlationId: String(input.correlationId || ""),
+        dependencyIds: dependencyIds,
+        dependencyIdsVerified: !personField || relatedReferenceSnapshot.linkedUserIdsVerified === true
       };
       if (!targetId) {
         state = "rechazada";
         lastError = "TARGET_ID_MISSING";
-      } else preparedJson = JSON.stringify(prepared);
+      } else {
+        rollbackSnapshot = targetSnapshot.verified === true ?
+          accountingImportBuildRollbackSnapshot_(schema, row, existingTarget) : null;
+        preparedJson = JSON.stringify(prepared);
+      }
     } else if (linkedSourceRows[String(sourceRowNumber)] || linkedSourceRows[String(sourceIndex + 2)]) {
       state = "omitida";
       lastError = "EXISTING_TARGET_LINKED";
@@ -1741,7 +1785,14 @@ function accountingImportBuildDetailRows_(input, preview, actor, executionId, fi
       String(preview.fileHash || ""), String(preview.previewHash || ""), fingerprint,
       sourceIndex, sourceRowNumber, idempotencyKey, state,
       String(prepared.entity && prepared.entity[targetIdField] || ""), 0, "", "", lastError, "",
-      preparedJson, JSON.stringify(source), new Date()
+      preparedJson, JSON.stringify(source), new Date(),
+      rollbackSnapshot ? rollbackSnapshot.operationType : "",
+      rollbackSnapshot ? JSON.stringify(migrationEncodeSnapshot_(rollbackSnapshot.beforeSnapshot)) : "",
+      rollbackSnapshot ? JSON.stringify(migrationEncodeSnapshot_(rollbackSnapshot.afterSnapshot)) : "",
+      rollbackSnapshot ? JSON.stringify(rollbackSnapshot.changedFields) : "[]",
+      rollbackSnapshot ? new Date() : "",
+      rollbackSnapshot ? "PENDING" : "NOT_APPLICABLE",
+      "[]", ""
     ]);
   });
   return detailRows;
@@ -1860,7 +1911,11 @@ function accountingImportReadBatchRows_(ss, executionId) {
       attempts: Number(values[i][11] || 0), leaseToken: String(values[i][12] || ""),
       leaseUntil: values[i][13], lastError: String(values[i][14] || ""),
       nextRetryAt: values[i][15], preparedJson: String(values[i][16] || ""),
-      sourceJson: String(values[i][17] || ""), updatedAt: values[i][18]
+      sourceJson: String(values[i][17] || ""), updatedAt: values[i][18],
+      operationType: String(values[i][19] || ""), snapshotBeforeJson: String(values[i][20] || ""),
+      snapshotAfterJson: String(values[i][21] || ""), changedFieldsJson: String(values[i][22] || "[]"),
+      snapshotAt: values[i][23], rollbackStatus: String(values[i][24] || ""),
+      rollbackConflictsJson: String(values[i][25] || "[]"), rollbackAt: values[i][26]
     });
   }
   return rows;
@@ -2074,6 +2129,20 @@ function accountingImportProcessBatch_(ss, executionId, input, batchSize) {
   return summary;
 }
 
+function accountingImportSetRollbackState_(ss, executionId, rowIndex, status, conflicts) {
+  return accountingWithImportLock_(function() {
+    var sheet = accountingImportEnsureDetailSheet_(ss), values = sheet.getDataRange().getValues(), matches = [];
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0] || "") === String(executionId || "") && Number(values[i][6]) === Number(rowIndex)) matches.push(i + 1);
+    }
+    if (matches.length !== 1) throw new Error(matches.length ? "IMPORT_ROLLBACK_ROW_AMBIGUOUS" : "IMPORT_ROLLBACK_ROW_NOT_FOUND");
+    sheet.getRange(matches[0], 25, 1, 3).setValues([[
+      String(status || "CONFLICT"), JSON.stringify(conflicts || []), new Date()
+    ]]);
+    return true;
+  });
+}
+
 function accountingImportVerifyBatchAccess_(ss, input, executionId) {
   var actor = getVerifiedAccountingIdentity_(input || {});
   if (!actor || actor.authorized !== true) return { error: { status: "error", code: "AUTH_PERMISSION_DENIED" } };
@@ -2166,6 +2235,258 @@ function accountingImportBuildResponse_(executionId, summary, warnings) {
     advertencias: warnings || []
   };
 }
+
+
+var ACCOUNTING_IMPORT_ROLLBACK_AUDIT_HEADERS_ = [
+  "RollbackID","ExecutionID","InstitutionID","ActorUserID","Motivo","FechaSolicitud",
+  "Estado","ResumenJSON","ConflictosJSON","IdempotencyKey","FechaFinalizacion"
+];
+function accountingImportEnsureRollbackAuditSheet_(ss) {
+  var sheet = ss.getSheetByName("AuditoriaReversiones");
+  if (!sheet) sheet = ss.insertSheet("AuditoriaReversiones");
+  var values = sheet.getDataRange().getValues();
+  if (!values.length || !(values[0] || []).some(function(value) { return String(value || "").trim(); })) {
+    sheet.getRange(1, 1, 1, ACCOUNTING_IMPORT_ROLLBACK_AUDIT_HEADERS_.length)
+      .setValues([ACCOUNTING_IMPORT_ROLLBACK_AUDIT_HEADERS_.slice()]);
+    return sheet;
+  }
+  var headers = values[0].map(function(value) { return String(value || "").trim(); });
+  if (JSON.stringify(headers) !== JSON.stringify(ACCOUNTING_IMPORT_ROLLBACK_AUDIT_HEADERS_)) {
+    throw new Error("IMPORT_ROLLBACK_AUDIT_SCHEMA_MISMATCH");
+  }
+  return sheet;
+}
+function accountingImportFindRollbackAuditRow_(sheet, idempotencyKey) {
+  var values = sheet.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < values.length; i++) if (String(values[i][9] || "") === String(idempotencyKey || "")) matches.push(i + 1);
+  if (matches.length > 1) throw new Error("IMPORT_ROLLBACK_AUDIT_AMBIGUOUS");
+  return matches.length ? matches[0] : 0;
+}
+function validateImportRollbackFeasibility(payload) {
+  var input = payload || {}, executionId = String(input.executionId || input.ejecucionId || "").trim();
+  if (!/^MIG-[A-Za-z0-9-]{8,100}$/.test(executionId)) return { status: "error", code: "IMPORT_EXECUTION_ID_INVALID" };
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var access = accountingImportVerifyBatchAccess_(ss, input, executionId);
+  if (access.error) return access.error;
+  if (["Administrador", "Director"].indexOf(String(access.actor.role || "")) === -1) {
+    return { status: "error", code: "IMPORT_ROLLBACK_ROLE_NOT_ALLOWED" };
+  }
+  var completedRows = access.rows.filter(function(row) { return row.estado === "completada"; });
+  if (!completedRows.length) return { status: "error", code: "IMPORT_ROLLBACK_NO_COMPLETED_ROWS" };
+  return { status: "success", ss: ss, actor: access.actor, executionId: executionId,
+    rows: completedRows, allRows: access.rows };
+}
+function accountingImportPreviewRollbackRow_(input, row) {
+  var conflicts = [], prepared = {};
+  try { prepared = JSON.parse(String(row.preparedJson || "{}")); }
+  catch (ignored) { prepared = {}; }
+  if (row.rollbackStatus === "COMPENSATED" || row.rollbackStatus === "PARTIAL") {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, alreadyReverted: true, canRevert: false,
+      conflicts: row.rollbackStatus === "PARTIAL" ? [{ code: "MIGRATION_ROLLBACK_PARTIAL_ALREADY_APPLIED" }] : [],
+      dependencies: [], safeFields: [] };
+  }
+  if (!row.operationType || !row.snapshotAfterJson || !row.changedFieldsJson ||
+      !prepared.service || !prepared.entityType || !prepared.dependencyIdsVerified) {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, canRevert: false,
+      conflicts: [{ code: "MIGRATION_ROLLBACK_SNAPSHOT_MISSING_OR_UNVERIFIED" }],
+      dependencies: [], safeFields: [] };
+  }
+  var detailBefore, detailAfter;
+  try { detailBefore = JSON.parse(row.snapshotBeforeJson); detailAfter = JSON.parse(row.snapshotAfterJson); }
+  catch (ignoredSnapshot) {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, canRevert: false,
+      conflicts: [{ code: "MIGRATION_ROLLBACK_SNAPSHOT_INVALID" }], dependencies: [], safeFields: [] };
+  }
+  var ownerResult;
+  try {
+    ownerResult = sendMigrationOwnerRequest_(prepared.service, "compensateMigratedEntity", {
+      sessionToken: input.sessionToken, institutionId: row.institutionId,
+      idempotencyKey: row.idempotencyKey, previewOnly: true,
+      additionalDependencyIds: prepared.dependencyIds || []
+    });
+  } catch (error) {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, canRevert: false,
+      conflicts: [{ code: String(error && error.message || "MIGRATION_ROLLBACK_PREVIEW_FAILED") }],
+      dependencies: [], safeFields: [] };
+  }
+  if (!ownerResult || ownerResult.status !== "success") {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, canRevert: false,
+      conflicts: [{ code: String(ownerResult && ownerResult.code || "MIGRATION_ROLLBACK_PREVIEW_FAILED") }],
+      dependencies: [], safeFields: [] };
+  }
+  if (ownerResult.alreadyCompensated || ownerResult.alreadyPartiallyCompensated) {
+    return { rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber,
+      operationType: row.operationType, alreadyReverted: true, partial: ownerResult.partial === true,
+      canRevert: false, conflicts: ownerResult.partial ? [{ code: "MIGRATION_ROLLBACK_PARTIAL_ALREADY_APPLIED" }] : [],
+      dependencies: [], safeFields: [] };
+  }
+  if (String(ownerResult.operationType || "") !== String(row.operationType) ||
+      migrationStableJson_(ownerResult.beforeSnapshot) !== migrationStableJson_(detailBefore) ||
+      migrationStableJson_(ownerResult.afterSnapshot) !== migrationStableJson_(detailAfter)) {
+    conflicts.push({ code: "MIGRATION_ROLLBACK_SNAPSHOT_MISMATCH" });
+  }
+  if (ownerResult.dependencyScanVerified !== true) conflicts.push({ code: "MIGRATION_ROLLBACK_DEPENDENCY_SCAN_UNVERIFIED" });
+  var ownershipResult = null, ownershipKey = "";
+  if (prepared.departmentApplicable === true && row.operationType === "INSERT") {
+    ownershipKey = migrationHash_(migrationStableJson_({
+      executionId: row.executionId, rowIndex: row.rowIndex,
+      resourceId: prepared.employeeId, departmentId: prepared.departmentId,
+      snapshotId: prepared.departmentSnapshotId
+    }));
+    try {
+      ownershipResult = sendMigrationOwnerRequest_("USER", "compensateMigratedResourceOwnership", {
+        sessionToken: input.sessionToken, institutionId: row.institutionId,
+        idempotencyKey: ownershipKey, previewOnly: true
+      });
+    } catch (ownershipError) {
+      conflicts.push({ code: String(ownershipError && ownershipError.message || "RESOURCE_OWNERSHIP_ROLLBACK_PREVIEW_FAILED") });
+    }
+    if (ownershipResult && ownershipResult.status !== "success") conflicts.push({ code: String(ownershipResult.code || "RESOURCE_OWNERSHIP_ROLLBACK_PREVIEW_FAILED") });
+    else if (ownershipResult && !ownershipResult.notApplied && !ownershipResult.alreadyCompensated && ownershipResult.canCompensate !== true) {
+      conflicts.push({ code: "RESOURCE_OWNERSHIP_COMPENSATION_CONFLICT" });
+    }
+  }
+  var ownerConflicts = Array.isArray(ownerResult.conflicts) ? ownerResult.conflicts : [];
+  conflicts = conflicts.concat(ownerConflicts);
+  return {
+    rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber, operationType: row.operationType,
+    canRevert: ownerResult.canCompensate === true && conflicts.length === 0,
+    alreadyReverted: false, safeFields: Array.isArray(ownerResult.safeFields) ? ownerResult.safeFields : [],
+    dependencies: Array.isArray(ownerResult.dependencies) ? ownerResult.dependencies : [],
+    conflicts: conflicts, ownershipKey: ownershipKey,
+    ownershipNotApplied: !!(ownershipResult && ownershipResult.notApplied),
+    ownershipAlreadyCompensated: !!(ownershipResult && ownershipResult.alreadyCompensated)
+  };
+}
+function previewImportRollbackImpact(payload) {
+  var validation = validateImportRollbackFeasibility(payload);
+  if (validation.status !== "success") return validation;
+  var plans = validation.rows.map(function(row) { return accountingImportPreviewRollbackRow_(payload || {}, row); });
+  var summary = {
+    totalRecords: plans.length,
+    recordsToRestore: plans.filter(function(row) { return row.canRevert && row.operationType === "UPDATE"; }).length,
+    recordsToDelete: plans.filter(function(row) { return row.canRevert && row.operationType === "INSERT"; }).length,
+    dependenciesBlocked: plans.filter(function(row) {
+      return row.operationType === "INSERT" && (row.dependencies.length > 0 ||
+        row.conflicts.some(function(conflict) { return conflict.code === "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED"; }));
+    }).length,
+    fieldConflicts: plans.reduce(function(total, row) { return total + row.conflicts.filter(function(conflict) { return !!conflict.field; }).length; }, 0),
+    missingSnapshots: plans.filter(function(row) { return row.conflicts.some(function(conflict) { return /SNAPSHOT/.test(conflict.code || ""); }); }).length,
+    alreadyReverted: plans.filter(function(row) { return row.alreadyReverted; }).length,
+    conflicts: plans.filter(function(row) { return !row.canRevert && !row.alreadyReverted; }).length
+  };
+  return { status: "success", executionId: validation.executionId, canRevert: plans.some(function(row) { return row.canRevert; }),
+    summary: summary, rows: plans };
+}
+function accountingImportUpdateRollbackAudit_(sheet, rowNumber, status, summary, conflicts) {
+  sheet.getRange(rowNumber, 7, 1, 5).setValues([[
+    status, JSON.stringify(summary || {}), JSON.stringify(conflicts || []),
+    sheet.getRange(rowNumber, 10).getValue(), status === "PROCESSING" ? "" : new Date()
+  ]]);
+}
+function revertDataImportBatch(payload) {
+  var input = payload || {}, reason = String(input.motivo || input.reason || "").trim();
+  if (reason.length < 10 || reason.length > 500) return { status: "error", code: "IMPORT_ROLLBACK_REASON_REQUIRED" };
+  if (input.confirmar !== true && input.confirm !== true) return { status: "error", code: "IMPORT_ROLLBACK_CONFIRMATION_REQUIRED" };
+  var validation = validateImportRollbackFeasibility(input);
+  if (validation.status !== "success") return validation;
+  var preview = previewImportRollbackImpact(input);
+  if (preview.status !== "success") return preview;
+  var ss = validation.ss, actor = validation.actor, executionId = validation.executionId;
+  var auditSheet = accountingImportEnsureRollbackAuditSheet_(ss);
+  var idempotencyKey = migrationHash_(migrationStableJson_({
+    executionId: executionId, actorUserId: actor.userId, reason: reason
+  }));
+  var auditRow = accountingImportFindRollbackAuditRow_(auditSheet, idempotencyKey);
+  var rollbackId;
+  if (auditRow) {
+    var existingAudit = auditSheet.getDataRange().getValues()[auditRow - 1];
+    rollbackId = String(existingAudit[0] || "");
+    var existingStatus = String(existingAudit[6] || "");
+    if (existingStatus !== "PROCESSING") {
+      var existingSummary = {};
+      try { existingSummary = JSON.parse(String(existingAudit[7] || "{}")); } catch (ignored) {}
+      return { status: "success", rollbackId: rollbackId, executionId: executionId,
+        estado: existingStatus.toLowerCase(), idempotent: true, summary: existingSummary };
+    }
+  } else {
+    rollbackId = "RBK-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
+    accountingWithImportLock_(function() {
+      auditSheet.appendRow([rollbackId, executionId, actor.institutionId, actor.userId, reason,
+        new Date(), "PROCESSING", "{}", "[]", idempotencyKey, ""]);
+    });
+    auditRow = auditSheet.getLastRow();
+  }
+  var rowByIndex = Object.create(null);
+  validation.rows.forEach(function(row) { rowByIndex[String(row.rowIndex)] = row; });
+  var completed = 0, partial = 0, blocked = 0, pending = 0, processed = 0, conflicts = [];
+  var maxRowsPerCall = 50;
+  for (var i = 0; i < preview.rows.length; i++) {
+    var plan = preview.rows[i], ledgerRow = rowByIndex[String(plan.rowIndex)];
+    if (plan.alreadyReverted) {
+      accountingImportSetRollbackState_(ss, executionId, plan.rowIndex, plan.partial ? "PARTIAL" : "COMPENSATED", plan.conflicts || []);
+      if (plan.partial) partial++; else completed++;
+      continue;
+    }
+    if (!plan.canRevert) {
+      accountingImportSetRollbackState_(ss, executionId, plan.rowIndex, "CONFLICT", plan.conflicts || []);
+      blocked++;
+      conflicts.push({ sourceRowNumber: plan.sourceRowNumber, conflicts: plan.conflicts || [] });
+      continue;
+    }
+    if (processed >= maxRowsPerCall) { pending++; continue; }
+    processed++;
+    var prepared = {};
+    try { prepared = JSON.parse(String(ledgerRow.preparedJson || "{}")); } catch (ignoredPrepared) {}
+    try {
+      var ownerResult = sendMigrationOwnerRequest_(prepared.service, "compensateMigratedEntity", {
+        sessionToken: input.sessionToken, institutionId: ledgerRow.institutionId,
+        idempotencyKey: ledgerRow.idempotencyKey, additionalDependencyIds: prepared.dependencyIds || []
+      });
+      if (!ownerResult || ownerResult.status !== "success") throw new Error(String(ownerResult && ownerResult.code || "MIGRATION_COMPENSATION_FAILED"));
+      var rowConflicts = Array.isArray(ownerResult.conflicts) ? ownerResult.conflicts : [];
+      if (prepared.departmentApplicable === true && plan.operationType === "INSERT" && !plan.ownershipNotApplied) {
+        var ownershipResult = sendMigrationOwnerRequest_("USER", "compensateMigratedResourceOwnership", {
+          sessionToken: input.sessionToken, institutionId: ledgerRow.institutionId,
+          idempotencyKey: plan.ownershipKey
+        });
+        if (!ownershipResult || ownershipResult.status !== "success") {
+          rowConflicts.push({ code: String(ownershipResult && ownershipResult.code || "RESOURCE_OWNERSHIP_COMPENSATION_FAILED") });
+        }
+      }
+      var rowStatus = ownerResult.partial || rowConflicts.length ? "PARTIAL" : "COMPENSATED";
+      accountingImportSetRollbackState_(ss, executionId, plan.rowIndex, rowStatus, rowConflicts);
+      if (rowStatus === "PARTIAL") {
+        partial++;
+        conflicts.push({ sourceRowNumber: plan.sourceRowNumber, conflicts: rowConflicts });
+      } else completed++;
+    } catch (error) {
+      var rowError = [{ code: String(error && error.message || "MIGRATION_COMPENSATION_FAILED") }];
+      accountingImportSetRollbackState_(ss, executionId, plan.rowIndex, "CONFLICT", rowError);
+      blocked++;
+      conflicts.push({ sourceRowNumber: plan.sourceRowNumber, conflicts: rowError });
+    }
+  }
+  var pendingSafe = preview.rows.filter(function(plan) {
+    return plan.canRevert && !plan.alreadyReverted && !rowByIndex[String(plan.rowIndex)].rollbackStatus;
+  }).length;
+  var estado = pending > 0 ? "processing" : (completed + partial === 0 ? "blocked" : (partial || blocked ? "partial" : "completed"));
+  var summary = {
+    totalRecords: preview.summary.totalRecords, completedThisCall: completed, partialThisCall: partial,
+    blockedThisCall: blocked, pendingThisCall: pending, processedThisCall: processed,
+    recordsToRestore: preview.summary.recordsToRestore, recordsToDelete: preview.summary.recordsToDelete,
+    dependenciesBlocked: preview.summary.dependenciesBlocked, fieldConflicts: preview.summary.fieldConflicts
+  };
+  accountingImportUpdateRollbackAudit_(auditSheet, auditRow, estado.toUpperCase(), summary, conflicts);
+  return { status: "success", rollbackId: rollbackId, executionId: executionId, estado: estado,
+    idempotent: false, summary: summary, conflicts: conflicts };
+}
+
 
 function importDataWithColumnMapping(payload) {
   var input = payload || {};
@@ -10878,6 +11199,8 @@ function doPost(e) {
       var importOperation = String(actionPayload.operation || "").trim().toLowerCase();
       if (importOperation === "resume") return respond(resumeFailedImportBatch(actionPayload));
       if (importOperation === "exporterrors") return respond(getFailedImportBatchErrors(actionPayload));
+      if (importOperation === "previewrollback") return respond(previewImportRollbackImpact(actionPayload));
+      if (importOperation === "revert") return respond(revertDataImportBatch(actionPayload));
       return respond(importDataWithColumnMapping(actionPayload));
     }
     return respond({ status: "error", code: "ACTION_NOT_ALLOWED" });
@@ -11274,7 +11597,7 @@ function applyTrustedAccountingMigrationWrite_(payload) {
       if (String(journalRows[j][4]) === "APPLIED") {
         return { status: "success", idempotent: true, idNuevoPlataforma: id, accion: journalRows[j][5] };
       }
-      if (String(journalRows[j][4]) === "COMPENSATED") throw new Error("MIGRATION_WRITE_ALREADY_COMPENSATED");
+      if (String(journalRows[j][4]) !== "APPLIED") throw new Error("MIGRATION_WRITE_ALREADY_COMPENSATED");
     }
     var rows = target.getDataRange().getValues();
     var naturalFields = type === "curso" ? ["NombreCurso"] : (type === "empleado" ? ["PersonaId", "UserId"] : []);
@@ -11338,43 +11661,206 @@ function applyTrustedAccountingMigrationWrite_(payload) {
   }
 }
 
+
+function migrationRollbackContainsIdentifier_(value, identifiers) {
+  if (value === null || value === undefined) return false;
+  if (Array.isArray(value)) return value.some(function(item) { return migrationRollbackContainsIdentifier_(item, identifiers); });
+  if (value && typeof value === "object") return Object.keys(value).some(function(key) {
+    return migrationRollbackContainsIdentifier_(value[key], identifiers);
+  });
+  return Object.prototype.hasOwnProperty.call(identifiers, String(value).trim());
+}
+function migrationRollbackCollectIdentifiers_(before, after, headers, additional) {
+  var ids = Object.create(null);
+  function add(value) { var id = String(value === null || value === undefined ? "" : value).trim(); if (id && id.length <= 256) ids[id] = true; }
+  (additional || []).forEach(add);
+  [before, after].forEach(function(row) {
+    if (!Array.isArray(row)) return;
+    (headers || []).forEach(function(header, index) {
+      var key = String(header || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (/(id)$/.test(key) || key.indexOf("codigo") === 0) add(row[index]);
+    });
+  });
+  return Object.keys(ids);
+}
+function migrationRollbackFindDependencies_(ss, targetSheetName, identifierValues) {
+  var identifiers = Object.create(null), dependencies = [], verified = true;
+  (identifierValues || []).forEach(function(value) { var id = String(value || "").trim(); if (id) identifiers[id] = true; });
+  if (!ss || typeof ss.getSheets !== "function") return { verified: false, dependencies: [] };
+  var ignored = {
+    "MigracionEscrituras": true, "MigracionEscrituras_ACCOUNTING": true,
+    "DetalleRegistrosImportados": true, "AuditoriaMigraciones": true,
+    "AuditoriaMigracionesArchivos": true, "AuditoriaReversiones": true,
+    "MigracionOwnershipAccounting": true, "SecuenciasIDs": true,
+    "LogsSistema": true, "RegistroAuditoria": true
+  };
+  try {
+    ss.getSheets().forEach(function(sheet) {
+      var name = String(sheet.getName() || "");
+      if (!name || name === targetSheetName || ignored[name]) return;
+      var values;
+      try { values = sheet.getDataRange().getValues(); }
+      catch (readError) { verified = false; return; }
+      if (!values || values.length < 2) return;
+      var headers = (values[0] || []).map(function(value) { return String(value || "").trim(); });
+      var candidateColumns = [];
+      headers.forEach(function(header, index) {
+        var normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (/(id|codigo|alumno|estudiante|expediente|persona|user|curso|empleado|documento|matricula|pago|comprobante|firma|referencia|json)/.test(normalized)) {
+          candidateColumns.push(index);
+        }
+      });
+      for (var r = 1; r < values.length && dependencies.length < 100; r++) {
+        var matchedFields = [];
+        candidateColumns.forEach(function(column) {
+          if (matchedFields.length || dependencies.length >= 100) return;
+          var value = values[r][column], text = String(value === null || value === undefined ? "" : value).trim();
+          if (!text) return;
+          if (Object.prototype.hasOwnProperty.call(identifiers, text)) {
+            matchedFields.push(headers[column] || ("Columna" + (column + 1)));
+            return;
+          }
+          if (/json/i.test(headers[column] || "") || /^[\[{]/.test(text)) {
+            try {
+              if (migrationRollbackContainsIdentifier_(JSON.parse(text), identifiers)) {
+                matchedFields.push(headers[column] || ("Columna" + (column + 1)));
+              }
+            } catch (ignoredJson) {}
+          }
+        });
+        if (matchedFields.length) dependencies.push({
+          sheet: name, rowNumber: r + 1, fields: matchedFields
+        });
+      }
+    });
+  } catch (scanError) { verified = false; }
+  return { verified: verified, dependencies: dependencies };
+}
+function migrationRollbackFindLaterChangedFields_(entries, journalIndex, entityType, targetId, headers) {
+  var changed = Object.create(null);
+  for (var i = journalIndex + 1; i < entries.length; i++) {
+    var entry = entries[i] || [];
+    if (String(entry[1] || "") !== String(entityType || "") ||
+        String(entry[2] || "").trim() !== String(targetId || "").trim()) continue;
+    var state = String(entry[4] || "").toUpperCase();
+    if (state !== "APPLIED" && state !== "PARTIALLY_COMPENSATED") continue;
+    if (String(entry[5] || "").toUpperCase() === "INSERT") { changed.__ANY__ = true; continue; }
+    try {
+      var before = migrationDecodeSnapshot_(JSON.parse(String(entry[6] || "null")));
+      var after = migrationDecodeSnapshot_(JSON.parse(String(entry[7] || "null")));
+      if (!Array.isArray(before) || !Array.isArray(after)) { changed.__ANY__ = true; continue; }
+      (headers || []).forEach(function(field, index) {
+        if (migrationStableJson_(before[index]) !== migrationStableJson_(after[index])) changed[field] = true;
+      });
+    } catch (ignored) { changed.__ANY__ = true; }
+  }
+  return Object.keys(changed);
+}
+function migrationRollbackBuildFieldPlan_(operation, before, after, current, headers, laterChangedFields, dependencies, dependencyScanVerified) {
+  var op = String(operation || "").toUpperCase(), safeFields = [], alreadyRestoredFields = [], conflicts = [];
+  var later = Object.create(null);
+  (laterChangedFields || []).forEach(function(field) { later[String(field)] = true; });
+  var plan = {
+    operationType: op, action: op === "INSERT" ? "DELETE" : "RESTORE_FIELDS",
+    canCompensate: false, safeFields: safeFields, alreadyRestoredFields: alreadyRestoredFields,
+    conflicts: conflicts, dependencies: dependencies || [], dependencyScanVerified: dependencyScanVerified === true,
+    laterChangedFields: laterChangedFields || []
+  };
+  if (dependencyScanVerified !== true) {
+    conflicts.push({ code: "MIGRATION_ROLLBACK_DEPENDENCY_SCAN_UNVERIFIED" });
+    return plan;
+  }
+  if (op === "INSERT") {
+    if (plan.dependencies.length) conflicts.push({ code: "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED", count: plan.dependencies.length });
+    if (later.__ANY__ || Object.keys(later).length) conflicts.push({ code: "MIGRATION_ROLLBACK_LATER_WRITE_DETECTED" });
+    if (!Array.isArray(current) || !Array.isArray(after) ||
+        migrationStableJson_(current) !== migrationStableJson_(after)) {
+      conflicts.push({ code: "MIGRATION_COMPENSATION_CONFLICT" });
+    }
+    plan.canCompensate = conflicts.length === 0;
+    return plan;
+  }
+  if (op !== "UPDATE" || !Array.isArray(before) || !Array.isArray(after) || !Array.isArray(current)) {
+    conflicts.push({ code: "MIGRATION_COMPENSATION_SNAPSHOT_MISSING" });
+    return plan;
+  }
+  (headers || []).forEach(function(field, index) {
+    if (index === 0 || migrationStableJson_(before[index]) === migrationStableJson_(after[index])) return;
+    if (later.__ANY__ || later[field]) {
+      conflicts.push({ field: field, code: "MIGRATION_ROLLBACK_LATER_FIELD_CHANGE" });
+    } else if (migrationStableJson_(current[index]) === migrationStableJson_(after[index])) {
+      safeFields.push(field);
+    } else if (migrationStableJson_(current[index]) === migrationStableJson_(before[index])) {
+      alreadyRestoredFields.push(field);
+    } else {
+      conflicts.push({ field: field, code: "MIGRATION_COMPENSATION_FIELD_CONFLICT" });
+    }
+  });
+  plan.canCompensate = conflicts.length === 0 || safeFields.length > 0;
+  return plan;
+}
+
+
 function compensateTrustedAccountingMigrationWrite_(payload) {
-  var input = payload || {};
-  var key = String(input.idempotencyKey || "").trim();
+  var input = payload || {}, key = String(input.idempotencyKey || "").trim();
   if (!key) throw new Error("MIGRATION_IDEMPOTENCY_KEY_REQUIRED");
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var journal = ensureMigrationWriterSheet_(ss, MIGRATION_WRITER_JOURNAL_SHEET_, MIGRATION_WRITER_JOURNAL_HEADERS_);
-    var entries = journal.getDataRange().getValues();
-    var journalRow = -1;
-    for (var i = 1; i < entries.length; i++) if (String(entries[i][0]) === key) { journalRow = i + 1; break; }
-    if (journalRow < 0) throw new Error("MIGRATION_JOURNAL_NOT_FOUND");
-    var entry = entries[journalRow - 1];
-    if (String(entry[4]) === "COMPENSATED") return { status: "success", compensated: true, idempotent: true };
-    if (String(entry[4]) !== "APPLIED") throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
-    var schema = MIGRATION_WRITER_SCHEMAS_[String(entry[1])];
+    var journal = ss.getSheetByName(MIGRATION_WRITER_JOURNAL_SHEET_);
+    if (!journal) throw new Error("MIGRATION_JOURNAL_NOT_FOUND");
+    var entries = journal.getDataRange().getValues(), matches = [];
+    for (var i = 1; i < entries.length; i++) if (String(entries[i][0] || "") === key) matches.push({ entry: entries[i], index: i, row: i + 1 });
+    if (matches.length !== 1) throw new Error(matches.length ? "MIGRATION_JOURNAL_AMBIGUOUS" : "MIGRATION_JOURNAL_NOT_FOUND");
+    var journalRow = matches[0].row, journalIndex = matches[0].index, entry = matches[0].entry;
+    var schema = MIGRATION_WRITER_SCHEMAS_[String(entry[1] || "")];
     if (!schema) throw new Error("MIGRATION_ENTITY_NOT_OWNED");
-    var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
-    var rows = target.getDataRange().getValues();
-    var rowNumber = -1;
-    for (var r = 1; r < rows.length; r++) if (String(rows[r][0] || "").trim() === String(entry[2])) { rowNumber = r + 1; break; }
-    var expected = migrationDecodeSnapshot_(JSON.parse(String(entry[7])));
-    if (rowNumber < 0 || migrationStableJson_(rows[rowNumber - 1]) !== migrationStableJson_(expected)) {
-      throw new Error("MIGRATION_COMPENSATION_CONFLICT");
-    }
     var before = entry[6] ? migrationDecodeSnapshot_(JSON.parse(String(entry[6]))) : null;
-    if (String(entry[5]) === "INSERT") target.deleteRow(rowNumber);
-    else if (before) target.getRange(rowNumber, 1, 1, schema.headers.length).setValues([before]);
-    else throw new Error("MIGRATION_COMPENSATION_SNAPSHOT_MISSING");
-    journal.getRange(journalRow, 5).setValue("COMPENSATED");
-    return { status: "success", compensated: true, idempotent: false };
-  } finally {
-    lock.releaseLock();
-  }
+    var after = entry[7] ? migrationDecodeSnapshot_(JSON.parse(String(entry[7]))) : null;
+    if (Array.isArray(before)) before = before.slice(0, schema.headers.length);
+    if (Array.isArray(after)) after = after.slice(0, schema.headers.length);
+    var state = String(entry[4] || "").toUpperCase();
+    if (state === "COMPENSATED") return { status: "success", compensated: true, idempotent: true, alreadyCompensated: true, operationType: String(entry[5] || ""), beforeSnapshot: migrationEncodeSnapshot_(before), afterSnapshot: migrationEncodeSnapshot_(after) };
+    if (state === "PARTIALLY_COMPENSATED") return { status: "success", compensated: true, idempotent: true, partial: true, alreadyPartiallyCompensated: true, operationType: String(entry[5] || ""), beforeSnapshot: migrationEncodeSnapshot_(before), afterSnapshot: migrationEncodeSnapshot_(after) };
+    if (state !== "APPLIED") throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
+    var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
+    var rows = target.getDataRange().getValues(), rowNumber = -1, current = null;
+    for (var r = 1; r < rows.length; r++) if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) {
+      rowNumber = r + 1; current = rows[r].slice(0, schema.headers.length); break;
+    }
+    var laterChangedFields = migrationRollbackFindLaterChangedFields_(entries, journalIndex, String(entry[1] || ""), String(entry[2] || ""), schema.headers);
+    var identifiers = migrationRollbackCollectIdentifiers_(before, after, schema.headers, input.additionalDependencyIds || []);
+    var dependencyScan = migrationRollbackFindDependencies_(ss, schema.sheet, identifiers);
+    var plan = migrationRollbackBuildFieldPlan_(String(entry[5] || ""), before, after, current, schema.headers,
+      laterChangedFields, dependencyScan.dependencies, dependencyScan.verified);
+    plan.targetId = String(entry[2] || "");
+    plan.beforeSnapshot = migrationEncodeSnapshot_(before);
+    plan.afterSnapshot = migrationEncodeSnapshot_(after);
+    if (input.previewOnly === true) return Object.assign({ status: "success", preview: true }, plan);
+    if (!plan.canCompensate) {
+      throw new Error(plan.conflicts.some(function(item) { return item.code === "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED"; }) ?
+        "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED" : "MIGRATION_COMPENSATION_CONFLICT");
+    }
+    if (plan.operationType === "INSERT") {
+      if (rowNumber < 0) throw new Error("MIGRATION_COMPENSATION_CONFLICT");
+      target.deleteRow(rowNumber);
+    } else if (plan.operationType === "UPDATE") {
+      if (rowNumber < 0 || !before) throw new Error("MIGRATION_COMPENSATION_CONFLICT");
+      var restored = current.slice();
+      plan.safeFields.forEach(function(field) {
+        var index = schema.headers.indexOf(field);
+        if (index > 0) restored[index] = before[index];
+      });
+      if (plan.safeFields.length) target.getRange(rowNumber, 1, 1, schema.headers.length).setValues([restored]);
+    } else throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
+    var nextState = plan.conflicts.length ? "PARTIALLY_COMPENSATED" : "COMPENSATED";
+    journal.getRange(journalRow, 5).setValue(nextState);
+    return { status: "success", compensated: true, idempotent: false, partial: nextState === "PARTIALLY_COMPENSATED",
+      restoredFields: plan.safeFields, alreadyRestoredFields: plan.alreadyRestoredFields,
+      conflicts: plan.conflicts, dependencies: plan.dependencies, operationType: plan.operationType };
+  } finally { lock.releaseLock(); }
 }
-
 
 function validateOpenXmlPackageStructure_(rawBytes, format, entries, maxExpandedBytes) {
   const kind = String(format || "").toLowerCase();

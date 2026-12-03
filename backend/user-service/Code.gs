@@ -2486,7 +2486,7 @@ function compensateMigratedResourceOwnership_(p) {
     if (String(e[7] || "").trim() !== actor && role !== "Administrador") {
       return { status: "error", code: "RESOURCE_OWNERSHIP_COMPENSATION_DENIED" };
     }
-    if (String(e[8]) === "COMPENSATED") return { status: "success", compensated: true, idempotent: true };
+    if (String(e[8]) === "COMPENSATED") return { status: "success", compensated: true, idempotent: true, alreadyCompensated: true };
     if (String(e[8]) !== "APPLIED") return { status: "error", code: "RESOURCE_OWNERSHIP_JOURNAL_STATE_INVALID" };
     var departmentId = String(e[6] || "").trim();
     if (scope.institutionWide !== true) {
@@ -2507,6 +2507,9 @@ function compensateMigratedResourceOwnership_(p) {
         String(o[6] || "") !== String(e[7] || "") || ["ACTIVE", "REVOKED"].indexOf(String(o[5] || "")) < 0) {
       return { status: "error", code: "RESOURCE_OWNERSHIP_COMPENSATION_CONFLICT" };
     }
+    if (p.previewOnly === true) return { status: "success", preview: true, canCompensate: true,
+      ownershipId: String(e[2] || ""), resourceId: String(e[5] || ""), departmentId: departmentId,
+      alreadyRevoked: String(o[5]) === "REVOKED" };
     if (String(o[5]) === "ACTIVE") {
       owners.getRange(found[0].n, 6).setValue("REVOKED");
       owners.getRange(found[0].n, 9).setValue(new Date().toISOString());
@@ -2652,9 +2655,33 @@ function getTrustedMigrationTargetExistenceSnapshot_(payload) {
       });
     });
   }
+  var linkedUserIds = [], linkedUserIdsVerified = false;
+  try {
+    var usersSheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("Usuarios");
+    if (usersSheet) {
+      var userValues = usersSheet.getDataRange().getValues();
+      var userHeaders = userValues.length ? userValues[0].map(function(value) { return String(value || "").trim(); }) : [];
+      var userIdIndex = userHeaders.indexOf("UserId"), personaIdIndex = userHeaders.indexOf("PersonaID");
+      if (userIdIndex >= 0 && personaIdIndex >= 0) {
+        var usersByPersona = Object.create(null);
+        for (var u = 1; u < userValues.length; u++) {
+          var persona = String(userValues[u][personaIdIndex] || "").trim();
+          var userId = String(userValues[u][userIdIndex] || "").trim();
+          if (persona && userId && requested[persona]) {
+            if (!usersByPersona[persona]) usersByPersona[persona] = [];
+            if (usersByPersona[persona].indexOf(userId) === -1) usersByPersona[persona].push(userId);
+          }
+        }
+        linkedUserIds = Object.keys(requested).map(function(personaId) {
+          return { personaId: personaId, userIds: usersByPersona[personaId] || [] };
+        });
+        linkedUserIdsVerified = true;
+      }
+    }
+  } catch (ignoredUserLookup) { linkedUserIdsVerified = false; }
   return { status: "success", verified: true, service: "USER", sheet: "Personas",
     idField: "PersonaID", institutionId: institutionId, existingTargetIds: existing.sort(), targetRows: [],
-    duplicateMatches: duplicateMatches };
+    duplicateMatches: duplicateMatches, linkedUserIds: linkedUserIds, linkedUserIdsVerified: linkedUserIdsVerified };
 }
 
 function getSaceUserSourceRevisionLocked_() {

@@ -8,6 +8,7 @@ on:
       - "js/accounting.js"
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume-ui.contract.test.js"
+      - "tests/contracts/accounting-import-batch-rollback.contract.test.js"
       - ".github/workflows/accounting-import-batch-resume.yml"
   pull_request:
     branches:
@@ -26,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js
+      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js
       - run: node --check < backend/accounting-service/Code.gs
       - run: node --check < js/accounting.js
       - run: git diff --check HEAD^ HEAD
