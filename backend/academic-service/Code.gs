@@ -9234,6 +9234,40 @@ function getTeacherSupervisions(payload) {
   return { status: "success", data: supervisions };
 }
 
+function getVerifiedAcademicSupervisionMutationContext_(payload, ss, supervisionId, action, allowedRoles) {
+  const actor = getVerifiedAcademicIdentity_(payload);
+  if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
+    return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  const role = String(actor.role || "").trim();
+  if (!Array.isArray(allowedRoles) || allowedRoles.indexOf(role) === -1) {
+    return { authorized: false, code: "UNAUTHORIZED" };
+  }
+  if (getDynamicPermissionsForRole(role, action) !== true) {
+    return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
+  }
+  const access = getAcademicSupervisionReadContext_(payload, ss);
+  if (!access || access.authorized !== true) {
+    return { authorized: false, code: access && access.code || "RESOURCE_SCOPE_DENIED" };
+  }
+  const targetId = String(supervisionId || "").trim();
+  if (!targetId) return { authorized: false, code: "SUPERVISION_ID_REQUIRED" };
+  const allowedMatches = (access.rows || []).filter(row => String(row[0] || "").trim() === targetId);
+  if (allowedMatches.length !== 1) return { authorized: false, code: allowedMatches.length ? "SUPERVISION_AMBIGUOUS" : "NOT_FOUND" };
+  const sheet = access.supervisionSheet;
+  if (!sheet) return { authorized: false, code: "NOT_FOUND" };
+  let values;
+  try { values = sheet.getDataRange().getValues(); }
+  catch (_) { return { authorized: false, code: "SUPERVISION_SOURCE_UNAVAILABLE" }; }
+  const matches = [];
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0] || "").trim() === targetId) matches.push({ row: values[i], rowIndex: i });
+  }
+  if (matches.length !== 1) return { authorized: false, code: matches.length ? "SUPERVISION_AMBIGUOUS" : "NOT_FOUND" };
+  return { authorized: true, actor: actor, role: role, access: access, sheet: sheet,
+    row: matches[0].row.slice(), rowIndex: matches[0].rowIndex };
+}
+
 function writeAcademicSupervisionRowUnderLock_(sheet, rowIndex, previous, updated, prefix) {
   if (!sheet || !Array.isArray(previous) || !Array.isArray(updated) || previous.length !== updated.length) {
     return { status: "error", code: prefix + "_SCHEMA_INVALID" };
