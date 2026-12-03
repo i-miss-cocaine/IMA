@@ -11909,6 +11909,7 @@ function submitInstitutionalFormRequest(payload) {
   if (p.solicitudId && Array.isArray(p.adjuntos)) return submitRequestEvidenceCorrection_(p, "permisoDocumental", null);
   const { estudianteId, formId, tipoTramite, respuestasFormularioJSON, adjuntoUrl, adjuntoFileId, adjuntoData, adjuntoNombre, observaciones } = p;
   if (!tipoTramite) throw new Error("tipoTramite es requerido.");
+  let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
   var formSnapshot = null;
   if (formId) {
     var formBook = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -11918,7 +11919,6 @@ function submitInstitutionalFormRequest(payload) {
     if (!institutionalFormModeAllows_(formSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("ONLINE_MODALITY_DISABLED");
   }
   if (String(adjuntoUrl || "").trim() || String(adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
-  let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
   const inputs = Array.isArray(p.adjuntos) && p.adjuntos.length ? p.adjuntos :
     (adjuntoData ? [{ data: adjuntoData, nombre: adjuntoNombre, evidenciaGrupoId: "ADJUNTO-1" }] : []);
   var attachmentRecords = [];
