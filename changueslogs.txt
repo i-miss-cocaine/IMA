@@ -5563,3 +5563,6 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commits de código: feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1 y 0aa628b856c129588723211b02a27c9e94ece70e. Commits de prueba: 0b84eb0c7164d369c092fa09a1ceb12c49b7603d y f366c348966c3433585763c8e8d0f124dd3309c4.
 - CI final run 47041430611, SHA exacto f366c348966c3433585763c8e8d0f124dd3309c4: SUCCESS, 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue en ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] C3.018 — TASK-153 / F41-Task03 cerrada en código/CI; TASK-154 / F41-Task02 seleccionada como siguiente tarea P0. CI final run 47041430611: 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS. Rama base sin cambios; beta Apps Script/Sheets/Drive pendiente y no bloqueante. El índice conserva los diez checkpoints más recientes.
