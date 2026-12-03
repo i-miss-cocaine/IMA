@@ -5625,3 +5625,10 @@ C3.026 — TASK-142 / F40-01 cerrada en código/CI.
 - Node CLI local NOT RUN; BETA-FUNC-165 pendiente para Apps Script/Drive/Sheets reales. No se concedió acceso Auditor.
 - Commits: c9e6882d022363e009ddf277d12099781ec30b74; cb69971d8c0ca8dc98324c441a10dc588e52cbec; c0129d305a33d14f5d181f2425fc0731790648b9. HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9.
 - Siguiente: TASK-106 reconciliación por evidencia vigente; después TASK-102. TASK-135 queda pendiente de resolver la referencia ausente TASK-118/F35-ID-Task01 y la centralización real del generador de IDs.
+
+C3.027 — TASK-106 reconciliada como completada en código/CI.
+- No se repitió implementación: los criterios ya estaban marcados [x] y la evidencia de USER/ACADEMIC/ACCOUNTING permanece vigente.
+- CI actual: Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); diff-check PASS.
+- BETA-FUNC-104 pendiente para integración real; no bloquea el cierre de código/CI.
+- Siguiente: TASK-102 / F33-01/F33-03, PM-06, P0, sin dependencias obligatorias declaradas.
+- HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9. TASK-135 sigue bloqueada por la referencia técnica ausente TASK-118/F35-ID-Task01 y la duplicidad de generadores USER/ACADEMIC.

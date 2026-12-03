@@ -1,22 +1,3 @@
-# IMA — Checkpoint C3.017
-- Sesión: IMA-ITER-20261126-014.
-- Rama exclusiva: NG_beta_0.0.0.1_work.
-- Rama base de solo lectura: NG_beta_0.0.0.1.
-- HEAD funcional verificado: 19ece00509590ff4cc285ce33e184e7201033e75.
-- Checkpoint anterior: C3.016.
-- TASK-068 / F29-TASK01: Completada en alcance de código y CI tras revalidación de evidencia histórica y revisión del estado real del repositorio.
-- Se conservó la tabla CorrespondenciaIdentificadores y el historial; se revalidaron clave compuesta tenant/source/type/legacy ID, resolutores bidireccionales, múltiples referencias, revisión humana, veto de homónimos con evidencia contradictoria, idempotencia, writers por propietario y compensación.
-- Se alineó el transporte ACCOUNTING→USER/ACADEMIC con Normas_Desarollo.md §17.8: POST directo con sesión firmada existente, sin sobres HMAC ni secretos interservicio. El flujo de titularidad de expedientes laborales también se migró a sesión verificada y reutilización del contexto; se corrigió el rollback para identificar la operación de titularidad y transmitir institución/sesión. El handler de sobres de migración HMAC quedó fail-closed.
-- Pruebas nuevas: caché IndexedDB solo para correspondencias confirmadas y aislada por institución/fuente; búsqueda de coincidencias conserva relaciones familiares/matrícula sin mutarlas; vinculación cuenta-persona conserva auditoría e historial.
-- GitHub Actions run 45939436440 — SUCCESS: 120/120 pruebas Node.js PASS; nueve comprobaciones node --check PASS; git diff --check PASS; runner Node.js 24. Ejecución en runner GitHub Actions con checkout; no se declara ejecución local. No se identificó una CLI de producto adicional; Node CLI ejecutó directamente node --test y node --check.
-- Fallos intermedios de CI por fixtures/aserciones fueron investigados y corregidos sin reducir cobertura; la ejecución final completa fue repetida.
-- Revisión de código: cambios funcionales limitados a USER, ACCOUNTING y ACADEMIC; contrato identity-mapping ampliado. Se corrigió un defecto real en la ruta de compensación de titularidad; no se eliminaron archivos ni se modificó código ajeno al alcance.
-- Concurrencia: los contratos cubren locks, idempotencia, reintentos y liberación de lock; no se afirma una prueba de carga concurrente en Apps Script real.
-- Beta: despliegues privados USER/ACADEMIC/ACCOUNTING, Sheets aisladas, importación real de dos fuentes y validación en navegador/IndexedDB quedan Pendiente beta en BETA-FUNC-008; no bloquean el cierre de código/CI.
-- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
-- Siguiente tarea elegible: TASK-153 (PM-01, P0, orden 1). Su dependencia genérica de usuarios, departamentos, roles y propiedad documental está presente en el código; la aclaración C1.427 permite desarrollar y probar el motor con datos sintéticos sin esperar un catálogo institucional aprobado. TASK-006 no se adelanta mientras su dependencia F16-TASK02 no esté acreditada.
-
-
 # IMA — Checkpoint C3.018
 - Sesión: IMA-ITER-20261202-015.
 - Rama exclusiva: NG_beta_0.0.0.1_work.
@@ -191,4 +172,18 @@ C3.026 — IMA-ITER-20261203-023
 - Límites: no se desplegó Apps Script ni se probó acceso anónimo real a Drive/Sheets; BETA-FUNC-165 queda pendiente para esas verificaciones. El acceso Auditor no se habilita; permanece condicionado a su tarea independiente de rol/alcance.
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible tras triage: reconciliar TASK-106 con evidencia vigente (sus criterios ya están marcados y su implementación figura verificada); después TASK-102, P0 sin dependencias declaradas. TASK-135 no se selecciona: TASK-118/F35-ID-Task01 no tiene bloque original en la ruta indicada y los generadores USER/ACADEMIC son copias con dominios ScriptLock distintos; no se presume unicidad central. F39-Task04 del bloque original de TASK-135 queda por clasificar como condicional al flujo de importación.
+===============================================================================
+
+===============================================================================
+C3.027 — IMA-ITER-20261203-024
+===============================================================================
+- Objetivo: reconciliar TASK-106 a partir de evidencia vigente sin repetir una implementación que ya constaba verificada.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: ba98314ab7cc985990e9e0479382f778103d98a4.
+- HEAD funcional de código: c0129d305a33d14f5d181f2425fc0731790648b9. Este checkpoint no modifica código de aplicación.
+- Auditoría de requisitos: los criterios de aceptación de TASK-106 ya estaban marcados [x] y el bloque documentaba la implementación de hash SHA-256, metadatos, múltiples adjuntos, versionado/corrección con rollback, vínculo de decisiones a evidencia exacta y protección de comprobantes laborales/escolares. La dependencia F34-Task01 se encuentra cubierta por el almacenamiento privado y los controles de permisos existentes.
+- Revisión del estado actual: permanecen las rutas de captura y verificación de evidencia en USER, el flujo canónico de justificación en ACADEMIC y la carga/entrega privada con integridad en ACCOUNTING. Los contratos actuales incluyen academic-document-audit-scope, academic-document-mutation-scope, academic-document-restore-rollback, academic-document-restore-scope, academic-student-document-upload-rollback, academic-student-document-sha256-dedup, accounting-document-integrity, accounting-employee-document-download, accounting-school-document-scope y user-document-delivery-permission.
+- Verificación vigente: Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical Data Operations run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); git diff --check PASS. Las ejecuciones corresponden al HEAD de código c0129d30.
+- Resultado: TASK-106 se reconcilia como completada en código/CI. No se repitió ni se modificó su implementación. BETA-FUNC-104 permanece pendiente de validación beta real y no bloquea el cierre de código/CI.
+- Siguiente tarea elegible: TASK-102 / F33-01/F33-03, PM-06, P0, sin dependencias obligatorias declaradas en la fila del Plan Maestro. Se inicia auditoría de sus requisitos originales y de las funciones de descarga PDF/recepción física.
+- Nota de dependencia separada: TASK-135 sigue sin elegibilidad para el alcance que depende de TASK-118/F35-ID-Task01; el bloque fuente no está presente en la ruta indicada y los generadores USER/ACADEMIC son implementaciones separadas con ScriptLock por proyecto. F39-Task04 del bloque original requiere clasificación como dependencia condicional del flujo de importación.
 ===============================================================================

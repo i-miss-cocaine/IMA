@@ -1508,9 +1508,9 @@
 ---
 
 <!-- ID: TASK-106 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-106] [P0] Integridad criptográfica, versionado y protección contra sustitución de evidencias documentales
+### [x] [TASK-106] [P0] Integridad criptográfica, versionado y protección contra sustitución de evidencias documentales
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
-- **Estado operativo:** Pendiente; evidencia histórica conservada en Git.
+- **Estado operativo:** Completada en código/CI; BETA-FUNC-104 pendiente beta.
 - **Prioridad:** P0 (Crítica)
 - **Orden de Ejecución:** 2 (Garantía de inmutabilidad previa a aprobaciones y firmas)
 - **Componentes Afectados:**
@@ -1565,6 +1565,10 @@
 - **Verificaciones:** Department Scope run 43746597438 SUCCESS (Node.js y contratos de integridad/versionado, adjuntos privados, justificaciones canónicas y sintaxis Apps Script); Identity Mapping run 43746563028 SUCCESS; Department Reference Consumers run 43746563035 SUCCESS. Node local NOT RUN; no existe `package.json` ni CLI independiente en el repositorio.
 - **Validación beta:** BETA-FUNC-104 preparada en `beta_test_Parte_0002.txt`; pendiente ejecutar contra Apps Script, Sheets y Drive desplegados. No se realizó despliegue ni se modificó producción.
 - **Compatibilidad histórica:** adjuntos antiguos sin hash permanecen identificados como `LEGACY_UNVERIFIED`; no se presentan como evidencia verificada y no pueden sustentar una aprobación nueva sin reingreso verificable.
+
+- **Cierre C3.027:** reconciliación documental, sin cambios de código. Se verificó que los criterios ya estaban marcados [x], que la implementación descrita continúa presente y que los contratos relevantes forman parte de la CI vigente.
+- **Evidencia actual:** Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical Data Operations run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); git diff --check PASS. HEAD funcional c0129d305a33d14f5d181f2425fc0731790648b9.
+- **Límite:** BETA-FUNC-104 sigue pendiente para la validación de integración real; no se declara ejecutada ni se usa como bloqueo del cierre de código/CI.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4882-4941; clave TASK-108; asignación única: Secretaria -->
 

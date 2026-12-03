@@ -393,3 +393,11 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - BETA-FUNC-165 queda Pendiente beta para despliegues reales de Apps Script/Drive/Sheets, privacidad anónima, expiración, revocación y concurrencia. No se habilitó el rol Auditor.
 - Triage de siguiente trabajo: TASK-106 tiene todos sus criterios marcados y evidencia histórica de implementación; se reconciliará como completada en C3.027 usando la CI actual, sin repetir implementación. Luego TASK-102 es elegible (P0, sin dependencias declaradas). TASK-135 no se inicia: TASK-118/F35-ID-Task01 no tiene bloque original en pendientes/Otros/Pendientes.md y los generadores USER/ACADEMIC son copias con dominios ScriptLock distintos; se requiere resolver la fuente única de IDs antes del alcance que dependa de unicidad central. F39-Task04 del bloque original de TASK-135 queda por clasificar como condicional al flujo de importación.
 - Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-106
+- TASK-106 reconciliada como completada en código/CI en C3.027; no se repitió implementación ni se modificó código.
+- Los criterios de aceptación ya estaban marcados [x] y la implementación documentada continúa presente en USER, ACADEMIC y ACCOUNTING: integridad SHA-256, metadatos, múltiples adjuntos, versionado/corrección con rollback, vínculo de decisiones a evidencia exacta y protección de comprobantes.
+- CI actual: Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); diff-check PASS.
+- BETA-FUNC-104 permanece pendiente para integración real; no se declara ejecutada ni bloquea el cierre de código/CI.
+- Siguiente tarea PM-06: TASK-102 / F33-01/F33-03, P0 sin dependencias obligatorias declaradas.
+- TASK-135 sigue sin elegibilidad en el alcance de unicidad central: falta el bloque fuente TASK-118/F35-ID-Task01 en la ruta indicada y USER/ACADEMIC mantienen generadores duplicados con ScriptLock independiente por proyecto.
