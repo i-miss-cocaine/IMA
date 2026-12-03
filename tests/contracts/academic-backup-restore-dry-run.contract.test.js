@@ -330,6 +330,10 @@ test("selective restore creates the pre-restore backup before applying and is id
     Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"], ["M-2", "U-1"]]
   });
   runtime.files.backup = makeFile("backup", backup.content);
+  const preBackup = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"]]
+  });
+  runtime.files.pre = makeFile("pre", preBackup.content);
   const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
     backupData: backup.data, selectedDatasets: ["Matriculas"], spreadsheet: ss
   });
