@@ -153,7 +153,7 @@ C3.022 — IMA-ITER-20261203-019
 ===============================================================================
 C3.023 — IMA-ITER-20261203-020
 ===============================================================================
-- Objetivo cerrado: TASK-133 / F39-Task03 — motor de validación multinivel de archivos y documentos.
+- Implementación registrada: TASK-133 / F39-Task03 — motor de validación multinivel de archivos y documentos; cierre formal pendiente de su prerrequisito F39-Task02 / TASK-134.
 - Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
 - HEAD de entrada: 04403a3ab29a0e281c97292f253f515d194f9c7a.
 - Implementación y revisión: validación binaria con Magic Bytes, MIME/extensión, tamaño, Base64, truncamiento, contenido activo y límites ZIP; validación XML/estructura DOCX/XLSX; conteo de párrafos, tablas, controles y campos DOCX; clasificación PDF por página (vectorial, escaneada, mixta, vacía o no analizada); análisis Excel de hojas, encabezados, fórmulas, celdas combinadas y tipos; preflight semántico/relacional con snapshots tenant-scoped, detección de referencias huérfanas/sobrescrituras, hash invalidable y vista previa sin persistencia.
@@ -164,5 +164,5 @@ C3.023 — IMA-ITER-20261203-020
 - Node CLI local NOT RUN; la ejecución reproducible fue realizada por los runners Node.js 24 de GitHub Actions.
 - Beta: BETA-FUNC-162 Pendiente para deployments Apps Script, Drive/Sheets reales, OCR/Drive Advanced Service v2, documentos anonimizados y accesibilidad manual. Esta validación institucional no se declara realizada ni bloquea el cierre de código/CI.
 - HEAD funcional/CI antes del registro: a982d1c0f8e8ab93ee8408df8416cd4ba7657bed. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
-- Siguiente tarea elegible: TASK-134 / F39-Task02 (PM-04, P0, orden 3), deduplicación criptográfica SHA-256. Dependencia declarada F39-Task01 satisfecha; beta TASK-132 permanece como actividad separada.
+- Siguiente tarea elegible: TASK-134 / F39-Task02 (PM-04, P0, orden 3), deduplicación criptográfica SHA-256. Dependencia declarada F39-Task01 satisfecha; al completarla quedará satisfecha la dependencia de TASK-133/F39-Task03. Beta TASK-132 permanece como actividad separada.
 ===============================================================================
