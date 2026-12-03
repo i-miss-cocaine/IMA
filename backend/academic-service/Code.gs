@@ -21303,9 +21303,9 @@ function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
     if (selectedKeys.indexOf(sourceConfig.key) === -1) return;
     var source = byKey[sourceConfig.key];
     if (!source || !source.backupPresent) return;
-    var headers = source.backupRows[0] || [];
-    for (var r = 1; r < source.backupRows.length; r++) {
-      var row = source.backupRows[r] || [];
+    var headers = source.backupRowsData[0] || [];
+    for (var r = 1; r < source.backupRowsData.length; r++) {
+      var row = source.backupRowsData[r] || [];
       headers.forEach(function(header, c) {
         var targets = backupReferenceTargets_(header, sourceConfig);
         if (!targets.length) return;
@@ -21393,9 +21393,13 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   if (!selected.length) selected = datasets.filter(function(d) { return d.backupPresent; }).map(function(d) { return d.key; });
   var unknown = selected.filter(function(key) { return !configs.some(function(cfg) { return cfg.key === key || cfg.group === key || cfg.aliases.indexOf(key) !== -1; }); });
   if (unknown.length) return { status: "error", code: "BACKUP_DATASET_UNKNOWN", unknownDatasets: unknown };
+  var unresolvedSelections = [];
   selected = selected.reduce(function(result, requestedKey) {
     var exact = configs.filter(function(cfg) { return cfg.key === requestedKey || cfg.aliases.indexOf(requestedKey) !== -1; });
-    var matches = exact.length ? exact : configs.filter(function(cfg) { return cfg.group === requestedKey; });
+    var matches = exact.length ? exact : configs.filter(function(cfg) {
+      return cfg.group === requestedKey && datasets.some(function(dataset) { return dataset.key === cfg.key && dataset.backupPresent; });
+    });
+    if (!matches.length) unresolvedSelections.push(requestedKey);
     matches.forEach(function(config) { if (result.indexOf(config.key) === -1) result.push(config.key); });
     return result;
   }, []);
@@ -21408,7 +21412,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   var selectedDatasets = datasets.filter(function(d) { return selected.indexOf(d.key) !== -1 || selected.indexOf(d.sheetName) !== -1; });
   var missingSelectedDatasets = selected.filter(function(key) {
     return !selectedDatasets.some(function(dataset) { return dataset.key === key && dataset.backupPresent; });
-  });
+  }).concat(unresolvedSelections);
   var blocked = selectedDatasets.filter(function(d) { return !d.canRestore; }).map(function(d) { return d.key; }).concat(missingSelectedDatasets);
   var summary = selectedDatasets.map(function(d) {
     return { key: d.key, group: d.group, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
