@@ -1753,27 +1753,30 @@ function accountingImportFindExistingExecution_(detailSheet, fingerprint, instit
 }
 
 function accountingImportCreateBatch_(ss, input, preview, actor) {
-  var batchSize = accountingImportNormalizeBatchSize_(input.batchSize);
   var fingerprint = accountingImportBuildFingerprint_(input, preview, actor);
-  var detailSheet = accountingImportEnsureDetailSheet_(ss);
-  var auditSheet = accountingImportEnsureAuditSheet_(ss);
   var suppliedId = String(input.ejecucionId || input.executionId || "").trim();
   if (suppliedId && !/^MIG-[A-Za-z0-9-]{8,100}$/.test(suppliedId)) throw new Error("IMPORT_EXECUTION_ID_INVALID");
-  var executionId = suppliedId || accountingImportFindExistingExecution_(detailSheet, fingerprint, actor.institutionId, actor.userId);
-  if (!executionId) {
-    var fingerprintHash = migrationHash_(migrationStableJson_({ fingerprint: fingerprint, fileHash: preview.fileHash })).slice(0, 16);
-    executionId = "MIG-" + Date.now() + "-" + fingerprintHash;
-  }
   return accountingWithImportLock_(function() {
+    var batchSize = accountingImportNormalizeBatchSize_(input.batchSize);
+    var detailSheet = accountingImportEnsureDetailSheet_(ss);
+    var auditSheet = accountingImportEnsureAuditSheet_(ss);
+    var executionId = suppliedId || accountingImportFindExistingExecution_(detailSheet, fingerprint, actor.institutionId, actor.userId);
+    if (!executionId) {
+      var fingerprintHash = migrationHash_(migrationStableJson_({ fingerprint: fingerprint, fileHash: preview.fileHash })).slice(0, 16);
+      executionId = "MIG-" + Date.now() + "-" + fingerprintHash;
+    }
     var auditRow = accountingImportFindAuditRow_(auditSheet, executionId);
-    var auditValues = auditSheet.getDataRange().getValues();
+    var created = !auditRow;
     if (auditRow) {
-      var existing = auditValues[auditRow - 1] || [];
+      var existing = (auditSheet.getDataRange().getValues()[auditRow - 1] || []);
+      var existingMetadata = {};
+      try { existingMetadata = JSON.parse(String(existing[7] || "{}")); } catch (ignoredMetadata) {}
       var existingDetails = detailSheet.getDataRange().getValues().slice(1).filter(function(row) {
         return String(row[0] || "") === executionId;
       });
       if (String(existing[11] || "") !== String(actor.userId || "") ||
           String(existing[12] || "") !== String(preview.fileHash || "") ||
+          String(existingMetadata.batch && existingMetadata.batch.fingerprint || fingerprint) !== String(fingerprint) ||
           existingDetails.some(function(row) {
             return String(row[1] || "") !== String(actor.institutionId || "") ||
               String(row[2] || "") !== String(actor.userId || "") ||
@@ -1803,8 +1806,8 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     var expectedRows = accountingImportBuildDetailRows_(input, preview, actor, executionId, fingerprint);
     var missingRows = expectedRows.filter(function(row) { return !existingIndexes[String(row[6])]; });
     if (missingRows.length) {
-      var start = detailSheet.getLastRow() + 1;
-      detailSheet.getRange(start, 1, missingRows.length, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues(missingRows);
+      var firstNewRow = detailSheet.getLastRow() + 1;
+      detailSheet.getRange(firstNewRow, 1, missingRows.length, ACCOUNTING_IMPORT_DETAIL_HEADERS_.length).setValues(missingRows);
     }
     var refreshed = detailSheet.getDataRange().getValues();
     var batchRows = refreshed.slice(1).filter(function(row) { return String(row[0] || "") === executionId; });
@@ -1813,13 +1816,12 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     try {
       var storedAuditRow = accountingImportFindAuditRow_(auditSheet, executionId);
       storedMetadata = JSON.parse(String((auditSheet.getDataRange().getValues()[storedAuditRow - 1] || [])[7] || "{}"));
-    } catch (ignoredMetadata) {}
+    } catch (ignoredStoredMetadata) {}
     var storedBatchSize = Number(storedMetadata.batch && storedMetadata.batch.batchSize || batchSize);
     if (!Number.isInteger(storedBatchSize) || storedBatchSize < 1 || storedBatchSize > 100) {
       throw new Error("IMPORT_BATCH_METADATA_INVALID");
     }
-    return { executionId: executionId, created: !auditValues.some(function(row) { return String(row[0] || "") === executionId; }),
-      batchSize: storedBatchSize, fingerprint: fingerprint };
+    return { executionId: executionId, created: created, batchSize: storedBatchSize, fingerprint: fingerprint };
   });
 }
 
