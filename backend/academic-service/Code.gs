@@ -9731,6 +9731,12 @@ function saveSupervisionObservation(payload) {
       if (String(data[i][1] || "").trim() === supervisionId) matches.push({ row: data[i], rowIndex: i });
     }
     if (matches.length > 1) return { status: "error", code: "SUPERVISION_OBSERVATION_AMBIGUOUS" };
+    if (matches.length === 1) {
+      const existingObservationId = String(matches[0].row[0] || "").trim();
+      if (!existingObservationId || data.slice(1).filter(row => String(row[0] || "").trim() === existingObservationId).length !== 1) {
+        return { status: "error", code: "SUPERVISION_OBSERVATION_AMBIGUOUS" };
+      }
+    }
     if (!isSupervisor && matches.length !== 1) return { status: "error", code: "NOT_FOUND" };
     if (!isSupervisor && input.comentarioDocente === undefined) {
       return { status: "success", auditCompletionRecorded: true, message: "No se recibió comentario docente; no se modificó la observación." };
