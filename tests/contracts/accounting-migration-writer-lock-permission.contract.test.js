@@ -4,7 +4,7 @@ const source=fs.readFileSync(path.join(__dirname,"../../backend/accounting-servi
 function extract(name){const start=source.indexOf("function "+name+"(");assert.notEqual(start,-1);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const match=next.exec(source);return source.slice(start,match?match.index:source.length);}
 const actor={authorized:true,userId:"DIR-1",role:"Director",institutionId:"INST-1",membershipId:"MEM-1"};
 function harness(options={}){
- const state={identityCalls:0,permissionCalls:0,scopeCalls:0,lockCalls:0,releases:0,opens:0,events:[]};
+ const state={identityCalls:0,permissionCalls:0,scopeCalls:0,lockCalls:0,releases:0,opens:0,writerSheetCalls:0,events:[]};
  const actors=options.actors||[actor,actor],permissions=options.permissions||[true,true];
  const context={
   MIGRATION_WRITER_SCHEMAS_:{empleado:{service:"ACCOUNTING",sheet:"ExpedientesLaborales",headers:["ExpedienteID","Nombre","Departamento"]}},
@@ -12,6 +12,7 @@ function harness(options={}){
   getDynamicPermissionsForRole:()=>{state.permissionCalls++;state.events.push("permission");return permissions[Math.min(state.permissionCalls-1,permissions.length-1)];},
   getVerifiedAccountingDepartmentScope_:()=>{state.scopeCalls++;state.events.push("scope");return options.departmentScope||{valid:true,institutionWide:false,institutionId:"INST-1",departmentIds:["DEP-A"]};},
   ACCOUNTING_IMPORT_ROW_DEPARTMENT_SNAPSHOT_HEADERS_:["ImportBatchID","SnapshotID","RowID","InstitutionID","Domain","DepartmentID","Status","VerifiedBy","VerifiedAt","SnapshotVersion"],
+  ensureMigrationWriterSheet_:()=>{state.writerSheetCalls++;throw Error("WRITER_SHEET_STAGE_REACHED");},
   migrationNormalizeImportDate_:(field,value)=>value,
   migrationStableJson_:value=>JSON.stringify(value),
   LockService:{getScriptLock:()=>({waitLock:()=>{state.lockCalls++;state.events.push("lock");},releaseLock:()=>{state.releases++;state.events.push("release");}})},
@@ -42,6 +43,13 @@ test("el escritor de migraciones revalida el departamento activo después de adq
  assert.throws(()=>c.applyTrustedAccountingMigrationWrite_(scopedPayload),/DEPARTMENT_IMPORT_SCOPE_CHANGED/);
  assert.equal(c.state.scopeCalls,1);assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);
  assert.equal(c.state.opens,1);
+});
+test("el escritor permite una fila cuando el departamento sigue asignado bajo lock",()=>{
+ const c=harness({departmentScope:{valid:true,institutionWide:false,institutionId:"INST-1",departmentIds:["DEP-A"]}});
+ const scopedPayload=Object.assign({},payload,{activeDepartmentId:"DEP-A",departmentId:"DEP-A",datos:{Nombre:"Ana",Departamento:"DEP-A"}});
+ assert.throws(()=>c.applyTrustedAccountingMigrationWrite_(scopedPayload),/WRITER_SHEET_STAGE_REACHED/);
+ assert.equal(c.state.scopeCalls,1);assert.equal(c.state.writerSheetCalls,1);
+ assert.equal(c.state.lockCalls,1);assert.equal(c.state.releases,1);
 });
 test("el escritor institucional revalida el snapshot de departamento por fila bajo lock",()=>{
  const headers=["ImportBatchID","SnapshotID","RowID","InstitutionID","Domain","DepartmentID","Status","VerifiedBy","VerifiedAt","SnapshotVersion"];
