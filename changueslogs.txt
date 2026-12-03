@@ -5575,3 +5575,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - BETA-FUNC-158 queda Pendiente beta para Apps Script/Sheets y escenario real de interrupción 249/500; no bloquea el cierre de código.
 - HEAD funcional verificado: 2da2d39860fe339037e41b0217c9bc513655d24b; rama base intacta en 44d9891132332e692dbe2ba8602b41f50a508a59.
 - Siguiente: TASK-155 / F41-Task01, reversión selectiva segura de importaciones masivas.
+
+
+[2026-12-03] TASK-155 / F41-Task01 — motor de reversión selectiva segura
+- Se implementó rollback por snapshots de fila, con reversión INSERT/UPDATE selectiva, detección de dependencias y escrituras posteriores, preview no destructivo, autorización Admin/Director, motivo/confirmación y evento de auditoría independiente.
+- Code review corrigió el compensador USER para soportar previewOnly sin mutaciones; los compensadores USER/ACADEMIC/ACCOUNTING ahora rechazan IDs destino ambiguos y fallan cerrados ante JSON candidato malformado. Se permitió rollback institucional Admin/Director sin debilitar la propiedad exigida para reanudación normal.
+- Contratos de rollback ampliados para preview USER seguro y bloqueado, permisos institucionales, duplicidad de ID y análisis de dependencias. Workflow amplió node --check a los tres servicios propietarios.
+- CI run 47099831691, SHA exacto 76e6fced340462eb185beabd1d0159213994b75e: SUCCESS; 32/32 Node PASS, 4/4 node --check PASS, git diff --check PASS, Node.js 24.
+- Node CLI local NOT RUN por DNS al clonar github.com; la ejecución remota CI sí probó el SHA exacto. Apps Script/Sheets/Drive real queda Pendiente beta.
+- Checkpoint C3.020; siguiente tarea elegible TASK-087 / F30-Task05.

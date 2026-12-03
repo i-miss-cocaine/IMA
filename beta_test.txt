@@ -536,3 +536,21 @@
   8. Revocar el permiso o cambiar el tenant durante una reanudación; comprobar denegación y que no se procesan filas adicionales.
 - **Resultado esperado:** 500/500 filas conciliadas como completadas, omitidas o rechazadas con causa; 0 duplicados; IDs estables; reintentos idempotentes; progreso y CSV consistentes; aislamiento institucional intacto.
 - **Evidencia requerida:** fecha, versiones de deployments, executionId anonimizado, conteos antes/después, estados por fila, IDs redactados, resultados concurrentes y capturas de UI sin datos personales ni tokens.
+
+
+## BETA-FUNC-159 — TASK-155: reversión selectiva segura de importaciones masivas
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** comprobar en deployments reales que el rollback de importaciones restaura únicamente los datos autorizados, conserva cambios legítimos posteriores y mantiene la trazabilidad.
+- **Precondiciones:** deployment ACCOUNTING y deployments propietarios USER/ACADEMIC actualizados; Spreadsheet institucional aislada; usuarios sintéticos Administrador, Director y usuario importador; lotes sintéticos INSERT/UPDATE; sin datos personales reales.
+- **Pasos:**
+  1. Importar un lote mixto INSERT/UPDATE y comprobar que DetalleRegistrosImportados conserva snapshots anteriores/nuevos, campos modificados, ejecución, actor e IDs estables.
+  2. Solicitar preview como Administrador y Director; comprobar que no cambia ninguna celda ni estado, y que muestra altas, actualizaciones, dependencias y conflictos.
+  3. Intentar preview/rollback con rol no autorizado, institución distinta, motivo insuficiente o confirmación ausente; confirmar denegación sin mutaciones.
+  4. Revertir INSERT sin dependencias y UPDATE sin cambios posteriores; comprobar eliminación/restauración exacta y que AuditoriaMigraciones original permanece intacta.
+  5. Añadir matrícula, calificación, pago, comprobante o firma dependiente de un registro INSERT; confirmar que su eliminación queda bloqueada y reportada.
+  6. Modificar un campo afectado después de la importación y otro campo independiente; comprobar conflicto solo en el campo modificado y restauración selectiva del campo seguro.
+  7. Ejecutar dos solicitudes concurrentes y repetir una reversión completada con la misma clave; comprobar serialización, idempotencia y ausencia de dobles mutaciones.
+  8. Probar snapshot ausente/corrupto, ID de destino duplicado y dependencia no verificable; confirmar bloqueo seguro sin operaciones destructivas.
+- **Resultado esperado:** 0 sobrescrituras silenciosas, 0 eliminaciones con dependencias, auditoría íntegra, reintentos idempotentes y conciliación completa del estado final.
+- **Evidencia requerida:** deployments y versiones, IDs anonimizados de ejecución/reversión, conteos y snapshots redactados, estados de ledger/auditoría antes/después, resultados de permisos y concurrencia.

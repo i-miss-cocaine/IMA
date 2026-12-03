@@ -4,14 +4,14 @@
 
 
 **Versión:** 1.6 — ciclo 3 y arquitectura de servicios por rol
-**Fecha:** 2026-11-25
+**Fecha:** 2026-12-03
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama de trabajo:** `NG_beta_0.0.0.1_work`  
-**Estado:** Implementación continua; tarea en ejecución: PM-04 / TASK-155.
+**Estado:** Implementación continua; tarea en ejecución: PM-04 / TASK-087.
 **Línea base operativa Ciclo 3:** todas las tareas conservadas en los siete backlogs y en el Plan Maestro inician en `Pendiente`; no se elimina, resume ni sustituye ningún requisito técnico, criterio, dependencia ni identificador de tarea.  
 **Checkpoint de origen:** C3.001 (base histórica del ciclo 3).  
 **Checkpoint de planificación:** C3.019.
-**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. TASK-153 / F41-Task03 cerrada en C3.018 en alcance de código/CI; TASK-154 / F41-Task02 cerrada en C3.019 en alcance de código/CI; la validación real Apps Script/Sheets de TASK-154 queda Pendiente beta. Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3). El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
+**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. TASK-153 / F41-Task03 cerrada en C3.018 en alcance de código/CI; TASK-154 / F41-Task02 cerrada en C3.019 en alcance de código/CI; la validación real Apps Script/Sheets de TASK-154 queda Pendiente beta. TASK-155 / F41-Task01 cerrada en C3.020 en alcance de código/CI; su validación real Apps Script/Sheets queda Pendiente beta. Siguiente tarea elegible: TASK-087 / F30-Task05 (PM-04, P0, orden 5), sin dependencias declaradas. El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
 
 ---
 
@@ -838,7 +838,7 @@ Cada fila conserva el ID original, la fase/orden PM y la **ruta exacta donde se 
 | TASK-046 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | — | `CatalogoSpreadsheets`, `F23-Task04`. | TAREAS DERIVADAS DE AUDITORÍA — TASK-046 Y TASK-047 / FASE 23 (2026-11-04) | `pendientes/Otros/Pendientes.md` |
 | TASK-057 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | — | F25-002 y F25-005. Reutiliza el importador (`importDataWithColumnMapping`) y la vista previa (`validateImportPreview`). | [P0] [Mapeo de Columnas - Persistencia y Administración de Perfiles de Mapeo de Importación] | `pendientes/Otros/Pendientes.md` |
 | TASK-058 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | — | F25-002, F25-003 y F25-005. Reutiliza el importador y la vista previa. | [P0] [Validación de Datos - Detección Avanzada de Duplicados e Integridad Referencial] | `pendientes/Otros/Pendientes.md` |
-| TASK-087 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 5 | No declaradas en el bloque extraído | [P0] Asistente de Simulación de Impacto Previo a la Restauración de Respaldos (Dry-Run) | `pendientes/Otros/Pendientes.md` |
+| TASK-087 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 5 | No declaradas en el bloque extraído | [P0] Asistente de Simulación de Impacto Previo a la Restauración de Respaldos (Dry-Run) | `Auditoría/legacy/Pendientes.md` |
 | TASK-112 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 4 | F35-Task02, F35-Task03. | [P0] Esquemas de importación, validaciones de negocio y comprobación de campos obligatorios | `pendientes/Otros/Pendientes.md` |
 | TASK-113 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 5 | F35-Task04. | [P0] Validación relacional, detección de duplicados y resolución de conflictos | `pendientes/Otros/Pendientes.md` |
 | TASK-115 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 7 | F35-Task06. | [P0] Ejecución real de importaciones, procesamiento seguro e idempotencia | `pendientes/Otros/Pendientes.md` |
@@ -847,7 +847,7 @@ Cada fila conserva el ID original, la fase/orden PM y la **ruta exacta donde se 
 | TASK-124 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 2 | F37-Task01. | [P0] Validación semántica de importaciones y correspondencia entre entidad, estructura, departamento y destino | `pendientes/Otros/Pendientes.md` |
 | TASK-127 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 5 | F37-Task01, F37-Task02, F37-Task04. | [P0] Idempotencia, integridad y recuperación de importaciones departamentales | `pendientes/Otros/Pendientes.md` |
 | TASK-154 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 2 | F41-Task03, `LockService` y `SecuenciasIDs`. | [P0] Reanudación idempotente y procesamiento por lotes de importaciones masivas | `pendientes/Otros/Pendientes.md` |
-| TASK-155 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 3 | F41-Task02, `AuditoriaMigraciones`. | [P0] Motor de reversión selectiva de importaciones masivas (Rollback Seguro) | `pendientes/Otros/Pendientes.md` |
+| TASK-155 | Otros | 04 | PM-04 | Migración, importación y preservación | P0 | 3 | F41-Task02, `AuditoriaMigraciones`. | [P0] Motor de reversión selectiva de importaciones masivas (Rollback Seguro) | `Auditoría/legacy/Pendientes.md` |
 | TASK-251 | Otros | 04 | PM-04 | Migración, importación y preservación | P1 | — | Motor de respaldos, checksum SHA-256 y protección histórica de calificaciones (`preserveHistoricGrades`). | [P1] [Recuperación Granular - Centro de Restauración Granular por Hojas, Entidades y Conjuntos Relacionados] | `pendientes/Otros/Pendientes.md` |
 | TASK-264 | Otros | 04 | PM-04 | Migración, importación y preservación | No explícita | — | No declaradas en el bloque extraído | BLOQUE 2. MOTOR DE MIGRACIÓN, SIMULACIÓN Y PROCESAMIENTO | `pendientes/Otros/Pendientes.md` |
 | TASK-265 | Otros | 04 | PM-04 | Migración, importación y preservación | P1 | 11 | [F29-Task04], [F29-Task10]. | [P1] Motor de Procesamiento por Lotes Paginados y Reanudación de Migraciones | `pendientes/Otros/Pendientes.md` |
@@ -6955,3 +6955,13 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - No se ejecutó CLI en máquina local ni despliegues reales. La integración Apps Script/Sheets, el escenario real de interrupción 249/500, la persistencia y el estado visual quedan Pendiente beta en BETA-FUNC-158; no bloquean la implementación.
 - Rama de trabajo al iniciar el cierre: 2da2d39860fe339037e41b0217c9bc513655d24b; rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
 - Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3), reversión selectiva con snapshots, detección de dependencias y conflictos, previsualización y auditoría. La dependencia TASK-154 queda satisfecha; no existe implementación de las tres funciones de rollback en ACCOUNTING.
+
+
+## C3.020 — cierre de TASK-155 y selección de TASK-087 (2026-12-03)
+- TASK-155 / F41-Task01 queda completada en alcance de código/CI: snapshots por fila, reversión INSERT/UPDATE selectiva, detección de dependencias y escrituras posteriores, previsualización, autorización Admin/Director, motivo/confirmación y auditoría de reversión sin borrar el evento original.
+- Correcciones de revisión: compensador USER con previewOnly no destructivo; rechazo de identificadores de destino duplicados en USER/ACADEMIC/ACCOUNTING; escaneo de dependencias fail-closed ante JSON candidato malformado; acceso institucional de Admin/Director sin alterar la propiedad normal de reanudación.
+- Evidencia CI: GitHub Actions run 47099831691, SHA 76e6fced340462eb185beabd1d0159213994b75e — SUCCESS; 32/32 pruebas Node PASS, 4/4 node --check PASS y git diff --check PASS (Node.js 24).
+- Node CLI local NOT RUN: el checkout local falló por DNS (Could not resolve host: github.com); la misma suite y sintaxis se ejecutaron en el runner remoto, sin atribuir ese resultado a ejecución local.
+- Beta real Apps Script/Sheets/Drive pendiente en BETA-FUNC-159; no bloquea el cierre de código/CI.
+- HEAD de reanudación: 2da2d39860fe339037e41b0217c9bc513655d24b. HEAD funcional/CI: 76e6fced340462eb185beabd1d0159213994b75e. Rama base: 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Siguiente tarea elegible: TASK-087 / F30-Task05 (P0, orden 5). No declara dependencias; existe una previsualización parcial por conteo de filas, pero faltan comparación granular, simulación persistida y restauración selectiva con integridad.

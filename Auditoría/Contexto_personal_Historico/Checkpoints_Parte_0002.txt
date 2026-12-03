@@ -90,3 +90,24 @@
 - Archivos funcionales de la tarea: backend/accounting-service/Code.gs; backend/academic-service/Code.gs; js/accounting.js; tests/contracts/academic-institutional-id-sequence-lock.contract.test.js; tests/contracts/accounting-import-batch-resume.contract.test.js; tests/contracts/accounting-import-batch-resume-ui.contract.test.js; .github/workflows/accounting-import-batch-resume.yml.
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-155 / F41-Task01 (PM-04, P0, orden 3), motor de reversión selectiva de importaciones masivas. TASK-154 y AuditoriaMigraciones están disponibles como dependencias; AUD-NG-393 continúa pendiente de recuperar el conjunto de bloques ausentes del backlog y no bloquea este subflujo.
+
+
+===============================================================================
+# IMA — Checkpoint C3.020
+- Sesión: IMA-ITER-20261203-017.
+- Rama exclusiva: NG_beta_0.0.0.1_work.
+- Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de reanudación desde C3.019: 2da2d39860fe339037e41b0217c9bc513655d24b.
+- HEAD funcional y de contratos verificado por CI: 76e6fced340462eb185beabd1d0159213994b75e.
+- Checkpoint anterior: C3.019.
+- TASK-155 / F41-Task01: Completada en alcance de código y CI; integración real Apps Script/Sheets/Drive pendiente de beta.
+- Alcance implementado: snapshots before/after por fila en DetalleRegistrosImportados; identificación estable por ID; reversión de INSERT solo sin dependencias ni escrituras posteriores; restauración selectiva de UPDATE; detección de campos modificados después, dependencias referenciales y snapshots insuficientes; previsualización no destructiva; roles Administrador/Director, motivo formal y confirmación explícita; auditoría de reversión separada que conserva AuditoriaMigraciones; idempotencia y procesamiento reanudable.
+- Correcciones de revisión: USER dejó de ejecutar compensaciones durante previewOnly; los tres servicios propietarios rechazan IDs de destino ambiguos; los escaneos de dependencias fallan cerrados ante JSON candidato malformado; Administrador/Director pueden actuar dentro de su institución sin cambiar las restricciones de propiedad en reanudación normal.
+- Pruebas de regresión: 32/32 Node PASS, 0 FAIL; 4/4 node --check PASS para ACCOUNTING, ACADEMIC, USER y UI; git diff --check PASS. GitHub Actions run 47099831691, SHA exacto 76e6fced340462eb185beabd1d0159213994b75e, job SUCCESS, Node.js 24.
+- Node CLI local NOT RUN: git clone falló por DNS (Could not resolve host: github.com). La suite completa y las comprobaciones se ejecutaron en CI remoto; no se etiqueta como ejecución local.
+- Revisión de concurrencia: los compensadores propietarios revalidan estado y snapshot bajo ScriptLock; los cambios del ledger y la auditoría usan lock e idempotencia. No se afirma una prueba de carga en runtime real de Apps Script.
+- Archivos funcionales de la tarea: backend/accounting-service/Code.gs; backend/academic-service/Code.gs; backend/user-service/Code.gs; js/accounting.js; tests/contracts/accounting-import-batch-rollback.contract.test.js; .github/workflows/accounting-import-batch-resume.yml. Registros de continuidad: Plan Maestro, changueslogs, beta_test e índice de checkpoints.
+- Beta: BETA-FUNC-159 registra despliegues privados, Sheets aisladas, rollback de INSERT/UPDATE, dependencias, conflictos por cambios posteriores, permisos, confirmación, auditoría e idempotencia. Estado Pendiente beta; no bloquea el cierre de código/CI.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-087 / F30-Task05 (PM-04, P0, orden 5), simulación de impacto de restauración de respaldos. No declara dependencias; el preview actual solo compara conteos y faltan diff granular, persistencia de simulación y restauración selectiva con integridad.
+===============================================================================

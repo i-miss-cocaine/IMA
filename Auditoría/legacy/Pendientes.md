@@ -6665,7 +6665,7 @@ REGLA RECTORA INNEGOCIABLE DEL BACKLOG:
   - [ ] Repetir una reversión completada no altera nuevamente los datos de la base de datos.
   - [ ] Una importación sin snapshot suficiente no puede revertirse mediante operaciones destructivas improvisadas.
 - **Dependencias:** F41-Task02, `AuditoriaMigraciones`.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; validación real Apps Script/Sheets/Drive Pendiente beta (no bloqueante).
 
 ---
 ---
