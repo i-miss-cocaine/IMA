@@ -176,24 +176,29 @@ test("el analizador Excel detecta encabezados duplicados, fórmulas sin caché, 
   assert.ok(result.warnings.some(item=>item.code==="HEADER_ROW_SHIFTED"));
 });
 
-test("el clasificador PDF del navegador diferencia texto, escaneo y contenido mixto por página", async () => {
+test("el clasificador PDF del navegador distingue texto, vectores, escaneo, mixto y páginas vacías", async () => {
   const start = teacher.indexOf("window.analyzePdfDocumentStructure = async function(pdfDocument)");
   const end = teacher.indexOf("\n    function renderPdfValidationSummary_",start);
   assert.notEqual(start,-1);
   const assignment = teacher.slice(start,end).replace(/;\s*$/, "");
-  const window = {pdfjsLib:{OPS:{paintImageXObject:1,paintJpegXObject:2,paintInlineImageXObject:3,paintImageMaskXObject:4,paintImageMaskXObjectGroup:5}}};
+  const window = {pdfjsLib:{OPS:{paintImageXObject:1,paintJpegXObject:2,paintInlineImageXObject:3,
+    paintImageMaskXObject:4,paintImageMaskXObjectGroup:5,constructPath:6,stroke:7}}};
   const analyze = new Function("window",assignment+";return window.analyzePdfDocumentStructure;")(window);
   const pages = [
-    {text:true,image:false},{text:false,image:true},{text:true,image:true},{text:false,image:false}
+    {text:true,image:false,vector:false},{text:false,image:false,vector:true},
+    {text:false,image:true,vector:false},{text:true,image:true,vector:false},{text:false,image:false,vector:false}
   ];
   const result = await analyze({numPages:pages.length,getPage:async n=>({
     getTextContent:async()=>({items:pages[n-1].text?[{str:"texto"}]:[]}),
-    getOperatorList:async()=>({fnArray:pages[n-1].image?[1]:[]})
+    getOperatorList:async()=>({fnArray:[
+      ...(pages[n-1].image?[1]:[]),...(pages[n-1].vector?[6,7]:[])
+    ]})
   })});
-  assert.equal(result.pageCount,4);
+  assert.equal(result.pageCount,5);
   assert.equal(result.textPages,1);
+  assert.equal(result.vectorPages,1);
   assert.equal(result.scannedPages,1);
   assert.equal(result.mixedPages,1);
-  assert.equal(result.emptyOrVectorOnlyPages,1);
-  assert.deepEqual(result.pages.map(item=>item.classification),["DIGITAL","ESCANEADO","MIXTO","SIN_CONTENIDO_DETECTABLE"]);
+  assert.equal(result.emptyPages,1);
+  assert.deepEqual(result.pages.map(item=>item.classification),["DIGITAL","VECTORIAL","ESCANEADO","MIXTO","VACIA"]);
 });
