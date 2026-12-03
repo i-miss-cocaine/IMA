@@ -2355,7 +2355,7 @@ function accountingImportPreviewRollbackRow_(input, row) {
   conflicts = conflicts.concat(ownerConflicts);
   return {
     rowIndex: row.rowIndex, sourceRowNumber: row.sourceRowNumber, operationType: row.operationType,
-    canRevert: ownerResult.canCompensate === true && conflicts.length === 0,
+    canRevert: ownerResult.canCompensate === true && conflicts.filter(function(conflict) { return !conflict.field; }).length === 0,
     alreadyReverted: false, safeFields: Array.isArray(ownerResult.safeFields) ? ownerResult.safeFields : [],
     dependencies: Array.isArray(ownerResult.dependencies) ? ownerResult.dependencies : [],
     conflicts: conflicts, ownershipKey: ownershipKey,
@@ -2384,10 +2384,13 @@ function previewImportRollbackImpact(payload) {
     summary: summary, rows: plans };
 }
 function accountingImportUpdateRollbackAudit_(sheet, rowNumber, status, summary, conflicts) {
-  sheet.getRange(rowNumber, 7, 1, 5).setValues([[
-    status, JSON.stringify(summary || {}), JSON.stringify(conflicts || []),
-    sheet.getRange(rowNumber, 10).getValue(), status === "PROCESSING" ? "" : new Date()
-  ]]);
+  return accountingWithImportLock_(function() {
+    sheet.getRange(rowNumber, 7, 1, 5).setValues([[
+      status, JSON.stringify(summary || {}), JSON.stringify(conflicts || []),
+      sheet.getRange(rowNumber, 10).getValue(), status === "PROCESSING" ? "" : new Date()
+    ]]);
+    return true;
+  });
 }
 function revertDataImportBatch(payload) {
   var input = payload || {}, reason = String(input.motivo || input.reason || "").trim();
@@ -2398,29 +2401,29 @@ function revertDataImportBatch(payload) {
   var preview = previewImportRollbackImpact(input);
   if (preview.status !== "success") return preview;
   var ss = validation.ss, actor = validation.actor, executionId = validation.executionId;
-  var auditSheet = accountingImportEnsureRollbackAuditSheet_(ss);
+  var auditSheet, auditRow = 0, rollbackId = "";
   var idempotencyKey = migrationHash_(migrationStableJson_({
     executionId: executionId, actorUserId: actor.userId, reason: reason
   }));
-  var auditRow = accountingImportFindRollbackAuditRow_(auditSheet, idempotencyKey);
-  var rollbackId;
-  if (auditRow) {
-    var existingAudit = auditSheet.getDataRange().getValues()[auditRow - 1];
-    rollbackId = String(existingAudit[0] || "");
-    var existingStatus = String(existingAudit[6] || "");
-    if (existingStatus !== "PROCESSING") {
-      var existingSummary = {};
-      try { existingSummary = JSON.parse(String(existingAudit[7] || "{}")); } catch (ignored) {}
-      return { status: "success", rollbackId: rollbackId, executionId: executionId,
-        estado: existingStatus.toLowerCase(), idempotent: true, summary: existingSummary };
-    }
-  } else {
-    rollbackId = "RBK-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
-    accountingWithImportLock_(function() {
+  accountingWithImportLock_(function() {
+    auditSheet = accountingImportEnsureRollbackAuditSheet_(ss);
+    auditRow = accountingImportFindRollbackAuditRow_(auditSheet, idempotencyKey);
+    if (!auditRow) {
+      rollbackId = "RBK-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
       auditSheet.appendRow([rollbackId, executionId, actor.institutionId, actor.userId, reason,
         new Date(), "PROCESSING", "{}", "[]", idempotencyKey, ""]);
-    });
-    auditRow = auditSheet.getLastRow();
+      auditRow = auditSheet.getLastRow();
+    } else {
+      rollbackId = String(auditSheet.getDataRange().getValues()[auditRow - 1][0] || "");
+    }
+  });
+  var existingAudit = auditSheet.getDataRange().getValues()[auditRow - 1];
+  var existingStatus = String(existingAudit[6] || "");
+  if (existingStatus && existingStatus !== "PROCESSING") {
+    var existingSummary = {};
+    try { existingSummary = JSON.parse(String(existingAudit[7] || "{}")); } catch (ignored) {}
+    return { status: "success", rollbackId: rollbackId, executionId: executionId,
+      estado: existingStatus.toLowerCase(), idempotent: true, summary: existingSummary };
   }
   var rowByIndex = Object.create(null);
   validation.rows.forEach(function(row) { rowByIndex[String(row.rowIndex)] = row; });
@@ -2472,17 +2475,30 @@ function revertDataImportBatch(payload) {
       conflicts.push({ sourceRowNumber: plan.sourceRowNumber, conflicts: rowError });
     }
   }
-  var pendingSafe = preview.rows.filter(function(plan) {
-    return plan.canRevert && !plan.alreadyReverted && !rowByIndex[String(plan.rowIndex)].rollbackStatus;
-  }).length;
-  var estado = pending > 0 ? "processing" : (completed + partial === 0 ? "blocked" : (partial || blocked ? "partial" : "completed"));
+  var allLedgerRows = accountingImportReadBatchRows_(ss, executionId).filter(function(row) { return row.estado === "completada"; });
+  var counts = { COMPENSATED: 0, PARTIAL: 0, CONFLICT: 0, PENDING: 0 };
+  var allConflicts = [];
+  allLedgerRows.forEach(function(row) {
+    var status = String(row.rollbackStatus || "PENDING").toUpperCase();
+    if (counts[status] !== undefined) counts[status]++;
+    if (status === "CONFLICT" || status === "PARTIAL") {
+      var rowConflicts = [];
+      try { rowConflicts = JSON.parse(row.rollbackConflictsJson || "[]"); } catch (ignoredConflicts) {}
+      allConflicts.push({ sourceRowNumber: row.sourceRowNumber, conflicts: rowConflicts });
+    }
+  });
+  var pendingCount = counts.PENDING;
+  var estado = pendingCount > 0 ? "processing" : (counts.COMPENSATED + counts.PARTIAL === 0 ? "blocked" :
+    (counts.PARTIAL || counts.CONFLICT ? "partial" : "completed"));
   var summary = {
-    totalRecords: preview.summary.totalRecords, completedThisCall: completed, partialThisCall: partial,
-    blockedThisCall: blocked, pendingThisCall: pending, processedThisCall: processed,
-    recordsToRestore: preview.summary.recordsToRestore, recordsToDelete: preview.summary.recordsToDelete,
-    dependenciesBlocked: preview.summary.dependenciesBlocked, fieldConflicts: preview.summary.fieldConflicts
+    totalRecords: allLedgerRows.length, compensated: counts.COMPENSATED, partial: counts.PARTIAL,
+    blocked: counts.CONFLICT, pending: pendingCount, completedThisCall: completed,
+    partialThisCall: partial, blockedThisCall: blocked, pendingThisCall: pending,
+    processedThisCall: processed, recordsToRestore: preview.summary.recordsToRestore,
+    recordsToDelete: preview.summary.recordsToDelete, dependenciesBlocked: preview.summary.dependenciesBlocked,
+    fieldConflicts: preview.summary.fieldConflicts
   };
-  accountingImportUpdateRollbackAudit_(auditSheet, auditRow, estado.toUpperCase(), summary, conflicts);
+  accountingImportUpdateRollbackAudit_(auditSheet, auditRow, estado.toUpperCase(), summary, allConflicts);
   return { status: "success", rollbackId: rollbackId, executionId: executionId, estado: estado,
     idempotent: false, summary: summary, conflicts: conflicts };
 }

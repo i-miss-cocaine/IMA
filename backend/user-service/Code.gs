@@ -2973,7 +2973,7 @@ function doPost(e) {
     }
 
     // [TASK-045] Verificación de Idempotencia previa para operaciones no-consulta
-    if (action.indexOf("get") !== 0) {
+    if (action.indexOf("get") !== 0 && !(payload && payload.previewOnly === true)) {
       const cachedResult = checkAndRegisterIdempotencyKey(action, payload);
       if (cachedResult) {
         return textResponse(cachedResult);

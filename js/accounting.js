@@ -3261,6 +3261,7 @@ let migrationImportState = {
 
 let migrationImportExecutionId = "";
 let migrationImportRollbackPreview = null;
+let migrationImportRollbackReason = "";
 let migrationImportBatchPending = false;
 const MIGRATION_IMPORT_EXECUTION_STORAGE_KEY = "ima:accounting:migration-execution";
 
@@ -3801,12 +3802,13 @@ function renderMigrationImportModule(container) {
   });
   if (rollbackConfirmButton) rollbackConfirmButton.addEventListener("click", async function() {
     if (!migrationImportExecutionId || !migrationImportRollbackPreview || migrationImportRollbackPreview.canRevert !== true) return;
-    const reason = String(window.prompt("Indique el motivo formal de la reversión (mínimo 10 caracteres):") || "").trim();
+    const reason = migrationImportRollbackReason || String(window.prompt("Indique el motivo formal de la reversión (mínimo 10 caracteres):") || "").trim();
     if (reason.length < 10 || reason.length > 500) {
       const results = document.getElementById("migration-import-results");
       if (results) results.textContent = "La reversión requiere un motivo formal de 10 a 500 caracteres.";
       return;
     }
+    migrationImportRollbackReason = reason;
     if (!window.confirm("Se revertirán únicamente los cambios seguros; los conflictos y dependencias se conservarán. ¿Confirma esta operación auditada?")) return;
     rollbackConfirmButton.disabled = true;
     rollbackConfirmButton.textContent = "Revirtiendo…";
@@ -3825,9 +3827,10 @@ function renderMigrationImportModule(container) {
       } while (attempts < 20);
       if (results) results.textContent = "Reversión " + String(response.estado || "finalizada") +
         ". ID: " + String(response.rollbackId || "") + " · resumen: " + JSON.stringify(response.summary || {}) +
-        (response.conflicts && response.conflicts.length ? " · conflictos: " + response.conflicts.length : "");
+        (response.conflicts && response.conflicts.length ? " · conflictos: " + JSON.stringify(response.conflicts.slice(0, 10)) : "");
       if (response.estado !== "processing") {
         migrationImportRollbackPreview = null;
+        migrationImportRollbackReason = "";
         rollbackConfirmButton.hidden = true;
         rollbackPreviewButton.hidden = true;
       } else {
