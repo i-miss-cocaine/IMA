@@ -9300,7 +9300,17 @@ function getAcademicSupervisionReadContext_(payload, ss) {
   }
 
   const supervisionSheet = ss.getSheetByName("SupervisionesDocentes");
-  const allRows = supervisionSheet ? supervisionSheet.getDataRange().getValues().slice(1) : [];
+  let supervisionValues = [];
+  if (supervisionSheet) {
+    try { supervisionValues = supervisionSheet.getDataRange().getValues(); }
+    catch (_) { return { authorized: false, code: "SUPERVISION_SOURCE_UNAVAILABLE" }; }
+    const supervisionHeaders = ["SupervisionID", "DocenteUserID", "SupervisorUserID", "FechaProgramada", "Grado", "Seccion", "Asignatura", "TipoSupervision", "RubricaID", "Estado", "ObservacionesAdmin", "FechaCreacion"];
+    const actualHeaders = (supervisionValues[0] || []).slice(0, supervisionHeaders.length).map(value => String(value || "").trim());
+    if (!supervisionValues.length || JSON.stringify(actualHeaders) !== JSON.stringify(supervisionHeaders)) {
+      return { authorized: false, code: "SUPERVISION_SCHEMA_MISMATCH" };
+    }
+  }
+  const allRows = supervisionValues.slice(1);
   const idCounts = Object.create(null);
   allRows.forEach(row => {
     const id = String(row[0] || "").trim();
