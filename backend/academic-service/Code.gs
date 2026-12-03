@@ -1337,6 +1337,7 @@ function clearRequestAuthorizationContext_(payload) {
   delete payload._imaVerifiedSessionToken;delete payload._imaVerifiedSessionClaims;delete payload._imaAuthorizationCache;
   delete payload._imaVerifiedAcademicIdentity;delete payload._imaVerifiedDepartmentScope;
   delete payload._verifiedUserId;delete payload._verifiedRole;delete payload._delegatedFrom;delete payload._delegationId;delete payload._executorUserId;
+  delete payload.skipLock;delete payload.isInternalCall;
 }
 function validateRolePermission(action, payload) {
   const permissionAction=getRequestPermissionAction_(action,payload);
@@ -2203,7 +2204,7 @@ function createAdmissionRequest(payload) {
     }
 
     // Generación de ID Atómico de Solicitud (sin usar marcas de tiempo como único mecanismo)
-    const idGen = generateInstitutionalId({ entityType: "SolicitudAdmision", prefix: "ADM-", skipLock: true });
+    const idGen = generateInstitutionalId({ entityType: "SolicitudAdmision", prefix: "ADM-" }, true);
     const now = new Date();
     const solicitudId = String(idGen && idGen.generatedId || "").trim();
     if (!solicitudId) throw new Error("ADMISSION_ID_GENERATION_FAILED");
@@ -2946,7 +2947,7 @@ function scheduleAdmissionInterview(payload) {
       });
       if (existing) throw new Error("Conflicto de horario del evaluador.");
     }
-    const idGen = generateInstitutionalId({ entityType: "EntrevistaAdmision", prefix: "ENT-ADM-", skipLock: true });
+    const idGen = generateInstitutionalId({ entityType: "EntrevistaAdmision", prefix: "ENT-ADM-" }, true);
     const entrevistaId = (idGen && idGen.generatedId) ? idGen.generatedId : ("ENT-ADM-" + Date.now());
     const now = new Date();
     sheet.appendRow([entrevistaId, solicitudId, fecha, horaInicio, horaFin, evaluatorId, lugarEnlace || "Campus Principal", modalidad || "Presencial", "Programada", observaciones || "", now]);
@@ -3050,7 +3051,7 @@ function saveAdmissionEvaluation(payload) {
     const sheet = getOrCreateSheet(ctx.ss, "EvaluacionesAdmision");
     const now = new Date();
     // El ID y el append se serializan porque el generador se invoca con skipLock.
-    const idGen = generateInstitutionalId({ entityType: "EvaluacionAdmision", prefix: "EVAL-ADM-", skipLock: true });
+    const idGen = generateInstitutionalId({ entityType: "EvaluacionAdmision", prefix: "EVAL-ADM-" }, true);
     const evalId = (idGen && idGen.generatedId) ? idGen.generatedId : ("EVAL-ADM-" + Date.now());
     const evaluatorId = String(ctx.actor.userId).trim();
     sheet.appendRow([
@@ -3170,7 +3171,7 @@ function addToWaitlist(payload) {
         String(row[7] || "").trim() === "En_Espera";
     });
     const posicion = sameGroup.length + 1;
-    const idGen = generateInstitutionalId({ entityType: "ListaEsperaAdmision", prefix: "ESP-", skipLock: true });
+    const idGen = generateInstitutionalId({ entityType: "ListaEsperaAdmision", prefix: "ESP-" }, true);
     const esperaId = String(idGen && idGen.generatedId || ("ESP-" + Date.now())).trim();
     if (!esperaId || waitData.slice(1).some(function(row) { return String(row[0] || "").trim() === esperaId; })) {
       throw new Error("RESOURCE_CONFLICT_WAITLIST_ID");
@@ -3691,55 +3692,60 @@ function reopenAdmissionRequest(payload) {
       message: "Solicitud " + requestId + " reabierta exitosamente." };
   } finally {
     if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
-    }
-  }
-}
-
-function generateInstitutionalId(payload) {
-  const { entityType, prefix, skipLock } = payload || {};
+   function generateInstitutionalId(payload, lockAlreadyHeld) {
+  const input = payload || {};
+  const entityType = String(input.entityType || "").trim();
+  const requestedPrefix = String(input.prefix || "").trim();
   if (!entityType) throw new Error("entityType es requerido.");
-  const pfx = prefix || entityType.substring(0, 3).toUpperCase() + "-";
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  let sheet = ss.getSheetByName("SecuenciasIDs");
-  if (!sheet) {
-    sheet = ss.insertSheet("SecuenciasIDs");
-    sheet.appendRow(["Entidad", "Prefijo", "UltimoNumero", "FechaActualizacion"]);
-    SpreadsheetApp.flush();
-  }
-
-  let hasLock = false;
+  const defaultPrefix = entityType.substring(0, 3).toUpperCase() + "-";
+  const headers = ["Entidad", "Prefijo", "UltimoNumero", "FechaActualizacion"];
   const lock = LockService.getScriptLock();
+  let hasLock = false;
   try {
-    if (!skipLock) {
+    if (lockAlreadyHeld !== true) {
       hasLock = lock.tryLock(10000);
-      if (!hasLock) {
-        throw new Error("Servicio ocupado procesando secuencias de identificadores en paralelo. Por favor reintente en unos segundos.");
-      }
+      if (!hasLock) throw new Error("Servicio ocupado procesando secuencias de identificadores en paralelo. Por favor reintente en unos segundos.");
+    }
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    let sheet = ss.getSheetByName("SecuenciasIDs");
+    if (!sheet) {
+      sheet = ss.insertSheet("SecuenciasIDs");
+      sheet.appendRow(headers);
+      SpreadsheetApp.flush();
     }
     const data = sheet.getDataRange().getValues();
-    let nextNum = 1;
-    let idx = -1;
+    const actualHeaders = (data[0] || []).map(value => String(value || "").trim());
+    if (!data.length || JSON.stringify(actualHeaders) !== JSON.stringify(headers)) {
+      throw new Error("ID_SEQUENCE_SCHEMA_MISMATCH");
+    }
+    const matches = [];
     for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim().toLowerCase() === String(entityType).trim().toLowerCase()) {
-        idx = i;
-        nextNum = parseInt(data[i][2] || 0) + 1;
-        break;
-      }
+      if (String(data[i][0] || "").trim().toLowerCase() === entityType.toLowerCase()) matches.push({ index: i, row: data[i] });
     }
-    const formattedId = pfx + String(nextNum).padStart(6, '0');
+    if (matches.length > 1) throw new Error("ID_SEQUENCE_AMBIGUOUS");
+    let nextNum = 1;
+    let rowIndex = -1;
+    let effectivePrefix = requestedPrefix || defaultPrefix;
+    if (matches.length === 1) {
+      rowIndex = matches[0].index;
+      const storedPrefix = String(matches[0].row[1] || "").trim();
+      const lastNumber = Number(matches[0].row[2]);
+      if (!storedPrefix || (requestedPrefix && requestedPrefix !== storedPrefix)) throw new Error("ID_SEQUENCE_PREFIX_CONFLICT");
+      if (!Number.isSafeInteger(lastNumber) || lastNumber < 0) throw new Error("ID_SEQUENCE_VALUE_INVALID");
+      effectivePrefix = storedPrefix;
+      nextNum = lastNumber + 1;
+      if (!Number.isSafeInteger(nextNum)) throw new Error("ID_SEQUENCE_VALUE_INVALID");
+    }
+    const formattedId = effectivePrefix + String(nextNum).padStart(6, "0");
     const now = new Date();
-    if (idx !== -1) {
-      sheet.getRange(idx + 1, 3, 1, 2).setValues([[nextNum, now]]);
-    } else {
-      sheet.appendRow([entityType, pfx, nextNum, now]);
-    }
+    if (rowIndex !== -1) sheet.getRange(rowIndex + 1, 3, 1, 2).setValues([[nextNum, now]]);
+    else sheet.appendRow([entityType, effectivePrefix, nextNum, now]);
     SpreadsheetApp.flush();
     return { status: "success", generatedId: formattedId, sequence: nextNum };
   } finally {
-    if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
+    if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}    try { lock.releaseLock(); } catch (_) {}
     }
   }
 }
@@ -3973,9 +3979,9 @@ function convertAdmissionToStudent(payload) {
     }
 
     const now = new Date();
-    const expGen = generateInstitutionalId({ entityType: "ExpedienteEstudiante", prefix: "EXP-", skipLock: true });
-    const codeGen = generateInstitutionalId({ entityType: "CodigoEstudiante", prefix: "STU-", skipLock: true });
-    const personaGen = generateInstitutionalId({ entityType: "Persona", prefix: "PER-", skipLock: true });
+    const expGen = generateInstitutionalId({ entityType: "ExpedienteEstudiante", prefix: "EXP-" }, true);
+    const codeGen = generateInstitutionalId({ entityType: "CodigoEstudiante", prefix: "STU-" }, true);
+    const personaGen = generateInstitutionalId({ entityType: "Persona", prefix: "PER-" }, true);
         const generatedExpId = (expGen && expGen.generatedId) ? expGen.generatedId : ("EXP-" + Date.now());
     let code = (codeGen && codeGen.generatedId) ? codeGen.generatedId : ("STU-" + Date.now());
     let targetPersonaId = (personaGen && personaGen.generatedId) ? personaGen.generatedId : ("PER-" + Date.now());
@@ -4074,7 +4080,7 @@ function convertAdmissionToStudent(payload) {
         const parentUserId = String(parentUserRow[0] || "").trim();
         const dupRel = relData.slice(1).find(function(rel){return String(rel[1]||"").trim()===finalExpId && String(rel[2]||"").trim()===parentUserId;});
         if (!dupRel) {
-          const relGen = generateInstitutionalId({ entityType: "RelacionFamiliar", prefix: "REL-", skipLock: true });
+          const relGen = generateInstitutionalId({ entityType: "RelacionFamiliar", prefix: "REL-" }, true);
           const relId = (relGen && relGen.generatedId) ? relGen.generatedId : ("REL-" + Date.now());
           relSheet.appendRow([relId, finalExpId, parentUserId, "Padre/Tutor", "Verificada", now, "", "Vinculación transferida desde solicitud " + solicitudId + "."]);
           const insertedRelationRow = relSheet.getLastRow();
@@ -4088,7 +4094,7 @@ function convertAdmissionToStudent(payload) {
         const invData = invSheet.getDataRange().getValues();
         const existingInvitation = invData.slice(1).find(function(inv){return String(inv[1]||"").trim()===finalExpId && String(inv[2]||"").trim().toLowerCase()===emailContacto && String(inv[6]||"").trim()==="Activa";});
         if (!existingInvitation) {
-          const invGen = generateInstitutionalId({ entityType: "InvitacionVinculacion", prefix: "INV-", skipLock: true });
+          const invGen = generateInstitutionalId({ entityType: "InvitacionVinculacion", prefix: "INV-" }, true);
           const invId = (invGen && invGen.generatedId) ? invGen.generatedId : ("INV-" + Date.now());
           const token = "TOK-" + Utilities.getUuid();
           const expDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -4141,7 +4147,7 @@ function convertAdmissionToStudent(payload) {
     const existingMovement = findAdmissionConversionMovement_(movData, finalExpId, anolectivo, solicitudId, matriculaRealId);
     let movId = existingMovement ? existingMovement[0] : "";
     if (!existingMovement) {
-      const movGen = generateInstitutionalId({ entityType: "MovimientoEstudiante", prefix: "MOV-", skipLock: true });
+      const movGen = generateInstitutionalId({ entityType: "MovimientoEstudiante", prefix: "MOV-" }, true);
       movId = (movGen && movGen.generatedId) ? movGen.generatedId : ("MOV-" + Date.now());
       movSheet.appendRow([
         movId, finalExpId, matriculaRealId, anolectivo, "IngresoNuevo", "", "", grado, targetSeccion, now,
@@ -23306,7 +23312,7 @@ function uploadStudentDocument(payload) {
       historyAppendAttempted=true;
       historySheet.appendRow([historyId,docId,old[4]||"",old[5]||"","",old[7]||now,actor.userId,"Sustitución por nueva versión subida",now,String(old[13]||"legacy"),oldHash]);
       sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
-    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-",skipLock:true});docId=id&&id.generatedId?String(id.generatedId):"DOC-"+Utilities.getUuid().replace(/-/g,"").slice(0,20);version="1.0";
+    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);docId=id&&id.generatedId?String(id.generatedId):"DOC-"+Utilities.getUuid().replace(/-/g,"").slice(0,20);version="1.0";
       expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,fechaVencimiento,"EnRevision",actor.userId,"",observaciones,version,"","",importBatchId,""];
       sheet.appendRow(expectedDocumentRow);
     }
