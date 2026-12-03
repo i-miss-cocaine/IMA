@@ -265,7 +265,7 @@ function migrationRollbackFindDependencies_(ss, targetSheetName, identifierValue
               if (migrationRollbackContainsIdentifier_(JSON.parse(text), identifiers)) {
                 matchedFields.push(headers[column] || ("Columna" + (column + 1)));
               }
-            } catch (ignoredJson) {}
+            } catch (ignoredJson) { verified = false; }
           }
         });
         if (matchedFields.length) dependencies.push({
@@ -366,10 +366,15 @@ function compensateTrustedMigrationWrite_(p) {
     if (state !== "APPLIED") throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
     const target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
     const rows = target.getDataRange().getValues();
-    let rowNumber = -1, current = null;
-    for (let r = 1; r < rows.length; r++) if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) {
-      rowNumber = r + 1; current = rows[r].slice(0, schema.headers.length); break;
+    var targetMatches = [];
+    for (var r = 1; r < rows.length; r++) {
+      if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) {
+        targetMatches.push({ rowNumber: r + 1, row: rows[r] });
+      }
     }
+    if (targetMatches.length > 1) throw new Error("MIGRATION_COMPENSATION_TARGET_AMBIGUOUS");
+    var rowNumber = targetMatches.length ? targetMatches[0].rowNumber : -1;
+    var current = targetMatches.length ? targetMatches[0].row.slice(0, schema.headers.length) : null;
     const laterChangedFields = migrationRollbackFindLaterChangedFields_(entries, journalIndex, String(entry[1] || ""), String(entry[2] || ""), schema.headers);
     const identifiers = migrationRollbackCollectIdentifiers_(before, after, schema.headers, input.additionalDependencyIds || []);
     const dependencyScan = migrationRollbackFindDependencies_(ss, schema.sheet, identifiers);
