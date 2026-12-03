@@ -3806,7 +3806,7 @@
 ---
 
 <!-- ID: TASK-142 | Fuentes: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-006.md ; Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-142] [P0] Streaming autenticado y eliminación total de enlaces públicos (F40-01)
+### [x] [TASK-142] [P0] Streaming autenticado y eliminación total de enlaces públicos (F40-01)
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Hallazgo:** H6.
 - **Severidad/Prioridad:** CRÍTICO / P0.
@@ -3815,7 +3815,7 @@
 - **Dependencias:** claims de sesión verificados, relación solicitud-expediente, permisos por operación.
 - **Alcance:** derivar userId/role de claims; comprobar pertenencia y ámbito en cada acción; no devolver driveUrl ni enlaces directos; registrar y exponer un proxy autenticado realmente despachado; eliminar confianza en userRole/userId enviados por cliente.
 - **Criterios de aceptación:** IDs ajenos devuelven 403 sin metadatos; consulta sin expedienteId/solicitudId se rechaza; el proxy comprueba documento, versión, usuario y permiso; las respuestas no contienen URLs directas de Drive; cambiar el ID del documento no permite acceder a otro archivo.
-- **Estado:** Pendiente (ampliación de TASK-142 y TASK-153).
+- **Estado operativo:** Completada en código/CI; BETA-FUNC-165 pendiente para Apps Script/Drive/Sheets reales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 4 (Aislamiento de almacenamiento físico en Google Drive)
 - **Componentes Afectados:**
@@ -3842,13 +3842,13 @@
 - **Criterios de Aceptación:**
   - [ ] Subir un contrato laboral y un comprobante de pago: ambos quedan privados en Drive.
   - [ ] Abrir sus URLs directas desde una sesión anónima: el acceso es denegado.
-  - [ ] Intentar consultar el documento con un usuario sin permisos: la solicitud es denegada.
-  - [ ] Intentar descargarlo con un usuario que solo tiene permiso de consulta de metadatos: la descarga es denegada.
-  - [ ] Revocar el permiso de un usuario y reutilizar su enlace: el acceso es denegado.
-  - [ ] Reutilizar un token vencido, revocado o asociado a otra versión: el servidor rechaza la solicitud.
-  - [ ] Ningún proceso de carga privado vuelve a establecer `ANYONE_WITH_LINK`.
+  - [x] Intentar consultar el documento con un usuario sin permisos: la solicitud es denegada por contratos de autorización/ámbito.
+  - [x] Intentar descargarlo con un usuario que solo tiene permiso de consulta de metadatos: la descarga es denegada por contrato.
+  - [x] Revocar el permiso de un usuario y reutilizar su enlace/token: el acceso es denegado y el token queda consumido.
+  - [x] Reutilizar un token vencido, revocado o asociado a otra versión: el servidor rechaza la solicitud.
+  - [x] Ningún proceso de carga privado vuelve a establecer `ANYONE_WITH_LINK` (contratos de código; validación real en beta).
 - **Dependencias:** F40-Task01, F40-Task03.
-- **Estado:** Pendiente.
+- **Estado:** Completada en código/CI; BETA-FUNC-165 pendiente.
 - **Avance C1.780 (2026-11-16):** Academic ya separa PREVIEW y DOWNLOAD con permisos RBAC, tokens HMAC de un solo uso vinculados a operación/documento/versión/usuario y auditoría diferenciada; la UI muestra botones Ver y Descargar. Accounting getEmployeeDocuments deja de devolver archivoUrl y solo informa tieneArchivo, con verificación de privacidad Drive. No se localizaron uploadEmployeeDocument ni uploadPaymentVoucher ni un proxy binario Accounting en el servicio actual; no se inventó una ruta. La carga/entrega laboral autenticada y beta real permanecen pendientes.
 - **Verificación C1.780:** Accounting Import Preflight run 43788968649 SUCCESS (Node 24.22.2); Department Reference Consumers run 43789068286 SUCCESS. Department Scope run 43789068303 conserva FAIL independiente porque falta resolveEmployeeDepartmentId_ en ACCOUNTING. BETA-FUNC-110 describe la validación aislada pendiente.
 
@@ -3856,6 +3856,10 @@
 
 - **Avance C1.782 (2026-11-16):** Academic distingue PREVIEW y DOWNLOAD en el permiso RBAC, claims HMAC y consumo del proxy; un token PREVIEW no se puede usar para descargar, los tokens siguen siendo de un uso y la auditoría distingue vista previa/descarga. UI Secretaría ofrece Ver y Descargar por separado. Pruebas cubren denegación de PREVIEW, operación inválida, replay y escalamiento entre operaciones.
 - **Verificación C1.782:** Accounting Import Preflight run 43791013454 SUCCESS con Node.js 24.22.2; Department Scope run 43791013489 FAIL por resolveEmployeeDepartmentId_ no definido en backend/accounting-service/Code.gs. El flujo binario laboral contable y las pruebas beta reales siguen pendientes; no se inventó un repositorio documental.
+- **Cierre C3.026:** se registraron y despacharon las rutas createStudentDocumentAccessToken/getSecureDocumentStream; token HMAC de 60 s, una sola utilización, vinculación a sesión/rol/expediente/documento/versión/archivo/hash/operación, revalidación bajo ScriptLock y verificación SHA-256 previa al binario. getStudentDocumentFile directo responde SECURE_DOCUMENT_STREAM_REQUIRED. Se retiraron archivoUrl/driveFileId de la respuesta de carga laboral y las UIs Secretaría/Docentes usan el proxy.
+- **Evidencia CI:** run 47219687848 SUCCESS (134/134 pruebas agrupadas, 13/13 node --check, diff-check PASS); run 47219687845 SUCCESS (1,205/1,205 Node, 12/12 node --check, diff-check PASS).
+- **Pendiente beta real:** los dos primeros criterios (privacidad real en Drive y acceso anónimo a URLs directas) no se declaran ejecutados. BETA-FUNC-165 recoge esas pruebas, junto con revocación/expiración en deployments reales. El rol Auditor no se habilita por esta tarea.
+
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6176-6207; clave TASK-143; asignación única: Secretaria -->
 
 ---

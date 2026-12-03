@@ -655,3 +655,21 @@
   9. Abrir las URLs directas de Drive desde una sesión anónima y desde un usuario fuera del ámbito; confirmar acceso denegado y ausencia de enlaces públicos.
 - **Resultado esperado:** ningún archivo alterado o no autorizado se entrega; hashes/versiones históricos permanecen inmutables; los archivos privados no se vuelven públicos; los errores no dejan filas ni archivos huérfanos.
 - **Evidencia requerida:** deployment/versiones, IDs anonimizados de documentos y archivos, SHA-256 de fixtures sintéticos, capturas redactadas de filas antes/después, logs de integridad, resultados de acceso anónimo y de usuarios fuera de ámbito, permisos efectivos y evidencia de concurrencia.
+
+BETA-FUNC-165 — TASK-142 / F40-01: proxy documental efímero y privacidad real en Drive
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas Node ni GitHub Actions.
+- **Objetivo:** validar en deployments reales que los archivos privados solo se entregan a través del proxy autenticado y que los tokens temporales no pueden reutilizarse tras revocación, expiración o cambio de versión.
+- **Precondiciones:** deployments USER, ACADEMIC y ACCOUNTING actualizados; hojas y carpetas Drive aisladas de prueba; usuarios sintéticos con permisos distintos; documentos de prueba sin datos reales.
+- **Pasos:**
+  1. Cargar un contrato laboral, un comprobante de pago y un documento estudiantil; comprobar en Drive que cada archivo permanece privado y que ninguna respuesta de carga entrega URL pública ni identificador de archivo para acceso directo.
+  2. Copiar las URLs directas de Drive y abrirlas desde navegador anónimo y desde un usuario ajeno al expediente; confirmar denegación.
+  3. Emitir un token DOWNLOAD y consumirlo una vez; repetir la misma solicitud y confirmar rechazo por replay.
+  4. Emitir un token PREVIEW y tratar de usarlo como DOWNLOAD; confirmar rechazo por operación vinculada.
+  5. Emitir un token y dejarlo expirar; confirmar rechazo. Repetir con token vinculado a otra sesión, usuario, rol, documento o versión.
+  6. Emitir un token con permiso vigente, revocar el permiso antes del consumo y confirmar denegación; el token no debe quedar reutilizable.
+  7. Cambiar el archivo o sus bytes en Drive sin actualizar el hash de la fila; confirmar que no se entrega el binario y se registra incidencia de integridad.
+  8. Intentar acceder con permiso de metadatos sin permiso de descarga; confirmar que la consulta no entrega bytes.
+  9. Verificar las UIs de Secretaría y Docentes en PREVIEW/DOWNLOAD y que el flujo maneja correctamente el envelope API versionado y el adaptador legacy.
+  10. Simular concurrencia de dos consumos del mismo token; solo uno puede completar y el segundo debe fallar.
+- **Resultado esperado:** no existe acceso anónimo a documentos privados; un token solo autoriza una operación, usuario, sesión, rol, documento y versión durante su TTL; la revocación se aplica antes de la entrega; cualquier discrepancia de hash bloquea el binario.
+- **Evidencia requerida:** deployment/versiones, IDs sintéticos anonimizados, capturas redactadas de permisos Drive, resultados anónimos, hashes antes/después, logs de auditoría, resultado de replay/expiración/revocación/concurrencia y versión de las UIs.

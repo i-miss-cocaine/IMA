@@ -7,7 +7,6 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
 
-| C3.016 | IMA-ITER-20261125-013 | PM-00A / TASK-505 / AUD-NG-225 cerrada; siguiente TASK-068 | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.017 | IMA-ITER-20261126-014 | PM-01 / TASK-068 cerrada; TASK-153 seleccionada | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 
 | C3.018 | IMA-ITER-20261202-015 | PM-01 / TASK-153 (F41-Task03) cerrada en código/CI; TASK-154 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
@@ -19,3 +18,4 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 
 | C3.024 | IMA-ITER-20261203-021 | TASK-133 y TASK-134 cerradas en código/CI; TASK-144 subflujo documental seleccionado; beta pendiente | Cerrado / siguiente subflujo en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.025 | IMA-ITER-20261203-022 | PM-06 / TASK-144 cerrada en código/CI; BETA-FUNC-164 pendiente; TASK-142 aislada como siguiente subflujo | Cerrado / siguiente subflujo en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
+| C3.026 | IMA-ITER-20261203-023 | PM-06 / TASK-142 (F40-01) cerrada en código/CI; BETA-FUNC-165 pendiente; TASK-106 por reconciliar y TASK-102 siguiente | Cerrado / siguiente tarea elegible en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |

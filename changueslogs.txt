@@ -5617,3 +5617,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commits funcionales y de contratos: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8; 4b049b10325b3ec8f0707d2080bfa1f2c599a9db; 3edd0715f273dec9844903d843c27bf51ba10bdd; e7bc390c7a35f23ce95be71a68e8f51690adf827; 11e33219ea600b28576b800c09272f39e5c94905.
 - HEAD funcional/CI: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
 - Siguiente subflujo: TASK-142 / F40-01; acceso Auditor pendiente del prerrequisito de rol/alcance.
+
+C3.026 — TASK-142 / F40-01 cerrada en código/CI.
+- Proxy documental ACADEMIC con tokens HMAC de 60 s, un solo uso y binding a usuario/rol/sesión/documento/expediente/versión/archivo/hash/operación; consume token bajo ScriptLock, revalida permiso/ámbito y verifica SHA-256 antes del binario.
+- getStudentDocumentFile directo queda deshabilitado; ACCOUNTING ya no devuelve archivoUrl/driveFileId en la carga laboral; UIs Secretaría/Docentes consumen el proxy y aceptan API envelope versionado o legacy.
+- CI: IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas, 13/13 node --check); Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node, 12/12 node --check); diff-check PASS.
+- Node CLI local NOT RUN; BETA-FUNC-165 pendiente para Apps Script/Drive/Sheets reales. No se concedió acceso Auditor.
+- Commits: c9e6882d022363e009ddf277d12099781ec30b74; cb69971d8c0ca8dc98324c441a10dc588e52cbec; c0129d305a33d14f5d181f2425fc0731790648b9. HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9.
+- Siguiente: TASK-106 reconciliación por evidencia vigente; después TASK-102. TASK-135 queda pendiente de resolver la referencia ausente TASK-118/F35-ID-Task01 y la centralización real del generador de IDs.

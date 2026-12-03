@@ -384,3 +384,12 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - CI final: run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check, diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check, diff-check PASS), Node.js 24.22.3.
 - HEAD funcional/CI verificado: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
 - BETA-FUNC-164 sigue Pendiente beta real; Node CLI local NOT RUN. Siguiente subflujo: TASK-142 / F40-01; no conceder acceso Auditor mientras su prerrequisito específico permanezca pendiente.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-142 / F40-01
+- TASK-142 cerrada en código/CI en C3.026. HEAD funcional verificado: c0129d305a33d14f5d181f2425fc0731790648b9.
+- Se implementó proxy ACADEMIC con token HMAC efímero de 60 s y un solo uso, vinculado a sesión, usuario, rol, documento, expediente/solicitud, versión, archivo, hash y operación; revalidación bajo ScriptLock, control de permiso/ámbito y verificación SHA-256 antes de entregar bytes.
+- Se deshabilitó el acceso directo getStudentDocumentFile; la carga laboral dejó de devolver archivoUrl/driveFileId; UIs Secretaría y Docentes usan el flujo token → proxy con soporte para API envelope y legacy.
+- CI final: IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas, 13/13 node --check); Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node, 12/12 node --check); diff-check PASS. Node CLI local NOT RUN.
+- BETA-FUNC-165 queda Pendiente beta para despliegues reales de Apps Script/Drive/Sheets, privacidad anónima, expiración, revocación y concurrencia. No se habilitó el rol Auditor.
+- Triage de siguiente trabajo: TASK-106 tiene todos sus criterios marcados y evidencia histórica de implementación; se reconciliará como completada en C3.027 usando la CI actual, sin repetir implementación. Luego TASK-102 es elegible (P0, sin dependencias declaradas). TASK-135 no se inicia: TASK-118/F35-ID-Task01 no tiene bloque original en pendientes/Otros/Pendientes.md y los generadores USER/ACADEMIC son copias con dominios ScriptLock distintos; se requiere resolver la fuente única de IDs antes del alcance que dependa de unicidad central. F39-Task04 del bloque original de TASK-135 queda por clasificar como condicional al flujo de importación.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
