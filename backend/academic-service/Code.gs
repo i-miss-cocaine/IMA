@@ -9744,7 +9744,7 @@ function saveSupervisionObservation(payload) {
       rowIndex = matches[0].rowIndex;
       updated = previous.slice();
       if (isSupervisor) {
-        updated[2] = JSON.stringify(input.respuestasRubrica || {});
+        if (input.respuestasRubrica !== undefined) updated[2] = JSON.stringify(input.respuestasRubrica || {});
         if (input.evidenciasTexto !== undefined) updated[3] = String(input.evidenciasTexto);
         if (input.fortalezasTexto !== undefined) updated[4] = String(input.fortalezasTexto);
         if (input.oportunidadesMejora !== undefined) updated[5] = String(input.oportunidadesMejora);
