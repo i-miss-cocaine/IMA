@@ -250,3 +250,32 @@ test("el clasificador PDF del servicio separa páginas vectoriales, escaneadas, 
   assert.equal(encrypted.verified,false);
   assert.equal(encrypted.reason,"PDF_ENCRYPTED");
 });
+
+
+test("el preflight excluye referencias huérfanas sin descartar filas relacionadas válidas", () => {
+  const studentSchema = { service:"ACADEMIC", sheet:"ExpedientesEstudiantes",
+    headers:["ExpedienteID","PersonaID","CodigoInstitucional"] };
+  const env = buildPreviewContext({
+    MIGRATION_OWNER_SCHEMAS_: { estudiante: studentSchema },
+    resolveAccountingIdentityFromSnapshot_: (snapshot, source, entity, legacyId) => ({
+      valid:true, idNuevoPlataforma:legacyId === "PER-1" ? "PERSON-1" : "PERSON-2"
+    }),
+    buildAccountingRelatedPersonExistenceSnapshot_: () => ({
+      verified:true, service:"USER", institutionId:"INST-1", existingTargetIds:["PERSON-1"], targetRows:[]
+    })
+  });
+  const result = env.build(basePayload({
+    tipoEntidad:"estudiante", destinoModulo:"ACADEMIC",
+    columnaMapeo:{identificador:"LegacyID",campos:{PersonaID:"PersonaLegada"}},
+    filasData:[
+      {LegacyID:"LEG-1",PersonaLegada:"PER-1"},
+      {LegacyID:"LEG-2",PersonaLegada:"PER-2"}
+    ]
+  }));
+  assert.equal(result.status,"success");
+  assert.equal(result.validForImport,false);
+  assert.equal(result.validForPartialImport,true);
+  assert.equal(result.filasValidas,1);
+  assert.equal(result.preparedRows[0].PersonaID,"PERSON-1");
+  assert.ok(result.errores.some(item=>item.codigo==="ORPHANED_REFERENCE"));
+});
