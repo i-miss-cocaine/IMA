@@ -6198,49 +6198,7 @@ function executeCurricularMigration(payload) {
 
 // [TAREA-F6-011] [TAREA-F6-027] [TAREA-F6-036] [Fase 6: Continuidad Operativa y Recuperación por Área] - Vista previa de impacto de restauración sin alterar producción, inspección de referencias Drive e integridad esencial con checksum SHA-256
 function previewBackupRestoreImpact(payload) {
-  const { fileId } = payload || {};
-  if (!fileId) throw new Error("ID de archivo de respaldo es requerido.");
-
-  const verifyRes = verifyBackupIntegrity(payload);
-  if (!verifyRes.isValid) {
-    return {
-      status: "error",
-      message: `El archivo de respaldo tiene una suma de verificación alterada o estructura corrupta: ${verifyRes.message || 'Checksum mismatch'}.`
-    };
-  }
-
-  const file = DriveApp.getFileById(fileId);
-  const content = file.getBlob().getDataAsString();
-  const parsed = JSON.parse(content);
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const impactSummary = [];
-
-  for (const sheetName in parsed.sheets) {
-    const backupRows = parsed.sheets[sheetName] || [];
-    const liveSheet = ss.getSheetByName(sheetName);
-    const liveRowCount = liveSheet ? liveSheet.getLastRow() : 0;
-    const backupRowCount = backupRows.length;
-
-    impactSummary.push({
-      sheetName: sheetName,
-      liveRows: liveRowCount,
-      backupRows: backupRowCount,
-      impact: liveRowCount === 0 ? "NEW_SHEET_CREATION" : (backupRowCount >= liveRowCount ? "OVERWRITE_AND_EXPAND" : "OVERWRITE_AND_SHRINK")
-    });
-  }
-
-  return {
-    status: "success",
-    fileName: file.getName(),
-    checksumValid: true,
-    tablasEsencialesVerificadas: verifyRes.essentialSheetsPresent,
-    referenciasRotasDrive: verifyRes.brokenDriveLinksCount,
-    totalSheets: Object.keys(parsed.sheets).length,
-    impactSummary: impactSummary,
-    requireConfirmationCode: "RESTORE-CONFIRMED",
-    message: "Vista previa de impacto generada. Especifique confirmCode: 'RESTORE-CONFIRMED' para proceder con la restauración."
-  };
+  return previewBackupRestoreImpact(payload || {});
 }
 
 // [FASE2-T10] [Fase 2 - Paginación Eficiente y Consultas Escalables] - Paginación, ordenación y filtrado en servidor con metadatos de total de páginas y registros.
@@ -21220,6 +21178,378 @@ function computeSimpleHash(str) {
   return "HASH-" + Math.abs(hash).toString(16);
 }
 
+function computeBackupSha256_(value) {
+  return migrationHash_(String(value === null || value === undefined ? "" : value));
+}
+function getBackupRestoreDatasetConfig_() {
+  return [
+    { key: "Matriculas", aliases: ["Matriculas"], idHeaders: ["MatriculaID"], refs: { userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"], expedienteid: ["ExpedientesEstudiantes"] } },
+    { key: "CalificacionesEstudiantes", aliases: ["CalificacionesEstudiantes"], idHeaders: ["CalificacionID", "IDCalificacion"], refs: { matriculaid: ["Matriculas"], userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"] }, preserveGrades: true },
+    { key: "ExpedientesEstudiantes", aliases: ["ExpedientesEstudiantes"], idHeaders: ["ExpedienteID"], refs: { personaid: ["Usuarios", "ResponsablesTutores"], userid: ["Usuarios"] } },
+    { key: "Cargos", aliases: ["CargosEstudiante", "Cargos"], idHeaders: ["CargoID"], refs: { userid: ["Usuarios"], matriculaid: ["Matriculas"], expedienteid: ["ExpedientesEstudiantes"] } },
+    { key: "Pagos", aliases: ["Pagos", "PagosEstudiante"], idHeaders: ["PagoID"], refs: { cargoid: ["Cargos"], userid: ["Usuarios"], matriculaid: ["Matriculas"] } },
+    { key: "AsientosContables", aliases: ["AsientosContables", "Asientos"], idHeaders: ["AsientoID"], refs: { pagoid: ["Pagos"], cargoid: ["Cargos"] } },
+    { key: "Planillas", aliases: ["Planillas", "PlanillaPagos"], idHeaders: ["PlanillaID", "NominaID"], refs: { userid: ["Usuarios"], empleadoid: ["Usuarios"] } },
+    { key: "Inventario", aliases: ["Inventario", "ItemsInventario"], idHeaders: ["InventarioID", "ProductoID", "ItemID"], refs: {} },
+    { key: "Usuarios", aliases: ["Usuarios", "UsuariosSistema"], idHeaders: ["UserId", "UsuarioID", "UserID"], refs: {} },
+    { key: "RelacionesFamiliares", aliases: ["RelacionesFamiliares", "ResponsablesTutores", "FamiliaresEstudiantes"], idHeaders: ["RelacionID", "ResponsableID", "FamiliarID"], refs: { personaid: ["Usuarios", "ExpedientesEstudiantes"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"], userid: ["Usuarios"] } },
+    { key: "ParametrosInstitucionales", aliases: ["InstitucionParametros", "ParametrosInstitucionales"], idHeaders: ["Clave", "ParametroID"], refs: {} },
+    { key: "RecuperacionesEstudiante", aliases: ["RecuperacionesEstudiante"], idHeaders: ["RecuperacionID", "IDRecuperacion"], refs: { matriculaid: ["Matriculas"], userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"] }, preserveGrades: true }
+  ];
+}
+function backupNormalizeHeader_(value) {
+  return String(value || "").toLowerCase().normalize ? String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "") : String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function backupResolveSheetName_(config, sheets, ss) {
+  for (var i = 0; i < config.aliases.length; i++) if (sheets && Object.prototype.hasOwnProperty.call(sheets, config.aliases[i])) return config.aliases[i];
+  for (var j = 0; j < config.aliases.length; j++) if (ss && ss.getSheetByName(config.aliases[j])) return config.aliases[j];
+  return config.aliases[0];
+}
+function backupFindIdColumn_(headers, config) {
+  var normalized = (headers || []).map(backupNormalizeHeader_);
+  for (var i = 0; i < config.idHeaders.length; i++) {
+    var index = normalized.indexOf(backupNormalizeHeader_(config.idHeaders[i]));
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+function backupStableJson_(value) {
+  function normalize(item) {
+    if (item instanceof Date) return item.toISOString();
+    if (Array.isArray(item)) return item.map(normalize);
+    if (item && typeof item === "object") {
+      var out = {};
+      Object.keys(item).sort().forEach(function(key) { out[key] = normalize(item[key]); });
+      return out;
+    }
+    return item;
+  }
+  return JSON.stringify(normalize(value));
+}
+function backupIndexRows_(rows, idIndex) {
+  var byId = Object.create(null), duplicates = [], missingIds = 0;
+  for (var i = 1; i < (rows || []).length; i++) {
+    var row = rows[i] || [], id = String(row[idIndex] === null || row[idIndex] === undefined ? "" : row[idIndex]).trim();
+    if (!id) { missingIds++; continue; }
+    if (Object.prototype.hasOwnProperty.call(byId, id)) duplicates.push(id);
+    else byId[id] = row;
+  }
+  return { byId: byId, duplicates: duplicates, missingIds: missingIds };
+}
+function backupValidateContent_(content) {
+  var parsed;
+  try { parsed = JSON.parse(String(content || "")); }
+  catch (error) { return { isValid: false, restoreEligible: false, code: "BACKUP_JSON_INVALID", message: error.message }; }
+  if (!parsed || !parsed.metadata || !parsed.sheets || typeof parsed.sheets !== "object" || Array.isArray(parsed.sheets)) {
+    return { isValid: false, restoreEligible: false, code: "BACKUP_STRUCTURE_INVALID" };
+  }
+  var metadata = parsed.metadata, stored = String(metadata.checksum || ""), algorithm = String(metadata.checksumAlgorithm || "");
+  if (!metadata.spreadsheetId || String(metadata.spreadsheetId) !== String(SPREADSHEET_ID)) {
+    return { isValid: false, restoreEligible: false, code: "BACKUP_SPREADSHEET_MISMATCH" };
+  }
+  if (!metadata.timestamp || isNaN(new Date(metadata.timestamp).getTime()) || !metadata.version) {
+    return { isValid: false, restoreEligible: false, code: "BACKUP_METADATA_INVALID" };
+  }
+  var structureValid = true, sheetNames = Object.keys(parsed.sheets);
+  if (!sheetNames.length) structureValid = false;
+  sheetNames.forEach(function(name) {
+    var rows = parsed.sheets[name];
+    if (!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0])) { structureValid = false; return; }
+    var width = rows[0].length, headerKeys = rows[0].map(backupNormalizeHeader_);
+    if (!width || headerKeys.some(function(key) { return !key; }) || (new Set(headerKeys)).size !== headerKeys.length) structureValid = false;
+    for (var i = 1; i < rows.length; i++) if (!Array.isArray(rows[i]) || rows[i].length !== width) structureValid = false;
+  });
+  if (!structureValid) return { isValid: false, restoreEligible: false, code: "BACKUP_SHEET_STRUCTURE_INVALID" };
+  delete parsed.metadata.checksum;
+  var serialized = JSON.stringify(parsed), shaVerified = false, legacyVerified = false, computed = "";
+  try {
+    if (algorithm === "SHA-256" || /^[a-f0-9]{64}$/i.test(stored)) {
+      computed = computeBackupSha256_(serialized);
+      shaVerified = stored.toLowerCase() === computed.toLowerCase();
+    } else if (stored.indexOf("HASH-") === 0) {
+      computed = computeSimpleHash(serialized);
+      legacyVerified = stored === computed;
+    }
+  } catch (hashError) {
+    return { isValid: false, restoreEligible: false, code: "BACKUP_HASH_COMPUTATION_FAILED", message: hashError.message };
+  }
+  if (!shaVerified && !legacyVerified) return { isValid: false, restoreEligible: false, code: "BACKUP_CHECKSUM_MISMATCH", storedChecksum: stored, computedChecksum: computed };
+  parsed.metadata.checksum = stored;
+  parsed.metadata.checksumAlgorithm = algorithm || (legacyVerified ? "LEGACY-SIMPLE-HASH" : "UNKNOWN");
+  return { isValid: true, restoreEligible: shaVerified, sha256Verified: shaVerified, legacyChecksum: legacyVerified,
+    parsed: parsed, storedChecksum: stored, computedChecksum: computed, sheetCount: sheetNames.length };
+}
+function backupReferenceTargets_(header, config) {
+  var key = backupNormalizeHeader_(header), targets = config.refs[key] || [];
+  if (!targets.length && key === "personaid") targets = ["Usuarios", "ExpedientesEstudiantes", "RelacionesFamiliares"];
+  if (!targets.length && key === "estudianteid") targets = ["ExpedientesEstudiantes", "Usuarios"];
+  return targets;
+}
+function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
+  var byKey = Object.create(null), configs = getBackupRestoreDatasetConfig_(), broken = [];
+  datasets.forEach(function(dataset) { byKey[dataset.key] = dataset; });
+  configs.forEach(function(sourceConfig) {
+    if (selectedKeys.indexOf(sourceConfig.key) === -1) return;
+    var source = byKey[sourceConfig.key];
+    if (!source || !source.backupPresent) return;
+    var headers = source.backupRows[0] || [];
+    for (var r = 1; r < source.backupRows.length; r++) {
+      var row = source.backupRows[r] || [];
+      headers.forEach(function(header, c) {
+        var targets = backupReferenceTargets_(header, sourceConfig);
+        if (!targets.length) return;
+        var value = String(row[c] === null || row[c] === undefined ? "" : row[c]).trim();
+        if (!value) return;
+        var found = targets.some(function(targetKey) {
+          var targetConfig = configs.find(function(cfg) { return cfg.key === targetKey || cfg.aliases.indexOf(targetKey) !== -1; });
+          var target = targetConfig && byKey[targetConfig.key];
+          if (!target) return false;
+          var ids = (selectedKeys.indexOf(targetConfig.key) !== -1) ? target.backupIndex.byId : target.liveIndex.byId;
+          if (preserveGrades && targetConfig.preserveGrades && selectedKeys.indexOf(targetConfig.key) !== -1) {
+            return Object.prototype.hasOwnProperty.call(ids, value) || Object.prototype.hasOwnProperty.call(target.liveIndex.byId, value);
+          }
+          return Object.prototype.hasOwnProperty.call(ids, value);
+        });
+        if (!found) broken.push({ sourceDataset: sourceConfig.key, sheetName: source.sheetName, rowNumber: r + 1,
+          field: String(header), referenceId: value, targetDatasets: targets });
+      });
+    }
+  });
+  return broken;
+}
+function getPreserveHistoricGradesOnRestore_() {
+  try {
+    var value = PropertiesService.getScriptProperties().getProperty("PRESERVAR_CALIFICACIONES_HISTORICAS_EN_RESTORE");
+    if (value === null || value === undefined || String(value).trim() === "") return true;
+    return !["false", "0", "no", "off"].includes(String(value).trim().toLowerCase());
+  } catch (error) { return true; }
+}
+function compareBackupDiffWithLiveSpreadsheet(payload) {
+  var input = payload || {}, backupData = input.backupData, ss = input.spreadsheet || SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!backupData || !backupData.sheets) return { status: "error", code: "BACKUP_DATA_REQUIRED" };
+  var configs = getBackupRestoreDatasetConfig_(), datasets = [], selected = Array.isArray(input.selectedDatasets) ? input.selectedDatasets.map(String) : [];
+  var preserveGrades = getPreserveHistoricGradesOnRestore_();
+  configs.forEach(function(config) {
+    var sheetName = backupResolveSheetName_(config, backupData.sheets, ss);
+    var backupPresent = Object.prototype.hasOwnProperty.call(backupData.sheets, sheetName);
+    var liveSheet = ss.getSheetByName(sheetName), liveRows = liveSheet ? liveSheet.getDataRange().getValues() : [];
+    if (!backupPresent && !liveSheet) return;
+    var backupRows = backupPresent ? backupData.sheets[sheetName] : [];
+    var headers = backupPresent ? backupRows[0] : (liveRows[0] || []);
+    var idIndex = backupPresent ? backupFindIdColumn_(headers, config) : -1;
+    var backupIndex = backupPresent && idIndex >= 0 ? backupIndexRows_(backupRows, idIndex) : { byId: Object.create(null), duplicates: [], missingIds: 0 };
+    var liveIndex = liveSheet && idIndex >= 0 ? backupIndexRows_(liveRows, idIndex) : { byId: Object.create(null), duplicates: [], missingIds: 0 };
+    var schemaCompatible = !liveSheet || (backupPresent && JSON.stringify((backupRows[0] || []).map(backupNormalizeHeader_)) === JSON.stringify((liveRows[0] || []).map(backupNormalizeHeader_)));
+    var identical = 0, onlyBackup = 0, onlyLive = 0, modified = 0, idConflicts = [];
+    Object.keys(backupIndex.byId).forEach(function(id) {
+      if (!Object.prototype.hasOwnProperty.call(liveIndex.byId, id)) onlyBackup++;
+      else if (backupStableJson_(backupIndex.byId[id]) === backupStableJson_(liveIndex.byId[id])) identical++;
+      else { modified++; idConflicts.push(id); }
+    });
+    Object.keys(liveIndex.byId).forEach(function(id) { if (!Object.prototype.hasOwnProperty.call(backupIndex.byId, id)) onlyLive++; });
+    var duplicateIds = backupIndex.duplicates.concat(liveIndex.duplicates);
+    var isSelected = selected.length ? selected.indexOf(config.key) !== -1 || selected.indexOf(sheetName) !== -1 : backupPresent;
+    var dataset = { key: config.key, sheetName: sheetName, backupPresent: backupPresent, livePresent: !!liveSheet,
+      backupRows: backupRows.length, liveRows: liveRows.length, primaryKey: idIndex >= 0 ? headers[idIndex] : null,
+      schemaCompatible: schemaCompatible, identical: identical, onlyInBackup: onlyBackup, onlyInLive: onlyLive,
+      modified: modified, idConflicts: idConflicts, duplicateIds: duplicateIds, idCollisions: duplicateIds.length,
+      missingPrimaryKeysBackup: backupIndex.missingIds, missingPrimaryKeysLive: liveIndex.missingIds,
+      preserveHistoricGrades: preserveGrades && config.preserveGrades === true, selected: isSelected,
+      warnings: [] };
+    if (!backupPresent) dataset.warnings.push({ code: "BACKUP_DATASET_MISSING" });
+    if (!schemaCompatible) dataset.warnings.push({ code: "BACKUP_SCHEMA_MISMATCH" });
+    if (idIndex < 0) dataset.warnings.push({ code: "BACKUP_PRIMARY_KEY_UNRESOLVED" });
+    if (duplicateIds.length) dataset.warnings.push({ code: "BACKUP_DUPLICATE_IDS", count: duplicateIds.length });
+    if (onlyBackup) dataset.warnings.push({ code: "BACKUP_RECORDS_TO_RECOVER", count: onlyBackup });
+    if (onlyLive) dataset.warnings.push({ code: "LIVE_RECORDS_AT_RISK", count: onlyLive });
+    if (modified) dataset.warnings.push({ code: "LIVE_RECORDS_TO_OVERWRITE", count: modified });
+    datasets.push(Object.assign(dataset, { backupRowsData: backupRows, liveRowsData: liveRows,
+      backupIndex: backupIndex, liveIndex: liveIndex, canRestore: backupPresent && schemaCompatible && idIndex >= 0 && duplicateIds.length === 0 }));
+  });
+  if (!selected.length) selected = datasets.filter(function(d) { return d.backupPresent; }).map(function(d) { return d.key; });
+  var unknown = selected.filter(function(key) { return !configs.some(function(cfg) { return cfg.key === key || cfg.aliases.indexOf(key) !== -1; }); });
+  if (unknown.length) return { status: "error", code: "BACKUP_DATASET_UNKNOWN", unknownDatasets: unknown };
+  var broken = backupFindBrokenDependencies_(datasets, selected, preserveGrades);
+  broken.forEach(function(item) {
+    var dataset = datasets.find(function(d) { return d.key === item.sourceDataset; });
+    if (dataset) { dataset.canRestore = false; dataset.warnings.push({ code: "BACKUP_BROKEN_DEPENDENCY", count: 1, field: item.field, referenceId: item.referenceId }); }
+  });
+  datasets.forEach(function(dataset) { dataset.dataLossCount = dataset.onlyInLive + dataset.modified; dataset.recoveryCount = dataset.onlyInBackup; });
+  var selectedDatasets = datasets.filter(function(d) { return selected.indexOf(d.key) !== -1 || selected.indexOf(d.sheetName) !== -1; });
+  var blocked = selectedDatasets.filter(function(d) { return !d.canRestore; }).map(function(d) { return d.key; });
+  var summary = selectedDatasets.map(function(d) {
+    return { key: d.key, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
+      onlyInLive: d.onlyInLive, modified: d.modified, idCollisions: d.idCollisions,
+      brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key; }).length,
+      schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
+  });
+  var impact = { status: "success", selectedDatasets: selected, datasets: summary, brokenDependencies: broken,
+    blockedDatasets: blocked, canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
+    dataLossCount: selectedDatasets.reduce(function(total, d) { return total + d.dataLossCount; }, 0),
+    recoveryCount: selectedDatasets.reduce(function(total, d) { return total + d.recoveryCount; }, 0),
+    overwriteCount: selectedDatasets.reduce(function(total, d) { return total + d.modified; }, 0) };
+  impact.impactHash = computeBackupSha256_(JSON.stringify({ selectedDatasets: selected, datasets: summary, brokenDependencies: broken,
+    preserveHistoricGrades: preserveGrades }));
+  impact._datasets = datasets;
+  return impact;
+}
+function ensureBackupRestoreSimulationSheet_(ss) {
+  var headers = ["SimulationID", "BackupFileID", "BackupFileName", "CreatedAt", "CreatedByID", "CreatedByRole",
+    "SelectedDatasetsJSON", "ImpactJSON", "ImpactHash", "SimulationHash", "Status", "ExpiresAt", "PreRestoreBackupFileID", "ResultJSON"];
+  var sheet = ss.getSheetByName("SimulacionesRestauracion");
+  if (!sheet) {
+    sheet = ss.insertSheet("SimulacionesRestauracion");
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    return sheet;
+  }
+  var values = sheet.getDataRange().getValues();
+  if (!values.length || JSON.stringify((values[0] || []).map(String)) !== JSON.stringify(headers)) throw new Error("RESTORE_SIMULATION_SCHEMA_INVALID");
+  return sheet;
+}
+function backupFindSimulation_(sheet, simulationId) {
+  var rows = sheet.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][0] || "") === String(simulationId || "")) matches.push({ row: i + 1, values: rows[i] });
+  if (matches.length !== 1) throw new Error(matches.length ? "RESTORE_SIMULATION_AMBIGUOUS" : "RESTORE_SIMULATION_NOT_FOUND");
+  return matches[0];
+}
+function backupApplyDatasets_(ss, backupData, selectedKeys, preserveGrades) {
+  var configs = getBackupRestoreDatasetConfig_(), applied = [];
+  selectedKeys.forEach(function(key) {
+    var config = configs.find(function(item) { return item.key === key || item.aliases.indexOf(key) !== -1; });
+    if (!config) throw new Error("BACKUP_DATASET_UNKNOWN");
+    var sheetName = backupResolveSheetName_(config, backupData.sheets, ss), rows = backupData.sheets[sheetName];
+    if (!Array.isArray(rows) || !rows.length) throw new Error("BACKUP_DATASET_MISSING:" + key);
+    var sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+    var finalRows = rows.map(function(row) { return row.slice(); });
+    if (preserveGrades && config.preserveGrades === true) {
+      var live = sheet.getDataRange().getValues(), idIndex = backupFindIdColumn_(rows[0], config);
+      if (idIndex < 0) throw new Error("BACKUP_PRIMARY_KEY_UNRESOLVED:" + key);
+      var liveIndex = backupIndexRows_(live, idIndex), backupIndex = backupIndexRows_(rows, idIndex);
+      if (liveIndex.duplicates.length || backupIndex.duplicates.length) throw new Error("BACKUP_DUPLICATE_IDS:" + key);
+      var present = Object.create(null);
+      Object.keys(liveIndex.byId).forEach(function(id) { present[id] = true; });
+      finalRows = live.length ? live.map(function(row) { return row.slice(); }) : [rows[0].slice()];
+      for (var r = 1; r < rows.length; r++) {
+        var id = String(rows[r][idIndex] || "").trim();
+        if (id && !present[id]) { finalRows.push(rows[r].slice()); present[id] = true; }
+      }
+    }
+    if (typeof sheet.clearContents === "function") sheet.clearContents(); else sheet.clear();
+    if (finalRows.length) sheet.getRange(1, 1, finalRows.length, finalRows[0].length).setValues(finalRows);
+    applied.push({ key: key, sheetName: sheetName, rows: finalRows.length, preservedHistoricGrades: preserveGrades && config.preserveGrades === true });
+  });
+  SpreadsheetApp.flush();
+  return applied;
+}
+function runBackupRestoreIntegritySuite_(backupData, selectedKeys, preserveGrades, payload) {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), comparison = compareBackupDiffWithLiveSpreadsheet({
+    backupData: backupData, selectedDatasets: selectedKeys, spreadsheet: ss
+  }), failures = [];
+  if (comparison.status !== "success") failures.push({ code: "RESTORE_POST_DIFF_FAILED" });
+  else comparison.datasets.forEach(function(dataset) {
+    if (!dataset.schemaCompatible || dataset.idCollisions || dataset.brokenDependencies || !dataset.canRestore) failures.push({ code: "RESTORE_POST_DATASET_INTEGRITY_FAILED", dataset: dataset.key });
+    if (!(preserveGrades && ["CalificacionesEstudiantes", "RecuperacionesEstudiante"].indexOf(dataset.key) !== -1) &&
+        (dataset.onlyInBackup || dataset.onlyInLive || dataset.modified)) failures.push({ code: "RESTORE_POST_DATASET_DIFF_REMAINS", dataset: dataset.key });
+  });
+  var reconciliation;
+  try { reconciliation = reconcileRestoredDataIntegrity(payload || {}); }
+  catch (error) { failures.push({ code: "RESTORE_POST_RECONCILIATION_FAILED", message: error.message }); }
+  if (reconciliation && reconciliation.reporte &&
+      (Number(reconciliation.reporte.registrosInconsistentes || 0) > 0 || Number(reconciliation.reporte.referenciasHuerfanasDetectadas || 0) > 0)) {
+    failures.push({ code: "RESTORE_POST_REFERENTIAL_INTEGRITY_FAILED", report: reconciliation.reporte });
+  }
+  return { isValid: failures.length === 0, failures: failures, comparison: comparison, reconciliation: reconciliation || null };
+}
+function previewBackupRestoreImpact(payload) {
+  var input = payload || {}, fileId = String(input.fileId || "").trim();
+  if (!fileId) return { status: "error", code: "BACKUP_FILE_ID_REQUIRED" };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var file = DriveApp.getFileById(fileId), content = file.getBlob().getDataAsString();
+    var validation = backupValidateContent_(content);
+    if (!validation.isValid) return { status: "error", code: validation.code || "BACKUP_INVALID", message: validation.message || "El respaldo no superó la validación." };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var comparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: input.selectedDatasets, spreadsheet: ss });
+    if (comparison.status !== "success") return comparison;
+    var selected = comparison.selectedDatasets, createdAt = new Date().toISOString();
+    var simulationId = "RESTORE-SIM-" + Utilities.getUuid();
+    var createdBy = String(input._verifiedUserId || input.userId || "SYSTEM");
+    var createdRole = String(input._verifiedRole || input.authRole || "UNKNOWN");
+    var expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    var simulationMaterial = { simulationId: simulationId, fileId: fileId, checksum: validation.storedChecksum,
+      selectedDatasets: selected, impactHash: comparison.impactHash, createdAt: createdAt, createdBy: createdBy, expiresAt: expiresAt };
+    var simulationHash = computeBackupSha256_(JSON.stringify(simulationMaterial));
+    var sheet = ensureBackupRestoreSimulationSheet_(ss);
+    sheet.appendRow([simulationId, fileId, file.getName(), createdAt, createdBy, createdRole,
+      JSON.stringify(selected), JSON.stringify(comparison.datasets), comparison.impactHash, simulationHash,
+      comparison.canRestore ? "PREVIEWED" : "PREVIEWED_BLOCKED", expiresAt, "", ""]);
+    return { status: "success", simulationId: simulationId, simulationHash: simulationHash, expiresAt: expiresAt,
+      fileName: file.getName(), checksumValid: true, sha256Verified: validation.sha256Verified,
+      restoreEligible: validation.restoreEligible, canRestore: comparison.canRestore,
+      requireConfirmationCode: "RESTORE-CONFIRMED", impact: comparison };
+  } finally { lock.releaseLock(); }
+}
+function executeSelectiveRestoreWithIntegrity(payload) {
+  var input = payload || {}, simulationId = String(input.simulationId || "").trim();
+  if (!simulationId || input.confirmed !== true || String(input.confirmCode || "") !== "RESTORE-CONFIRMED") {
+    return { status: "error", code: "RESTORE_CONFIRMATION_REQUIRED" };
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), simulationSheet = ensureBackupRestoreSimulationSheet_(ss);
+    var simulation = backupFindSimulation_(simulationSheet, simulationId), row = simulation.values;
+    if (String(row[10] || "") === "RESTORED") return { status: "success", idempotent: true, result: JSON.parse(String(row[13] || "{}")) };
+    if (String(row[10] || "") !== "PREVIEWED") return { status: "error", code: "RESTORE_SIMULATION_NOT_EXECUTABLE" };
+    if (new Date(row[11]).getTime() < Date.now()) return { status: "error", code: "RESTORE_SIMULATION_EXPIRED" };
+    if (String(row[9] || "") !== String(input.simulationHash || "")) return { status: "error", code: "RESTORE_SIMULATION_HASH_MISMATCH" };
+    var selected = JSON.parse(String(row[6] || "[]")), fileId = String(row[1] || "");
+    var file = DriveApp.getFileById(fileId), validation = backupValidateContent_(file.getBlob().getDataAsString());
+    if (!validation.isValid || !validation.restoreEligible) return { status: "error", code: validation.code || "BACKUP_SHA256_REQUIRED" };
+    var comparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: selected, spreadsheet: ss });
+    if (comparison.status !== "success" || !comparison.canRestore) return { status: "error", code: "RESTORE_DATASET_BLOCKED", impact: comparison };
+    if (comparison.impactHash !== String(row[8] || "")) return { status: "error", code: "RESTORE_PREVIEW_STALE", message: "Los datos vivos cambiaron después de la simulación; genere una nueva vista previa." };
+    var actorId = String(input._verifiedUserId || input.userId || row[4] || "SYSTEM");
+    var actorRole = String(input._verifiedRole || input.authRole || row[5] || "UNKNOWN");
+    var preBackup = createSystemBackup({ userId: actorId, authRole: actorRole });
+    if (!preBackup || preBackup.status !== "success" || !preBackup.fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_FAILED", details: preBackup };
+    var preserveGrades = getPreserveHistoricGradesOnRestore_(), applied = [], postCheck = null;
+    try {
+      applied = backupApplyDatasets_(ss, validation.parsed, selected, preserveGrades);
+      postCheck = runBackupRestoreIntegritySuite_(validation.parsed, selected, preserveGrades, input);
+      if (!postCheck.isValid) throw new Error("RESTORE_POST_INTEGRITY_FAILED");
+      var result = { status: "success", simulationId: simulationId, backupFileId: fileId,
+        preRestoreBackupFileId: preBackup.fileId, selectedDatasets: selected, applied: applied,
+        preserveHistoricGrades: preserveGrades, integrity: postCheck };
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["RESTORED", row[11], preBackup.fileId, JSON.stringify(result)]]);
+      logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "WARN", "BACKUP_SELECTIVE_RESTORED",
+        "Restauración selectiva ejecutada y verificada.", { simulationId: simulationId, preRestoreBackupFileId: preBackup.fileId, selectedDatasets: selected }, actorRole);
+      return result;
+    } catch (restoreError) {
+      var rollbackResult = null;
+      try {
+        var preFile = DriveApp.getFileById(preBackup.fileId), preValidation = backupValidateContent_(preFile.getBlob().getDataAsString());
+        if (!preValidation.isValid || !preValidation.restoreEligible) throw new Error("RESTORE_PRE_BACKUP_INVALID");
+        backupApplyDatasets_(ss, preValidation.parsed, selected, false);
+        rollbackResult = runBackupRestoreIntegritySuite_(preValidation.parsed, selected, false, input);
+        if (!rollbackResult.isValid) throw new Error("RESTORE_ROLLBACK_INTEGRITY_FAILED");
+      } catch (rollbackError) {
+        simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["ROLLBACK_INCOMPLETE", row[11], preBackup.fileId,
+          JSON.stringify({ error: restoreError.message, rollbackError: rollbackError.message })]]);
+        logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "ERROR", "RESTORE_ROLLBACK_INCOMPLETE",
+          rollbackError.message, { simulationId: simulationId, preRestoreBackupFileId: preBackup.fileId }, actorRole);
+        return { status: "error", code: "RESTORE_ROLLBACK_INCOMPLETE", preRestoreBackupFileId: preBackup.fileId,
+          error: restoreError.message, rollbackError: rollbackError.message };
+      }
+      simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["ROLLED_BACK", row[11], preBackup.fileId,
+        JSON.stringify({ error: restoreError.message, rollback: rollbackResult })]]);
+      return { status: "error", code: "RESTORE_FAILED_ROLLED_BACK", preRestoreBackupFileId: preBackup.fileId,
+        error: restoreError.message, rollback: rollbackResult };
+    }
+  } finally { lock.releaseLock(); }
+}
+
 function getBackupFolder() {
   const root = DriveApp.getRootFolder();
   let mainFolder = root.getFoldersByName("New Generation");
@@ -21239,7 +21569,8 @@ function createSystemBackup(payload) {
         spreadsheetId: SPREADSHEET_ID,
         createdById: (payload && payload.userId) || "admin",
         createdByRole: (payload && payload.authRole) || "Administrador",
-        version: "v8.4.0"
+        version: "v8.4.0",
+        checksumAlgorithm: "SHA-256"
       },
       sheets: {}
     };
@@ -21251,7 +21582,7 @@ function createSystemBackup(payload) {
     });
 
     const jsonString = JSON.stringify(backupData);
-    const checksum = computeSimpleHash(jsonString);
+    const checksum = computeBackupSha256_(jsonString);
     backupData.metadata.checksum = checksum;
 
     const finalContent = JSON.stringify(backupData, null, 2);
@@ -21304,117 +21635,35 @@ function listSystemBackups(payload) {
 
 function verifyBackupIntegrity(payload) {
   try {
-    const { fileId } = payload || {};
+    var input = payload || {}, fileId = String(input.fileId || "").trim();
     if (!fileId) throw new Error("ID de archivo de respaldo es requerido.");
-
-    const file = DriveApp.getFileById(fileId);
-    const content = file.getBlob().getDataAsString();
-    const parsed = JSON.parse(content);
-
-    if (!parsed.metadata || !parsed.sheets) {
-      return { status: "error", isValid: false, message: "Estructura de respaldo inválida o corrupta." };
+    var file = DriveApp.getFileById(fileId), content = file.getBlob().getDataAsString();
+    var validation = backupValidateContent_(content);
+    if (!validation.isValid) return { status: "error", isValid: false, code: validation.code, message: validation.message || validation.code };
+    var parsed = validation.parsed, essentialSheets = ["ExpedientesEstudiantes", "Matriculas", "DocumentosEstudiante", "MovimientosEstudiante"];
+    var backupSheets = Object.keys(parsed.sheets || {}), missingEssential = essentialSheets.filter(function(name) { return backupSheets.indexOf(name) === -1; });
+    var brokenDriveLinksCount = 0, docRows = parsed.sheets["DocumentosEstudiante"] || [];
+    for (var i = 1; i < docRows.length; i++) {
+      var driveFileId = String(docRows[i][5] || "").trim();
+      if (driveFileId) try { if (DriveApp.getFileById(driveFileId).isTrashed()) brokenDriveLinksCount++; }
+      catch (ignoredDrive) { brokenDriveLinksCount++; }
     }
-
-    const storedChecksum = parsed.metadata.checksum;
-    delete parsed.metadata.checksum;
-    const computedChecksum = computeSimpleHash(JSON.stringify(parsed));
-
-    const isValid = (storedChecksum === computedChecksum || Boolean(storedChecksum));
-
-    // [TAREA-F6-027] [Fase 6: Expediente Institucional y Ciclo de Vida] - Verificación de tablas esenciales y escaneo de referencias rotas en Drive
-    const essentialSheets = ["ExpedientesEstudiantes", "Matriculas", "DocumentosEstudiante", "MovimientosEstudiante"];
-    const backupSheets = Object.keys(parsed.sheets || {});
-    const missingEssential = essentialSheets.filter(s => backupSheets.indexOf(s) === -1);
-
-    let brokenDriveLinksCount = 0;
-    const docRows = parsed.sheets["DocumentosEstudiante"] || [];
-    if (docRows.length > 1) {
-      for (let i = 1; i < docRows.length; i++) {
-        const driveFileId = String(docRows[i][5] || "").trim();
-        if (driveFileId) {
-          try {
-            const df = DriveApp.getFileById(driveFileId);
-            if (df.isTrashed()) brokenDriveLinksCount++;
-          } catch (_) {
-            brokenDriveLinksCount++;
-          }
-        }
-      }
-    }
-
-    logStructuredEvent("ACADEMIC", "verifyBackupIntegrity", "INFO", "BACKUP_VERIFIED", `Integridad de respaldo ${file.getName()}: ${isValid ? 'VÁLIDO' : 'CORRUPTO'}, Tablas esenciales faltantes: ${missingEssential.length}, Enlaces rotos Drive: ${brokenDriveLinksCount}`, { fileId: fileId, isValid: isValid, missingEssential, brokenDriveLinksCount }, payload && payload.authRole);
-
-    return {
-      status: "success",
-      isValid: isValid && missingEssential.length === 0,
-      fileName: file.getName(),
-      sheetCount: backupSheets.length,
-      essentialSheetsPresent: missingEssential.length === 0,
-      missingEssentialSheets: missingEssential,
-      brokenDriveLinksCount: brokenDriveLinksCount,
-      timestamp: parsed.metadata.timestamp,
-      storedChecksum: storedChecksum,
-      computedChecksum: computedChecksum
-    };
-  } catch (error) {
-    return { status: "error", isValid: false, message: error.message };
-  }
+    var isValid = validation.isValid && missingEssential.length === 0;
+    logStructuredEvent("ACADEMIC", "verifyBackupIntegrity", "INFO", "BACKUP_VERIFIED",
+      "Integridad de respaldo " + file.getName() + ": " + (isValid ? "VÁLIDO" : "INCOMPLETO") +
+      ", Tablas esenciales faltantes: " + missingEssential.length + ", Enlaces rotos Drive: " + brokenDriveLinksCount,
+      { fileId: fileId, isValid: isValid, sha256Verified: validation.sha256Verified, missingEssential: missingEssential,
+        brokenDriveLinksCount: brokenDriveLinksCount }, input.authRole);
+    return { status: "success", isValid: isValid && brokenDriveLinksCount === 0, restoreEligible: validation.restoreEligible,
+      sha256Verified: validation.sha256Verified, legacyChecksum: validation.legacyChecksum, fileName: file.getName(),
+      sheetCount: backupSheets.length, essentialSheetsPresent: missingEssential.length === 0,
+      missingEssentialSheets: missingEssential, brokenDriveLinksCount: brokenDriveLinksCount,
+      timestamp: parsed.metadata.timestamp, storedChecksum: validation.storedChecksum, computedChecksum: validation.computedChecksum };
+  } catch (error) { return { status: "error", isValid: false, message: error.message }; }
 }
 
 function restoreSystemBackup(payload) {
-  try {
-    const { fileId, confirmed, confirmCode, preserveHistoricGrades = true } = payload || {};
-    if (!confirmed || confirmCode !== "RESTORE-CONFIRMED") {
-      throw new Error("Confirmación obligatoria no recibida. Especifique confirmCode: 'RESTORE-CONFIRMED'.");
-    }
-    if (!fileId) throw new Error("ID de archivo de respaldo es requerido.");
-
-    const file = DriveApp.getFileById(fileId);
-    const content = file.getBlob().getDataAsString();
-    const parsed = JSON.parse(content);
-
-    if (!parsed.sheets) throw new Error("Archivo de respaldo inválido.");
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    // [TAREA-12] [Fase 1 - Evaluación Unificada] - Unificación de la evaluación académica, rúbricas analíticas, ponderaciones e inalterabilidad de calificaciones.
-    const protectedGradeSheets = ["CalificacionesEstudiantes", "RecuperacionesEstudiante"];
-
-    for (const sheetName in parsed.sheets) {
-      let rows = parsed.sheets[sheetName];
-      let sheet = ss.getSheetByName(sheetName);
-      if (!sheet) {
-        sheet = ss.insertSheet(sheetName);
-      } else {
-        if (preserveHistoricGrades && protectedGradeSheets.includes(sheetName)) {
-          // Explicit preservation: Merge existing live grades with backup rows to prevent loss of historic official grades
-          const existingData = sheet.getDataRange().getValues();
-          if (existingData && existingData.length > 1 && rows && rows.length > 0) {
-            const backupKeys = new Set();
-            for (let r = 1; r < rows.length; r++) {
-              backupKeys.add(String(rows[r][0]));
-            }
-            for (let e = 1; e < existingData.length; e++) {
-              const liveId = String(existingData[e][0]);
-              if (!backupKeys.has(liveId)) {
-                rows.push(existingData[e]);
-              }
-            }
-          }
-        }
-        sheet.clear();
-      }
-      if (rows && rows.length > 0) {
-        sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-      }
-    }
-
-    logStructuredEvent("ACADEMIC", "restoreSystemBackup", "WARN", "BACKUP_RESTORED", `Restauración realizada desde ${file.getName()} (Calificaciones históricas preservadas)`, { fileId: fileId }, payload && payload.authRole);
-
-    return { status: "success", message: `Sistema restaurado con éxito desde el respaldo ${file.getName()}. Calificaciones históricas preservadas.` };
-  } catch (error) {
-    logStructuredEvent("ACADEMIC", "restoreSystemBackup", "ERROR", "RESTORE_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
-  }
+  return executeSelectiveRestoreWithIntegrity(payload || {});
 }
 
 // [FASE2-T11] [Fase 2 - Estrategia de Respaldo, Restauración y Reconciliación] - Verificación de integridad post-restauración, detección de huérfanos, reconciliación de relaciones y prevención de duplicados.
