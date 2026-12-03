@@ -29,6 +29,8 @@ function harness(options={}){
  const ss={getSheetByName:name=>name==="DocumentosEstudiante"?docs:name==="ExpedientesEstudiantes"?expediente:name==="HistorialVersionesDocumentos"?history:null};
  const context={
   SPREADSHEET_ID:"SS-1",getVerifiedAcademicIdentity_:()=>actor,
+  freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
+  verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"verified.pdf"}),
   SpreadsheetApp:{openById:()=>ss},
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.lockAvailable!==false;},releaseLock:()=>{state.releases++;}})},
   assertStudentDocumentScopeAccess_:()=>({authorized:true,accessType:"DEPARTMENT"}),
