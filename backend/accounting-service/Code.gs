@@ -2143,7 +2143,7 @@ function accountingImportSetRollbackState_(ss, executionId, rowIndex, status, co
   });
 }
 
-function accountingImportVerifyBatchAccess_(ss, input, executionId) {
+function accountingImportVerifyBatchAccess_(ss, input, executionId, allowInstitutionalOperator) {
   var actor = getVerifiedAccountingIdentity_(input || {});
   if (!actor || actor.authorized !== true) return { error: { status: "error", code: "AUTH_PERMISSION_DENIED" } };
   if (getDynamicPermissionsForRole(actor.role, "ACCOUNTING", "importDataWithColumnMapping", actor.institutionId) !== true) {
@@ -2159,10 +2159,12 @@ function accountingImportVerifyBatchAccess_(ss, input, executionId) {
   try { audit = accountingImportReadAuditMetadata_(ss, executionId); }
   catch (auditError) { return { error: { status: "error", code: "IMPORT_BATCH_NOT_FOUND" } }; }
   var auditRow = audit.row || [], fingerprint = String(audit.metadata && audit.metadata.batch && audit.metadata.batch.fingerprint || "");
-  if (!rows.length || !fingerprint || String(auditRow[11] || "") !== String(actor.userId || "") ||
+  var institutionalOperator = allowInstitutionalOperator === true &&
+    ["Administrador", "Director"].indexOf(String(actor.role || "")) !== -1;
+  if (!rows.length || !fingerprint || (!institutionalOperator && String(auditRow[11] || "") !== String(actor.userId || "")) ||
       rows.some(function(row) {
         return row.institutionId !== String(actor.institutionId) ||
-          row.actorUserId !== String(actor.userId) ||
+          (!institutionalOperator && row.actorUserId !== String(actor.userId)) ||
           row.fileHash !== String(auditRow[12] || "") ||
           row.previewHash !== String(auditRow[10] || "") ||
           row.fingerprint !== fingerprint;
@@ -2266,7 +2268,7 @@ function validateImportRollbackFeasibility(payload) {
   var input = payload || {}, executionId = String(input.executionId || input.ejecucionId || "").trim();
   if (!/^MIG-[A-Za-z0-9-]{8,100}$/.test(executionId)) return { status: "error", code: "IMPORT_EXECUTION_ID_INVALID" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var access = accountingImportVerifyBatchAccess_(ss, input, executionId);
+  var access = accountingImportVerifyBatchAccess_(ss, input, executionId, true);
   if (access.error) return access.error;
   if (["Administrador", "Director"].indexOf(String(access.actor.role || "")) === -1) {
     return { status: "error", code: "IMPORT_ROLLBACK_ROLE_NOT_ALLOWED" };
@@ -11741,7 +11743,7 @@ function migrationRollbackFindDependencies_(ss, targetSheetName, identifierValue
               if (migrationRollbackContainsIdentifier_(JSON.parse(text), identifiers)) {
                 matchedFields.push(headers[column] || ("Columna" + (column + 1)));
               }
-            } catch (ignoredJson) {}
+            } catch (ignoredJson) { verified = false; }
           }
         });
         if (matchedFields.length) dependencies.push({
@@ -11841,10 +11843,13 @@ function compensateTrustedAccountingMigrationWrite_(payload) {
     if (state === "PARTIALLY_COMPENSATED") return { status: "success", compensated: true, idempotent: true, partial: true, alreadyPartiallyCompensated: true, operationType: String(entry[5] || ""), beforeSnapshot: migrationEncodeSnapshot_(before), afterSnapshot: migrationEncodeSnapshot_(after) };
     if (state !== "APPLIED") throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
     var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
-    var rows = target.getDataRange().getValues(), rowNumber = -1, current = null;
-    for (var r = 1; r < rows.length; r++) if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) {
-      rowNumber = r + 1; current = rows[r].slice(0, schema.headers.length); break;
+    var rows = target.getDataRange().getValues(), targetMatches = [];
+    for (var r = 1; r < rows.length; r++) {
+      if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) targetMatches.push({ rowNumber: r + 1, row: rows[r] });
     }
+    if (targetMatches.length > 1) throw new Error("MIGRATION_COMPENSATION_TARGET_AMBIGUOUS");
+    var rowNumber = targetMatches.length ? targetMatches[0].rowNumber : -1;
+    var current = targetMatches.length ? targetMatches[0].row.slice(0, schema.headers.length) : null;
     var laterChangedFields = migrationRollbackFindLaterChangedFields_(entries, journalIndex, String(entry[1] || ""), String(entry[2] || ""), schema.headers);
     var identifiers = migrationRollbackCollectIdentifiers_(before, after, schema.headers, input.additionalDependencyIds || []);
     var dependencyScan = migrationRollbackFindDependencies_(ss, schema.sheet, identifiers);
