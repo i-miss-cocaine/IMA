@@ -30,7 +30,7 @@ function harness(service,options={}){
   SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   LockService:{getScriptLock:()=>({tryLock:()=>options.lockAvailable!==false,releaseLock:()=>{state.releases++;}})},
   Utilities:{getUuid:()=> "UUID-"+(++state.uuid)},
-  getDynamicPermissionsForRole:(...args)=>{const index=state.permissionCalls.length;state.permissionCalls.push(args);return Array.isArray(options.permissionSequence)&&index<options.permissionSequence.length?options.permissionSequence[index]===true:options.permission!==false;}
+  getDynamicPermissionsForRole:(...args)=>{const index=state.permissionCalls.length;state.permissionCalls.push(args);return Array.isArray(options.permissionSequence)&&index<options.permissionSequence.length?options.permissionSequence[index]===true:options.permission!==false;},
   getVerifiedAccountingIdentity_:()=>actor,getVerifiedAccountingDepartmentScope_:()=>scope,
   revalidateAccountingIdentityAfterLock_:()=>options.identityChanged?{authorized:false,code:"VERIFIED_IDENTITY_CHANGED"}:actor,
   getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return options.identityChanged&&state.identityCalls>1?Object.assign({},actor,{userId:"OTHER-USER"}):actor;},getVerifiedAcademicDepartmentScope_:()=>scope,
