@@ -21459,6 +21459,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     matches.forEach(function(config) { if (result.indexOf(config.key) === -1) result.push(config.key); });
     return result;
   }, []);
+  if (!selected.length && !unresolvedSelections.length) return { status: "error", code: "BACKUP_NO_SUPPORTED_DATASETS", unknownSheets: Object.keys(backupData.sheets) };
   var broken = backupFindBrokenDependencies_(datasets, selected, preserveGrades);
   broken.forEach(function(item) {
     [item.sourceDataset, item.targetDataset].filter(Boolean).forEach(function(key) {
