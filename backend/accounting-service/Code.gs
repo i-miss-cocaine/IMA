@@ -2703,19 +2703,15 @@ function migrateLegacyAccountingDocumentHash(payload) {
   var documentType = String(input.documentType || "").trim().toUpperCase();
   var documentId = String(input.documentoId || "").trim();
   if (["EMPLOYEE","SCHOOL"].indexOf(documentType) === -1 || !documentId) return { status: "error", code: "DOCUMENT_MIGRATION_INPUT_INVALID" };
-  if (documentType === "EMPLOYEE") {
-    var employeePermission = validateRolePermission(actor, "uploadEmployeeDocument", input);
-    if (!employeePermission || employeePermission.authorized !== true) return { status: "error", code: employeePermission && employeePermission.code || "ROLE_PERMISSION_DENIED" };
-  }
+  var migrationPermission = validateRolePermission(actor, "migrateLegacyAccountingDocumentHash", input);
+  if (!migrationPermission || migrationPermission.authorized !== true) return { status: "error", code: migrationPermission && migrationPermission.code || "ROLE_PERMISSION_DENIED" };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
     var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!verifiedActor || verifiedActor.authorized !== true) return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
-    if (documentType === "EMPLOYEE") {
-      var lockedPermission = validateRolePermission(verifiedActor, "uploadEmployeeDocument", input);
-      if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
-    }
+    var lockedMigrationPermission = validateRolePermission(verifiedActor, "migrateLegacyAccountingDocumentHash", input);
+    if (!lockedMigrationPermission || lockedMigrationPermission.authorized !== true) return { status: "error", code: lockedMigrationPermission && lockedMigrationPermission.code || "ROLE_PERMISSION_DENIED" };
     actor = verifiedActor;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet, schema, values, map, matches, rowIndex, row, fileId;
     if (documentType === "EMPLOYEE") {
@@ -18031,37 +18027,55 @@ function configureSchoolDocumentTemplate(payload) {
   var input = payload || {};
   var code = String(input.codigoOficial || input.codigoDocumento || "").trim();
   var title = String(input.nombrePlantilla || input.titulo || "").trim();
-  if (!code || !title) throw new Error("SCHOOL_DOCUMENT_TEMPLATE_FIELDS_REQUIRED");
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var sheet = getOrCreateSheet(ss, "PlantillasEscolares");
-  var rows = sheet.getDataRange().getValues();
-  var id = String(input.plantillaId || "").trim();
-  var matches = rows.slice(1).map(function(row,index){return {row:row,index:index+1};}).filter(function(item){
-    return id ? String(item.row[0] || "").trim() === id : String(item.row[1] || "").trim() === code;
-  });
-  if (matches.length > 1) throw new Error("SCHOOL_DOCUMENT_TEMPLATE_AMBIGUOUS");
-  var existing = matches.length ? matches[0] : null;
-  var templateId = id || (existing ? String(existing.row[0]) : "PLANTILLA-" + Date.now() + "-" + Math.floor(Math.random()*1000000));
-  var fields = input.camposPersonalizablesJSON !== undefined ? input.camposPersonalizablesJSON : (input.camposJSON || []);
-  var format = input.configFormatoJSON || {};
-  var version = String(input.version || (existing && existing.row[7]) || "1.0");
-  var state = String(input.estado || (existing && existing.row[6]) || "publicada");
-  var row = [
-    templateId, code, String(input.categoria || "Académica"), title,
-    typeof fields === "string" ? fields : JSON.stringify(fields),
-    String(input.flujoAprobacion || "Secretaria"), state, version,
-    String(input.contenidoHTML || (existing && existing.row[8]) || ""),
-    typeof format === "string" ? format : JSON.stringify(format),
-    String(input.descripcion || ""), String(input.departamento || "Secretaría General"),
-    String(input.tipoSalida || "PDF"), String(input.creadoPor || "Sistema"),
-    String(input.driveFolderId || (existing && existing.row[14]) || "")
-  ];
-  if (existing) sheet.getRange(existing.index + 1, 1, 1, row.length).setValues([row]);
-  else sheet.appendRow(row);
-  return {status:"success",plantillaId:templateId,version:version,estado:state,
-    message:"Plantilla institucional configurada."};
+  if (!code || !title) return { status: "error", code: "SCHOOL_DOCUMENT_TEMPLATE_FIELDS_REQUIRED" };
+  var actor = getVerifiedAccountingIdentity_(input);
+  if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permission = validateRolePermission(actor, "configureSchoolDocumentTemplate", input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
+  var lock = LockService.getScriptLock(), acquired = false;
+  try {
+    acquired = lock.tryLock(10000);
+    if (!acquired) return { status: "error", code: "LOCK_TIMEOUT" };
+    var refreshedActor = revalidateAccountingIdentityAfterLock_(input, actor);
+    if (!refreshedActor || refreshedActor.authorized !== true) return { status: "error", code: refreshedActor && refreshedActor.code || "VERIFIED_IDENTITY_CHANGED" };
+    var lockedPermission = validateRolePermission(refreshedActor, "configureSchoolDocumentTemplate", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
+    actor = refreshedActor;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "PlantillasEscolares");
+    var rows = sheet.getDataRange().getValues();
+    var id = String(input.plantillaId || "").trim();
+    var matches = rows.slice(1).map(function(row, index) { return { row: row, index: index + 1 }; }).filter(function(item) {
+      return id ? String(item.row[0] || "").trim() === id : String(item.row[1] || "").trim() === code;
+    });
+    if (matches.length > 1) return { status: "error", code: "SCHOOL_DOCUMENT_TEMPLATE_AMBIGUOUS" };
+    var existing = matches.length ? matches[0] : null;
+    var templateId = id || (existing ? String(existing.row[0]) : "PLANTILLA-" + Utilities.getUuid());
+    var fields = input.camposPersonalizablesJSON !== undefined ? input.camposPersonalizablesJSON : (input.camposJSON || []);
+    var format = input.configFormatoJSON || {};
+    var version = String(input.version || (existing && existing.row[7]) || "1.0");
+    var state = String(input.estado || (existing && existing.row[6]) || "publicada");
+    var row = [
+      templateId, code, String(input.categoria || "Académica"), title,
+      typeof fields === "string" ? fields : JSON.stringify(fields),
+      String(input.flujoAprobacion || "Secretaria"), state, version,
+      String(input.contenidoHTML || (existing && existing.row[8]) || ""),
+      typeof format === "string" ? format : JSON.stringify(format),
+      String(input.descripcion || ""), String(input.departamento || "Secretaría General"),
+      String(input.tipoSalida || "PDF"), String(actor.userId || ""),
+      String((existing && existing.row[14]) || "")
+    ];
+    if (existing) sheet.getRange(existing.index + 1, 1, 1, row.length).setValues([row]);
+    else sheet.appendRow(row);
+    try { logStructuredEvent("ACCOUNTING", "configureSchoolDocumentTemplate", "INFO", "SCHOOL_DOCUMENT_TEMPLATE_CONFIGURED",
+      "Plantilla escolar configurada con identidad y permiso verificados.", { plantillaId: templateId, codigoOficial: code, version: version }, actor.role); } catch (_) {}
+    return { status: "success", plantillaId: templateId, version: version, estado: state, message: "Plantilla institucional configurada." };
+  } catch (error) {
+    return { status: "error", code: error && error.message || "SCHOOL_DOCUMENT_TEMPLATE_CONFIGURATION_FAILED" };
+  } finally {
+    if (acquired) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
-
 function ensureSchoolDocumentIssuedSchema_(ss) {
   var headers = ["DocumentoID","PlantillaID","EstudianteUserId","SolicitanteUserId","DatosJSON","EstadoDoc",
     "CodigoVerificacion","DriveFileID","DriveURL","FechaEmision","Observaciones","VersionPlantilla",
@@ -18202,6 +18216,8 @@ function generateSchoolDocument(payload) {
   if (!templateId) throw new Error("SCHOOL_DOCUMENT_TEMPLATE_ID_REQUIRED");
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) throw new Error(actor && actor.code || "VERIFIED_IDENTITY_REQUIRED");
+  var permission = validateRolePermission(actor, "generateSchoolDocument", input);
+  if (!permission || permission.authorized !== true) throw new Error(permission && permission.code || "ROLE_PERMISSION_DENIED");
   var suppliedStudentId = String(input.estudianteUserId || "").trim();
   var suppliedTargetId = String(input.targetEntityId || "").trim();
   if (suppliedStudentId && suppliedTargetId && suppliedStudentId !== suppliedTargetId) throw new Error("SCHOOL_DOCUMENT_TARGET_MISMATCH");
@@ -18219,6 +18235,8 @@ function generateSchoolDocument(payload) {
     var refreshedActor = revalidateAccountingIdentityAfterLock_(input, actor);
     if (!refreshedActor || refreshedActor.authorized !== true) throw new Error(refreshedActor && refreshedActor.code || "VERIFIED_IDENTITY_CHANGED");
     actor = refreshedActor;
+    var lockedPermission = validateRolePermission(refreshedActor, "generateSchoolDocument", input);
+    if (!lockedPermission || lockedPermission.authorized !== true) throw new Error(lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED");
     var lockedScopeAccess = assertSchoolDocumentTargetScope_(input, ss, actor, targetUserId, solicitudId, "WRITE");
     if (!lockedScopeAccess || lockedScopeAccess.authorized !== true) throw new Error(lockedScopeAccess && lockedScopeAccess.code || "RESOURCE_SCOPE_DENIED");
     scopeAccess = lockedScopeAccess;
@@ -18364,6 +18382,9 @@ function verifySchoolDocumentByCUV(payload) {
   if (!code) return { status: "error", code: "SCHOOL_DOCUMENT_VERIFICATION_INPUT_INVALID" };
   var actor = getVerifiedAccountingIdentity_(input);
   if (!actor || actor.authorized !== true) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var permissionAction = input.includeFileData === true ? "getSchoolDocumentFile" : "verifySchoolDocumentByCUV";
+  var permission = validateRolePermission(actor, permissionAction, input);
+  if (!permission || permission.authorized !== true) return { status: "error", code: permission && permission.code || "ROLE_PERMISSION_DENIED" };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
@@ -18372,6 +18393,8 @@ function verifySchoolDocumentByCUV(payload) {
       return { status: "error", code: refreshedActor && refreshedActor.code || "VERIFIED_IDENTITY_CHANGED" };
     }
     actor = refreshedActor;
+    var lockedPermission = validateRolePermission(refreshedActor, permissionAction, input);
+    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("DocumentosEscolaresEmitidos");
   if (!sheet) return { status: "not_found", message: "No se encontró ningún documento oficial con el CUV solicitado." };

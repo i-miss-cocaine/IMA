@@ -147,3 +147,20 @@ test("el inventario de regresión refleja los endpoints documentales nuevos y el
   assert.match(phase, /expected: 24, actual: 24/);
   assert.match(phase, /SizeBytes/);
 });
+
+test("las operaciones escolares de configuración, emisión, verificación y migración revalidan permisos bajo bloqueo", () => {
+  const configure = extractFunction(source, "configureSchoolDocumentTemplate");
+  const generate = extractFunction(source, "generateSchoolDocument");
+  const verify = extractFunction(source, "verifySchoolDocumentByCUV");
+  const migrate = extractFunction(source, "migrateLegacyAccountingDocumentHash");
+  assert.match(configure, /validateRolePermission\\(actor, "configureSchoolDocumentTemplate", input\\)/);
+  assert.match(configure, /validateRolePermission\\(refreshedActor, "configureSchoolDocumentTemplate", input\\)/);
+  assert.match(configure, /revalidateAccountingIdentityAfterLock_/);
+  assert.match(generate, /validateRolePermission\\(actor, "generateSchoolDocument", input\\)/);
+  assert.match(generate, /validateRolePermission\\(refreshedActor, "generateSchoolDocument", input\\)/);
+  assert.match(verify, /input\\.includeFileData === true \\? "getSchoolDocumentFile" : "verifySchoolDocumentByCUV"/);
+  assert.match(verify, /validateRolePermission\\(actor, permissionAction, input\\)/);
+  assert.match(verify, /validateRolePermission\\(refreshedActor, permissionAction, input\\)/);
+  assert.match(migrate, /validateRolePermission\\(actor, "migrateLegacyAccountingDocumentHash", input\\)/);
+  assert.match(migrate, /validateRolePermission\\(verifiedActor, "migrateLegacyAccountingDocumentHash", input\\)/);
+});
