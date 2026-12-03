@@ -3387,7 +3387,185 @@ function migrationDecodeSnapshot_(value){if(Array.isArray(value))return value.ma
 function migrationSafeCell_(v){if(v===null||v===undefined)return "";if(v instanceof Date||typeof v==="number"||typeof v==="boolean")return v;if(typeof v!=="string")throw new Error("MIGRATION_CELL_TYPE_INVALID");return /^[=+@-]/.test(v)?"'"+v:v;}
 function ensureMigrationWriterSheet_(ss,n,headers){let sh=ss.getSheetByName(n);if(!sh){sh=ss.insertSheet(n);sh.appendRow(headers);}let actual=sh.getRange(1,1,1,headers.length).getValues()[0].map(String);if(n==="Personas"&&headers[headers.length-1]==="TipoIdentificacion"){const legacy=headers.slice(0,-1);const isLegacy=legacy.every((value,index)=>actual[index]===value)&&(!actual[headers.length-1]||String(actual[headers.length-1]).trim()==="");if(isLegacy){sh.getRange(1,headers.length).setValue("TipoIdentificacion");actual=sh.getRange(1,1,1,headers.length).getValues()[0].map(String);}}if(JSON.stringify(actual)!==JSON.stringify(headers))throw new Error("MIGRATION_SCHEMA_MISMATCH: "+n);return sh;}
 function applyTrustedMigrationWrite_(p){p=p||{};const type=String(p.tipoEntidad||"").trim().toLowerCase(),id=String(p.idNuevoPlataforma||"").trim(),key=String(p.idempotencyKey||"").trim(),schema=MIGRATION_WRITER_SCHEMAS_[type],data=p.datos;if(!schema)throw new Error("MIGRATION_ENTITY_NOT_OWNED: "+type);if(!id||!key||!data||typeof data!=="object"||Array.isArray(data))throw new Error("MIGRATION_WRITE_CONTRACT_INVALID");const allowed=schema.headers.slice(1);Object.keys(data).forEach(f=>{if(allowed.indexOf(f)===-1)throw new Error("MIGRATION_FIELD_NOT_ALLOWED: "+f);if(data[f]&&typeof data[f]==="object"&&!(data[f] instanceof Date))throw new Error("MIGRATION_CELL_TYPE_INVALID: "+f);});const canonical={};Object.keys(data).sort().forEach(f=>canonical[f]=data[f] instanceof Date?data[f].toISOString():data[f]);const json=migrationStableJson_({tipoEntidad:type,idNuevoPlataforma:id,datos:canonical}),lock=LockService.getScriptLock();lock.waitLock(10000);try{const ss=SpreadsheetApp.openById(SPREADSHEET_ID),target=ensureMigrationWriterSheet_(ss,schema.sheet,schema.headers),journal=ensureMigrationWriterSheet_(ss,"MigracionEscrituras",MIGRATION_WRITER_JOURNAL_HEADERS_),jr=journal.getDataRange().getValues();for(let j=1;j<jr.length;j++)if(String(jr[j][0])===key){if(String(jr[j][3])!==json)throw new Error("MIGRATION_IDEMPOTENCY_CONFLICT");if(String(jr[j][4])==="APPLIED")return{status:"success",idempotent:true,idNuevoPlataforma:id,accion:jr[j][5]};if(String(jr[j][4])==="COMPENSATED")throw new Error("MIGRATION_WRITE_ALREADY_COMPENSATED");}const rows=target.getDataRange().getValues();let n=-1;for(let r=1;r<rows.length;r++)if(String(rows[r][0]).trim()===id){n=r+1;break;}const uniqueFields=type==="persona"?["Identificacion","EmailContacto"]:[];uniqueFields.forEach(field=>{const col=schema.headers.indexOf(field),value=String(data[field]||"").normalize?String(data[field]||"").normalize("NFKC").trim().toLowerCase():String(data[field]||"").trim().toLowerCase();if(col<0||!value)return;const normalized=field==="Identificacion"?value.replace(/[^a-z0-9]/g,""):value.replace(/\s+/g,"");for(let r=1;r<rows.length;r++){const existingId=String(rows[r][0]||"").trim(),raw=String(rows[r][col]||""),candidate=raw.normalize?raw.normalize("NFKC").trim().toLowerCase():raw.trim().toLowerCase(),key=field==="Identificacion"?candidate.replace(/[^a-z0-9]/g,""):candidate.replace(/\s+/g,"");if(existingId&&existingId!==id&&key===normalized)throw new Error("MIGRATION_NATURAL_KEY_DUPLICATE: "+field);}});const before=n>0?schema.headers.map((_,index)=>rows[n-1][index]===undefined?"":rows[n-1][index]):null,after=before?before.slice():schema.headers.map(()=>"");after[0]=migrationSafeCell_(id);Object.keys(canonical).forEach(f=>after[schema.headers.indexOf(f)]=migrationSafeCell_(data[f]));if(n>0)target.getRange(n,1,1,schema.headers.length).setValues([after]);else target.appendRow(after);const action=n>0?"UPDATE":"INSERT";try{journal.appendRow([key,type,id,json,"APPLIED",action,JSON.stringify(migrationEncodeSnapshot_(before)),JSON.stringify(migrationEncodeSnapshot_(after)),new Date(),String(p.correlationId||"")]);}catch(e){try{if(action==="INSERT"){const now=target.getDataRange().getValues(),ix=now.findIndex((r,i)=>i>0&&String(r[0]).trim()===id);if(ix>0)target.deleteRow(ix+1);}else target.getRange(n,1,1,schema.headers.length).setValues([before]);}catch(rb){throw new Error("MIGRATION_COMPENSATION_REQUIRED: "+e.message+" | "+rb.message);}throw e;}return{status:"success",idempotent:false,idNuevoPlataforma:id,accion:action};}finally{lock.releaseLock();}}
-function compensateTrustedMigrationWrite_(p){const key=String(p&&p.idempotencyKey||"").trim();if(!key)throw new Error("MIGRATION_IDEMPOTENCY_KEY_REQUIRED");const lock=LockService.getScriptLock();lock.waitLock(10000);try{const ss=SpreadsheetApp.openById(SPREADSHEET_ID),journal=ensureMigrationWriterSheet_(ss,"MigracionEscrituras",MIGRATION_WRITER_JOURNAL_HEADERS_),entries=journal.getDataRange().getValues();let ix=-1;for(let i=1;i<entries.length;i++)if(String(entries[i][0])===key){ix=i+1;break;}if(ix<0)throw new Error("MIGRATION_JOURNAL_NOT_FOUND");const e=entries[ix-1];if(String(e[4])==="COMPENSATED")return{status:"success",compensated:true,idempotent:true};if(String(e[4])!=="APPLIED")throw new Error("MIGRATION_JOURNAL_STATE_INVALID");const schema=MIGRATION_WRITER_SCHEMAS_[String(e[1])];if(!schema)throw new Error("MIGRATION_ENTITY_NOT_OWNED");const target=ensureMigrationWriterSheet_(ss,schema.sheet,schema.headers),rows=target.getDataRange().getValues();let n=-1;for(let i=1;i<rows.length;i++)if(String(rows[i][0]).trim()===String(e[2])){n=i+1;break;}const expected=migrationDecodeSnapshot_(JSON.parse(String(e[7])));if(n<0||migrationStableJson_(rows[n-1])!==migrationStableJson_(expected))throw new Error("MIGRATION_COMPENSATION_CONFLICT");const before=e[6]?migrationDecodeSnapshot_(JSON.parse(String(e[6]))):null;if(String(e[5])==="INSERT")target.deleteRow(n);else if(before)target.getRange(n,1,1,schema.headers.length).setValues([before]);else throw new Error("MIGRATION_COMPENSATION_SNAPSHOT_MISSING");journal.getRange(ix,5).setValue("COMPENSATED");return{status:"success",compensated:true,idempotent:false};}finally{lock.releaseLock();}}
+function migrationRollbackContainsIdentifier_(value, identifiers) {
+  if (value === null || value === undefined) return false;
+  if (Array.isArray(value)) return value.some(function(item) { return migrationRollbackContainsIdentifier_(item, identifiers); });
+  if (value && typeof value === "object") return Object.keys(value).some(function(key) {
+    return migrationRollbackContainsIdentifier_(value[key], identifiers);
+  });
+  return Object.prototype.hasOwnProperty.call(identifiers, String(value).trim());
+}
+function migrationRollbackCollectIdentifiers_(before, after, headers, additional) {
+  var ids = Object.create(null);
+  function add(value) { var id = String(value === null || value === undefined ? "" : value).trim(); if (id && id.length <= 256) ids[id] = true; }
+  (additional || []).forEach(add);
+  [before, after].forEach(function(row) {
+    if (!Array.isArray(row)) return;
+    (headers || []).forEach(function(header, index) {
+      var key = String(header || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (/(id)$/.test(key) || key.indexOf("codigo") === 0) add(row[index]);
+    });
+  });
+  return Object.keys(ids);
+}
+function migrationRollbackFindDependencies_(ss, targetSheetName, identifierValues) {
+  var identifiers = Object.create(null), dependencies = [], verified = true;
+  (identifierValues || []).forEach(function(value) { var id = String(value || "").trim(); if (id) identifiers[id] = true; });
+  if (!ss || typeof ss.getSheets !== "function") return { verified: false, dependencies: [] };
+  var ignored = {
+    "MigracionEscrituras": true, "MigracionEscrituras_ACCOUNTING": true,
+    "DetalleRegistrosImportados": true, "AuditoriaMigraciones": true,
+    "AuditoriaMigracionesArchivos": true, "AuditoriaReversiones": true,
+    "MigracionOwnershipAccounting": true, "SecuenciasIDs": true,
+    "LogsSistema": true, "RegistroAuditoria": true
+  };
+  try {
+    ss.getSheets().forEach(function(sheet) {
+      var name = String(sheet.getName() || "");
+      if (!name || name === targetSheetName || ignored[name]) return;
+      var values;
+      try { values = sheet.getDataRange().getValues(); }
+      catch (readError) { verified = false; return; }
+      if (!values || values.length < 2) return;
+      var headers = (values[0] || []).map(function(value) { return String(value || "").trim(); });
+      var candidateColumns = [];
+      headers.forEach(function(header, index) {
+        var normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (/(id|codigo|alumno|estudiante|expediente|persona|user|curso|empleado|documento|matricula|pago|comprobante|firma|referencia|json)/.test(normalized)) candidateColumns.push(index);
+      });
+      for (var r = 1; r < values.length && dependencies.length < 100; r++) {
+        var matchedFields = [];
+        candidateColumns.forEach(function(column) {
+          if (matchedFields.length || dependencies.length >= 100) return;
+          var value = values[r][column], text = String(value === null || value === undefined ? "" : value).trim();
+          if (!text) return;
+          if (Object.prototype.hasOwnProperty.call(identifiers, text)) {
+            matchedFields.push(headers[column] || ("Columna" + (column + 1)));
+            return;
+          }
+          if (/json/i.test(headers[column] || "") || /^[\\[{]/.test(text)) {
+            try {
+              if (migrationRollbackContainsIdentifier_(JSON.parse(text), identifiers)) matchedFields.push(headers[column] || ("Columna" + (column + 1)));
+            } catch (ignoredJson) { verified = false; }
+          }
+        });
+        if (matchedFields.length) dependencies.push({ sheet: name, rowNumber: r + 1, fields: matchedFields });
+      }
+    });
+  } catch (scanError) { verified = false; }
+  return { verified: verified, dependencies: dependencies };
+}
+function migrationRollbackFindLaterChangedFields_(entries, journalIndex, entityType, targetId, headers) {
+  var changed = Object.create(null);
+  for (var i = journalIndex + 1; i < entries.length; i++) {
+    var entry = entries[i] || [];
+    if (String(entry[1] || "") !== String(entityType || "") || String(entry[2] || "").trim() !== String(targetId || "").trim()) continue;
+    var state = String(entry[4] || "").toUpperCase();
+    if (state !== "APPLIED" && state !== "PARTIALLY_COMPENSATED") continue;
+    if (String(entry[5] || "").toUpperCase() === "INSERT") { changed.__ANY__ = true; continue; }
+    try {
+      var before = migrationDecodeSnapshot_(JSON.parse(String(entry[6] || "null")));
+      var after = migrationDecodeSnapshot_(JSON.parse(String(entry[7] || "null")));
+      if (!Array.isArray(before) || !Array.isArray(after)) { changed.__ANY__ = true; continue; }
+      (headers || []).forEach(function(field, index) {
+        if (migrationStableJson_(before[index]) !== migrationStableJson_(after[index])) changed[field] = true;
+      });
+    } catch (ignored) { changed.__ANY__ = true; }
+  }
+  return Object.keys(changed);
+}
+function migrationRollbackBuildFieldPlan_(operation, before, after, current, headers, laterChangedFields, dependencies, dependencyScanVerified) {
+  var op = String(operation || "").toUpperCase(), safeFields = [], alreadyRestoredFields = [], conflicts = [];
+  var later = Object.create(null);
+  (laterChangedFields || []).forEach(function(field) { later[String(field)] = true; });
+  var plan = { operationType: op, action: op === "INSERT" ? "DELETE" : "RESTORE_FIELDS",
+    canCompensate: false, safeFields: safeFields, alreadyRestoredFields: alreadyRestoredFields,
+    conflicts: conflicts, dependencies: dependencies || [], dependencyScanVerified: dependencyScanVerified === true,
+    laterChangedFields: laterChangedFields || [] };
+  if (dependencyScanVerified !== true) { conflicts.push({ code: "MIGRATION_ROLLBACK_DEPENDENCY_SCAN_UNVERIFIED" }); return plan; }
+  if (op === "INSERT") {
+    if (plan.dependencies.length) conflicts.push({ code: "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED", count: plan.dependencies.length });
+    if (later.__ANY__ || Object.keys(later).length) conflicts.push({ code: "MIGRATION_ROLLBACK_LATER_WRITE_DETECTED" });
+    if (!Array.isArray(current) || !Array.isArray(after) || migrationStableJson_(current) !== migrationStableJson_(after)) conflicts.push({ code: "MIGRATION_COMPENSATION_CONFLICT" });
+    plan.canCompensate = conflicts.length === 0;
+    return plan;
+  }
+  if (op !== "UPDATE" || !Array.isArray(before) || !Array.isArray(after) || !Array.isArray(current)) {
+    conflicts.push({ code: "MIGRATION_COMPENSATION_SNAPSHOT_MISSING" }); return plan;
+  }
+  (headers || []).forEach(function(field, index) {
+    if (index === 0 || migrationStableJson_(before[index]) === migrationStableJson_(after[index])) return;
+    if (later.__ANY__ || later[field]) conflicts.push({ field: field, code: "MIGRATION_ROLLBACK_LATER_FIELD_CHANGE" });
+    else if (migrationStableJson_(current[index]) === migrationStableJson_(after[index])) safeFields.push(field);
+    else if (migrationStableJson_(current[index]) === migrationStableJson_(before[index])) alreadyRestoredFields.push(field);
+    else conflicts.push({ field: field, code: "MIGRATION_COMPENSATION_FIELD_CONFLICT" });
+  });
+  plan.canCompensate = conflicts.length === 0 || safeFields.length > 0;
+  return plan;
+}
+function compensateTrustedMigrationWrite_(p) {
+  var input = p || {}, key = String(input.idempotencyKey || "").trim();
+  if (!key) throw new Error("MIGRATION_IDEMPOTENCY_KEY_REQUIRED");
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var journal = ensureMigrationWriterSheet_(ss, "MigracionEscrituras", MIGRATION_WRITER_JOURNAL_HEADERS_);
+    var entries = journal.getDataRange().getValues(), matches = [];
+    for (var i = 1; i < entries.length; i++) if (String(entries[i][0] || "") === key) matches.push({ entry: entries[i], index: i, row: i + 1 });
+    if (matches.length !== 1) throw new Error(matches.length ? "MIGRATION_JOURNAL_AMBIGUOUS" : "MIGRATION_JOURNAL_NOT_FOUND");
+    var journalRow = matches[0].row, journalIndex = matches[0].index, entry = matches[0].entry;
+    var schema = MIGRATION_WRITER_SCHEMAS_[String(entry[1] || "")];
+    if (!schema) throw new Error("MIGRATION_ENTITY_NOT_OWNED");
+    var before = entry[6] ? migrationDecodeSnapshot_(JSON.parse(String(entry[6]))) : null;
+    var after = entry[7] ? migrationDecodeSnapshot_(JSON.parse(String(entry[7]))) : null;
+    if (Array.isArray(before)) before = before.slice(0, schema.headers.length);
+    if (Array.isArray(after)) after = after.slice(0, schema.headers.length);
+    var state = String(entry[4] || "").toUpperCase();
+    if (state === "COMPENSATED") return { status: "success", compensated: true, idempotent: true, alreadyCompensated: true,
+      operationType: String(entry[5] || ""), beforeSnapshot: migrationEncodeSnapshot_(before), afterSnapshot: migrationEncodeSnapshot_(after) };
+    if (state === "PARTIALLY_COMPENSATED") return { status: "success", compensated: true, idempotent: true, partial: true,
+      alreadyPartiallyCompensated: true, operationType: String(entry[5] || ""),
+      beforeSnapshot: migrationEncodeSnapshot_(before), afterSnapshot: migrationEncodeSnapshot_(after) };
+    if (state !== "APPLIED") throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
+    var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
+    var rows = target.getDataRange().getValues(), targetMatches = [];
+    for (var r = 1; r < rows.length; r++) if (String(rows[r][0] || "").trim() === String(entry[2] || "").trim()) {
+      targetMatches.push({ rowNumber: r + 1, row: rows[r] });
+    }
+    if (targetMatches.length > 1) throw new Error("MIGRATION_COMPENSATION_TARGET_AMBIGUOUS");
+    var rowNumber = targetMatches.length ? targetMatches[0].rowNumber : -1;
+    var current = targetMatches.length ? targetMatches[0].row.slice(0, schema.headers.length) : null;
+    var laterChangedFields = migrationRollbackFindLaterChangedFields_(entries, journalIndex, String(entry[1] || ""), String(entry[2] || ""), schema.headers);
+    var identifiers = migrationRollbackCollectIdentifiers_(before, after, schema.headers, input.additionalDependencyIds || []);
+    var dependencyScan = migrationRollbackFindDependencies_(ss, schema.sheet, identifiers);
+    var plan = migrationRollbackBuildFieldPlan_(String(entry[5] || ""), before, after, current, schema.headers,
+      laterChangedFields, dependencyScan.dependencies, dependencyScan.verified);
+    plan.targetId = String(entry[2] || "");
+    plan.beforeSnapshot = migrationEncodeSnapshot_(before);
+    plan.afterSnapshot = migrationEncodeSnapshot_(after);
+    if (input.previewOnly === true) return Object.assign({ status: "success", preview: true }, plan);
+    if (!plan.canCompensate) throw new Error(plan.conflicts.some(function(item) { return item.code === "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED"; }) ?
+      "MIGRATION_ROLLBACK_DEPENDENCY_BLOCKED" : "MIGRATION_COMPENSATION_CONFLICT");
+    if (plan.operationType === "INSERT") {
+      if (rowNumber < 0) throw new Error("MIGRATION_COMPENSATION_CONFLICT");
+      target.deleteRow(rowNumber);
+    } else if (plan.operationType === "UPDATE") {
+      if (rowNumber < 0 || !before) throw new Error("MIGRATION_COMPENSATION_CONFLICT");
+      var restored = current.slice();
+      plan.safeFields.forEach(function(field) {
+        var index = schema.headers.indexOf(field);
+        if (index > 0) restored[index] = before[index];
+      });
+      if (plan.safeFields.length) target.getRange(rowNumber, 1, 1, schema.headers.length).setValues([restored]);
+    } else throw new Error("MIGRATION_JOURNAL_STATE_INVALID");
+    var nextState = plan.conflicts.length ? "PARTIALLY_COMPENSATED" : "COMPENSATED";
+    journal.getRange(journalRow, 5).setValue(nextState);
+    return { status: "success", compensated: true, idempotent: false, partial: nextState === "PARTIALLY_COMPENSATED",
+      restoredFields: plan.safeFields, alreadyRestoredFields: plan.alreadyRestoredFields,
+      conflicts: plan.conflicts, dependencies: plan.dependencies, operationType: plan.operationType };
+  } finally { lock.releaseLock(); }
+}
 
 function identityTargetExists_(entityType, internalId) {
   const type = String(entityType || "").trim().toLowerCase();
