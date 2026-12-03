@@ -139,7 +139,6 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => actor,
     validateRolePermission: () => ({ authorized: true }),
-    validateRolePermission: () => ({ authorized: true }),
     revalidateAccountingIdentityAfterLock_: (input, initialActor) => { refreshCalls++; return initialActor; },
     assertSchoolDocumentTargetScope_: () => ({ authorized: true, scope: { institutionId: "INST-1" } }),
     LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => { releaseCalls++; } }) },
@@ -178,6 +177,7 @@ test("CUV fuera del ámbito se oculta como no encontrado y no accede a Drive", (
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => actor,
+    validateRolePermission: () => ({ authorized: true }),
     revalidateAccountingIdentityAfterLock_: (input, initialActor) => { refreshCalls++; return initialActor; },
     assertSchoolDocumentTargetScope_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => { releaseCalls++; } }) },
@@ -197,6 +197,7 @@ test("CUV no abre Sheets ni Drive cuando no puede adquirir el lock", () => {
   let spreadsheetCalls = 0, driveCalls = 0, refreshCalls = 0;
   const context = {
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
+    validateRolePermission: () => ({ authorized: true }),
     revalidateAccountingIdentityAfterLock_: () => { refreshCalls++; throw new Error("No debe revalidar sin lock"); },
     LockService: { getScriptLock: () => ({ tryLock: () => false, releaseLock: () => { throw new Error("No debe liberar un lock no adquirido"); } }) },
     SpreadsheetApp: { openById: () => { spreadsheetCalls++; throw new Error("No debe abrir Sheets"); } },
