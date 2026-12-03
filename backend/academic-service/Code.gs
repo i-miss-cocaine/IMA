@@ -21243,7 +21243,8 @@ function backupValidateContent_(content) {
   if (!metadata.spreadsheetId || String(metadata.spreadsheetId) !== String(SPREADSHEET_ID)) {
     return { isValid: false, restoreEligible: false, code: "BACKUP_SPREADSHEET_MISMATCH" };
   }
-  if (!metadata.timestamp || isNaN(new Date(metadata.timestamp).getTime()) || !metadata.version) {
+  if (!metadata.timestamp || isNaN(new Date(metadata.timestamp).getTime()) || !metadata.version ||
+      !metadata.createdById || !metadata.createdByRole) {
     return { isValid: false, restoreEligible: false, code: "BACKUP_METADATA_INVALID" };
   }
   var structureValid = true, sheetNames = Object.keys(parsed.sheets);
@@ -21531,6 +21532,12 @@ function executeSelectiveRestoreWithIntegrity(payload) {
     if (!preBackup || preBackup.status !== "success" || !preBackup.fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_FAILED", details: preBackup };
     var preserveGrades = getPreserveHistoricGradesOnRestore_(), applied = [], postCheck = null;
     try {
+      var preApplyComparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: selected, spreadsheet: ss });
+      if (preApplyComparison.status !== "success" || !preApplyComparison.canRestore || preApplyComparison.impactHash !== String(row[8] || "")) {
+        simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["STALE_AFTER_PREBACKUP", row[11], preBackup.fileId,
+          JSON.stringify({ code: "RESTORE_PREVIEW_STALE_AFTER_PREBACKUP", impact: preApplyComparison })]]);
+        return { status: "error", code: "RESTORE_PREVIEW_STALE_AFTER_PREBACKUP", preRestoreBackupFileId: preBackup.fileId, impact: preApplyComparison };
+      }
       applied = backupApplyDatasets_(ss, validation.parsed, selected, preserveGrades);
       postCheck = runBackupRestoreIntegritySuite_(validation.parsed, selected, preserveGrades, input);
       if (!postCheck.isValid) throw new Error("RESTORE_POST_INTEGRITY_FAILED");
