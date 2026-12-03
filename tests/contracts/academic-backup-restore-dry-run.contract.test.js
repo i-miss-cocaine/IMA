@@ -518,3 +518,39 @@ test("backup validation tolerates structurally empty optional sheets without mak
   assert.equal(impact.canRestore, true);
   assert.ok(impact.unknownSheets.includes("OptionalEmptySheet"));
 });
+
+
+test("restore refuses to write unless the pre-restore backup itself passes SHA-256 validation", () => {
+  const writes = [];
+  const ss = makeSpreadsheet({
+    Matriculas: makeSheet("Matriculas", [["MatriculaID", "UserId"], ["M-1", "U-1"]], writes),
+    Usuarios: makeSheet("Usuarios", [["UserId", "PersonaID"], ["U-1", "P-1"]], writes)
+  }, writes);
+  const runtime = makeRuntime({ ss });
+  const backup = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"], ["M-2", "U-1"]]
+  });
+  const invalidPre = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"]]
+  });
+  const tamperedPre = JSON.parse(invalidPre.content);
+  tamperedPre.sheets.Matriculas[1][1] = "U-TAMPERED";
+  runtime.files.backup = makeFile("backup", backup.content);
+  runtime.files.pre = makeFile("pre", JSON.stringify(tamperedPre));
+  const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: backup.data, selectedDatasets: ["Matriculas"], spreadsheet: ss
+  });
+  const simulation = createSimulationRow(runtime.context, "backup", backup.data, ["Matriculas"], impact.impactHash);
+  const simSheet = runtime.context.ensureBackupRestoreSimulationSheet_(ss);
+  simSheet.appendRow(simulation.row);
+  let applyCalls = 0;
+  runtime.context.createSystemBackup = () => ({ status: "success", fileId: "pre" });
+  runtime.context.backupApplyDatasets_ = () => { applyCalls++; return []; };
+  const result = runtime.context.executeSelectiveRestoreWithIntegrity({
+    simulationId: simulation.simulationId, simulationHash: simulation.simulationHash,
+    confirmed: true, confirmCode: "RESTORE-CONFIRMED", _verifiedUserId: "operator-2", _verifiedRole: "Administrador"
+  });
+  assert.equal(result.code, "RESTORE_PRE_BACKUP_INVALID");
+  assert.equal(applyCalls, 0);
+  assert.equal(simSheet.getDataRange().getValues()[1][10], "PRE_BACKUP_INVALID");
+});
