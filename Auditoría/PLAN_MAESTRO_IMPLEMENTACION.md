@@ -6909,3 +6909,13 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI final: GitHub Actions run 47039303416, SHA exacto `d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219`, SUCCESS: 1069/1069 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
 - Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
 - Siguiente alcance elegible: auditoría de `searchGlobalOmnibox` y de las importaciones/exportaciones de ACADEMIC y ACCOUNTING; confirmar autorización, filtrado de ámbito, unicidad, integridad de esquemas y límites de datos sin reactivar exportaciones heredadas ya bloqueadas.
+
+
+### Continuidad C1.750-T153-31 — búsqueda global sin selección arbitraria de registros (2026-12-02)
+- `searchGlobalOmnibox` ahora excluye expedientes con `ExpedienteID` duplicado y usuarios con `UserID` duplicado, tanto en resultados de expedientes como en el directorio institucional.
+- Las matrículas de un estudiante se resuelven solo cuando existe una única fila para el año solicitado. Si hay varias matrículas y no se especifica un año único, se usa el contexto del expediente en vez de seleccionar arbitrariamente la primera fila.
+- Contrato nuevo `user-global-omnibox-search-scope.contract.test.js`: expediente duplicado, UserID duplicado, selección de matrícula única por año y fallback seguro cuando hay múltiples años.
+- Commits: código `efaf7006b2bf8d23cfef4051630b143411fe9072`; contrato `f95e6429ba61fcf3eb2df7626487db26274c3e91`.
+- CI final: GitHub Actions run 47039687089, SHA exacto `f95e6429ba61fcf3eb2df7626487db26274c3e91`, SUCCESS: 1073/1073 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
+- Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
+- Siguiente alcance elegible: revisar las importaciones/exportaciones de ACADEMIC y ACCOUNTING con contratos existentes, empezando por preflight/confirmación de importaciones y filtrado departamental de exportaciones.
