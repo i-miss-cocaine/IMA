@@ -101,3 +101,93 @@ test("rollback routes are scoped under the existing import action", () => {
   assert.match(accounting, /importOperation === "previewrollback"/);
   assert.match(accounting, /importOperation === "revert"/);
 });
+
+
+test("USER-owned migration rollback preview is non-destructive and checks dependencies", () => {
+  const schema = { sheet: "Personas", headers: ["PersonaID", "Nombres", "Apellidos"] };
+  const after = ["PER-1", "Ana", "Lopez"];
+  const mutations = [];
+  function sheet(name, rows) {
+    return {
+      getName: () => name,
+      getDataRange: () => ({ getValues: () => rows }),
+      getRange: () => ({
+        setValue: value => mutations.push(["setValue", name, value]),
+        setValues: values => mutations.push(["setValues", name, values])
+      }),
+      deleteRow: row => mutations.push(["deleteRow", name, row])
+    };
+  }
+  const journalRows = [
+    ["IdempotencyKey", "TipoEntidad", "IdNuevoPlataforma", "PayloadJSON", "Estado", "Accion", "FilaAnteriorJSON", "FilaNuevaJSON", "Fecha", "CorrelationId"],
+    ["user-key", "persona", "PER-1", "{}", "APPLIED", "INSERT", "", JSON.stringify(after), new Date(), ""]
+  ];
+  const target = sheet("Personas", [schema.headers, after]);
+  const journal = sheet("MigracionEscrituras", journalRows);
+  const dependent = sheet("Matriculas", [["MetadataJSON"], ["{malformed"]]);
+  const ss = {
+    getSheetByName: name => ({ Personas: target, MigracionEscrituras: journal }[name] || null),
+    getSheets: () => [target, journal, dependent]
+  };
+  const context = {
+    SPREADSHEET_ID: "test",
+    MIGRATION_WRITER_SCHEMAS_: { persona: schema },
+    MIGRATION_WRITER_JOURNAL_HEADERS_: journalRows[0],
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: { openById: () => ss },
+    ensureMigrationWriterSheet_: (spreadsheet, name) => spreadsheet.getSheetByName(name)
+  };
+  vm.runInNewContext(extract(user, "migrationStableJson_"), context);
+  vm.runInNewContext(extract(user, "migrationEncodeSnapshot_"), context);
+  vm.runInNewContext(extract(user, "migrationDecodeSnapshot_"), context);
+  const helperStart = user.indexOf("function migrationRollbackContainsIdentifier_(");
+  const helperEnd = user.indexOf("\n\nfunction identityTargetExists_", helperStart);
+  assert.notEqual(helperStart, -1);
+  assert.notEqual(helperEnd, -1);
+  vm.runInNewContext(user.slice(helperStart, helperEnd), context);
+  const result = context.compensateTrustedMigrationWrite_({ idempotencyKey: "user-key", previewOnly: true });
+  assert.equal(result.status, "success");
+  assert.equal(result.preview, true);
+  assert.equal(result.canCompensate, false);
+  assert.equal(result.dependencyScanVerified, false);
+  assert.deepEqual(mutations, []);
+});
+
+test("rollback access permits a different institution Director or Administrator, but not other roles", () => {
+  const auditRow = Array(13).fill("");
+  auditRow[10] = "preview-hash";
+  auditRow[11] = "original-uploader";
+  auditRow[12] = "file-hash";
+  const rows = [{ institutionId: "INST-1", actorUserId: "original-uploader",
+    fileHash: "file-hash", previewHash: "preview-hash", fingerprint: "fingerprint" }];
+  const context = {
+    getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "director-2", institutionId: "INST-1", role: "Director" }),
+    getDynamicPermissionsForRole: () => true,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key => key === "IMA_INSTITUTION_ID" ? "INST-1" : "" }) },
+    accountingImportReadBatchRows_: () => rows,
+    accountingImportReadAuditMetadata_: () => ({ row: auditRow, metadata: { batch: { fingerprint: "fingerprint", totalFilas: 1 } } })
+  };
+  vm.runInNewContext(extract(accounting, "accountingImportVerifyBatchAccess_"), context);
+  const allowed = context.accountingImportVerifyBatchAccess_({}, {}, "MIG-12345678", true);
+  assert.equal(allowed.error, undefined);
+  const denied = context.accountingImportVerifyBatchAccess_({}, {}, "MIG-12345678", false);
+  assert.equal(denied.error.code, "IMPORT_BATCH_NOT_FOUND");
+});
+
+test("rollback compensators reject ambiguous duplicate target identifiers", () => {
+  assert.match(accounting, /MIGRATION_COMPENSATION_TARGET_AMBIGUOUS/);
+  assert.match(academic, /MIGRATION_COMPENSATION_TARGET_AMBIGUOUS/);
+  assert.match(user, /MIGRATION_COMPENSATION_TARGET_AMBIGUOUS/);
+});
+
+test("dependency scans fail closed when a candidate JSON field is malformed", () => {
+  assert.match(accounting, /catch \(ignoredJson\) \{ verified = false; \}/);
+  assert.match(academic, /catch \(ignoredJson\) \{ verified = false; \}/);
+  assert.match(user, /catch \(ignoredJson\) \{ verified = false; \}/);
+});
+
+test("rollback verification allows institutional operators without weakening normal resume ownership", () => {
+  assert.match(accounting, /allowInstitutionalOperator === true/);
+  assert.match(accounting, /accountingImportVerifyBatchAccess_\(ss, input, executionId, true\)/);
+  assert.match(accounting, /!institutionalOperator && row\.actorUserId !== String\(actor\.userId\)/);
+});
