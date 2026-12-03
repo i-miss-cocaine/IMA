@@ -77,7 +77,7 @@ test("dos reanudaciones simultáneas no reclaman la misma fila mientras su lease
       for (let r = 0; r < count; r++) for (let c = 0; c < width; c++) rows[row - 1 + r][col - 1 + c] = values[r][c];
     }})
   };
-  const c = load(["accountingImportEnsureDetailSheet_", "accountingWithImportLock_", "accountingImportClaimNextRow_"], {
+  const c = load(["accountingWithImportLock_", "accountingImportClaimNextRow_"], {
     ACCOUNTING_IMPORT_DETAIL_HEADERS_: headers,
     accountingImportEnsureDetailSheet_: () => sheet
   });

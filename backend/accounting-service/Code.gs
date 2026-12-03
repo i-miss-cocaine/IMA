@@ -1769,9 +1769,16 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     var auditValues = auditSheet.getDataRange().getValues();
     if (auditRow) {
       var existing = auditValues[auditRow - 1] || [];
+      var existingDetails = detailSheet.getDataRange().getValues().slice(1).filter(function(row) {
+        return String(row[0] || "") === executionId;
+      });
       if (String(existing[11] || "") !== String(actor.userId || "") ||
-          String(existing[10] || "") !== String(preview.previewHash || "") ||
-          String(existing[12] || "") !== String(preview.fileHash || "")) {
+          String(existing[12] || "") !== String(preview.fileHash || "") ||
+          existingDetails.some(function(row) {
+            return String(row[1] || "") !== String(actor.institutionId || "") ||
+              String(row[2] || "") !== String(actor.userId || "") ||
+              String(row[5] || "") !== String(fingerprint || "");
+          })) {
         throw new Error("IMPORT_BATCH_CONTEXT_MISMATCH");
       }
     } else {
@@ -1802,8 +1809,17 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
     var refreshed = detailSheet.getDataRange().getValues();
     var batchRows = refreshed.slice(1).filter(function(row) { return String(row[0] || "") === executionId; });
     if (batchRows.length !== expectedRows.length) throw new Error("IMPORT_BATCH_DETAIL_INCOMPLETE");
+    var storedMetadata = {};
+    try {
+      var storedAuditRow = accountingImportFindAuditRow_(auditSheet, executionId);
+      storedMetadata = JSON.parse(String((auditSheet.getDataRange().getValues()[storedAuditRow - 1] || [])[7] || "{}"));
+    } catch (ignoredMetadata) {}
+    var storedBatchSize = Number(storedMetadata.batch && storedMetadata.batch.batchSize || batchSize);
+    if (!Number.isInteger(storedBatchSize) || storedBatchSize < 1 || storedBatchSize > 100) {
+      throw new Error("IMPORT_BATCH_METADATA_INVALID");
+    }
     return { executionId: executionId, created: !auditValues.some(function(row) { return String(row[0] || "") === executionId; }),
-      batchSize: batchSize, fingerprint: fingerprint };
+      batchSize: storedBatchSize, fingerprint: fingerprint };
   });
 }
 
