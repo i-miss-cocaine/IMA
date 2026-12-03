@@ -5592,3 +5592,10 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Backend: catálogo de departamentos activos limitado al scope verificado; vista consolidada para Dirección con rol y scope institucional; ID estable, deduplicación por ClaveOrigen, historial y rollback compensatorio.
 - Contratos y CI: run 47109311934, SHA 04403a3ab29a0e281c97292f253f515d194f9c7a SUCCESS; 1142/1142 Node PASS, 12/12 node --check PASS, git diff --check PASS.
 - Node CLI local NOT RUN por fallo DNS al clonar github.com; evidencia CI/REMOTO. Beta Apps Script/Sheets pendiente en BETA-FUNC-161.
+
+
+[2026-12-03] TASK-133 / C3.023 — Motor de validación multinivel de archivos y documentos
+- Cierre de código/CI: validación binaria y OpenXML, clasificación PDF por página, análisis Excel, preflight semántico/relacional, referencias huérfanas, advertencias de sobrescritura y vista previa sin persistencia.
+- Se corrigió la inicialización temprana de diagnósticos, la clasificación UI de PDF vectorial frente a página vacía y el rechazo fail-closed de DOCX/XLSX en los tres servicios propietarios cuando no puede verificarse XML.
+- GitHub Actions Node.js 24: 1,156/1,156 contratos PASS; contrato TASK-133 14/14 PASS; sintaxis 12/12 y diff-check PASS.
+- BETA-FUNC-162 permanece pendiente para Apps Script/Drive/Sheets reales, OCR operativo y accesibilidad manual.
