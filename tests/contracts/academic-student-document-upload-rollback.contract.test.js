@@ -31,7 +31,7 @@ function harness(options={}){
  old[0]="DOC-1";old[1]="EXP-1";old[2]="SOL-1";old[3]="Identidad";old[4]="old.pdf";old[5]="FILE-OLD";old[7]=new Date("2026-01-01T00:00:00Z");old[9]="Aprobado";old[10]="STAFF-OLD";old[13]="1.0";old[14]="b".repeat(64);old[15]="b".repeat(64);
  const documents=makeSheet(docHeaders,[old],options,"documents"),history=makeSheet(historyHeaders,[],options,"history");
  const state={lockCalls:0,releases:0,fileTrashed:false,events:[]};
- const file={getId:()=>"FILE-NEW",setSharing:()=>{},getSharingAccess:()=>"PRIVATE",setTrashed:()=>{state.fileTrashed=true;}};
+ const file={getId:()=>"FILE-NEW",getName:()=>"new.pdf",getMimeType:()=>"application/pdf",isTrashed:()=>false,getBlob:()=>({getBytes:()=>[1,2,3],getContentType:()=>"application/pdf"}),setSharing:()=>{},getSharingAccess:()=>"PRIVATE",setTrashed:()=>{state.fileTrashed=true;}};
  const oldFile={getId:()=>"FILE-OLD",getName:()=>"old.pdf",getMimeType:()=>"application/pdf",isTrashed:()=>false,
   getSharingAccess:()=>"PRIVATE",getBlob:()=>({getBytes:()=>[9,8,7],getContentType:()=>"application/pdf"})};
  const folder={createFile:()=>file},actor={authorized:true,userId:"STAFF-1",role:"Secretaría"};
