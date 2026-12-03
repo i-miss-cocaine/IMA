@@ -9234,6 +9234,42 @@ function getTeacherSupervisions(payload) {
   return { status: "success", data: supervisions };
 }
 
+function writeAcademicSupervisionRowUnderLock_(sheet, rowIndex, previous, updated, prefix) {
+  if (!sheet || !Array.isArray(previous) || !Array.isArray(updated) || previous.length !== updated.length) {
+    return { status: "error", code: prefix + "_SCHEMA_INVALID" };
+  }
+  let writeError = null;
+  try { sheet.getRange(rowIndex + 1, 1, 1, updated.length).setValues([updated]); }
+  catch (error) { writeError = error; }
+  let persisted = null;
+  try { persisted = sheet.getDataRange().getValues()[rowIndex]; } catch (_) {}
+  if (persisted && JSON.stringify(persisted) === JSON.stringify(updated)) return { status: "success" };
+  try {
+    sheet.getRange(rowIndex + 1, 1, 1, previous.length).setValues([previous]);
+    const restored = sheet.getDataRange().getValues()[rowIndex];
+    if (!restored || JSON.stringify(restored) !== JSON.stringify(previous)) {
+      return { status: "error", code: prefix + "_ROLLBACK_INCOMPLETE" };
+    }
+  } catch (_) {
+    return { status: "error", code: prefix + "_ROLLBACK_INCOMPLETE" };
+  }
+  return { status: "error", code: writeError ? prefix + "_WRITE_FAILED" : prefix + "_WRITE_UNCONFIRMED" };
+}
+
+function updateSupervisionStatusUnderLock_(context, nuevoEstado, observacionesAdmin) {
+  if (!context || context.authorized !== true || !String(nuevoEstado || "").trim()) {
+    return { status: "error", code: "SUPERVISION_STATUS_INVALID" };
+  }
+  const previous = context.row.slice();
+  if (previous.length < 10 || (observacionesAdmin !== undefined && previous.length < 11)) {
+    return { status: "error", code: "SUPERVISION_STATUS_SCHEMA_INVALID" };
+  }
+  const updated = previous.slice();
+  updated[9] = String(nuevoEstado).trim();
+  if (observacionesAdmin !== undefined) updated[10] = String(observacionesAdmin);
+  return writeAcademicSupervisionRowUnderLock_(context.sheet, context.rowIndex, previous, updated, "SUPERVISION_STATUS");
+}
+
 function updateSupervisionStatus(payload) {
   const input = payload && typeof payload === "object" ? payload : {};
   const supervisionId = String(input.supervisionId || "").trim();
