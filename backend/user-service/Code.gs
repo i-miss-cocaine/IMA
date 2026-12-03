@@ -2197,6 +2197,20 @@ function validateRolePermission(action, payload) {
   if (userRole === "NO_ACCESS") {
     return { authorized: false, role: "Cuenta Inactiva/Bloqueada" };
   }
+
+  var formActorId = String(payload && payload._verifiedUserId || "").trim();
+  var formReadRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
+  var formSubmitRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
+  var formStaffRoles = ["Administrador", "Director", "Secretaría"];
+  if (["getInstitutionalForms", "getFormBlankTemplatePdf"].indexOf(action) !== -1) {
+    return { authorized: !!formActorId && formReadRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
+  if (action === "submitInstitutionalFormRequest") {
+    return { authorized: !!formActorId && formSubmitRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
+  if (["saveInstitutionalForm", "registerPhysicalFormReception"].indexOf(action) !== -1) {
+    return { authorized: !!formActorId && formStaffRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
   if (action === "authorizeDepartmentReferenceRead") {
     var referenceActorId = String(payload && payload._verifiedUserId || "").trim();
     return { authorized: !!referenceActorId && getDynamicPermissionsForRole(userRole, "authorizeDepartmentReferenceRead") === true,
