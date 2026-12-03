@@ -9728,38 +9728,132 @@ function getSupervisionObservation(payload) {
 }
 
 function saveTeacherImprovementPlan(payload) {
-  const { planId, supervisionId, docenteUserId, objetivoMejora, acciones, responsableAcompanamiento, fechaInicio, fechaObjetivo, estado } = payload || {};
-  if (!docenteUserId || !objetivoMejora) throw new Error("docenteUserId y objetivoMejora son requeridos.");
+  const input = payload && typeof payload === "object" ? payload : {};
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "IMPROVEMENT_PLAN_LOCK_TIMEOUT" };
+  try {
+    if (typeof clearRequestAuthorizationContext_ === "function") clearRequestAuthorizationContext_(input);
+    const actor = getVerifiedAcademicIdentity_(input);
+    if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    const role = String(actor.role || "").trim();
+    if (["Administrador", "Director", "Subdirector", "Coordinador"].indexOf(role) === -1) {
+      return { status: "error", code: "UNAUTHORIZED" };
+    }
+    if (getDynamicPermissionsForRole(role, "saveTeacherImprovementPlan") !== true) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    }
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PlanesMejoraPedagogica");
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const access = getAcademicSupervisionReadContext_(input, ss);
+    if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED" };
 
-  const pid = planId || ("PLAN-MEJORA-" + Date.now());
-  const now = new Date();
-  const data = sheet.getDataRange().getValues();
-  const idx = data.findIndex(r => String(r[0]).trim() === String(pid).trim());
+    const requestedPlanId = String(input.planId || "").trim();
+    if (requestedPlanId.length > 200) return { status: "error", code: "IMPROVEMENT_PLAN_ID_INVALID" };
+    const requestedSupervisionId = String(input.supervisionId || "").trim();
+    let effectiveTeacherId = String(input.docenteUserId || "").trim();
+    if (requestedSupervisionId) {
+      const supervisionMatches = (access.rows || []).filter(row => String(row[0] || "").trim() === requestedSupervisionId);
+      if (supervisionMatches.length !== 1) return { status: "error", code: supervisionMatches.length ? "SUPERVISION_AMBIGUOUS" : "NOT_FOUND" };
+      const supervisionTeacherId = String(supervisionMatches[0][1] || "").trim();
+      if (!supervisionTeacherId || (effectiveTeacherId && effectiveTeacherId !== supervisionTeacherId)) {
+        return { status: "error", code: "NOT_FOUND" };
+      }
+      effectiveTeacherId = supervisionTeacherId;
+    }
+    if (!effectiveTeacherId || !access.teacherIds || !access.teacherIds.has(effectiveTeacherId)) {
+      return { status: "error", code: "NOT_FOUND" };
+    }
 
-  if (idx !== -1) {
-    sheet.getRange(idx + 1, 4).setValue(objetivoMejora);
-    if (acciones) sheet.getRange(idx + 1, 5).setValue(JSON.stringify(acciones));
-    if (estado) sheet.getRange(idx + 1, 9).setValue(estado);
-    sheet.getRange(idx + 1, 10).setValue(now);
-  } else {
-    sheet.appendRow([
-      pid,
-      supervisionId || "",
-      docenteUserId,
-      objetivoMejora,
-      JSON.stringify(acciones || []),
-      responsableAcompanamiento || "Coordinación Pedagógica",
-      fechaInicio || now.toISOString().split('T')[0],
-      fechaObjetivo || "",
-      estado || "EnCurso",
-      now
-    ]);
+    const objective = String(input.objetivoMejora || "").trim();
+    if (!objective || objective.length > 4000) return { status: "error", code: "VALIDATION_ERROR" };
+    const actions = input.acciones === undefined ? null : input.acciones;
+    if (actions !== null && !Array.isArray(actions)) return { status: "error", code: "IMPROVEMENT_PLAN_ACTIONS_INVALID" };
+
+    let sheet = ss.getSheetByName("PlanesMejoraPedagogica");
+    let data = sheet ? sheet.getDataRange().getValues() : [];
+    const headers = ["PlanID", "SupervisionID", "DocenteUserID", "ObjetivoMejora", "AccionesJSON", "ResponsableAcompanamiento", "FechaInicio", "FechaObjetivo", "Estado", "FechaRevision"];
+    let matches = [];
+    if (requestedPlanId) {
+      if (!sheet || data.length <= 1) return { status: "error", code: "IMPROVEMENT_PLAN_NOT_FOUND" };
+      const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+      if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "IMPROVEMENT_PLAN_SCHEMA_MISMATCH" };
+      for (let i = 1; i < data.length; i++) {
+        if (String(data[i][0] || "").trim() === requestedPlanId) matches.push({ row: data[i], rowIndex: i });
+      }
+      if (matches.length !== 1) return { status: "error", code: matches.length ? "IMPROVEMENT_PLAN_AMBIGUOUS" : "IMPROVEMENT_PLAN_NOT_FOUND" };
+    }
+
+    if (!sheet) {
+      if (requestedPlanId) return { status: "error", code: "IMPROVEMENT_PLAN_NOT_FOUND" };
+      sheet = getOrCreateSheet(ss, "PlanesMejoraPedagogica");
+      data = sheet.getDataRange().getValues();
+    }
+    const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+    if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "IMPROVEMENT_PLAN_SCHEMA_MISMATCH" };
+
+    const now = new Date();
+    const nowISO = now.toISOString();
+    const requestedState = input.estado === undefined ? null : String(input.estado).trim();
+    const requestedResponsible = input.responsableAcompanamiento === undefined ? null : String(input.responsableAcompanamiento).trim();
+    const requestedStart = input.fechaInicio === undefined ? null : String(input.fechaInicio).trim();
+    const requestedTarget = input.fechaObjetivo === undefined ? null : String(input.fechaObjetivo).trim();
+    let planId = requestedPlanId;
+    let auditCompletionRecorded = true;
+
+    if (matches.length === 1) {
+      const previous = matches[0].row.slice();
+      const previousTeacherId = String(previous[2] || "").trim();
+      const previousSupervisionId = String(previous[1] || "").trim();
+      if (!access.teacherIds.has(previousTeacherId) ||
+          (previousSupervisionId && !access.supervisionIds.has(previousSupervisionId)) ||
+          previousTeacherId !== effectiveTeacherId ||
+          (requestedSupervisionId && requestedSupervisionId !== previousSupervisionId)) {
+        return { status: "error", code: "NOT_FOUND" };
+      }
+      if (previous.length < headers.length) return { status: "error", code: "IMPROVEMENT_PLAN_SCHEMA_MISMATCH" };
+      const updated = previous.slice();
+      updated[3] = objective;
+      if (actions !== null) updated[4] = JSON.stringify(actions);
+      if (requestedResponsible !== null) updated[5] = requestedResponsible;
+      if (requestedStart !== null) updated[6] = requestedStart;
+      if (requestedTarget !== null) updated[7] = requestedTarget;
+      if (requestedState !== null) updated[8] = requestedState;
+      updated[9] = now;
+      const write = writeAcademicSupervisionRowUnderLock_(sheet, matches[0].rowIndex, previous, updated, "IMPROVEMENT_PLAN");
+      if (!write || write.status !== "success") return write || { status: "error", code: "IMPROVEMENT_PLAN_WRITE_FAILED" };
+    } else {
+      planId = "PLAN-MEJORA-" + Utilities.getUuid();
+      if (data.slice(1).some(row => String(row[0] || "").trim() === planId)) {
+        return { status: "error", code: "IMPROVEMENT_PLAN_ID_COLLISION" };
+      }
+      const row = [planId, requestedSupervisionId, effectiveTeacherId, objective,
+        JSON.stringify(actions || []), requestedResponsible || "Coordinación Pedagógica",
+        requestedStart || nowISO.split("T")[0], requestedTarget || "", requestedState || "EnCurso", now];
+      let appendError = null;
+      try { sheet.appendRow(row); } catch (error) { appendError = error; }
+      let persisted = [];
+      let readbackFailed = false;
+      try { persisted = sheet.getDataRange().getValues().slice(1).filter(item => String(item[0] || "").trim() === planId); }
+      catch (_) { readbackFailed = true; }
+      if (persisted.length !== 1 || JSON.stringify(persisted[0]) !== JSON.stringify(row)) {
+        return { status: "error", code: readbackFailed ? "IMPROVEMENT_PLAN_WRITE_UNCONFIRMED" :
+          (persisted.length > 1 ? "IMPROVEMENT_PLAN_AMBIGUOUS" : (appendError ? "IMPROVEMENT_PLAN_WRITE_FAILED" : "IMPROVEMENT_PLAN_WRITE_UNCONFIRMED")) };
+      }
+    }
+
+    try {
+      logStructuredEvent("ACADEMIC", "saveTeacherImprovementPlan", "INFO", requestedPlanId ? "IMPROVEMENT_PLAN_UPDATED" : "IMPROVEMENT_PLAN_CREATED",
+        "Plan de mejora pedagógica guardado.", { planId: planId, supervisionId: requestedSupervisionId, docenteUserId: effectiveTeacherId, actorId: actor.userId }, role);
+    } catch (_) { auditCompletionRecorded = false; }
+    return { status: "success", auditCompletionRecorded: auditCompletionRecorded,
+      message: "Plan de mejora pedagógica guardado exitosamente.", data: { planId: planId } };
+  } catch (error) {
+    return { status: "error", code: error && error.message || "IMPROVEMENT_PLAN_WRITE_FAILED" };
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
-
-  return { status: "success", message: "Plan de mejora pedagógica guardado exitosamente.", data: { planId: pid } };
 }
 
 function getTeacherImprovementPlans(payload) {
