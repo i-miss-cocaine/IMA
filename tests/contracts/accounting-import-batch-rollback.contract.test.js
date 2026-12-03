@@ -191,3 +191,44 @@ test("rollback verification allows institutional operators without weakening nor
   assert.match(accounting, /accountingImportVerifyBatchAccess_\(ss, input, executionId, true\)/);
   assert.match(accounting, /!institutionalOperator && row\.actorUserId !== String\(actor\.userId\)/);
 });
+
+
+test("USER-owned rollback preview leaves a safely reversible INSERT untouched", () => {
+  const schema = { sheet: "Personas", headers: ["PersonaID", "Nombres", "Apellidos"] };
+  const after = ["PER-2", "Luis", "Diaz"];
+  const mutations = [];
+  function makeSheet(name, rows) {
+    return {
+      getName: () => name,
+      getDataRange: () => ({ getValues: () => rows }),
+      getRange: () => ({ setValue: value => mutations.push(["setValue", name, value]),
+        setValues: values => mutations.push(["setValues", name, values]) }),
+      deleteRow: row => mutations.push(["deleteRow", name, row])
+    };
+  }
+  const journalRows = [
+    ["IdempotencyKey", "TipoEntidad", "IdNuevoPlataforma", "PayloadJSON", "Estado", "Accion", "FilaAnteriorJSON", "FilaNuevaJSON", "Fecha", "CorrelationId"],
+    ["user-key-2", "persona", "PER-2", "{}", "APPLIED", "INSERT", "", JSON.stringify(after), new Date(), ""]
+  ];
+  const target = makeSheet("Personas", [schema.headers, after]);
+  const journal = makeSheet("MigracionEscrituras", journalRows);
+  const ss = { getSheetByName: name => ({ Personas: target, MigracionEscrituras: journal }[name] || null),
+    getSheets: () => [target, journal] };
+  const context = {
+    SPREADSHEET_ID: "test", MIGRATION_WRITER_SCHEMAS_: { persona: schema },
+    MIGRATION_WRITER_JOURNAL_HEADERS_: journalRows[0],
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: { openById: () => ss },
+    ensureMigrationWriterSheet_: (spreadsheet, name) => spreadsheet.getSheetByName(name)
+  };
+  ["migrationStableJson_", "migrationEncodeSnapshot_", "migrationDecodeSnapshot_"].forEach(name =>
+    vm.runInNewContext(extract(user, name), context));
+  const start = user.indexOf("function migrationRollbackContainsIdentifier_(");
+  const end = user.indexOf("\n\nfunction identityTargetExists_", start);
+  vm.runInNewContext(user.slice(start, end), context);
+  const result = context.compensateTrustedMigrationWrite_({ idempotencyKey: "user-key-2", previewOnly: true });
+  assert.equal(result.status, "success");
+  assert.equal(result.preview, true);
+  assert.equal(result.canCompensate, true);
+  assert.deepEqual(mutations, []);
+});
