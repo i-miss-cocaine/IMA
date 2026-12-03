@@ -23092,12 +23092,13 @@ function requireLocalDepartmentReferenceAdmin_(payload,action,requireInstitution
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAcademicDepartmentScope_(input,ss,actor);
   if(!scope||scope.authorized!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
-  return{status:"success",actor:actor,scope:scope,ss:ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim()};
+  return{status:"success",actor:actor,scope:scope,ss:ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim(),action:action};
 }
 function revalidateLocalDepartmentReferenceAdmin_(payload,admin,requireInstitutionWide){
   if(typeof clearRequestAuthorizationContext_==="function")clearRequestAuthorizationContext_(payload);
   var actor=getVerifiedAcademicIdentity_(payload);
   if(!actor||actor.authorized!==true||String(actor.userId||"")!==String(admin.actor.userId||"")||String(actor.role||"")!==String(admin.actor.role||"")||String(actor.institutionId||"")!==String(admin.actor.institutionId||"")||String(actor.membershipId||"")!==String(admin.actor.membershipId||""))return{status:"error",code:"VERIFIED_IDENTITY_CHANGED"};
+  if(getDynamicPermissionsForRole(actor.role,admin.action)!==true)return{status:"error",code:"AUTH_PERMISSION_DENIED"};
   var scope=getVerifiedAcademicDepartmentScope_(payload,admin.ss,actor);
   if(!scope||scope.authorized!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};

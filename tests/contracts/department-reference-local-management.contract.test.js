@@ -30,7 +30,7 @@ function harness(service,options={}){
   SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   LockService:{getScriptLock:()=>({tryLock:()=>options.lockAvailable!==false,releaseLock:()=>{state.releases++;}})},
   Utilities:{getUuid:()=> "UUID-"+(++state.uuid)},
-  getDynamicPermissionsForRole:(...args)=>{state.permissionCalls.push(args);return options.permission!==false;},
+  getDynamicPermissionsForRole:(...args)=>{const index=state.permissionCalls.length;state.permissionCalls.push(args);return Array.isArray(options.permissionSequence)&&index<options.permissionSequence.length?options.permissionSequence[index]===true:options.permission!==false;}
   getVerifiedAccountingIdentity_:()=>actor,getVerifiedAccountingDepartmentScope_:()=>scope,
   revalidateAccountingIdentityAfterLock_:()=>options.identityChanged?{authorized:false,code:"VERIFIED_IDENTITY_CHANGED"}:actor,
   getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return options.identityChanged&&state.identityCalls>1?Object.assign({},actor,{userId:"OTHER-USER"}):actor;},getVerifiedAcademicDepartmentScope_:()=>scope,
@@ -107,4 +107,30 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
   assert.equal(result.status,"error");assert.equal(result.code,"VERIFIED_IDENTITY_CHANGED");
   assert.equal(h.sheets.DepartmentReferenceGrants,undefined);
  });
+ test(service+" rechecks policy permission after acquiring the lock",()=>{
+  const h=harness(service,{permissionSequence:[true,false]});
+  const result=h.setDepartmentReferencePolicy({value:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL"});
+  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
+  assert.equal(h.sheets.ConfiguracionInstitucional.rows().length,1);assert.equal(h.state.releases,1);
+ });
+ test(service+" rechecks grant-list permission after acquiring the lock",()=>{
+  const h=harness(service,{permissionSequence:[true,false]});
+  const result=h.getDepartmentReferenceGrants({});
+  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
+  assert.equal(h.sheets.DepartmentReferenceGrants,undefined);assert.equal(h.state.releases,1);
+ });
+ test(service+" rechecks grant-creation permission after acquiring the lock",()=>{
+  const h=harness(service,{permissionSequence:[true,false]});
+  const result=h.createDepartmentReferenceGrant(createPayload);
+  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
+  assert.equal(h.sheets.DepartmentReferenceGrants,undefined);assert.equal(h.state.releases,1);
+ });
+ test(service+" rechecks grant-revocation permission after acquiring the lock",()=>{
+  const h=harness(service,{permissionSequence:[true,false]});
+  h.sheets.DepartmentReferenceGrants=makeSheet([grantHeaders,["INST-1","DRG-1",resourceType,"RES-1","DEP-A","DEP-B",JSON.stringify(allowedFields),JSON.stringify(["DOC-1"]),"ADMIN-1","2026-01-01T00:00:00.000Z","2026-01-01T00:00:00.000Z","2027-01-01T00:00:00.000Z","ACTIVE","",""]]);
+  const result=h.revokeDepartmentReferenceGrant({grantId:"DRG-1"});
+  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
+  assert.equal(h.sheets.DepartmentReferenceGrants.rows()[1][12],"ACTIVE");assert.equal(h.state.releases,1);
+ });
+
 }

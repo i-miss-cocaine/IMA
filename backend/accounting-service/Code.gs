@@ -17586,11 +17586,12 @@ function requireLocalDepartmentReferenceAdmin_(payload,action,requireInstitution
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getVerifiedAccountingDepartmentScope_(input,ss,actor);
   if(!scope||scope.valid!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
-  return{status:"success",actor:actor,scope:scope,ss:ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim()};
+  return{status:"success",actor:actor,scope:scope,ss:ss,institutionId:String(scope.institutionId||actor.institutionId||"").trim(),action:action};
 }
 function revalidateLocalDepartmentReferenceAdmin_(payload,admin,requireInstitutionWide){
   var actor=revalidateAccountingIdentityAfterLock_(payload,admin.actor);
   if(!actor||actor.authorized!==true)return{status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
+  if(getDynamicPermissionsForRole(actor.role,"ACCOUNTING",admin.action,actor.institutionId)!==true)return{status:"error",code:"AUTH_PERMISSION_DENIED"};
   var scope=getVerifiedAccountingDepartmentScope_(payload,admin.ss,actor);
   if(!scope||scope.valid!==true)return{status:"error",code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   if(requireInstitutionWide&&scope.institutionWide!==true)return{status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
