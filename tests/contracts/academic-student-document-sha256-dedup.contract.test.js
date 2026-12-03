@@ -9,7 +9,7 @@ function extractFunction(source,name){
  const match=next.exec(source);return source.slice(start,match?match.index:source.length);
 }
 const DOC_HEADERS=["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileId","DriveUrl","FechaSubida","FechaVencimiento","Estado","SubidoPor","RevisadoPor","Observaciones","VersionDocumento","SHA256","HashSHA256","ImportBatchID","DocumentoReferenciaID"];
-const HIST_HEADERS=["VersionID","DocumentoID","NombreArchivo","DriveFileId","DriveUrl","FechaCreacion","ArchivadoPor","MotivoArchivado","FechaArchivado","VersionDocumento","SHA256"];
+const HIST_HEADERS=["VersionID","DocumentoID","NombreArchivo","DriveFileId","DriveUrl","FechaCreacion","ArchivadoPor","MotivoArchivado","FechaArchivado","VersionDocumento","SHA256","DocumentoReferenciaID"];
 const signed=b=>Array.from(b).map(x=>x>127?x-256:x);
 function blob(bytes,mime,name){const data=Buffer.from(bytes);return{getBytes:()=>signed(data),getContentType:()=>mime||"application/pdf",getName:()=>name||"documento.pdf"};}
 function file(id,bytes,name){let access="PRIVATE";const b=blob(bytes,"application/pdf",name);return{
