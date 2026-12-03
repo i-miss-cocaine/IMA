@@ -164,3 +164,18 @@ test("las operaciones escolares de configuración, emisión, verificación y mig
   assert.ok(migrate.includes('validateRolePermission(actor, "migrateLegacyAccountingDocumentHash", input)'));
   assert.ok(migrate.includes('validateRolePermission(verifiedActor, "migrateLegacyAccountingDocumentHash", input)'));
 });
+
+test("la carga laboral no devuelve enlaces ni identificadores directos de Drive y los comprobantes permanecen privados", () => {
+  const employeeUpload = extractFunction(source, "uploadEmployeeDocument");
+  const employeeSuccess = employeeUpload.match(/return\s*\{\s*status:\s*"success"[\s\S]*?\n\s*\};/);
+  assert.ok(employeeSuccess, "employee upload success response should exist");
+  assert.doesNotMatch(employeeSuccess[0], /archivoUrl\s*:/);
+  assert.doesNotMatch(employeeSuccess[0], /driveFileId\s*:/);
+  assert.match(employeeSuccess[0], /tieneArchivo/);
+  const voucherUpload = extractFunction(source, "uploadPaymentVoucher");
+  assert.match(voucherUpload, /DriveApp\.Access\.PRIVATE/);
+  assert.doesNotMatch(voucherUpload, /ANYONE_WITH_LINK/);
+  const voucherSuccess = voucherUpload.match(/return\s*\{\s*status:\s*"success"[\s\S]*?\n\s*\};/);
+  assert.ok(voucherSuccess, "voucher upload success response should exist");
+  assert.doesNotMatch(voucherSuccess[0], /comprobanteUrl|driveUrl|archivoUrl/);
+});

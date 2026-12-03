@@ -9526,9 +9526,18 @@ window.reviewOvertimeAction = function(overtimeId, accion) {
                     if (!documentoId || !currentStudentFile) return;
                     try {
                         btn.disabled = true;
-                        const fileResponse = await fetchApi('ACADEMIC', 'getStudentDocumentFile', {
+                        const tokenResponse = await fetchApi('ACADEMIC', 'createStudentDocumentAccessToken', {
                             documentoId: documentoId,
-                            expedienteId: currentStudentFile.expedienteId
+                            expedienteId: currentStudentFile.expedienteId,
+                            operation: 'DOWNLOAD'
+                        });
+                        const tokenData = tokenResponse && tokenResponse.data;
+                        if (!tokenResponse || tokenResponse.status !== 'success' || !tokenData || !tokenData.accessToken) {
+                            throw new Error(tokenResponse && tokenResponse.message || 'No fue posible autorizar el acceso temporal al documento.');
+                        }
+                        const fileResponse = await fetchApi('ACADEMIC', 'getSecureDocumentStream', {
+                            accessToken: tokenData.accessToken,
+                            operation: 'DOWNLOAD'
                         });
                         const file = fileResponse && fileResponse.data;
                         if (!fileResponse || fileResponse.status !== 'success' || !file || !file.fileData) {

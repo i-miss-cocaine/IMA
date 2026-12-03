@@ -6162,8 +6162,8 @@ function uploadEmployeeDocument(payload) {
     return {
       status: "success", documentoId: documentId, documentoRaizId: documentRootId,
       numeroVersion: hasFile ? versionNumber : null, versionDocumento: versionDocumento,
-      archivoUrl: fileUrl, driveFileId: fileId, sha256Hash: sha256Hash,
-      sizeBytes: sizeBytes, mimeType: mimeType, integridadVerificada: !!sha256Hash,
+      sha256Hash: sha256Hash, sizeBytes: sizeBytes, mimeType: mimeType,
+      integridadVerificada: !!sha256Hash, tieneArchivo: !!hasFile,
       message: "Documento laboral almacenado con acceso privado."
     };
   } catch (error) {

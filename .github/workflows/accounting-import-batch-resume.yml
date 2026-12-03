@@ -9,9 +9,12 @@ on:
       - "backend/user-service/Code.gs"
       - "js/accounting.js"
       - "js/teacher.js"
+      - "js/secretary.js"
       - "teacher-dashboard.html"
       - "tests/contracts/accounting-import-multilevel-validation.contract.test.js"
       - "tests/contracts/academic-student-document-sha256-dedup.contract.test.js"
+      - "tests/contracts/academic-student-document-secure-stream.contract.test.js"
+      - "tests/contracts/academic-student-file-read-scope.contract.test.js"
       - "tests/contracts/accounting-document-integrity.contract.test.js"
       - "tests/contracts/accounting-employee-document-download.contract.test.js"
       - "tests/contracts/accounting-school-document-scope.contract.test.js"
@@ -28,6 +31,10 @@ on:
     paths:
       - "backend/accounting-service/Code.gs"
       - "backend/academic-service/Code.gs"
+      - "js/teacher.js"
+      - "js/secretary.js"
+      - "tests/contracts/academic-student-document-secure-stream.contract.test.js"
+      - "tests/contracts/academic-student-file-read-scope.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
       - "tests/contracts/academic-backup-restore-dry-run.contract.test.js"
       - "tests/contracts/academic-student-document-sha256-dedup.contract.test.js"
@@ -46,10 +53,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js tests/contracts/academic-backup-restore-dry-run.contract.test.js tests/contracts/accounting-document-integrity.contract.test.js tests/contracts/accounting-employee-document-download.contract.test.js tests/contracts/accounting-school-document-scope.contract.test.js
+      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js tests/contracts/academic-backup-restore-dry-run.contract.test.js tests/contracts/accounting-document-integrity.contract.test.js tests/contracts/accounting-employee-document-download.contract.test.js tests/contracts/accounting-school-document-scope.contract.test.js tests/contracts/academic-student-document-secure-stream.contract.test.js tests/contracts/academic-student-file-read-scope.contract.test.js
       - run: node --test tests/contracts/accounting-import-multilevel-validation.contract.test.js
       - run: node --test tests/contracts/academic-student-document-sha256-dedup.contract.test.js
       - run: node --check tests/contracts/academic-student-document-sha256-dedup.contract.test.js
+      - run: node --check tests/contracts/academic-student-document-secure-stream.contract.test.js
+      - run: node --check tests/contracts/academic-student-file-read-scope.contract.test.js
       - run: node --check tests/contracts/accounting-document-integrity.contract.test.js
       - run: node --check tests/contracts/accounting-employee-document-download.contract.test.js
       - run: node --check tests/contracts/accounting-school-document-scope.contract.test.js
@@ -59,6 +68,7 @@ jobs:
       - run: node --check < backend/user-service/Code.gs
       - run: node --check < js/accounting.js
       - run: node --check < js/teacher.js
+      - run: node --check < js/secretary.js
       - run: git diff --check HEAD^ HEAD
       - name: Check task-scoped diff from C3.020 entry HEAD
         run: git diff --check 3579be5157743a27101bbb214dc543f22040d764...HEAD

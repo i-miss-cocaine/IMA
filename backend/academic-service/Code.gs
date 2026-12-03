@@ -1512,12 +1512,10 @@ function auditTeacherJustificationDenied_(action,payload,role,code) {
 
 function getRequestSessionToken_(payload) { return payload && (payload.sessionToken || payload.authToken || payload.token) || ""; }
 function getRequestPermissionAction_(action, payload) {
-  if (["getMigrationTargetExistenceSnapshot", "writeMigratedEntity", "compensateMigratedEntity"].indexOf(action) !== -1) {
-    return "importDataWithColumnMapping";
-  }
-  if (action !== "getStudentDocumentFile") return action;
-  const requestedDocumentOperation=String(payload&&payload.operation||"DOWNLOAD").trim().toUpperCase();
-  return requestedDocumentOperation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile";
+  if (["getMigrationTargetExistenceSnapshot", "writeMigratedEntity", "compensateMigratedEntity"].indexOf(action) !== -1) return "importDataWithColumnMapping";
+  if (["getStudentDocumentFile", "createStudentDocumentAccessToken", "getSecureDocumentStream"].indexOf(action) === -1) return action;
+  const requestedDocumentOperation = String(payload && payload.operation || "DOWNLOAD").trim().toUpperCase();
+  return requestedDocumentOperation === "PREVIEW" ? "previewStudentDocument" : "getStudentDocumentFile";
 }
 
 function getVerifiedRequestSessionClaims_(payload) {
@@ -1849,10 +1847,13 @@ function doPost(e) {
     const requestedContractVersion = String(payload && payload.contractVersion || "").trim();
     if (requestedContractVersion && requestedContractVersion !== SERVICE_CONTRACT_VERSION) return respond({ status: "error", code: "SERVICE_CONTRACT_VERSION_MISMATCH", expectedVersion: SERVICE_CONTRACT_VERSION, receivedVersion: requestedContractVersion });
     clearRequestAuthorizationContext_(payload);
-    const authCheck = validateRolePermission(action, payload);
-    if (!authCheck.authorized) {
-      logStructuredEvent("ACADEMIC", action, "WARN", "AUTH_PERMISSION_DENIED", `Acceso denegado a ${action} para rol ${authCheck.role}`, payload, authCheck.role);
-      return respond({ status: "error", code: "AUTH_PERMISSION_DENIED", message: "Acceso denegado: El rol " + authCheck.role + " no tiene permiso para la acción " + action + "." });
+    const deferredDocumentAuthorizationActions = ["createStudentDocumentAccessToken", "getSecureDocumentStream"];
+    if (deferredDocumentAuthorizationActions.indexOf(action) === -1) {
+      const authCheck = validateRolePermission(action, payload);
+      if (!authCheck.authorized) {
+        logStructuredEvent("ACADEMIC", action, "WARN", "AUTH_PERMISSION_DENIED", `Acceso denegado a ${action} para rol ${authCheck.role}`, payload, authCheck.role);
+        return respond({ status: "error", code: "AUTH_PERMISSION_DENIED", message: "Acceso denegado: El rol " + authCheck.role + " no tiene permiso para la acción " + action + "." });
+      }
     }
 
     let result;
@@ -2061,6 +2062,9 @@ function doPost(e) {
       case "createDepartmentReferenceGrant": result = createDepartmentReferenceGrant(payload); break;
       case "revokeDepartmentReferenceGrant": result = revokeDepartmentReferenceGrant(payload); break;
       case "getStudentDocuments": result = getStudentDocuments(payload); break;
+      case "createStudentDocumentAccessToken": result = createStudentDocumentAccessToken(payload); break;
+      case "getSecureDocumentStream": result = getSecureDocumentStream(payload); break;
+      case "getStudentDocumentFile": result = { status: "error", code: "SECURE_DOCUMENT_STREAM_REQUIRED", message: "Use el proxy documental autenticado." }; break;
       case "getStudentDocumentFile": result = getStudentDocumentFile(payload); break;
       case "updateDocumentStatus": result = updateDocumentStatus(payload); break;
       case "getPendingDocumentsReport": result = getPendingDocumentsReport(payload); break;
@@ -5328,6 +5332,189 @@ function getStudentDocumentFile(payload) {
   }
   return getStudentDocumentFile_(Object.assign({}, request, { operation:operation }));
 }
+
+// [T-GOV-03] [Fase Gobernanza y Seguridad] - Proxy de descarga segura y autorización de adjuntos en Google Drive
+const STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ = 60;
+
+function getStudentDocumentAccessTokenSecret_() {
+  const properties = PropertiesService.getScriptProperties();
+  let secret = String(properties.getProperty("IMA_DOCUMENT_ACCESS_TOKEN_SECRET") || "").trim();
+  if (secret.length >= 32) return secret;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    secret = String(properties.getProperty("IMA_DOCUMENT_ACCESS_TOKEN_SECRET") || "").trim();
+    if (secret.length < 32) {
+      secret = [Utilities.getUuid(), Utilities.getUuid(), Utilities.getUuid()].join("");
+      properties.setProperty("IMA_DOCUMENT_ACCESS_TOKEN_SECRET", secret);
+    }
+    return secret;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function studentDocumentTokenHex_(bytes) {
+  return Array.from(bytes || []).map(function(value) {
+    return ("0" + ((Number(value) + 256) % 256).toString(16)).slice(-2);
+  }).join("");
+}
+
+function studentDocumentTokenConstantTimeEqual_(left, right) {
+  const a = String(left || ""), b = String(right || "");
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+
+function studentDocumentTokenDigest_(token) {
+  return studentDocumentTokenHex_(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, String(token || ""), Utilities.Charset.UTF_8
+  ));
+}
+
+function studentDocumentTokenSignature_(encodedClaims) {
+  const signature = Utilities.computeHmacSignature(
+    Utilities.MacAlgorithm.HMAC_SHA_256, String(encodedClaims || ""), getStudentDocumentAccessTokenSecret_()
+  );
+  return studentDocumentTokenHex_(signature);
+}
+
+function createStudentDocumentAccessToken(payload) {
+  const request = payload || {}, operation = String(request.operation || "DOWNLOAD").trim().toUpperCase();
+  const documentId = String(request.documentoId || request.documentId || "").trim();
+  if (operation !== "PREVIEW" && operation !== "DOWNLOAD") return studentDocumentAccessError_(request, null, documentId, "DOCUMENT_ACCESS_OPERATION_INVALID", "");
+  const permissionAction = operation === "PREVIEW" ? "previewStudentDocument" : "getStudentDocumentFile";
+  const initialActor = getVerifiedAcademicIdentity_(request);
+  if (!initialActor || initialActor.authorized !== true || !initialActor.userId) return studentDocumentAccessError_(request, initialActor, documentId, initialActor && initialActor.code || "VERIFIED_IDENTITY_REQUIRED", "");
+  try { getStudentDocumentAccessTokenSecret_(); } catch (_) { return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_UNAVAILABLE", ""); }
+  const lock = LockService.getScriptLock(); let held = false;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_LOCK_BUSY", "");
+    const freshRequest = freshStudentDocumentRequestPayload_(request);
+    const actor = getVerifiedAcademicIdentity_(freshRequest), sessionClaims = getVerifiedRequestSessionClaims_(freshRequest);
+    if (!actor || actor.authorized !== true || !actor.userId || actor.userId !== initialActor.userId || actor.role !== initialActor.role || !sessionClaims || !sessionClaims.sessionId) return studentDocumentAccessError_(freshRequest, actor, documentId, "VERIFIED_IDENTITY_REQUIRED", "");
+    const permission = validateRolePermission(permissionAction, freshRequest);
+    if (!permission || permission.authorized !== true) return studentDocumentAccessError_(freshRequest, actor, documentId, "AUTH_PERMISSION_DENIED", "");
+    const expedienteId = String(request.expedienteId || "").trim(), solicitudId = String(request.solicitudId || "").trim();
+    if (!documentId || (!expedienteId && !solicitudId)) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("DocumentosEstudiante"), expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    if (!sheet) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
+    const matches = sheet.getDataRange().getValues().slice(1).filter(row => String(row[0] || "").trim() === documentId);
+    if (matches.length !== 1) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
+    const row = matches[0];
+    if ((expedienteId && String(row[1] || "").trim() !== expedienteId) || (solicitudId && String(row[2] || "").trim() !== solicitudId)) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
+    const scopeRequest = Object.assign({}, freshRequest, { documentoId: documentId, expedienteId: String(row[1] || "").trim(), solicitudId: String(row[2] || "").trim() });
+    const access = assertStudentDocumentScopeAccess_(scopeRequest, ss, sheet, row, expSheet);
+    if (!access || access.authorized !== true) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
+    const version = String(row[13] || "").trim(), fileId = String(row[5] || "").trim(), expectedHash = String(row[15] || row[14] || "").trim().toLowerCase();
+    if (!version || !fileId || !/^[a-f0-9]{64}$/.test(expectedHash)) return studentDocumentAccessError_(freshRequest, actor, documentId, "DOCUMENT_BINARY_METADATA_MISSING", version);
+    const issuedAt = Date.now();
+    const claims = { tokenId: (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ""), documentId: documentId, version: version,
+      userId: String(actor.userId), role: String(actor.role), sessionId: String(sessionClaims.sessionId), fileId: fileId, hashSHA256: expectedHash,
+      expedienteId: String(row[1] || "").trim(), solicitudId: String(row[2] || "").trim(), operation: operation, issuedAt: issuedAt,
+      expiresAt: issuedAt + STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ * 1000 };
+    const encodedClaims = Utilities.base64Encode(JSON.stringify(claims)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const token = encodedClaims + "." + studentDocumentTokenSignature_(encodedClaims);
+    CacheService.getScriptCache().put("STUDENT_DOC_ACCESS_" + claims.tokenId, studentDocumentTokenDigest_(token), STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_);
+    try { logStructuredEvent("ACADEMIC", "createStudentDocumentAccessToken", "INFO", "DOCUMENT_ACCESS_TOKEN_ISSUED",
+      "Se emitió un permiso efímero de acceso documental.", { documentoId: documentId, versionDocumento: version, userId: String(actor.userId), operation: operation, expiresAt: claims.expiresAt }, actor.role); } catch (_) {}
+    return { status: "success", accessToken: token, documentoId: documentId, versionDocumento: version, expiresAt: claims.expiresAt, expiresInSeconds: STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ };
+  } catch (_) { return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_ISSUE_FAILED", ""); }
+  finally { if (held) { try { lock.releaseLock(); } catch (_) {} } }
+}
+function decodeStudentDocumentAccessToken_(token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !/^[a-f0-9]{64}$/i.test(parts[1])) throw new Error("DOCUMENT_ACCESS_TOKEN_INVALID");
+  const expectedSignature = studentDocumentTokenSignature_(parts[0]);
+  if (!studentDocumentTokenConstantTimeEqual_(expectedSignature, parts[1].toLowerCase())) throw new Error("DOCUMENT_ACCESS_TOKEN_INVALID");
+  let base64 = parts[0].replace(/-/g, "+").replace(/_/g, "/"); while (base64.length % 4) base64 += "=";
+  const claims = JSON.parse(Utilities.newBlob(Utilities.base64Decode(base64)).getDataAsString("UTF-8")), now = Date.now();
+  if (!claims || !/^[a-f0-9]{48,64}$/i.test(String(claims.tokenId || "")) || (claims.operation !== "DOWNLOAD" && claims.operation !== "PREVIEW") ||
+      !claims.documentId || !claims.version || !claims.userId || !claims.role || !claims.sessionId || !claims.fileId ||
+      !/^[a-f0-9]{64}$/i.test(String(claims.hashSHA256 || "")) || (!claims.expedienteId && !claims.solicitudId) ||
+      !Number.isFinite(Number(claims.issuedAt)) || !Number.isFinite(Number(claims.expiresAt)) || Number(claims.issuedAt) > now + 5000 ||
+      Number(claims.expiresAt) <= now || Number(claims.expiresAt) - Number(claims.issuedAt) > STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ * 1000) throw new Error("DOCUMENT_ACCESS_TOKEN_EXPIRED_OR_INVALID");
+  return claims;
+}
+function logStudentDocumentAccessDecision_(request, actor, documentId, version, allowed, reasonCode, operation) {
+  try {
+    const accessOperation = String(operation || request && request.operation || "DOWNLOAD").trim().toUpperCase();
+    const preview = accessOperation === "PREVIEW";
+    logStructuredEvent("ACADEMIC", "getSecureDocumentStream", allowed ? "INFO" : "WARN",
+      allowed ? (preview ? "DOCUMENT_PREVIEWED" : "DOCUMENT_DOWNLOADED") : "DOCUMENT_ACCESS_DENIED",
+      allowed ? (preview ? "Documento entregado mediante vista previa autenticada." : "Documento entregado mediante proxy autenticado.") : "Intento de acceso documental denegado.",
+      {
+        documentoId: String(documentId || ""),
+        versionDocumento: String(version || ""),
+        userId: String(actor && actor.userId || ""),
+        role: String(actor && actor.role || ""),
+        operation: accessOperation,
+        decision: allowed ? "ALLOW" : "DENY",
+        reasonCode: String(reasonCode || ""),
+        correlationId: String(request && request.correlationId || "")
+      }, String(actor && actor.role || "");
+  } catch (_) {}
+}
+
+function studentDocumentAccessError_(request, actor, documentId, code, version) {
+  logStudentDocumentAccessDecision_(request, actor, documentId, version, false, code, request && request.operation);
+  return { status: "error", code: String(code || "RESOURCE_NOT_FOUND"), message: "Documento no disponible." };
+}
+
+function consumeStudentDocumentAccessToken_(tokenId, token, lockAlreadyHeld) {
+  const consume = function() {
+    const cache = CacheService.getScriptCache(), key = "STUDENT_DOC_ACCESS_" + String(tokenId || ""), stored = cache.get(key);
+    if (!stored || !studentDocumentTokenConstantTimeEqual_(stored, studentDocumentTokenDigest_(token))) return false;
+    cache.remove(key); return true;
+  };
+  if (lockAlreadyHeld === true) return consume();
+  const lock = LockService.getScriptLock(); let acquired = false;
+  try { lock.waitLock(5000); acquired = true; return consume(); } catch (_) { return false; }
+  finally { if (acquired) lock.releaseLock(); }
+}
+function getSecureDocumentStream(payload) {
+  const request = payload || {}, token = String(request.accessToken || "").trim(); let claims;
+  try { claims = decodeStudentDocumentAccessToken_(token); }
+  catch (_) { return studentDocumentAccessError_(request, null, request.documentoId || "", "DOCUMENT_ACCESS_TOKEN_INVALID", ""); }
+  const requestedOperation = String(request.operation || "").trim().toUpperCase();
+  if (!token || !requestedOperation || claims.operation !== requestedOperation ||
+      (request.documentoId && String(request.documentoId).trim() !== String(claims.documentId)) ||
+      (request.versionDocumento && String(request.versionDocumento).trim() !== String(claims.version))) return studentDocumentAccessError_(request, null, claims.documentId, "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", claims.version);
+  const lock = LockService.getScriptLock(); let held = false, actor = null;
+  try {
+    held = lock.tryLock(10000);
+    if (!held) return studentDocumentAccessError_(request, null, claims.documentId, "DOCUMENT_ACCESS_LOCK_BUSY", claims.version);
+    const freshRequest = freshStudentDocumentRequestPayload_(request);
+    actor = getVerifiedAcademicIdentity_(freshRequest);
+    const sessionClaims = getVerifiedRequestSessionClaims_(freshRequest);
+    if (!actor || actor.authorized !== true || !actor.userId || actor.userId !== String(claims.userId) || actor.role !== String(claims.role) ||
+        !sessionClaims || String(sessionClaims.sessionId || "") !== String(claims.sessionId)) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", claims.version);
+    if (!consumeStudentDocumentAccessToken_(claims.tokenId, token, true)) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "DOCUMENT_ACCESS_TOKEN_REVOKED_OR_REPLAYED", claims.version);
+    const permissionAction = claims.operation === "PREVIEW" ? "previewStudentDocument" : "getStudentDocumentFile";
+    const permission = validateRolePermission(permissionAction, freshRequest);
+    if (!permission || permission.authorized !== true) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "AUTH_PERMISSION_DENIED", claims.version);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("DocumentosEstudiante"), expSheet = ss.getSheetByName("ExpedientesEstudiantes");
+    if (!sheet) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "RESOURCE_NOT_FOUND", claims.version);
+    const matches = sheet.getDataRange().getValues().slice(1).filter(row => String(row[0] || "").trim() === String(claims.documentId));
+    if (matches.length !== 1) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "RESOURCE_NOT_FOUND", claims.version);
+    const row = matches[0], currentVersion = String(row[13] || "").trim(), currentFileId = String(row[5] || "").trim(), currentHash = String(row[15] || row[14] || "").trim().toLowerCase();
+    if (currentVersion !== String(claims.version) || currentFileId !== String(claims.fileId) || currentHash !== String(claims.hashSHA256) ||
+        String(row[1] || "").trim() !== String(claims.expedienteId || "") || String(row[2] || "").trim() !== String(claims.solicitudId || "")) return studentDocumentAccessError_(freshRequest, actor, claims.documentId, "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", claims.version);
+    const scopeRequest = Object.assign({}, freshRequest, { documentoId: claims.documentId, expedienteId: claims.expedienteId, solicitudId: claims.solicitudId, operation: claims.operation });
+    const access = assertStudentDocumentScopeAccess_(scopeRequest, ss, sheet, row, expSheet);
+    if (!access || access.authorized !== true) return studentDocumentAccessError_(scopeRequest, actor, claims.documentId, "RESOURCE_NOT_FOUND", claims.version);
+    const streamRequest = Object.assign({}, scopeRequest, { _expectedVersion: claims.version, _expectedFileId: claims.fileId, _expectedHashSHA256: claims.hashSHA256 });
+    const result = getStudentDocumentFile_(streamRequest, { ss: ss, sheet: sheet, expSheet: expSheet, row: row, actor: actor, access: access });
+    if (!result || result.status !== "success" || String(result.versionDocumento || "") !== String(claims.version)) return studentDocumentAccessError_(scopeRequest, actor, claims.documentId, result && result.code || "DOCUMENT_VERSION_CHANGED", claims.version);
+    logStudentDocumentAccessDecision_(scopeRequest, actor, claims.documentId, claims.version, true, "", claims.operation);
+    return result;
+  } catch (_) { return studentDocumentAccessError_(request, actor, claims.documentId, "DOCUMENT_STREAM_FAILED", claims.version); }
+  finally { if (held) { try { lock.releaseLock(); } catch (_) {} } }
+}
+
 
 // [REQ-EXP-001] [Fase 1: Registro y Expediente de Estudiantes] - Service backend endpoint (getStudentFile) para consulta y visualización del expediente digital del estudiante.
 function sanitizeStudentPhotoUrl_(value) {
@@ -19107,35 +19294,39 @@ function getStudentDocuments(payload) {
   return { status: "success", documents: mapped };
 }
 
-function getStudentDocumentFile_(payload) {
+function getStudentDocumentFile_(payload, verifiedContext) {
   const p = payload || {}, documentId = String(p.documentoId || "").trim();
   const operation = String(p.operation || "DOWNLOAD").trim().toUpperCase();
   if (!documentId) throw new Error("documentoId requerido.");
-  const actor = getVerifiedAcademicIdentity_(p);
-  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error", code:actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message:"Documento no disponible." };
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("DocumentosEstudiante");
-  const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-  if (!sheet) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
-  const matches = sheet.getDataRange().getValues().slice(1).filter(function(row) {
-    return String(row[0] || "").trim() === documentId;
-  });
-  if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
-  const row = matches[0];
-  if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
-  if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
-  const access = assertStudentDocumentScopeAccess_(p, ss, sheet, row, expSheet);
-  if (!access || access.authorized !== true) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
-  const fileId = String(row[5] || "").trim();
-  if (!fileId) return { status:"error", code:"DOCUMENT_FILE_UNAVAILABLE", message:"El documento no tiene un archivo asociado." };
-  const integrity = verifyDocumentIntegritySha256(fileId, row[15] || row[14], row[4], documentId);
-  if (integrity.status !== "success") return { status:"error", code:integrity.code || "DOCUMENT_INTEGRITY_CHECK_FAILED",
-    message:"El documento no superó la verificación de integridad." };
-  if (operation === "VERIFY") return { status:"success", documentoId:documentId, verified:true,
-    hashSHA256:integrity.hashSHA256, sizeBytes:integrity.sizeBytes, versionDocumento:String(row[13] || "") };
-  return { status:"success", documentoId:documentId, fileName:integrity.fileName, mimeType:integrity.mimeType,
-    fileData:Utilities.base64Encode(integrity.bytes), sizeBytes:integrity.sizeBytes,
-    versionDocumento:String(row[13] || ""), documentoReferenciaId:String(row[17] || ""),
-    esReferenciaSinCopia:!!String(row[17] || ""), hashSHA256:integrity.hashSHA256 };
+  if (["VERIFY", "PREVIEW", "DOWNLOAD"].indexOf(operation) === -1) return { status: "error", code: "DOCUMENT_ACCESS_OPERATION_INVALID", message: "Documento no disponible." };
+  const actor = verifiedContext && verifiedContext.actor || getVerifiedAcademicIdentity_(p);
+  if (!actor || actor.authorized !== true || !actor.userId) return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Documento no disponible." };
+  const ss = verifiedContext && verifiedContext.ss || SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = verifiedContext && verifiedContext.sheet || ss.getSheetByName("DocumentosEstudiante");
+  const expSheet = verifiedContext && verifiedContext.expSheet || ss.getSheetByName("ExpedientesEstudiantes");
+  if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  let row = verifiedContext && verifiedContext.row;
+  if (!row) {
+    const matches = sheet.getDataRange().getValues().slice(1).filter(item => String(item[0] || "").trim() === documentId);
+    if (matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+    row = matches[0];
+  }
+  if (String(row[0] || "").trim() !== documentId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  const access = verifiedContext && verifiedContext.access || assertStudentDocumentScopeAccess_(p, ss, sheet, row, expSheet);
+  if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  const version = String(row[13] || "").trim(), fileId = String(row[5] || "").trim(), rowHash = String(row[15] || row[14] || "").trim().toLowerCase();
+  if (p._expectedVersion && String(p._expectedVersion) !== version) return { status: "error", code: "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", message: "Documento no disponible." };
+  if (p._expectedFileId && String(p._expectedFileId) !== fileId) return { status: "error", code: "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", message: "Documento no disponible." };
+  if (p._expectedHashSHA256 && String(p._expectedHashSHA256).trim().toLowerCase() !== rowHash) return { status: "error", code: "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", message: "Documento no disponible." };
+  if (!fileId) return { status: "error", code: "DOCUMENT_FILE_UNAVAILABLE", message: "El documento no tiene un archivo asociado." };
+  const integrity = verifyDocumentIntegritySha256(fileId, rowHash, row[4], documentId);
+  if (integrity.status !== "success") return { status: "error", code: integrity.code || "DOCUMENT_INTEGRITY_CHECK_FAILED", message: "El documento no superó la verificación de integridad." };
+  if (operation === "VERIFY") return { status: "success", documentoId: documentId, verified: true, hashSHA256: integrity.hashSHA256, sizeBytes: integrity.sizeBytes, versionDocumento: version };
+  return { status: "success", documentoId: documentId, fileName: integrity.fileName, mimeType: integrity.mimeType,
+    fileData: Utilities.base64Encode(integrity.bytes), sizeBytes: integrity.sizeBytes, versionDocumento: version,
+    documentoReferenciaId: String(row[17] || ""), esReferenciaSinCopia: !!String(row[17] || ""), hashSHA256: integrity.hashSHA256 };
 }
 function getPrivateStudentDocumentFile_(fileId, fallbackName, options) {
   const opts = options || {}, id = String(fileId || "").trim();

@@ -77,11 +77,17 @@ test("la UI del expediente envía los identificadores y campos que esperan los e
  assert.match(teacher,/sourceExpedienteId: targetId/);
 });
 
-test("la UI descarga documentos por endpoint autorizado sin exponer URL de Drive",()=>{
+test("la UI descarga documentos mediante token temporal y proxy autenticado",()=>{
  const teacher=fs.readFileSync(path.join(__dirname,"../../js/teacher.js"),"utf8");
- assert.match(teacher,/getStudentDocumentFile',[\s\S]{0,180}documentoId: documentoId,[\s\S]{0,100}expedienteId: currentStudentFile\.expedienteId/);
+ const secretary=fs.readFileSync(path.join(__dirname,"../../js/secretary.js"),"utf8");
+ assert.match(teacher,/createStudentDocumentAccessToken',[\s\S]{0,240}documentoId: documentoId,[\s\S]{0,120}expedienteId: currentStudentFile\.expedienteId/);
+ assert.match(teacher,/getSecureDocumentStream',[\s\S]{0,180}accessToken: tokenData\.accessToken/);
  assert.match(teacher,/atob\(file\.fileData\)/);
- assert.doesNotMatch(teacher,/href="\$\{d\.archivoUrl \|\| d\.driveUrl\}"/);
+ assert.match(secretary,/createStudentDocumentAccessToken/);
+ assert.match(secretary,/getSecureDocumentStream/);
+ assert.doesNotMatch(teacher,/getStudentDocumentFile'/);
+ assert.doesNotMatch(secretary,/getStudentDocumentFile'/);
+ assert.doesNotMatch(teacher,/href=["'][^"']*(archivoUrl|driveUrl)/);
 });
 
 test("un UserID duplicado no vincula matrículas ni perfil arbitrario",()=>{

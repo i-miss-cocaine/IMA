@@ -25,6 +25,10 @@ on:
       - "js/teacher.js"
       - "tests/contracts/**"
       - ".github/workflows/developer-service-registry.yml"
+      - "tests/contracts/academic-student-document-secure-stream.contract.test.js"
+      - "tests/contracts/academic-student-file-read-scope.contract.test.js"
+      - "js/secretary.js"
+      - "js/teacher.js"
   pull_request:
     branches: [NG_beta_0.0.0.1_work]
     paths:

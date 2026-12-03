@@ -339,11 +339,19 @@ window.openApplicantDocumentAction = async function(documentoId, solicitudId, op
     const previewWindow = accessOperation === 'PREVIEW' ? window.open('about:blank', '_blank') : null;
     let objectUrl = '';
     try {
-        const res = await window.fetchApi('ACADEMIC', 'getStudentDocumentFile', {
+        const tokenResponse = await window.fetchApi('ACADEMIC', 'createStudentDocumentAccessToken', {
             documentoId, solicitudId, operation: accessOperation
         });
-        if (!res || res.status !== 'success' || !res.fileData) {
-            throw new Error((res && res.message) || 'El documento no está disponible o no superó la verificación de integridad.');
+        const tokenData = tokenResponse && tokenResponse.data;
+        if (!tokenResponse || tokenResponse.status !== 'success' || !tokenData || !tokenData.accessToken) {
+            throw new Error((tokenResponse && tokenResponse.message) || 'No fue posible autorizar el acceso temporal al documento.');
+        }
+        const streamResponse = await window.fetchApi('ACADEMIC', 'getSecureDocumentStream', {
+            accessToken: tokenData.accessToken, operation: accessOperation
+        });
+        const res = streamResponse && streamResponse.data;
+        if (!streamResponse || streamResponse.status !== 'success' || !res || !res.fileData) {
+            throw new Error((streamResponse && streamResponse.message) || 'El documento no está disponible o no superó la verificación de integridad.');
         }
         const binary = atob(res.fileData);
         const bytes = new Uint8Array(binary.length);
