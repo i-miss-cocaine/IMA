@@ -51,3 +51,22 @@
 - Beta: despliegues privados USER/ACADEMIC/ACCOUNTING, Sheets aisladas, importación real de dos fuentes y validación en navegador/IndexedDB quedan Pendiente beta en BETA-FUNC-008; no bloquean el cierre de código/CI.
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-153 (PM-01, P0, orden 1). Su dependencia genérica de usuarios, departamentos, roles y propiedad documental está presente en el código; la aclaración C1.427 permite desarrollar y probar el motor con datos sintéticos sin esperar un catálogo institucional aprobado. TASK-006 no se adelanta mientras su dependencia F16-TASK02 no esté acreditada.
+
+
+# IMA — Checkpoint C3.018
+- Sesión: IMA-ITER-20261202-015.
+- Rama exclusiva: NG_beta_0.0.0.1_work.
+- Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de trabajo verificado antes del registro del checkpoint: d9b42b40e0b34a7afdcad99cf1db46fcf896d85d.
+- HEAD funcional y de contratos verificado por CI: f366c348966c3433585763c8e8d0f124dd3309c4. Los dos commits posteriores hasta d9b42b4 modificaron únicamente Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md y changueslogs.txt; no cambiaron código ni pruebas.
+- Checkpoint anterior: C3.017.
+- TASK-153 / F41-Task03: Completada en alcance de código y CI; integración real beta pendiente.
+- Criterios verificados: aislamiento departamental/tenant en consultas y mutaciones; comprobación de ownership; referencias interdepartamentales con campos permitidos, vigencia, revocación y lectura exclusiva; controles para descargas, firmas y exportaciones; filtros en búsquedas; preflight y revalidación del departamento de destino bajo lock; roles institucionales globales sujetos a permisos explícitos. La política POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL tiene BLOQUEO_TOTAL_CROSS_DEPARTAMENTO como valor por defecto.
+- Correcciones de esta sesión: restauración del resolver isAcademicPlanningAssignmentInScope_; conservación de respuestas de rúbrica omitidas y rechazo de ObservacionID ambiguos; validación del esquema SupervisionesDocentes; rechazo de UserID/SolicitudID ambiguos en findDuplicateStudents; rechazo de ExpedienteID/UserID ambiguos y selección no arbitraria de matrícula en searchGlobalOmnibox; revalidación de identidad, permiso dinámico y ámbito/snapshot departamental bajo ScriptLock en el writer de importaciones contables.
+- Commits funcionales principales: 3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c, 5654b2460db455d330077f794a19438451a643ab, 36c25b406eb36d1ad13771fd3af3ac80171ebd08, 7dc82e69bdfa537eef75376036781ff77caaa9cb, e0b54395256ce5d6f1fbfdf8c844d614f11192ef, efaf7006b2bf8d23cfef4051630b143411fe9072, 3b17622d14a8fe2555cb126c3846a093f2199d21, feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1 y 0aa628b856c129588723211b02a27c9e94ece70e.
+- Contratos añadidos/ajustados: academic-pedagogical-planning-read-scope, academic-supervision-mutation-scope, academic-supervision-read-scope, academic-duplicate-student-search-scope, user-global-omnibox-search-scope y accounting-migration-writer-lock-permission.
+- CI final: GitHub Actions run 47041430611, checkout del SHA f366c348966c3433585763c8e8d0f124dd3309c4 — SUCCESS; 1079/1079 pruebas Node PASS, 0 FAIL; 11/11 node --check PASS; git diff --check HEAD^ HEAD PASS. Los fallos intermedios de fixtures fueron corregidos y la suite completa se volvió a ejecutar.
+- Node CLI local NOT RUN: el entorno de ejecución no pudo resolver github.com al clonar el repositorio. El resultado se registra exclusivamente como runner/CI remoto.
+- Beta: validación real de Apps Script, Sheets, Drive, despliegues privados y navegador continúa Pendiente beta en los casos existentes; no se declara ejecutada ni bloquea el cierre de código/CI.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-154 / F41-Task02 (P0, orden 2), reanudación idempotente y procesamiento por lotes de importaciones masivas. LockService y SecuenciasIDs existen; revisar el bypass skipLock en generateInstitutionalId antes de implementar checkpoints persistentes por fila y reanudación.
