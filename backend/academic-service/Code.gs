@@ -21299,6 +21299,8 @@ function backupReferenceTargets_(header, config) {
 function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
   var byKey = Object.create(null), configs = getBackupRestoreDatasetConfig_(), broken = [];
   datasets.forEach(function(dataset) { byKey[dataset.key] = dataset; });
+
+  // Outbound: every restored row must reference records that will exist after the selected restore.
   configs.forEach(function(sourceConfig) {
     if (selectedKeys.indexOf(sourceConfig.key) === -1) return;
     var source = byKey[sourceConfig.key];
@@ -21335,9 +21337,60 @@ function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
           return index.duplicates.length === 0 && Object.prototype.hasOwnProperty.call(index.byId, value);
         });
         if (!found) broken.push({ sourceDataset: sourceConfig.key, sheetName: source.sheetName, rowNumber: r + 1,
-          field: String(header), referenceId: value, targetDatasets: targets });
+          field: String(header), referenceId: value, targetDatasets: targets, direction: "OUTBOUND" });
       });
     }
+  });
+
+  // Inbound: an unselected live dataset must not retain references to IDs removed by a selected restore.
+  configs.forEach(function(targetConfig) {
+    if (selectedKeys.indexOf(targetConfig.key) === -1) return;
+    var target = byKey[targetConfig.key];
+    if (!target || !target.backupPresent || !target.livePresent) return;
+    if (preserveGrades && targetConfig.preserveGrades) return;
+    configs.forEach(function(sourceConfig) {
+      if (selectedKeys.indexOf(sourceConfig.key) !== -1) return;
+      var source = byKey[sourceConfig.key];
+      if (!source || !source.livePresent || !source.liveRowsData || !source.liveRowsData.length) return;
+      var sourceRows = source.liveRowsData, sourceHeaders = sourceRows[0] || [];
+      Object.keys(sourceConfig.refs || {}).forEach(function(referenceHeader) {
+        var referenceColumn = sourceHeaders.map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(referenceHeader));
+        if (referenceColumn < 0) return;
+        (sourceConfig.refs[referenceHeader] || []).forEach(function(targetSpec) {
+          var parts = String(targetSpec).split("#"), referencedTarget = parts[0], targetColumn = parts[1] || "";
+          if (referencedTarget !== targetConfig.key) return;
+          var referenceKeyColumn = targetColumn || targetConfig.idHeaders[0];
+          var liveColumn = target.liveRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(referenceKeyColumn));
+          var backupColumn = target.backupRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(referenceKeyColumn));
+          if (liveColumn < 0 || backupColumn < 0) {
+            for (var missingRow = 1; missingRow < sourceRows.length; missingRow++) {
+              var missingValue = String(sourceRows[missingRow][referenceColumn] === null || sourceRows[missingRow][referenceColumn] === undefined ? "" : sourceRows[missingRow][referenceColumn]).trim();
+              if (missingValue) broken.push({ sourceDataset: sourceConfig.key, targetDataset: targetConfig.key, sheetName: source.sheetName,
+                rowNumber: missingRow + 1, field: referenceHeader, referenceId: missingValue, direction: "INBOUND",
+                reason: "TARGET_REFERENCE_COLUMN_MISSING" });
+            }
+            return;
+          }
+          var liveReferenceIndex = backupIndexRows_(target.liveRowsData, liveColumn);
+          var backupReferenceIndex = backupIndexRows_(target.backupRowsData, backupColumn);
+          var removed = Object.create(null);
+          Object.keys(liveReferenceIndex.byId).forEach(function(id) {
+            if (!Object.prototype.hasOwnProperty.call(backupReferenceIndex.byId, id)) removed[id] = true;
+          });
+          var ambiguous = Object.create(null);
+          liveReferenceIndex.duplicates.concat(backupReferenceIndex.duplicates).forEach(function(id) { ambiguous[id] = true; });
+          for (var sourceRow = 1; sourceRow < sourceRows.length; sourceRow++) {
+            var refValue = String(sourceRows[sourceRow][referenceColumn] === null || sourceRows[sourceRow][referenceColumn] === undefined ? "" : sourceRows[sourceRow][referenceColumn]).trim();
+            if (!refValue) continue;
+            if (removed[refValue] || ambiguous[refValue]) {
+              broken.push({ sourceDataset: sourceConfig.key, targetDataset: targetConfig.key, sheetName: source.sheetName,
+                rowNumber: sourceRow + 1, field: referenceHeader, referenceId: refValue, direction: "INBOUND",
+                reason: ambiguous[refValue] ? "TARGET_REFERENCE_KEY_AMBIGUOUS" : "REFERENCE_TO_REMOVED_RECORD" });
+            }
+          }
+        });
+      });
+    });
   });
   return broken;
 }
@@ -21406,8 +21459,14 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   }, []);
   var broken = backupFindBrokenDependencies_(datasets, selected, preserveGrades);
   broken.forEach(function(item) {
-    var dataset = datasets.find(function(d) { return d.key === item.sourceDataset; });
-    if (dataset) { dataset.canRestore = false; dataset.warnings.push({ code: "BACKUP_BROKEN_DEPENDENCY", count: 1, field: item.field, referenceId: item.referenceId }); }
+    [item.sourceDataset, item.targetDataset].filter(Boolean).forEach(function(key) {
+      var dataset = datasets.find(function(d) { return d.key === key; });
+      if (dataset) {
+        dataset.canRestore = false;
+        dataset.warnings.push({ code: "BACKUP_BROKEN_DEPENDENCY", direction: item.direction, reason: item.reason || "",
+          count: 1, field: item.field, referenceId: item.referenceId });
+      }
+    });
   });
   datasets.forEach(function(dataset) {
     dataset.preservedLiveCount = dataset.preserveHistoricGrades ? dataset.onlyInLive : 0;
@@ -21427,7 +21486,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
       dataLossCount: d.dataLossCount, recoveryCount: d.recoveryCount, overwriteCount: d.overwriteCount,
       preservedLiveCount: d.preservedLiveCount, preservedModifiedCount: d.preservedModifiedCount,
       preserveHistoricGrades: d.preserveHistoricGrades,
-      brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key; }).length,
+      brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key || item.targetDataset === d.key; }).length,
       schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
   });
   var supportedNames = configs.reduce(function(all, config) { return all.concat(config.aliases); }, []);
