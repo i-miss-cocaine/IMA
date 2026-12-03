@@ -5607,3 +5607,12 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - GitHub Actions run 47142136515 SUCCESS: 1,167/1,167 Node PASS, 12/12 node --check y diff-check PASS (Node 24.22.2). Run 47141897181 SUCCESS: 49/49 contratos críticos.
 - Node CLI local NOT RUN; Apps Script/Drive/Sheets real Pendiente beta en BETA-FUNC-163. TASK-133 beta BETA-FUNC-162 sigue pendiente.
 - HEAD funcional/CI: 0a0de227ffcb4da7d8d173270a04f2560821cf38; rama base intacta. Siguiente subflujo: TASK-144/F40-02 para documentos laborales y escolares; backups/migración se aíslan hasta satisfacer F27/F29.
+
+[2026-12-03] C3.025 — TASK-144 / F40-02 cerrada en código/CI.
+- Integridad SHA-256 por versión en DocumentosLaborales y DocumentosEscolaresEmitidos; verificación del binario real en descarga laboral y consulta/descarga CUV; migración histórica explícita RETROSPECTIVO.
+- Revisión corrigió revalidación de identidad bajo ScriptLock en generateSchoolDocument y verifySchoolDocumentByCUV; se cubrieron timeout y liberación del lock.
+- Se corrigió el filtro push del workflow y se añadió el contrato de timeout CUV.
+- CI final: run 47214154678 SUCCESS (80/80 + 14/14 + 11/11 contratos, node --check y diff-check PASS); run 47214154703 SUCCESS (1,185/1,185 Node PASS, 16/16 node --check, diff-check PASS), Node 24.22.3.
+- Node CLI local NOT RUN; ejecución remota en runners GitHub Actions. BETA-FUNC-164 queda Pendiente beta para Apps Script/Drive/Sheets reales.
+- Commit funcional/CI: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente subflujo: TASK-142 / F40-01, aislar streaming autenticado para roles autorizados; acceso Auditor pendiente de TASK-147.

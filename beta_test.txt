@@ -638,3 +638,19 @@
   10. Lanzar cargas concurrentes del mismo binario desde dos sesiones autorizadas; confirmar serialización, una sola copia física, resultado idempotente/referencia y liberación del lock.
 - **Resultado esperado:** un archivo físico por binario idéntico; referencias solo dentro del scope autorizado; hashes por versión inmutables; cero entrega de archivos alterados; auditoría verificable.
 - **Evidencia requerida:** IDs de deployments y versión; SHA-256 de archivos sintéticos; IDs Drive anonimizados; conteos de filas/archivos antes y después; resultados VERIFY, restore y conciliación; eventos de integridad; prueba de concurrencia y configuración aplicada.
+
+## BETA-FUNC-164 — TASK-144: integridad SHA-256 de documentos laborales y escolares
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas Node ni GitHub Actions.
+- **Objetivo:** validar en despliegues reales que ACCOUNTING calcula, persiste y verifica hashes SHA-256 de documentos laborales y escolares, conserva versiones y bloquea archivos alterados.
+- **Precondiciones:** deployment ACCOUNTING actualizado; Spreadsheet y Drive aislados de prueba; usuarios/expedientes sintéticos con permisos por departamento; plantillas escolares de prueba; sin datos productivos.
+- **Pasos:**
+  1. Cargar un PDF/PNG/JPEG laboral y comprobar que Drive queda privado y DocumentosLaborales conserva SHA256, DriveFileID, SizeBytes, MimeType, VersionDocumento, DocumentoRaizID, NumeroVersion, HashTipo, FechaHash y HashResponsable.
+  2. Descargar el documento mediante getEmployeeDocumentFile y verificar coincidencia exacta de SHA-256, tamaño y MIME.
+  3. Sustituir bytes del archivo en Drive sin modificar la fila; confirmar que la descarga se bloquea y se registra el evento de integridad comprometida.
+  4. Cargar una nueva versión mediante documentoAnteriorId; confirmar nuevo hash/DriveFileID/versionado y que la fila/hash/archivo histórico anterior no cambia.
+  5. Emitir documento escolar desde una plantilla publicada; comprobar hash SHA-256, metadatos de tamaño/MIME y versión persistidos, con Drive privado.
+  6. Verificar el CUV sin descarga y con includeFileData; ambos deben comprobar el binario real y devolver solo los metadatos permitidos. Alterar el archivo y confirmar bloqueo.
+  7. Migrar un documento laboral/escolar histórico solo con confirmRetrospectiveHash=true; comprobar HashTipo=RETROSPECTIVO, actor y fecha, sin sobrescribir hashes existentes.
+  8. Ejecutar dos operaciones concurrentes y una revocación de sesión/permiso durante la espera del lock; comprobar revalidación, serialización, denegación segura y liberación del lock.
+- **Resultado esperado:** ningún archivo alterado se entrega; hashes/versiones históricos permanecen inmutables; los archivos privados no se vuelven públicos; los errores no dejan filas ni archivos huérfanos.
+- **Evidencia requerida:** deployment/versiones, IDs anonimizados de documentos y archivos, SHA-256 de fixtures sintéticos, capturas redactadas de filas antes/después, logs de integridad, resultados de acceso anónimo y de usuarios fuera de ámbito, y evidencia de concurrencia.

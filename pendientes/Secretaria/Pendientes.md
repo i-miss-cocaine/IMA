@@ -3898,7 +3898,7 @@
 ---
 
 <!-- ID: TASK-144 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-144] [P0] Implementar integridad criptográfica SHA-256 para archivos y versiones (F40-02)
+### [x] [TASK-144] [P0] Implementar integridad criptográfica SHA-256 para archivos y versiones (F40-02)
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 6 (Integridad criptográfica y detección de alteraciones)
@@ -3928,10 +3928,14 @@
   - [ ] Restaurar una versión comprueba su hash antes de declararla vigente.
   - [ ] Se descarta totalmente DJB2 para fines de integridad criptográfica.
 - **Dependencias:** F34-Task04, F39-Task02, F29-Task11/15 y F27-Task03 (prerrequisitos F40-Task02).
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; integración real Apps Script/Drive/Sheets pendiente beta.
 
 - **Resolución C1.770:** se sustituyó la dependencia circular F40-Task04 por los prerrequisitos de F40-Task02 (F34-Task04, F39-Task02, F29-Task11/15 y F27-Task03), según la auditoría Fase 40.
 - **Triage C3.024:** F34-Task04 y F39-Task02 satisfechas. F29-Task11/15 son condicionales para migración masiva/bitácora de incidencias; F27-Task03 (TASK-151/152) es condicional para manifiesto binario y restauración de respaldos. Se inicia el subflujo independiente de documentos laborales/escolares (carga, hash, consulta/streaming y verificación), sin declarar terminada la integración de backups ni migraciones.
+
+- **Cierre C3.025:** carga laboral y emisión escolar almacenan SHA-256 independiente por versión y sus metadatos técnicos; descarga laboral y verificación/descarga CUV comprueban los bytes reales y bloquean hash ausente, discrepancia, archivo público o alteración. La identidad se revalida bajo ScriptLock en emisión y verificación CUV. La restauración académica existente ya verifica el hash antes de cambiar la versión vigente.
+- **Evidencia CI:** run 47214154678 SUCCESS (80/80 + 14/14 + 11/11 contratos, sintaxis y diff-check PASS); run 47214154703 SUCCESS (1,185/1,185 Node PASS, 16/16 node --check, diff-check PASS), Node.js 24.22.3.
+- **Límites:** BETA-FUNC-164 pendiente para Apps Script/Drive/Sheets reales. No se cierra backup/restauración binaria (TASK-151/152), migración masiva/bitácora (F29-Task11/15) ni firma criptográfica (TASK-148).
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6241-6272; clave TASK-145; asignación única: Secretaria -->
 
