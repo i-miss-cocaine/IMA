@@ -90,6 +90,21 @@ test("timeout del lock revierte archivo creado y no registra evidencia ni solici
  assert.equal(result.code,"PHYSICAL_RECEPTION_LOCK_TIMEOUT");assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rowWrites,0);
 });
 
+test("la repetición de una recepción física devuelve el mismo trámite sin volver a cargar archivos",()=>{
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
+ const prior=["SOL-FIS-1","","","Solicitud","Recepción","FILE-1","Enviada","Secretaría","","2026-12-03T10:00:00Z","","FORM-1","1.0","[]","FISICA","Persona","SEC-1","2026-12-03T10:00:00Z",'[{"evidenciaId":"EVD-1"}]',"","KEY-1",'["KEY-1"]'];
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i]));
+ const sheet={getDataRange:()=>({getValues:()=>[headers,prior]}),getLastColumn:()=>headers.length,getLastRow:()=>2};
+ let uploads=0;
+ const c=context(["registerPhysicalFormReception"],{getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",
+  SpreadsheetApp:{openById:()=>({})},getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",modalidadesPermitidas:"SOLO_FISICA"}),
+  institutionalFormModeAllows_:()=>true,getOrCreateSheet:()=>sheet,ensureRequestAttachmentIntegritySchema_:()=>map,
+  ensurePhysicalRequestMetadataSchema_:()=>map,createPrivateRequestAttachmentWithIntegrity_:()=>{uploads++;return null;}});
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",personaPresenta:"Persona",
+  idempotencyKey:"KEY-1",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.status,"success");assert.equal(result.solicitudId,"SOL-FIS-1");assert.equal(result.idempotentReplay,true);assert.deepEqual(Array.from(result.documentos),["EVD-1"]);assert.equal(uploads,0);
+});
+
 test("el snapshot de versión anterior conserva definición y metadatos",()=>{
  const fh=["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version","RequiereFirma","PlantillaDocumentoId","FechaCreacion","CreadoPor","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON"];
  const fr=["FORM-1","FRM-1","Título nuevo","Desc nueva","Secretaría",'{"campos":[{"id":"new"}]}',"publicado","2.0","NO","","","","SOLO_FISICA","Nueva","[]"];
@@ -116,7 +131,7 @@ test("un snapshot alterado se bloquea antes de generar o radicar un formulario",
 
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
  const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_");
- assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
+ assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/FORM_VERSION_MUST_INCREASE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
  assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);
 });
 
@@ -126,7 +141,7 @@ test("la interfaz oculta modalidades no habilitadas y enruta acciones desde amba
  assert.match(dispatcher,/getFormBlankTemplatePdf/);assert.match(dispatcher,/registerPhysicalFormReception/);
  assert.match(auth,/formStaffRoles/);assert.match(auth,/formReadRoles/);
  assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "ONLINE"\)/);assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "FISICA"\)/);
- assert.match(ui,/getFormBlankTemplatePdf/);assert.match(ui,/registerPhysicalFormReception/);
+ assert.match(ui,/getFormBlankTemplatePdf/);assert.match(ui,/registerPhysicalFormReception/);assert.match(ui,/dataset\.idempotencyKey/);assert.match(ui,/form\.elements\.version/);
  assert.match(studentHtml,/js\/institutional-forms\.js/);assert.match(secretaryHtml,/js\/institutional-forms\.js/);
 });
 
