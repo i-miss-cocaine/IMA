@@ -6928,3 +6928,13 @@ C1.726-A2 — Se detectó un segundo fixture CUV con SPREADSHEET_ID ausente; se 
 - CI final: GitHub Actions run 47040108904, SHA exacto `4fc8eb1ef20cc9f05da694e6fbae7c304723ab11`, SUCCESS: 1076/1076 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
 - Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
 - Siguiente alcance elegible: auditar el orquestador `importDataWithColumnMapping` (previsualización confirmada, idempotencia, compensación parcial y auditoría) y sus writers remotos; después revisar exportaciones contables y reportes con alcance departamental.
+
+
+### Continuidad C1.750-T153-33 — revalidación del ámbito de importación bajo lock (2026-12-02)
+- `applyTrustedAccountingMigrationWrite_` vuelve a consultar el ámbito departamental después de adquirir `ScriptLock` para cada expediente laboral. En usuarios departamentales exige que el departamento de la fila siga siendo el departamento activo y permanezca asignado; para roles institucionales exige que la fila continúe cubierta por el snapshot verificado de `AsignacionesImportacionDepartamental` (lote, snapshot, RowID, institución, dominio, departamento y estado).
+- `importDataWithColumnMapping` transmite al writer el contexto de ámbito derivado por el preflight: `activeDepartmentId`, `importBatchId`, `departmentId`, `departmentSnapshotId` y `departmentSnapshotRowId`. El writer falla cerrado antes de abrir la hoja destino si el ámbito cambió o el snapshot ya no coincide.
+- Contratos nuevos: departamento revocado/cambiado bajo lock; snapshot institucional con departamento distinto; fila autorizada dentro del ámbito vigente. Los tests verifican release del lock y no acceso a writer cuando la validación falla.
+- Commits: writer `feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1`; payload `0aa628b856c129588723211b02a27c9e94ece70e`; contratos `0b84eb0c7164d369c092fa09a1ceb12c49b7603d` (falló por fixture sin `SPREADSHEET_ID`), corregido en `f366c348966c3433585763c8e8d0f124dd3309c4`.
+- CI final: GitHub Actions run 47041430611, SHA exacto `f366c348966c3433585763c8e8d0f124dd3309c4`, SUCCESS: 1079/1079 Node PASS, 0 FAIL; 11/11 `node --check` PASS y `git diff --check HEAD^ HEAD` PASS.
+- Node CLI local NOT RUN por DNS al clonar github.com; evidencia CI/REMOTO. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
+- Siguiente alcance elegible: completar el inventario de acciones/recursos y lecturas/exportaciones restantes de TASK y EXAM, además de revisar la interfaz de importación/exportación y la conciliación de ownership. TASK-154 (reanudación idempotente por lotes) permanece dependiente del cierre de TASK-153.
