@@ -5584,3 +5584,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - CI run 47099831691, SHA exacto 76e6fced340462eb185beabd1d0159213994b75e: SUCCESS; 32/32 Node PASS, 4/4 node --check PASS, git diff --check PASS, Node.js 24.
 - Node CLI local NOT RUN por DNS al clonar github.com; la ejecución remota CI sí probó el SHA exacto. Apps Script/Sheets/Drive real queda Pendiente beta.
 - Checkpoint C3.020; siguiente tarea elegible TASK-087 / F30-Task05.
+
+
+
+[2026-12-03] TASK-132 — C3.022 — Inventario documental institucional
+- Interfaz: `inventario-documental.html` y `js/legacy-document-inventory.js`; registro/edición de documentos físicos, digitales y mixtos sin carga obligatoria a Drive; filtros por departamento/categoría/formato/responsable/período/estado; paginación y exportación CSV.
+- Backend: catálogo de departamentos activos limitado al scope verificado; vista consolidada para Dirección con rol y scope institucional; ID estable, deduplicación por ClaveOrigen, historial y rollback compensatorio.
+- Contratos y CI: run 47109311934, SHA 04403a3ab29a0e281c97292f253f515d194f9c7a SUCCESS; 1142/1142 Node PASS, 12/12 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al clonar github.com; evidencia CI/REMOTO. Beta Apps Script/Sheets pendiente en BETA-FUNC-161.

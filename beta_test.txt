@@ -578,3 +578,24 @@
   14. Probar Administrador/Director autorizados y un usuario sin permiso; confirmar que el backend deniega el acceso no autorizado incluso si se manipula el cliente.
 - **Resultado esperado:** cero mutaciones operativas durante preview; cero referencias huérfanas; cero escrituras cuando un control falla; restauración selectiva exacta; rollback verificable; auditoría íntegra; repetición idempotente.
 - **Evidencia requerida:** fecha, versión del deployment, IDs anonimizados de backup/simulación, conteos antes/después, checksum y algoritmo, resultados de dependencias, actor/rol, resultados concurrentes, IDs de auditoría y capturas redactadas. No incluir tokens, URLs privadas ni datos personales.
+
+
+
+## BETA-FUNC-161 — TASK-132 / F39-Task01: inventario documental institucional
+
+- **Estado:** Pendiente beta; implementación y contratos CI aprobados.
+- **Objetivo:** validar en Apps Script y Google Sheets reales que el inventario mantiene la integridad de los documentos legados, el historial, el aislamiento departamental y la consulta consolidada autorizada.
+- **Precondiciones:** deployment USER privado actualizado; Spreadsheet institucional aislada o copia de prueba; departamentos sintéticos activos e inactivos; usuarios sintéticos de Secretaría, Contabilidad, Dirección, Administrador y un rol sin permiso; no utilizar datos personales/productivos.
+- **Pasos:**
+  1. Registrar un documento físico sin archivo en Drive y otro digital/mixto; comprobar que ambos quedan inventariados sin exigir carga binaria.
+  2. Editar nombre, ubicación, categoría y estado; comprobar que DocumentoId, FechaRegistro y UsuarioRegistro originales se conservan y que HistorialInventarioDocumentalLegado registra actor, fecha, valor anterior y nuevo.
+  3. Intentar registrar otra entrada con la misma ClaveOrigen y nombre diferente; comprobar rechazo sin nueva fila. Repetir con identificador de documento duplicado o ambiguo.
+  4. Como usuario departamental, consultar y filtrar el inventario propio; manipular departmentId para otro departamento y confirmar denegación sin revelar el identificador ajeno.
+  5. Como Director con scope institucional verificado, consultar los departamentos activos y el inventario consolidado; confirmar que los departamentos inactivos no se ofrecen y que el resultado permanece dentro de InstitutionID.
+  6. Probar categorías, formatos, estados, responsable y período; comparar filtros con el contenido de Sheets y exportación CSV.
+  7. Exportar valores que comiencen por =, +, - o @ y confirmar que el CSV neutraliza fórmulas y conserva correctamente comillas, comas y saltos de línea.
+  8. Provocar fallo controlado al escribir el historial; confirmar que la fila de inventario se revierte y que no quedan eventos parciales.
+  9. Revocar el scope departamental entre preflight y lock; confirmar que el writer no accede a la hoja destino y libera el lock.
+  10. Ejecutar consultas concurrentes con filtros distintos y comprobar que la interfaz muestra el resultado de la última solicitud, sin sustituirlo por una respuesta tardía.
+- **Resultado esperado:** ID estable, cero duplicados por clave de origen, historial completo, cero lecturas interdepartamentales no autorizadas, vista consolidada solo para roles/scope institucional, exportación íntegra y compensación sin filas huérfanas.
+- **Evidencia requerida:** versión del deployment, IDs anonimizados, conteos antes/después, extractos redactados de historial, resultados positivos/negativos de scope, CSV de prueba sin datos reales, y resultados de fallo controlado/concurrencia.
