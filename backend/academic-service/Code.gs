@@ -3692,7 +3692,12 @@ function reopenAdmissionRequest(payload) {
       message: "Solicitud " + requestId + " reabierta exitosamente." };
   } finally {
     if (hasLock) {
-   function generateInstitutionalId(payload, lockAlreadyHeld) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
+  }
+}
+
+function generateInstitutionalId(payload, lockAlreadyHeld) {
   const input = payload || {};
   const entityType = String(input.entityType || "").trim();
   const requestedPrefix = String(input.prefix || "").trim();
@@ -3744,9 +3749,6 @@ function reopenAdmissionRequest(payload) {
     return { status: "success", generatedId: formattedId, sequence: nextNum };
   } finally {
     if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
-  }
-}    try { lock.releaseLock(); } catch (_) {}
-    }
   }
 }
 
