@@ -378,6 +378,7 @@
       var attachments = await Promise.all(files.map(base64File));
       var result = await api("registerPhysicalFormReception", {
         formId: form.elements.formId.value, solicitudId: form.elements.solicitudId.value || "",
+        idempotencyKey: (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : "FIS-" + Date.now() + "-" + Math.random().toString(36).slice(2)),
         estudianteId: form.elements.estudianteId.value || "", personaPresenta: form.elements.personaPresenta.value,
         observaciones: form.elements.observaciones.value, adjuntos: attachments
       });
