@@ -497,3 +497,24 @@ test("selective restore blocks deletion of records referenced by an unselected l
   ));
   assert.equal(writes.length, 0);
 });
+
+
+test("backup validation tolerates structurally empty optional sheets without making them restorable", () => {
+  const writes = [];
+  const ss = makeSpreadsheet({
+    Matriculas: makeSheet("Matriculas", [["MatriculaID", "UserId"], ["M-1", "U-1"]], writes),
+    Usuarios: makeSheet("Usuarios", [["UserId", "PersonaID"], ["U-1", "P-1"]], writes)
+  }, writes);
+  const runtime = makeRuntime({ ss });
+  const backup = makeBackup(runtime.context, {
+    Matriculas: [["MatriculaID", "UserId"], ["M-1", "U-1"]],
+    OptionalEmptySheet: [[null]]
+  });
+  const validation = runtime.context.backupValidateContent_(backup.content);
+  assert.equal(validation.isValid, true);
+  const impact = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: validation.parsed, selectedDatasets: ["Matriculas"], spreadsheet: ss
+  });
+  assert.equal(impact.canRestore, true);
+  assert.ok(impact.unknownSheets.includes("OptionalEmptySheet"));
+});
