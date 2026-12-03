@@ -54,7 +54,7 @@ for(const name of ["getEmployeeDocumentFile","uploadEmployeeDocument","uploadPay
 }
 test("uploadEmployeeDocument reutiliza el actor fresco para validar ownership",()=>{
  const fn=extract("uploadEmployeeDocument");
- assert.match(fn,/assertEmployeeExpedienteScopeAccess_\(input,ss,expedienteId,refreshedActor\)/);
+ assert.match(fn,/assertEmployeeExpedienteScopeAccess_\(\s*input\s*,\s*ss\s*,\s*expedienteId\s*,\s*refreshedActor\s*\)/);
 });
 
 
