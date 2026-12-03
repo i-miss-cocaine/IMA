@@ -6,6 +6,7 @@ on:
       - "backend/user-service/Code.gs"
       - "backend/academic-service/Code.gs"
       - "backend/accounting-service/Code.gs"
+      - "backend/accounting-service/Code.gs"
       - "backend/task-service/Code.gs"
       - "backend/exam-service/Code.gs"
       - "backend/developer-service/Code.gs"
@@ -42,6 +43,7 @@ on:
       - "tests/contracts/academic-admission-routing-admin-ui.contract.test.js"
       - "tests/contracts/user-signature-document-ownership.contract.test.js"
       - "tests/contracts/user-legacy-document-inventory.contract.test.js"
+      - "tests/contracts/accounting-import-multilevel-validation.contract.test.js"
   workflow_dispatch:
 permissions:
   contents: read
