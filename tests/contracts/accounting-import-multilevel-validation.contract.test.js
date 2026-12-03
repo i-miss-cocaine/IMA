@@ -202,3 +202,45 @@ test("el clasificador PDF del navegador distingue texto, vectores, escaneo, mixt
   assert.equal(result.emptyPages,1);
   assert.deepEqual(result.pages.map(item=>item.classification),["DIGITAL","VECTORIAL","ESCANEADO","MIXTO","VACIA"]);
 });
+
+
+test("la validación binaria rechaza archivos vacíos, truncados, MIME discordante y contenido activo", () => {
+  const fn = extractFunction(academic,"validateFileBinaryIntegrity");
+  const validate = new Function(fn+";return validateFileBinaryIntegrity;")();
+  const pdf = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\nstartxref\\n10\\n%%EOF";
+  const encoded = Buffer.from(pdf,"utf8").toString("base64");
+  const valid = validate(encoded,"evidencia.pdf",{allowedExtensions:[".pdf"]});
+  assert.equal(valid.valid,true);
+  assert.equal(valid.detectedFormat,"pdf");
+  assert.throws(()=>validate("","evidencia.pdf"),/FILE_MISSING|EMPTY_FILE_REJECTED/);
+  assert.throws(()=>validate(Buffer.from("%PDF-1.4\\ntruncated","utf8").toString("base64"),"evidencia.pdf"),/PDF_STRUCTURE_INVALID/);
+  assert.throws(()=>validate("data:image/png;base64,"+encoded,"evidencia.pdf"),/FILE_MIME_MISMATCH/);
+  assert.throws(()=>validate(Buffer.from(pdf+"\\n/JavaScript","utf8").toString("base64"),"evidencia.pdf"),/PDF_ACTIVE_CONTENT_NOT_ALLOWED/);
+  assert.throws(()=>validate(encoded,"evidencia.xlsx"),/OPENXML_ZIP_INVALID/);
+});
+
+test("el clasificador PDF del servicio separa páginas vectoriales, escaneadas, mixtas y vacías", () => {
+  const fn = extractFunction(academic,"classifyPdfDocumentPages_");
+  const classify = new Function(fn+";return classifyPdfDocumentPages_;")();
+  const objects = [
+    "%PDF-1.4",
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R 5 0 R 7 0 R 9 0 R] /Count 4 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj",
+    "4 0 obj << /Length 20 >> stream\\n0 0 m 10 10 l S\\nendstream endobj",
+    "5 0 obj << /Type /Page /Parent 2 0 R /Contents 6 0 R >> endobj",
+    "6 0 obj << /Length 30 >> stream\\nBI /W 1 /H 1 /BPC 8 /CS /G ID x EI\\nendstream endobj",
+    "7 0 obj << /Type /Page /Parent 2 0 R /Contents 8 0 R >> endobj",
+    "8 0 obj << /Length 40 >> stream\\nBT /F1 12 Tf (Texto) Tj ET BI /W 1 /H 1 /BPC 8 /CS /G ID x EI\\nendstream endobj",
+    "9 0 obj << /Type /Page /Parent 2 0 R >> endobj"
+  ].join("\\n");
+  const result = classify(Buffer.from(objects,"utf8"));
+  assert.equal(result.verified,true);
+  assert.equal(result.pageCount,4);
+  assert.deepEqual(result.summary,{vectorial:1,escaneada:1,mixta:1,vacia:1,noAnalizada:0});
+  assert.deepEqual(result.pages.map(page=>page.classification),["VECTORIAL","ESCANEADA","MIXTA","VACIA"]);
+  assert.equal(result.requiresOcr,true);
+  const encrypted = classify(Buffer.from(objects.replace("/Type /Catalog","/Type /Catalog /Encrypt 99 0 R"),"utf8"));
+  assert.equal(encrypted.verified,false);
+  assert.equal(encrypted.reason,"PDF_ENCRYPTED");
+});
