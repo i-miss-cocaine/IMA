@@ -279,3 +279,53 @@ test("el preflight excluye referencias huérfanas sin descartar filas relacionad
   assert.equal(result.preparedRows[0].PersonaID,"PERSON-1");
   assert.ok(result.errores.some(item=>item.codigo==="ORPHANED_REFERENCE"));
 });
+
+
+test("el validador OpenXML verifica partes DOCX y cuenta párrafos, tablas, controles y campos", () => {
+  const fn = extractFunction(academic,"validateOpenXmlPackageStructure_");
+  const xml = {
+    "[Content_Types].xml":"<Types/>",
+    "word/document.xml":"<document/>",
+    "word/_rels/document.xml.rels":"<Relationships/>"
+  };
+  const blobs = Object.keys(xml).map(name => ({
+    getName:()=>name,
+    getBytes:()=>Array.from(Buffer.from(xml[name],"utf8")),
+    getDataAsString:()=>xml[name]
+  }));
+  function node(name,children=[],attributes={}) {
+    return {getName:()=>name,getChildren:()=>children,getAttribute:key=>
+      Object.prototype.hasOwnProperty.call(attributes,key)?{getValue:()=>attributes[key]}:null};
+  }
+  const parse = source => {
+    if(source.indexOf("<document")===0) return {getRootElement:()=>node("document",[
+      node("p"),node("tbl"),node("sdt",[node("ffData"),node("fldChar")])
+    ])};
+    if(source.indexOf("<Relationships")===0) return {getRootElement:()=>node("Relationships")};
+    return {getRootElement:()=>node("Types")};
+  };
+  const Utilities = {newBlob:value=>value,unzip:()=>blobs};
+  const XmlService = {parse:parse};
+  const validate = new Function("Utilities","XmlService",fn+";return validateOpenXmlPackageStructure_;")(Utilities,XmlService);
+  const entries = Object.fromEntries(blobs.map(blob=>[blob.getName(),{size:blob.getBytes().length}]));
+  const result = validate([], "docx", entries, 10000);
+  assert.equal(result.verified,true);
+  assert.equal(result.paragraphs,1);
+  assert.equal(result.tables,1);
+  assert.equal(result.contentControls,1);
+  assert.equal(result.formFields,2);
+  assert.equal(result.relationshipsVerified,true);
+  const externalXml = Object.assign({},xml,{"word/_rels/document.xml.rels":"<Relationships external/>"});
+  const externalBlobs = Object.keys(externalXml).map(name=>({
+    getName:()=>name,getBytes:()=>Array.from(Buffer.from(externalXml[name],"utf8")),
+    getDataAsString:()=>externalXml[name]
+  }));
+  const externalValidate = new Function("Utilities","XmlService",fn+";return validateOpenXmlPackageStructure_;")(
+    {newBlob:value=>value,unzip:()=>externalBlobs},
+    {parse:source=>source.indexOf("external")>=0
+      ? {getRootElement:()=>node("Relationships",[node("Relationship",[],{TargetMode:"External"})])}
+      : parse(source)}
+  );
+  const externalEntries = Object.fromEntries(externalBlobs.map(blob=>[blob.getName(),{size:blob.getBytes().length}]));
+  assert.throws(()=>externalValidate([],"docx",externalEntries,10000),/OPENXML_EXTERNAL_RELATIONSHIP_NOT_ALLOWED/);
+});
