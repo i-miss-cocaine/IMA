@@ -554,3 +554,14 @@ test("restore refuses to write unless the pre-restore backup itself passes SHA-2
   assert.equal(applyCalls, 0);
   assert.equal(simSheet.getDataRange().getValues()[1][10], "PRE_BACKUP_INVALID");
 });
+
+
+test("diff rejects a backup that contains no supported restore datasets", () => {
+  const runtime = makeRuntime();
+  const backup = makeBackup(runtime.context, { UnknownOptionalSheet: [[null]] });
+  const result = runtime.context.compareBackupDiffWithLiveSpreadsheet({
+    backupData: backup.data, spreadsheet: runtime.ss
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "BACKUP_NO_SUPPORTED_DATASETS");
+});
