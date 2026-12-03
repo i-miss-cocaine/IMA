@@ -97,9 +97,21 @@ test("el snapshot de versión anterior conserva definición y metadatos",()=>{
  const vr=["FORM-1","1.0",'{"campos":[{"id":"old"}]}',"SOLO_ONLINE","Antigua","[]","2026-01-01","USR","hash","Título antiguo","FRM-1","Desc antigua","Secretaría"];
  const sheet=(h,r)=>({getLastRow:()=>2,getLastColumn:()=>h.length,getRange:()=>({getValues:()=>[h.slice()]}),getDataRange:()=>({getValues:()=>[h.slice(),r.slice()]})});
  const ss={getSheetByName:n=>n==="FormulariosInstitucionales"?sheet(fh,fr):n==="FormulariosInstitucionalesVersiones"?sheet(vh,vr):null};
- const c=context(["getInstitutionalFormSnapshot_","normalizeInstitutionalFormMode_"]);
+ const c=context(["getInstitutionalFormSnapshot_","normalizeInstitutionalFormMode_"],{institutionalFormDefinitionHash_:()=> "hash"});
  const result=c.getInstitutionalFormSnapshot_(ss,"FORM-1","1.0");
  assert.equal(result.titulo,"Título antiguo");assert.equal(result.modalidadesPermitidas,"SOLO_ONLINE");assert.equal(result.definicionJSON,'{"campos":[{"id":"old"}]}');
+});
+
+test("un snapshot alterado se bloquea antes de generar o radicar un formulario",()=>{
+ const fh=["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version"];
+ const fr=["FORM-1","FRM-1","Título","Desc","Secretaría","[]","publicado","1.0"];
+ const vh=["FormID","Version","DefinicionJSON","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON","FechaPublicacion","CreadoPor","HashDefinicion","Titulo","CodigoFormulario","Descripcion","Departamento"];
+ const vr=["FORM-1","1.0","[]","SOLO_FISICA","Instrucción","[]","2026-01-01","USR","hash-equivocado","Título","FRM-1","Desc","Secretaría"];
+ const sheet=(h,r)=>({getLastRow:()=>2,getLastColumn:()=>h.length,getRange:()=>({getValues:()=>[h.slice()]}),getDataRange:()=>({getValues:()=>[h.slice(),r.slice()]})});
+ const ss={getSheetByName:n=>n==="FormulariosInstitucionales"?sheet(fh,fr):n==="FormulariosInstitucionalesVersiones"?sheet(vh,vr):null};
+ const c=context(["getInstitutionalFormSnapshot_","normalizeInstitutionalFormMode_"],{institutionalFormDefinitionHash_:()=> "hash-correcto"});
+ const result=c.getInstitutionalFormSnapshot_(ss,"FORM-1","1.0");
+ assert.equal(result.code,"FORM_VERSION_INTEGRITY_FAILED");
 });
 
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
