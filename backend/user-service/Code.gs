@@ -969,11 +969,11 @@ const ROLE_PERMISSIONS = {
   ],
   "Tutor": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Responsable": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Director": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile", "findPersonMatches", "createPerson", "linkPersonAccount", "manageAccountState", "generateInstitutionalId",
@@ -987,13 +987,13 @@ const ROLE_PERMISSIONS = {
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile", "findPersonMatches", "generateInstitutionalId",
     "getInstitutionalCriteria", "saveInstitutionalCriterion", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans", "saveSupportPlan",
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog", "verifyWorkflowDecisionAuditChain", "recordWorkflowDecisionCorrection",
-    "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "createLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "sendMultiChannelNotification", "getNotificationPreferences", "getAdministrativeRequests", "getAdministrativeRequestsHistory", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders"
+    "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "createLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "sendMultiChannelNotification", "getNotificationPreferences", "getAdministrativeRequests", "getAdministrativeRequestsHistory", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders"
   ],
   "Secretaría": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "updateUserProfile", "findPersonMatches", "createPerson", "linkPersonAccount", "manageAccountState", "generateInstitutionalId",
     "getInstitutionalCriteria", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans", "saveSupportPlan",
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog", "verifyWorkflowDecisionAuditChain", "recordWorkflowDecisionCorrection",
-    "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "getAdmissionNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders"
+    "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "getAdmissionNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "getFormBlankTemplatePdf", "registerPhysicalFormReception", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders"
   ],
   "Contador": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest"],
   "RecursosHumanos": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "createNews", "getInternalMessages", "sendInternalMessage"],
@@ -1009,12 +1009,12 @@ const ROLE_PERMISSIONS = {
   "Estudiante": [
     "getUserInfo", "getNews", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile",
     "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
+    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
   ],
   "Alumno": [
     "getUserInfo", "getNews", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile",
     "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
+    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
   ]
  ,
   "Auditor": [
@@ -11046,7 +11046,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
 function ensureInstitutionalFormVersionSchema_(ss) {
   var sheet = getOrCreateSheet(ss, "FormulariosInstitucionalesVersiones");
   var expected = ["FormID", "Version", "DefinicionJSON", "ModalidadesPermitidas", "InstruccionesFisicas",
-    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion"];
+    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento"];
   if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
@@ -11074,24 +11074,28 @@ function parseInstitutionalFormDefinition_(definition) {
   return parsed;
 }
 
-function institutionalFormDefinitionHash_(definitionJSON) {
+function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, title, code, description, department) {
+  var canonical = JSON.stringify({ definition: String(definitionJSON || "[]"), mode: String(mode || "SOLO_ONLINE"),
+    instructions: String(instructions || ""), requirements: String(requirements || "[]"), title: String(title || ""),
+    code: String(code || ""), description: String(description || ""), department: String(department || "") });
   try {
-    if (typeof computeDocumentSHA256 === "function") return String(computeDocumentSHA256(String(definitionJSON))).toLowerCase();
+    if (typeof computeDocumentSHA256 === "function") return String(computeDocumentSHA256(canonical)).toLowerCase();
   } catch (_) {}
   if (typeof Utilities !== "undefined" && Utilities.computeDigest) {
-    return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(definitionJSON))
+    return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, canonical)
       .map(function(value) { return ("0" + (value & 255).toString(16)).slice(-2); }).join("");
   }
   throw new Error("FORM_DEFINITION_HASH_UNAVAILABLE");
 }
 
-function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode, instructions, requirements, actorId) {
+function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode, instructions, requirements, actorId, metadata) {
   var schema = ensureInstitutionalFormVersionSchema_(ss), rows = schema.sheet.getDataRange().getValues();
   var matches = rows.slice(1).filter(function(row) {
     return String(row[schema.map.FormID] || "").trim() === String(formId) &&
       String(row[schema.map.Version] || "").trim() === String(version);
   });
-  var hash = institutionalFormDefinitionHash_(definitionJSON);
+  var meta = metadata || {};
+  var hash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, meta.titulo, meta.codigoFormulario, meta.descripcion, meta.departamento);
   if (matches.length) {
     var existingHash = String(matches[0][schema.map.HashDefinicion] || "").trim().toLowerCase();
     if (matches.length !== 1 || existingHash !== hash) throw new Error("FORM_VERSION_IMMUTABLE");
@@ -11100,7 +11104,9 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
   var record = {
     FormID: formId, Version: version, DefinicionJSON: definitionJSON, ModalidadesPermitidas: mode,
     InstruccionesFisicas: instructions, RequisitosDocumentalesJSON: requirements,
-    FechaPublicacion: new Date().toISOString(), CreadoPor: actorId, HashDefinicion: hash
+    FechaPublicacion: new Date().toISOString(), CreadoPor: actorId, HashDefinicion: hash,
+    Titulo: String(meta.titulo || ""), CodigoFormulario: String(meta.codigoFormulario || ""),
+    Descripcion: String(meta.descripcion || ""), Departamento: String(meta.departamento || "")
   };
   var row = new Array(schema.sheet.getLastColumn()).fill("");
   Object.keys(record).forEach(function(key) { row[schema.map[key]] = record[key]; });
@@ -11110,35 +11116,52 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
 
 function getInstitutionalFormSnapshot_(ss, formId, version) {
   var sheet = ss && ss.getSheetByName("FormulariosInstitucionales");
-  if (!sheet) return { status: "error", code: "FORM_NOT_FOUND" };
-  var formMap = ensureInstitutionalFormMetadataSchema_(sheet), rows = sheet.getDataRange().getValues();
+  if (!sheet || sheet.getLastRow() < 1) return { status: "error", code: "FORM_NOT_FOUND" };
+  var formHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+  var formMap = {};
+  formHeaders.forEach(function(name, index) { if (name) formMap[name] = index; });
+  var requiredHeaders = ["FormID", "CodigoFormulario", "Titulo", "Descripcion", "Departamento", "DefinicionJSON", "Estado", "Version"];
+  if (requiredHeaders.some(function(name) { return formMap[name] === undefined; })) return { status: "error", code: "INSTITUTIONAL_FORM_SCHEMA_INVALID" };
+  var rows = sheet.getDataRange().getValues();
   var matches = rows.slice(1).filter(function(row) { return String(row[formMap.FormID] || "").trim() === String(formId || "").trim(); });
   if (matches.length !== 1) return { status: "error", code: matches.length ? "FORM_AMBIGUOUS" : "FORM_NOT_FOUND" };
-  var current = matches[0], requestedVersion = String(version || current[7] || "1.0").trim();
-  var versions = ensureInstitutionalFormVersionSchema_(ss), versionRows = versions.sheet.getDataRange().getValues();
-  var snapshots = versionRows.slice(1).filter(function(row) {
+  var current = matches[0], requestedVersion = String(version || current[formMap.Version] || "1.0").trim();
+  var versionSheet = ss.getSheetByName("FormulariosInstitucionalesVersiones");
+  var versions = null, versionRows = [];
+  if (versionSheet && versionSheet.getLastRow() > 0) {
+    var versionHeaders = versionSheet.getRange(1, 1, 1, versionSheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+    var versionMap = {};
+    versionHeaders.forEach(function(name, index) { if (name) versionMap[name] = index; });
+    if (versionMap.FormID !== undefined && versionMap.Version !== undefined) {
+      versions = { sheet: versionSheet, map: versionMap };
+      versionRows = versionSheet.getDataRange().getValues();
+    }
+  }
+  var snapshots = versions ? versionRows.slice(1).filter(function(row) {
     return String(row[versions.map.FormID] || "").trim() === String(formId || "").trim() &&
       String(row[versions.map.Version] || "").trim() === requestedVersion;
-  });
+  }) : [];
   if (snapshots.length > 1) return { status: "error", code: "FORM_VERSION_AMBIGUOUS" };
   if (snapshots.length === 1) {
     var saved = snapshots[0];
     return { status: "success", formId: formId, version: requestedVersion,
-      titulo: String(current[2] || ""), codigoFormulario: String(current[1] || ""),
-      descripcion: String(current[3] || ""), departamento: String(current[4] || ""),
-      estado: String(current[6] || ""), definicionJSON: String(saved[versions.map.DefinicionJSON] || "[]"),
+      titulo: String(saved[versions.map.Titulo] || current[formMap.Titulo] || ""),
+      codigoFormulario: String(saved[versions.map.CodigoFormulario] || current[formMap.CodigoFormulario] || ""),
+      descripcion: String(saved[versions.map.Descripcion] || current[formMap.Descripcion] || ""),
+      departamento: String(saved[versions.map.Departamento] || current[formMap.Departamento] || ""),
+      estado: String(current[formMap.Estado] || ""), definicionJSON: String(saved[versions.map.DefinicionJSON] || "[]"),
       modalidadesPermitidas: normalizeInstitutionalFormMode_(saved[versions.map.ModalidadesPermitidas]),
       instruccionesFisicas: String(saved[versions.map.InstruccionesFisicas] || ""),
       requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]") };
   }
-  if (requestedVersion !== String(current[7] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
+  if (requestedVersion !== String(current[formMap.Version] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
   return { status: "success", formId: formId, version: requestedVersion,
-    titulo: String(current[2] || ""), codigoFormulario: String(current[1] || ""),
-    descripcion: String(current[3] || ""), departamento: String(current[4] || ""),
-    estado: String(current[6] || ""), definicionJSON: String(current[formMap.DefinicionJSON] || "[]"),
-    modalidadesPermitidas: normalizeInstitutionalFormMode_(current[formMap.ModalidadesPermitidas]),
-    instruccionesFisicas: String(current[formMap.InstruccionesFisicas] || ""),
-    requisitosDocumentalesJSON: String(current[formMap.RequisitosDocumentalesJSON] || "[]") };
+    titulo: String(current[formMap.Titulo] || ""), codigoFormulario: String(current[formMap.CodigoFormulario] || ""),
+    descripcion: String(current[formMap.Descripcion] || ""), departamento: String(current[formMap.Departamento] || ""),
+    estado: String(current[formMap.Estado] || ""), definicionJSON: String(current[formMap.DefinicionJSON] || "[]"),
+    modalidadesPermitidas: normalizeInstitutionalFormMode_(formMap.ModalidadesPermitidas === undefined ? "SOLO_ONLINE" : current[formMap.ModalidadesPermitidas]),
+    instruccionesFisicas: String(formMap.InstruccionesFisicas === undefined ? "" : current[formMap.InstruccionesFisicas] || ""),
+    requisitosDocumentalesJSON: String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]") };
 }
 
 function escapeInstitutionalFormHtml_(value) {
@@ -11318,6 +11341,12 @@ function registerPhysicalFormReception(payload) {
     .filter(function(item) { return String(item.row[requestMap.SolicitudID] || "").trim() === requestId; });
   if (existingMatches.length > 1) return { status: "error", code: "REQUEST_AMBIGUOUS" };
   var existing = existingMatches.length ? existingMatches[0] : null;
+  if (String(p.solicitudId || "").trim() && !existing) return { status: "error", code: "REQUEST_NOT_FOUND" };
+  if (existing && !studentRef && String(existing.row[requestMap.EstudianteID] || "").trim()) {
+    studentRef = String(existing.row[requestMap.EstudianteID]).trim();
+    studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
+    if (!studentScope || studentScope.authorized !== true) return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
+  }
   if (existing && String(existing.row[requestMap.FormID] || "").trim() &&
       String(existing.row[requestMap.FormID] || "").trim() !== formId) return { status: "error", code: "REQUEST_FORM_MISMATCH" };
   if (existing && ["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(existing.row[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
@@ -11350,6 +11379,7 @@ function registerPhysicalFormReception(payload) {
     var latest = requestSheet.getDataRange().getValues();
     var latestMatches = latest.slice(1).filter(function(row) { return String(row[requestMap.SolicitudID] || "").trim() === requestId; });
     if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
+    var targetRequestRow = existing ? latest.findIndex(function(row, index) { return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId; }) + 1 : 0;
     if (existing) {
       var latestRow = latestMatches[0];
       if (["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(latestRow[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
@@ -11394,7 +11424,11 @@ function registerPhysicalFormReception(payload) {
       ObservacionesIniciales: String(p.observaciones || "").slice(0, 2000)
     };
     if (existing) {
-      Object.keys(values).forEach(function(key) { requestSheet.getRange(existing.index, requestMap[key] + 1).setValue(values[key]); });
+      if (studentScope && !String(latestRow[requestMap.EstudianteID] || "").trim()) {
+        requestSheet.getRange(targetRequestRow, requestMap.EstudianteID + 1).setValue(studentScope.studentUserId);
+        requestSheet.getRange(targetRequestRow, requestMap.UserId + 1).setValue(studentScope.studentUserId);
+      }
+      Object.keys(values).forEach(function(key) { requestSheet.getRange(targetRequestRow, requestMap[key] + 1).setValue(values[key]); });
     } else {
       var row = new Array(requestSheet.getLastColumn()).fill("");
       row[requestMap.SolicitudID] = requestId;
@@ -11414,7 +11448,7 @@ function registerPhysicalFormReception(payload) {
     }
   } catch (error) {
     evidence.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "PHYSICAL_RECEPTION_ROLLBACK"); });
-    documentRows.forEach(function(item) { try { item.sheet.deleteRow(item.row); } catch (_) {} });
+    documentRows.sort(function(a, b) { return b.row - a.row; }).forEach(function(item) { try { item.sheet.deleteRow(item.row); } catch (_) {} });
     if (existing && originalMetadata) {
       Object.keys(originalMetadata).forEach(function(key) {
         try { requestSheet.getRange(existing.index, requestMap[key] + 1).setValue(originalMetadata[key]); } catch (_) {}
@@ -11469,9 +11503,8 @@ function saveInstitutionalForm(payload) {
     });
     if (matches.length > 1) throw new Error("FORM_RECORD_AMBIGUOUS");
     var existing = matches.length ? matches[0] : null;
-    if (existing && formId && String(existing.row[map.CodigoFormulario] || "").trim() !== code && p.codigoFormulario) {
-      throw new Error("FORM_CODE_IMMUTABLE");
-    }
+    if (existing && !p.codigoFormulario) code = String(existing.row[map.CodigoFormulario] || "").trim();
+    if (existing && String(existing.row[map.CodigoFormulario] || "").trim() !== code) throw new Error("FORM_CODE_IMMUTABLE");
     if (!existing && formId) throw new Error("FORM_NOT_FOUND");
     formId = existing ? String(existing.row[map.FormID]) : "FORM-" + Utilities.getUuid();
     var previousVersion = existing ? String(existing.row[map.Version] || "1.0") : "";
@@ -11489,7 +11522,10 @@ function saveInstitutionalForm(payload) {
       var previousInstructions = String(existing.row[map.InstruccionesFisicas] || "");
       var previousRequirements = String(existing.row[map.RequisitosDocumentalesJSON] || "[]");
       appendInstitutionalFormVersion_(ss, formId, previousVersion, previousDefinition, previousMode,
-        previousInstructions, previousRequirements, String(existing.row[map.CreadoPor] || actorId));
+        previousInstructions, previousRequirements, String(existing.row[map.CreadoPor] || actorId), {
+          titulo: existing.row[map.Titulo], codigoFormulario: existing.row[map.CodigoFormulario],
+          descripcion: existing.row[map.Descripcion], departamento: existing.row[map.Departamento]
+        });
     }
     var versions = ensureInstitutionalFormVersionSchema_(ss);
     var versionRows = versions.sheet.getDataRange().getValues();
@@ -11498,13 +11534,15 @@ function saveInstitutionalForm(payload) {
         String(row[versions.map.Version] || "").trim() === version;
     });
     if (sameVersion.length) {
-      var requestedHash = institutionalFormDefinitionHash_(definitionJSON);
+      var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code,
+        String(p.descripcion || "").slice(0, 2000), String(p.departamento || "Secretaría").slice(0, 120));
       if (sameVersion.length !== 1 || String(sameVersion[0][versions.map.HashDefinicion] || "").toLowerCase() !== requestedHash) {
         throw new Error("FORM_VERSION_IMMUTABLE");
       }
     } else {
       snapshotCreated = appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode,
-        instructions, requirementsJSON, actorId);
+        instructions, requirementsJSON, actorId, { titulo: title, codigoFormulario: code,
+          descripcion: String(p.descripcion || "").slice(0, 2000), departamento: String(p.departamento || "Secretaría").slice(0, 120) });
       snapshotSheet = versions.sheet;
       snapshotRow = versions.sheet.getLastRow();
     }
@@ -11524,8 +11562,11 @@ function saveInstitutionalForm(payload) {
     values[map.ModalidadesPermitidas] = mode;
     values[map.InstruccionesFisicas] = instructions;
     values[map.RequisitosDocumentalesJSON] = requirementsJSON;
-    if (existing) sheet.getRange(existing.index, 1, 1, values.length).setValues([values]);
-    else sheet.appendRow(values);
+    if (existing) {
+      Object.keys(map).forEach(function(key) {
+        if (values[map[key]] !== undefined) sheet.getRange(existing.index, map[key] + 1).setValue(values[map[key]]);
+      });
+    } else sheet.appendRow(values);
     return { status: "success", formId: formId, version: version, estado: values[map.Estado],
       modalidadesPermitidas: mode, message: "Formulario institucional guardado con versión inmutable." };
   } catch (error) {
@@ -11545,7 +11586,9 @@ function getInstitutionalForms(payload) {
   if (!actorId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("FormulariosInstitucionales");
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", formularios: [] };
-  var map = ensureInstitutionalFormMetadataSchema_(sheet), rows = sheet.getDataRange().getValues().slice(1);
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+  var map = {}; headers.forEach(function(name, index) { if (name) map[name] = index; });
+  var rows = sheet.getDataRange().getValues().slice(1);
   var publicRoles = ["Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
   var onlyPublished = publicRoles.indexOf(role) !== -1;
   var filtered = rows.filter(function(row) {
