@@ -106,6 +106,7 @@ test("emisión no llega a Drive ni obtiene lock si el target no está autorizado
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "DIR-1", role: "Director", institutionId: "INST-1" }),
+    validateRolePermission: () => ({ authorized: true }),
     assertSchoolDocumentTargetScope_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     SpreadsheetApp: { openById: () => ({}) },
     LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => {} }) },
@@ -137,6 +138,8 @@ test("CUV verifica integridad sin exponer identidad, datos personales ni tokens 
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => actor,
+    validateRolePermission: () => ({ authorized: true }),
+    validateRolePermission: () => ({ authorized: true }),
     revalidateAccountingIdentityAfterLock_: (input, initialActor) => { refreshCalls++; return initialActor; },
     assertSchoolDocumentTargetScope_: () => ({ authorized: true, scope: { institutionId: "INST-1" } }),
     LockService: { getScriptLock: () => ({ tryLock: () => { lockCalls++; return true; }, releaseLock: () => { releaseCalls++; } }) },
