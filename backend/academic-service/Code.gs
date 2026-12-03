@@ -21488,7 +21488,7 @@ function runBackupRestoreIntegritySuite_(backupData, selectedKeys, preserveGrade
   });
   var reconciliation = null;
   var needsAcademicReconciliation = selectedKeys.some(function(key) {
-    return ["CalificacionesEstudiantes", "RecuperacionesEstudiante", "Matriculas", "ExpedientesEstudiantes"].indexOf(key) !== -1;
+    return ["CalificacionesEstudiantes", "RecuperacionesEstudiante", "HistorialAcademico"].indexOf(key) !== -1;
   });
   if (needsAcademicReconciliation) {
     try { reconciliation = reconcileRestoredDataIntegrity(payload || {}); }
@@ -21695,7 +21695,9 @@ function verifyBackupIntegrity(payload) {
     var file = DriveApp.getFileById(fileId), content = file.getBlob().getDataAsString();
     var validation = backupValidateContent_(content);
     if (!validation.isValid) return { status: "error", isValid: false, code: validation.code, message: validation.message || validation.code };
-    var parsed = validation.parsed, essentialSheets = ["ExpedientesEstudiantes", "Matriculas", "DocumentosEstudiante", "MovimientosEstudiante"];
+    var parsed = validation.parsed, essentialSheets = ["ExpedientesEstudiantes", "Matriculas", "CalificacionesEstudiantes",
+      "DocumentosEstudiante", "MovimientosEstudiante", "CargosEstudiante", "PagosAbonos", "AsientosContables",
+      "PlanillasNomenclatura", "InventariosKardex", "Usuarios", "RelacionesFamiliares", "InstitucionParametros"];
     var backupSheets = Object.keys(parsed.sheets || {}), missingEssential = essentialSheets.filter(function(name) { return backupSheets.indexOf(name) === -1; });
     var brokenDriveLinksCount = 0, docRows = parsed.sheets["DocumentosEstudiante"] || [];
     for (var i = 1; i < docRows.length; i++) {
