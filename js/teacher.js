@@ -7291,9 +7291,13 @@ function toBase64(file) {
             ops.paintImageXObject, ops.paintJpegXObject, ops.paintInlineImageXObject,
             ops.paintImageMaskXObject, ops.paintImageMaskXObjectGroup
         ].filter(value => typeof value === "number");
+        const vectorOps = [
+            ops.constructPath, ops.stroke, ops.closeStroke, ops.fill, ops.eoFill,
+            ops.fillStroke, ops.eoFillStroke, ops.closeFillStroke, ops.closeEOFillStroke, ops.paintShading
+        ].filter(value => typeof value === "number");
         const pages = [];
         const warnings = [];
-        let textPages = 0, scannedPages = 0, mixedPages = 0, emptyPages = 0;
+        let textPages = 0, vectorPages = 0, scannedPages = 0, mixedPages = 0, emptyPages = 0;
         for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber++) {
             try {
                 const page = await pdfDocument.getPage(pageNumber);
@@ -7301,29 +7305,31 @@ function toBase64(file) {
                 const hasText = !!(textContent && Array.isArray(textContent.items) &&
                     textContent.items.some(item => String(item && item.str || "").trim()));
                 const operatorList = typeof page.getOperatorList === "function" ? await page.getOperatorList() : null;
-                const hasImages = !!(operatorList && Array.isArray(operatorList.fnArray) &&
-                    operatorList.fnArray.some(operator => imageOps.indexOf(operator) !== -1));
-                let classification = "SIN_CONTENIDO_DETECTABLE";
-                if (hasText && hasImages) { classification = "MIXTO"; mixedPages++; }
-                else if (hasText) { classification = "DIGITAL"; textPages++; }
+                const operators = operatorList && Array.isArray(operatorList.fnArray) ? operatorList.fnArray : [];
+                const hasImages = operators.some(operator => imageOps.indexOf(operator) !== -1);
+                const hasVector = operators.some(operator => vectorOps.indexOf(operator) !== -1);
+                let classification = "VACIA";
+                if (hasImages && (hasText || hasVector)) { classification = "MIXTO"; mixedPages++; }
                 else if (hasImages) { classification = "ESCANEADO"; scannedPages++; }
+                else if (hasText) { classification = "DIGITAL"; textPages++; }
+                else if (hasVector) { classification = "VECTORIAL"; vectorPages++; }
                 else { emptyPages++; }
-                pages.push({ page: pageNumber, classification: classification, hasText: hasText, hasImages: hasImages });
+                pages.push({ page: pageNumber, classification: classification, hasText: hasText, hasImages: hasImages, hasVector: hasVector });
             } catch (pageError) {
                 warnings.push({ page: pageNumber, code: "PDF_PAGE_ANALYSIS_FAILED" });
                 pages.push({ page: pageNumber, classification: "NO_ANALIZADA", hasText: false, hasImages: false });
             }
         }
-        if (emptyPages) warnings.push({ code: "PDF_EMPTY_OR_VECTOR_ONLY_PAGES", count: emptyPages });
+        if (emptyPages) warnings.push({ code: "PDF_EMPTY_PAGES", count: emptyPages });
         if (warnings.length) warnings.push({ code: "PDF_REVIEW_REQUIRED" });
-        let documentType = "SIN_CONTENIDO_DETECTABLE";
-        if (scannedPages && (textPages || mixedPages)) documentType = "MIXTO";
+        let documentType = "VACIO";
+        if (scannedPages && (textPages || vectorPages || mixedPages)) documentType = "MIXTO";
         else if (scannedPages) documentType = "ESCANEADO";
-        else if (textPages || mixedPages) documentType = "DIGITAL";
+        else if (textPages || vectorPages || mixedPages) documentType = "DIGITAL";
         return {
             valid: true, pageCount: pdfDocument.numPages, documentType: documentType,
-            textPages: textPages, scannedPages: scannedPages, mixedPages: mixedPages,
-            emptyOrVectorOnlyPages: emptyPages, pages: pages, warnings: warnings,
+            textPages: textPages, vectorPages: vectorPages, scannedPages: scannedPages, mixedPages: mixedPages,
+            emptyPages: emptyPages, pages: pages, warnings: warnings,
             requiresOcr: scannedPages > 0
         };
     };
@@ -7338,9 +7344,9 @@ function toBase64(file) {
             pdfPageContainer.parentNode.insertBefore(summary, pdfPageContainer);
         }
         summary.textContent = "Validación PDF: " + analysis.documentType + " · " + analysis.pageCount +
-            " páginas · " + analysis.textPages + " digitales · " + analysis.scannedPages +
-            " escaneadas · " + analysis.mixedPages + " mixtas · " +
-            analysis.emptyOrVectorOnlyPages + " sin texto/imagen detectable." +
+            " páginas · " + analysis.textPages + " con texto · " + analysis.vectorPages +
+            " vectoriales · " + analysis.scannedPages + " escaneadas · " + analysis.mixedPages +
+            " mixtas · " + analysis.emptyPages + " vacías." +
             (analysis.requiresOcr ? " Requiere OCR o revisión asistida antes de extraer texto." : "");
     }
 
