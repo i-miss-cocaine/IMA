@@ -9204,6 +9204,87 @@ function createTeacherSupervision(payload) {
   }
 }
 
+function getAcademicSupervisionReadContext_(payload, ss) {
+  const role = String(payload && payload._verifiedRole || "").trim();
+  const callerId = String(payload && payload._verifiedUserId || "").trim();
+  const allowedRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Profesor", "Coordinador"];
+  if (!callerId || allowedRoles.indexOf(role) === -1) return { authorized: false, code: "UNAUTHORIZED" };
+
+  let departmentScope = null, offerIndex = null, coordinatorAreaIds = null;
+  if (role === "Coordinador") {
+    const areaScope = getVerifiedAcademicAreaReadScope_(payload, ss);
+    if (!areaScope || areaScope.authorized !== true || !areaScope.areaIds || typeof areaScope.areaIds.has !== "function") {
+      return { authorized: false, code: areaScope && areaScope.code || "COORDINATION_SCOPE_UNVERIFIED" };
+    }
+    const areaSheet = ss && ss.getSheetByName("AreasCurricularesExtensiones");
+    if (!areaSheet) return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    let areaRecords;
+    try { areaRecords = getInstitutionalAreaRecords_(ss); }
+    catch (_) { return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_INVALID" }; }
+    const departmentIds = new Set();
+    for (const areaId of areaScope.areaIds) {
+      const matches = areaRecords.filter(item =>
+        String(item.areaId || "").trim().toUpperCase() === String(areaId || "").trim().toUpperCase() &&
+        item.isActive === true && String(item.departmentId || "").trim()
+      );
+      if (matches.length !== 1) return { authorized: false, code: "COORDINATION_SCOPE_AMBIGUOUS" };
+      departmentIds.add(String(matches[0].departmentId).trim().toUpperCase());
+    }
+    let institutionId = String(areaScope.scope && areaScope.scope.institutionId || "").trim();
+    if (!institutionId) {
+      try { if (typeof getIdentityInstitutionId_ === "function") institutionId = String(getIdentityInstitutionId_() || "").trim(); } catch (_) {}
+    }
+    if (!institutionId) {
+      try { institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim(); } catch (_) {}
+    }
+    if (!institutionId || !departmentIds.size) return { authorized: false, code: "COORDINATION_SCOPE_UNVERIFIED" };
+    departmentScope = { authorized: true, institutionId: institutionId, departmentIds: Array.from(departmentIds), institutionWide: false };
+    coordinatorAreaIds = new Set(Array.from(areaScope.areaIds).map(value => String(value || "").trim().toUpperCase()));
+  } else if (role !== "Profesor") {
+    const actor = { authorized: true, userId: callerId, role: role };
+    departmentScope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
+    if (!departmentScope || departmentScope.authorized !== true) {
+      return { authorized: false, code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+  }
+
+  if (role !== "Profesor") {
+    offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true) {
+      return { authorized: false, code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    }
+  }
+
+  const supervisionSheet = ss.getSheetByName("SupervisionesDocentes");
+  const allRows = supervisionSheet ? supervisionSheet.getDataRange().getValues().slice(1) : [];
+  const idCounts = Object.create(null);
+  allRows.forEach(row => {
+    const id = String(row[0] || "").trim();
+    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+  });
+  const assignmentCache = Object.create(null);
+  const allowedRows = allRows.filter(row => {
+    const id = String(row[0] || "").trim();
+    const teacherId = String(row[1] || "").trim();
+    if (!id || idCounts[id] !== 1 || !teacherId) return false;
+    if (role === "Profesor") return teacherId === callerId;
+    if (!isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, teacherId, row[6], row[4], row[5], "", assignmentCache)) return false;
+    if (role === "Coordinador") {
+      const areaId = resolveAcademicAreaIdForCoordinator_(ss, row[6], true);
+      return !!areaId && coordinatorAreaIds.has(String(areaId).trim().toUpperCase());
+    }
+    return true;
+  });
+  const supervisionIds = new Set(), teacherIds = new Set();
+  allowedRows.forEach(row => {
+    const id = String(row[0] || "").trim(), teacherId = String(row[1] || "").trim();
+    if (id) supervisionIds.add(id);
+    if (teacherId) teacherIds.add(teacherId);
+  });
+  return { authorized: true, role: role, callerId: callerId, supervisionSheet: supervisionSheet,
+    rows: allowedRows, supervisionIds: supervisionIds, teacherIds: teacherIds };
+}
+
 function getTeacherSupervisions(payload) {
   const request = payload || {}, { docenteUserId, supervisorUserId, estado } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
