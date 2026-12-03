@@ -21179,34 +21179,35 @@ function computeBackupSha256_(value) {
 }
 function getBackupRestoreDatasetConfig_() {
   return [
-    { key: "Matriculas", group: "Matriculas", aliases: ["Matriculas"], idHeaders: ["MatriculaID"], refs: { userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"], expedienteid: ["ExpedientesEstudiantes"] } },
-    { key: "CalificacionesEstudiantes", group: "Calificaciones", aliases: ["CalificacionesEstudiantes"], idHeaders: ["ID", "CalificacionID", "IDCalificacion"], refs: { matriculaid: ["Matriculas"], userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"] }, preserveGrades: true },
-    { key: "ExpedientesEstudiantes", group: "Expedientes", aliases: ["ExpedientesEstudiantes"], idHeaders: ["ExpedienteID"], refs: { personaid: ["Usuarios", "ResponsablesTutores"], userid: ["Usuarios"] } },
-    { key: "DocumentosEstudiante", group: "Expedientes", aliases: ["DocumentosEstudiante"], idHeaders: ["DocumentoID"], refs: { expedienteid: ["ExpedientesEstudiantes"] } },
-    { key: "MovimientosEstudiante", group: "Expedientes", aliases: ["MovimientosEstudiante"], idHeaders: ["MovimientoID"], refs: { expedienteid: ["ExpedientesEstudiantes"], matriculaid: ["Matriculas"] } },
-    { key: "HistorialAcademico", group: "Expedientes", aliases: ["HistorialAcademico"], idHeaders: ["ID"], refs: { userid: ["Usuarios"], matriculaid: ["Matriculas"] } },
-    { key: "CargosEstudiante", group: "Cargos", aliases: ["CargosEstudiante"], idHeaders: ["CargoID"], refs: { userid: ["Usuarios"], matriculaid: ["Matriculas"], expedienteid: ["ExpedientesEstudiantes"] } },
-    { key: "PagosAbonos", group: "Pagos", aliases: ["PagosAbonos"], idHeaders: ["PagoID", "AbonoID", "ID"], refs: { cargoid: ["CargosEstudiante"], userid: ["Usuarios"] } },
-    { key: "ComprobantesPago", group: "Pagos", aliases: ["ComprobantesPago"], idHeaders: ["ComprobanteID"], refs: { cargoid: ["CargosEstudiante"], userid: ["Usuarios"] } },
-    { key: "AsientosContables", group: "AsientosContables", aliases: ["AsientosContables"], idHeaders: ["AsientoID"], refs: { pagoid: ["PagosAbonos", "ComprobantesPago"], cargoid: ["CargosEstudiante"] } },
+    { key: "Matriculas", group: "Matriculas", aliases: ["Matriculas"], idHeaders: ["MatriculaID"], refs: { userid: ["Usuarios#UserId"], estudianteid: ["ExpedientesEstudiantes#ExpedienteID", "Usuarios#UserId"], expedienteid: ["ExpedientesEstudiantes#ExpedienteID"] } },
+    { key: "CalificacionesEstudiantes", group: "Calificaciones", aliases: ["CalificacionesEstudiantes"], idHeaders: ["ID", "CalificacionID", "IDCalificacion"], refs: { matriculaid: ["Matriculas#MatriculaID"], userid: ["Usuarios#UserId"], estudianteid: ["ExpedientesEstudiantes#ExpedienteID", "Usuarios#UserId"] }, preserveGrades: true },
+    { key: "ExpedientesEstudiantes", group: "Expedientes", aliases: ["ExpedientesEstudiantes"], idHeaders: ["ExpedienteID"], refs: { personaid: ["Usuarios#PersonaID", "ResponsablesTutores#PersonaID"], userid: ["Usuarios#UserId"] } },
+    { key: "ExpedientesLaborales", group: "Expedientes", aliases: ["ExpedientesLaborales"], idHeaders: ["ExpedienteID"], refs: { personaid: ["Usuarios#PersonaID"], userid: ["Usuarios#UserId"] } },
+    { key: "DocumentosEstudiante", group: "Expedientes", aliases: ["DocumentosEstudiante"], idHeaders: ["DocumentoID"], refs: { expedienteid: ["ExpedientesEstudiantes#ExpedienteID"] } },
+    { key: "MovimientosEstudiante", group: "Expedientes", aliases: ["MovimientosEstudiante"], idHeaders: ["MovimientoID"], refs: { expedienteid: ["ExpedientesEstudiantes#ExpedienteID"], matriculaid: ["Matriculas#MatriculaID"] } },
+    { key: "HistorialAcademico", group: "Expedientes", aliases: ["HistorialAcademico"], idHeaders: ["ID"], refs: { userid: ["Usuarios#UserId"], matriculaid: ["Matriculas#MatriculaID"] } },
+    { key: "CargosEstudiante", group: "Cargos", aliases: ["CargosEstudiante"], idHeaders: ["CargoID"], refs: { userid: ["Usuarios#UserId"], matriculaid: ["Matriculas#MatriculaID"], expedienteid: ["ExpedientesEstudiantes#ExpedienteID"] } },
+    { key: "PagosAbonos", group: "Pagos", aliases: ["PagosAbonos"], idHeaders: ["PagoID", "AbonoID", "ID"], refs: { cargoid: ["CargosEstudiante#CargoID"], userid: ["Usuarios#UserId"] } },
+    { key: "ComprobantesPago", group: "Pagos", aliases: ["ComprobantesPago"], idHeaders: ["ComprobanteID"], refs: { cargoid: ["CargosEstudiante#CargoID"], userid: ["Usuarios#UserId"] } },
+    { key: "AsientosContables", group: "AsientosContables", aliases: ["AsientosContables"], idHeaders: ["AsientoID"], refs: { pagoid: ["PagosAbonos#PagoID", "ComprobantesPago#ComprobanteID"], cargoid: ["CargosEstudiante#CargoID"] } },
     { key: "PlanCuentas", group: "AsientosContables", aliases: ["PlanCuentas"], idHeaders: ["CuentaID"], refs: {} },
-    { key: "PlanillasNomenclatura", group: "Planillas", aliases: ["PlanillasNomenclatura"], idHeaders: ["PlanillaID"], refs: { empleadoid: ["Usuarios"] } },
-    { key: "BoletasPago", group: "Planillas", aliases: ["BoletasPago"], idHeaders: ["BoletaID"], refs: { planillaid: ["PlanillasNomenclatura"], empleadoid: ["Usuarios"] } },
-    { key: "IncidenciasNomina", group: "Planillas", aliases: ["IncidenciasNomina"], idHeaders: ["IncidenciaID"], refs: { planillaid: ["PlanillasNomenclatura"], empleadoid: ["Usuarios"] } },
-    { key: "DetalleConceptosPlanilla", group: "Planillas", aliases: ["DetalleConceptosPlanilla"], idHeaders: ["DetalleID"], refs: { planillaid: ["PlanillasNomenclatura"], empleadoid: ["Usuarios"] } },
-    { key: "DistribucionBoletasPago", group: "Planillas", aliases: ["DistribucionBoletasPago"], idHeaders: ["DistribucionID"], refs: { planillaid: ["PlanillasNomenclatura"], boletaid: ["BoletasPago"], expedienteid: ["ExpedientesEstudiantes"], userid: ["Usuarios"] } },
-    { key: "ConfiguracionPagoEmpleado", group: "Planillas", aliases: ["ConfiguracionPagoEmpleado"], idHeaders: ["EmpleadoId"], refs: { empleadoid: ["Usuarios"] } },
-    { key: "AmortizacionPrestamosNomina", group: "Planillas", aliases: ["AmortizacionPrestamosNomina"], idHeaders: ["AmortizacionID", "MovimientoID"], refs: { planillaid: ["PlanillasNomenclatura"] } },
-    { key: "InventariosKardex", group: "Inventario", aliases: ["InventariosKardex"], idHeaders: ["MovimientoID", "KardexID", "ID"], refs: { itemid: ["InventariosKardex"] } },
-    { key: "InventariosConteosFisicos", group: "Inventario", aliases: ["InventariosConteosFisicos"], idHeaders: ["ConteoID"], refs: { itemid: ["InventariosKardex"] } },
+    { key: "PlanillasNomenclatura", group: "Planillas", aliases: ["PlanillasNomenclatura"], idHeaders: ["PlanillaID"], refs: { empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
+    { key: "BoletasPago", group: "Planillas", aliases: ["BoletasPago"], idHeaders: ["BoletaID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"], empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
+    { key: "IncidenciasNomina", group: "Planillas", aliases: ["IncidenciasNomina"], idHeaders: ["IncidenciaID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"], empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
+    { key: "DetalleConceptosPlanilla", group: "Planillas", aliases: ["DetalleConceptosPlanilla"], idHeaders: ["DetalleID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"], empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
+    { key: "DistribucionBoletasPago", group: "Planillas", aliases: ["DistribucionBoletasPago"], idHeaders: ["DistribucionID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"], boletaid: ["BoletasPago#BoletaID"], expedienteid: ["ExpedientesEstudiantes#ExpedienteID"], userid: ["Usuarios#UserId"] } },
+    { key: "ConfiguracionPagoEmpleado", group: "Planillas", aliases: ["ConfiguracionPagoEmpleado"], idHeaders: ["EmpleadoId"], refs: { empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
+    { key: "AmortizacionPrestamosNomina", group: "Planillas", aliases: ["AmortizacionPrestamosNomina"], idHeaders: ["AmortizacionID", "MovimientoID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"] } },
+    { key: "InventariosKardex", group: "Inventario", aliases: ["InventariosKardex"], idHeaders: ["MovimientoID", "KardexID", "ID"], refs: {} },
+    { key: "InventariosConteosFisicos", group: "Inventario", aliases: ["InventariosConteosFisicos"], idHeaders: ["ConteoID"], refs: {} },
     { key: "TransferenciasInventario", group: "Inventario", aliases: ["TransferenciasInventario"], idHeaders: ["TransferenciaID"], refs: {} },
-    { key: "InventoryReservations", group: "Inventario", aliases: ["InventoryReservations"], idHeaders: ["ReservationID", "ReservationId"], refs: { itemid: ["InventariosKardex"] } },
-    { key: "InventoryReplenishmentPolicies", group: "Inventario", aliases: ["InventoryReplenishmentPolicies"], idHeaders: ["PoliticaID"], refs: { itemid: ["InventariosKardex"] } },
+    { key: "InventoryReservations", group: "Inventario", aliases: ["InventoryReservations"], idHeaders: ["ReservationID", "ReservationId"], refs: {} },
+    { key: "InventoryReplenishmentPolicies", group: "Inventario", aliases: ["InventoryReplenishmentPolicies"], idHeaders: ["PoliticaID"], refs: {} },
     { key: "Usuarios", group: "Usuarios", aliases: ["Usuarios"], idHeaders: ["UserId", "UsuarioID", "UserID"], refs: {} },
-    { key: "RelacionesFamiliares", group: "RelacionesFamiliares", aliases: ["RelacionesFamiliares"], idHeaders: ["RelacionID"], refs: { personaestudianteid: ["Usuarios", "ExpedientesEstudiantes"], personaresponsableid: ["Usuarios", "ResponsablesTutores"] } },
-    { key: "ResponsablesTutores", group: "RelacionesFamiliares", aliases: ["ResponsablesTutores"], idHeaders: ["ResponsableID"], refs: { personaid: ["Usuarios"] } },
+    { key: "RelacionesFamiliares", group: "RelacionesFamiliares", aliases: ["RelacionesFamiliares"], idHeaders: ["RelacionID"], refs: { personaestudianteid: ["Usuarios#PersonaID", "ExpedientesEstudiantes#PersonaID"], personaresponsableid: ["Usuarios#PersonaID", "ResponsablesTutores#PersonaID"] } },
+    { key: "ResponsablesTutores", group: "RelacionesFamiliares", aliases: ["ResponsablesTutores"], idHeaders: ["ResponsableID"], refs: { personaid: ["Usuarios#PersonaID"] } },
     { key: "InstitucionParametros", group: "ParametrosInstitucionales", aliases: ["InstitucionParametros"], idHeaders: ["Clave"], refs: {} },
-    { key: "RecuperacionesEstudiante", group: "Calificaciones", aliases: ["RecuperacionesEstudiante"], idHeaders: ["RecuperacionID", "ID"], refs: { matriculaid: ["Matriculas"], userid: ["Usuarios"], estudianteid: ["ExpedientesEstudiantes", "Usuarios"] }, preserveGrades: true }
+    { key: "RecuperacionesEstudiante", group: "Calificaciones", aliases: ["RecuperacionesEstudiante"], idHeaders: ["RecuperacionID", "ID"], refs: { matriculaid: ["Matriculas#MatriculaID"], userid: ["Usuarios#UserId"], estudianteid: ["ExpedientesEstudiantes#ExpedienteID", "Usuarios#UserId"] }, preserveGrades: true }
   ];
 }
 function backupNormalizeHeader_(value) {
@@ -21293,10 +21294,7 @@ function backupValidateContent_(content) {
     parsed: parsed, storedChecksum: stored, computedChecksum: computed, sheetCount: sheetNames.length };
 }
 function backupReferenceTargets_(header, config) {
-  var key = backupNormalizeHeader_(header), targets = config.refs[key] || [];
-  if (!targets.length && key === "personaid") targets = ["Usuarios", "ExpedientesEstudiantes", "RelacionesFamiliares"];
-  if (!targets.length && key === "estudianteid") targets = ["ExpedientesEstudiantes", "Usuarios"];
-  return targets;
+  return config.refs[backupNormalizeHeader_(header)] || [];
 }
 function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
   var byKey = Object.create(null), configs = getBackupRestoreDatasetConfig_(), broken = [];
@@ -21313,15 +21311,27 @@ function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
         if (!targets.length) return;
         var value = String(row[c] === null || row[c] === undefined ? "" : row[c]).trim();
         if (!value) return;
-        var found = targets.some(function(targetKey) {
+        var found = targets.some(function(targetSpec) {
+          var parts = String(targetSpec).split("#"), targetKey = parts[0], targetColumn = parts[1] || "";
           var targetConfig = configs.find(function(cfg) { return cfg.key === targetKey || cfg.aliases.indexOf(targetKey) !== -1; });
           var target = targetConfig && byKey[targetConfig.key];
           if (!target) return false;
-          var ids = (selectedKeys.indexOf(targetConfig.key) !== -1) ? target.backupIndex.byId : target.liveIndex.byId;
-          if (preserveGrades && targetConfig.preserveGrades && selectedKeys.indexOf(targetConfig.key) !== -1) {
-            return Object.prototype.hasOwnProperty.call(ids, value) || Object.prototype.hasOwnProperty.call(target.liveIndex.byId, value);
+          var useBackup = selectedKeys.indexOf(targetConfig.key) !== -1;
+          var targetRows = useBackup ? target.backupRowsData : target.liveRowsData;
+          if (preserveGrades && targetConfig.preserveGrades && useBackup) {
+            var gradeBackupIndex = target.backupRowsData && target.backupRowsData.length ?
+              (targetColumn ? target.backupRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(target.backupRowsData[0], targetConfig)) : -1;
+            var gradeLiveIndex = target.liveRowsData && target.liveRowsData.length ?
+              (targetColumn ? target.liveRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(target.liveRowsData[0], targetConfig)) : -1;
+            var gradeBackupIds = gradeBackupIndex >= 0 ? backupIndexRows_(target.backupRowsData, gradeBackupIndex).byId : Object.create(null);
+            var gradeLiveIds = gradeLiveIndex >= 0 ? backupIndexRows_(target.liveRowsData, gradeLiveIndex).byId : Object.create(null);
+            if (Object.prototype.hasOwnProperty.call(gradeBackupIds, value) || Object.prototype.hasOwnProperty.call(gradeLiveIds, value)) return true;
           }
-          return Object.prototype.hasOwnProperty.call(ids, value);
+          if (!targetRows || !targetRows.length) return false;
+          var idIndex = targetColumn ? targetRows[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(targetRows[0], targetConfig);
+          if (idIndex < 0) return false;
+          var index = backupIndexRows_(targetRows, idIndex);
+          return Object.prototype.hasOwnProperty.call(index.byId, value);
         });
         if (!found) broken.push({ sourceDataset: sourceConfig.key, sheetName: source.sheetName, rowNumber: r + 1,
           field: String(header), referenceId: value, targetDatasets: targets });
