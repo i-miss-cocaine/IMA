@@ -37,7 +37,7 @@ function harness(options={}) {
   getDynamicPermissionsForRole:()=>{state.permissions++;return options.permission!==false;},
   getAcademicSupervisionReadContext_:()=>({authorized:true,role:actor.role,callerId:actor.userId,supervisionSheet,rows:accessRows,supervisionIds:new Set(accessRows.map(r=>r[0])),teacherIds:new Set(accessRows.map(r=>r[1]))}),
   SpreadsheetApp:{openById:()=>{state.opens++;return ss;}},
-  getOrCreateSheet:(spreadsheet,name)=>{state.creates++;assert.equal(name,"ObservacionesSupervision");observationSheet=makeSheet([observationHeaders],state);return observationSheet;},
+  getOrCreateSheet:(spreadsheet,name)=>{state.creates++;assert.equal(name,"ObservacionesSupervision");observationSheet=makeSheet([observationHeaders],state,options.observationOptions||{});return observationSheet;},
   Utilities:{getUuid:()=>"UUID-"+(++state.uuid)},
   logStructuredEvent:()=>{if(options.auditFails)throw Error("AUDIT_FAILED");},
   state,ss,supervisionSheet,

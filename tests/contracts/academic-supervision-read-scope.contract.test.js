@@ -37,7 +37,7 @@ function harness(options={}){
  vm.runInNewContext(extract("getTeacherSupervisions"),context);
  vm.runInNewContext(extract("getSupervisionObservation"),context);
  vm.runInNewContext(extract("getTeacherImprovementPlans"),context);
- return{context,state,sheets};
+ return{context,state,sheets,ss};
 }
 test("getTeacherSupervisions limita al profesor a sus propias filas y al Director al departamento",()=>{
  const professor=harness(),p=professor.context.getTeacherSupervisions({_verifiedRole:"Profesor",_verifiedUserId:"PROF-1"});
