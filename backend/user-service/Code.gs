@@ -11209,6 +11209,7 @@ function buildInstitutionalBlankFormHtml_(form, definition) {
     ".signature{height:38pt;border-bottom:1px solid #222;margin:10pt 0 4pt}.small{font-size:8pt;color:#333}.page-break{break-before:page;page-break-before:always}" +
     "table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6pt;text-align:left}" +
     "</style></head><body>";
+  html += "<div class='brand' style='text-align:center;font-size:9pt;font-weight:bold;letter-spacing:1.2pt;margin-bottom:8pt'>NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE</div>";
   html += "<h1>" + escapeInstitutionalFormHtml_(form.titulo) + "</h1>";
   html += "<div class='meta'>" + escapeInstitutionalFormHtml_(form.codigoFormulario) + " · " +
     escapeInstitutionalFormHtml_(form.departamento) + " · Versión " + escapeInstitutionalFormHtml_(form.version) + "</div>";
@@ -11586,8 +11587,8 @@ function saveInstitutionalForm(payload) {
     values[map.Version] = version;
     values[map.RequiereFirma] = p.requiereFirma ? "SI" : "NO";
     values[map.PlantillaDocumentoId] = String(p.plantillaDocumentoId || "");
-    values[map.FechaCreacion] = new Date().toISOString();
-    values[map.CreadoPor] = actorId;
+    values[map.FechaCreacion] = existing ? existing.row[map.FechaCreacion] : new Date().toISOString();
+    values[map.CreadoPor] = existing ? existing.row[map.CreadoPor] : actorId;
     values[map.ModalidadesPermitidas] = mode;
     values[map.InstruccionesFisicas] = instructions;
     values[map.RequisitosDocumentalesJSON] = requirementsJSON;
