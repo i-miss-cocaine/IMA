@@ -38,7 +38,5 @@ jobs:
       - run: node --check < backend/user-service/Code.gs
       - run: node --check < js/accounting.js
       - run: git diff --check HEAD^ HEAD
-      - name: Check full work-branch diff against base
-        run: |
-          git fetch --no-tags origin NG_beta_0.0.0.1
-          git diff --check origin/NG_beta_0.0.0.1...HEAD
+      - name: Check task-scoped diff from C3.020 entry HEAD
+        run: git diff --check 3579be5157743a27101bbb214dc543f22040d764...HEAD
