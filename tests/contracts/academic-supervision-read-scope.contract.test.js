@@ -80,3 +80,28 @@ test("lecturas de supervisión no crean hojas y fallan cerrado para roles o cat�
  const denied=bad.context.getTeacherSupervisions({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
  assert.equal(denied.status,"error");assert.equal(denied.code,"ACADEMIC_SCOPE_CATALOG_UNAVAILABLE");assert.equal(bad.state.creates,0);
 });
+test("getSupervisionObservation falla cerrado ante IDs de observación duplicados o esquema inválido",()=>{
+ const duplicate=observations.concat([["OBS-A","SUP-B","{}","","","","","2026-01-05"]]);
+ const d=harness();d.sheets.ObservacionesSupervision=sheet(duplicate);
+ const dup=d.context.getSupervisionObservation({_verifiedRole:"Director",_verifiedUserId:"DIR-1",supervisionId:"SUP-A"});
+ assert.equal(dup.status,"error");assert.equal(dup.code,"AMBIGUOUS_SUPERVISION_OBSERVATION");
+ const bad=harness();bad.sheets.ObservacionesSupervision=sheet([["bad"],["x"]]);
+ const invalid=bad.context.getSupervisionObservation({_verifiedRole:"Director",_verifiedUserId:"DIR-1",supervisionId:"SUP-A"});
+ assert.equal(invalid.status,"error");assert.equal(invalid.code,"SUPERVISION_OBSERVATION_SCHEMA_MISMATCH");
+});
+test("getTeacherImprovementPlans excluye relaciones cruzadas y IDs de plan duplicados",()=>{
+ const rows=plans.concat([["PLAN-C","SUP-B","PROF-1","Relación cruzada","[]","DIR-1","2026-01-01","2026-02-01","EnCurso",""]]);
+ const h=harness({scope:{authorized:true,institutionId:"INST-A",institutionWide:true,departmentIds:[]}});
+ h.sheets.PlanesMejoraPedagogica=sheet(rows);
+ const r=h.context.getTeacherImprovementPlans({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(r.status,"success");assert.equal(r.data.some(item=>item.planId==="PLAN-C"),false);
+ const duplicate=harness();duplicate.sheets.PlanesMejoraPedagogica=sheet(plans.concat([plans[1].slice()]));
+ const d=duplicate.context.getTeacherImprovementPlans({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(d.status,"success");assert.equal(d.data.some(item=>item.planId==="PLAN-A"),false);
+});
+test("getTeacherImprovementPlans rechaza esquema de columnas desconocido",()=>{
+ const h=harness();h.sheets.PlanesMejoraPedagogica=sheet([["PlanID_BAD"],["PLAN-A"]]);
+ const r=h.context.getTeacherImprovementPlans({_verifiedRole:"Director",_verifiedUserId:"DIR-1"});
+ assert.equal(r.status,"error");assert.equal(r.code,"IMPROVEMENT_PLAN_SCHEMA_MISMATCH");
+});
+
