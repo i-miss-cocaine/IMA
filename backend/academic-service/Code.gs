@@ -21268,9 +21268,10 @@ function backupValidateContent_(content) {
   if (!sheetNames.length) structureValid = false;
   sheetNames.forEach(function(name) {
     var rows = parsed.sheets[name];
-    if (!Array.isArray(rows) || !rows.length || !Array.isArray(rows[0])) { structureValid = false; return; }
-    var width = rows[0].length, headerKeys = rows[0].map(backupNormalizeHeader_);
-    if (!width || headerKeys.some(function(key) { return !key; }) || (new Set(headerKeys)).size !== headerKeys.length) structureValid = false;
+    if (!Array.isArray(rows)) { structureValid = false; return; }
+    if (!rows.length) return;
+    if (!Array.isArray(rows[0])) { structureValid = false; return; }
+    var width = rows[0].length;
     for (var i = 1; i < rows.length; i++) if (!Array.isArray(rows[i]) || rows[i].length !== width) structureValid = false;
   });
   if (!structureValid) return { isValid: false, restoreEligible: false, code: "BACKUP_SHEET_STRUCTURE_INVALID" };
