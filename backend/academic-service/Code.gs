@@ -21604,8 +21604,26 @@ function previewBackupRestoreImpact(payload) {
     var simulationHash = computeBackupSha256_(JSON.stringify(simulationMaterial));
     var sheet = ensureBackupRestoreSimulationSheet_(ss);
     var canRestore = comparison.canRestore && validation.restoreEligible === true;
+    var persistedImpact = {
+      selectedDatasets: selected,
+      datasets: comparison.datasets,
+      brokenDependencies: comparison.brokenDependencies,
+      blockedDatasets: comparison.blockedDatasets,
+      missingSelectedDatasets: comparison.missingSelectedDatasets,
+      unknownSheets: comparison.unknownSheets,
+      canRestore: canRestore,
+      preserveHistoricGrades: comparison.preserveHistoricGrades,
+      dataLossCount: comparison.dataLossCount,
+      recoveryCount: comparison.recoveryCount,
+      overwriteCount: comparison.overwriteCount,
+      preservedLiveCount: comparison.preservedLiveCount,
+      preservedModifiedCount: comparison.preservedModifiedCount,
+      backupChecksum: validation.storedChecksum,
+      checksumAlgorithm: validation.parsed.metadata.checksumAlgorithm,
+      impactHash: comparison.impactHash
+    };
     sheet.appendRow([simulationId, fileId, file.getName(), createdAt, createdBy, createdRole,
-      JSON.stringify(selected), JSON.stringify(comparison.datasets), comparison.impactHash, simulationHash,
+      JSON.stringify(selected), JSON.stringify(persistedImpact), comparison.impactHash, simulationHash,
       canRestore ? "PREVIEWED" : "PREVIEWED_BLOCKED", expiresAt, "", ""]);
     return { status: "success", simulationId: simulationId, simulationHash: simulationHash, expiresAt: expiresAt,
       fileName: file.getName(), checksumValid: validation.isValid, checksumAlgorithm: validation.parsed.metadata.checksumAlgorithm,
