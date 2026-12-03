@@ -21426,6 +21426,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
       onlyInLive: d.onlyInLive, modified: d.modified, idCollisions: d.idCollisions,
       dataLossCount: d.dataLossCount, recoveryCount: d.recoveryCount, overwriteCount: d.overwriteCount,
       preservedLiveCount: d.preservedLiveCount, preservedModifiedCount: d.preservedModifiedCount,
+      preserveHistoricGrades: d.preserveHistoricGrades,
       brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key; }).length,
       schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
   });
