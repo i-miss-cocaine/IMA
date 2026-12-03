@@ -1643,9 +1643,6 @@ function doPost(e) {
     const requestedContractVersion = String(payload && payload.contractVersion || "").trim();
     if (requestedContractVersion && requestedContractVersion !== SERVICE_CONTRACT_VERSION) return respond({ status: "error", code: "SERVICE_CONTRACT_VERSION_MISMATCH", expectedVersion: SERVICE_CONTRACT_VERSION, receivedVersion: requestedContractVersion });
     clearRequestAuthorizationContext_(payload);
-    if (payload && payload.skipLock && !payload.isInternalCall) {
-      delete payload.skipLock;
-    }
     const authCheck = validateRolePermission(action, payload);
     if (!authCheck.authorized) {
       logStructuredEvent("ACADEMIC", action, "WARN", "AUTH_PERMISSION_DENIED", `Acceso denegado a ${action} para rol ${authCheck.role}`, payload, authCheck.role);
@@ -2791,7 +2788,7 @@ function saveAdmissionDraft(payload) {
     sheet.getRange(rowIndex + 1, 7).setValue("Borrador");
     if (emailResponsable) sheet.getRange(rowIndex + 1, 3).setValue(emailResponsable);
   } else {
-    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-", skipLock: false });
+    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-" });
     draftId = (idGen && idGen.generatedId) ? idGen.generatedId : ("DFT-" + Utilities.getUuid());
     const newRow = [draftId, "", emailResponsable, serializedDraft, now, now, "Borrador"];
     while (newRow.length < tokenColumn - 1) newRow.push("");
@@ -2948,7 +2945,8 @@ function scheduleAdmissionInterview(payload) {
       if (existing) throw new Error("Conflicto de horario del evaluador.");
     }
     const idGen = generateInstitutionalId({ entityType: "EntrevistaAdmision", prefix: "ENT-ADM-" }, true);
-    const entrevistaId = (idGen && idGen.generatedId) ? idGen.generatedId : ("ENT-ADM-" + Date.now());
+    const entrevistaId = String(idGen && idGen.generatedId || "").trim();
+    if (!entrevistaId) throw new Error("ADMISSION_INTERVIEW_ID_GENERATION_FAILED");
     const now = new Date();
     sheet.appendRow([entrevistaId, solicitudId, fecha, horaInicio, horaFin, evaluatorId, lugarEnlace || "Campus Principal", modalidad || "Presencial", "Programada", observaciones || "", now]);
     logStructuredEvent("ACADEMIC", "scheduleAdmissionInterview", "INFO", "INTERVIEW_SCHEDULED",
@@ -3052,7 +3050,8 @@ function saveAdmissionEvaluation(payload) {
     const now = new Date();
     // El ID y el append se serializan porque el generador se invoca con skipLock.
     const idGen = generateInstitutionalId({ entityType: "EvaluacionAdmision", prefix: "EVAL-ADM-" }, true);
-    const evalId = (idGen && idGen.generatedId) ? idGen.generatedId : ("EVAL-ADM-" + Date.now());
+    const evalId = String(idGen && idGen.generatedId || "").trim();
+    if (!evalId) throw new Error("ADMISSION_EVALUATION_ID_GENERATION_FAILED");
     const evaluatorId = String(ctx.actor.userId).trim();
     sheet.appendRow([
       evalId,
@@ -3172,7 +3171,8 @@ function addToWaitlist(payload) {
     });
     const posicion = sameGroup.length + 1;
     const idGen = generateInstitutionalId({ entityType: "ListaEsperaAdmision", prefix: "ESP-" }, true);
-    const esperaId = String(idGen && idGen.generatedId || ("ESP-" + Date.now())).trim();
+    const esperaId = String(idGen && idGen.generatedId || "").trim();
+    if (!esperaId) throw new Error("WAITLIST_ID_GENERATION_FAILED");
     if (!esperaId || waitData.slice(1).some(function(row) { return String(row[0] || "").trim() === esperaId; })) {
       throw new Error("RESOURCE_CONFLICT_WAITLIST_ID");
     }
@@ -3982,9 +3982,10 @@ function convertAdmissionToStudent(payload) {
     const expGen = generateInstitutionalId({ entityType: "ExpedienteEstudiante", prefix: "EXP-" }, true);
     const codeGen = generateInstitutionalId({ entityType: "CodigoEstudiante", prefix: "STU-" }, true);
     const personaGen = generateInstitutionalId({ entityType: "Persona", prefix: "PER-" }, true);
-        const generatedExpId = (expGen && expGen.generatedId) ? expGen.generatedId : ("EXP-" + Date.now());
-    let code = (codeGen && codeGen.generatedId) ? codeGen.generatedId : ("STU-" + Date.now());
-    let targetPersonaId = (personaGen && personaGen.generatedId) ? personaGen.generatedId : ("PER-" + Date.now());
+        const generatedExpId = String(expGen && expGen.generatedId || "").trim();
+    let code = String(codeGen && codeGen.generatedId || "").trim();
+    let targetPersonaId = String(personaGen && personaGen.generatedId || "").trim();
+    if (!generatedExpId || !code || !targetPersonaId) throw new Error("ADMISSION_ID_GENERATION_FAILED");
     let targetUserId = "";
 
     const expSheet = getOrCreateSheet(ss, "ExpedientesEstudiantes");
@@ -4081,7 +4082,8 @@ function convertAdmissionToStudent(payload) {
         const dupRel = relData.slice(1).find(function(rel){return String(rel[1]||"").trim()===finalExpId && String(rel[2]||"").trim()===parentUserId;});
         if (!dupRel) {
           const relGen = generateInstitutionalId({ entityType: "RelacionFamiliar", prefix: "REL-" }, true);
-          const relId = (relGen && relGen.generatedId) ? relGen.generatedId : ("REL-" + Date.now());
+          const relId = String(relGen && relGen.generatedId || "").trim();
+          if (!relId) throw new Error("FAMILY_RELATION_ID_GENERATION_FAILED");
           relSheet.appendRow([relId, finalExpId, parentUserId, "Padre/Tutor", "Verificada", now, "", "Vinculación transferida desde solicitud " + solicitudId + "."]);
           const insertedRelationRow = relSheet.getLastRow();
           rollbackActions.push(function() {
@@ -4095,7 +4097,8 @@ function convertAdmissionToStudent(payload) {
         const existingInvitation = invData.slice(1).find(function(inv){return String(inv[1]||"").trim()===finalExpId && String(inv[2]||"").trim().toLowerCase()===emailContacto && String(inv[6]||"").trim()==="Activa";});
         if (!existingInvitation) {
           const invGen = generateInstitutionalId({ entityType: "InvitacionVinculacion", prefix: "INV-" }, true);
-          const invId = (invGen && invGen.generatedId) ? invGen.generatedId : ("INV-" + Date.now());
+          const invId = String(invGen && invGen.generatedId || "").trim();
+          if (!invId) throw new Error("LINK_INVITATION_ID_GENERATION_FAILED");
           const token = "TOK-" + Utilities.getUuid();
           const expDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
           invSheet.appendRow([invId, finalExpId, emailContacto, token, now, expDate, "Activa", ctx.actor.userId]);
@@ -4148,7 +4151,8 @@ function convertAdmissionToStudent(payload) {
     let movId = existingMovement ? existingMovement[0] : "";
     if (!existingMovement) {
       const movGen = generateInstitutionalId({ entityType: "MovimientoEstudiante", prefix: "MOV-" }, true);
-      movId = (movGen && movGen.generatedId) ? movGen.generatedId : ("MOV-" + Date.now());
+      movId = String(movGen && movGen.generatedId || "").trim();
+      if (!movId) throw new Error("STUDENT_MOVEMENT_ID_GENERATION_FAILED");
       movSheet.appendRow([
         movId, finalExpId, matriculaRealId, anolectivo, "IngresoNuevo", "", "", grado, targetSeccion, now,
         "Admisión y Matrícula Inicial aprobada desde " + solicitudId, ctx.actor.userId, "Confirmado"
@@ -23312,7 +23316,7 @@ function uploadStudentDocument(payload) {
       historyAppendAttempted=true;
       historySheet.appendRow([historyId,docId,old[4]||"",old[5]||"","",old[7]||now,actor.userId,"Sustitución por nueva versión subida",now,String(old[13]||"legacy"),oldHash]);
       sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
-    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);docId=id&&id.generatedId?String(id.generatedId):"DOC-"+Utilities.getUuid().replace(/-/g,"").slice(0,20);version="1.0";
+    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);docId=String(id&&id.generatedId||"").trim();if(!docId)throw new Error("STUDENT_DOCUMENT_ID_GENERATION_FAILED");version="1.0";
       expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,fechaVencimiento,"EnRevision",actor.userId,"",observaciones,version,"","",importBatchId,""];
       sheet.appendRow(expectedDocumentRow);
     }
