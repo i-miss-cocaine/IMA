@@ -21372,7 +21372,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     Object.keys(liveIndex.byId).forEach(function(id) { if (!Object.prototype.hasOwnProperty.call(backupIndex.byId, id)) onlyLive++; });
     var duplicateIds = backupIndex.duplicates.concat(liveIndex.duplicates);
     var isSelected = selected.length ? selected.indexOf(config.key) !== -1 || selected.indexOf(sheetName) !== -1 : backupPresent;
-    var dataset = { key: config.key, sheetName: sheetName, backupPresent: backupPresent, livePresent: !!liveSheet,
+    var dataset = { key: config.key, group: config.group, sheetName: sheetName, backupPresent: backupPresent, livePresent: !!liveSheet,
       backupRows: backupRows.length, liveRows: liveRows.length, primaryKey: idIndex >= 0 ? headers[idIndex] : null,
       schemaCompatible: schemaCompatible, identical: identical, onlyInBackup: onlyBackup, onlyInLive: onlyLive,
       modified: modified, idConflicts: idConflicts, duplicateIds: duplicateIds, idCollisions: duplicateIds.length,
@@ -21411,13 +21411,16 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   });
   var blocked = selectedDatasets.filter(function(d) { return !d.canRestore; }).map(function(d) { return d.key; }).concat(missingSelectedDatasets);
   var summary = selectedDatasets.map(function(d) {
-    return { key: d.key, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
+    return { key: d.key, group: d.group, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
       onlyInLive: d.onlyInLive, modified: d.modified, idCollisions: d.idCollisions,
       brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key; }).length,
       schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
   });
+  var supportedNames = configs.reduce(function(all, config) { return all.concat(config.aliases); }, []);
+  var unknownSheets = Object.keys(backupData.sheets).filter(function(name) { return supportedNames.indexOf(name) === -1; });
   var impact = { status: "success", selectedDatasets: selected, datasets: summary, brokenDependencies: broken,
-    blockedDatasets: blocked, missingSelectedDatasets: missingSelectedDatasets, canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
+    blockedDatasets: blocked, missingSelectedDatasets: missingSelectedDatasets, unknownSheets: unknownSheets,
+    canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
     dataLossCount: selectedDatasets.reduce(function(total, d) { return total + d.dataLossCount; }, 0),
     recoveryCount: selectedDatasets.reduce(function(total, d) { return total + d.recoveryCount; }, 0),
     overwriteCount: selectedDatasets.reduce(function(total, d) { return total + d.modified; }, 0) };
@@ -21700,7 +21703,7 @@ function verifyBackupIntegrity(payload) {
       if (driveFileId) try { if (DriveApp.getFileById(driveFileId).isTrashed()) brokenDriveLinksCount++; }
       catch (ignoredDrive) { brokenDriveLinksCount++; }
     }
-    var isValid = validation.isValid && missingEssential.length === 0;
+    var isValid = validation.isValid && missingEssential.length === 0 && brokenDriveLinksCount === 0;
     logStructuredEvent("ACADEMIC", "verifyBackupIntegrity", "INFO", "BACKUP_VERIFIED",
       "Integridad de respaldo " + file.getName() + ": " + (isValid ? "VÁLIDO" : "INCOMPLETO") +
       ", Tablas esenciales faltantes: " + missingEssential.length + ", Enlaces rotos Drive: " + brokenDriveLinksCount,
@@ -21710,7 +21713,8 @@ function verifyBackupIntegrity(payload) {
       sha256Verified: validation.sha256Verified, legacyChecksum: validation.legacyChecksum, fileName: file.getName(),
       sheetCount: backupSheets.length, essentialSheetsPresent: missingEssential.length === 0,
       missingEssentialSheets: missingEssential, brokenDriveLinksCount: brokenDriveLinksCount,
-      timestamp: parsed.metadata.timestamp, storedChecksum: validation.storedChecksum, computedChecksum: validation.computedChecksum };
+      timestamp: parsed.metadata.timestamp, checksumAlgorithm: parsed.metadata.checksumAlgorithm,
+      storedChecksum: validation.storedChecksum, computedChecksum: validation.computedChecksum };
   } catch (error) { return { status: "error", isValid: false, message: error.message }; }
 }
 
