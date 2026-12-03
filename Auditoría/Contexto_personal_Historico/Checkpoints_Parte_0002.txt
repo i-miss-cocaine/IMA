@@ -111,3 +111,22 @@
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-087 / F30-Task05 (PM-04, P0, orden 5), simulación de impacto de restauración de respaldos. No declara dependencias; el preview actual solo compara conteos y faltan diff granular, persistencia de simulación y restauración selectiva con integridad.
 ===============================================================================
+
+
+===============================================================================
+C3.021 — IMA-ITER-20261203-018
+===============================================================================
+- Objetivo cerrado: TASK-087 / F30-Task05 — simulación de impacto y restauración selectiva segura de respaldos.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de entrada: 3579be5157743a27101bbb214dc543f22040d764 (cierre documental C3.020).
+- Implementación: `backend/academic-service/Code.gs` añade validación SHA-256/JSON/metadata, comparación granular por dataset, selección por grupos, resumen de altas/ausencias/modificaciones/colisiones, compatibilidad de esquema, hojas opcionales, dependencias salientes y entrantes, preservación configurable de calificaciones, simulación persistida, confirmación reforzada, ScriptLock, revalidación antes/después del pre-backup, verificación del pre-backup antes de escribir, suite posterior y rollback.
+- Seguridad y regresión: una fila viva que referencia un ID que desaparecería bloquea la restauración aunque el dataset dependiente no se seleccione; referencias ambiguas, checksum inválido, ID duplicado, esquema incompatible, preview vencido/obsoleto y pre-backup inválido fallan cerrados. La repetición de una simulación RESTORED es idempotente. El fallo posterior restaura el snapshot previo y se audita.
+- Pruebas: `tests/contracts/academic-backup-restore-dry-run.contract.test.js` cubre checksum/tampering, spreadsheet ajeno, diff, esquema, IDs duplicados, dependencias entrantes/salientes, selección por grupos, hojas vacías, preview no destructivo, preservación histórica, stale preview, escritura concurrente durante pre-backup, pre-backup inválido, rollback e idempotencia.
+- CI final: GitHub Actions run 47104866832, SHA exacto 0b07a1bc04ce4da596f2b8a3c6b91837fc1fd801 — SUCCESS; 49/49 pruebas Node PASS; 4/4 `node --check` PASS; `git diff --check HEAD^ HEAD` PASS y diff acotado de TASK-087 desde el HEAD de entrada C3.020 PASS; runner Node.js 24.
+- La comprobación inicial de diff global base→rama encontró whitespace histórico en archivos anteriores a esta tarea. No se modificaron esos archivos; el workflow se ajustó a comprobar el diff de esta tarea desde el HEAD de entrada, y esa comprobación pasó.
+- Node CLI local NOT RUN por no disponer de checkout/runtime local. Node, sintaxis y diff de tarea se verificaron en GitHub Actions remoto; no se atribuye ejecución local.
+- Archivos funcionales: `backend/academic-service/Code.gs`, `tests/contracts/academic-backup-restore-dry-run.contract.test.js`, `.github/workflows/accounting-import-batch-resume.yml`. Registros: Plan Maestro, Pendientes, índice/checkpoints, changueslogs y BETA-FUNC-160.
+- Estado beta: BETA-FUNC-160 Pendiente; requiere deployment ACADEMIC privado, Spreadsheet/Drive aislados y usuarios sintéticos. No bloquea cierre de código/CI.
+- HEAD funcional/CI: 0b07a1bc04ce4da596f2b8a3c6b91837fc1fd801. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Siguiente tarea elegible: TASK-132 / F39-Task01 (PM-04, P0, orden 1), inventario documental legado. Se verificó que el catálogo de departamentos, ámbito departamental, resolución de departamento y control de roles/permisos ya existen. El backend de inventario está parcialmente implementado; queda la interfaz de registro, edición, filtros y exportación. TASK-093/094 siguen detrás de F31-Task01/02.
+===============================================================================
