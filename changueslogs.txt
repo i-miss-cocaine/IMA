@@ -5530,3 +5530,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Commits de código: 5654b2460db455d330077f794a19438451a643ab, 36c25b406eb36d1ad13771fd3af3ac80171ebd08, 7dc82e69bdfa537eef75376036781ff77caaa9cb. Commits de prueba: 79beff09fbe79c68055fc936c094023df71cafb3, 8ec93cb2a6447c1df1b9d3514b4e31630dc15290, eea3a9c69a23f5c06c811400b2b43e529d2ded84.
 - CI final run 47038918018, SHA exacto eea3a9c69a23f5c06c811400b2b43e529d2ded84: SUCCESS, 1067/1067 Node PASS, 11/11 node --check PASS, git diff --check PASS. Un fallo intermedio run 47038621880 fue por sintaxis del fixture de prueba; corregido antes del CI final.
 - Node CLI local NOT RUN por DNS de github.com. Apps Script/Sheets real Pendiente beta (BETA-FUNC-157). TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-30: búsqueda de duplicados con identidades ambiguas
+- `findDuplicateStudents` ahora falla de forma selectiva y segura ante UserID duplicados y SolicitudID duplicados; no selecciona filas personales o solicitudes arbitrarias. Los índices de unicidad usan objetos sin prototipo.
+- Contratos nuevos para ambos escenarios; se conserva el aislamiento por ownership y departamento.
+- Commit de código e0b54395256ce5d6f1fbfdf8c844d614f11192ef; commit de pruebas d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219.
+- CI run 47039303416, SHA exacto d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219: SUCCESS, 1069/1069 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
