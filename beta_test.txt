@@ -228,19 +228,19 @@
 
 
 ## BETA-FUNC-066 — TASK-153: autorización local de referencias interdepartamentales
-
 - **Estado:** Pendiente beta; el CRUD local de política/concesiones en ACCOUNTING y ACADEMIC y el enrutamiento de la consola al servicio propietario están implementados y verificados en CI.
-- **Objetivo:** verificar que ACCOUNTING y ACADEMIC resuelven referencias con su propio contexto y datos locales, sin llamar a USER para decidir acceso.
-- **Precondiciones:** deployments ACCOUNTING y ACADEMIC; ownership activo y único en cada servicio; departamentos activos; actor institucional con permiso de referencia; política local; concesión local vigente y limitada a metadatos.
+- **Objetivo:** verificar que ACCOUNTING y ACADEMIC resuelven referencias con su propio contexto y datos locales, sin llamar a USER para decidir acceso, y que una revocación de permiso administrativo bajo lock impide la mutación.
+- **Precondiciones:** deployments ACCOUNTING y ACADEMIC; ownership activo y único; departamentos activos; actor institucional con permisos dinámicos de consulta y administración; política local y concesión local vigente limitada a metadatos.
 - **Pasos:**
   1. Con política estricta por defecto, solicitar una referencia de otro departamento y comprobar denegación auditada.
   2. Configurar política de solo lectura y crear una concesión local; comprobar que solo se devuelven campos/documentos permitidos.
   3. Revocar la concesión y repetir la consulta; comprobar denegación inmediata.
   4. Probar concesión vencida, propietario ausente/duplicado, departamento no activo, falta de departamento activo y esquema desconocido; todos deben fallar cerrados.
-  5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que `LogsSistema` registra la decisión local.
-- **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos.
+  5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que LogsSistema registra la decisión local.
+  6. Iniciar una mutación administrativa, revocar el permiso dinámico antes de que finalice la espera/adquisición del lock y comprobar AUTH_PERMISSION_DENIED sin cambios en ConfiguracionInstitucional ni DepartmentReferenceGrants.
+  7. Repetir en ambos servicios para lectura de concesiones, creación, revocación y cambio de política; comprobar liberación del lock y ausencia de efectos parciales.
+- **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos; permisos revocados impiden mutaciones aunque la petición se haya iniciado antes.
 - **Evidencia requerida:** deployments, selección de servicio en la consola, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría local y comprobación de ausencia de llamada interservicio a USER; sin PII ni tokens.
-
 
 ## BETA-FUNC-067 — TASK-153: importación y exportación de horarios por ámbito departamental
 
@@ -502,16 +502,19 @@
 - **Evidencia requerida:** roles, scopes, ofertas y planes anonimizados, resultados y estado de hojas antes/después.
 
 
-## BETA-FUNC-157 — TASK-153: supervisiones y planes de mejora por ownership
-
+## BETA-FUNC-157 — TASK-153: supervisiones, rúbricas y planes de mejora por ownership
 - **Estado:** Pendiente beta; contratos/CI aprobados.
-- **Objetivo:** validar que cada docente solo vea sus supervisiones y que los roles de gestión solo vean docentes de departamentos autorizados.
-- **Precondiciones:** deployment ACADEMIC; docentes PROF-A/DEP-A y PROF-B/DEP-B; supervisiones, observaciones y planes de mejora de ambos.
+- **Objetivo:** validar que docentes, Coordinadores y roles de gestión solo consulten y modifiquen supervisiones, rúbricas y planes dentro de su identidad y ámbito institucional/departamental/área.
+- **Precondiciones:** deployment ACADEMIC; DEP-A/AREA-A y DEP-B/AREA-B; docentes PROF-A/DEP-A y PROF-B/DEP-B; coordinador con AREA-A; Director con scope DEP-A; actor institucional con permiso; supervisiones, observaciones, rúbricas y planes sintéticos en ambos ámbitos.
 - **Pasos:**
-  1. Como PROF-A, consultar supervisiones, observaciones y planes; confirmar que solo ve SUP-A.
+  1. Como PROF-A, consultar supervisiones, observaciones y planes; confirmar que solo ve SUP-A y PLAN-A.
   2. Solicitar explícitamente SUP-B/PROF-B desde PROF-A y confirmar NOT_FOUND/colección vacía.
-  3. Como Director con scope DEP-A, confirmar que solo aparecen SUP-A y PLAN-A.
-  4. Como Director institucional, verificar acceso global permitido.
-  5. Probar asignaciones ambiguas, docentes sin asignación activa y hojas ausentes; confirmar exclusión segura sin crear estructura.
-- **Resultado esperado:** ninguna observación o plan de mejora cruza departamentos ni docentes sin permiso.
-- **Evidencia requerida:** roles/scopes anonimizados, IDs de supervisión/plan, resultados y estado de hojas antes/después; sin datos personales.
+  3. Como Director con scope DEP-A, confirmar que solo aparecen SUP-A/PLAN-A y rúbricas AREA-A; como Director institucional, comprobar acceso autorizado a ambos departamentos.
+  4. Como Coordinador AREA-A, consultar y crear/actualizar rúbricas de AREA-A; intentar consultar o escribir AREA-B y confirmar denegación no reveladora sin escrituras.
+  5. Intentar crear una rúbrica General con ámbito departamental, actualizar una rúbrica de otro ámbito, usar un RubricaID inexistente o duplicado y falsificar actor/rol; todas las operaciones deben rechazarse antes de mutar datos.
+  6. Como Administrador con alcance institucional, crear una rúbrica General y consultar ambas áreas; verificar que el actor creador procede de la sesión firmada.
+  7. Ejecutar altas/actualizaciones concurrentes de rúbricas y comprobar serialización, IDs únicos, fila completa y ausencia de sobrescrituras parciales.
+  8. Probar hojas ausentes y catálogos/áreas ambiguos; las lecturas no crean hojas y las mutaciones denegadas no crean estructura.
+  9. Revisar LogsSistema y la respuesta auditCompletionRecorded ante fallo de auditoría posterior; no presentar el evento como confirmado si no se persistió.
+- **Resultado esperado:** ningún docente, coordinador o gestor departamental cruza áreas/departamentos sin alcance; las escrituras quedan serializadas, reconciliables y auditables.
+- **Evidencia requerida:** deployments, roles/scopes anonimizados, IDs de supervisión/rúbrica/plan, filas antes/después, resultados de concurrencia y estado de auditoría; sin PII ni tokens.
