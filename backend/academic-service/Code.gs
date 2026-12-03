@@ -21189,7 +21189,7 @@ function getBackupRestoreDatasetConfig_() {
     { key: "CargosEstudiante", group: "Cargos", aliases: ["CargosEstudiante"], idHeaders: ["CargoID"], refs: { userid: ["Usuarios#UserId"], matriculaid: ["Matriculas#MatriculaID"], expedienteid: ["ExpedientesEstudiantes#ExpedienteID"] } },
     { key: "PagosAbonos", group: "Pagos", aliases: ["PagosAbonos"], idHeaders: ["PagoID", "AbonoID", "ID"], refs: { cargoid: ["CargosEstudiante#CargoID"], userid: ["Usuarios#UserId"] } },
     { key: "ComprobantesPago", group: "Pagos", aliases: ["ComprobantesPago"], idHeaders: ["ComprobanteID"], refs: { cargoid: ["CargosEstudiante#CargoID"], userid: ["Usuarios#UserId"] } },
-    { key: "AsientosContables", group: "AsientosContables", aliases: ["AsientosContables"], idHeaders: ["AsientoID"], refs: { pagoid: ["PagosAbonos#PagoID", "ComprobantesPago#ComprobanteID"], cargoid: ["CargosEstudiante#CargoID"] } },
+    { key: "AsientosContables", group: "AsientosContables", aliases: ["AsientosContables"], idHeaders: ["AsientoID"], refs: { pagoid: ["PagosAbonos#PagoID", "PagosAbonos#AbonoID", "ComprobantesPago#ComprobanteID"], cargoid: ["CargosEstudiante#CargoID"], cuentaid: ["PlanCuentas#CuentaID"] } },
     { key: "PlanCuentas", group: "AsientosContables", aliases: ["PlanCuentas"], idHeaders: ["CuentaID"], refs: {} },
     { key: "PlanillasNomenclatura", group: "Planillas", aliases: ["PlanillasNomenclatura"], idHeaders: ["PlanillaID"], refs: { empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
     { key: "BoletasPago", group: "Planillas", aliases: ["BoletasPago"], idHeaders: ["BoletaID"], refs: { planillaid: ["PlanillasNomenclatura#PlanillaID"], empleadoid: ["ExpedientesLaborales#ExpedienteID", "Usuarios#UserId"] } },
@@ -21202,7 +21202,7 @@ function getBackupRestoreDatasetConfig_() {
     { key: "InventariosConteosFisicos", group: "Inventario", aliases: ["InventariosConteosFisicos"], idHeaders: ["ConteoID"], refs: {} },
     { key: "TransferenciasInventario", group: "Inventario", aliases: ["TransferenciasInventario"], idHeaders: ["TransferenciaID"], refs: {} },
     { key: "InventoryReservations", group: "Inventario", aliases: ["InventoryReservations"], idHeaders: ["ReservationID", "ReservationId"], refs: {} },
-    { key: "InventoryReplenishmentPolicies", group: "Inventario", aliases: ["InventoryReplenishmentPolicies"], idHeaders: ["PoliticaID"], refs: {} },
+    { key: "InventoryReplenishmentPolicies", group: "Inventario", aliases: ["InventoryReplenishmentPolicies"], idHeaders: ["PoliticaID", "PolicyID", "PolicyId"], refs: {} },
     { key: "Usuarios", group: "Usuarios", aliases: ["Usuarios"], idHeaders: ["UserId", "UsuarioID", "UserID"], refs: {} },
     { key: "RelacionesFamiliares", group: "RelacionesFamiliares", aliases: ["RelacionesFamiliares"], idHeaders: ["RelacionID"], refs: { personaestudianteid: ["Usuarios#PersonaID", "ExpedientesEstudiantes#PersonaID"], personaresponsableid: ["Usuarios#PersonaID", "ResponsablesTutores#PersonaID"] } },
     { key: "ResponsablesTutores", group: "RelacionesFamiliares", aliases: ["ResponsablesTutores"], idHeaders: ["ResponsableID"], refs: { personaid: ["Usuarios#PersonaID"] } },
@@ -21323,15 +21323,16 @@ function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
               (targetColumn ? target.backupRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(target.backupRowsData[0], targetConfig)) : -1;
             var gradeLiveIndex = target.liveRowsData && target.liveRowsData.length ?
               (targetColumn ? target.liveRowsData[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(target.liveRowsData[0], targetConfig)) : -1;
-            var gradeBackupIds = gradeBackupIndex >= 0 ? backupIndexRows_(target.backupRowsData, gradeBackupIndex).byId : Object.create(null);
-            var gradeLiveIds = gradeLiveIndex >= 0 ? backupIndexRows_(target.liveRowsData, gradeLiveIndex).byId : Object.create(null);
-            if (Object.prototype.hasOwnProperty.call(gradeBackupIds, value) || Object.prototype.hasOwnProperty.call(gradeLiveIds, value)) return true;
+            var gradeBackupIndexData = gradeBackupIndex >= 0 ? backupIndexRows_(target.backupRowsData, gradeBackupIndex) : { byId: Object.create(null), duplicates: ["UNRESOLVED"] };
+            var gradeLiveIndexData = gradeLiveIndex >= 0 ? backupIndexRows_(target.liveRowsData, gradeLiveIndex) : { byId: Object.create(null), duplicates: ["UNRESOLVED"] };
+            if (!gradeBackupIndexData.duplicates.length && !gradeLiveIndexData.duplicates.length &&
+                (Object.prototype.hasOwnProperty.call(gradeBackupIndexData.byId, value) || Object.prototype.hasOwnProperty.call(gradeLiveIndexData.byId, value))) return true;
           }
           if (!targetRows || !targetRows.length) return false;
           var idIndex = targetColumn ? targetRows[0].map(backupNormalizeHeader_).indexOf(backupNormalizeHeader_(targetColumn)) : backupFindIdColumn_(targetRows[0], targetConfig);
           if (idIndex < 0) return false;
           var index = backupIndexRows_(targetRows, idIndex);
-          return Object.prototype.hasOwnProperty.call(index.byId, value);
+          return index.duplicates.length === 0 && Object.prototype.hasOwnProperty.call(index.byId, value);
         });
         if (!found) broken.push({ sourceDataset: sourceConfig.key, sheetName: source.sheetName, rowNumber: r + 1,
           field: String(header), referenceId: value, targetDatasets: targets });
@@ -21384,8 +21385,8 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     if (idIndex < 0) dataset.warnings.push({ code: "BACKUP_PRIMARY_KEY_UNRESOLVED" });
     if (duplicateIds.length) dataset.warnings.push({ code: "BACKUP_DUPLICATE_IDS", count: duplicateIds.length });
     if (onlyBackup) dataset.warnings.push({ code: "BACKUP_RECORDS_TO_RECOVER", count: onlyBackup });
-    if (onlyLive) dataset.warnings.push({ code: "LIVE_RECORDS_AT_RISK", count: onlyLive });
-    if (modified) dataset.warnings.push({ code: "LIVE_RECORDS_TO_OVERWRITE", count: modified });
+    if (onlyLive) dataset.warnings.push({ code: dataset.preserveHistoricGrades ? "HISTORIC_GRADES_PRESERVED_LIVE_ONLY" : "LIVE_RECORDS_AT_RISK", count: onlyLive });
+    if (modified) dataset.warnings.push({ code: dataset.preserveHistoricGrades ? "HISTORIC_GRADES_PRESERVED_MODIFIED" : "LIVE_RECORDS_TO_OVERWRITE", count: modified });
     datasets.push(Object.assign(dataset, { backupRowsData: backupRows, liveRowsData: liveRows,
       backupIndex: backupIndex, liveIndex: liveIndex, canRestore: backupPresent && schemaCompatible && idIndex >= 0 &&
         duplicateIds.length === 0 && backupIndex.missingIds === 0 && liveIndex.missingIds === 0 }));
@@ -21408,7 +21409,13 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     var dataset = datasets.find(function(d) { return d.key === item.sourceDataset; });
     if (dataset) { dataset.canRestore = false; dataset.warnings.push({ code: "BACKUP_BROKEN_DEPENDENCY", count: 1, field: item.field, referenceId: item.referenceId }); }
   });
-  datasets.forEach(function(dataset) { dataset.dataLossCount = dataset.onlyInLive + dataset.modified; dataset.recoveryCount = dataset.onlyInBackup; });
+  datasets.forEach(function(dataset) {
+    dataset.preservedLiveCount = dataset.preserveHistoricGrades ? dataset.onlyInLive : 0;
+    dataset.preservedModifiedCount = dataset.preserveHistoricGrades ? dataset.modified : 0;
+    dataset.dataLossCount = dataset.preserveHistoricGrades ? 0 : dataset.onlyInLive + dataset.modified;
+    dataset.recoveryCount = dataset.onlyInBackup;
+    dataset.overwriteCount = dataset.preserveHistoricGrades ? 0 : dataset.modified;
+  });
   var selectedDatasets = datasets.filter(function(d) { return selected.indexOf(d.key) !== -1 || selected.indexOf(d.sheetName) !== -1; });
   var missingSelectedDatasets = selected.filter(function(key) {
     return !selectedDatasets.some(function(dataset) { return dataset.key === key && dataset.backupPresent; });
@@ -21417,6 +21424,8 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
   var summary = selectedDatasets.map(function(d) {
     return { key: d.key, group: d.group, sheetName: d.sheetName, identical: d.identical, onlyInBackup: d.onlyInBackup,
       onlyInLive: d.onlyInLive, modified: d.modified, idCollisions: d.idCollisions,
+      dataLossCount: d.dataLossCount, recoveryCount: d.recoveryCount, overwriteCount: d.overwriteCount,
+      preservedLiveCount: d.preservedLiveCount, preservedModifiedCount: d.preservedModifiedCount,
       brokenDependencies: broken.filter(function(item) { return item.sourceDataset === d.key; }).length,
       schemaCompatible: d.schemaCompatible, canRestore: d.canRestore, warnings: d.warnings };
   });
@@ -21427,7 +21436,9 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     canRestore: blocked.length === 0, preserveHistoricGrades: preserveGrades,
     dataLossCount: selectedDatasets.reduce(function(total, d) { return total + d.dataLossCount; }, 0),
     recoveryCount: selectedDatasets.reduce(function(total, d) { return total + d.recoveryCount; }, 0),
-    overwriteCount: selectedDatasets.reduce(function(total, d) { return total + d.modified; }, 0) };
+    overwriteCount: selectedDatasets.reduce(function(total, d) { return total + d.overwriteCount; }, 0),
+    preservedLiveCount: selectedDatasets.reduce(function(total, d) { return total + d.preservedLiveCount; }, 0),
+    preservedModifiedCount: selectedDatasets.reduce(function(total, d) { return total + d.preservedModifiedCount; }, 0) };
   impact.impactHash = computeBackupSha256_(JSON.stringify({ selectedDatasets: selected, datasets: summary, brokenDependencies: broken,
     preserveHistoricGrades: preserveGrades }));
   return impact;
@@ -21516,6 +21527,10 @@ function previewBackupRestoreImpact(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var comparison = compareBackupDiffWithLiveSpreadsheet({ backupData: validation.parsed, selectedDatasets: input.selectedDatasets, spreadsheet: ss });
     if (comparison.status !== "success") return comparison;
+    if (!validation.restoreEligible) {
+      comparison.canRestore = false;
+      comparison.blockedDatasets.push("BACKUP_SHA256_REQUIRED");
+    }
     var selected = comparison.selectedDatasets, createdAt = new Date().toISOString();
     var simulationId = "RESTORE-SIM-" + Utilities.getUuid();
     var createdBy = String(input._verifiedUserId || input.userId || "SYSTEM");
@@ -21530,7 +21545,8 @@ function previewBackupRestoreImpact(payload) {
       JSON.stringify(selected), JSON.stringify(comparison.datasets), comparison.impactHash, simulationHash,
       canRestore ? "PREVIEWED" : "PREVIEWED_BLOCKED", expiresAt, "", ""]);
     return { status: "success", simulationId: simulationId, simulationHash: simulationHash, expiresAt: expiresAt,
-      fileName: file.getName(), checksumValid: true, sha256Verified: validation.sha256Verified,
+      fileName: file.getName(), checksumValid: validation.isValid, checksumAlgorithm: validation.parsed.metadata.checksumAlgorithm,
+      sha256Verified: validation.sha256Verified, legacyChecksum: validation.legacyChecksum,
       restoreEligible: validation.restoreEligible, canRestore: canRestore,
       requireConfirmationCode: "RESTORE-CONFIRMED", impact: comparison };
   } finally { lock.releaseLock(); }
