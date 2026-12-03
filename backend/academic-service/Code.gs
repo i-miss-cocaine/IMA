@@ -8056,50 +8056,81 @@ function reconcileDocumentStorageIntegrity(payload) {
   if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   const docSheet = ss.getSheetByName("DocumentosEstudiante");
   const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-  if (!docSheet || !expSheet) return { status: "success", totalDocumentRecords: 0, validDocumentFiles: 0, orphanReferencesDetected: 0, missingFileDetails: [], reconciliationReport: { actionRecommended: "NONE", summaryMessage: "No hay documentos disponibles para conciliar." } };
+  if (!docSheet || !expSheet) return {
+    status: "success", totalDocumentRecords: 0, validDocumentFiles: 0, accessibleDocumentFiles: 0,
+    orphanReferencesDetected: 0, hashVerifiedCount: 0, hashMismatchCount: 0, hashMissingCount: 0,
+    missingFileDetails: [], unverifiedHashDocuments: [],
+    reconciliationReport: { actionRecommended: "NONE", summaryMessage: "No hay documentos disponibles para conciliar." }
+  };
   const expData = expSheet.getDataRange().getValues();
   if (!expData.length || String(expData[0][0] || "").trim().toUpperCase() !== "EXPEDIENTEID" ||
       String(expData[0][1] || "").trim().toUpperCase() !== "PERSONAID") return { status: "error", code: "STUDENT_FILE_SCHEMA_INVALID" };
   const expCounts = Object.create(null);
-  expData.slice(1).forEach(function(row) { const id = String(row[0] || "").trim(); if (id) expCounts[id] = (expCounts[id] || 0) + 1; });
+  expData.slice(1).forEach(function(row) {
+    const id = String(row[0] || "").trim();
+    if (id) expCounts[id] = (expCounts[id] || 0) + 1;
+  });
   const docRows = docSheet.getDataRange().getValues().slice(1);
-  const missingFiles = [], validFiles = [];
-  let scopedDocumentCount = 0, orphanRefCount = 0;
+  const missingFiles = [], unverifiedHashes = [], validFiles = [];
+  let scopedDocumentCount = 0, orphanRefCount = 0, accessibleFileCount = 0;
+  let hashVerifiedCount = 0, hashMismatchCount = 0, hashMissingCount = 0;
   for (let i = 0; i < docRows.length; i++) {
     const row = docRows[i], docId = String(row[0] || "").trim(), expedienteId = String(row[1] || "").trim();
     if (!docId || !expedienteId || expCounts[expedienteId] !== 1) continue;
     const ownership = assertResourceOwnershipForScope_(ss, scope, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ", request);
     if (!ownership || ownership.authorized !== true) continue;
     scopedDocumentCount++;
-    const fileId = extractDriveFileId(row[4]);
-    if (!fileId) continue;
-    try {
-      const driveFile = DriveApp.getFileById(fileId);
-      if (driveFile && !driveFile.isTrashed()) validFiles.push(docId);
-      else {
-        orphanRefCount++;
-        missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: "FILE_TRASHED_OR_MISSING", rowIndex: i + 2 });
-      }
-    } catch (_) {
+    const fileId = String(row[5] || "").trim() || extractDriveFileId(row[6]);
+    if (!fileId) {
       orphanRefCount++;
-      missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: "FILE_UNAVAILABLE", rowIndex: i + 2 });
+      missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: "FILE_REFERENCE_MISSING", rowIndex: i + 2 });
+      continue;
     }
+    const expectedHash = String(row[15] || row[14] || "").trim().toLowerCase();
+    if (!expectedHash || !/^[a-f0-9]{64}$/.test(expectedHash)) {
+      try {
+        getPrivateStudentDocumentFile_(fileId, row[4], { makePrivate: false });
+        accessibleFileCount++;
+        hashMissingCount++;
+        unverifiedHashes.push({ docId: docId, expedienteId: expedienteId, reason: "DOCUMENT_HASH_MISSING", rowIndex: i + 2 });
+      } catch (error) {
+        orphanRefCount++;
+        missingFiles.push({ docId: docId, expedienteId: expedienteId,
+          reason: String(error && error.message || "FILE_UNAVAILABLE"), rowIndex: i + 2 });
+      }
+      continue;
+    }
+    const integrity = verifyDocumentIntegritySha256(fileId, expectedHash, row[4], docId);
+    if (integrity && integrity.status === "success" && integrity.verified === true) {
+      accessibleFileCount++;
+      hashVerifiedCount++;
+      validFiles.push(docId);
+      continue;
+    }
+    const integrityCode = String(integrity && integrity.code || "DOCUMENT_INTEGRITY_CHECK_FAILED");
+    if (integrityCode === "DOCUMENT_HASH_MISMATCH") hashMismatchCount++;
+    orphanRefCount++;
+    missingFiles.push({ docId: docId, expedienteId: expedienteId, reason: integrityCode, rowIndex: i + 2 });
   }
-  logStructuredEvent("ACADEMIC", "reconcileDocumentStorageIntegrity", "WARN", "DOC_STORAGE_RECONCILED",
-    "Conciliación documental completada. Total: " + scopedDocumentCount + ", Válidos: " + validFiles.length + ", Inconsistencias: " + orphanRefCount,
-    { missingFilesCount: orphanRefCount, scopedDocumentCount: scopedDocumentCount }, actor.role);
+  const actionRecommended = orphanRefCount > 0 ? "REVIEW_ORPHAN_DOCUMENTS" :
+    (hashMissingCount > 0 ? "BACKFILL_DOCUMENT_HASHES" : "NONE");
+  const summaryMessage = orphanRefCount > 0
+    ? "Se detectaron " + orphanRefCount + " archivos ausentes o con hash discrepante; hashes verificados: " + hashVerifiedCount + "."
+    : (hashMissingCount > 0
+      ? "Los archivos están accesibles, pero " + hashMissingCount + " documentos históricos carecen de hash verificable."
+      : "Todos los archivos documentales del ámbito consultado superaron la verificación SHA-256.");
+  logStructuredEvent("ACADEMIC", "reconcileDocumentStorageIntegrity",
+    orphanRefCount > 0 || hashMissingCount > 0 ? "WARN" : "INFO", "DOC_STORAGE_RECONCILED",
+    summaryMessage, { missingFilesCount: orphanRefCount, hashVerifiedCount: hashVerifiedCount,
+      hashMismatchCount: hashMismatchCount, hashMissingCount: hashMissingCount, scopedDocumentCount: scopedDocumentCount }, actor.role);
   return {
     status: "success", totalDocumentRecords: scopedDocumentCount, validDocumentFiles: validFiles.length,
-    orphanReferencesDetected: orphanRefCount, missingFileDetails: missingFiles,
-    reconciliationReport: {
-      actionRecommended: orphanRefCount > 0 ? "REVIEW_ORPHAN_DOCUMENTS" : "NONE",
-      summaryMessage: orphanRefCount === 0 ? "Todos los documentos del ámbito consultado cuentan con archivos válidos en Drive." :
-        "Se detectaron " + orphanRefCount + " referencias con archivos inaccesibles o eliminados en el ámbito consultado."
-    }
+    accessibleDocumentFiles: accessibleFileCount, orphanReferencesDetected: orphanRefCount,
+    hashVerifiedCount: hashVerifiedCount, hashMismatchCount: hashMismatchCount, hashMissingCount: hashMissingCount,
+    missingFileDetails: missingFiles, unverifiedHashDocuments: unverifiedHashes,
+    reconciliationReport: { actionRecommended: actionRecommended, summaryMessage: summaryMessage }
   };
 }
-
-// [TAREA-F6-009] [TAREA-F6-034] [Fase 6: Observabilidad y Mantenimiento Preventivo] - Módulo de salud, diagnóstico, métricas de tráfico y sanitización de registros de errores conforme al contrato común
 function getServiceHealthDiagnostics(payload) {
   const role = payload && payload._verifiedRole;
   const actorId = payload && payload._verifiedUserId;
