@@ -1932,28 +1932,39 @@ function accountingImportSummarizeBatch_(ss, executionId, batchSize) {
 
 function accountingImportUpdateAuditProgress_(ss, executionId, summary, batchSize) {
   return accountingWithImportLock_(function() {
+    var freshSummary = accountingImportSummarizeBatch_(ss, executionId, batchSize);
     var sheet = accountingImportEnsureAuditSheet_(ss), rowNumber = accountingImportFindAuditRow_(sheet, executionId);
     if (!rowNumber) throw new Error("IMPORT_BATCH_NOT_FOUND");
     var row = sheet.getDataRange().getValues()[rowNumber - 1] || [];
     var oldMeta = {};
     try { oldMeta = JSON.parse(String(row[7] || "{}")); } catch (ignored) {}
     oldMeta.batch = Object.assign({}, oldMeta.batch || {}, {
-      ultimoBloqueIndice: summary.ultimoBloqueIndice,
-      totalBloques: summary.totalBloques,
+      ultimoBloqueIndice: freshSummary.ultimoBloqueIndice,
+      totalBloques: freshSummary.totalBloques,
       tamanoBloque: batchSize,
-      totalFilas: summary.total,
-      completadas: summary.completadas,
-      omitidas: summary.omitidas,
-      rechazadas: summary.rechazadas,
-      erroresRecuperables: summary.erroresRecuperables,
-      pendientes: summary.pendientes,
-      procesando: summary.procesando
+      totalFilas: freshSummary.total,
+      completadas: freshSummary.completadas,
+      omitidas: freshSummary.omitidas,
+      rechazadas: freshSummary.rechazadas,
+      erroresRecuperables: freshSummary.erroresRecuperables,
+      pendientes: freshSummary.pendientes,
+      procesando: freshSummary.procesando
     });
-    sheet.getRange(rowNumber, 6).setValue(summary.registrosEscritos);
+    sheet.getRange(rowNumber, 6).setValue(freshSummary.registrosEscritos);
     sheet.getRange(rowNumber, 8).setValue(JSON.stringify(oldMeta));
-    sheet.getRange(rowNumber, 9).setValue(summary.estado);
-    sheet.getRange(rowNumber, 10).setValue(JSON.stringify(summary.errores || []));
-    return oldMeta.batch;
+    sheet.getRange(rowNumber, 9).setValue(freshSummary.estado);
+    sheet.getRange(rowNumber, 10).setValue(JSON.stringify(freshSummary.errores || []));
+    var fileAudit = ss.getSheetByName("AuditoriaMigracionesArchivos");
+    if (fileAudit) {
+      var fileRows = fileAudit.getDataRange().getValues(), fileMatches = [];
+      for (var i = 1; i < fileRows.length; i++) if (String(fileRows[i][0] || "") === String(executionId)) fileMatches.push(i + 1);
+      if (fileMatches.length > 1) throw new Error("MIGRATION_FILE_HASH_AUDIT_AMBIGUOUS");
+      if (fileMatches.length === 1) {
+        fileAudit.getRange(fileMatches[0], 11).setValue(freshSummary.estado);
+        fileAudit.getRange(fileMatches[0], 12).setValue(freshSummary.registrosEscritos);
+      }
+    }
+    return freshSummary;
   });
 }
 
@@ -2037,9 +2048,8 @@ function accountingImportProcessBatch_(ss, executionId, input, batchSize) {
   }
   var metadata = accountingImportReadAuditMetadata_(ss, executionId).metadata;
   var savedBatchSize = Number(metadata.batch && metadata.batch.batchSize || batchSize);
-  var summary = accountingImportSummarizeBatch_(ss, executionId, savedBatchSize);
-  accountingImportUpdateAuditProgress_(ss, executionId, summary, savedBatchSize);
-  accountingImportUpdateFileHashAudit_(ss, executionId, summary.estado, summary.registrosEscritos);
+  var summary = accountingImportUpdateAuditProgress_(ss, executionId, null, savedBatchSize) ||
+    accountingImportSummarizeBatch_(ss, executionId, savedBatchSize);
   summary.detencionPorPermiso = stopForFatal;
   return summary;
 }
@@ -2075,7 +2085,7 @@ function resumeFailedImportBatch(payload) {
     var summary = accountingImportProcessBatch_(ss, executionId, input, batchSize);
     return accountingImportBuildResponse_(executionId, summary, meta.warnings || []);
   } catch (error) {
-    return { status: "error", code: String(error && error.message || "IMPORT_BATCH_RESUME_FAILED") };
+    return { status: "error", code: String(error && error.message || "IMPORT_BATCH_RESUME_FAILED"), ejecucionId: executionId };
   }
 }
 
@@ -2163,7 +2173,8 @@ function importDataWithColumnMapping(payload) {
     var summary = accountingImportProcessBatch_(ss, batch.executionId, input, batch.batchSize);
     return accountingImportBuildResponse_(batch.executionId, summary, preview.advertencias || []);
   } catch (error) {
-    return { status: "error", code: String(error && error.message || "MIGRATION_BATCH_INITIALIZATION_FAILED") };
+    return { status: "error", code: String(error && error.message || "MIGRATION_BATCH_INITIALIZATION_FAILED"),
+      ejecucionId: typeof batch !== "undefined" && batch ? batch.executionId : "" };
   }
 }
 

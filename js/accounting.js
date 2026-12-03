@@ -3272,6 +3272,7 @@ function restoreMigrationImportBatchState_() {
 
 function updateMigrationImportBatchState_(response) {
   if (response && response.ejecucionId) migrationImportExecutionId = String(response.ejecucionId);
+  if (response && response.status === "error" && response.ejecucionId) migrationImportBatchPending = true;
   if (response && response.estado === "completed") migrationImportBatchPending = false;
   else if (response && (response.puedeReanudar === true || response.estado === "partial" || response.estado === "processing")) {
     migrationImportBatchPending = true;
@@ -3691,6 +3692,10 @@ function renderMigrationImportModule(container) {
       if (response && response.status === "success") {
         updateMigrationImportBatchState_(response);
         if (results) results.textContent = renderMigrationImportBatchProgress_(response);
+      } else if (response && response.ejecucionId) {
+        updateMigrationImportBatchState_(response);
+        if (results) results.textContent = "La importación requiere reanudación: " + String(response.code || "Estado recuperable") +
+          ". Identificador: " + migrationImportExecutionId;
       } else if (results) {
         results.textContent = "La importación no se completó: " + String(response && (response.message || response.code) || "Error desconocido");
       }

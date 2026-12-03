@@ -27,4 +27,4 @@ jobs:
       - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js
       - run: node --check < backend/accounting-service/Code.gs
       - run: node --check < js/accounting.js
-      - run: git diff --check
+      - run: git diff --check HEAD^ HEAD

@@ -145,4 +145,3 @@ test("un worker vencido no puede sobrescribir el estado de una fila reclamada po
   assert.equal(rows[1][9], "procesando");
   assert.equal(rows[1][12], "lease-new");
 });
-
