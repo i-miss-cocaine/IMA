@@ -5322,10 +5322,11 @@ function validateEvidenceFileAndPermissions(payload) {
 
 // Lectura directa del documento: el dispatcher aplica el permiso RBAC una sola vez.
 function getStudentDocumentFile(payload) {
-  const request=payload||{};
-  const operation=String(request.operation||"DOWNLOAD").trim().toUpperCase();
-  if(operation!=="PREVIEW"&&operation!=="DOWNLOAD")return {status:"error",code:"DOCUMENT_ACCESS_OPERATION_INVALID",message:"Operación documental no válida."};
-  return getStudentDocumentFile_(Object.assign({},request,{operation:operation}));
+  const request = payload || {}, operation = String(request.operation || "DOWNLOAD").trim().toUpperCase();
+  if (["PREVIEW", "DOWNLOAD", "VERIFY"].indexOf(operation) === -1) {
+    return { status:"error", code:"DOCUMENT_ACCESS_OPERATION_INVALID", message:"Operación documental no válida." };
+  }
+  return getStudentDocumentFile_(Object.assign({}, request, { operation:operation }));
 }
 
 // [REQ-EXP-001] [Fase 1: Registro y Expediente de Estudiantes] - Service backend endpoint (getStudentFile) para consulta y visualización del expediente digital del estudiante.
@@ -18838,46 +18839,31 @@ function computeDocumentSHA256(contentOrBase64) {
   let rawBytes;
   const isByteArray = Array.isArray(contentOrBase64) ||
     (typeof Uint8Array !== "undefined" && contentOrBase64 instanceof Uint8Array);
-  if (isByteArray) {
-    rawBytes = Array.from(contentOrBase64);
-  } else if (contentOrBase64 && typeof contentOrBase64.getBytes === "function") {
-    rawBytes = Array.from(contentOrBase64.getBytes());
-  } else if (typeof contentOrBase64 === "string") {
-    if (typeof Utilities !== "undefined" && Utilities.base64Decode &&
-        /^data:[^,]*;base64,/i.test(contentOrBase64)) {
-      rawBytes = Array.from(Utilities.base64Decode(contentOrBase64.slice(contentOrBase64.indexOf(",") + 1)));
-    } else if (typeof Utilities !== "undefined" && Utilities.newBlob) {
-      rawBytes = Array.from(Utilities.newBlob(contentOrBase64).getBytes());
-    } else {
-      rawBytes = Array.from(Buffer.from(contentOrBase64, "utf8"));
-    }
-  } else {
-    throw new Error("DOCUMENT_HASH_INPUT_TYPE_INVALID");
-  }
+  if (isByteArray) rawBytes = Array.from(contentOrBase64);
+  else if (contentOrBase64 && typeof contentOrBase64.getBytes === "function") rawBytes = Array.from(contentOrBase64.getBytes());
+  else if (typeof contentOrBase64 === "string") {
+    const dataUri = contentOrBase64.match(/^data:[^,]*;base64,([A-Za-z0-9+/]+={0,2})$/i);
+    if (dataUri) {
+      if (typeof Utilities !== "undefined" && Utilities.base64Decode) rawBytes = Array.from(Utilities.base64Decode(dataUri[1]));
+      else rawBytes = Array.from(Buffer.from(dataUri[1], "base64"));
+    } else if (typeof Utilities !== "undefined" && Utilities.newBlob) rawBytes = Array.from(Utilities.newBlob(contentOrBase64).getBytes());
+    else rawBytes = Array.from(Buffer.from(contentOrBase64, "utf8"));
+  } else throw new Error("DOCUMENT_HASH_INPUT_TYPE_INVALID");
   if (!rawBytes.length) return "";
-  let digest;
+  const signedBytes = rawBytes.map(function(value) {
+    const byte = ((Number(value) % 256) + 256) % 256;
+    if (!isFinite(byte)) throw new Error("DOCUMENT_HASH_INPUT_TYPE_INVALID");
+    return byte > 127 ? byte - 256 : byte;
+  });
   if (typeof Utilities !== "undefined" && Utilities.computeDigest) {
-    digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, rawBytes);
-    return digest.map(function(b) {
-      return ("0" + ((Number(b) + 256) % 256).toString(16)).slice(-2);
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, signedBytes);
+    if (!digest || digest.length !== 32) throw new Error("DOCUMENT_SHA256_FAILED");
+    return digest.map(function(byte) {
+      return ("0" + ((Number(byte) + 256) % 256).toString(16)).slice(-2);
     }).join("");
   }
-  return require("crypto").createHash("sha256").update(Buffer.from(rawBytes)).digest("hex");
+  return require("crypto").createHash("sha256").update(Buffer.from(signedBytes)).digest("hex");
 }
-
-function ensureStudentDocumentSchema_(sheet) {
-  const headers = ["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileId","DriveUrl",
-    "FechaRecepcion","FechaVencimiento","EstadoRevision","SubidoPor","ValidadoPor","Observaciones","VersionDocumento","SHA256",
-    "HashSHA256","ImportBatchID","DocumentoReferenciaID"];
-  const current = sheet.getRange(1,1,1,Math.max(1,sheet.getLastColumn())).getValues()[0] || [];
-  headers.forEach(function(header,index) {
-    const actual = String(current[index] || "").trim();
-    if (!actual) sheet.getRange(1,index+1).setValue(header);
-    else if (actual.toLowerCase() !== header.toLowerCase()) throw new Error("STUDENT_DOCUMENT_SCHEMA_MISMATCH:" + (index+1));
-  });
-  return sheet;
-}
-
 function ensureDocumentVersionHistorySchema_(sheet) {
   const headers = ["VersionID","DocumentoID","NombreArchivo","DriveFileId","DriveUrl","FechaCreacion","ArchivadoPor",
     "MotivoArchivado","FechaArchivado","VersionDocumento","SHA256"];
@@ -19056,7 +19042,9 @@ function getStudentDocuments(payload) {
       nombreArchivo: row[4], fechaRecepcion: row[7], fechaVencimiento: row[8], estadoRevision: row[9],
       subidoPor: row[10], validadoPor: row[11], observaciones: row[12], tieneArchivo: !!fileId,
       versionDocumento: version, importBatchId: String(row[16] || ""), documentoReferenciaId: String(row[17] || ""),
-      esReferenciaSinCopia: !!String(row[17] || ""), totalVersionesPrevias: versions.length, historialVersiones: versions };
+      esReferenciaSinCopia: !!String(row[17] || ""),
+      integrityStatus: /^[a-f0-9]{64}$/i.test(String(row[15] || row[14] || "")) ? "PENDIENTE_VERIFICACION" : "SIN_HASH_REGISTRADO",
+      totalVersionesPrevias: versions.length, historialVersiones: versions };
   });
   if (isAuditor) {
     const auditorDocuments = mapped.map(function(document) {
@@ -19088,46 +19076,47 @@ function getStudentDocuments(payload) {
 }
 
 function getStudentDocumentFile_(payload) {
-  const p = payload || {};
-  const documentId = String(p.documentoId || "").trim();
+  const p = payload || {}, documentId = String(p.documentoId || "").trim();
+  const operation = String(p.operation || "DOWNLOAD").trim().toUpperCase();
   if (!documentId) throw new Error("documentoId requerido.");
   const actor = getVerifiedAcademicIdentity_(p);
-  if (!actor || actor.authorized !== true || !actor.userId) return {status:"error",code:actor && actor.code || "VERIFIED_IDENTITY_REQUIRED",message:"Documento no disponible."};
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ss.getSheetByName("DocumentosEstudiante");
+  if (!actor || actor.authorized !== true || !actor.userId) return { status:"error", code:actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message:"Documento no disponible." };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("DocumentosEstudiante");
   const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
-  if (!sheet) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+  if (!sheet) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
   const matches = sheet.getDataRange().getValues().slice(1).filter(function(row) {
     return String(row[0] || "").trim() === documentId;
   });
-  if (matches.length !== 1) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+  if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
   const row = matches[0];
-  if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
-  if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
-  const access = assertStudentDocumentScopeAccess_(p,ss,sheet,row,expSheet);
-  if (!access || access.authorized !== true) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
-  const version = String(row[13] || "").trim();
-  const fileId=String(row[5] || "").trim();
-  if(!fileId)return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",message:"El documento no tiene un archivo asociado."};
-  try {
-    const file=DriveApp.getFileById(fileId);
-    if(file.isTrashed())return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",message:"El documento no está disponible."};
-    if(file.getSharingAccess&&file.getSharingAccess()!==DriveApp.Access.PRIVATE)return {status:"error",code:"DOCUMENT_FILE_NOT_PRIVATE",message:"El documento no está disponible."};
-    const blob=file.getBlob(),bytes=blob.getBytes();
-    if(!bytes||!bytes.length)return {status:"error",code:"DOCUMENT_FILE_EMPTY",message:"El documento no está disponible."};
-    return {status:"success",documentoId:documentId,fileName:file.getName(),mimeType:(blob.getContentType?blob.getContentType():file.getMimeType()),
-      fileData:Utilities.base64Encode(bytes),sizeBytes:bytes.length,versionDocumento:version,
-      documentoReferenciaId:String(row[17] || ""),esReferenciaSinCopia:!!String(row[17] || "")};
-  } catch (error) {
-    return {status:"error",code:String(error && error.message || "DOCUMENT_FILE_UNAVAILABLE"),message:"El documento no está disponible."};
-  }
+  if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
+  if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
+  const access = assertStudentDocumentScopeAccess_(p, ss, sheet, row, expSheet);
+  if (!access || access.authorized !== true) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
+  const fileId = String(row[5] || "").trim();
+  if (!fileId) return { status:"error", code:"DOCUMENT_FILE_UNAVAILABLE", message:"El documento no tiene un archivo asociado." };
+  const integrity = verifyDocumentIntegritySha256(fileId, row[15] || row[14], row[4], documentId);
+  if (integrity.status !== "success") return { status:"error", code:integrity.code || "DOCUMENT_INTEGRITY_CHECK_FAILED",
+    message:"El documento no superó la verificación de integridad." };
+  if (operation === "VERIFY") return { status:"success", documentoId:documentId, verified:true,
+    hashSHA256:integrity.hashSHA256, sizeBytes:integrity.sizeBytes, versionDocumento:String(row[13] || "") };
+  return { status:"success", documentoId:documentId, fileName:integrity.fileName, mimeType:integrity.mimeType,
+    fileData:Utilities.base64Encode(integrity.bytes), sizeBytes:integrity.sizeBytes,
+    versionDocumento:String(row[13] || ""), documentoReferenciaId:String(row[17] || ""),
+    esReferenciaSinCopia:!!String(row[17] || ""), hashSHA256:integrity.hashSHA256 };
 }
-
-function getPrivateStudentDocumentFile_(fileId,fallbackName,options){
-  const opts=options||{},id=String(fileId||"").trim();if(!id)throw new Error("DOCUMENT_FILE_REFERENCE_MISSING");
-  const file=DriveApp.getFileById(id);if(!file||file.isTrashed())throw new Error("DOCUMENT_FILE_UNAVAILABLE");
-  if(file.getSharingAccess&&file.getSharingAccess()!==DriveApp.Access.PRIVATE){if(opts.makePrivate!==true)throw new Error("DOCUMENT_FILE_NOT_PRIVATE");file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);if(file.getSharingAccess()!==DriveApp.Access.PRIVATE)throw new Error("DOCUMENT_FILE_NOT_PRIVATE");}
-  return {file,fileName:String(file.getName?file.getName():fallbackName||"").trim()};
+function getPrivateStudentDocumentFile_(fileId, fallbackName, options) {
+  const opts = options || {}, id = String(fileId || "").trim();
+  if (!id) throw new Error("DOCUMENT_FILE_REFERENCE_MISSING");
+  const file = DriveApp.getFileById(id);
+  if (!file || typeof file.isTrashed !== "function" || file.isTrashed()) throw new Error("DOCUMENT_FILE_UNAVAILABLE");
+  if (typeof file.getSharingAccess !== "function") throw new Error("DOCUMENT_FILE_PRIVACY_UNVERIFIED");
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    if (opts.makePrivate !== true) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
+    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
+  }
+  return { file:file, fileName:String(file.getName ? file.getName() : fallbackName || "").trim() };
 }
 function restoreDocumentVersion(payload) {
   const p = payload || {};
@@ -19159,7 +19148,8 @@ function restoreDocumentVersion(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) return { status: "error", code: "DOCUMENT_RESTORE_LOCK_UNAVAILABLE", message: "Documento o versión no disponible." };
-    const freshActor = getVerifiedAcademicIdentity_(p);
+    const freshPayload = freshStudentDocumentRequestPayload_(p);
+    const freshActor = getVerifiedAcademicIdentity_(freshPayload);
     if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== actorId ||
         String(freshActor.role || "").trim() !== actorRole) {
       return { status: "error", code: "SESSION_IDENTITY_CHANGED", message: "Documento o versión no disponible." };
@@ -19167,7 +19157,7 @@ function restoreDocumentVersion(payload) {
     const fresh = findDocument(docSheet);
     if (fresh.matches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
     const docIdx = fresh.matches[0].index, currDoc = fresh.matches[0].row;
-    const freshAccess = assertStudentDocumentScopeAccess_(p, ss, docSheet, currDoc, expSheet);
+    const freshAccess = assertStudentDocumentScopeAccess_(freshPayload, ss, docSheet, currDoc, expSheet);
     if (!freshAccess || freshAccess.authorized !== true || ["SELF", "GUARDIAN"].indexOf(freshAccess.accessType) !== -1) {
       return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
     }
@@ -19185,13 +19175,22 @@ function restoreDocumentVersion(payload) {
     if (!targetVersion || !String(targetVer[3] || "").trim() || !/^[a-f0-9]{64}$/.test(targetHash)) {
       return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no dispone de archivo, versión o hash verificable." };
     }
-    let targetVerified;
-    try { targetVerified = getPrivateStudentDocumentFile_(targetVer[3], targetVer[2], { makePrivate: false }); }
-    catch (_) { return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no supera la verificación de integridad." }; }
-    if (!targetVerified || !targetVerified.fileName) return { status: "error", code: "DOCUMENT_VERSION_INTEGRITY_UNVERIFIED", message: "La versión histórica no supera la verificación de integridad." };
+    const targetVerified = verifyDocumentIntegritySha256(targetVer[3], targetHash, targetVer[2], documentoId);
+    if (!targetVerified || targetVerified.status !== "success") {
+      return { status:"error", code:"DOCUMENT_VERSION_INTEGRITY_UNVERIFIED",
+        detail:targetVerified && targetVerified.code || "DOCUMENT_HASH_MISMATCH",
+        message:"La versión histórica no supera la verificación de integridad." };
+    }
     const now = new Date(), currentFileId = String(currDoc[5] || "").trim();
     const currentHash = String(currDoc[15] || currDoc[14] || "").trim().toLowerCase();
-    if (currentFileId) getPrivateStudentDocumentFile_(currentFileId, currDoc[4], { makePrivate: true });
+    if (currentFileId) {
+      const currentVerified = verifyDocumentIntegritySha256(currentFileId, currentHash, currDoc[4], documentoId);
+      if (!currentVerified || currentVerified.status !== "success") {
+        return { status:"error", code:"DOCUMENT_CURRENT_INTEGRITY_UNVERIFIED",
+          detail:currentVerified && currentVerified.code || "DOCUMENT_HASH_MISSING",
+          message:"El documento actual no supera la verificación de integridad." };
+      }
+    } else if (currentHash) return { status:"error", code:"DOCUMENT_HASH_INDEX_CORRUPT", message:"Documento o versión no disponible." };
     const previousDocumentRow = currDoc.slice(0, 18);
     while (previousDocumentRow.length < 18) previousDocumentRow.push("");
     const updated = currDoc.slice(0, 18);
@@ -19206,6 +19205,7 @@ function restoreDocumentVersion(payload) {
     updated[13] = targetVersion;
     updated[14] = targetHash;
     updated[15] = targetHash;
+    updated[17] = "";
     const versionHistoryId = "VER-" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
     try {
       verSheet.appendRow([versionHistoryId, documentoId, currDoc[4] || "", currentFileId, "",
@@ -23932,90 +23932,316 @@ function removeTeacherFromAcademicArea(payload) {
   }
 }
 
-function uploadStudentDocument(payload) {
-  const p=payload||{},expedienteId=String(p.expedienteId||"").trim(),solicitudId=String(p.solicitudId||"").trim();
-  const tipoDocumento=String(p.tipoDocumento||"").trim(),fileName=String(p.fileName||"").trim(),fileData=p.fileData;
-  const fechaVencimiento=p.fechaVencimiento||"",observaciones=p.observaciones||"",importBatchId=String(p.importBatchId||p.loteImportacionId||"").trim();
-  if((!expedienteId&&!solicitudId)||!tipoDocumento||!fileData||!fileName)throw new Error("expedienteId o solicitudId, tipoDocumento, fileName y fileData son requeridos.");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=assertStudentRequestScopeAccess_(p,ss,expedienteId,solicitudId);
-  if(!access||!access.authorized)return {status:"error",code:access&&access.code||"RESOURCE_SCOPE_DENIED",message:"Acceso denegado."};
-  const actor=getVerifiedAcademicIdentity_(p);
-  if(!actor||actor.authorized!==true||!actor.userId)return {status:"error",code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED",message:"Acceso denegado."};
-  const normalizedFileName=fileName.trim(),lowerFileName=normalizedFileName.toLowerCase();
-  if(/[\/\\\u0000-\u001F]/.test(normalizedFileName))throw new Error("FILE_INVALID_NAME");
-  const blockedExtensions=[".exe",".bat",".cmd",".sh",".msi",".dll",".com",".scr",".vbs",".js",".jar",".ps1",".apk"];
-  const nameParts=lowerFileName.split(".");
-  if(blockedExtensions.some(ext=>lowerFileName.endsWith(ext))||nameParts.slice(1,-1).some(part=>blockedExtensions.indexOf("."+part)!==-1))throw new Error("DANGEROUS_FILE_EXTENSION");
-  let base64=String(fileData),mimeType="";
-  if(/^data:/i.test(base64)){const comma=base64.indexOf(","),header=comma>=0?base64.slice(0,comma):"",m=header.match(/^data:([^;,]+)(?:;[^,]*)?;base64$/i);if(comma<0||!m)throw new Error("FILE_DATA_URI_INVALID");mimeType=String(m[1]||"").toLowerCase();base64=base64.slice(comma+1);}
-  base64=base64.replace(/\s/g,"");if(!base64)throw new Error("FILE_DATA_EMPTY");
-  const bytes=Utilities.base64Decode(base64);if(!bytes||!bytes.length)throw new Error("FILE_DATA_EMPTY");if(bytes.length>50*1024*1024)throw new Error("FILE_SIZE_LIMIT");
-  if(!mimeType){const ext=(fileName.match(/\.([^.]+)$/)||[])[1],map={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",heic:"image/heic",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",m4v:"video/mp4",avi:"video/x-msvideo",mkv:"video/x-matroska","3gp":"video/3gpp",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",txt:"text/plain",csv:"text/csv"};mimeType=map[String(ext||"").toLowerCase()]||"application/octet-stream";}
-  const folder=getOrCreatePrivateStudentDocumentFolder_(),lock=LockService.getScriptLock();let hasLock=false,createdFile=null,persisted=false,docId="",version="",sheet=null,existingIdx=-1;
-  let historySheet=null,historyId="",historyAppendAttempted=false,previousDocumentRow=null,expectedDocumentRow=null;
-  try{
-    hasLock=lock.tryLock(10000);if(!hasLock)throw new Error("DOCUMENT_UPLOAD_LOCK_UNAVAILABLE");
-    sheet=ensureStudentDocumentSchema_(getOrCreateSheet(ss,"DocumentosEstudiante"));
-    historySheet=ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss,"HistorialVersionesDocumentos"));
-    const rows=sheet.getDataRange().getValues();
-    const ex=expedienteId.toLowerCase(),sol=solicitudId.toLowerCase(),tipo=tipoDocumento.toLowerCase();
-    for(let i=1;i<rows.length;i++){const re=String(rows[i][1]||"").trim().toLowerCase(),rs=String(rows[i][2]||"").trim().toLowerCase(),rt=String(rows[i][3]||"").trim().toLowerCase();const match=ex&&sol?re===ex&&rs===sol:ex?re===ex:rs===sol;if(match&&rt===tipo){if(existingIdx!==-1)throw new Error("STUDENT_DOCUMENT_RECORD_AMBIGUOUS");existingIdx=i;}}
-    const now=new Date();createdFile=folder.createFile(Utilities.newBlob(bytes,mimeType,fileName));createdFile.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
-    if(createdFile.getSharingAccess&&createdFile.getSharingAccess()!==DriveApp.Access.PRIVATE)throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
-    if(existingIdx!==-1){const old=rows[existingIdx],oldHash=String(old[15]||old[14]||"").trim().toLowerCase();docId=String(old[0]||"").trim();
-      previousDocumentRow=old.slice(0,18);while(previousDocumentRow.length<18)previousDocumentRow.push("");
-      version=nextStudentDocumentVersion_(old[13]);const updated=old.slice(0,18);while(updated.length<18)updated.push("");
-      updated[4]=fileName;updated[5]=createdFile.getId();updated[6]="";updated[7]=now;updated[8]=fechaVencimiento;updated[9]="EnRevision";updated[10]=actor.userId;updated[11]="";updated[12]=observaciones;updated[13]=version;updated[14]="";updated[15]="";updated[16]=importBatchId||String(old[16]||"");updated[17]="";
-      expectedDocumentRow=updated.slice();
-      historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase();
-      historyAppendAttempted=true;
-      historySheet.appendRow([historyId,docId,old[4]||"",old[5]||"","",old[7]||now,actor.userId,"Sustitución por nueva versión subida",now,String(old[13]||"legacy"),oldHash]);
-      sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
-    }else{const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);docId=String(id&&id.generatedId||"").trim();if(!docId)throw new Error("STUDENT_DOCUMENT_ID_GENERATION_FAILED");version="1.0";
-      expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,fechaVencimiento,"EnRevision",actor.userId,"",observaciones,version,"","",importBatchId,""];
-      sheet.appendRow(expectedDocumentRow);
+
+function freshStudentDocumentRequestPayload_(payload) {
+  const fresh = Object.assign({}, payload || {});
+  ["_imaVerifiedAcademicIdentity", "_imaVerifiedSessionToken", "_imaVerifiedSessionClaims",
+    "_imaAuthorizationCache", "_imaDepartmentScope"].forEach(function(key) { delete fresh[key]; });
+  return fresh;
+}
+function getStudentDocumentDuplicatePolicy_(ss) {
+  return absenceInstitutionalPolicyValue_(ss, "POLITICA_DUPLICADOS_DOCUMENTALES",
+    ["RECHAZAR_DUPLICADO_EXACTO", "CREAR_ENLACE_REFERENCIA_SIN_DUPLICAR_ARCHIVO"],
+    "RECHAZAR_DUPLICADO_EXACTO");
+}
+function findStudentDocumentHashMatches_(documentRows, historyRows, expectedHash) {
+  const hash = String(expectedHash || "").trim().toLowerCase();
+  const matches = [];
+  (documentRows || []).forEach(function(row, index) {
+    if (index === 0) return;
+    const storedHash = String(row[15] || row[14] || "").trim().toLowerCase();
+    if (!storedHash || storedHash !== hash) return;
+    matches.push({ sourceType: "CURRENT", documentId: String(row[0] || "").trim(),
+      fileId: String(row[5] || "").trim(), fileName: String(row[4] || "").trim(), hash: storedHash,
+      importBatchId: String(row[16] || "").trim(), referenceId: String(row[17] || "").trim(),
+      version: String(row[13] || "").trim(), row: row });
+  });
+  (historyRows || []).forEach(function(row, index) {
+    if (index === 0) return;
+    const storedHash = String(row[10] || "").trim().toLowerCase();
+    if (!storedHash || storedHash !== hash) return;
+    matches.push({ sourceType: "HISTORY", documentId: String(row[1] || "").trim(),
+      fileId: String(row[3] || "").trim(), fileName: String(row[2] || "").trim(), hash: storedHash,
+      importBatchId: "", referenceId: "", version: String(row[9] || "").trim(), row: row });
+  });
+  return matches;
+}
+function verifyDocumentIntegritySha256(fileId, expectedHash, fallbackName, documentId) {
+  const expected = String(expectedHash || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(expected)) return { status: "error", code: "DOCUMENT_HASH_MISSING" };
+  let record;
+  try { record = getPrivateStudentDocumentFile_(fileId, fallbackName, { makePrivate: false }); }
+  catch (error) { return { status: "error", code: String(error && error.message || "DOCUMENT_FILE_UNAVAILABLE") }; }
+  try {
+    const blob = record.file.getBlob(), bytes = blob.getBytes();
+    if (!bytes || !bytes.length) return { status: "error", code: "DOCUMENT_FILE_EMPTY" };
+    const actual = computeDocumentSHA256(bytes);
+    if (!/^[a-f0-9]{64}$/.test(actual) || actual !== expected) {
+      try { logStructuredEvent("ACADEMIC", "verifyDocumentIntegritySha256", "ERROR", "DOCUMENT_HASH_MISMATCH",
+        "El contenido binario no coincide con el hash SHA-256 registrado.",
+        { documentoId: String(documentId || ""), fileId: String(fileId || "") }, "SYSTEM"); } catch (_) {}
+      return { status: "error", code: "DOCUMENT_HASH_MISMATCH" };
     }
-    persisted=true;try{logStructuredEvent("ACADEMIC","uploadStudentDocument","INFO",existingIdx!==-1?"DOCUMENT_VERSION_UPDATED":"DOCUMENT_UPLOADED","Archivo privado guardado y vinculado al expediente.",{docId,expedienteId,solicitudId,tipoDocumento,fileName,mimeType,versionDocumento:version,sizeBytes:bytes.length},actor.role);}catch(_){}
-    return {status:"success",documentoId:docId,versionDocumento:version,mimeType,sizeBytes:bytes.length,tieneArchivo:true};
-  }catch(err){if(createdFile&&!persisted){
-    let matchingRows=[];
-    if(sheet&&docId){
-      try{const currentRows=sheet.getDataRange().getValues();for(let i=1;i<currentRows.length;i++)if(String(currentRows[i][0]||"").trim()===docId)matchingRows.push({row:currentRows[i],rowNumber:i+1});}
-      catch(reconcileError){throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: "+String(reconcileError&&reconcileError.message||reconcileError));}
-    }
-    const rowMatchesExpected=function(actual,expected){return !!actual&&!!expected&&expected.every(function(value,index){return String(actual[index]||"")===String(value||"");});};
-    if(matchingRows.length===1&&rowMatchesExpected(matchingRows[0].row,expectedDocumentRow)){
-      return {status:"success",documentoId:docId,versionDocumento:version,mimeType,sizeBytes:bytes.length,tieneArchivo:true,persistenciaRecuperada:true};
-    }
-    if(matchingRows.length>1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: DOCUMENT_ID_AMBIGUOUS");
-    const rollbackFailures=[];
-    if(existingIdx!==-1){
-      if(matchingRows.length!==1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: EXISTING_DOCUMENT_ROW_MISSING");
-      try{sheet.getRange(matchingRows[0].rowNumber,1,1,previousDocumentRow.length).setValues([previousDocumentRow]);}
-      catch(rollbackError){rollbackFailures.push("document row: "+String(rollbackError&&rollbackError.message||rollbackError));}
-    }else if(matchingRows.length===1){
-      try{sheet.deleteRow(matchingRows[0].rowNumber);}
-      catch(rollbackError){rollbackFailures.push("new document row: "+String(rollbackError&&rollbackError.message||rollbackError));}
-    }
-    if(historyAppendAttempted&&historySheet&&historyId){
-      try{
-        const historyRows=historySheet.getDataRange().getValues(),historyMatches=[];
-        for(let i=1;i<historyRows.length;i++)if(String(historyRows[i][0]||"").trim()===historyId)historyMatches.push(i+1);
-        if(historyMatches.length===1)historySheet.deleteRow(historyMatches[0]);
-        else if(historyMatches.length>1)rollbackFailures.push("duplicate version history ID");
-      }catch(rollbackError){rollbackFailures.push("version history: "+String(rollbackError&&rollbackError.message||rollbackError));}
-    }
-    if(rollbackFailures.length){
-      try{logStructuredEvent("ACADEMIC","uploadStudentDocument","ERROR","STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE",
-        "No fue posible completar la compensación de la carga documental.",
-        {docId:docId,historyId:historyId,rollbackFailures:rollbackFailures},"SYSTEM");}catch(_){}
-      throw new Error("STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE: "+rollbackFailures.join("; ")+"; original failure: "+String(err&&err.message||err));
-    }
-    rollbackPrivateStudentDocumentFile_(createdFile,err);
-  }throw err;}
-  finally{if(hasLock){try{lock.releaseLock();}catch(_){}}}
+    return { status: "success", verified: true, hashSHA256: actual, bytes: bytes, file: record.file,
+      fileName: record.fileName, mimeType: blob.getContentType ? blob.getContentType() : record.file.getMimeType(),
+      sizeBytes: bytes.length };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "DOCUMENT_INTEGRITY_CHECK_FAILED") };
+  }
 }
 
+function uploadStudentDocument(payload) {
+  const p = payload || {};
+  const expedienteId = String(p.expedienteId || "").trim(), solicitudId = String(p.solicitudId || "").trim();
+  const tipoDocumento = String(p.tipoDocumento || "").trim(), fileName = String(p.fileName || "").trim();
+  const fileData = p.fileData, fechaVencimiento = p.fechaVencimiento || "", observaciones = p.observaciones || "";
+  const importBatchId = String(p.importBatchId || p.loteImportacionId || "").trim();
+  if ((!expedienteId && !solicitudId) || !tipoDocumento || !fileData || !fileName) {
+    throw new Error("expedienteId o solicitudId, tipoDocumento, fileName y fileData son requeridos.");
+  }
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const access = assertStudentRequestScopeAccess_(p, ss, expedienteId, solicitudId);
+  if (!access || !access.authorized) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
+  const actor = getVerifiedAcademicIdentity_(p);
+  if (!actor || actor.authorized !== true || !actor.userId) {
+    return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", message: "Acceso denegado." };
+  }
+  if (/[\/\\\x00-\x1F]/.test(fileName)) throw new Error("FILE_INVALID_NAME");
+  const blockedExtensions = [".exe", ".bat", ".cmd", ".sh", ".msi", ".dll", ".com", ".scr", ".vbs", ".js", ".jar", ".ps1", ".apk"];
+  const lowerFileName = fileName.toLowerCase(), nameParts = lowerFileName.split(".");
+  if (blockedExtensions.some(function(ext) { return lowerFileName.endsWith(ext); }) ||
+      nameParts.slice(1, -1).some(function(part) { return blockedExtensions.indexOf("." + part) !== -1; })) {
+    throw new Error("DANGEROUS_FILE_EXTENSION");
+  }
+  let base64 = String(fileData), mimeType = "";
+  if (/^data:/i.test(base64)) {
+    const comma = base64.indexOf(","), header = comma >= 0 ? base64.slice(0, comma) : "";
+    const match = header.match(/^data:([^;,]+)(?:;[^,]*)?;base64$/i);
+    if (comma < 0 || !match) throw new Error("FILE_DATA_URI_INVALID");
+    mimeType = String(match[1] || "").toLowerCase();
+    base64 = base64.slice(comma + 1);
+  }
+  base64 = base64.replace(/\s/g, "");
+  if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 !== 0) throw new Error("FILE_DATA_INVALID");
+  const bytes = Utilities.base64Decode(base64);
+  if (!bytes || !bytes.length) throw new Error("FILE_DATA_EMPTY");
+  if (bytes.length > 50 * 1024 * 1024) throw new Error("FILE_SIZE_LIMIT");
+  const fileHash = computeDocumentSHA256(bytes);
+  if (!/^[a-f0-9]{64}$/.test(fileHash)) throw new Error("DOCUMENT_SHA256_FAILED");
+  if (!mimeType) {
+    const ext = (fileName.match(/\.([^.]+)$/) || [])[1];
+    const map = { pdf:"application/pdf", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", gif:"image/gif",
+      webp:"image/webp", heic:"image/heic", mp4:"video/mp4", webm:"video/webm", mov:"video/quicktime",
+      m4v:"video/mp4", avi:"video/x-msvideo", mkv:"video/x-matroska", "3gp":"video/3gpp",
+      docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation", txt:"text/plain", csv:"text/csv" };
+    mimeType = map[String(ext || "").toLowerCase()] || "application/octet-stream";
+  }
+
+  const folder = getOrCreatePrivateStudentDocumentFolder_(), lock = LockService.getScriptLock();
+  let hasLock = false, createdFile = null, persisted = false, docId = "", version = "", sheet = null, existingIdx = -1;
+  let historySheet = null, historyId = "", historyAppendAttempted = false, previousDocumentRow = null, expectedDocumentRow = null;
+  try {
+    hasLock = lock.tryLock(10000);
+    if (!hasLock) throw new Error("DOCUMENT_UPLOAD_LOCK_UNAVAILABLE");
+    const freshPayload = freshStudentDocumentRequestPayload_(p), freshActor = getVerifiedAcademicIdentity_(freshPayload);
+    if (!freshActor || freshActor.authorized !== true || String(freshActor.userId || "").trim() !== String(actor.userId).trim() ||
+        String(freshActor.role || "").trim() !== String(actor.role || "").trim()) {
+      return { status:"error", code:"SESSION_IDENTITY_CHANGED", message:"La sesión o identidad cambió durante la carga." };
+    }
+    const freshAccess = assertStudentRequestScopeAccess_(freshPayload, ss, expedienteId, solicitudId);
+    if (!freshAccess || freshAccess.authorized !== true ||
+        String(freshAccess.departmentId || "") !== String(access.departmentId || "") ||
+        String(freshAccess.accessType || "") !== String(access.accessType || "")) {
+      return { status:"error", code:"STUDENT_DOCUMENT_SCOPE_CHANGED", message:"El alcance del expediente cambió durante la carga." };
+    }
+    const duplicatePolicy = getStudentDocumentDuplicatePolicy_(ss);
+    sheet = ensureStudentDocumentSchema_(getOrCreateSheet(ss, "DocumentosEstudiante"));
+    historySheet = ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss, "HistorialVersionesDocumentos"));
+    const rows = sheet.getDataRange().getValues(), exp = expedienteId.toLowerCase(), sol = solicitudId.toLowerCase(), tipo = tipoDocumento.toLowerCase();
+    for (let i = 1; i < rows.length; i++) {
+      const rowExp = String(rows[i][1] || "").trim().toLowerCase(), rowSol = String(rows[i][2] || "").trim().toLowerCase();
+      const rowType = String(rows[i][3] || "").trim().toLowerCase();
+      const targetMatch = exp && sol ? rowExp === exp && rowSol === sol : exp ? rowExp === exp : rowSol === sol;
+      if (targetMatch && rowType === tipo) {
+        if (existingIdx !== -1) throw new Error("STUDENT_DOCUMENT_RECORD_AMBIGUOUS");
+        existingIdx = i;
+      }
+    }
+    const now = new Date();
+    let old = null, oldHash = "", oldFileId = "";
+    if (existingIdx !== -1) {
+      old = rows[existingIdx]; oldHash = String(old[15] || old[14] || "").trim().toLowerCase();
+      oldFileId = String(old[5] || "").trim();
+      if (oldFileId) {
+        const oldVerification = verifyDocumentIntegritySha256(oldFileId, oldHash, old[4], old[0]);
+        if (oldVerification.status !== "success") return { status:"error", code:oldVerification.code || "DOCUMENT_CURRENT_INTEGRITY_UNVERIFIED" };
+        if (oldHash === fileHash) {
+          return { status:"success", documentoId:String(old[0] || ""), versionDocumento:String(old[13] || ""),
+            mimeType:mimeType, sizeBytes:bytes.length, tieneArchivo:true, duplicate:true,
+            duplicateType:importBatchId && String(old[16] || "") === importBatchId ?
+              "DUPLICADO_EXACTO_MISMO_LOTE" : "DUPLICADO_REPOSITORIO_MISMO_EXPEDIENTE",
+            idempotent:true, hashSHA256:fileHash };
+        }
+      } else if (oldHash) return { status:"error", code:"DOCUMENT_HASH_INDEX_CORRUPT" };
+    }
+    const historyRows = historySheet.getDataRange().getValues();
+    const duplicateCandidates = findStudentDocumentHashMatches_(rows, historyRows, fileHash);
+    const verifiedByFileId = Object.create(null);
+    for (let i = 0; i < duplicateCandidates.length; i++) {
+      const candidate = duplicateCandidates[i];
+      if (!candidate.fileId) return { status:"error", code:"DOCUMENT_HASH_INDEX_CORRUPT" };
+      if (!verifiedByFileId[candidate.fileId]) {
+        const verification = verifyDocumentIntegritySha256(candidate.fileId, candidate.hash, candidate.fileName, candidate.documentId);
+        if (verification.status !== "success") return { status:"error", code:"DOCUMENT_DUPLICATE_SOURCE_INTEGRITY_UNVERIFIED" };
+        verifiedByFileId[candidate.fileId] = true;
+      }
+      if (existingIdx !== -1 && candidate.documentId === String(old[0] || "") && candidate.sourceType === "HISTORY") {
+        return { status:"success", documentoId:String(old[0] || ""), versionDocumento:String(candidate.version || old[13] || ""),
+          mimeType:mimeType, sizeBytes:bytes.length, tieneArchivo:true, duplicate:true,
+          duplicateType:"DUPLICADO_VERSION_HISTORICA_MISMO_DOCUMENTO", idempotent:true, hashSHA256:fileHash };
+      }
+    }
+    if (duplicateCandidates.length) {
+      const sameBatch = !!importBatchId && duplicateCandidates.some(function(candidate) {
+        return candidate.importBatchId && candidate.importBatchId === importBatchId;
+      });
+      if (duplicatePolicy === "RECHAZAR_DUPLICADO_EXACTO") {
+        return { status:"error", code:sameBatch ? "DOCUMENT_DUPLICATE_IN_BATCH" : "DOCUMENT_DUPLICATE_EXACT",
+          duplicateType:sameBatch ? "DUPLICADO_EXACTO_MISMO_LOTE" : "DUPLICADO_REPOSITORIO",
+          duplicatePolicy:duplicatePolicy, message:"El archivo ya existe en el repositorio documental." };
+      }
+      const sourceCandidate = duplicateCandidates[0];
+      let sourceRows = rows.slice(1).filter(function(row) {
+        return String(row[0] || "").trim() === String(sourceCandidate.documentId || "").trim();
+      });
+      if (sourceRows.length !== 1 && sourceCandidate.referenceId) {
+        sourceRows = rows.slice(1).filter(function(row) {
+          return String(row[0] || "").trim() === String(sourceCandidate.referenceId || "").trim();
+        });
+      }
+      if (sourceRows.length !== 1) return { status:"error", code:"DOCUMENT_DUPLICATE_SOURCE_UNAVAILABLE" };
+      const sourceRow = sourceRows[0], canonicalSourceId = String(sourceRow[17] || sourceRow[0] || "").trim();
+      const canonicalRows = rows.slice(1).filter(function(row) { return String(row[0] || "").trim() === canonicalSourceId; });
+      if (canonicalRows.length !== 1) return { status:"error", code:"DOCUMENT_DUPLICATE_SOURCE_UNAVAILABLE" };
+      const sourceAccess = assertStudentDocumentScopeAccess_(freshPayload, ss, sheet, canonicalRows[0], ss.getSheetByName("ExpedientesEstudiantes"));
+      if (!sourceAccess || sourceAccess.authorized !== true) return { status:"error", code:"DOCUMENT_DUPLICATE_SOURCE_SCOPE_DENIED" };
+      if (existingIdx !== -1) {
+        previousDocumentRow = old.slice(0,18); while (previousDocumentRow.length < 18) previousDocumentRow.push("");
+        version = nextStudentDocumentVersion_(old[13]);
+        const updated = old.slice(0,18); while (updated.length < 18) updated.push("");
+        updated[4]=fileName; updated[5]=sourceCandidate.fileId; updated[6]=""; updated[7]=now;
+        updated[8]=fechaVencimiento; updated[9]="EnRevision"; updated[10]=freshActor.userId; updated[11]="";
+        updated[12]=observaciones; updated[13]=version; updated[14]=fileHash; updated[15]=fileHash;
+        updated[16]=importBatchId || String(old[16] || ""); updated[17]=canonicalSourceId;
+        expectedDocumentRow=updated.slice();
+        if (oldFileId) {
+          historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase(); historyAppendAttempted=true;
+          historySheet.appendRow([historyId,String(old[0] || ""),old[4] || "",oldFileId,"",old[7] || now,
+            freshActor.userId,"Sustitución por referencia documental idéntica",now,String(old[13] || "legacy"),oldHash]);
+        }
+        sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
+      } else {
+        const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);
+        docId=String(id && id.generatedId || "").trim(); if(!docId)throw new Error("STUDENT_DOCUMENT_ID_GENERATION_FAILED");
+        version="1.0";
+        expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,sourceCandidate.fileId,"",now,
+          fechaVencimiento,"EnRevision",freshActor.userId,"",observaciones,version,fileHash,fileHash,importBatchId,canonicalSourceId];
+        sheet.appendRow(expectedDocumentRow);
+      }
+      persisted=true;
+      try { logStructuredEvent("ACADEMIC","uploadStudentDocument","INFO","DOCUMENT_REFERENCE_LINKED",
+        "Se vinculó un documento idéntico sin duplicar el archivo físico.",
+        {docId:docId || String(old[0] || ""),sourceDocumentId:canonicalSourceId,tipoDocumento:tipoDocumento,
+          duplicateType:sameBatch ? "DUPLICADO_MISMO_LOTE_REFERENCIADO" : "DUPLICADO_REPOSITORIO_REFERENCIADO",
+          hashSHA256:fileHash},freshActor.role); } catch (_) {}
+      return {status:"success",documentoId:docId || String(old[0] || ""),versionDocumento:version || String(old[13] || ""),
+        mimeType:mimeType,sizeBytes:bytes.length,tieneArchivo:true,duplicate:true,
+        duplicateType:sameBatch ? "DUPLICADO_MISMO_LOTE_REFERENCIADO" : "REFERENCIA_SIN_COPIA",
+        duplicatePolicy:duplicatePolicy,documentoReferenciaId:canonicalSourceId,hashSHA256:fileHash};
+    }
+
+    createdFile=folder.createFile(Utilities.newBlob(bytes,mimeType,fileName));
+    createdFile.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
+    if(typeof createdFile.getSharingAccess!=="function" || createdFile.getSharingAccess()!==DriveApp.Access.PRIVATE)throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
+    const createdVerification=verifyDocumentIntegritySha256(createdFile.getId(),fileHash,fileName,"");
+    if(createdVerification.status!=="success")throw new Error(createdVerification.code || "DOCUMENT_CREATED_FILE_INTEGRITY_FAILED");
+    if(existingIdx!==-1){
+      previousDocumentRow=old.slice(0,18);while(previousDocumentRow.length<18)previousDocumentRow.push("");
+      version=nextStudentDocumentVersion_(old[13]);
+      const updated=old.slice(0,18);while(updated.length<18)updated.push("");
+      updated[4]=fileName;updated[5]=createdFile.getId();updated[6]="";updated[7]=now;updated[8]=fechaVencimiento;
+      updated[9]="EnRevision";updated[10]=freshActor.userId;updated[11]="";updated[12]=observaciones;updated[13]=version;
+      updated[14]=fileHash;updated[15]=fileHash;updated[16]=importBatchId || String(old[16] || "");updated[17]="";
+      expectedDocumentRow=updated.slice();
+      if(oldFileId){
+        historyId="VER-"+Utilities.getUuid().replace(/-/g,"").slice(0,20).toUpperCase();historyAppendAttempted=true;
+        historySheet.appendRow([historyId,String(old[0] || ""),old[4] || "",oldFileId,"",old[7] || now,
+          freshActor.userId,"Sustitución por nueva versión subida",now,String(old[13] || "legacy"),oldHash]);
+      }
+      sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);docId=String(old[0] || "").trim();
+    }else{
+      const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);
+      docId=String(id && id.generatedId || "").trim();if(!docId)throw new Error("STUDENT_DOCUMENT_ID_GENERATION_FAILED");
+      version="1.0";
+      expectedDocumentRow=[docId,expedienteId,solicitudId,tipoDocumento,fileName,createdFile.getId(),"",now,
+        fechaVencimiento,"EnRevision",freshActor.userId,"",observaciones,version,fileHash,fileHash,importBatchId,""];
+      sheet.appendRow(expectedDocumentRow);
+    }
+    persisted=true;
+    try { logStructuredEvent("ACADEMIC","uploadStudentDocument","INFO",existingIdx!==-1?"DOCUMENT_VERSION_UPDATED":"DOCUMENT_UPLOADED",
+      "Archivo privado guardado y vinculado al expediente.",
+      {docId:docId,expedienteId:expedienteId,solicitudId:solicitudId,tipoDocumento:tipoDocumento,fileName:fileName,
+        mimeType:mimeType,versionDocumento:version,sizeBytes:bytes.length,hashSHA256:fileHash,duplicatePolicy:duplicatePolicy},freshActor.role); } catch (_) {}
+    return {status:"success",documentoId:docId,versionDocumento:version,mimeType:mimeType,sizeBytes:bytes.length,
+      tieneArchivo:true,duplicate:false,duplicateType:"ARCHIVO_NUEVO",hashSHA256:fileHash,duplicatePolicy:duplicatePolicy};
+  } catch (err) {
+    if (!persisted && (createdFile || historyAppendAttempted || expectedDocumentRow)) {
+      let matchingRows=[];
+      if(sheet && docId){
+        try{const currentRows=sheet.getDataRange().getValues();for(let i=1;i<currentRows.length;i++)
+          if(String(currentRows[i][0] || "").trim()===docId)matchingRows.push({row:currentRows[i],rowNumber:i+1});}
+        catch(reconcileError){throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: "+String(reconcileError && reconcileError.message || reconcileError));}
+      }
+      const rowMatchesExpected=function(actual,expected){return !!actual&&!!expected&&expected.every(function(value,index){
+        return String(actual[index] || "")===String(value || "");});};
+      if(matchingRows.length===1&&rowMatchesExpected(matchingRows[0].row,expectedDocumentRow)){
+        return {status:"success",documentoId:docId,versionDocumento:version,mimeType:mimeType,sizeBytes:bytes.length,
+          tieneArchivo:true,persistenciaRecuperada:true,duplicate:!createdFile,
+          duplicateType:createdFile?"ARCHIVO_NUEVO":"REFERENCIA_SIN_COPIA"};
+      }
+      if(matchingRows.length>1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: DOCUMENT_ID_AMBIGUOUS");
+      const rollbackFailures=[];
+      if(existingIdx!==-1){
+        if(matchingRows.length!==1)throw new Error("STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN: EXISTING_DOCUMENT_ROW_MISSING");
+        try{sheet.getRange(matchingRows[0].rowNumber,1,1,previousDocumentRow.length).setValues([previousDocumentRow]);}
+        catch(rollbackError){rollbackFailures.push("document row: "+String(rollbackError && rollbackError.message || rollbackError));}
+      }else if(matchingRows.length===1){
+        try{sheet.deleteRow(matchingRows[0].rowNumber);}
+        catch(rollbackError){rollbackFailures.push("new document row: "+String(rollbackError && rollbackError.message || rollbackError));}
+      }
+      if(historyAppendAttempted&&historySheet&&historyId){
+        try{const historyRows=historySheet.getDataRange().getValues(),historyMatches=[];
+          for(let i=1;i<historyRows.length;i++)if(String(historyRows[i][0] || "").trim()===historyId)historyMatches.push(i+1);
+          if(historyMatches.length===1)historySheet.deleteRow(historyMatches[0]);
+          else if(historyMatches.length>1)rollbackFailures.push("duplicate version history ID");}
+        catch(rollbackError){rollbackFailures.push("version history: "+String(rollbackError && rollbackError.message || rollbackError));}
+      }
+      if(rollbackFailures.length){
+        try{logStructuredEvent("ACADEMIC","uploadStudentDocument","ERROR","STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE",
+          "No fue posible completar la compensación de la carga documental.",
+          {docId:docId,historyId:historyId,rollbackFailures:rollbackFailures},"SYSTEM");}catch(_){}
+        throw new Error("STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE: "+rollbackFailures.join("; ")+
+          "; original failure: "+String(err && err.message || err));
+      }
+      if(createdFile)rollbackPrivateStudentDocumentFile_(createdFile,err);
+    }
+    throw err;
+  } finally {
+    if(hasLock){try{lock.releaseLock();}catch(_){}}
+  }
+}
 
 /* Lock-protected entry points for welfare record mutations. */
 function saveAttendanceFollowupCase(payload) { return withWelfareCaseLock_(function() { return saveAttendanceFollowupCaseUnsafe_(payload); }, "saveAttendanceFollowupCase"); }
