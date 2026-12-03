@@ -554,3 +554,27 @@
   8. Probar snapshot ausente/corrupto, ID de destino duplicado y dependencia no verificable; confirmar bloqueo seguro sin operaciones destructivas.
 - **Resultado esperado:** 0 sobrescrituras silenciosas, 0 eliminaciones con dependencias, auditoría íntegra, reintentos idempotentes y conciliación completa del estado final.
 - **Evidencia requerida:** deployments y versiones, IDs anonimizados de ejecución/reversión, conteos y snapshots redactados, estados de ledger/auditoría antes/después, resultados de permisos y concurrencia.
+
+
+## BETA-FUNC-160 — TASK-087 / F30-Task05: simulación y restauración selectiva de respaldos
+
+- **Estado:** Pendiente beta; implementación y contratos CI aprobados.
+- **Objetivo:** validar con Apps Script, Sheets y Drive reales que la previsualización no altera datos operativos, que la restauración solo afecta los datasets seleccionados y que los controles de integridad, concurrencia y rollback funcionan en el deployment institucional.
+- **Precondiciones:** deployment ACADEMIC privado actualizado; Spreadsheet y carpeta Drive aislados; usuarios sintéticos Administrador, Director y un rol sin permiso de restauración; backup generado por la versión actual de \`createSystemBackup\`; datasets sintéticos enlazados; no usar datos personales/productivos.
+- **Pasos:**
+  1. Generar un backup y ejecutar \`verifyBackupIntegrity\`; confirmar metadata, \`checksumAlgorithm=SHA-256\`, checksum válido y datasets esenciales presentes.
+  2. Alterar una copia del JSON, cambiar \`spreadsheetId\` y probar un backup legacy sin SHA-256; confirmar rechazo de integridad o bloqueo de restauración sin mutaciones.
+  3. Ejecutar \`previewBackupRestoreImpact\` para Matrículas, Calificaciones, Expedientes, Cargos, Pagos, Asientos, Planillas, Inventario, Usuarios, Relaciones Familiares y Parámetros; verificar que el único cambio persistente sea la fila de simulación en \`SimulacionesRestauracion\`.
+  4. Comparar registros idénticos, solo en backup, solo en vivo y modificados; probar IDs duplicados, claves primarias ausentes y esquemas incompatibles; confirmar conteos y bloqueos.
+  5. Probar dependencias salientes y entrantes: referencias del backup a destinos ausentes y registros vivos no seleccionados que referencian IDs que desaparecerían; confirmar que la restauración se bloquea.
+  6. Probar selección por grupos y datasets opcionales ausentes; confirmar que solo se expanden datasets presentes en el backup y que hojas opcionales vacías no invalidan el archivo.
+  7. Con \`PRESERVAR_CALIFICACIONES_HISTORICAS_EN_RESTORE=true\`, restaurar calificaciones y comprobar que las notas vivas no se sobrescriben ni eliminan; repetir con \`false\` en una copia aislada y verificar restauración completa.
+  8. Modificar una fila viva después del preview y antes de ejecutar; confirmar \`RESTORE_PREVIEW_STALE\`, estado \`STALE\` y cero escrituras.
+  9. Simular una escritura concurrente durante la creación del pre-backup; confirmar revalidación posterior, \`RESTORE_PREVIEW_STALE_AFTER_PREBACKUP\` y cero escrituras de restauración.
+  10. Ejecutar una restauración válida; verificar que el pre-backup se crea y valida antes de escribir, que se ejecuta la suite posterior, que la auditoría registra actor/selección/resultado y que la repetición de la misma simulación es idempotente.
+  11. Inducir un fallo controlado en la suite posterior; confirmar que se restaura el pre-backup, la simulación queda \`ROLLED_BACK\` y el evento de fallo queda auditado.
+  12. Devolver un pre-backup corrupto o con checksum inválido; confirmar \`RESTORE_PRE_BACKUP_INVALID\` y cero escrituras.
+  13. Ejecutar dos solicitudes de restauración concurrentes sobre la misma simulación; comprobar serialización por \`ScriptLock\`, ausencia de dobles escrituras y estado final consistente.
+  14. Probar Administrador/Director autorizados y un usuario sin permiso; confirmar que el backend deniega el acceso no autorizado incluso si se manipula el cliente.
+- **Resultado esperado:** cero mutaciones operativas durante preview; cero referencias huérfanas; cero escrituras cuando un control falla; restauración selectiva exacta; rollback verificable; auditoría íntegra; repetición idempotente.
+- **Evidencia requerida:** fecha, versión del deployment, IDs anonimizados de backup/simulación, conteos antes/después, checksum y algoritmo, resultados de dependencias, actor/rol, resultados concurrentes, IDs de auditoría y capturas redactadas. No incluir tokens, URLs privadas ni datos personales.
