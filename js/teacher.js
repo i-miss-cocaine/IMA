@@ -847,7 +847,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 alert("Bloque de horario eliminado.");
                 loadMasterSchedules();
             } else {
-                alert("Error: " + res.message);
+                alert("Error: " + (res.message || res.code || "No se pudo completar la operación."));
             }
         } catch (e) {
             alert("Error al eliminar horario: " + e.message);
@@ -6643,14 +6643,18 @@ function toBase64(file) {
         const seccion = prompt("Sección:", "A");
         const asig = prompt("Asignatura:", "Informática");
 
+        if (!grado?.trim() || !seccion?.trim() || !asig?.trim()) {
+            alert("Debe indicar grado, sección y asignatura para verificar la asignación académica.");
+            return;
+        }
+
         try {
             const res = await fetchApi('ACADEMIC', 'createTeacherSupervision', {
                 docenteUserId: docId,
-                supervisorUserId: currentUser.nombre || "Dirección",
                 fechaProgramada: new Date().toISOString().split('T')[0],
-                grado: grado || "General",
-                seccion: seccion || "A",
-                asignatura: asig || "General",
+                grado: grado.trim(),
+                seccion: seccion.trim(),
+                asignatura: asig.trim(),
                 tipoSupervision: tipo
             });
 
