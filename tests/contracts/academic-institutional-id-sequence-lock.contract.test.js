@@ -21,6 +21,15 @@ function harness(options={}){
  vm.runInNewContext(extract("clearRequestAuthorizationContext_"),context);
  return context;
 }
+test("generateInstitutionalId queda declarado en ámbito global y no anidado en el finally anterior",()=>{
+ const start=source.indexOf("function reopenAdmissionRequest(");
+ const end=source.indexOf("// [TAREA-F5-001]",start);
+ assert.ok(start>=0&&end>start);
+ const context={};
+ vm.runInNewContext(source.slice(start,end),context);
+ assert.equal(typeof context.reopenAdmissionRequest,"function");
+ assert.equal(typeof context.generateInstitutionalId,"function");
+});
 test("generateInstitutionalId ignora skipLock/isInternalCall del payload y bloquea antes de abrir Sheets",()=>{
  const c=harness();
  const first=c.generateInstitutionalId({entityType:"Alumno",prefix:"STU-",skipLock:true,isInternalCall:true});
