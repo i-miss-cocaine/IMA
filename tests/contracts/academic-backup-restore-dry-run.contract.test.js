@@ -308,7 +308,13 @@ test("preview writes only the simulation ledger and leaves live datasets unchang
   assert.equal(result.canRestore, true);
   assert.ok(result.simulationId);
   assert.ok(result.simulationHash);
-  assert.equal(ss.getSheetByName("SimulacionesRestauracion").getDataRange().getValues().length, 2);
+  const simulationRows = ss.getSheetByName("SimulacionesRestauracion").getDataRange().getValues();
+  assert.equal(simulationRows.length, 2);
+  const persistedImpact = JSON.parse(simulationRows[1][7]);
+  assert.equal(persistedImpact.impactHash, result.impact.impactHash);
+  assert.equal(persistedImpact.backupChecksum, runtime.context.backupValidateContent_(backup.content).storedChecksum);
+  assert.equal(persistedImpact.canRestore, true);
+  assert.ok(Array.isArray(persistedImpact.brokenDependencies));
   assert.equal(writes.some(write => write.sheet === "Matriculas" || write.sheet === "Usuarios"), false);
   assert.equal(runtime.logs.length, 0);
 });
