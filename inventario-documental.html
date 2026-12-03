@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario documental institucional | IMA</title>
+  <link rel="icon" type="image/png" href="imagenes/new-generation-logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+      <a href="index.html" class="flex items-center gap-3">
+        <img src="imagenes/new-generation-logo.png" alt="IMA" class="h-9 w-9 object-contain">
+        <span><strong class="block text-sm font-black uppercase">Inventario documental</strong><small class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">New Generation Christian Academy</small></span>
+      </a>
+      <div class="flex items-center gap-2">
+        <span id="inventory-scope" class="hidden rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-bold uppercase text-indigo-700"></span>
+        <a id="inventory-back" href="index.html" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Volver</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-widest text-indigo-700">TASK-132 · F39-Task01</span>
+          <h1 class="mt-1 text-2xl font-black tracking-tight">Registro institucional de documentos legados</h1>
+          <p class="mt-2 max-w-3xl text-sm text-slate-600">Inventaríe documentos físicos, digitales o mixtos sin necesidad de cargarlos a Drive. El identificador del documento se conserva aunque cambie su clasificación o ubicación.</p>
+        </div>
+        <button id="inventory-new" type="button" class="rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-black uppercase text-white hover:bg-indigo-800"><i class="fa-solid fa-plus mr-1"></i> Nuevo documento</button>
+      </div>
+      <p id="inventory-status" class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600" role="status" aria-live="polite">Consultando el inventario y los departamentos disponibles…</p>
+    </section>
+
+    <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div><h2 class="text-lg font-black">Filtros y consulta</h2><p class="text-xs text-slate-500">Los resultados se limitan en el servidor al ámbito departamental autorizado.</p></div>
+        <button id="inventory-export" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-black text-emerald-800 hover:bg-emerald-100"><i class="fa-solid fa-file-csv mr-1"></i> Exportar CSV</button>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <label class="text-xs font-bold text-slate-700">Departamento<select id="filter-department" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="">Todos los permitidos</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Categoría<select id="filter-category" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="">Todas</option><option value="REGISTROS_DE_DATOS">Registros de datos</option><option value="PLANTILLAS">Plantillas</option><option value="DOCUMENTOS_HISTORICOS">Documentos históricos</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Formato<select id="filter-format" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="">Todos</option><option value="FISICO">Físico</option><option value="DIGITAL">Digital</option><option value="MIXTO">Mixto</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Estado de digitalización<select id="filter-state" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="">Todos</option><option>Inventariado</option><option>Pendiente_Revision</option><option>Pendiente_Digitalizacion</option><option>En_Proceso_Importacion</option><option>Importado</option><option>Pendiente_Validacion</option><option>Validado</option><option>Requiere_Correccion</option><option>Archivado</option><option>Excluido_Migracion</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Responsable o área<input id="filter-responsible" maxlength="180" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Nombre o área"></label>
+        <label class="text-xs font-bold text-slate-700">Período histórico<input id="filter-period" maxlength="50" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Ej. 2018–2020"></label>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button id="inventory-filter" type="button" class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-700">Aplicar filtros</button>
+        <button id="inventory-clear-filters" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Limpiar</button>
+        <span id="inventory-total" class="self-center text-xs text-slate-500" aria-live="polite"></span>
+      </div>
+      <div class="mt-5 overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="min-w-full text-left text-xs">
+          <thead class="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-600"><tr><th class="p-3">Documento</th><th class="p-3">Departamento</th><th class="p-3">Categoría / Formato</th><th class="p-3">Estado</th><th class="p-3">Responsable</th><th class="p-3 text-right">Acción</th></tr></thead>
+          <tbody id="inventory-rows"><tr><td colspan="6" class="p-6 text-center text-slate-400">Cargando…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <button id="inventory-prev" type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold disabled:opacity-40" disabled>Anterior</button>
+        <span id="inventory-page" class="text-xs text-slate-500">Página 1</span>
+        <button id="inventory-next" type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold disabled:opacity-40" disabled>Siguiente</button>
+      </div>
+    </section>
+
+    <section id="inventory-editor" class="hidden rounded-3xl border border-indigo-200 bg-white p-5 shadow-sm md:p-7">
+      <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div><span class="text-[10px] font-black uppercase tracking-widest text-indigo-700">Ficha de inventario</span><h2 id="inventory-editor-title" class="mt-1 text-lg font-black">Registrar documento</h2><p class="text-xs text-slate-500">Los campos con * son obligatorios. No se carga ningún archivo a Drive desde este formulario.</p></div>
+        <button id="inventory-cancel" type="button" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">Cerrar</button>
+      </div>
+      <form id="inventory-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <input id="inv-document-id" type="hidden">
+        <label class="text-xs font-bold text-slate-700">Departamento propietario *<select id="inv-department" required class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></select></label>
+        <label class="text-xs font-bold text-slate-700">Área responsable *<input id="inv-area" required maxlength="120" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700">Nombre original del archivo/documento *<input id="inv-name" required maxlength="255" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700 sm:col-span-2">Descripción / propósito *<textarea id="inv-purpose" required maxlength="2000" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></textarea></label>
+        <label class="text-xs font-bold text-slate-700">Formato de soporte *<select id="inv-format" required class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="FISICO">Físico</option><option value="DIGITAL">Digital</option><option value="MIXTO">Mixto</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Ubicación de origen *<input id="inv-origin" required maxlength="500" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Archivo, estante, carpeta o ruta"></label>
+        <label class="text-xs font-bold text-slate-700">Responsable del documento *<input id="inv-responsible" required maxlength="180" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700">Cantidad de registros / páginas<input id="inv-count" type="number" min="0" step="1" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700">Frecuencia de uso<input id="inv-frequency" maxlength="80" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Diaria, mensual, eventual…"></label>
+        <label class="text-xs font-bold text-slate-700">Período de creación / histórico<input id="inv-period" maxlength="50" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Ej. 2018–2020"></label>
+        <label class="text-xs font-bold text-slate-700">Nivel de confidencialidad *<select id="inv-confidentiality" required class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="Publico">Público</option><option value="Interno">Interno</option><option value="Confidencial">Confidencial</option><option value="Restringido">Restringido</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Estado de conservación *<input id="inv-preservation" required maxlength="80" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Bueno, regular, deteriorado…"></label>
+        <label class="text-xs font-bold text-slate-700">Categoría documental *<select id="inv-category" required class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="REGISTROS_DE_DATOS">Registros de datos</option><option value="PLANTILLAS">Plantillas</option><option value="DOCUMENTOS_HISTORICOS">Documentos históricos</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Estado de digitalización *<select id="inv-state" required class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option>Inventariado</option><option>Pendiente_Revision</option><option>Pendiente_Digitalizacion</option><option>En_Proceso_Importacion</option><option>Importado</option><option>Pendiente_Validacion</option><option>Validado</option><option>Requiere_Correccion</option><option>Archivado</option><option>Excluido_Migracion</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Expediente relacionado (ID)<input id="inv-expedient" maxlength="120" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700">Subcategoría departamental<input id="inv-subcategory" maxlength="120" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></label>
+        <label class="text-xs font-bold text-slate-700">Clave única de origen *<input id="inv-origin-key" required maxlength="200" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Código de archivo o referencia estable"></label>
+        <label class="text-xs font-bold text-slate-700 sm:col-span-2">Observaciones históricas<textarea id="inv-notes" maxlength="2000" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"></textarea></label>
+        <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p class="max-w-2xl text-[11px] text-slate-500">La institución y el usuario registrador se obtienen de la sesión verificada. El departamento propietario no puede cambiarse al editar un documento.</p>
+          <button id="inventory-save" type="submit" class="rounded-xl bg-indigo-700 px-5 py-3 text-xs font-black uppercase text-white hover:bg-indigo-800">Guardar inventario</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="js/config.js?v=26"></script>
+  <script src="js/api.js?v=26"></script>
+  <script src="js/ui-common.js?v=26"></script>
+  <script src="js/legacy-document-inventory.js?v=1"></script>
+</body>
+</html>
