@@ -49,7 +49,7 @@ test("generateInstitutionalId crea SecuenciasIDs dentro del lock",()=>{
  const result=c.generateInstitutionalId({entityType:"Admision",prefix:"ADM-"});
  assert.equal(result.generatedId,"ADM-000001");assert.equal(c.state.inserts,1);
  assert.ok(c.state.events.indexOf("lock")<c.state.events.indexOf("open"));
- assert.ok(c.state.events.indexOf("lock")<c.state.events.indexOf("insertSheet"));
+ assert.ok(c.state.events.indexOf("lock")<c.state.events.indexOf("insertSheet:SecuenciasIDs"));
 });
 test("generateInstitutionalId falla antes de abrir Sheets cuando no adquiere el lock",()=>{
  const c=harness({lockAvailable:false});
