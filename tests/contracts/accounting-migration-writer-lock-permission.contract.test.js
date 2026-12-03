@@ -7,6 +7,7 @@ function harness(options={}){
  const state={identityCalls:0,permissionCalls:0,scopeCalls:0,lockCalls:0,releases:0,opens:0,writerSheetCalls:0,events:[]};
  const actors=options.actors||[actor,actor],permissions=options.permissions||[true,true];
  const context={
+  SPREADSHEET_ID:"SS-1",
   MIGRATION_WRITER_SCHEMAS_:{empleado:{service:"ACCOUNTING",sheet:"ExpedientesLaborales",headers:["ExpedienteID","Nombre","Departamento"]}},
   getVerifiedAccountingIdentity_:()=>{state.identityCalls++;state.events.push("identity");return actors[Math.min(state.identityCalls-1,actors.length-1)];},
   getDynamicPermissionsForRole:()=>{state.permissionCalls++;state.events.push("permission");return permissions[Math.min(state.permissionCalls-1,permissions.length-1)];},
