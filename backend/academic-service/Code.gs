@@ -21359,7 +21359,7 @@ function compareBackupDiffWithLiveSpreadsheet(payload) {
     if (!backupPresent && !liveSheet) return;
     var backupRows = backupPresent ? backupData.sheets[sheetName] : [];
     var headers = backupPresent ? backupRows[0] : (liveRows[0] || []);
-    var idIndex = backupPresent ? backupFindIdColumn_(headers, config) : -1;
+    var idIndex = backupFindIdColumn_(headers, config);
     var backupIndex = backupPresent && idIndex >= 0 ? backupIndexRows_(backupRows, idIndex) : { byId: Object.create(null), duplicates: [], missingIds: 0 };
     var liveIndex = liveSheet && idIndex >= 0 ? backupIndexRows_(liveRows, idIndex) : { byId: Object.create(null), duplicates: [], missingIds: 0 };
     var schemaCompatible = !liveSheet || (backupPresent && JSON.stringify((backupRows[0] || []).map(backupNormalizeHeader_)) === JSON.stringify((liveRows[0] || []).map(backupNormalizeHeader_)));
