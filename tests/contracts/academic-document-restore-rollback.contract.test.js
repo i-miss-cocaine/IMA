@@ -30,7 +30,7 @@ function harness(options={}){
  const context={
   SPREADSHEET_ID:"SS-1",getVerifiedAcademicIdentity_:()=>actor,
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
-  verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"verified.pdf"}),
+  verifyDocumentIntegritySha256:(fileId,hash,fallbackName)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:String(fallbackName||"verified.pdf")}),
   SpreadsheetApp:{openById:()=>ss},
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.lockAvailable!==false;},releaseLock:()=>{state.releases++;}})},
   assertStudentDocumentScopeAccess_:()=>({authorized:true,accessType:"DEPARTMENT"}),
