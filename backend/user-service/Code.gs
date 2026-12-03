@@ -17923,6 +17923,28 @@ function getLegacyDocumentDepartmentInfo_(ss, departmentId) {
   return { status: "success", departmentId: departmentId, name: String(matches[0][1] || "").trim() };
 }
 
+function getLegacyDocumentInventoryDepartments_(ss, access) {
+  var sheet = ss.getSheetByName("CatalogoDepartamentos");
+  if (!sheet) return { status: "error", code: "DEPARTMENT_CATALOG_NOT_INITIALIZED" };
+  var rows = sheet.getDataRange().getValues();
+  var expected = ["deptId", "nombre", "jefaturaUserId", "estado", "fechaCreacion"];
+  if (!rows.length || JSON.stringify(rows[0].slice(0, expected.length).map(String)) !== JSON.stringify(expected)) {
+    return { status: "error", code: "DEPARTMENT_CATALOG_SCHEMA_MISMATCH" };
+  }
+  var seen = Object.create(null), departments = [];
+  for (var i = 1; i < rows.length; i++) {
+    var id = String(rows[i][0] || "").trim();
+    if (!id) continue;
+    if (seen[id]) return { status: "error", code: "DEPARTMENT_CATALOG_AMBIGUOUS" };
+    seen[id] = true;
+    var state = String(rows[i][3] || "").trim().toUpperCase();
+    if (["ACTIVO", "ACTIVA", "ACTIVE"].indexOf(state) === -1) continue;
+    if (!access.institutionWide && access.departmentIds.indexOf(id) === -1) continue;
+    departments.push({ departmentId: id, name: String(rows[i][1] || "").trim() });
+  }
+  return { status: "success", departments: departments };
+}
+
 function validateLegacyDocumentInventorySheet_(sheet, headers, errorCode) {
   var actual = sheet.getRange(1, 1, 1, headers.length).getValues()[0].map(String);
   if (JSON.stringify(actual) !== JSON.stringify(headers)) return { status: "error", code: errorCode };
@@ -18068,10 +18090,15 @@ function getLegacyDocumentInventory(payload) {
     var access = getLegacyDocumentInventoryAccessContext_(payload, "getLegacyDocumentInventory");
     if (access.status !== "success") return access;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var departmentResult = getLegacyDocumentInventoryDepartments_(ss, access);
+    if (departmentResult.status !== "success") return departmentResult;
     var read = getLegacyDocumentInventorySheet_(ss);
     if (read.status !== "success") {
       if (read.code === "LEGACY_INVENTORY_NOT_INITIALIZED") {
-        return { status: "success", data: [], total: 0, page: 1, pageSize: 100, hasMore: false, subcategories: [] };
+        return { status: "success", data: [], total: 0, page: 1, pageSize: 100, hasMore: false,
+          subcategories: [], scope: access.institutionWide ? "INSTITUCION" : "DEPARTAMENTOS_ASIGNADOS",
+          departmentIds: access.institutionWide ? [] : access.departmentIds,
+          departments: departmentResult.departments };
       }
       return read;
     }
@@ -18131,6 +18158,7 @@ function getLegacyDocumentInventory(payload) {
       hasMore: !exportRequested && page * pageSize < total,
       scope: access.institutionWide ? "INSTITUCION" : "DEPARTAMENTOS_ASIGNADOS",
       departmentIds: access.institutionWide ? [] : access.departmentIds,
+      departments: departmentResult.departments,
       subcategories: subcategories, subcategoriesByDepartment: subcategoriesByDepartment
     };
     if (exportRequested) {
