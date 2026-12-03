@@ -15077,6 +15077,13 @@ function searchGlobalOmnibox(payload) {
     const matData = matSheet ? matSheet.getDataRange().getValues().slice(1) : [];
     const uData = userSheet ? userSheet.getDataRange().getValues().slice(1) : [];
     const ownershipData = ownershipSheet ? ownershipSheet.getDataRange().getValues() : [];
+    const expedienteIdCounts = Object.create(null), userIdCounts = Object.create(null), matriculasByUserId = Object.create(null);
+    expData.forEach(row => { const id = String(row[0] || "").trim(); if (id) expedienteIdCounts[id] = (expedienteIdCounts[id] || 0) + 1; });
+    uData.forEach(row => { const id = String(row[0] || "").trim(); if (id) userIdCounts[id] = (userIdCounts[id] || 0) + 1; });
+    matData.forEach(row => {
+      const id = String(row[2] || "").trim();
+      if (id) (matriculasByUserId[id] || (matriculasByUserId[id] = [])).push(row);
+    });
     const ownershipHeaders = ownershipData.length ? ownershipData[0].map(String) : [];
     const ownershipSchemaValid = JSON.stringify(ownershipHeaders) === JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_);
     const ownershipDepartmentByExpediente = Object.create(null);
@@ -15107,7 +15114,8 @@ function searchGlobalOmnibox(payload) {
       expData.forEach(expRow => {
         const expId = String(expRow[0] || "").trim();
         const studentUserId = String(expRow[1] || "").trim();
-        if (!expId || ownershipCountByExpediente[expId] !== 1) return;
+        if (!expId || expedienteIdCounts[expId] !== 1 || !studentUserId || userIdCounts[studentUserId] !== 1 ||
+            ownershipCountByExpediente[expId] !== 1) return;
         const ownerDepartmentId = ownershipDepartmentByExpediente[expId];
         if (!ownerDepartmentId || (!institutionWide && departmentIds.indexOf(ownerDepartmentId) === -1)) return;
 
@@ -15120,7 +15128,11 @@ function searchGlobalOmnibox(payload) {
         const normCode = normalizeString(codigoInst);
         const normExpId = normalizeString(expId);
         const normName = normalizeString(nombreComp);
-        const mat = matData.find(m => String(m[2] || "").trim() === studentUserId);
+        const assignedMatriculas = matriculasByUserId[studentUserId] || [];
+        const matchingYearMatriculas = payload.filterAnoLectivo
+          ? assignedMatriculas.filter(m => String(m[6] || "").trim() === String(payload.filterAnoLectivo).trim())
+          : assignedMatriculas;
+        const mat = matchingYearMatriculas.length === 1 ? matchingYearMatriculas[0] : null;
         const periodoMat = mat ? String(mat[6] || "2026") : (expRow[8] || "N/A");
         const gradoMat = mat ? String(mat[4] || "") : (expRow[5] || "");
         const seccionMat = mat ? String(mat[5] || "") : (expRow[6] || "");
@@ -15157,7 +15169,7 @@ function searchGlobalOmnibox(payload) {
       for (let i = 0; i < uData.length; i++) {
         const row = uData[i];
         const uid = String(row[0] || "").trim();
-        if (!uid || userDirectory.userIds[uid] !== true || String(row[10] || "").trim() === "Desactivada") continue;
+        if (!uid || userIdCounts[uid] !== 1 || userDirectory.userIds[uid] !== true || String(row[10] || "").trim() === "Desactivada") continue;
         const name = String(row[1] || "");
         const email = String(row[4] || "");
         const role = String(row[6] || "");
