@@ -21346,7 +21346,8 @@ function backupFindBrokenDependencies_(datasets, selectedKeys, preserveGrades) {
   configs.forEach(function(targetConfig) {
     if (selectedKeys.indexOf(targetConfig.key) === -1) return;
     var target = byKey[targetConfig.key];
-    if (!target || !target.backupPresent || !target.livePresent) return;
+    if (!target || !target.backupPresent || !target.livePresent ||
+        !target.liveRowsData || !target.liveRowsData.length || !target.backupRowsData || !target.backupRowsData.length) return;
     if (preserveGrades && targetConfig.preserveGrades) return;
     configs.forEach(function(sourceConfig) {
       if (selectedKeys.indexOf(sourceConfig.key) !== -1) return;
