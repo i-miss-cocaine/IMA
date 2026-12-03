@@ -88,3 +88,61 @@ test("dos reanudaciones simultáneas no reclaman la misma fila mientras su lease
   assert.equal(rows[1][9], "procesando");
   assert.equal(rows[1][11], 1);
 });
+test("la reanudación de 500 filas después de 249 confirmadas nunca vuelve a reclamar filas completadas", () => {
+  const headers = ["ExecutionID","InstitutionID","ActorUserID","FileHash","PreviewHash","ImportFingerprint",
+    "RowIndex","SourceRowNumber","IdempotencyKey","Estado","TargetID","Attempts","LeaseToken","LeaseUntil",
+    "LastError","NextRetryAt","PreparedJSON","SourceJSON","UpdatedAt"];
+  const rows = [headers];
+  for (let i = 0; i < 500; i++) rows.push(["MIG-1-abc","INST-1","DIR-1","f","p","fp",i,i+2,"key-"+i,
+    i < 249 ? "completada" : "pendiente","ID-"+i,i < 249 ? 1 : 0,"","", "", "", "{}", "{}", new Date()]);
+  const sheet = {
+    getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }),
+    getRange: (row, col, count, width) => ({ setValues: values => {
+      for (let r = 0; r < count; r++) for (let c = 0; c < width; c++) rows[row - 1 + r][col - 1 + c] = values[r][c];
+    }})
+  };
+  const c = load(["accountingWithImportLock_", "accountingImportClaimNextRow_", "accountingImportSetRowState_", "accountingImportSummarizeRows_"], {
+    ACCOUNTING_IMPORT_DETAIL_HEADERS_: headers,
+    accountingImportEnsureDetailSheet_: () => sheet
+  });
+  const ss = {};
+  const claimed = [];
+  for (let i = 249; i < 500; i++) {
+    const claim = c.accountingImportClaimNextRow_(ss, "MIG-1-abc");
+    assert.ok(claim);
+    assert.equal(claim.rowIndex, i);
+    assert.equal(claim.idempotencyKey, "key-"+i);
+    claimed.push(claim.rowIndex);
+    assert.equal(c.accountingImportSetRowState_(ss, claim, "completada", "", ""), true);
+  }
+  assert.equal(c.accountingImportClaimNextRow_(ss, "MIG-1-abc"), null);
+  assert.equal(new Set(claimed).size, 251);
+  const summary = c.accountingImportSummarizeRows_(rows.slice(1).map(row => ({
+    rowIndex: row[6], sourceRowNumber: row[7], estado: row[9], lastError: row[14]
+  })));
+  assert.equal(summary.total, 500);
+  assert.equal(summary.completadas, 500);
+  assert.equal(summary.registrosEscritos, 500);
+  assert.equal(summary.pendientes, 0);
+});
+test("un worker vencido no puede sobrescribir el estado de una fila reclamada por otro worker", () => {
+  const headers = ["ExecutionID","InstitutionID","ActorUserID","FileHash","PreviewHash","ImportFingerprint",
+    "RowIndex","SourceRowNumber","IdempotencyKey","Estado","TargetID","Attempts","LeaseToken","LeaseUntil",
+    "LastError","NextRetryAt","PreparedJSON","SourceJSON","UpdatedAt"];
+  const rows = [headers, ["MIG-1-abc","INST-1","DIR-1","f","p","fp",0,2,"key-1","procesando","ID-1",2,"lease-new",new Date(Date.now()+300000),"","", "{}", "{}", new Date()]];
+  const sheet = {
+    getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }),
+    getRange: (row, col, count, width) => ({ setValues: values => {
+      for (let r = 0; r < count; r++) for (let c = 0; c < width; c++) rows[row - 1 + r][col - 1 + c] = values[r][c];
+    }})
+  };
+  const c = load(["accountingWithImportLock_", "accountingImportSetRowState_"], {
+    ACCOUNTING_IMPORT_DETAIL_HEADERS_: headers,
+    accountingImportEnsureDetailSheet_: () => sheet
+  });
+  const result = c.accountingImportSetRowState_({}, { executionId:"MIG-1-abc", rowIndex:0, leaseToken:"lease-old" }, "completada", "", "");
+  assert.equal(result, false);
+  assert.equal(rows[1][9], "procesando");
+  assert.equal(rows[1][12], "lease-new");
+});
+

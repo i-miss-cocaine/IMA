@@ -3259,6 +3259,50 @@ let migrationImportState = {
   rows: [], dataRowNumbers: [], structural: null, fileDataBase64: "", payload: null, preview: null, profiles: [], mappingPreset: null
 };
 
+let migrationImportExecutionId = "";
+let migrationImportBatchPending = false;
+const MIGRATION_IMPORT_EXECUTION_STORAGE_KEY = "ima:accounting:migration-execution";
+
+function restoreMigrationImportBatchState_() {
+  try {
+    migrationImportExecutionId = String(sessionStorage.getItem(MIGRATION_IMPORT_EXECUTION_STORAGE_KEY) || "");
+    migrationImportBatchPending = !!migrationImportExecutionId;
+  } catch (ignored) {}
+}
+
+function updateMigrationImportBatchState_(response) {
+  if (response && response.ejecucionId) migrationImportExecutionId = String(response.ejecucionId);
+  if (response && response.estado === "completed") migrationImportBatchPending = false;
+  else if (response && (response.puedeReanudar === true || response.estado === "partial" || response.estado === "processing")) {
+    migrationImportBatchPending = true;
+  }
+  try {
+    if (migrationImportExecutionId) sessionStorage.setItem(MIGRATION_IMPORT_EXECUTION_STORAGE_KEY, migrationImportExecutionId);
+    else sessionStorage.removeItem(MIGRATION_IMPORT_EXECUTION_STORAGE_KEY);
+  } catch (ignored) {}
+  const resume = document.getElementById("migration-import-resume");
+  const download = document.getElementById("migration-import-download-errors");
+  const file = document.getElementById("migration-import-file");
+  if (resume) { resume.hidden = !migrationImportBatchPending; resume.disabled = !migrationImportBatchPending; }
+  const errorCount = Number(response && (response.rechazadas || 0)) + Number(response && (response.erroresRecuperables || 0));
+  if (download) download.hidden = !migrationImportExecutionId || errorCount < 1;
+  if (file) file.disabled = migrationImportBatchPending;
+  updateMigrationImportPreviewButton();
+}
+
+function renderMigrationImportBatchProgress_(response) {
+  const status = response && response.estado === "completed" ? "Importación finalizada" :
+    response && response.estado === "processing" ? "Procesamiento en curso" : "Importación parcial; puede reanudarse";
+  return status + ". Confirmados: " + Number(response && response.registrosEscritos || 0) +
+    " / " + Number(response && response.totalFilas || 0) +
+    " · vinculados: " + Number(response && response.registrosVinculados || 0) +
+    " · rechazados: " + Number(response && response.rechazadas || 0) +
+    " · reintentables: " + Number(response && response.erroresRecuperables || 0) +
+    " · pendientes: " + Number(response && response.pendientes || 0) +
+    " · bloque: " + (Number(response && response.ultimoBloqueIndice) + 1) +
+    " / " + Number(response && response.totalBloques || 0);
+}
+
 const MIGRATION_IMPORT_TARGETS = {
   curso: { sheet: "Cursos", destination: "ACCOUNTING", fields: ["NombreCurso", "Categoria", "ProveedorResponsable", "Modalidad", "DuracionHoras", "Requisitos", "DirigidoA", "Estado", "CreadoPor", "FechaCreacion", "UltimaModificacion"], required: ["NombreCurso"] },
   estudiante: { sheet: "ExpedientesEstudiantes", destination: "ACADEMIC",
@@ -3300,7 +3344,7 @@ function updateMigrationImportCommitState() {
   var partial = document.getElementById("migration-import-allow-partial");
   var preview = migrationImportState.preview;
   if (!button) return;
-  var valid = !!(preview && preview.status === "success" &&
+  var valid = !!(!migrationImportBatchPending && preview && preview.status === "success" &&
     (preview.validForImport === true || (preview.validForPartialImport === true && partial && partial.checked)));
   button.disabled = !valid;
 }
@@ -3358,6 +3402,8 @@ function renderMigrationImportModule(container) {
         <button id="migration-import-preview" type="button" disabled class="rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Validar y previsualizar</button>
         <label class="flex items-center gap-2 text-xs text-slate-700"><input id="migration-import-allow-partial" type="checkbox" class="rounded border-slate-300"> Permitir importación parcial de filas válidas</label>
         <button id="migration-import-commit" type="button" disabled class="rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Confirmar importación</button>
+        <button id="migration-import-resume" type="button" hidden class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Reanudar importación</button>
+        <button id="migration-import-download-errors" type="button" hidden class="rounded-xl bg-slate-700 px-4 py-2.5 text-xs font-bold text-white">Descargar errores CSV</button>
       </div>
       <div id="migration-import-results" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status" aria-live="polite">Seleccione un archivo y configure el mapeo para ejecutar la validación.</div>
     </section>`;
@@ -3371,12 +3417,18 @@ function renderMigrationImportModule(container) {
   const mappingWrap = document.getElementById("migration-import-mapping");
   const previewButton = document.getElementById("migration-import-preview");
   const commitButton = document.getElementById("migration-import-commit");
+  const resumeButton = document.getElementById("migration-import-resume");
+  const downloadErrorsButton = document.getElementById("migration-import-download-errors");
   const partialToggle = document.getElementById("migration-import-allow-partial");
   const duplicatePolicySelect = document.getElementById("migration-import-duplicate-policy");
   const profileSelect = document.getElementById("migration-import-profile");
   const profileNameInput = document.getElementById("migration-import-profile-name");
   const profileSaveButton = document.getElementById("migration-import-profile-save");
   const profileStatus = document.getElementById("migration-import-profile-status");
+  restoreMigrationImportBatchState_();
+  if (resumeButton) resumeButton.hidden = !migrationImportBatchPending;
+  if (fileInput) fileInput.disabled = migrationImportBatchPending;
+  updateMigrationImportPreviewButton();
 
   function resetPreviewOnEdit() {
     resetMigrationImportPreview();
@@ -3636,9 +3688,12 @@ function renderMigrationImportModule(container) {
       const responseData = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
       const response = Object.assign({}, responseData || {}, { status: envelope && envelope.status || responseData && responseData.status || "error" });
       const results = document.getElementById("migration-import-results");
-      if (results) results.textContent = response && response.status === "success" ?
-        "Importación completada. Registros insertados/actualizados: " + Number(response.registrosEscritos || 0) + " · vinculados sin escritura: " + Number(response.registrosVinculados || 0) :
-        "La importación no se completó: " + String(response && (response.message || response.code) || "Error desconocido");
+      if (response && response.status === "success") {
+        updateMigrationImportBatchState_(response);
+        if (results) results.textContent = renderMigrationImportBatchProgress_(response);
+      } else if (results) {
+        results.textContent = "La importación no se completó: " + String(response && (response.message || response.code) || "Error desconocido");
+      }
       migrationImportState.preview = null;
       migrationImportState.payload = null;
     } catch (error) {
@@ -3649,6 +3704,57 @@ function renderMigrationImportModule(container) {
       updateMigrationImportCommitState();
     }
   });
+
+  if (resumeButton) resumeButton.addEventListener("click", async function() {
+    if (!migrationImportExecutionId) return;
+    resumeButton.disabled = true;
+    resumeButton.textContent = "Reanudando…";
+    const results = document.getElementById("migration-import-results");
+    try {
+      const envelope = await fetchApi("ACCOUNTING", "resumeFailedImportBatch", { executionId: migrationImportExecutionId });
+      const responseData = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
+      const response = Object.assign({}, responseData || {}, { status: envelope && envelope.status || responseData && responseData.status || "error" });
+      if (response.status !== "success") {
+        if (["IMPORT_BATCH_NOT_FOUND","IMPORT_PERMISSION_DENIED","IMPORT_EXECUTION_ID_INVALID"].includes(String(response.code || ""))) {
+          migrationImportExecutionId = "";
+          migrationImportBatchPending = false;
+          updateMigrationImportBatchState_({});
+        }
+        throw new Error(response.code || "IMPORT_BATCH_RESUME_FAILED");
+      }
+      updateMigrationImportBatchState_(response);
+      if (results) results.textContent = renderMigrationImportBatchProgress_(response);
+    } catch (error) {
+      if (results) results.textContent = "No se pudo reanudar la importación: " + String(error && error.message || error);
+    } finally {
+      resumeButton.textContent = "Reanudar importación";
+      resumeButton.disabled = !migrationImportBatchPending;
+      updateMigrationImportPreviewButton();
+    }
+  });
+
+  if (downloadErrorsButton) downloadErrorsButton.addEventListener("click", async function() {
+    if (!migrationImportExecutionId) return;
+    downloadErrorsButton.disabled = true;
+    downloadErrorsButton.textContent = "Preparando CSV…";
+    try {
+      const envelope = await fetchApi("ACCOUNTING", "getFailedImportBatchErrors", { executionId: migrationImportExecutionId });
+      const responseData = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
+      const response = Object.assign({}, responseData || {}, { status: envelope && envelope.status || responseData && responseData.status || "error" });
+      if (response.status !== "success" || typeof response.csv !== "string") throw new Error(response.code || "IMPORT_BATCH_ERRORS_EXPORT_FAILED");
+      const blob = new Blob(["\\uFEFF", response.csv], { type: response.contentType || "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = response.fileName || (migrationImportExecutionId + "-errores.csv");
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    } catch (error) {
+      const results = document.getElementById("migration-import-results");
+      if (results) results.textContent = "No se pudieron descargar los errores: " + String(error && error.message || error);
+    } finally {
+      downloadErrorsButton.disabled = false;
+      downloadErrorsButton.textContent = "Descargar errores CSV";
+    }
+  });
+
   renderFieldMapping();
   loadImportMappingProfiles();
 }
