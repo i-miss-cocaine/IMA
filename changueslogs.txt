@@ -5595,7 +5595,7 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 
 
 [2026-12-03] TASK-133 / C3.023 — Motor de validación multinivel de archivos y documentos
-- Cierre de código/CI: validación binaria y OpenXML, clasificación PDF por página, análisis Excel, preflight semántico/relacional, referencias huérfanas, advertencias de sobrescritura y vista previa sin persistencia.
+- Implementación de código/CI (cierre de dependencia pendiente de TASK-134): validación binaria y OpenXML, clasificación PDF por página, análisis Excel, preflight semántico/relacional, referencias huérfanas, advertencias de sobrescritura y vista previa sin persistencia.
 - Se corrigió la inicialización temprana de diagnósticos, la clasificación UI de PDF vectorial frente a página vacía y el rechazo fail-closed de DOCX/XLSX en los tres servicios propietarios cuando no puede verificarse XML.
 - GitHub Actions Node.js 24: 1,156/1,156 contratos PASS; contrato TASK-133 14/14 PASS; sintaxis 12/12 y diff-check PASS.
 - BETA-FUNC-162 permanece pendiente para Apps Script/Drive/Sheets reales, OCR operativo y accesibilidad manual.
