@@ -599,3 +599,23 @@
   10. Ejecutar consultas concurrentes con filtros distintos y comprobar que la interfaz muestra el resultado de la última solicitud, sin sustituirlo por una respuesta tardía.
 - **Resultado esperado:** ID estable, cero duplicados por clave de origen, historial completo, cero lecturas interdepartamentales no autorizadas, vista consolidada solo para roles/scope institucional, exportación íntegra y compensación sin filas huérfanas.
 - **Evidencia requerida:** versión del deployment, IDs anonimizados, conteos antes/después, extractos redactados de historial, resultados positivos/negativos de scope, CSV de prueba sin datos reales, y resultados de fallo controlado/concurrencia.
+
+
+## BETA-FUNC-162 — TASK-133: validación multinivel física, estructural y semántica
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas de contrato ni por GitHub Actions.
+- **Objetivo:** verificar con servicios Apps Script desplegados y archivos sintéticos/anonimizados que la validación previa a persistencia identifica archivos no utilizables, conserva las filas válidas y no permite confirmar previews obsoletos.
+- **Precondiciones:** despliegues ACADEMIC, ACCOUNTING y USER actualizados; portal Docente/Secretaría/Contabilidad actualizado; Spreadsheet y Drive institucionales de prueba; Drive Advanced Service v2 habilitado solo para la prueba OCR; usuarios y expedientes sintéticos; sin datos productivos.
+- **Pasos:**
+  1. Subir archivo vacío, truncado, Base64 inválido, MIME/extensión discordante y PDF con contenido activo; comprobar rechazo con código/motivo específico.
+  2. Probar PDF cifrado/protegido, PDF dañado y PDF con streams comprimidos; comprobar que las páginas no verificables quedan como NO_ANALIZADA y nunca se declaran completas.
+  3. Probar DOCX válido con párrafos, tablas, controles de contenido y campos; probar ZIP truncado, cifrado, rutas internas inseguras, entradas duplicadas, relaciones externas y falta de servicio XML; confirmar rechazo fail-closed.
+  4. Probar XLSX con varias hojas visibles/ocultas, encabezados desplazados/duplicados, filas repetidas/vacías, celdas combinadas, fórmulas sin caché y tipos inconsistentes; verificar que la vista previa no escribe en Sheets.
+  5. Probar PDF vectorial con texto seleccionable, PDF raster, PDF mixto y páginas vacías; comparar clasificación por página del navegador y servicio.
+  6. Ejecutar OCR en PDF raster con idioma configurado; verificar texto opcional, límites de longitud y eliminación comprobada del documento temporal incluso ante errores.
+  7. Importar datos sintéticos con fechas inválidas, IDs inexistentes, catálogos no permitidos, sobrescrituras y referencias huérfanas; comprobar que los errores se muestran antes de persistir.
+  8. Probar lote con una fila válida y otra inválida; confirmar que el modo parcial exige confirmación booleana explícita y conserva solo la fila elegible.
+  9. Modificar el destino entre preflight y confirmación; confirmar invalidación del previewHash y ausencia de escrituras con snapshot obsoleto/no verificado.
+  10. Revocar scope departamental entre preflight y lock y lanzar dos confirmaciones concurrentes; confirmar denegación segura, idempotencia, liberación de lock y ausencia de filas/documentos huérfanos.
+  11. Probar teclado, lector de pantalla, foco inicial/retorno, etiquetas y anuncios de errores en la UI de revisión.
+- **Resultado esperado:** cero escrituras en vista previa; ningún archivo no verificado se incorpora; PDF no clasificable queda incompleto; documentos activos/dañados/protegidos se identifican; referencias huérfanas y sobrescrituras se informan; las filas válidas se conservan; no hay duplicados, carreras ni residuos temporales.
+- **Evidencia requerida:** IDs de deployments de prueba, versión de servicios, archivos sintéticos y sus hashes, respuestas anonimizadas, conteos antes/después de Sheets/Drive, capturas de clasificación PDF/Excel, resultados de OCR y limpieza, logs de errores/locks, y comprobaciones de accesibilidad.
