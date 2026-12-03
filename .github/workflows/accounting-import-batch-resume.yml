@@ -11,13 +11,16 @@ on:
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
       - "tests/contracts/accounting-import-batch-resume-ui.contract.test.js"
       - "tests/contracts/accounting-import-batch-rollback.contract.test.js"
+      - "tests/contracts/academic-backup-restore-dry-run.contract.test.js"
       - ".github/workflows/accounting-import-batch-resume.yml"
   pull_request:
     branches:
       - NG_beta_0.0.0.1_work
     paths:
       - "backend/accounting-service/Code.gs"
+      - "backend/academic-service/Code.gs"
       - "tests/contracts/accounting-import-batch-resume.contract.test.js"
+      - "tests/contracts/academic-backup-restore-dry-run.contract.test.js"
       - ".github/workflows/accounting-import-batch-resume.yml"
 jobs:
   accounting-import-batch-resume:
@@ -29,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js
+      - run: node --test tests/contracts/accounting-import-batch-resume.contract.test.js tests/contracts/accounting-import-batch-resume-ui.contract.test.js tests/contracts/accounting-import-batch-rollback.contract.test.js tests/contracts/academic-backup-restore-dry-run.contract.test.js
       - run: node --check < backend/accounting-service/Code.gs
       - run: node --check < backend/academic-service/Code.gs
       - run: node --check < backend/user-service/Code.gs
