@@ -10705,6 +10705,47 @@ function applyTrustedAccountingMigrationWrite_(payload) {
       throw new Error("IMPORT_PERMISSION_DENIED");
     }
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (type === "empleado") {
+      var rowDepartment = String(normalizedData.Departamento || "").trim();
+      if (!rowDepartment) throw new Error("DEPARTMENT_IMPORT_DEPARTMENT_REQUIRED");
+      var currentDepartmentScope = getVerifiedAccountingDepartmentScope_(input, ss, actor);
+      if (!currentDepartmentScope || currentDepartmentScope.valid !== true ||
+          String(currentDepartmentScope.institutionId || "") !== String(actor.institutionId || "")) {
+        throw new Error(currentDepartmentScope && currentDepartmentScope.code || "DEPARTMENT_IMPORT_SCOPE_DENIED");
+      }
+      if (currentDepartmentScope.institutionWide === true) {
+        var batchId = String(input.importBatchId || "").trim();
+        var snapshotId = String(input.departmentSnapshotId || "").trim();
+        var snapshotRowId = String(input.departmentSnapshotRowId || "").trim();
+        var snapshotSheet = ss.getSheetByName("AsignacionesImportacionDepartamental");
+        if (!batchId || !snapshotId || !snapshotRowId || !snapshotSheet) throw new Error("DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED");
+        var snapshotValues = snapshotSheet.getDataRange().getValues();
+        var expectedSnapshotHeaders = ACCOUNTING_IMPORT_ROW_DEPARTMENT_SNAPSHOT_HEADERS_;
+        if (!snapshotValues.length || JSON.stringify(snapshotValues[0].map(function(value) { return String(value || "").trim(); })) !== JSON.stringify(expectedSnapshotHeaders)) {
+          throw new Error("DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED");
+        }
+        var snapshotIndexes = {};
+        expectedSnapshotHeaders.forEach(function(header, index) { snapshotIndexes[header] = index; });
+        var rowSnapshots = snapshotValues.slice(1).filter(function(snapshotRow) {
+          return String(snapshotRow[snapshotIndexes.ImportBatchID] || "").trim() === batchId &&
+            String(snapshotRow[snapshotIndexes.RowID] || "").trim() === snapshotRowId;
+        });
+        if (rowSnapshots.length !== 1 ||
+            String(rowSnapshots[0][snapshotIndexes.SnapshotID] || "").trim() !== snapshotId ||
+            String(rowSnapshots[0][snapshotIndexes.InstitutionID] || "").trim() !== String(actor.institutionId || "") ||
+            String(rowSnapshots[0][snapshotIndexes.Domain] || "").trim().toUpperCase() !== "ACCOUNTING" ||
+            String(rowSnapshots[0][snapshotIndexes.DepartmentID] || "").trim() !== rowDepartment ||
+            String(rowSnapshots[0][snapshotIndexes.Status] || "").trim().toUpperCase() !== "VERIFIED") {
+          throw new Error("DEPARTMENT_IMPORT_ROW_SNAPSHOT_UNVERIFIED");
+        }
+      } else {
+        var activeDepartment = String(input.activeDepartmentId || "").trim();
+        var authorizedDepartments = Array.isArray(currentDepartmentScope.departmentIds) ? currentDepartmentScope.departmentIds : [];
+        if (!activeDepartment || activeDepartment !== rowDepartment || authorizedDepartments.indexOf(activeDepartment) === -1) {
+          throw new Error("DEPARTMENT_IMPORT_SCOPE_CHANGED");
+        }
+      }
+    }
     var target = ensureMigrationWriterSheet_(ss, schema.sheet, schema.headers);
     var journal = ensureMigrationWriterSheet_(ss, MIGRATION_WRITER_JOURNAL_SHEET_, MIGRATION_WRITER_JOURNAL_HEADERS_);
     var journalRows = journal.getDataRange().getValues();
