@@ -9382,20 +9382,24 @@ function saveSupervisionRubric(payload) {
 
 function getSupervisionRubrics(payload) {
   try {
-    const verifiedRole = (payload && (payload._verifiedRole || payload.authRole)) || "NO_ACCESS";
+    const input = payload && typeof payload === "object" ? payload : {};
+    const verifiedRole = String(input._verifiedRole || "").trim();
     const isAuthorized = ["Administrador", "Director", "Subdirector", "Coordinador", "Profesor"].indexOf(verifiedRole) !== -1;
-    if (!isAuthorized) {
-      return { status: "error", code: "UNAUTHORIZED", message: "Acceso denegado: Rol no autorizado para consultar rúbricas de supervisión." };
+    if (!isAuthorized) return { status: "error", code: "UNAUTHORIZED" };
+
+    const { rubricaId, nivelEducativo, areaAcademica, estado } = input;
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const areaScope = getVerifiedAcademicAreaReadScope_(input, ss);
+    if (!areaScope || areaScope.authorized !== true) return { status: "error", code: "NOT_FOUND" };
+    const institutionWide = areaScope.scopeType === "INSTITUTION" && areaScope.areaIds === null;
+    if (!institutionWide && (!areaScope.areaIds || typeof areaScope.areaIds.has !== "function")) {
+      return { status: "error", code: "NOT_FOUND" };
     }
 
-    const { rubricaId, nivelEducativo, areaAcademica, estado } = payload || {};
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const coordinatorScope = verifiedRole === "Coordinador" ? getVerifiedAcademicCoordinatorAreaIds_(payload) : null;
-    if (verifiedRole === "Coordinador" && (!coordinatorScope || coordinatorScope.authorized !== true || !Array.isArray(coordinatorScope.areaIds))) return { status: "error", code: "NOT_FOUND" };
     const sheet = ss.getSheetByName("RubricasSupervision");
     const data = sheet ? sheet.getDataRange().getValues() : [];
-
     if (data.length <= 1) return { status: "success", totalRubricas: 0, rubricas: [] };
+
     const rubricas = [];
     for (let i = 1; i < data.length; i++) {
       const r = data[i];
@@ -9403,26 +9407,17 @@ function getSupervisionRubrics(payload) {
       const nom = String(r[1] || "").trim();
       const nivel = String(r[2] || "").trim();
       const area = String(r[3] || "").trim();
-      let crit = [];
-      try { crit = JSON.parse(r[4] || "[]"); } catch (e) { crit = []; }
-      let esc = {};
-      try { esc = JSON.parse(r[5] || "{}"); } catch (e) { esc = {}; }
-      const est = String(r[6] || "").trim();
-      const creadoPor = String(r[7] || "").trim();
-      const fCreacion = r[8];
-      const fAct = r[9];
-
-      if (coordinatorScope) {
+      if (!institutionWide) {
         const areaId = resolveAcademicAreaIdForCoordinator_(ss, area, false);
-        if (!areaId || !coordinatorScope.areaIds.some(function(value) {
-          return String(value).trim().toUpperCase() === areaId.toUpperCase();
-        })) continue;
+        if (!areaId || !areaScope.areaIds.has(String(areaId).trim().toUpperCase())) continue;
       }
       if (rubricaId && rId !== String(rubricaId).trim()) continue;
       if (nivelEducativo && nivel.toLowerCase() !== String(nivelEducativo).toLowerCase().trim()) continue;
       if (areaAcademica && area.toLowerCase() !== String(areaAcademica).toLowerCase().trim()) continue;
-      if (estado && est.toLowerCase() !== String(estado).toLowerCase().trim()) continue;
-
+      let crit = [];
+      try { crit = JSON.parse(r[4] || "[]"); } catch (_) { crit = []; }
+      let esc = {};
+      try { esc = JSON.parse(r[5] || "{}"); } catch (_) { esc = {}; }
       rubricas.push({
         rubricaId: rId,
         nombre: nom,
@@ -9430,21 +9425,16 @@ function getSupervisionRubrics(payload) {
         areaAcademica: area,
         criterios: crit,
         escala: esc,
-        estado: est,
-        creadoPor: creadoPor,
-        fechaCreacion: fCreacion,
-        ultimaActualizacion: fAct
+        estado: String(r[6] || "").trim(),
+        creadoPor: String(r[7] || "").trim(),
+        fechaCreacion: r[8],
+        ultimaActualizacion: r[9]
       });
     }
-
-    return {
-      status: "success",
-      totalRubricas: rubricas.length,
-      rubricas: rubricas
-    };
+    return { status: "success", totalRubricas: rubricas.length, rubricas: rubricas };
   } catch (error) {
-    logStructuredEvent("ACADEMIC", "getSupervisionRubrics", "ERROR", "GET_SUPERVISION_RUBRICS_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    logStructuredEvent("ACADEMIC", "getSupervisionRubrics", "ERROR", "GET_SUPERVISION_RUBRICS_FAILED", error.message, payload, payload && payload._verifiedRole);
+    return { status: "error", code: "SUPERVISION_RUBRICS_READ_FAILED" };
   }
 }
 

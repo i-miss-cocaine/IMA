@@ -9,20 +9,31 @@ function harness(options={}){
  const state={creates:0,reads:0},existing=options.rows===null?null:sheet(options.rows||rows);
  const ss={getSheetByName:name=>{assert.equal(name,"RubricasSupervision");state.reads++;return existing;},insertSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");}};
  const context={SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
-  getVerifiedAcademicCoordinatorAreaIds_:()=>options.scope||{authorized:true,areaIds:["AREA-A"]},
+  getVerifiedAcademicAreaReadScope_:()=>options.areaScope||{authorized:true,actor:{userId:"DIR-1",role:"Director"},scopeType:"DEPARTMENT",areaIds:new Set(["AREA-A"])},
   resolveAcademicAreaIdForCoordinator_:(ss,area)=>options.resolvedArea||String(area||""),
   getOrCreateSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");},state};
  vm.runInNewContext(extract(),context);return{context,state};
 }
 test("getSupervisionRubrics devuelve vacío sin crear hoja ausente",()=>{
- const h=harness({rows:null}),r=h.context.getSupervisionRubrics({_verifiedRole:"Director"});
+ const h=harness({rows:null,areaScope:{authorized:true,actor:{userId:"DIR-1",role:"Director"},scopeType:"INSTITUTION",areaIds:null}}),r=h.context.getSupervisionRubrics({_verifiedRole:"Director"});
  assert.equal(r.status,"success");assert.equal(r.totalRubricas,0);assert.equal(h.state.creates,0);
 });
 test("getSupervisionRubrics limita coordinador a sus áreas",()=>{
- const h=harness(),r=h.context.getSupervisionRubrics({_verifiedRole:"Coordinador"});
+ const h=harness({areaScope:{authorized:true,actor:{userId:"COORD-1",role:"Coordinador"},scopeType:"COORDINATOR",areaIds:new Set(["AREA-A"])}}),r=h.context.getSupervisionRubrics({_verifiedRole:"Coordinador"});
  assert.equal(r.status,"success");assert.equal(r.totalRubricas,1);assert.equal(r.rubricas[0].rubricaId,"R-A");
 });
 test("getSupervisionRubrics falla cerrado si el scope del coordinador no está disponible",()=>{
- const h=harness({scope:{authorized:false}}),r=h.context.getSupervisionRubrics({_verifiedRole:"Coordinador"});
+ const h=harness({areaScope:{authorized:false}}),r=h.context.getSupervisionRubrics({_verifiedRole:"Coordinador"});
  assert.equal(r.status,"error");assert.equal(r.code,"NOT_FOUND");assert.equal(h.state.reads,0);assert.equal(h.state.creates,0);
 });
+test("getSupervisionRubrics limita Director al ámbito departamental",()=>{
+ const h=harness({areaScope:{authorized:true,actor:{userId:"DIR-1",role:"Director"},scopeType:"DEPARTMENT",areaIds:new Set(["AREA-A"])}});
+ const r=h.context.getSupervisionRubrics({_verifiedRole:"Director"});
+ assert.equal(r.status,"success");assert.equal(r.totalRubricas,1);assert.equal(r.rubricas[0].rubricaId,"R-A");
+});
+test("getSupervisionRubrics conserva todas las áreas con alcance institucional explícito",()=>{
+ const h=harness({areaScope:{authorized:true,actor:{userId:"ADMIN-1",role:"Administrador"},scopeType:"INSTITUTION",areaIds:null}});
+ const r=h.context.getSupervisionRubrics({_verifiedRole:"Administrador"});
+ assert.equal(r.status,"success");assert.equal(r.totalRubricas,2);
+});
+
