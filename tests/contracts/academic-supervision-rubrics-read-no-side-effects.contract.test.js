@@ -10,7 +10,7 @@ function harness(options={}){
  const ss={getSheetByName:name=>{assert.equal(name,"RubricasSupervision");state.reads++;return existing;},insertSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");}};
  const context={SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   getVerifiedAcademicCoordinatorAreaIds_:()=>options.scope||{authorized:true,areaIds:["AREA-A"]},
-  resolveAcademicAreaIdForCoordinator_:()=>options.resolvedArea||"AREA-A",
+  resolveAcademicAreaIdForCoordinator_:(ss,area)=>options.resolvedArea||String(area||""),
   getOrCreateSheet:()=>{state.creates++;throw Error("READ_MUST_NOT_CREATE_SHEET");},state};
  vm.runInNewContext(extract(),context);return{context,state};
 }
