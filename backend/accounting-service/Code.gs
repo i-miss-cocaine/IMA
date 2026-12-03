@@ -1589,6 +1589,11 @@ function importDataWithColumnMapping(payload) {
         sessionToken: input.sessionToken,
         institutionId: PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") ||
           PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID"),
+        activeDepartmentId: String(input.activeDepartmentId || "").trim(),
+        importBatchId: String(input.importBatchId || "").trim(),
+        departmentId: String(row.Departamento || (departmentPreflight && departmentPreflight.departmentId) || "").trim(),
+        departmentSnapshotId: String(departmentPreflight && departmentPreflight.snapshotId || "").trim(),
+        departmentSnapshotRowId: String(original.RowID || "").trim(),
         tipoEntidad: input.tipoEntidad,
         idNuevoPlataforma: String(row[(schema.headers || [])[0]] || "").trim(),
         targetSnapshotVerified: targetSnapshotVerified,
