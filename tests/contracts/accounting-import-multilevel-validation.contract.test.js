@@ -7,6 +7,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "../..");
 const accounting = fs.readFileSync(path.join(root, "backend/accounting-service/Code.gs"), "utf8");
 const academic = fs.readFileSync(path.join(root, "backend/academic-service/Code.gs"), "utf8");
+const user = fs.readFileSync(path.join(root, "backend/user-service/Code.gs"), "utf8");
 const teacher = fs.readFileSync(path.join(root, "js/teacher.js"), "utf8");
 
 function extractFunction(source, name) {
@@ -328,4 +329,46 @@ test("el validador OpenXML verifica partes DOCX y cuenta párrafos, tablas, cont
   );
   const externalEntries = Object.fromEntries(externalBlobs.map(blob=>[blob.getName(),{size:blob.getBytes().length}]));
   assert.throws(()=>externalValidate([],"docx",externalEntries,10000),/OPENXML_EXTERNAL_RELATIONSHIP_NOT_ALLOWED/);
+});
+
+
+
+test("los tres servicios rechazan DOCX/XLSX cuando la validación XML no está disponible", () => {
+  function zipStore(files) {
+    const localParts = [], centralParts = [];
+    let offset = 0;
+    const u16 = value => { const b=Buffer.alloc(2); b.writeUInt16LE(value); return b; };
+    const u32 = value => { const b=Buffer.alloc(4); b.writeUInt32LE(value); return b; };
+    for (const [name,content] of Object.entries(files)) {
+      const nameBytes=Buffer.from(name,"utf8"), data=Buffer.from(content,"utf8");
+      const local=Buffer.concat([
+        u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(0),
+        u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),nameBytes,data
+      ]);
+      const central=Buffer.concat([
+        u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(0),
+        u32(data.length),u32(data.length),u16(nameBytes.length),u16(0),u16(0),
+        u16(0),u16(0),u32(0),u32(offset),nameBytes
+      ]);
+      localParts.push(local);centralParts.push(central);offset+=local.length;
+    }
+    const central=Buffer.concat(centralParts), local=Buffer.concat(localParts);
+    const eocd=Buffer.concat([
+      u32(0x06054b50),u16(0),u16(0),u16(centralParts.length),u16(centralParts.length),
+      u32(central.length),u32(local.length),u16(0)
+    ]);
+    return Buffer.concat([local,central,eocd]);
+  }
+  const archive=zipStore({
+    "[Content_Types].xml":"<Types/>",
+    "word/document.xml":"<document/>"
+  }).toString("base64");
+  const Utilities={base64Decode:value=>Buffer.from(value,"base64")};
+  for(const source of [academic,accounting,user]){
+    const openXml=extractFunction(source,"validateOpenXmlPackageStructure_");
+    const validator=extractFunction(source,"validateFileBinaryIntegrity");
+    const validate=new Function("Utilities",openXml+"\\n"+validator+";return validateFileBinaryIntegrity;")(Utilities);
+    assert.throws(()=>validate(archive,"documento.docx"),/OPENXML_XML_VALIDATION_UNAVAILABLE/);
+    assert.match(validator,/OPENXML_XML_VALIDATION_UNAVAILABLE/);
+  }
 });
