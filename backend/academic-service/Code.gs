@@ -9084,191 +9084,125 @@ function getUnifiedInstitutionalCalendar(payload) {
 // ---------------------------------------------------------------------------
 
 function createTeacherSupervision(payload) {
-  const { docenteUserId, supervisorUserId, fechaProgramada, grado, seccion, asignatura, tipoSupervision, rubricaId, observacionesAdmin } = payload || {};
-  if (!docenteUserId || !tipoSupervision) throw new Error("docenteUserId y tipoSupervision son requeridos.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SupervisionesDocentes");
-
-  const supId = "SUP-" + Date.now();
-  const now = new Date();
-
-  sheet.appendRow([
-    supId,
-    docenteUserId,
-    supervisorUserId || "Dirección",
-    fechaProgramada || now.toISOString().split('T')[0],
-    grado || "General",
-    seccion || "A",
-    asignatura || "General",
-    tipoSupervision,
-    rubricaId || "RUB-SUPERVISION-GENERAL",
-    "Planificada",
-    observacionesAdmin || "",
-    now
-  ]);
-
-  logStructuredEvent("ACADEMIC", "createTeacherSupervision", "INFO", "SUPERVISION_CREATED", `Supervisión ${supId} programada para docente ${docenteUserId}`, { supId, tipoSupervision }, payload && payload.authRole);
-
-  return { status: "success", message: "Supervisión docente programada exitosamente.", data: { supervisionId: supId } };
-}
-
-function getAcademicSupervisionReadContext_(payload, ss) {
-  const role = String(payload && payload._verifiedRole || "").trim();
-  const callerId = String(payload && payload._verifiedUserId || "").trim();
-  const allowedRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Profesor", "Coordinador"];
-  if (!callerId || allowedRoles.indexOf(role) === -1) return { authorized: false, code: "UNAUTHORIZED" };
-
-  let departmentScope = null, offerIndex = null, coordinatorAreaIds = null;
-  if (role === "Coordinador") {
-    const areaScope = getVerifiedAcademicAreaReadScope_(payload, ss);
-    if (!areaScope || areaScope.authorized !== true || !areaScope.areaIds || typeof areaScope.areaIds.has !== "function") {
-      return { authorized: false, code: areaScope && areaScope.code || "COORDINATION_SCOPE_UNVERIFIED" };
-    }
-    const areaSheet = ss && ss.getSheetByName("AreasCurricularesExtensiones");
-    if (!areaSheet) return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
-    let areaRecords;
-    try { areaRecords = getInstitutionalAreaRecords_(ss); }
-    catch (_) { return { authorized: false, code: "ACADEMIC_SCOPE_CATALOG_INVALID" }; }
-    const departmentIds = new Set();
-    for (const areaId of areaScope.areaIds) {
-      const matches = areaRecords.filter(item =>
-        String(item.areaId || "").trim().toUpperCase() === String(areaId || "").trim().toUpperCase() &&
-        item.isActive === true && String(item.departmentId || "").trim()
-      );
-      if (matches.length !== 1) return { authorized: false, code: "COORDINATION_SCOPE_AMBIGUOUS" };
-      departmentIds.add(String(matches[0].departmentId).trim().toUpperCase());
-    }
-    let institutionId = String(areaScope.scope && areaScope.scope.institutionId || "").trim();
-    if (!institutionId) {
-      try { if (typeof getIdentityInstitutionId_ === "function") institutionId = String(getIdentityInstitutionId_() || "").trim(); } catch (_) {}
-    }
-    if (!institutionId) {
-      try { institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim(); } catch (_) {}
-    }
-    if (!institutionId || !departmentIds.size) return { authorized: false, code: "COORDINATION_SCOPE_UNVERIFIED" };
-    departmentScope = { authorized: true, institutionId: institutionId, departmentIds: Array.from(departmentIds), institutionWide: false };
-    coordinatorAreaIds = new Set(Array.from(areaScope.areaIds).map(value => String(value || "").trim().toUpperCase()));
-  } else if (role !== "Profesor") {
-    const actor = { authorized: true, userId: callerId, role: role };
-    departmentScope = getVerifiedAcademicDepartmentScope_(payload, ss, actor);
-    if (!departmentScope || departmentScope.authorized !== true) {
-      return { authorized: false, code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-    }
+  const input = payload && typeof payload === "object" ? payload : {};
+  const docenteUserId = String(input.docenteUserId || "").trim();
+  const grado = String(input.grado || "").trim();
+  const seccion = String(input.seccion || "").trim();
+  const asignatura = String(input.asignatura || "").trim();
+  const tipoSupervision = String(input.tipoSupervision || "").trim();
+  if (!docenteUserId || !grado || !seccion || !asignatura || !tipoSupervision) {
+    return { status: "error", code: "VALIDATION_ERROR", message: "docenteUserId, grado, seccion, asignatura y tipoSupervision son requeridos." };
   }
-
-  if (role !== "Profesor") {
-    offerIndex = getAcademicOfferDepartmentIndex_(ss);
-    if (!offerIndex || offerIndex.authorized !== true) {
-      return { authorized: false, code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
-    }
-  }
-
-  const supervisionSheet = ss.getSheetByName("SupervisionesDocentes");
-  const allRows = supervisionSheet ? supervisionSheet.getDataRange().getValues().slice(1) : [];
-  const idCounts = Object.create(null);
-  allRows.forEach(row => {
-    const id = String(row[0] || "").trim();
-    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
-  });
-  const assignmentCache = Object.create(null);
-  const allowedRows = allRows.filter(row => {
-    const id = String(row[0] || "").trim();
-    const teacherId = String(row[1] || "").trim();
-    if (!id || idCounts[id] !== 1 || !teacherId) return false;
-    if (role === "Profesor") return teacherId === callerId;
-    if (!isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, teacherId, row[6], row[4], row[5], "", assignmentCache)) return false;
-    if (role === "Coordinador") {
-      const areaId = resolveAcademicAreaIdForCoordinator_(ss, row[6], true);
-      return !!areaId && coordinatorAreaIds.has(String(areaId).trim().toUpperCase());
-    }
-    return true;
-  });
-  const supervisionIds = new Set(), teacherIds = new Set();
-  allowedRows.forEach(row => {
-    const id = String(row[0] || "").trim(), teacherId = String(row[1] || "").trim();
-    if (id) supervisionIds.add(id);
-    if (teacherId) teacherIds.add(teacherId);
-  });
-  return { authorized: true, role: role, callerId: callerId, supervisionSheet: supervisionSheet,
-    rows: allowedRows, supervisionIds: supervisionIds, teacherIds: teacherIds };
-}
-
-function getVerifiedAcademicSupervisionMutationContext_(payload, ss, supervisionId, action, allowedRoles) {
-  const actor = getVerifiedAcademicIdentity_(payload);
-  if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
-    return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
-  }
-  const role = String(actor.role || "").trim();
-  if (!Array.isArray(allowedRoles) || allowedRoles.indexOf(role) === -1) {
-    return { authorized: false, code: "UNAUTHORIZED" };
-  }
-  if (getDynamicPermissionsForRole(role, action) !== true) {
-    return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
-  }
-  const access = getAcademicSupervisionReadContext_(payload, ss);
-  if (!access || access.authorized !== true) {
-    return { authorized: false, code: access && access.code || "RESOURCE_SCOPE_DENIED" };
-  }
-  const targetId = String(supervisionId || "").trim();
-  if (!targetId) return { authorized: false, code: "SUPERVISION_ID_REQUIRED" };
-  const allowedMatches = (access.rows || []).filter(row => String(row[0] || "").trim() === targetId);
-  if (allowedMatches.length !== 1) return { authorized: false, code: allowedMatches.length ? "SUPERVISION_AMBIGUOUS" : "NOT_FOUND" };
-  const sheet = access.supervisionSheet;
-  if (!sheet) return { authorized: false, code: "NOT_FOUND" };
-  let values;
-  try { values = sheet.getDataRange().getValues(); }
-  catch (_) { return { authorized: false, code: "SUPERVISION_SOURCE_UNAVAILABLE" }; }
-  const matches = [];
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0] || "").trim() === targetId) matches.push({ row: values[i], rowIndex: i });
-  }
-  if (matches.length !== 1) return { authorized: false, code: matches.length ? "SUPERVISION_AMBIGUOUS" : "NOT_FOUND" };
-  return { authorized: true, actor: actor, role: role, access: access, sheet: sheet,
-    row: matches[0].row.slice(), rowIndex: matches[0].rowIndex };
-}
-
-function writeAcademicSupervisionRowUnderLock_(sheet, rowIndex, previous, updated, prefix) {
-  if (!sheet || !Array.isArray(previous) || !Array.isArray(updated) || previous.length !== updated.length) {
-    return { status: "error", code: prefix + "_SCHEMA_INVALID" };
-  }
-  let writeError = null;
-  try { sheet.getRange(rowIndex + 1, 1, 1, updated.length).setValues([updated]); }
-  catch (error) { writeError = error; }
-  let persisted = null;
-  try { persisted = sheet.getDataRange().getValues()[rowIndex]; } catch (_) {}
-  if (persisted && JSON.stringify(persisted) === JSON.stringify(updated)) return { status: "success" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "SUPERVISION_CREATE_LOCK_TIMEOUT" };
   try {
-    sheet.getRange(rowIndex + 1, 1, 1, previous.length).setValues([previous]);
-    const restored = sheet.getDataRange().getValues()[rowIndex];
-    if (!restored || JSON.stringify(restored) !== JSON.stringify(previous)) {
-      return { status: "error", code: prefix + "_ROLLBACK_INCOMPLETE" };
+    if (typeof clearRequestAuthorizationContext_ === "function") clearRequestAuthorizationContext_(input);
+    const actor = getVerifiedAcademicIdentity_(input);
+    if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     }
-  } catch (_) {
-    return { status: "error", code: prefix + "_ROLLBACK_INCOMPLETE" };
+    const role = String(actor.role || "").trim();
+    if (["Administrador", "Director", "Subdirector"].indexOf(role) === -1) {
+      return { status: "error", code: "UNAUTHORIZED" };
+    }
+    if (getDynamicPermissionsForRole(role, "createTeacherSupervision") !== true) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    }
+
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const departmentScope = getVerifiedAcademicDepartmentScope_(input, ss, actor);
+    if (!departmentScope || departmentScope.authorized !== true) {
+      return { status: "error", code: departmentScope && departmentScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    }
+    const offerIndex = getAcademicOfferDepartmentIndex_(ss);
+    if (!offerIndex || offerIndex.authorized !== true) {
+      return { status: "error", code: offerIndex && offerIndex.code || "ACADEMIC_SCOPE_CATALOG_UNAVAILABLE" };
+    }
+    const assignmentCache = Object.create(null);
+    if (!isAcademicPlanningAssignmentInScope_(ss, departmentScope, offerIndex, docenteUserId, asignatura, grado, seccion, "", assignmentCache)) {
+      return { status: "error", code: "NOT_FOUND" };
+    }
+
+    const areaScope = getVerifiedAcademicAreaReadScope_(input, ss);
+    if (!areaScope || areaScope.authorized !== true) {
+      return { status: "error", code: areaScope && areaScope.code || "RESOURCE_SCOPE_DENIED" };
+    }
+    const subjectAreaId = resolveAcademicAreaIdForCoordinator_(ss, asignatura, true);
+    if (!subjectAreaId) return { status: "error", code: "ACADEMIC_AREA_UNRESOLVED" };
+    const institutionWide = areaScope.scopeType === "INSTITUTION" && areaScope.areaIds === null;
+    if (!institutionWide && (!areaScope.areaIds || typeof areaScope.areaIds.has !== "function" ||
+        !areaScope.areaIds.has(String(subjectAreaId).trim().toUpperCase()))) {
+      return { status: "error", code: "NOT_FOUND" };
+    }
+
+    let rubricId = String(input.rubricaId || "RUB-SUPERVISION-GENERAL").trim();
+    if (input.rubricaId !== undefined && String(input.rubricaId || "").trim()) {
+      const rubricSheet = ss.getSheetByName("RubricasSupervision");
+      if (!rubricSheet) return { status: "error", code: "NOT_FOUND" };
+      const rubricData = rubricSheet.getDataRange().getValues();
+      const rubricHeaders = ["RubricaID", "Nombre", "NivelEducativo", "AreaAcademica", "CriteriosJSON", "EscalaJSON", "Estado", "CreadoPor", "FechaCreacion", "FechaActualizacion"];
+      const actualHeaders = (rubricData[0] || []).slice(0, rubricHeaders.length).map(value => String(value || "").trim());
+      if (JSON.stringify(actualHeaders) !== JSON.stringify(rubricHeaders)) return { status: "error", code: "SUPERVISION_RUBRIC_SCHEMA_MISMATCH" };
+      const rubricMatches = rubricData.slice(1).filter(row => String(row[0] || "").trim() === rubricId);
+      if (rubricMatches.length !== 1) return { status: "error", code: rubricMatches.length ? "SUPERVISION_RUBRIC_AMBIGUOUS" : "NOT_FOUND" };
+      const rubricArea = String(rubricMatches[0][3] || "").trim();
+      if (rubricArea.toUpperCase() === "GENERAL") {
+        if (!institutionWide) return { status: "error", code: "NOT_FOUND" };
+      } else {
+        const rubricAreaId = resolveAcademicAreaIdForCoordinator_(ss, rubricArea, false);
+        if (!rubricAreaId || String(rubricAreaId).trim().toUpperCase() !== String(subjectAreaId).trim().toUpperCase()) {
+          return { status: "error", code: "NOT_FOUND" };
+        }
+        if (!institutionWide && !areaScope.areaIds.has(String(rubricAreaId).trim().toUpperCase())) {
+          return { status: "error", code: "NOT_FOUND" };
+        }
+      }
+    }
+
+    const headers = ["SupervisionID", "DocenteUserID", "SupervisorUserID", "FechaProgramada", "Grado", "Seccion", "Asignatura", "TipoSupervision", "RubricaID", "Estado", "ObservacionesAdmin", "FechaCreacion"];
+    let sheet = ss.getSheetByName("SupervisionesDocentes");
+    let data = sheet ? sheet.getDataRange().getValues() : [];
+    if (!sheet) {
+      sheet = getOrCreateSheet(ss, "SupervisionesDocentes");
+      data = sheet.getDataRange().getValues();
+    }
+    const actualHeaders = (data[0] || []).slice(0, headers.length).map(value => String(value || "").trim());
+    if (JSON.stringify(actualHeaders) !== JSON.stringify(headers)) return { status: "error", code: "SUPERVISION_SCHEMA_MISMATCH" };
+
+    const supervisionId = "SUP-" + Utilities.getUuid();
+    if (data.slice(1).some(row => String(row[0] || "").trim() === supervisionId)) {
+      return { status: "error", code: "SUPERVISION_ID_COLLISION" };
+    }
+    const now = new Date();
+    const scheduledDate = input.fechaProgramada ? String(input.fechaProgramada).trim() : now.toISOString().split("T")[0];
+    if (isNaN(new Date(scheduledDate).getTime())) return { status: "error", code: "SUPERVISION_DATE_INVALID" };
+    const row = [supervisionId, docenteUserId, String(actor.userId).trim(), scheduledDate, grado, seccion, asignatura,
+      tipoSupervision, rubricId, "Planificada", String(input.observacionesAdmin || ""), now];
+    let appendError = null;
+    try { sheet.appendRow(row); } catch (error) { appendError = error; }
+    let persisted = [];
+    let readbackFailed = false;
+    try { persisted = sheet.getDataRange().getValues().slice(1).filter(item => String(item[0] || "").trim() === supervisionId); }
+    catch (_) { readbackFailed = true; }
+    if (persisted.length !== 1 || JSON.stringify(persisted[0]) !== JSON.stringify(row)) {
+      return { status: "error", code: readbackFailed ? "SUPERVISION_CREATE_WRITE_UNCONFIRMED" :
+        (persisted.length > 1 ? "SUPERVISION_ID_AMBIGUOUS" : (appendError ? "SUPERVISION_CREATE_WRITE_FAILED" : "SUPERVISION_CREATE_WRITE_UNCONFIRMED")) };
+    }
+
+    let auditCompletionRecorded = true;
+    try {
+      logStructuredEvent("ACADEMIC", "createTeacherSupervision", "INFO", "SUPERVISION_CREATED",
+        "Supervisión docente programada.", { supervisionId: supervisionId, docenteUserId: docenteUserId, supervisorUserId: actor.userId }, role);
+    } catch (_) { auditCompletionRecorded = false; }
+    return { status: "success", auditCompletionRecorded: auditCompletionRecorded,
+      message: "Supervisión docente programada exitosamente.", data: { supervisionId: supervisionId } };
+  } catch (error) {
+    return { status: "error", code: error && error.message || "SUPERVISION_CREATE_FAILED" };
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
   }
-  return { status: "error", code: writeError ? prefix + "_WRITE_FAILED" : prefix + "_WRITE_UNCONFIRMED" };
 }
 
-function updateSupervisionStatusUnderLock_(context, nuevoEstado, observacionesAdmin) {
-  if (!context || context.authorized !== true || !String(nuevoEstado || "").trim()) {
-    return { status: "error", code: "SUPERVISION_STATUS_INVALID" };
-  }
-  const previous = context.row.slice();
-  if (previous.length < 10 || (observacionesAdmin !== undefined && previous.length < 11)) {
-    return { status: "error", code: "SUPERVISION_STATUS_SCHEMA_INVALID" };
-  }
-  const updated = previous.slice();
-  updated[9] = String(nuevoEstado).trim();
-  if (observacionesAdmin !== undefined) updated[10] = String(observacionesAdmin);
-  return writeAcademicSupervisionRowUnderLock_(context.sheet, context.rowIndex, previous, updated, "SUPERVISION_STATUS");
-}
-
-// ---------------------------------------------------------------------------
-// LECTURA SEGURA DE SUPERVISIONES DOCENTES
-// ---------------------------------------------------------------------------
-// LECTURA SEGURA DE SUPERVISIONES DOCENTES
-// ---------------------------------------------------------------------------
 function getTeacherSupervisions(payload) {
   const request = payload || {}, { docenteUserId, supervisorUserId, estado } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
