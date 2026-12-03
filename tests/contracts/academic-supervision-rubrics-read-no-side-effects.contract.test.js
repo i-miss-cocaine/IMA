@@ -36,4 +36,3 @@ test("getSupervisionRubrics conserva todas las áreas con alcance institucional 
  const r=h.context.getSupervisionRubrics({_verifiedRole:"Administrador"});
  assert.equal(r.status,"success");assert.equal(r.totalRubricas,2);
 });
-
