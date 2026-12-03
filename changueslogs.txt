@@ -5514,3 +5514,11 @@ PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD 
 - Contratos: `academic-supervision-rubrics-read-no-side-effects.contract.test.js` (5 escenarios) y `academic-supervision-rubric-write-scope.contract.test.js` (12 escenarios de ámbito, identidad, permiso, lock, ID ambiguo/inexistente, ACK perdido, compensación y auditoría).
 - CI inicial 47012957620 falló únicamente por una línea vacía al final del contrato; corregida en el commit de formato. CI final 47013032010, SHA `17c83ed99bb2f6f0ae497a8ae2396a19c2ef0ed5`: SUCCESS, 1010/1010 Node PASS, 11/11 node --check PASS y git diff --check PASS.
 - Node CLI local NOT RUN; evidencia CI/REMOTO. BETA-FUNC-157 extendida para validar en Apps Script/Sheets reales. TASK-153 permanece En ejecución; no se crea C3.018.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-28: resolver de asignaciones para planificación y supervisión
+- Se restauró `isAcademicPlanningAssignmentInScope_`, requerido por las lecturas de supervisión/planificación y por `savePedagogicalPlanning`. Verifica asignación activa, oferta única, materia, grado, sección, periodo opcional y ámbito departamental; cachea la consulta por docente y falla cerrado ante ambigüedad o falta de evidencia.
+- El fixture `academic-pedagogical-planning-read-scope.contract.test.js` usaba encabezados de esquema legado; se alineó al encabezado canónico vigente sin retirar escenarios ni cambiar expectativas.
+- Commits: `3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c` (helper) y `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74` (fixture).
+- CI inicial run 47016432773 falló por helper ausente; run 47038046064 expuso 3 fallos de fixture obsoleto. CI final run 47038197717, SHA exacto `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74`: SUCCESS, 1064/1064 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS del checkout (`Could not resolve host: github.com`); evidencia CI/REMOTO. Apps Script/Sheets real y beta Pendiente beta (BETA-FUNC-156/157). TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
