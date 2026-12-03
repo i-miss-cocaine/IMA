@@ -9159,6 +9159,10 @@ function createTeacherSupervision(payload) {
       }
     }
 
+    const now = new Date();
+    const scheduledDate = input.fechaProgramada ? String(input.fechaProgramada).trim() : now.toISOString().split("T")[0];
+    if (isNaN(new Date(scheduledDate).getTime())) return { status: "error", code: "SUPERVISION_DATE_INVALID" };
+
     const headers = ["SupervisionID", "DocenteUserID", "SupervisorUserID", "FechaProgramada", "Grado", "Seccion", "Asignatura", "TipoSupervision", "RubricaID", "Estado", "ObservacionesAdmin", "FechaCreacion"];
     let sheet = ss.getSheetByName("SupervisionesDocentes");
     let data = sheet ? sheet.getDataRange().getValues() : [];
@@ -9173,9 +9177,6 @@ function createTeacherSupervision(payload) {
     if (data.slice(1).some(row => String(row[0] || "").trim() === supervisionId)) {
       return { status: "error", code: "SUPERVISION_ID_COLLISION" };
     }
-    const now = new Date();
-    const scheduledDate = input.fechaProgramada ? String(input.fechaProgramada).trim() : now.toISOString().split("T")[0];
-    if (isNaN(new Date(scheduledDate).getTime())) return { status: "error", code: "SUPERVISION_DATE_INVALID" };
     const row = [supervisionId, docenteUserId, String(actor.userId).trim(), scheduledDate, grado, seccion, asignatura,
       tipoSupervision, rubricId, "Planificada", String(input.observacionesAdmin || ""), now];
     let appendError = null;
