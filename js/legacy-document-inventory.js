@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   var page = 1, pageSize = 50, total = 0, hasMore = false, departments = [], records = [];
+  var requestSequence = 0;
   var $ = function (id) { return document.getElementById(id); };
   var statusNode, rowsNode;
 
@@ -94,11 +95,13 @@
   }
   async function loadInventory(resetPage) {
     if (resetPage) page = 1;
+    var requestId = ++requestSequence;
     setStatus("Consultando el inventario…");
     try {
       var result = await window.fetchApi("USER", "getLegacyDocumentInventory", {
         filters: filters(), page: page, pageSize: pageSize
       });
+      if (requestId !== requestSequence) return;
       if (!result || result.status !== "success") throw new Error(result && (result.message || result.code) || "No fue posible consultar el inventario.");
       departments = Array.isArray(result.departments) ? result.departments : [];
       fillDepartmentSelect($("filter-department"), true);
@@ -117,6 +120,7 @@
       setStatus("Inventario actualizado. " + (result.scope === "INSTITUCION" ?
         "Consulta consolidada de la institución." : "Consulta limitada a los departamentos asignados a su sesión."));
     } catch (error) {
+      if (requestId !== requestSequence) return;
       records = [];
       total = 0;
       hasMore = false;
