@@ -34,8 +34,13 @@ test("auditInstitutionalIdentifierCollisions permite auditoría solo con ámbito
 test("reconcileDocumentStorageIntegrity consulta Drive solo para expedientes propiedad del departamento",()=>{
  const c=context({scope:dept,ownedIds:["EXP-A"],sheets:{
   ExpedientesEstudiantes:sheet([["ExpedienteID","PersonaID"],["EXP-A","P-A"],["EXP-B","P-B"]]),
-  DocumentosEstudiante:sheet([["DocumentoID","ExpedienteID","X","Tipo","URL"],["DOC-A","EXP-A","","PDF","https://drive.invalid?id=FILE-A"],["DOC-B","EXP-B","","PDF","https://drive.invalid?id=FILE-B"]])
+  DocumentosEstudiante:sheet([
+   ["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileId","DriveUrl","FechaRecepcion","FechaVencimiento","EstadoRevision","SubidoPor","ValidadoPor","Observaciones","VersionDocumento","SHA256","HashSHA256","ImportBatchID","DocumentoReferenciaID"],
+   ["DOC-A","EXP-A","","PDF","a.pdf","FILE-A","https://drive.invalid?id=FILE-A","","","","","","","1.0","a".repeat(64),"a".repeat(64),"",""],
+   ["DOC-B","EXP-B","","PDF","b.pdf","FILE-B","https://drive.invalid?id=FILE-B","","","","","","","1.0","b".repeat(64),"b".repeat(64),"",""]
+  ])
  }});
+ c.verifyDocumentIntegritySha256=(fileId,hash)=>{c.state.driveCalls.push(fileId);return{status:"success",verified:true,hashSHA256:hash};};
  vm.runInNewContext(extract("reconcileDocumentStorageIntegrity"),c);
  const r=c.reconcileDocumentStorageIntegrity({});
  assert.equal(r.status,"success");assert.equal(r.totalDocumentRecords,1);assert.equal(r.validDocumentFiles,1);
