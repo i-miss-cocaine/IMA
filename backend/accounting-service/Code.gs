@@ -2602,9 +2602,7 @@ function validateRolePermission(actorOrPayload, action, payloadContext) {
       return { authorized: false, actor: actor, code: "ROLE_NOT_ALLOWED" };
     }
   }
-  var matrixDecision = typeof getDynamicPermissionsForRole === "function"
-    ? getDynamicPermissionsForRole(actor.role, "ACCOUNTING", String(action || ""), actor.institutionId) : null;
-  if (matrixDecision !== true) return { authorized: false, actor: actor, code: "ROLE_PERMISSION_DENIED" };
+  var matrixDecision=typeof getDynamicPermissionsForRole==="function"?getDynamicPermissionsForRole(actor.role,"ACCOUNTING",String(action||""),actor.institutionId):null;if(matrixDecision!==true)return {authorized:false,actor:actor,code:"ROLE_PERMISSION_DENIED"};
   var staffingActions = ["manageStaffingNeeds", "getStaffingNeedsPlanning", "manageWorkShiftAndSubstitution"];
   if (staffingActions.indexOf(String(action || "")) !== -1) {
     var staffingRole = normalizeVacationRole_(actor.role);
