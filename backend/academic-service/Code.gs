@@ -24128,6 +24128,7 @@ function uploadStudentDocument(payload) {
       const sourceAccess = assertStudentDocumentScopeAccess_(freshPayload, ss, sheet, canonicalRows[0], ss.getSheetByName("ExpedientesEstudiantes"));
       if (!sourceAccess || sourceAccess.authorized !== true) return { status:"error", code:"DOCUMENT_DUPLICATE_SOURCE_SCOPE_DENIED" };
       if (existingIdx !== -1) {
+        docId = String(old[0] || "").trim();
         previousDocumentRow = old.slice(0,18); while (previousDocumentRow.length < 18) previousDocumentRow.push("");
         version = nextStudentDocumentVersion_(old[13]);
         const updated = old.slice(0,18); while (updated.length < 18) updated.push("");
@@ -24168,6 +24169,7 @@ function uploadStudentDocument(payload) {
     const createdVerification=verifyDocumentIntegritySha256(createdFile.getId(),fileHash,fileName,"");
     if(createdVerification.status!=="success")throw new Error(createdVerification.code || "DOCUMENT_CREATED_FILE_INTEGRITY_FAILED");
     if(existingIdx!==-1){
+      docId=String(old[0] || "").trim();
       previousDocumentRow=old.slice(0,18);while(previousDocumentRow.length<18)previousDocumentRow.push("");
       version=nextStudentDocumentVersion_(old[13]);
       const updated=old.slice(0,18);while(updated.length<18)updated.push("");
@@ -24180,7 +24182,7 @@ function uploadStudentDocument(payload) {
         historySheet.appendRow([historyId,String(old[0] || ""),old[4] || "",oldFileId,"",old[7] || now,
           freshActor.userId,"Sustitución por nueva versión subida",now,String(old[13] || "legacy"),oldHash]);
       }
-      sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);docId=String(old[0] || "").trim();
+      sheet.getRange(existingIdx+1,1,1,18).setValues([updated]);
     }else{
       const id=generateInstitutionalId({entityType:"DocumentoEstudiante",prefix:"DOC-"},true);
       docId=String(id && id.generatedId || "").trim();if(!docId)throw new Error("STUDENT_DOCUMENT_ID_GENERATION_FAILED");
