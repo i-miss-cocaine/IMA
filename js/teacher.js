@@ -8209,12 +8209,22 @@ function toBase64(file) {
     let parsedExcelData = [];
     let selectedWorkbookExcel = null;
     let selectedExcelFileName = '';
+    let selectedExcelFileBase64 = '';
+    let selectedExcelFileMimeType = '';
     let latestExcelAnalysis = null;
     let latestExcelSemanticPreview = null;
     let latestExcelReviewConfirmedHash = '';
     let excelPreflightRequestSequence = 0;
     let excelPreflightInFlight = false;
     let excelImporterReturnFocusElement = null;
+
+    function encodeExcelBytesBase64_(bytes) {
+        let binary = '';
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(offset, Math.min(bytes.length, offset + 0x8000)));
+        }
+        return btoa(binary);
+    }
 
     function setExcelImporterDialogOpen_(open) {
         if (!modalExcelImporter) return;
@@ -8276,6 +8286,8 @@ function toBase64(file) {
         const sourceName = String(input.sistemaOrigen || '').trim();
         const identifierColumn = String(input.identificador || '').trim();
         const rows = input.filasData;
+        const fileDataBase64 = String(input.fileDataBase64 || '').trim();
+        if (!fileDataBase64) throw new Error('IMPORT_FILE_DATA_REQUIRED');
         if (!sourceName) throw new Error('SOURCE_SYSTEM_REQUIRED');
         if (!identifierColumn) throw new Error('LEGACY_IDENTIFIER_COLUMN_REQUIRED');
         if (!Array.isArray(rows) || !rows.length) throw new Error('IMPORT_ROWS_REQUIRED');
@@ -8288,8 +8300,10 @@ function toBase64(file) {
         });
         const activeDepartmentId = String(input.activeDepartmentId || '').trim();
         if (entityType === 'empleado' && !activeDepartmentId) throw new Error('ACTIVE_DEPARTMENT_REQUIRED');
-        return { nombreArchivo: String(input.nombreArchivo || ''), sistemaOrigen: sourceName, tipoEntidad: entityType,
-            destinoModulo: target.destination, hojaSeleccionada: String(input.hojaSeleccionada || ''), activeDepartmentId: activeDepartmentId,
+        return { nombreArchivo: String(input.nombreArchivo || ''), mimeTypeArchivo: String(input.mimeTypeArchivo || ''),
+            fileDataBase64: fileDataBase64, sistemaOrigen: sourceName, tipoEntidad: entityType,
+            destinoModulo: target.destination, hojaSeleccionada: String(input.hojaSeleccionada || ''),
+            headerRowIndex: Number(input.headerRowIndex || 0), activeDepartmentId: activeDepartmentId,
             columnaMapeo: { identificador: identifierColumn, campos: mappedFields }, filasData: rows,
             analisisEstructural: input.analisisEstructural && typeof input.analisisEstructural === 'object' ? input.analisisEstructural : {} };
     }
@@ -8632,6 +8646,8 @@ function toBase64(file) {
         parsedExcelData = [];
         selectedWorkbookExcel = null;
         selectedExcelFileName = '';
+        selectedExcelFileBase64 = '';
+        selectedExcelFileMimeType = '';
         latestExcelAnalysis = null;
         resetExcelSemanticPreflight_();
         populateExcelImportMappingControls_();
@@ -8649,6 +8665,8 @@ function toBase64(file) {
 
     fileInputExcel?.addEventListener('change', event => {
         resetExcelSemanticPreflight_();
+        selectedExcelFileBase64 = '';
+        selectedExcelFileMimeType = '';
         const file = event.target.files && event.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -8662,6 +8680,8 @@ function toBase64(file) {
                     if (previewContainerExcel) previewContainerExcel.classList.remove('hidden');
                     return;
                 }
+                selectedExcelFileBase64 = encodeExcelBytesBase64_(bytes);
+                selectedExcelFileMimeType = String(file.type || '');
                 selectedWorkbookExcel = XLSX.read(bytes, { type: 'array', cellDates: true, cellFormula: true, cellNF: true });
                 selectedExcelFileName = file.name;
                 populateExcelWorkbookSelectors(selectedWorkbookExcel);
@@ -8678,12 +8698,16 @@ function toBase64(file) {
                 }
             } catch (error) {
                 selectedWorkbookExcel = null;
+                selectedExcelFileBase64 = '';
+                selectedExcelFileMimeType = '';
                 parsedExcelData = [];
                 renderExcelValidationResult({ data: [], headers: [], errors: [{ code: 'WORKBOOK_READ_FAILED', message: 'No se pudo abrir el libro. Puede estar dañado o protegido con contraseña: ' + String(error && error.message || error) }], warnings: [] }, file.name);
                 if (previewContainerExcel) previewContainerExcel.classList.remove('hidden');
             }
         };
         reader.onerror = () => {
+            selectedExcelFileBase64 = '';
+            selectedExcelFileMimeType = '';
             renderExcelValidationResult({ data: [], headers: [], errors: [{ code: 'FILE_READ_FAILED', message: 'No fue posible leer completamente el archivo.' }], warnings: [] }, file.name);
             if (previewContainerExcel) previewContainerExcel.classList.remove('hidden');
         };
@@ -8715,7 +8739,9 @@ function toBase64(file) {
                 nombreArchivo: selectedExcelFileName, sistemaOrigen: sourceSystemExcelInput && sourceSystemExcelInput.value,
                 tipoEntidad: entityTypeExcelSelect && entityTypeExcelSelect.value, identificador: document.getElementById('excel-import-identifier-column')?.value,
                 campos: mappingFields, activeDepartmentId: activeDepartmentExcelInput && activeDepartmentExcelInput.value,
-                hojaSeleccionada: latestExcelAnalysis.selectedSheet, filasData: parsedExcelData, analisisEstructural: latestExcelAnalysis.analysis
+                hojaSeleccionada: latestExcelAnalysis.selectedSheet, headerRowIndex: latestExcelAnalysis.headerRowIndex,
+                mimeTypeArchivo: selectedExcelFileMimeType, fileDataBase64: selectedExcelFileBase64,
+                filasData: parsedExcelData, analisisEstructural: latestExcelAnalysis.analysis
             });
         } catch (error) {
             if (window.showApiToast) window.showApiToast('Mapeo incompleto', String(error && error.message || error), 'validation');
