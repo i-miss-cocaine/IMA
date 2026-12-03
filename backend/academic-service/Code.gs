@@ -19036,7 +19036,8 @@ function getStudentDocuments(payload) {
     }).map(function(versionRow) {
       return { versionId: versionRow[0], documentoId: versionRow[1], nombreArchivo: versionRow[2],
         fechaCreacion: versionRow[5], archivadoPor: versionRow[6], motivoArchivado: versionRow[7],
-        fechaArchivado: versionRow[8], versionDocumento: versionRow[9] || "", sha256Hash: versionRow[10] || "",\n        documentoReferenciaId: String(versionRow[11] || ""), esReferenciaSinCopia: !!String(versionRow[11] || "") };
+        fechaArchivado: versionRow[8], versionDocumento: versionRow[9] || "", sha256Hash: versionRow[10] || "",
+        documentoReferenciaId: String(versionRow[11] || ""), esReferenciaSinCopia: !!String(versionRow[11] || "") };
     });
     return { documentoId: docId, expedienteId: row[1], solicitudId: row[2], tipoDocumento: row[3],
       nombreArchivo: row[4], fechaRecepcion: row[7], fechaVencimiento: row[8], estadoRevision: row[9],
