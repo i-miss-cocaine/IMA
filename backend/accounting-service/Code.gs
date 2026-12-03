@@ -1036,6 +1036,42 @@ function requestAccountingIdentityMapSnapshot_(payload) {
   return requestAccountingService_("USER", "getMigrationIdentityMapSnapshot", payload || {});
 }
 
+function migrationImportRequiredFields_(entityType) {
+  var definitions = {
+    curso: ["NombreCurso"],
+    estudiante: ["PersonaID"],
+    empleado: ["PersonaId", "Puesto", "Departamento"]
+  };
+  return (definitions[String(entityType || "").trim().toLowerCase()] || []).slice();
+}
+
+function isValidMigrationDateValue_(value) {
+  if (value instanceof Date) return !isNaN(value.getTime());
+  if (typeof value !== "string") return false;
+  var text = value.trim();
+  if (!text) return false;
+  var iso = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/i);
+  var dayFirst = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  var year, month, day;
+  if (iso) {
+    year = Number(iso[1]); month = Number(iso[2]); day = Number(iso[3]);
+    if (iso[4] !== undefined && (Number(iso[4]) > 23 || Number(iso[5]) > 59 || Number(iso[6] || 0) > 59)) return false;
+    if (iso[8] && !/^[zZ]$/.test(iso[8])) {
+      var offset = iso[8].replace(":", "").replace(/[+-]/, "");
+      if (Number(offset.slice(0, 2)) > 23 || Number(offset.slice(2, 4)) > 59) return false;
+    }
+  } else if (dayFirst) {
+    day = Number(dayFirst[1]); month = Number(dayFirst[2]); year = Number(dayFirst[3]);
+  } else return false;
+  if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  var calendar = new Date(0);
+  calendar.setUTCHours(0, 0, 0, 0);
+  calendar.setUTCFullYear(year, month - 1, day);
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return false;
+  if (iso && iso[4] !== undefined && isNaN(Date.parse(text))) return false;
+  return true;
+}
+
 function buildImportPreview_(payload) {
   var input = payload || {};
   var auth = getVerifiedAccountingIdentity_(input);
@@ -1069,6 +1105,13 @@ function buildImportPreview_(payload) {
   }
   var mapping = input.columnaMapeo || {};
   var fields = mapping.campos || {};
+  var requiredFields = migrationImportRequiredFields_(entityType);
+  requiredFields.forEach(function(field) {
+    if (!String(fields[field] || "").trim()) addError("REQUIRED_FIELD_MAPPING_MISSING", "Debe mapear el campo obligatorio " + field + ".");
+  });
+  Object.keys(fields).forEach(function(field) {
+    if (!schema.headers || schema.headers.indexOf(field) === -1) addError("IMPORT_FIELD_MAPPING_INVALID", "El campo de destino no pertenece al esquema autorizado.");
+  });
   var legacyIdColumn = String(mapping.identificador || "").trim();
   var legacyIds = input.filasData.map(function(row) {
     return String(row && legacyIdColumn ? row[legacyIdColumn] || "" : "").trim();
@@ -1100,7 +1143,10 @@ function buildImportPreview_(payload) {
     var item = { codigo: code, mensaje: message };
     if (rowNumber !== undefined && rowNumber !== null) item.fila = rowNumber;
     errors.push(item);
-    if (["DUPLICATE_HEADERS", "UNRESOLVED_FORMULAS", "REPEATED_HEADER_ROWS", "VISIBLE_SHEET_SELECTION_REQUIRED", "TARGET_EXISTENCE_UNVERIFIED", "RELATED_REFERENCE_EXISTENCE_UNVERIFIED", "IMPORT_DUPLICATE_POLICY_INVALID", "IMPORT_DUPLICATE_POLICY_REQUIRED", "IMPORT_DUPLICATE_LINK_UNSUPPORTED"].indexOf(code) !== -1) structuralBlockers.push(item);
+    if (["DUPLICATE_HEADERS", "UNRESOLVED_FORMULAS", "REPEATED_HEADER_ROWS", "VISIBLE_SHEET_SELECTION_REQUIRED",
+      "TARGET_EXISTENCE_UNVERIFIED", "RELATED_REFERENCE_EXISTENCE_UNVERIFIED", "IMPORT_DUPLICATE_POLICY_INVALID",
+      "IMPORT_DUPLICATE_POLICY_REQUIRED", "IMPORT_DUPLICATE_LINK_UNSUPPORTED", "REQUIRED_FIELD_MAPPING_MISSING",
+      "IMPORT_FIELD_MAPPING_INVALID"].indexOf(code) !== -1) structuralBlockers.push(item);
   }
   function addWarning(code, message) { warnings.push({ severity: "WARNING", codigo: code, mensaje: message }); }
   if (identitySnapshot.uniquenessViolations.length) {
@@ -1148,6 +1194,12 @@ function buildImportPreview_(payload) {
     if (departmentPreflight.applicable && departmentPreflight.rows && departmentPreflight.rows[rowIndex]) {
       prepared = Object.assign(prepared, departmentPreflight.rows[rowIndex]);
     }
+    requiredFields.forEach(function(field) {
+      var value = prepared[field];
+      if (value === null || value === undefined || String(value).trim() === "") {
+        localErrors.push({ codigo: "REQUIRED_FIELD_VALUE_MISSING", error: "REQUIRED_FIELD_VALUE_MISSING", field: field, fila: originalRowNumber });
+      }
+    });
     if (identity.valid && targetIdField) prepared[targetIdField] = identity.idNuevoPlataforma;
     if (entityType === "estudiante") {
       var personLegacyId = String(prepared.PersonaID || "").trim();
@@ -1181,8 +1233,7 @@ function buildImportPreview_(payload) {
         if (!isFinite(score) || score < 0 || score > 100) localErrors.push({ codigo: "GRADE_OUT_OF_RANGE", error: "GRADE_OUT_OF_RANGE", fila: originalRowNumber });
       }
       if (/^fecha|fecha$/i.test(field) || /fecha/i.test(field)) {
-        var parsedDate = value instanceof Date ? value : new Date(value);
-        if (isNaN(parsedDate.getTime())) localErrors.push({ codigo: "INVALID_DATE_VALUE", error: "INVALID_DATE_VALUE", fila: originalRowNumber });
+        if (!isValidMigrationDateValue_(value)) localErrors.push({ codigo: "INVALID_DATE_VALUE", error: "INVALID_DATE_VALUE", fila: originalRowNumber });
       }
     });
     if (localErrors.length) rowErrors = rowErrors.concat(localErrors);
