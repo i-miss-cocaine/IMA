@@ -1575,7 +1575,12 @@ function accountingImportClassifyFailure_(error) {
     "RESOURCE_SCHEMA_INVALID","MIGRATION_DESTINATION_MISMATCH","MIGRATION_ENTITY_INVALID",
     "MIGRATION_ROW_VALIDATION_FAILED","RESOURCE_OWNERSHIP_CONTEXT_INVALID",
     "ID_SEQUENCE_SCHEMA_MISMATCH","ID_SEQUENCE_AMBIGUOUS","ID_SEQUENCE_PREFIX_CONFLICT",
-    "ID_SEQUENCE_VALUE_INVALID"
+    "ID_SEQUENCE_VALUE_INVALID","IMPORT_TARGET_CHANGED_AFTER_PREVIEW","IMPORT_TARGET_SNAPSHOT_UNVERIFIED",
+    "MIGRATION_IDEMPOTENCY_CONFLICT","MIGRATION_WRITE_ALREADY_COMPENSATED","MIGRATION_COMPENSATION_REQUIRED",
+    "MIGRATION_COMPENSATION_CONFLICT","MIGRATION_JOURNAL_STATE_INVALID","MIGRATION_JOURNAL_NOT_FOUND",
+    "MIGRATION_NATURAL_KEY_DUPLICATE","MIGRATION_ENTITY_NOT_OWNED","MIGRATION_ACTION_NOT_ALLOWED",
+    "MIGRATION_WRITE_CONTRACT_INVALID","MIGRATION_FIELD_NOT_ALLOWED","MIGRATION_CELL_TYPE_INVALID",
+    "IMPORT_PREPARED_ROW_MISSING","IMPORT_PREPARED_ROW_INVALID","DEPARTMENT_IMPORT_DEPARTMENT_REQUIRED"
   ].indexOf(code) !== -1;
   return { code: code || "IMPORT_ROW_FAILED", fatal: fatal, permanent: permanent };
 }
@@ -1776,7 +1781,7 @@ function accountingImportCreateBatch_(ss, input, preview, actor) {
       });
       if (String(existing[11] || "") !== String(actor.userId || "") ||
           String(existing[12] || "") !== String(preview.fileHash || "") ||
-          String(existingMetadata.batch && existingMetadata.batch.fingerprint || fingerprint) !== String(fingerprint) ||
+          String(existingMetadata.batch && existingMetadata.batch.fingerprint || "") !== String(fingerprint) ||
           existingDetails.some(function(row) {
             return String(row[1] || "") !== String(actor.institutionId || "") ||
               String(row[2] || "") !== String(actor.userId || "") ||
@@ -2571,7 +2576,11 @@ function validateRolePermission(actorOrPayload, action, payloadContext) {
       return { authorized: false, actor: actor, code: "ROLE_NOT_ALLOWED" };
     }
   }
-  var matrixDecision=typeof getDynamicPermissionsForRole==="function"?getDynamicPermissionsForRole(actor.role,"ACCOUNTING",String(action||""),actor.institutionId):null;if(matrixDecision!==true)return {authorized:false,actor:actor,code:"ROLE_PERMISSION_DENIED"};
+  var permissionAction = ["resumeFailedImportBatch","getFailedImportBatchErrors"].indexOf(String(action || "")) !== -1
+    ? "importDataWithColumnMapping" : String(action || "");
+  var matrixDecision = typeof getDynamicPermissionsForRole === "function"
+    ? getDynamicPermissionsForRole(actor.role, "ACCOUNTING", permissionAction, actor.institutionId) : null;
+  if (matrixDecision !== true) return { authorized: false, actor: actor, code: "ROLE_PERMISSION_DENIED" };
   var staffingActions = ["manageStaffingNeeds", "getStaffingNeedsPlanning", "manageWorkShiftAndSubstitution"];
   if (staffingActions.indexOf(String(action || "")) !== -1) {
     var staffingRole = normalizeVacationRole_(actor.role);

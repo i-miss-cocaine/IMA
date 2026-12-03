@@ -145,3 +145,13 @@ test("un worker vencido no puede sobrescribir el estado de una fila reclamada po
   assert.equal(rows[1][9], "procesando");
   assert.equal(rows[1][12], "lease-new");
 });
+test("los errores por cambio de destino o compensación incompleta son permanentes, no reintentables", () => {
+  const c = load(["accountingImportClassifyFailure_"]);
+  assert.equal(c.accountingImportClassifyFailure_(new Error("IMPORT_TARGET_CHANGED_AFTER_PREVIEW")).permanent, true);
+  assert.equal(c.accountingImportClassifyFailure_(new Error("MIGRATION_COMPENSATION_REQUIRED")).permanent, true);
+  assert.equal(c.accountingImportClassifyFailure_(new Error("MIGRATION_IDEMPOTENCY_CONFLICT")).permanent, true);
+});
+test("la reanudación y la exportación heredan exactamente el permiso de importación existente", () => {
+  assert.match(source, /\["resumeFailedImportBatch","getFailedImportBatchErrors"\][\s\S]{0,180}importDataWithColumnMapping/);
+});
+

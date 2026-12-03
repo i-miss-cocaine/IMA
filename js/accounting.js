@@ -3263,6 +3263,19 @@ let migrationImportExecutionId = "";
 let migrationImportBatchPending = false;
 const MIGRATION_IMPORT_EXECUTION_STORAGE_KEY = "ima:accounting:migration-execution";
 
+function createMigrationImportExecutionId_() {
+  var entropy = "";
+  try {
+    var bytes = new Uint8Array(8);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+      entropy = Array.from(bytes).map(function(value) { return value.toString(16).padStart(2, "0"); }).join("");
+    }
+  } catch (ignored) {}
+  if (!entropy) entropy = Math.floor(Math.random() * 0xFFFFFFFF).toString(16) + Math.floor(Math.random() * 0xFFFFFFFF).toString(16);
+  return "MIG-" + Date.now() + "-" + entropy.slice(0, 16);
+}
+
 function restoreMigrationImportBatchState_() {
   try {
     migrationImportExecutionId = String(sessionStorage.getItem(MIGRATION_IMPORT_EXECUTION_STORAGE_KEY) || "");
@@ -3682,9 +3695,15 @@ function renderMigrationImportModule(container) {
     if (!confirm("La validación terminó. ¿Confirma la escritura de los registros válidos en el servicio propietario?")) return;
     commitButton.disabled = true;
     commitButton.textContent = "Importando…";
+    if (!migrationImportBatchPending || !migrationImportExecutionId) {
+      migrationImportExecutionId = createMigrationImportExecutionId_();
+    }
+    migrationImportBatchPending = true;
+    updateMigrationImportBatchState_({ ejecucionId: migrationImportExecutionId, estado: "processing", puedeReanudar: true });
     try {
       const envelope = await fetchApi("ACCOUNTING", "importDataWithColumnMapping", Object.assign({}, migrationImportState.payload, {
-        previewConfirmed: true, previewHash: preview.previewHash, allowPartialImport: allowPartial
+        previewConfirmed: true, previewHash: preview.previewHash, allowPartialImport: allowPartial,
+        ejecucionId: migrationImportExecutionId
       }));
       const responseData = envelope && envelope.data && typeof envelope.data === "object" ? envelope.data : envelope;
       const response = Object.assign({}, responseData || {}, { status: envelope && envelope.status || responseData && responseData.status || "error" });
