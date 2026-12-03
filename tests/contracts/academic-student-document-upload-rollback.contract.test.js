@@ -35,7 +35,7 @@ function harness(options={}){
  const folder={createFile:()=>file},actor={authorized:true,userId:"STAFF-1",role:"Secretaría"};
  const ss={getSheetByName:name=>name==="DocumentosEstudiante"?documents:name==="HistorialVersionesDocumentos"?history:null};
  const context={
-  SPREADSHEET_ID:"SS-1",computeDocumentSHA256:()=>"a".repeat(64),
+  SPREADSHEET_ID:"SS-1",computeDocumentSHA256:()=>"f".repeat(64),
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
   getStudentDocumentDuplicatePolicy_:()=>"RECHAZAR_DUPLICADO_EXACTO",findStudentDocumentHashMatches_:()=>[],
   verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"document.pdf"}),
