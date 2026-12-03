@@ -56,11 +56,11 @@ test("Profesor solo registra comentario en su propia supervisión sin cambiar la
  assert.equal(h.supervisionSheet.rows()[1][9],"Planificada");
 });
 test("actualización parcial del supervisor conserva respuestas de rúbrica no enviadas",()=>{
- const rows=observationRows.map(row=>row.slice());rows[1][2]="{\\"C1\\":4}";
+ const rows=observationRows.map(row=>row.slice());rows[1][2]=JSON.stringify({C1:4});
  const h=harness({observationRows:rows,allowedIds:["SUP-A"]});
  const result=h.saveSupervisionObservation({supervisionId:"SUP-A",evidenciasTexto:"Evidencia actualizada"});
  assert.equal(result.status,"success");
- assert.equal(h.observationRows()[1][2],"{\\"C1\\":4}");
+ assert.equal(h.observationRows()[1][2],JSON.stringify({C1:4}));
  assert.equal(h.observationRows()[1][3],"Evidencia actualizada");
 });
 test("Profesor no puede comentar una supervisión de otro docente",()=>{
