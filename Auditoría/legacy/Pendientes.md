@@ -6580,7 +6580,7 @@ REGLA RECTORA INNEGOCIABLE DEL BACKLOG:
   - [ ] Las operaciones de descarga, firma y exportación respetan el ámbito departamental asignado.
   - [ ] Los roles institucionales con acceso global funcionan conforme a sus permisos explícitos sin falsos bloqueos.
 - **Dependencias:** Sistema de usuarios, departamentos, roles y estructura de propiedad documental.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; validación beta pendiente (no bloqueante).
 
 ---
 ---
