@@ -207,7 +207,9 @@ test("el clasificador PDF del navegador distingue texto, vectores, escaneo, mixt
 test("la validación binaria rechaza archivos vacíos, truncados, MIME discordante y contenido activo", () => {
   const fn = extractFunction(academic,"validateFileBinaryIntegrity");
   const validate = new Function(fn+";return validateFileBinaryIntegrity;")();
-  const pdf = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\nstartxref\\n10\\n%%EOF";
+  const pdfPrefix = "%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\n";
+  const xrefOffset = Buffer.byteLength(pdfPrefix,"utf8");
+  const pdf = pdfPrefix + "xref\\n0 1\\n0000000000 65535 f \\ntrailer\\n<< /Size 1 >>\\nstartxref\\n" + xrefOffset + "\\n%%EOF";
   const encoded = Buffer.from(pdf,"utf8").toString("base64");
   const valid = validate(encoded,"evidencia.pdf",{allowedExtensions:[".pdf"]});
   assert.equal(valid.valid,true);
@@ -220,7 +222,11 @@ test("la validación binaria rechaza archivos vacíos, truncados, MIME discordan
 });
 
 test("el clasificador PDF del servicio separa páginas vectoriales, escaneadas, mixtas y vacías", () => {
-  const fn = extractFunction(academic,"classifyPdfDocumentPages_");
+  const start = academic.indexOf("function classifyPdfDocumentPages_(rawBytes)");
+  const end = academic.indexOf("\\n\\n// Requires Google Apps Script Advanced Drive Service",start);
+  assert.notEqual(start,-1);
+  assert.notEqual(end,-1);
+  const fn = academic.slice(start,end);
   const classify = new Function(fn+";return classifyPdfDocumentPages_;")();
   const objects = [
     "%PDF-1.4",
