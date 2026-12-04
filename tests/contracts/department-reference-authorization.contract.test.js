@@ -279,6 +279,8 @@ test("getStudentDocuments devuelve solo metadatos autorizados y no lee historial
   let versionReads = 0, referenceCalls = 0;
   const context = {
     SPREADSHEET_ID: "SS-1",
+    getVerifiedAcademicIdentity_: () => ({ authorized:true, userId:"U-1", role:"Director", institutionId:"INST-1" }),
+    assertDocumentOperationPermission_: () => ({ authorized:true, decision:{ source:"TEST_STUB" } }),
     SpreadsheetApp: { openById: () => ({
       getSheetByName(name) {
         if (name === "DocumentosEstudiante") return { getDataRange: () => ({ getValues: () => employeeDocuments }) };

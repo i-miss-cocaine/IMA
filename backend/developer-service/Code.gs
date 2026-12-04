@@ -3974,13 +3974,29 @@ function runDocumentPermissionMatrixRegressionSuite(payload) {
     if (errors.length) return { status:"error", code:"DOCUMENT_PERMISSION_SCHEMA_MISSING", errors:errors, warnings:warnings, counts:counts };
     var actualRuleHeaders = matrix.getRange(1,1,1,ruleHeaders.length).getValues()[0].map(String);
     var actualAuditHeaders = audit.getRange(1,1,1,auditHeaders.length).getValues()[0].map(String);
-    var actualConfigHeaders = config.getRange(1,1,1,configHeaders.length).getValues()[0].map(String);
+    var configData=config.getDataRange().getValues(),actualConfigHeaders=(configData[0]||[]).map(String);
     if (JSON.stringify(actualRuleHeaders)!==JSON.stringify(ruleHeaders)) errors.push("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
     if (JSON.stringify(actualAuditHeaders)!==JSON.stringify(auditHeaders)) errors.push("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
-    if (JSON.stringify(actualConfigHeaders)!==JSON.stringify(configHeaders)) errors.push("DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH");
+    var normalizedConfigHeaders=actualConfigHeaders.map(function(value){return String(value||"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");});
+    function configColumn(names){for(var i=0;i<names.length;i++){var index=normalizedConfigHeaders.indexOf(names[i]);if(index>=0)return index;}return -1;}
+    var configKeyIndex=configColumn(["configkey","clave","parametro","nombre","key"]);
+    var configValueIndex=configColumn(["configvalue","valor","value"]);
+    var configInstitutionIndex=configColumn(["institutionid","idinstitucion","institucionid","tenantid"]);
+    var configStateIndex=configColumn(["status","estado","estatus"]);
+    if(configKeyIndex<0||configValueIndex<0)errors.push("DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH");
     if (errors.length) return { status:"error", code:"DOCUMENT_PERMISSION_SCHEMA_INVALID", errors:errors, warnings:warnings, counts:counts };
-    var configRows=config.getDataRange().getValues().slice(1).filter(function(row){return String(row[0]||"").trim()===institutionId;});
-    function configValue(key){var found=configRows.filter(function(row){return String(row[1]||"").trim()===key;});if(found.length>1)errors.push("DOCUMENT_PERMISSION_CONFIG_DUPLICATE_"+key);return found.length===1?String(found[0][2]||"").trim():"";}
+    var configRows=configData.slice(1);
+    function configValue(key){
+      var storedKey=configInstitutionIndex>=0?key:"__IMA_DOCUMENT_PERMISSION__::"+institutionId+"::"+key;
+      var found=configRows.filter(function(row){
+        if(String(row[configKeyIndex]||"").trim()!==storedKey)return false;
+        if(configInstitutionIndex>=0&&String(row[configInstitutionIndex]||"").trim()!==institutionId)return false;
+        if(configStateIndex>=0){var state=String(row[configStateIndex]||"").trim().toUpperCase();if(state&&["ACTIVO","ACTIVA","ACTIVE","ENABLED","HABILITADO","HABILITADA","TRUE"].indexOf(state)===-1)return false;}
+        return true;
+      });
+      if(found.length>1)errors.push("DOCUMENT_PERMISSION_CONFIG_DUPLICATE_"+key);
+      return found.length===1?String(found[0][configValueIndex]||"").trim():"";
+    }
     var policy=configValue("POLITICA_HERENCIA_PERMISOS_DOCUMENTALES")||"ESTRICTA_SIN_HERENCIA";
     if(["ESTRICTA_SIN_HERENCIA","HERENCIA_JERARQUICA_EXPRESA"].indexOf(policy)===-1)errors.push("DOCUMENT_PERMISSION_POLICY_UNKNOWN");
     var migration={};
