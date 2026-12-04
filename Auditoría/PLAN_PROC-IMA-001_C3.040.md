@@ -240,3 +240,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Estados, IDs, prioridades y criterios conservados.
 - Restan 2 archivos pendientes estimados.
 - Siguiente: `pendientes/Secretaria/Pendientes.md`.
+
+
+## 36. Avance de PROC-IMA-001 — C3.071
+- Fase C-20 Pendientes de Secretaría: CERRADA; 776,789 caracteres preservados en 49 segmentos exactos, máximo 16,001.
+- Estados, IDs, prioridades, dependencias y criterios conservados.
+- Resta 1 archivo pendiente: `Auditoría/MapaDependencias.md`.
