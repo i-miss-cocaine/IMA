@@ -105,6 +105,34 @@ test("la repetición de una recepción física devuelve el mismo trámite sin vo
  assert.equal(result.status,"success");assert.equal(result.solicitudId,"SOL-FIS-1");assert.equal(result.idempotentReplay,true);assert.deepEqual(Array.from(result.documentos),["EVD-1"]);assert.equal(uploads,0);
 });
 
+test("dos recepciones concurrentes con la misma clave no duplican trámite ni evidencia",()=>{
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i]));
+ const rows=[headers];
+ const prior=new Array(headers.length).fill("");
+ prior[map.SolicitudID]="SOL-FIS-EXISTENTE";prior[map.FormID]="FORM-1";prior[map.VersionFormulario]="1.0";
+ prior[map.ModalidadPresentacion]="FISICA";prior[map.FechaRecepcionFisica]="2026-12-03T10:00:00Z";
+ prior[map.DocumentosEntregadosJSON]='[{"evidenciaId":"EVD-EXISTENTE"}]';
+ prior[map.IdempotencyKey]="RACE-KEY";prior[map.IdempotencyKeysJSON]='["RACE-KEY"]';
+ let rollbacks=0,evidenceWrites=0,requestWrites=0,uuid=0;
+ const sheet={getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),getLastColumn:()=>headers.length,getLastRow:()=>rows.length,appendRow:r=>{requestWrites++;rows.push(r.slice());}};
+ const c=context(["registerPhysicalFormReception"],{
+  getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",titulo:"Solicitud",definicionJSON:"[]",modalidadesPermitidas:"SOLO_FISICA"}),
+  institutionalFormModeAllows_:()=>true,getOrCreateSheet:()=>sheet,ensureRequestAttachmentIntegritySchema_:()=>map,
+  ensurePhysicalRequestMetadataSchema_:()=>map,
+  createPrivateRequestAttachmentWithIntegrity_:()=>({file:{getId:()=>"FILE-NEW"},fileId:"FILE-NEW",sha256:"b".repeat(64),sizeBytes:4,mimeType:"application/pdf"}),
+  rollbackPrivateAttachment_:()=>rollbacks++,registerDocumentEvidence_:()=>evidenceWrites++,
+  LockService:{getScriptLock:()=>({waitLock:()=>{rows.push(prior.slice());},releaseLock:()=>{}})},
+  Utilities:{getUuid:()=>"UUID-"+(++uuid)}
+ });
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",
+  personaPresenta:"Persona",idempotencyKey:"RACE-KEY",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.status,"success");assert.equal(result.idempotentReplay,true);
+ assert.equal(result.solicitudId,"SOL-FIS-EXISTENTE");assert.equal(rollbacks,1);
+ assert.equal(evidenceWrites,0);assert.equal(requestWrites,0);assert.equal(rows.length,2);
+});
+
 test("el snapshot de versión anterior conserva definición y metadatos",()=>{
  const fh=["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version","RequiereFirma","PlantillaDocumentoId","FechaCreacion","CreadoPor","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON"];
  const fr=["FORM-1","FRM-1","Título nuevo","Desc nueva","Secretaría",'{"campos":[{"id":"new"}]}',"publicado","2.0","NO","","","","SOLO_FISICA","Nueva","[]"];
