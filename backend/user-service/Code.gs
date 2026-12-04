@@ -10375,7 +10375,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     return { status: "error", code: "EVIDENCE_CORRECTION_LOCK_TIMEOUT", retryable: true };
   }
   try {
-    var currentSheet = getOrCreateSheet(SpreadsheetApp.openById(SPREADSHEET_ID), "SolicitudesTramites");
+    var currentSheet = getOrCreateSheet(ss, "SolicitudesTramites");
     var currentMap = ensureRequestAttachmentIntegritySchema_(currentSheet);
     var currentRequest = findRequest(currentSheet.getDataRange().getValues());
     var lockedSubmitter = validateRequest(currentRequest);
