@@ -25,6 +25,15 @@ test("operaciones académicas y contables adjuntan acción legacy estática",()=
 test("USER transmite acción legacy al motor y aplica permisos a operaciones documentales",()=>{const u=source("USER");assert.match(u,/legacyAction:String\(r\.legacyAction\|\|""\)\.trim\(\)/);for(const [n,act] of [["getAdministrativeRequestAttachment","getAdministrativeRequestAttachment"],["registerDepartmentalDocumentDelivery","registerDepartmentalDocumentDelivery"],["getMyDocumentDeliveries","getMyDocumentDeliveries"],["openDepartmentalDocumentDelivery","openDepartmentalDocumentDelivery"],["revokeDepartmentalDocumentDeliveryLink","revokeDepartmentalDocumentDeliveryLink"],["getAdministrativeRequests","getAdministrativeRequests"],["updateRequestStatus","updateRequestStatus"],["registerPhysicalFormReception","registerPhysicalFormReception"],["processWorkflowDecision","processWorkflowDecision"],["registerDocumentSignature","registerDocumentSignature"],["getLegacyDocumentInventory","getLegacyDocumentInventory"],["registerLegacyDocumentInventory","registerLegacyDocumentInventory"]])assert.match(extract(u,n),new RegExp('legacyAction:"'+act+'"'));});
 
 
+test("los alias de bandeja y despacho conservan la operación documental canónica",()=>{
+ const user=source("USER");
+ assert.match(user,/getMyDepartmentalOutbox:\["READ_METADATA"\]/);
+ assert.match(user,/sendInstitutionalDispatch:\["SHARE"\]/);
+ assert.match(user,/sendInstitutionalDispatchBatch:\["SHARE"\]/);
+ assert.match(user,/getMyDepartmentalOutbox:"getDepartmentalOutbox"/);
+ assert.match(user,/sendInstitutionalDispatch:"registerDepartmentalDocumentDelivery"/);
+});
+
 test("la interfaz administrativa expone matriz por rol, simulación y edición segura de reglas",()=>{
  assert.match(dashboardHtml,/id="document-permission-summary-head"/);
  assert.match(dashboardHtml,/id="document-permission-rule-id"/);
