@@ -32,6 +32,7 @@
                     <a href="dashboard-tienda.html" class="px-3 py-2 text-gray-600 hover:text-blue-600">Tienda</a>
                     <a href="dashboard-cafeteria.html" class="px-3 py-2 text-gray-600 hover:text-blue-600">Cafetería</a>
                                     <a href="inventario-documental.html" class="px-3 py-2 text-blue-600 hover:underline">Inventario documental</a>
+                    <a data-document-permission-nav href="#document-permission-matrix-section" class="px-3 py-2 text-gray-600 hover:text-blue-600">Permisos documentales</a>
                 </nav>
                 <!-- [TAREA-F5-019] Botón de Analítica de Admisiones -->
                 <button id="btn-admission-analytics" class="p-2 text-emerald-600 hover:text-emerald-800 rounded-xl hover:bg-emerald-50 text-lg transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500" title="Analítica y Seguimiento Operativo de Admisiones" aria-label="Analítica de Admisiones">
@@ -121,6 +122,100 @@
                 </div>
             </form>
             <p id="admission-routing-status" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3" role="status" aria-live="polite" data-state="info">Cargue la configuración actual antes de editarla. El guardado requiere permiso institucional amplio.</p>
+        </section>
+
+    <section id="document-permission-matrix-section" class="bg-slate-800/80 border border-emerald-500/30 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fas fa-file-shield text-emerald-400"></i> Matriz de permisos documentales</h3>
+                    <p class="text-xs text-slate-400 mt-1">Control independiente de lectura, descarga, carga, edición, aprobación, firma, distribución y revocación.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    
+                    <button id="btn-document-permission-reload" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold">Actualizar</button>
+                </div>
+            </div>
+            <div id="document-permission-management" class="space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <label class="text-[11px] font-semibold text-slate-300">Política de herencia
+                        <select id="document-permission-policy" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-xs text-white">
+                            <option value="ESTRICTA_SIN_HERENCIA">Estricta: sin herencia</option>
+                            <option value="HERENCIA_JERARQUICA_EXPRESA">Herencia jerárquica expresa</option>
+                        </select>
+                    </label>
+                    <div class="md:col-span-2 flex items-end gap-2 flex-wrap">
+                        <button id="btn-document-permission-policy-save" type="button" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Guardar política</button>
+                        <span id="document-permission-policy-status" role="status" aria-live="polite" class="text-xs text-slate-400">Política pendiente de consulta.</span>
+                    </div>
+                </div>
+                <div class="rounded-2xl border border-slate-700 bg-slate-950/60 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h4 class="text-sm font-bold text-white">Migración controlada de permisos existentes</h4>
+                        <span id="document-permission-migration-status" class="text-[10px] text-slate-400">Estado no consultado.</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button data-document-permission-migrate="USER" type="button" class="document-permission-migrate px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs font-semibold">Migrar USER</button>
+                        <button data-document-permission-migrate="ACADEMIC" type="button" class="document-permission-migrate px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs font-semibold">Migrar ACADEMIC</button>
+                        <button data-document-permission-migrate="ACCOUNTING" type="button" class="document-permission-migrate px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs font-semibold">Migrar ACCOUNTING</button>
+                    </div>
+                </div>
+                <div class="rounded-2xl border border-slate-700 bg-slate-950/60 p-4 space-y-3">
+                    <h4 class="text-sm font-bold text-white">Crear o actualizar regla documental</h4>
+                    <input id="document-permission-rule-id" type="hidden" value="" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <label class="text-[11px] text-slate-300">Servicio<select id="document-permission-service" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"></select></label>
+                        <label class="text-[11px] text-slate-300">Rol<select id="document-permission-role" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"></select></label>
+                        <label class="text-[11px] text-slate-300">Operación<select id="document-permission-operation" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"></select></label>
+                        <label class="text-[11px] text-slate-300">Efecto<select id="document-permission-effect" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"><option value="ALLOW">Permitir</option><option value="DENY">Denegar</option></select></label>
+                        <label class="text-[11px] text-slate-300">Usuario específico<input id="document-permission-user" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Categoría<input id="document-permission-category" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Sensibilidad<input id="document-permission-sensitivity" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Departamento ID<input id="document-permission-department" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Relación<input id="document-permission-relationship" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Documento ID<input id="document-permission-document" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Tipo de regla<select id="document-permission-type" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"><option value="STANDARD">Estándar</option><option value="TEMPORARY">Excepción temporal</option></select></label>
+                        <label class="text-[11px] text-slate-300">Vigente desde<input id="document-permission-starts" type="datetime-local" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Vence<input id="document-permission-expires" type="datetime-local" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                    </div>
+                    <label class="block text-[11px] text-slate-300">Justificación<textarea id="document-permission-reason" rows="2" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" placeholder="Motivo de la regla o excepción temporal"></textarea></label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="document-permission-inheritance" type="checkbox" class="rounded border-slate-600 bg-slate-900" /> Permitir herencia explícita</label>
+                        <label class="text-[11px] text-slate-300">Operaciones heredadas<select id="document-permission-inherited-operations" multiple size="4" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-white"></select></label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-document-permission-save" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Guardar regla documental</button>
+                        <button id="btn-document-permission-reset" type="button" class="px-3 py-2.5 rounded-xl bg-slate-700 text-slate-200 text-xs font-semibold">Limpiar</button>
+                        <span id="document-permission-status" role="status" aria-live="polite" class="text-xs text-slate-400">Reglas pendientes de consulta.</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto rounded-2xl border border-slate-700">
+                    <table class="w-full text-left text-[10px] min-w-[1100px]">
+                        <thead class="bg-slate-950 text-slate-400 uppercase"><tr><th class="p-3">Rol / usuario</th><th class="p-3">Servicio</th><th class="p-3">Operación</th><th class="p-3">Efecto</th><th class="p-3">Ámbito</th><th class="p-3">Tipo / vigencia</th><th class="p-3">Estado</th><th class="p-3">Acción</th></tr></thead>
+                        <tbody id="document-permission-rows" class="divide-y divide-slate-700 bg-slate-900/50"><tr><td colspan="8" class="p-4 text-slate-500">Consultando matriz documental…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="rounded-2xl border border-slate-700 bg-slate-950/60 p-4 space-y-3">
+                    <h4 class="text-sm font-bold text-white">Vista matricial: reglas por rol y operación</h4>
+                    <p class="text-[10px] text-slate-400">Conteo de reglas activas por ámbito. A = concesiones, D = denegaciones; la autorización efectiva depende del contexto y se confirma en la simulación.</p>
+                    <div class="overflow-x-auto rounded-xl border border-slate-700"><table class="w-full min-w-[1500px] text-left text-[10px]"><thead id="document-permission-summary-head" class="bg-slate-900 text-slate-400"></thead><tbody id="document-permission-summary-rows" class="divide-y divide-slate-700 bg-slate-900/50"><tr><td class="p-3 text-slate-500">Cargando resumen…</td></tr></tbody></table></div>
+                </div>
+                <div class="rounded-2xl border border-slate-700 bg-slate-950/60 p-4 space-y-3">
+                    <h4 class="text-sm font-bold text-white">Simular permisos efectivos</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <label class="text-[11px] text-slate-300">Servicio<select id="document-permission-sim-service" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"></select></label>
+                        <label class="text-[11px] text-slate-300">Usuario ID<input id="document-permission-sim-user" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Rol<select id="document-permission-sim-role" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white"></select></label>
+                        <label class="text-[11px] text-slate-300">Documento ID<input id="document-permission-sim-document" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Categoría<input id="document-permission-sim-category" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Sensibilidad<input id="document-permission-sim-sensitivity" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Departamento ID<input id="document-permission-sim-department" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                        <label class="text-[11px] text-slate-300">Relación<input id="document-permission-sim-relationship" value="*" class="mt-1 w-full rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white" /></label>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2"><button id="btn-document-permission-simulate" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Consultar permisos</button><span id="document-permission-sim-status" role="status" aria-live="polite" class="text-xs text-slate-400">Sin simulación.</span></div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-700"><table class="w-full min-w-[800px] text-left text-[10px]"><thead class="bg-slate-900 text-slate-400"><tr><th class="p-2">Operación</th><th class="p-2">Permitido</th><th class="p-2">Origen</th><th class="p-2">Regla</th><th class="p-2">Vencimiento / motivo</th></tr></thead><tbody id="document-permission-sim-rows"><tr><td colspan="5" class="p-3 text-slate-500">No hay resultados.</td></tr></tbody></table></div>
+                </div>
+            </div>
+            
         </section>
 
     </main>
@@ -226,6 +321,7 @@
     <script src="js/academic-department-crosswalk-admin.js?v=1"></script>
     <script src="js/admission-department-routing-admin.js?v=1"></script>
     <script src="js/transport-analytics.js?v=1"></script>
+    <script src="js/document-permission-admin.js?v=1"></script>
     <script>
         // [TAREA-F4-P2-03] [Fase 4: Gestión de Usuarios] - Vinculación de los botones de gestión de usuarios y seguridad
         document.addEventListener("DOMContentLoaded", function() {

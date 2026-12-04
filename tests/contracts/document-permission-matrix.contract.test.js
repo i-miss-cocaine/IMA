@@ -5,6 +5,8 @@ const root=path.join(__dirname,"../..");
 const paths={USER:"backend/user-service/Code.gs",ACADEMIC:"backend/academic-service/Code.gs",ACCOUNTING:"backend/accounting-service/Code.gs",DEVELOPER:"backend/developer-service/Code.gs"};
 const dashboardHtml=fs.readFileSync(path.join(root,"developer-dashboard.html"),"utf8");
 const dashboardJs=fs.readFileSync(path.join(root,"js/developer.js"),"utf8");
+const institutionalAdminHtml=fs.readFileSync(path.join(root,"dashboard-direccion.html"),"utf8");
+const documentPermissionAdminJs=fs.readFileSync(path.join(root,"js/document-permission-admin.js"),"utf8");
 const RH=["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
 const CH=["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
 const AH=["AuditID","RuleID","InstitutionID","Service","Action","ActorID","ActorRole","Operation","TargetRole","TargetUserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID","PreviousEffect","NewEffect","Reason","ExpiresAt","EventAt"];
@@ -200,8 +202,8 @@ test("revocar conserva la regla y añade auditoría con invalidación de segurid
  assert.match(body,/auditSheet\.appendRow\(auditRecord\)/);
  assert.match(body,/incrementSecurityVersionLocked_/);
  assert.doesNotMatch(body,/sheet\.deleteRow\(/);
- assert.match(dashboardJs,/fetchApi\('USER','revokeDocumentPermissionRule'/);
- assert.match(dashboardJs,/fetchApi\('USER','getEffectiveDocumentPermissions'/);
+ assert.match(documentPermissionAdminJs,/fetchApi\('USER','revokeDocumentPermissionRule'/);
+ assert.match(documentPermissionAdminJs,/fetchApi\('USER','getEffectiveDocumentPermissions'/);
 });
 test("la inicialización concurrente de ConfiguracionInstitucional reutiliza la hoja creada",()=>{
  const headers=["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"];
@@ -216,4 +218,24 @@ test("la inicialización concurrente de ConfiguracionInstitucional reutiliza la 
  assert.equal(result.inserted,true);
  assert.equal(x.getDocumentPermissionConfigValue_(x.ss,"I1","POLITICA_HERENCIA_PERMISOS_DOCUMENTALES").value,"ESTRICTA_SIN_HERENCIA");
  assert.equal(x.ss.getSheetByName("ConfiguracionInstitucional").rows.length,2);
+});
+
+test("la matriz institucional vive en Dirección; Desarrollador conserva solo diagnóstico técnico",()=>{
+ assert.doesNotMatch(dashboardHtml,/id="document-permission-matrix-section"/);
+ assert.match(dashboardHtml,/id="document-permission-diagnostics-section"/);
+ assert.match(institutionalAdminHtml,/id="document-permission-matrix-section"/);
+ assert.match(institutionalAdminHtml,/js\/document-permission-admin\.js/);
+ assert.match(documentPermissionAdminJs,/\['Administrador','Director'\]/);
+ assert.match(documentPermissionAdminJs,/fetchApi\('USER','getDocumentPermissionMatrix'/);
+ assert.doesNotMatch(dashboardJs,/fetchApi\('USER','getDocumentPermissionMatrix'/);
+ assert.match(dashboardJs,/fetchApi\('DEVELOPER','runDocumentPermissionMatrixRegressionSuite'/);
+ const userSource=source("USER");
+ const directorStart=userSource.indexOf('"Director": ['),subdirectorStart=userSource.indexOf('"Subdirector":',directorStart);
+ const directorBlock=userSource.slice(directorStart,subdirectorStart);
+ assert.match(directorBlock,/getDocumentPermissionMatrix/);
+ assert.match(directorBlock,/saveDocumentPermissionRule/);
+ assert.match(directorBlock,/revokeDocumentPermissionRule/);
+ const developerStart=userSource.indexOf('"Desarrollador": ['),developerEnd=userSource.indexOf('],',developerStart);
+ const developerBlock=developerStart>=0?userSource.slice(developerStart,developerEnd+2):"";
+ assert.doesNotMatch(developerBlock,/getDocumentPermissionMatrix|saveDocumentPermissionRule|revokeDocumentPermissionRule/);
 });
