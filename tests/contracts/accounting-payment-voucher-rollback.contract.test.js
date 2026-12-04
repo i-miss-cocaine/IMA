@@ -31,6 +31,7 @@ function harness(options={}){
  const context={
   SPREADSHEET_ID:"SS-1",
   getVerifiedAccountingIdentity_:()=>actor,
+  assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   validateRolePermission:()=>({authorized:true}),
   assertPaymentVoucherOwnerAccess_:()=>({authorized:true}),
   createPrivatePaymentAttachmentWithIntegrity_:()=>attachment,
