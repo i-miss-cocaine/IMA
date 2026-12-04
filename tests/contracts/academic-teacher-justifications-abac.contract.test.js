@@ -141,7 +141,7 @@ test("los intentos de acceso fuera de ámbito quedan auditados en RegistroEvento
   const acknowledge = extract(academic, "acknowledgeTeacherStudentJustification");
   const evidence = extract(academic, "getTeacherJustificationEvidence");
   const audit = extract(academic, "logTeacherJustificationAccessEvent_");
-  assert.match(resolver, /TEACHER_SCOPE_SELECTOR_FORBIDDEN/);
+  assert.match(resolver, /validateTeacherJustificationSelectors_/);
   assert.match(resolver, /logTeacherJustificationAccessEvent_/);
   assert.match(acknowledge, /TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED/);
   assert.match(acknowledge, /logTeacherJustificationAccessEvent_/);
