@@ -141,3 +141,13 @@ test("la justificación de ausencia rechaza un cambio de submitter mientras espe
   assert.equal(lockReleases, 2);
   assert.equal(appendCalls, 0);
 });
+
+
+test("los helpers del flujo de justificaciones de ausencia no vuelven a duplicarse", () => {
+  for (const name of [
+    "ensureUserAbsenceRequestSchema_", "callAcademicAbsenceService_",
+    "getStudentAbsenceJustifications", "resolveAbsenceReviewExpedienteId_", "reviewAbsenceJustification"
+  ]) {
+    assert.doesNotThrow(() => extract(name), name + " debe conservar una única implementación");
+  }
+});
