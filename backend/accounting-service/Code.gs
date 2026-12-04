@@ -19425,15 +19425,17 @@ function evaluateDocumentPermission_(ss,context,operation){
     ruleId:String(winner.RuleID||""),reason:String(winner.Reason||""),expiresAt:winner.ExpiresAt||"",operation:op,inherited:!!winner._inherited};
 }
 function assertDocumentOperationPermission_(ss,context,operation){
-  var decision=evaluateDocumentPermission_(ss,context,operation);
+  var ctx=context||{},decision=evaluateDocumentPermission_(ss,ctx,operation);
   if(decision.legacyFallback){
-    var ctx=context||{},legacyAction=String(ctx.legacyAction||"").trim(),legacyActor=ctx.actor||null,legacyPayload=ctx.payload||{};
-    var legacyPermission=legacyAction&&legacyActor?validateRolePermission(legacyActor,legacyAction,legacyPayload):null;
-    return {authorized:!!legacyPermission&&legacyPermission.authorized===true,legacyFallback:true,
-      code:legacyPermission&&legacyPermission.authorized===true?"":"DOCUMENT_PERMISSION_MIGRATION_REQUIRED",decision:decision};
+    var legacyAction=String(ctx.legacyAction||"").trim(),payload=ctx.payload||{},actor=ctx.actor||null,legacyResult=null;
+    if(!legacyAction||!actor||actor.authorized!==true)return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_CONTEXT_REQUIRED",decision:decision};
+    try{legacyResult=validateRolePermission(actor,legacyAction,payload);}catch(error){return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_VALIDATION_FAILED",decision:decision};}
+    var legacyAllowed=legacyResult===true||(legacyResult&&legacyResult.authorized===true);
+    return {authorized:legacyAllowed,legacyFallback:true,code:legacyAllowed?"":"LEGACY_RBAC_DENIED",decision:decision,legacyResult:legacyResult};
   }
   return {authorized:decision.allowed===true,code:decision.allowed?"":(decision.code||"DOCUMENT_PERMISSION_DENIED"),decision:decision};
 }
+
 function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffect,reason,expiresAt){
   return [Utilities.getUuid(),String(rule.RuleID||""),auth.institutionId,String(rule.Service||""),String(action||""),auth.actor,auth.role,String(rule.Operation||""),String(rule.Role||""),
     String(rule.UserID||"*"),String(rule.Category||"*"),String(rule.Sensitivity||"*"),String(rule.DepartmentID||"*"),String(rule.Relationship||"*"),String(rule.DocumentID||"*"),
