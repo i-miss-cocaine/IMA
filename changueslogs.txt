@@ -5680,3 +5680,15 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Contratos TASK-103: 22/22 PASS. Developer Service Registry run 47330860525: 1,277/1,277 Node PASS, 14/14 node --check y diff-check PASS. IMA Critical Data Operations run 47330860505: 134/134 contratos PASS.
 - Mantenimiento CI: fixture de simulación backup/restauración usa expiración relativa a Date.now para que no falle por calendario; sin cambios en lógica productiva.
 - Commits: f2216574bc9cc7d7e67c2b136f3378dc475d0ced; 91a987f619363383bc8b13b5d3499ccefa1dc139; 1c9bdc466931b19c1055b4ad06df0a4cc440e0ef; f607f4870774ea35597a2d574f02ca4ece172760; cd9c2103ecbb2e3665e3e4739740cd8547c03fce; 9dd0fc9e46597a5d973e539e91d0c2a2c3fb0a85; 8f96bb7f4028051e8b74e41201f9910a11497fe5. BETA-FUNC-168 pendiente para Apps Script/Sheets/Drive reales.
+
+
+[2026-12-04] C3.034 — TASK-104 / F33-10/F33-11: subsanación granular y congelamiento de campos validados
+- USER persiste snapshots de respuestas, versiones y requisitos documentales; las observaciones se vinculan a campo/sección/documento/general, con motivo, instrucción, revisor, fecha y plazo.
+- Estudiante: solo campos/documentos observados quedan editables; el backend vuelve a validar IDs y permisos bajo lock, compara versionRespuestas y rechaza campos no observados, documentos ajenos o versiones obsoletas.
+- Secretaría: solicitud de subsanación, comparación visual anterior/nuevo, validación o rechazo individual; hash-chain protege snapshots de respuestas, historial y observaciones.
+- Cambios MENOR conservan aprobaciones; cambios SUSTANTIVO reactivan únicamente etapas aprobadas seleccionadas y retornan a la etapa pendiente original. Se elimina la definición duplicada/sombreada del helper de corrección de evidencias.
+- Contrato TASK-104: 16/16 PASS. Developer Service Registry run 47335555210 SUCCESS: 1,293/1,293 Node PASS; 16/16 node --check; git diff --check PASS. IMA Critical Data Operations run 47335555201 SUCCESS: 109+14+11 contratos PASS; 13/13 node --check; diff-check PASS. Node.js 24.
+- BETA-FUNC-169 pendiente para deployments USER Apps Script/Sheets/Drive reales; no se afirma validación productiva. Node CLI local NOT RUN; ejecución remota de Node/CLI por GitHub Actions.
+- Reconciliación sin reimplementación: TASK-105 y F34-TASK01 completadas en código/CI según C1.754; BETA-FUNC-103 y BETA-FUNC-100 siguen pendientes. TASK-106 ya estaba cerrada en C3.027; BETA-FUNC-104 sigue pendiente.
+- Siguiente tarea elegible: TASK-107 / F34-Task03, PM-01/P0/orden 3, previa comprobación de asignaciones docentes/matrícula y alcance ABAC.
+- Commits de implementación y pruebas: 8206eda3691d0a67efc53fcd90c8f3f98c217e49; 6d10fde6da46bab460679bd7eaefa53645596ea7; d99f1452f7e08fc4c656032b61ff09436333575f; d6bccd338567e60be921b185c68a77ad83040e52; 78da03a651745e080fd0e69ea960a28859f2ab78; e352e14aa518a50cd6e13de7aaecd578a7b2023c; b7a857fff80e3ee1dc61fb7013cfdf6c79b5ba13; 29150284bdf7ce3b633ca451e313cb1ff866a750; be614db46987484c1202c470e999c91784889757; 02996345cef3af373e43a688cb430139516f685a; d034b89bcc32728178e1bb2e6bcd414b130ef155; 4918677aae972e07f581710f1ba391876a69b284.

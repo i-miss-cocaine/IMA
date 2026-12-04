@@ -200,9 +200,9 @@
 ---
 
 <!-- ID: F34-TASK01 | Fuentes: AUDITORIAS/AUDITORIA_FASE_34_BANDEJAS_REVISION_FIRMAS.md -->
-### [ ] [F34-TASK01] Unificar ciclo de vida de justificaciones y sincronización con asistencia
+### [x] [F34-TASK01] Unificar ciclo de vida de justificaciones y sincronización con asistencia
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
-- **Estado operativo:** Pendiente; evidencia histórica conservada en Git.
+- **Estado operativo:** Completada en código/CI; BETA-FUNC-100 pendiente de integración real.
 - **Hallazgo de origen:** F34-12, F34-07 y PT-F34-04; dualidad entre user-service y academic-service.
 - **Severidad:** Crítica / P0. **Objetivo:** garantizar que toda justificación aprobada actualice el registro oficial de asistencia sin importar el canal de presentación.
 - **Acción ejecutable:** unificar el flujo de presentación/revisión o crear una operación interservicio canónica; al aprobar, actualizar `RegistrosAsistencia` con `Justificada=true`, conservar la justificación y el evento de decisión; hacer la operación idempotente y reconciliable.
@@ -210,7 +210,7 @@
 - **Dependencias/riesgos:** F33-Task01/03, AUD-NG-006 (idempotencia), AUD-NG-158 (contexto/ámbito); riesgo de doble aprobación, actualización parcial o marcar justificada una sesión incorrecta.
 - **Alcance:** una fuente de verdad y sincronización de estado; no mantener dos flujos que puedan divergir ni sobrescribir correcciones históricas.
 - **Criterios de aceptación:** una justificación tiene ID estable y vínculo a alumno/sesión/periodo; aprobación en cualquier interfaz actualiza asistencia; operación idempotente; rechazo/revocación conserva historial; errores generan estado reconciliable; pruebas de ambos canales, duplicados, periodos y concurrencia.
-- **Prioridad:** P0. **Estado:** Pendiente.
+- **Prioridad:** P0. **Estado:** [x] Completada en código/CI; aceptación beta pendiente.
 - **Evidencia de cierre:** commits c8fb91e, d47b8e3, a2d59ba, 3e691fd, 7ea4e30, f10213b y 0910e6f. Contrato Node de ambos canales y sintaxis Apps Script/JS PASS en Department Scope run 43727954380; Identity Mapping, Task-Service Security y Department Reference Consumers PASS en runs 43727738102, 43727778249 y 43727778243. BETA-FUNC-100 pendiente: requiere ACADEMIC_SERVICE_URL y el mismo IMA_MIGRATION_HMAC_SECRET en ambos proyectos Apps Script, UrlFetch autorizado y prueba real.
 - **Cierre técnico:** ACADEMIC mantiene JustificacionesAsistencia como registro canónico; USER delega alta/revisión mediante sobre HMAC. Se enlazan alumno, fecha, período y sesiones exactas; las decisiones se serializan, registran en historial y se pueden reconciliar. updateRequestStatus y processWorkflowDecision genéricos bloquean este tipo de trámite.
 
@@ -417,6 +417,7 @@
   - Los reportes de ocupación coinciden con las asignaciones reales.
 - **Estado:** Pendiente
 
+- **Reconciliación C3.034:** el alcance funcional coincide con TASK-105 / C1.754 (ciclo USER→ACADEMIC canónico, sincronización idempotente, sesiones exactas, historial y reversión). La suite vigente de GitHub Actions conserva PASS; no se repitió la implementación. BETA-FUNC-100 continúa pendiente para deployments Apps Script/Sheets reales.
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 1813-1846; clave TASK-030; asignación única: Secretaria -->
 
 ---
@@ -1484,7 +1485,7 @@
 ---
 
 <!-- ID: TASK-104 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-104] [P0] Subsanación Granular y Congelamiento de Campos Validados
+### [x] [TASK-104] [P0] Subsanación Granular y Congelamiento de Campos Validados
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Orden de Ejecución:** 3
 - **Prioridad:** P0 (Crítica)
@@ -1510,13 +1511,18 @@
      - Permitir aceptar o rechazar individualmente cada subsanación.
      - Regla de impacto en aprobaciones previas: cambios menores (datos de contacto) no reinician aprobaciones sustantivas previas; cambios sustantivos reactivan únicamente las etapas del flujo afectadas (`REINICIO_SELECTIVO_APROBACIONES`).
 - **Criterios de Aceptación:**
-  - [ ] Solicitar la corrección de un único campo y comprobar que solo ese control quede editable en la interfaz del usuario.
-  - [ ] Intentar modificar un campo bloqueado mediante petición directa a la API; el servidor rechaza la modificación.
-  - [ ] Corregir un dato y verificar que el valor anterior se conserve intacto en el historial para auditoría.
-  - [ ] Reenviar la solicitud corregida conservando el identificador único del expediente.
-  - [ ] El revisor puede comparar las versiones y confirmar que cada observación fue atendida satisfactoriamente.
-- **Estado:** [ ] Pendiente
+  - [x] Solicitar la corrección de un único campo y comprobar que solo ese control quede editable en la interfaz del usuario.
+  - [x] Intentar modificar un campo bloqueado mediante petición directa a la API; el servidor rechaza la modificación.
+  - [x] Corregir un dato y verificar que el valor anterior se conserve intacto en el historial para auditoría.
+  - [x] Reenviar la solicitud corregida conservando el identificador único del expediente.
+  - [x] El revisor puede comparar las versiones y confirmar que cada observación fue atendida satisfactoriamente.
+- **Estado:** [x] Completada en código/CI; BETA-FUNC-169 pendiente de aceptación en entorno beta.
 
+- **Implementación verificada C3.034:** observaciones por campo/sección/documento/general; snapshots versionados de respuestas; congelamiento en UI y backend; control compare-and-swap e idempotencia; revisión individual; hash-chain de auditoría; etapas sustantivas reactivadas selectivamente y cambios menores sin reinicio; adjuntos sustituidos con versionado e integridad.
+- **Archivos:** `backend/user-service/Code.gs`, `js/student.js`, `js/secretary.js`, `dashboard-secretaria.html`, `tests/contracts/form-correction-workflow.contract.test.js`, `.github/workflows/developer-service-registry.yml`.
+- **Contratos TASK-104:** 16/16 PASS. Developer Service Registry run 47335555210 SUCCESS: 1,293/1,293 Node PASS, 16/16 `node --check`, `git diff --check` PASS. IMA Critical Data Operations run 47335555201 SUCCESS: 109+14+11 contratos PASS, 13/13 `node --check`, `git diff --check` PASS (Node.js 24).
+- **Límite:** no se desplegó Apps Script ni se ejecutaron operaciones contra Sheets/Drive reales. BETA-FUNC-169 queda pendiente y no se declara ejecutada.
+- **Commits de implementación, endurecimiento y pruebas:** 8206eda3691d0a67efc53fcd90c8f3f98c217e49; 6d10fde6da46bab460679bd7eaefa53645596ea7; d99f1452f7e08fc4c656032b61ff09436333575f; d6bccd338567e60be921b185c68a77ad83040e52; 78da03a651745e080fd0e69ea960a28859f2ab78; e352e14aa518a50cd6e13de7aaecd578a7b2023c; b7a857fff80e3ee1dc61fb7013cfdf6c79b5ba13; 29150284bdf7ce3b633ca451e313cb1ff866a750; be614db46987484c1202c470e999c91784889757; 02996345cef3af373e43a688cb430139516f685a; d034b89bcc32728178e1bb2e6bcd414b130ef155; 4918677aae972e07f581710f1ba391876a69b284.
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4779-4831; clave TASK-106; asignación única: Secretaria -->
 
 ---

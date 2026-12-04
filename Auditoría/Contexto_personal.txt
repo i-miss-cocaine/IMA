@@ -424,3 +424,12 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - El editor/simulador se trasladó a dashboard-direccion.html con controlador js/document-permission-admin.js y allowlist Director/Administrador. La consola Desarrollador conserva únicamente diagnóstico técnico de solo lectura. Se añadieron contratos de separación de roles y ubicación, y node --check del nuevo controlador.
 - Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS; 14/14 node --check PASS; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS; 13/13 node --check PASS. Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
 - BETA-FUNC-167 sigue pendiente para despliegues reales Apps Script/Sheets/Drive. TASK-139 queda cerrada en código/CI; siguiente tarea TASK-103 / F33-04, PM-01/P0/orden 2.
+
+
+### Continuidad técnica C3.034 — TASK-104 / F33-10/F33-11
+- TASK-104 completada en código/CI: subsanación granular por campo/sección/documento/general, bloqueo de campos no observados, snapshots/versiones, revisión individual y reinicio selectivo de aprobaciones.
+- Developer Service Registry run 47335555210 SUCCESS: 1,293/1,293 Node PASS, 16/16 node --check y git diff --check PASS. IMA Critical Data Operations run 47335555201 SUCCESS: 109+14+11 contratos PASS, 13/13 node --check y diff-check PASS. Node.js 24.
+- BETA-FUNC-169 pendiente para Apps Script/Sheets/Drive reales; Node CLI local no se ejecutó, sí se ejecutó en GitHub Actions remoto.
+- TASK-105/F34-TASK01 reconciliadas como completadas en código/CI según C1.754; BETA-FUNC-103/100 pendientes. TASK-106 permanece cerrada desde C3.027; BETA-FUNC-104 pendiente.
+- HEAD funcional/CI 4918677aae972e07f581710f1ba391876a69b284. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+- Siguiente: TASK-107 / F34-Task03, consulta contextual de justificaciones para docentes con ABAC, previa verificación de asignaciones/matrícula.

@@ -772,9 +772,9 @@
 ---
 
 <!-- ID: TASK-105 | Fuentes: Pendientes.md ; pendientes/Docente/Pendientes.md -->
-### [ ] [TASK-105] [P0] Unificación del ciclo de vida de las justificaciones de asistencia y sincronización con los registros académicos
+### [x] [TASK-105] [P0] Unificación del ciclo de vida de las justificaciones de asistencia y sincronización con los registros académicos
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
-- **Estado operativo:** Pendiente; evidencia histórica conservada en Git.
+- **Estado operativo:** Completada en código/CI según C1.754; BETA-FUNC-103 pendiente de validación beta.
 - **Prioridad:** P0 (Crítica)
 - **Orden de Ejecución:** 1 (Dependencia base para sincronización académica)
 - **Componentes Afectados:**
@@ -832,7 +832,7 @@
   - [x] Verificar que la asistencia y el expediente muestran exactamente la misma resolución.
   - [x] Comprobar que las modificaciones quedan registradas con fecha, responsable y solicitud de origen.
 - **Dependencias:** F34-Task03 (acceso contextual docente a justificaciones resultantes), F34-Task04 (integridad criptográfica de evidencias adjuntas).
-- **Estado:** Pendiente.
+- **Estado:** [x] Completada en código/CI; aceptación beta pendiente.
 
 
 - **Implementación verificada:** ciclo USER → ACADEMIC canónico con ID estable, representante/estudiante, evidencia SHA-256 y metadatos; fechas múltiples y resolución exacta de sesiones; sincronización idempotente/reconciliable bajo bloqueo; aprobación total o parcial por sesión; rechazo/observación sin mutación de asistencia; revocación reversible; historial y proyección administrativa coherentes.
@@ -841,7 +841,8 @@
 - **Archivos:** backend/user-service/Code.gs, backend/academic-service/Code.gs, js/student.js, js/teacher.js, js/secretary.js, dashboard-secretaria.html, tests/security/academic-absence-justification-canonical.test.js, tests/security/academic-teacher-justification-abac.test.js.
 - **Verificación:** Department Scope Contract run 43742077374 SUCCESS (Node.js 24; contratos canónico, parcial, multi-fecha, idempotencia, recuperación y ABAC docente; sintaxis Apps Script/JS y clientes); Identity Mapping and Transport Security run 43742077382 SUCCESS. Los contratos USER de cola/aislamiento y puente parcial también PASS.
 - **Límite:** no se desplegó Apps Script ni se ejecutaron operaciones contra Sheets/Drive productivos. BETA-FUNC-103 queda pendiente de ejecución manual en entorno beta con usuarios y datos sintéticos.
-- **Evidencia de cierre:** checkpoint C1.754; HEAD de implementación 3aa12165290ef2daa6f6e709ed879f967a96baa6.<!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4832-4881; clave TASK-107; asignación única: Docente -->
+- **Evidencia de cierre:** checkpoint C1.754; HEAD de implementación 3aa12165290ef2daa6f6e709ed879f967a96baa6.- **Reconciliación C3.034:** se conserva la evidencia de cierre C1.754; la suite vigente Developer Service Registry (1,293/1,293) e IMA Critical Data Operations (134/134) sigue PASS. No se repitió el trabajo ya implementado. BETA-FUNC-103 permanece pendiente para Apps Script/Sheets/Drive reales.
+<!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4832-4881; clave TASK-107; asignación única: Docente -->
 
 ---
 

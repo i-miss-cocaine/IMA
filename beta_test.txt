@@ -735,3 +735,27 @@ BETA-FUNC-168 — TASK-103 / F33-04: borradores institucionales multidispositivo
 - **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de BorradoresTramites y SolicitudesTramites antes/después; metadatos de archivos temporales/formales sin exponer contenido; logs de guardado, conflicto, reconciliación, expiración y limpieza; capturas de estados UI; versiones de deployment y fecha de ejecución.
 - **Límites:** los contratos Node/CI no sustituyen esta prueba real de Apps Script, Sheets, Drive, navegador, IndexedDB ni concurrencia de usuarios.
 ===============================================================================
+
+
+===============================================================================
+BETA-FUNC-169 — TASK-104 / F33-10/F33-11: subsanación granular y congelamiento de campos validados
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; código y contratos CI cerrados en C3.034.
+- **Objetivo:** verificar que las observaciones se vinculan a campos/secciones/documentos concretos, que solo esos elementos pueden corregirse, que las versiones se preservan y que las aprobaciones previas se reinician de forma selectiva.
+- **Precondiciones:** deployment USER actualizado; formularios institucionales online publicados con IDs estables de campos, secciones y requisitos documentales; hoja SolicitudesTramites con columnas de corrección versionada; RevisionesDecisionesTramite con cadena SHA-256 válida; carpeta de evidencias privadas; cuentas sintéticas de estudiante, tutor autorizado, Secretaría y revisor de etapa; datos sin información productiva.
+- **Pasos:**
+  1. Presentar una solicitud online con al menos tres campos (A, B y C), una sección identificada y dos requisitos documentales; confirmar que se crea un único SolicitudID, RespuestasFormularioJSON v1 y snapshot inicial en HistorialRespuestasJSON.
+  2. Aprobar una etapa sustantiva y dejar otra etapa pendiente; desde Secretaría solicitar corrección únicamente del campo A con motivo, instrucción y fecha límite; registrar además una observación general en otra solicitud.
+  3. Abrir la solicitud desde el portal del estudiante: confirmar que A está editable y B/C permanecen deshabilitados; confirmar que la observación general no habilita ningún campo del formulario.
+  4. Invocar la API directamente intentando modificar B o C junto con A; comprobar rechazo FORM_CORRECTION_FIELD_LOCKED y que no cambia la fila ni el historial.
+  5. Enviar una corrección válida de A; confirmar que el mismo SolicitudID permanece, versionRespuestas incrementa, v1 queda intacta y v2 se almacena; verificar que la UI bloquea A tras enviarlo mientras espera validación del revisor.
+  6. Repetir con una versión obsoleta desde una segunda sesión; comprobar CORRECTION_VERSION_CONFLICT. Repetir la misma idempotencyKey y confirmar que no duplica versiones, auditoría ni adjuntos.
+  7. Sustituir un documento observado por su grupo ID; comprobar que se crea nueva evidencia v2 con SHA-256 independiente y que la versión anterior continúa consultable por roles autorizados. Intentar sustituir un documento no observado y comprobar FORM_CORRECTION_DOCUMENT_LOCKED.
+  8. Desde Secretaría comparar valores anteriores/nuevos y hashes de adjuntos; validar individualmente una observación y marcar otra como No_Subsanada; comprobar que solo el elemento no subsanado vuelve a quedar editable.
+  9. Marcar una corrección de contacto como MENOR y verificar que las aprobaciones previas se conservan. Marcar una corrección sustantiva y seleccionar dos etapas previamente aprobadas; verificar que solo esas etapas se reactivan y que el flujo retorna a la etapa pendiente original.
+  10. Intentar aprobar el trámite mientras exista alguna observación Pendiente, Corregida o No_Subsanada; comprobar CORRECTION_OBSERVATIONS_PENDING. Validar todas y completar el flujo sin duplicar decisiones.
+  11. Alterar de forma controlada el snapshot de respuestas u observaciones en una copia de prueba de Sheets; comprobar CORRECTION_AUDIT_SNAPSHOT_MISMATCH y restaurar el fixture. Verificar cadena de auditoría antes/después.
+  12. Probar aislamiento: estudiante/tutor ajeno no puede consultar ni enviar subsanaciones; revisor fuera de su ámbito no puede solicitar ni validar; las operaciones denegadas no revelan el expediente.
+- **Resultado esperado:** el backend rechaza cualquier modificación fuera del conjunto observado; las versiones y evidencias históricas permanecen intactas; el revisor confirma cada observación; la aprobación se bloquea hasta resolverlas; el impacto MENOR no reinicia etapas y el impacto SUSTANTIVO reactiva únicamente las seleccionadas.
+- **Evidencia requerida:** IDs sintéticos anonimizados; capturas de UI de campos editables/bloqueados y comparador; snapshots redactados de SolicitudesTramites/HistorialRespuestasJSON/ObservacionesCamposJSON; metadatos SHA-256 y versiones de evidencias; extractos de RevisionesDecisionesTramite y verificación de cadena; logs de rechazo por API, conflicto de versión, replay idempotente, aislamiento y etapas reactivadas; versión de deployment y fecha.
+- **Límites:** las pruebas Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, navegador y usuarios con permisos reales.
