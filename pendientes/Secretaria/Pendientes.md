@@ -1429,6 +1429,8 @@
 - **Límite:** los seis criterios originales que requieren PDF/Drive/Sheets/impresión desplegados se mantienen sin marcar; BETA-FUNC-166 es la evidencia pendiente. Node CLI local NOT RUN por DNS/checkout; ejecución remota CI registrada como tal.
 
 - **Endurecimiento C3.029:** revalidación de publicación, versión, modalidad física y ownership del estudiante después de adquirir ScriptLock; pruebas de revocación/cambio bajo lock y rollback sin evidencias huérfanas.
+- **Verificación C3.029:** 19/19 contratos focalizados ejecutados en harness V8 aislado; 5/5 pruebas Node.js 22.16.0 sobre el código fuente extraído de registerPhysicalFormReception; node --check PASS para el harness. La compilación V8 del backend completo, contrato y UI también pasó.
+- **Límite de CI:** no existe run ni check asociado a HEAD bdf757aa; las ejecuciones 1,221/1,221 y 109+14+11 PASS corresponden a los SHA de C3.028, no se atribuyen al HEAD posterior. BETA-FUNC-166 sigue pendiente.
 - **CI adicional:** Developer Service Registry 47234161980 SUCCESS (1,223/1,223 Node; 13/13 node --check; diff-check PASS); IMA Critical Data Operations 47234162061 SUCCESS (109/109 + 14/14 + 11/11; 13/13 node --check; diff-check PASS), Node 24.22.3.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4646-4682; clave TASK-103; asignación única: Secretaria -->
@@ -3065,7 +3067,7 @@
 ---
 
 <!-- ID: TASK-102 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-102] [P0] Motor de Modalidades de Trámite: Formulario en Línea, Descarga Vacía e Impresión Física
+### [x] [TASK-102] [P0] Motor de Modalidades de Trámite: Formulario en Línea, Descarga Vacía e Impresión Física
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Orden de Ejecución:** 1
 - **Prioridad:** P0 (Crítica)
@@ -3105,7 +3107,8 @@
   - [ ] Desactivar la modalidad física en un trámite y verificar que se oculten las opciones de descarga para impresión física.
   - [ ] Registrar una recepción física en ventanilla y verificar que se vincule al expediente correcto con sus adjuntos escaneados.
   - [ ] Una modificación posterior de la plantilla no altera los documentos descargados o radicados bajo versiones previas.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Implementación y CI completadas; aceptación de despliegue pendiente (BETA-FUNC-166).
+- **Seguimiento:** cierre técnico y endurecimiento documentados en C3.028/C3.029, en el primer registro de TASK-102 de este archivo.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4646-4682; clave TASK-103; asignación única: Secretaria -->
 
