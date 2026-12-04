@@ -962,18 +962,18 @@ const PUBLIC_ACTIONS = [
 
 const ROLE_PERMISSIONS = {
   "Administrador": ["*"],
-  "Desarrollador": ["getUserInfo","getNews","getInstitutionalAnnouncements","getUserNotifications","getUnifiedNotifications","markNotificationAsRead","getStructuredLogs","getUserHelpPreferences","saveUserHelpPreferences","getUserContextScope","validateRoleScopeAccess","getUserRoleMemberships","switchActiveRole","submitProblemTicket","getProblemTickets","replyProblemTicket"],
+  "Desarrollador": ["getUserInfo","getNews","getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation","getUserNotifications","getUnifiedNotifications","markNotificationAsRead","getStructuredLogs","getUserHelpPreferences","saveUserHelpPreferences","getUserContextScope","validateRoleScopeAccess","getUserRoleMemberships","switchActiveRole","submitProblemTicket","getProblemTickets","replyProblemTicket"],
   "Padre": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Tutor": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Responsable": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
+    "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
   ],
   "Director": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile", "findPersonMatches", "createPerson", "linkPersonAccount", "manageAccountState", "generateInstitutionalId",
@@ -995,26 +995,26 @@ const ROLE_PERMISSIONS = {
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog", "verifyWorkflowDecisionAuditChain", "recordWorkflowDecisionCorrection",
     "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "getAdmissionNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "getFormBlankTemplatePdf", "registerPhysicalFormReception", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders"
   ],
-  "Contador": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest"],
-  "RecursosHumanos": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "createNews", "getInternalMessages", "sendInternalMessage"],
-  "Empleado": ["getUserInfo", "getNews", "getInstitutionalAnnouncements", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "getInternalMessages", "sendInternalMessage"],
-  "Coordinador": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getLearningProfile", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "markNotificationAsRead", "getAppointmentBookings", "updateAppointmentStatus", "getCoordinatorOverview", "assignTeacherToSection", "designateGuideTeacher", "saveClassSchedules", "generateAutoSchedules"],
-  "Consejeros": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getLearningProfile", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans", "saveSupportPlan", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "markNotificationAsRead", "getAppointmentBookings", "updateAppointmentStatus"],
+  "Contador": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest"],
+  "RecursosHumanos": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "getStudents", "getUserInfo", "getNews", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "createNews", "getInternalMessages", "sendInternalMessage"],
+  "Empleado": ["getUserInfo", "getNews", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getUserNotifications", "markNotificationAsRead", "getAdministrativeRequests", "submitAdministrativeRequest", "getInternalMessages", "sendInternalMessage"],
+  "Coordinador": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getLearningProfile", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "markNotificationAsRead", "getAppointmentBookings", "updateAppointmentStatus", "getCoordinatorOverview", "assignTeacherToSection", "designateGuideTeacher", "saveClassSchedules", "generateAutoSchedules"],
+  "Consejeros": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getLearningProfile", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans", "saveSupportPlan", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "markNotificationAsRead", "getAppointmentBookings", "updateAppointmentStatus"],
   "Profesor": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getNews", "createNews", "uploadNewsImage", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData",
     "getInstitutionalCriteria", "getFormativeEvaluations", "saveFormativeEvaluation", "getSupportPlans",
-    "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "markNotificationAsRead", "createUserNotification", "getAdministrativeRequests", "submitAdministrativeRequest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "checkCalendarEventOverlap"
+    "getGuardianStudents", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "markNotificationAsRead", "createUserNotification", "getAdministrativeRequests", "submitAdministrativeRequest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "checkCalendarEventOverlap"
   ],
-  "Asistente": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getNews", "getLearningProfile", "getInstitutionalCriteria", "getFormativeEvaluations", "getInstitutionalAnnouncements", "getUserNotifications"],
+  "Asistente": ["registerLegacyDocumentInventory", "getLegacyDocumentInventory", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "getNews", "getLearningProfile", "getInstitutionalCriteria", "getFormativeEvaluations", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getUserNotifications"],
   "Estudiante": [
     "getUserInfo", "getNews", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile",
     "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
+    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
   ],
   "Alumno": [
     "getUserInfo", "getNews", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile",
     "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
-    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
+    "acceptLinkInvitation", "getGuardianStudents", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders"
   ]
  ,
   "Auditor": [
@@ -13299,41 +13299,56 @@ function parseInstitutionalAnnouncementAudience_(rawAudience) {
     parsed.roles.length === 0 && parsed.departmentIds.length === 0 && !parsed.grado && !parsed.seccion;
   return parsed;
 }
+
 function isInstitutionalAnnouncementAudienceAllowed_(audience, role, scope, contexts) {
   if (!audience || audience.valid !== true) return false;
   if (audience.isGeneral === true) return true;
   scope = scope || {};
   contexts = Array.isArray(contexts) ? contexts : (contexts ? [contexts] : []);
-  var roleNorm = normalizeAnnouncementToken_(role);
+  var normalizeRole = function(value) {
+    var key = normalizeAnnouncementToken_(value).replace(/[^a-z0-9]/g, "");
+    var aliases = {
+      alumno:"estudiante", alumnos:"estudiante", estudiante:"estudiante", estudiantes:"estudiante",
+      padre:"tutor", padres:"tutor", tutor:"tutor", tutores:"tutor", responsable:"tutor", responsables:"tutor",
+      docente:"profesor", docentes:"profesor", maestro:"profesor", maestros:"profesor", profesor:"profesor", profesores:"profesor",
+      secretaria:"secretaria", secretarias:"secretaria", consejero:"consejeros", consejeros:"consejeros"
+    };
+    return aliases[key] || key;
+  };
+  var roleNorm = normalizeRole(role);
+  if (roleNorm === "desarrollador") return false;
   var allowedDepartments = Array.isArray(scope.departmentIds) ? scope.departmentIds : (scope.departmentIds ? [scope.departmentIds] : []);
   allowedDepartments = allowedDepartments.map(normalizeAnnouncementToken_).filter(Boolean);
   var audienceRoles = Array.isArray(audience.roles) ? audience.roles : [];
-  var roleMatch = audienceRoles.length === 0 || audienceRoles.some(function (item) {
-    var normalized = normalizeAnnouncementToken_(item);
-    return normalized === "todos" || normalized === roleNorm;
+  var roleMatch = audienceRoles.length === 0 || audienceRoles.some(function(item) {
+    var token = normalizeAnnouncementToken_(item);
+    return token === "todos" || normalizeRole(item) === roleNorm;
   });
   var audienceDepartments = Array.isArray(audience.departmentIds) ? audience.departmentIds : [];
   var departmentMatch = audienceDepartments.length === 0 || scope.institutionWide === true ||
-    audienceDepartments.some(function (item) { return allowedDepartments.indexOf(normalizeAnnouncementToken_(item)) !== -1; });
-  var gradeMatch = !audience.grado || contexts.some(function (item) {
-    return normalizeAnnouncementToken_(item.grado || item.grade) === normalizeAnnouncementToken_(audience.grado);
+    audienceDepartments.some(function(item) { return allowedDepartments.indexOf(normalizeAnnouncementToken_(item)) !== -1; });
+  var grade = normalizeAnnouncementToken_(audience.grado);
+  var section = normalizeAnnouncementToken_(audience.seccion);
+  var gradeRestricted = !!grade && ["todos", "all"].indexOf(grade) === -1;
+  var sectionRestricted = !!section && ["todos", "todas", "all"].indexOf(section) === -1;
+  var contextMatch = !(gradeRestricted || sectionRestricted) || contexts.some(function(item) {
+    var itemGrade = normalizeAnnouncementToken_(item.grado || item.grade);
+    var itemSection = normalizeAnnouncementToken_(item.seccion || item.section);
+    return (!gradeRestricted || itemGrade === grade) && (!sectionRestricted || itemSection === section);
   });
-  var sectionMatch = !audience.seccion || contexts.some(function (item) {
-    return normalizeAnnouncementToken_(item.seccion || item.section) === normalizeAnnouncementToken_(audience.seccion);
-  });
-  var targetNorm = normalizeAnnouncementToken_(audience.target);
+  var target = normalizeAnnouncementToken_(audience.target);
   var generalTargets = ["", "todos", "todalacomunidad", "toda la comunidad", "general", "all", "publico", "public"];
-  var targetMatch = generalTargets.indexOf(targetNorm) !== -1 ||
-    targetNorm === roleNorm ||
-    scope.institutionWide === true ||
-    allowedDepartments.indexOf(targetNorm) !== -1 ||
-    contexts.some(function (item) {
-      return targetNorm === normalizeAnnouncementToken_(item.grado || item.grade) ||
-        targetNorm === normalizeAnnouncementToken_(item.seccion || item.section) ||
-        targetNorm === normalizeAnnouncementToken_(item.departmentId || item.departamentoId);
+  var targetTypes = ["departamento", "departamentos", "department", "departments", "grado", "grade", "seccion", "section"];
+  var targetMatch = generalTargets.indexOf(target) !== -1 || targetTypes.indexOf(target) !== -1 ||
+    normalizeRole(target) === roleNorm || allowedDepartments.indexOf(target) !== -1 ||
+    contexts.some(function(item) {
+      return target === normalizeAnnouncementToken_(item.grado || item.grade) ||
+        target === normalizeAnnouncementToken_(item.seccion || item.section) ||
+        target === normalizeAnnouncementToken_(item.departmentId || item.departamentoId);
     });
-  return roleMatch && departmentMatch && gradeMatch && sectionMatch && targetMatch;
+  return roleMatch && departmentMatch && contextMatch && targetMatch;
 }
+
 
 function getAnnouncementAudienceContextForUser_(spreadsheet, userRecord) {
   var row = userRecord && Array.isArray(userRecord.row) ? userRecord.row : [];
@@ -13402,16 +13417,20 @@ function getInstitutionalAnnouncements(payload) {
     var comunicadoId = String(row[0] || "").trim();
     if (!comunicadoId) continue;
     var state = normalizeAnnouncementToken_(row[8] || "Publicado");
-    var isPublished = ["publicado", "activa", "activo", "published", "active"].indexOf(state) !== -1;
+    var isPublished = ["publicado", "activa", "activo", "published", "active", "programado"].indexOf(state) !== -1;
     if (!institutionWide && !isPublished) continue;
     if (p.estado && normalizeAnnouncementToken_(p.estado) !== "todos" && state !== normalizeAnnouncementToken_(p.estado)) continue;
     var publicationDate = row[7] ? new Date(row[7]) : null;
     var startDate = row[9] ? new Date(row[9]) : publicationDate;
     var endDate = row[10] ? new Date(row[10]) : null;
+    var todayKey = now.toISOString().slice(0, 10);
+    if (publicationDate && isNaN(publicationDate.getTime())) continue;
+    if (row[9] && startDate && isNaN(startDate.getTime())) continue;
+    if (row[10] && endDate && isNaN(endDate.getTime())) continue;
     if (!institutionWide) {
-      if (publicationDate && !isNaN(publicationDate.getTime()) && publicationDate.getTime() > nowMs) continue;
-      if (startDate && !isNaN(startDate.getTime()) && startDate.getTime() > nowMs) continue;
-      if (endDate && !isNaN(endDate.getTime()) && endDate.getTime() < nowMs) continue;
+      if (publicationDate && publicationDate.getTime() > nowMs) continue;
+      if (startDate && startDate.toISOString().slice(0, 10) > todayKey) continue;
+      if (endDate && endDate.toISOString().slice(0, 10) < todayKey) continue;
     }
     if (p.categoria && normalizeAnnouncementToken_(row[3]) !== normalizeAnnouncementToken_(p.categoria)) continue;
     if (p.nivelUrgencia && normalizeAnnouncementToken_(row[11]) !== normalizeAnnouncementToken_(p.nivelUrgencia)) continue;
@@ -13431,7 +13450,7 @@ function getInstitutionalAnnouncements(payload) {
       categoria: row[3] || "General",
       requiereFirma: row[6] === true || normalizeAnnouncementToken_(row[6]) === "true",
       fechaPublicacion: publicationDate && !isNaN(publicationDate.getTime()) ? publicationDate.toISOString() : (row[7] || ""),
-      estado: row[8] || "Publicado",
+      estado: state === "programado" && startDate && startDate.toISOString().slice(0, 10) <= new Date().toISOString().slice(0, 10) && !institutionWide ? "Publicado" : (row[8] || "Publicado"),
       fechaInicioVigencia: startDate && !isNaN(startDate.getTime()) ? startDate.toISOString() : "",
       fechaFinVigencia: endDate && !isNaN(endDate.getTime()) ? endDate.toISOString() : "",
       nivelUrgencia: row[11] || "Normal",
@@ -13523,7 +13542,8 @@ function createInstitutionalAnnouncement(payload) {
     } else {
       sheet.appendRow(rowData);
     }
-    if (p.notificar === true || normalizeAnnouncementToken_(urgency) === "urgente") {
+    var shouldNotify = p.notificar === true || ["urgente", "critico"].indexOf(normalizeAnnouncementToken_(urgency)) !== -1;
+    if (shouldNotify && audience.isGeneral === true) {
       try {
         sendMultiChannelNotification({
           userId:"TODOS", title:"Nuevo comunicado institucional: " + title,
@@ -13532,6 +13552,8 @@ function createInstitutionalAnnouncement(payload) {
       } catch (notificationError) {
         try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_FAILED","No se pudo notificar el comunicado.",{comunicadoId:comunicadoId,actorId:actorId},role); } catch (ignore) {}
       }
+    } else if (shouldNotify) {
+      try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_SKIPPED_TARGETED","Se omitió la difusión global para una audiencia restringida.",{comunicadoId:comunicadoId,actorId:actorId},role); } catch (ignore) {}
     }
     try { logStructuredEvent("USER","createInstitutionalAnnouncement","INFO","ANNOUNCEMENT_SAVED","Comunicado institucional guardado.",{comunicadoId:comunicadoId,actorId:actorId,estado:state},role); } catch (ignore) {}
     return { status:"success", message:"Comunicado institucional guardado.", comunicadoId:comunicadoId, data:{comunicadoId:comunicadoId} };
@@ -13543,58 +13565,66 @@ function createInstitutionalAnnouncement(payload) {
   }
 }
 
+
 function submitAnnouncementReceiptConfirmation(payload) {
-  var p = payload || {};
-  var role = "NO_ACCESS";
+  var p = payload || {}, role = "NO_ACCESS";
   try { role = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
   var actorId = String(p._verifiedUserId || "").trim();
   if (!actorId || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
   if (typeof validateRolePermission === "function") {
     var permission = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
-    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
+    if (!permission || permission.authorized) return permission && permission.authorized ? null : { status:"error", code:"AUTH_PERMISSION_DENIED" };
   }
-  var scope;
-  try { scope = getInstitutionalDepartmentScope_(p, role); }
-  catch (ignore) { scope = null; }
-  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
   var comunicadoId = String(p.comunicadoId || "").trim();
-  var targetUserId = String(p.userId || actorId).trim();
+  var requestedUserId = String(p.userId || "").trim();
+  var targetUserId = requestedUserId || actorId;
+  var isSelf = targetUserId === actorId;
   var reason = String(p.observacion || p.reason || "").trim().slice(0, 500);
   if (!comunicadoId || !targetUserId) return { status:"error", code:"ANNOUNCEMENT_REFERENCE_REQUIRED" };
-  if (targetUserId !== actorId && !reason) return { status:"error", code:"CONFIRMATION_REASON_REQUIRED" };
+  if (!isSelf && !reason) return { status:"error", code:"CONFIRMATION_REASON_REQUIRED" };
+  var initialScope = null;
+  if (!isSelf) {
+    try { initialScope = getInstitutionalDepartmentScope_(p, role); } catch (ignore) {}
+    if (!initialScope || initialScope.status !== "success" || initialScope.institutionWide !== true) {
+      return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+    }
+  }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error", code:"LOCK_UNAVAILABLE" };
   try {
-    var roleAfter = getUserVerifiedRole(p);
-    var actorAfter = String(p._verifiedUserId || "").trim();
+    var roleAfter = getUserVerifiedRole(p), actorAfter = String(p._verifiedUserId || "").trim();
     if (roleAfter !== role || actorAfter !== actorId) return { status:"error", code:"SESSION_CHANGED" };
     if (typeof validateRolePermission === "function") {
       var permissionAfter = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
-      if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
+      if (!permissionAfter || !permissionAfter.authorized) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
     }
-    var scopeAfter = getInstitutionalDepartmentScope_(p, roleAfter);
-    if (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+    var scopeAfter = null;
+    try { scopeAfter = getInstitutionalDepartmentScope_(p, roleAfter); } catch (ignore) {}
+    if (!isSelf && (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true)) {
+      return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+    }
     var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
     var announcementSheet = spreadsheet.getSheetByName("ComunicadosInstitucionales");
     if (!announcementSheet) return { status:"error", code:"RESOURCE_NOT_FOUND" };
-    var announcementRows = announcementSheet.getDataRange().getValues();
-    var matches = [];
+    var announcementRows = announcementSheet.getDataRange().getValues(), matches = [];
     for (var i = 1; i < announcementRows.length; i++) {
       if (String(announcementRows[i][0] || "").trim() === comunicadoId) matches.push(announcementRows[i]);
     }
     if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
-    var announcement = matches[0];
-    var announcementState = normalizeAnnouncementToken_(announcement[8] || "Publicado");
-    if (["publicado","activa","activo","published","active"].indexOf(announcementState) === -1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
-    var now = new Date();
+    var announcement = matches[0], announcementState = normalizeAnnouncementToken_(announcement[8] || "Publicado");
+    if (["publicado","activa","activo","published","active","programado"].indexOf(announcementState) === -1) {
+      return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    }
+    var now = new Date(), todayKey = now.toISOString().slice(0, 10);
     var publicationDate = announcement[7] ? new Date(announcement[7]) : null;
     var startDate = announcement[9] ? new Date(announcement[9]) : publicationDate;
     var endDate = announcement[10] ? new Date(announcement[10]) : null;
-    if ((publicationDate && !isNaN(publicationDate.getTime()) && publicationDate.getTime() > now.getTime()) ||
-        (startDate && !isNaN(startDate.getTime()) && startDate.getTime() > now.getTime()) ||
-        (endDate && !isNaN(endDate.getTime()) && endDate.getTime() < now.getTime())) {
-      return { status:"error", code:"RESOURCE_NOT_FOUND" };
-    }
+    if ((announcement[7] && publicationDate && isNaN(publicationDate.getTime())) ||
+        (announcement[9] && startDate && isNaN(startDate.getTime())) ||
+        (announcement[10] && endDate && isNaN(endDate.getTime()))) return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    if ((publicationDate && publicationDate.getTime() > now.getTime()) ||
+        (startDate && startDate.toISOString().slice(0, 10) > todayKey) ||
+        (endDate && endDate.toISOString().slice(0, 10) < todayKey)) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     var audience = parseInstitutionalAnnouncementAudience_(announcement[5]);
     if (!audience.valid) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     var targetRecord;
@@ -13605,8 +13635,22 @@ function submitAnnouncementReceiptConfirmation(payload) {
       return { status:"error", code:"RESOURCE_NOT_FOUND" };
     }
     var targetContext = getAnnouncementAudienceContextForUser_(spreadsheet, targetRecord);
-    var targetScope = { status:"success", institutionWide:false, departmentIds:targetContext.departmentId ? [targetContext.departmentId] : [] };
-    if (!isInstitutionalAnnouncementAudienceAllowed_(audience, targetContext.role, targetScope, targetContext.contexts)) {
+    var targetRole = isSelf ? roleAfter : targetContext.role;
+    var targetDepartments = [];
+    if (isSelf && scopeAfter && scopeAfter.status === "success" && Array.isArray(scopeAfter.departmentIds)) {
+      targetDepartments = scopeAfter.departmentIds.slice();
+    }
+    if (targetContext.departmentId && targetDepartments.indexOf(targetContext.departmentId) === -1) targetDepartments.push(targetContext.departmentId);
+    var targetContexts = Array.isArray(targetContext.contexts) ? targetContext.contexts.slice() : [];
+    if (isSelf && typeof getVerifiedAudienceContexts === "function") {
+      try {
+        var verifiedContexts = getVerifiedAudienceContexts(p, roleAfter);
+        if (Array.isArray(verifiedContexts)) targetContexts = targetContexts.concat(verifiedContexts);
+        else if (verifiedContexts) targetContexts.push(verifiedContexts);
+      } catch (ignore) {}
+    }
+    var targetScope = { status:"success", institutionWide:false, departmentIds:targetDepartments };
+    if (!isInstitutionalAnnouncementAudienceAllowed_(audience, targetRole, targetScope, targetContexts)) {
       return { status:"error", code:"RESOURCE_NOT_FOUND" };
     }
     var confirmationsSheet = getOrCreateSheet(spreadsheet, "ConfirmacionesLecturaComunicados");
@@ -13614,30 +13658,28 @@ function submitAnnouncementReceiptConfirmation(payload) {
     if (typeof confirmationsSheet.getLastRow === "function" && confirmationsSheet.getLastRow() === 0) {
       confirmationsSheet.appendRow(["ConfirmacionID","ComunicadoID","UserId","FechaApertura","FechaConfirmacionExplicit","EstadoConfirmacion"]);
     }
-    var confirmationRows = confirmationsSheet.getDataRange().getValues();
-    var existing = [];
+    var confirmationRows = confirmationsSheet.getDataRange().getValues(), existing = [];
     for (var j = 1; j < confirmationRows.length; j++) {
       if (String(confirmationRows[j][1] || "").trim() === comunicadoId &&
           String(confirmationRows[j][2] || "").trim() === targetUserId) existing.push(confirmationRows[j]);
     }
     if (existing.length > 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
-    if (existing.length === 1) return { status:"success", message:"La confirmación ya estaba registrada.", confirmacionId:existing[0][0], comunicadoId:comunicadoId, userId:targetUserId };
+    if (existing.length === 1) return { status:"success", message:"La confirmación ya estaba registrada.",
+      confirmacionId:existing[0][0], comunicadoId:comunicadoId, userId:targetUserId, idempotent:true };
     var confirmationId = "CNF-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
-    var timestamp = new Date().toISOString();
+    var timestamp = now.toISOString();
     confirmationsSheet.appendRow([confirmationId, comunicadoId, targetUserId, timestamp, timestamp, "Confirmado"]);
-    try {
-      logStructuredEvent("USER","submitAnnouncementReceiptConfirmation","INFO","ANNOUNCEMENT_RECEIPT_CONFIRMED","Se registró una confirmación de recepción.",{
-        actorId:actorId, targetUserId:targetUserId, comunicadoId:comunicadoId, reason:reason
-      },role);
-    } catch (ignore) {}
-    return { status:"success", message:"Confirmación registrada correctamente.", confirmacionId:confirmationId, comunicadoId:comunicadoId, userId:targetUserId };
+    try { logStructuredEvent("USER","submitAnnouncementReceiptConfirmation","INFO","ANNOUNCEMENT_RECEIPT_CONFIRMED",
+      "Se registró una confirmación de recepción.", { actorId:actorId, targetUserId:targetUserId, comunicadoId:comunicadoId, reason:reason }, role); } catch (ignore) {}
+    return { status:"success", message:"Confirmación registrada correctamente.", confirmacionId:confirmationId,
+      comunicadoId:comunicadoId, userId:targetUserId, idempotent:false };
   } catch (error) {
-    try { logStructuredEvent("USER","submitAnnouncementReceiptConfirmation","ERROR","ANNOUNCEMENT_RECEIPT_FAILED","No se pudo registrar la confirmación.",{actorId:actorId,comunicadoId:comunicadoId},role); } catch (ignore) {}
+    try { logStructuredEvent("USER","submitAnnouncementReceiptConfirmation","ERROR","ANNOUNCEMENT_RECEIPT_FAILED",
+      "No se pudo registrar la confirmación.", { actorId:actorId, comunicadoId:comunicadoId }, role); } catch (ignore) {}
     return { status:"error", code:"CONFIRMATION_SAVE_FAILED" };
-  } finally {
-    lock.releaseLock();
-  }
+  } finally { lock.releaseLock(); }
 }
+
 
 function getAnnouncementReadReport(payload) {
   var p = payload || {};

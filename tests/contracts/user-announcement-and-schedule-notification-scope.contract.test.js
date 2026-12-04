@@ -307,3 +307,78 @@ test("un comunicado con fecha de creación dañada no rompe el listado", () => {
   assert.equal(result.data.length, 1);
   assert.equal(result.data[0].fechaCreacion, result.data[0].fechaPublicacion);
 });
+
+
+test("el destinatario puede confirmar su propia lectura sin ámbito institucional global", () => {
+  const h = makeHarness({ role:"Estudiante", teacherRole:"Estudiante", scope:{ status:"success", institutionWide:false, departmentIds:[] } });
+  const result = h.context.submitAnnouncementReceiptConfirmation({ _verifiedUserId:"STU-1", userId:"STU-1", comunicadoId:"COM-1" });
+  assert.equal(result.status, "success", JSON.stringify(result));
+  assert.equal(h.confirmations.length, 3);
+  assert.equal(h.confirmations[2][2], "STU-1");
+});
+
+test("el acuse en nombre de otra persona sigue exigiendo ámbito global y motivo", () => {
+  const h = makeHarness({ role:"Director", scope:{ status:"success", institutionWide:false, departmentIds:["DEP-1"] } });
+  const result = h.context.submitAnnouncementReceiptConfirmation({ _verifiedUserId:"DIR-1", userId:"USR-2", comunicadoId:"COM-1", observacion:"Constancia revisada" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "INSTITUTION_WIDE_SCOPE_REQUIRED");
+  assert.equal(h.confirmations.length, 2);
+});
+
+test("la audiencia reconoce alias y exige grado y sección en el mismo contexto", () => {
+  const h = makeHarness();
+  const audience = h.context.parseInstitutionalAnnouncementAudience_(JSON.stringify({ target:"Estudiantes", grado:"7", seccion:"B" }));
+  assert.equal(h.context.isInstitutionalAnnouncementAudienceAllowed_(audience, "Alumno", { departmentIds:[] }, [
+    { grado:"7", seccion:"A" }, { grado:"8", seccion:"B" }
+  ]), false);
+  assert.equal(h.context.isInstitutionalAnnouncementAudienceAllowed_(audience, "Estudiante", { departmentIds:[] }, [
+    { grado:"7", seccion:"B" }
+  ]), true);
+});
+
+test("fechas inválidas de publicación o vigencia excluyen el comunicado del listado", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado","inicio","fin","urgencia","creado"],
+    ["COM-BAD-PUB","Fecha inválida","X","General","DIR","TodaLaComunidad",false,"fecha-invalida","Publicado","","","Normal",""],
+    ["COM-BAD-END","Fin inválido","X","General","DIR","TodaLaComunidad",false,new Date(),"Publicado","","fecha-invalida","Normal",""]
+  ];
+  const h = makeHarness({ role:"Profesor", announcements:rows, scope:{ status:"success", institutionWide:false, departmentIds:[] } });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"TEACH-1" });
+  assert.equal(result.data.length, 0);
+});
+
+test("la vigencia incluye el último día y activa anuncios programados al comenzar", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado","inicio","fin","urgencia","creado"],
+    ["COM-END-TODAY","Vigente hoy","X","General","DIR","TodaLaComunidad",false,new Date(Date.now()-86400000),"Publicado","",today,"Normal",""],
+    ["COM-SCHEDULED","Programado hoy","X","General","DIR","TodaLaComunidad",false,new Date(Date.now()-86400000),"Programado",today,"","Normal",""]
+  ];
+  const h = makeHarness({ role:"Profesor", announcements:rows, scope:{ status:"success", institutionWide:false, departmentIds:[] } });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"TEACH-1" });
+  const ids = result.data.map(item => item.comunicadoId);
+  assert.equal(ids.includes("COM-END-TODAY"), true);
+  assert.equal(ids.includes("COM-SCHEDULED"), true);
+});
+
+test("los avisos urgentes de audiencia restringida no se difunden a todos", () => {
+  const h = makeHarness({ role:"Director" });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId:"DIR-1", titulo:"Aviso departamental", contenido:"Contenido",
+    audiencia:JSON.stringify(["DEP-1"]), nivelUrgencia:"Urgente", notificar:true
+  });
+  assert.equal(result.status, "success");
+  assert.equal(h.notifications.length, 0);
+  assert.equal(h.events.some(event => event[3] === "ANNOUNCEMENT_NOTIFICATION_SKIPPED_TARGETED"), true);
+});
+
+test("los roles receptores autenticados pueden enviar su propio acuse", () => {
+  const roleNames = ["Desarrollador","Padre","Tutor","Responsable","Contador","RecursosHumanos","Empleado","Coordinador","Consejeros","Profesor","Asistente","Estudiante","Alumno"];
+  for (const role of roleNames) {
+    const start = source.indexOf('"' + role + '": [');
+    assert.notEqual(start, -1, "Falta ROLE_PERMISSIONS para " + role);
+    const end = source.indexOf("],", start);
+    assert.notEqual(end, -1, "No se encontró cierre de ROLE_PERMISSIONS para " + role);
+    assert.equal(source.slice(start, end).includes('"submitAnnouncementReceiptConfirmation"'), true, role);
+  }
+});
