@@ -168,11 +168,11 @@ test("el hash de versión cambia ante modalidad, identidad, firma o plantilla di
 });
 
 test("los permisos de formularios usan identidad verificada y separan consulta de recepción física",()=>{
- const c=context(["validateRolePermission"],{getUserVerifiedRole:()=> "Estudiante"});
+ const c=context(["validateRolePermission"],{PUBLIC_ACTIONS:[],getUserVerifiedRole:()=> "Estudiante"});
  const read=c.validateRolePermission("getFormBlankTemplatePdf",{_verifiedUserId:"STU-1"});
  const write=c.validateRolePermission("registerPhysicalFormReception",{_verifiedUserId:"STU-1"});
  assert.equal(read.authorized,true);assert.equal(write.authorized,false);
- const staff=context(["validateRolePermission"],{getUserVerifiedRole:()=> "Secretaría"});
+ const staff=context(["validateRolePermission"],{PUBLIC_ACTIONS:[],getUserVerifiedRole:()=> "Secretaría"});
  assert.equal(staff.validateRolePermission("registerPhysicalFormReception",{_verifiedUserId:"SEC-1"}).authorized,true);
  assert.equal(staff.validateRolePermission("registerPhysicalFormReception",{}).authorized,false);
 });
