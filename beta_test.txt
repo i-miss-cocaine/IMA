@@ -673,3 +673,22 @@ BETA-FUNC-165 — TASK-142 / F40-01: proxy documental efímero y privacidad real
   10. Simular concurrencia de dos consumos del mismo token; solo uno puede completar y el segundo debe fallar.
 - **Resultado esperado:** no existe acceso anónimo a documentos privados; un token solo autoriza una operación, usuario, sesión, rol, documento y versión durante su TTL; la revocación se aplica antes de la entrega; cualquier discrepancia de hash bloquea el binario.
 - **Evidencia requerida:** deployment/versiones, IDs sintéticos anonimizados, capturas redactadas de permisos Drive, resultados anónimos, hashes antes/después, logs de auditoría, resultado de replay/expiración/revocación/concurrencia y versión de las UIs.
+
+## BETA-FUNC-166 — TASK-102 / F33-01 y F33-03: modalidades, PDF e ingreso físico
+- **Estado:** Pendiente beta. No se considera ejecutada por contratos Node ni por GitHub Actions.
+- **Precondiciones:** deployment USER actualizado; Spreadsheet y Drive de prueba aislados; formulario sintético publicado con versión 1.0 y modalidades controladas; usuarios sintéticos Estudiante, Padre/Tutor, Secretaría y Director; sin datos productivos.
+- **Pasos:**
+  1. Publicar un formulario SOLO_ONLINE, otro SOLO_FISICA y otro HIBRIDA_ONLINE_Y_FISICA. Confirmar que el portal solo ofrece las modalidades habilitadas y que el backend rechaza acciones no permitidas.
+  2. Descargar el PDF vacío de cada formulario físico. Confirmar ausencia de respuestas, datos personales, valores por defecto y borradores; verificar título, código, departamento, versión, requisitos, instrucciones y advertencia legal configurada.
+  3. Confirmar que el logotipo PNG se obtiene desde FRONTEND_URL y se renderiza; si no está disponible, verificar el fallback tipográfico y registrar el motivo.
+  4. Imprimir formularios de una y varias páginas en impresora real/PDF del navegador; verificar A4, márgenes, encabezado, numeración, saltos, campos, casillas, líneas de escritura, firmas y recuadro de observaciones sin cortes ni solapamientos.
+  5. Imprimir en escala de grises y verificar contraste, nitidez, legibilidad de texto, casillas y advertencia legal.
+  6. Cambiar una definición publicada a nueva versión; comprobar que el PDF y las solicitudes anteriores conservan definición, modalidad, advertencia legal, requisitos e instrucciones de su versión original. Alterar un snapshot de prueba y confirmar FORM_VERSION_INTEGRITY_FAILED.
+  7. Registrar recepción física con solicitud existente, anexos PDF/JPG/PNG, persona presentadora, estudiante/titular, funcionario receptor y observaciones; verificar fecha/hora de servidor, FormID/versión, modalidad y manifiesto acumulado.
+  8. Registrar una recepción física nueva sin solicitudId; confirmar que se crea una nueva solicitud y que los anexos quedan vinculados a ella.
+  9. Confirmar que los archivos de Drive son privados; comprobar SHA-256, tamaño y MIME contra los bytes originales, filas de DocumentosEstudiante y evidencias documentales; probar acceso anónimo y desde un usuario fuera de ámbito.
+  10. Repetir la misma clave de idempotencia y simular dos envíos concurrentes; confirmar una sola solicitud, un solo conjunto de evidencias y rollback de los archivos de la operación duplicada.
+  11. Vincular una recepción física a una solicitud que inició en línea; confirmar modalidad HIBRIDA y que el manifiesto previo no se sobrescribe.
+  12. Forzar timeout del lock y fallo de escritura; comprobar que no quedan archivos, evidencias, documentos ni solicitudes huérfanas y que los metadatos previos se restauran.
+- **Resultado esperado:** modalidades y permisos respetados en UI y backend; PDFs imprimibles sin datos privados; versiones inmutables; archivos privados verificables; recepciones idempotentes, auditables y sin duplicados ni huérfanos.
+- **Evidencia requerida:** deployment/versiones, PDFs anonimizados de una y varias páginas, fotos/capturas de impresión normal y monocromática, hash de archivos sintéticos, IDs anonimizados de solicitud/evidencia/Drive, capturas de filas antes/después, logs de acceso denegado, prueba de idempotencia/concurrencia y resultado de rollback.

@@ -1382,7 +1382,7 @@
 ---
 
 <!-- ID: TASK-102 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-102] [P0] Motor de Modalidades de Trámite: Formulario en Línea, Descarga Vacía e Impresión Física
+### [x] [TASK-102] [P0] Motor de Modalidades de Trámite: Formulario en Línea, Descarga Vacía e Impresión Física
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Orden de Ejecución:** 1
 - **Prioridad:** P0 (Crítica)
@@ -1422,7 +1422,11 @@
   - [ ] Desactivar la modalidad física en un trámite y verificar que se oculten las opciones de descarga para impresión física.
   - [ ] Registrar una recepción física en ventanilla y verificar que se vincule al expediente correcto con sus adjuntos escaneados.
   - [ ] Una modificación posterior de la plantilla no altera los documentos descargados o radicados bajo versiones previas.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Implementación y CI completadas; aceptación de despliegue pendiente (BETA-FUNC-166).
+
+- **Cierre C3.028:** modalidades por trámite, formulario vacío PDF, maquetación imprimible, logotipo institucional con fallback, advertencia legal configurable/versionada, control de versiones SHA-256, UI estudiante/Secretaría y recepción física privada con evidencias, locking, idempotencia y rollback.
+- **Evidencia CI:** Developer Service Registry 47233583103 SUCCESS (1,221/1,221 Node; 13/13 node --check; diff-check PASS); IMA Critical Data Operations 47233530412 SUCCESS (109/109 + 14/14 + 11/11; 13/13 node --check; diff-check PASS), Node 24.22.3.
+- **Límite:** los seis criterios originales que requieren PDF/Drive/Sheets/impresión desplegados se mantienen sin marcar; BETA-FUNC-166 es la evidencia pendiente. Node CLI local NOT RUN por DNS/checkout; ejecución remota CI registrada como tal.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4646-4682; clave TASK-103; asignación única: Secretaria -->
 

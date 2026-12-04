@@ -1,22 +1,3 @@
-# IMA — Checkpoint C3.018
-- Sesión: IMA-ITER-20261202-015.
-- Rama exclusiva: NG_beta_0.0.0.1_work.
-- Rama base de solo lectura: NG_beta_0.0.0.1.
-- HEAD de trabajo verificado antes del registro del checkpoint: d9b42b40e0b34a7afdcad99cf1db46fcf896d85d.
-- HEAD funcional y de contratos verificado por CI: f366c348966c3433585763c8e8d0f124dd3309c4. Los dos commits posteriores hasta d9b42b4 modificaron únicamente Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md y changueslogs.txt; no cambiaron código ni pruebas.
-- Checkpoint anterior: C3.017.
-- TASK-153 / F41-Task03: Completada en alcance de código y CI; integración real beta pendiente.
-- Criterios verificados: aislamiento departamental/tenant en consultas y mutaciones; comprobación de ownership; referencias interdepartamentales con campos permitidos, vigencia, revocación y lectura exclusiva; controles para descargas, firmas y exportaciones; filtros en búsquedas; preflight y revalidación del departamento de destino bajo lock; roles institucionales globales sujetos a permisos explícitos. La política POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL tiene BLOQUEO_TOTAL_CROSS_DEPARTAMENTO como valor por defecto.
-- Correcciones de esta sesión: restauración del resolver isAcademicPlanningAssignmentInScope_; conservación de respuestas de rúbrica omitidas y rechazo de ObservacionID ambiguos; validación del esquema SupervisionesDocentes; rechazo de UserID/SolicitudID ambiguos en findDuplicateStudents; rechazo de ExpedienteID/UserID ambiguos y selección no arbitraria de matrícula en searchGlobalOmnibox; revalidación de identidad, permiso dinámico y ámbito/snapshot departamental bajo ScriptLock en el writer de importaciones contables.
-- Commits funcionales principales: 3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c, 5654b2460db455d330077f794a19438451a643ab, 36c25b406eb36d1ad13771fd3af3ac80171ebd08, 7dc82e69bdfa537eef75376036781ff77caaa9cb, e0b54395256ce5d6f1fbfdf8c844d614f11192ef, efaf7006b2bf8d23cfef4051630b143411fe9072, 3b17622d14a8fe2555cb126c3846a093f2199d21, feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1 y 0aa628b856c129588723211b02a27c9e94ece70e.
-- Contratos añadidos/ajustados: academic-pedagogical-planning-read-scope, academic-supervision-mutation-scope, academic-supervision-read-scope, academic-duplicate-student-search-scope, user-global-omnibox-search-scope y accounting-migration-writer-lock-permission.
-- CI final: GitHub Actions run 47041430611, checkout del SHA f366c348966c3433585763c8e8d0f124dd3309c4 — SUCCESS; 1079/1079 pruebas Node PASS, 0 FAIL; 11/11 node --check PASS; git diff --check HEAD^ HEAD PASS. Los fallos intermedios de fixtures fueron corregidos y la suite completa se volvió a ejecutar.
-- Node CLI local NOT RUN: el entorno de ejecución no pudo resolver github.com al clonar el repositorio. El resultado se registra exclusivamente como runner/CI remoto.
-- Beta: validación real de Apps Script, Sheets, Drive, despliegues privados y navegador continúa Pendiente beta en los casos existentes; no se declara ejecutada ni bloquea el cierre de código/CI.
-- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
-- Siguiente tarea elegible: TASK-154 / F41-Task02 (P0, orden 2), reanudación idempotente y procesamiento por lotes de importaciones masivas. LockService y SecuenciasIDs existen; revisar el bypass skipLock en generateInstitutionalId antes de implementar checkpoints persistentes por fila y reanudación.
-
-
 # IMA — Checkpoint C3.019
 - Sesión: IMA-ITER-20261203-016.
 - Rama exclusiva: NG_beta_0.0.0.1_work.
@@ -186,4 +167,26 @@ C3.027 — IMA-ITER-20261203-024
 - Resultado: TASK-106 se reconcilia como completada en código/CI. No se repitió ni se modificó su implementación. BETA-FUNC-104 permanece pendiente de validación beta real y no bloquea el cierre de código/CI.
 - Siguiente tarea elegible: TASK-102 / F33-01/F33-03, PM-06, P0, sin dependencias obligatorias declaradas en la fila del Plan Maestro. Se inicia auditoría de sus requisitos originales y de las funciones de descarga PDF/recepción física.
 - Nota de dependencia separada: TASK-135 sigue sin elegibilidad para el alcance que depende de TASK-118/F35-ID-Task01; el bloque fuente no está presente en la ruta indicada y los generadores USER/ACADEMIC son implementaciones separadas con ScriptLock por proyecto. F39-Task04 del bloque original requiere clasificación como dependencia condicional del flujo de importación.
+===============================================================================
+
+===============================================================================
+C3.028 — IMA-ITER-20261203-025
+===============================================================================
+- Objetivo: TASK-102 / F33-01 y F33-03 — modalidades de trámite en línea, formulario vacío PDF e ingreso físico.
+- Rama autorizada: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de entrada desde C3.027: ba98314ab7cc985990e9e0479382f778103d98a4.
+- HEAD funcional verificado: 9ce31cdd2b4a5fd06963080874cd3c46f5c40339.
+- Resultado: modalidades configurables SOLO_ONLINE, SOLO_FISICA e HIBRIDA_ONLINE_Y_FISICA; autorización por identidad/rol verificados; UI de estudiante y Secretaría; generación de PDF vacío sin respuestas ni datos privados; maquetación A4, áreas de escritura, casillas, firmas, saltos de página, numeración y estilos monocromáticos; logotipo institucional PNG obtenido desde FRONTEND_URL con caché y fallback tipográfico; advertencia legal configurable y versionada.
+- Versionado: snapshot inmutable por formId/version; SHA-256 cubre definición, modalidad, instrucciones, requisitos, título, código, descripción, departamento, firma requerida, plantilla y advertencia legal. La lectura de una versión comprueba el hash y falla cerrada ante alteración.
+- Recepción física: vinculación a solicitud existente o creación de solicitud nueva; persona que presenta, estudiante/titular cuando se conoce, fecha/hora del servidor, funcionario receptor, anexos privados, SHA-256, evidencias, observaciones y versión exacta del formulario. Se conserva manifiesto acumulado; solicitudes online pasan a modalidad HIBRIDA al recibir anexos físicos.
+- Concurrencia e idempotencia: ScriptLock; revalidación de solicitud/estudiante/versión bajo lock; IdempotencyKey e IdempotencyKeysJSON; relectura bajo lock para evitar duplicación concurrente; grupos de evidencia únicos por recepción; rollback de archivos, evidencias, documentos y fila exacta ante error.
+- Revisión: validación de propiedad del estudiante ocurre antes de consultar el formulario; los campos existentes no enviados se preservan; versiones explícitas no pueden retroceder; las columnas ajenas a la tarea no se sobrescriben. ACCOUNTING fue inspeccionado y no contiene referencias a FormulariosInstitucionales ni a las nuevas acciones, por lo que no se introdujo acoplamiento ni cambios innecesarios.
+- Archivos funcionales: backend/user-service/Code.gs; js/institutional-forms.js; student-dashboard.html; dashboard-secretaria.html; .github/workflows/developer-service-registry.yml; tests/contracts/user-institutional-form-modalities.contract.test.js.
+- CI final:
+  - Developer Service Registry run 47233583103 SUCCESS: 1,221/1,221 pruebas Node; 13/13 node --check; git diff --check PASS; Node.js 24.22.3.
+  - IMA Critical Data Operations run 47233530412 SUCCESS: 109/109 + 14/14 + 11/11 contratos; 13/13 node --check; git diff --check PASS.
+  - Node CLI local NOT RUN: el entorno de trabajo no pudo resolver github.com para clonar el repositorio. Se usaron runners GitHub Actions con checkout del SHA del branch; no se etiqueta como ejecución local.
+- Estado beta: BETA-FUNC-166 Pendiente. No se afirma despliegue real, render PDF de Apps Script, impresión física, descarga real del logo ni persistencia real en Drive/Sheets.
+- TASK-102: implementación y contratos de código/CI completados; criterios que requieren Apps Script/Drive/Sheets y papel real quedan pendientes en BETA-FUNC-166.
+- Siguiente tarea elegible: TASK-103 / F33-04 — persistencia de borradores en servidor y sincronización multidispositivo, P0, orden 2.
 ===============================================================================

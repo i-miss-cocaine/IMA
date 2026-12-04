@@ -5632,3 +5632,13 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - BETA-FUNC-104 pendiente para integración real; no bloquea el cierre de código/CI.
 - Siguiente: TASK-102 / F33-01/F33-03, PM-06, P0, sin dependencias obligatorias declaradas.
 - HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9. TASK-135 sigue bloqueada por la referencia técnica ausente TASK-118/F35-ID-Task01 y la duplicidad de generadores USER/ACADEMIC.
+
+[2026-12-03] C3.028 — TASK-102 / F33-01/F33-03 cerrada en código/CI.
+- Modalidades SOLO_ONLINE, SOLO_FISICA e HIBRIDA_ONLINE_Y_FISICA; PDF vacío A4 con campos para escritura, casillas, firmas, saltos, numeración, estilo monocromático, logotipo PNG opcional con fallback y advertencia legal configurable/versionada.
+- UI de estudiante y Secretaría; recepción física vinculada a solicitud/estudiante con anexos privados, SHA-256, evidencias, fecha/hora, funcionario, versión exacta, idempotencia, revalidación bajo lock y rollback.
+- Snapshots versionados SHA-256 incluyen definición, modalidad, instrucciones, requisitos, identidad, firma, plantilla y advertencia legal; lectura falla cerrada ante alteración.
+- Developer Service Registry 47233583103 SUCCESS: 1,221/1,221 Node, 13/13 node --check, diff-check PASS, Node 24.22.3.
+- IMA Critical Data Operations 47233530412 SUCCESS: 109/109 + 14/14 + 11/11 contratos, 13/13 node --check, diff-check PASS.
+- Node CLI local NOT RUN por DNS/checkout; los runners GitHub Actions ejecutaron la suite. BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, logo y papel real.
+- HEAD funcional: 9ce31cdd2b4a5fd06963080874cd3c46f5c40339. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente tarea: TASK-103 / F33-04, P0, orden 2.
