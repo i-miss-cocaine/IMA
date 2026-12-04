@@ -11946,7 +11946,7 @@ function registerPhysicalFormReception(payload) {
   }
   var appendedRequest = false, originalMetadata = null;
   try {
-    revalidateSignatureActionAfterLock_("registerPhysicalFormReception",p,actorId,actorRole);
+    revalidateSignatureActionAfterLock_("registerPhysicalFormReception",p,actorId,role);
     var latest = requestSheet.getDataRange().getValues();
     if (idempotencyKey) {
       var concurrentReplayRows = latest.slice(1).filter(rowHasIdempotencyKey);

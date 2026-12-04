@@ -3977,7 +3977,7 @@ function runDocumentPermissionMatrixRegressionSuite(payload) {
     var configData=config.getDataRange().getValues(),actualConfigHeaders=(configData[0]||[]).map(String);
     if (JSON.stringify(actualRuleHeaders)!==JSON.stringify(ruleHeaders)) errors.push("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
     if (JSON.stringify(actualAuditHeaders)!==JSON.stringify(auditHeaders)) errors.push("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
-    var normalizedConfigHeaders=actualConfigHeaders.map(function(value){return String(value||"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");});
+    var normalizedConfigHeaders=actualConfigHeaders.map(function(value){return String(value||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");});
     function configColumn(names){for(var i=0;i<names.length;i++){var index=normalizedConfigHeaders.indexOf(names[i]);if(index>=0)return index;}return -1;}
     var configKeyIndex=configColumn(["configkey","clave","parametro","nombre","key"]);
     var configValueIndex=configColumn(["configvalue","valor","value"]);
