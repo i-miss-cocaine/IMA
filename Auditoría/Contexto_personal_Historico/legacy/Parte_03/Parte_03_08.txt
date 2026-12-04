@@ -1,0 +1,137 @@
+- Árbol base de la rama de trabajo: 84a773257e9e372ce077adbdee8889d86d7a0314.
+- Rama base: no se realizó consulta nueva en esta iteración; no se efectuó ninguna escritura sobre ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-2219Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.160.
+- Estado de iteración: cerrada en C1.161.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-10.md.
+- SHA del informe antes del cambio: e2e8d68fccc7d88185a720ee4422e7c1b2bb8dba.
+- SHA del contexto antes del cambio: 2d9b98ba54f740dbb46f1795047cfa4704fd3ce1.
+- Inspección: TAREA-10 CUMPLE PARCIALMENTE. getSubmissionComments expone comentarios privados y no valida relación; getSubmissionVersions permite consulta por entregaId sin comprobar propiedad/ámbito; addSubmissionComment confía en autorId/rolAutor/esPrivado del cliente; la devolución confía en profesorId; borrado de entrega no mantiene coherentemente versiones/comentarios. Además faltan modalidades grupales/recurrentes, token persistido, idempotencia, límites de intentos, estados de publicación y revisión parcial.
+- Hallazgo nuevo formalizado: AUD-NG-165 (P1), privacidad/propiedad de comentarios y versiones, autoría verificada, autorización contextual y preservación histórica.
+- Tareas existentes ampliadas: AUD-NG-149 (modalidades grupales/recurrentes, token persistido e idempotencia); AUD-NG-121 (intentos/reentregas y penalización); AUD-NG-152 (publicación/apertura/vencimiento/cierre); AUD-NG-124 (rúbricas, revisión parcial e historial); AUD-NG-158 (autoría y ámbito docente); AUD-NG-002 (autenticación de consultas sensibles).
+- Reconciliación: AUD-NG-165 se limita a privacidad/propiedad de comentarios y versiones; AUD-NG-002 conserva autenticación; AUD-NG-124 calificaciones/rúbricas; AUD-NG-158 autoría y ámbito de escrituras. No se crean IDs adicionales.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-10.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra de TAREA-10; contraste de AUD-NG-165 y las tareas relacionadas en Auditoria.txt; comprobación de que el bloque aún no existía; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: pruebas de roles, acceso cruzado, privacidad, suplantación, historial de eliminación, concurrencia, idempotencia, intentos, estados, rúbricas, Apps Script y producción.
+- Límite: cambio exclusivamente documental. TAREA-10 permanece CUMPLE PARCIALMENTE; las tareas referenciadas no se consideran ejecutadas ni completadas.
+- Próximo informe: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-11.md; leerlo íntegramente y reconciliar AUD-NG-166 y sus tareas relacionadas antes de formalizar.
+- Commit de cierre: un único commit con ambos archivos; verificar SHA, padre, árbol, archivos modificados y HEAD de rama después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.162 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-11
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida declarada en el proyecto: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 0bf3086e93c02b69ef85dc3e73468614006ac074.
+- Árbol base de la rama de trabajo: 489d416f74a90f94b83f86f98143350b9c91aaa7.
+- Rama base: no se realizó consulta nueva en esta iteración; no se efectuó ninguna escritura sobre ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-2219Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.161.
+- Estado de iteración: cerrada en C1.162.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-11.md.
+- SHA del informe antes del cambio: fb4b9df745480d774fd7ad1ec8b524ba3540095a.
+- SHA del contexto antes del cambio: 8f96ca354700da943eac25981822de46cf303bd9.
+- Inspección: TAREA-11 CUMPLE PARCIALMENTE. Las escrituras de Examenes/PreguntasExamen omiten columnas declaradas; el banco carece de validación robusta; hay modalidades faltantes; el calificador ignora puntos y no ofrece corrección parcial/manual; duración/intentos/fechas no se aplican; localStorage solo recupera en el dispositivo; submitExam carece de idempotencia; no se acredita analítica psicométrica ni control contextual completo.
+- Hallazgo nuevo formalizado: AUD-NG-166 (P1), integridad de esquema y referencias, metadatos/versionado/snapshot, modalidades y calificadores, puntuación y analítica psicométrica.
+- Tareas existentes ampliadas: AUD-NG-121 (fechas/duración/intentos); AUD-NG-124 (rúbricas, corrección parcial/manual e historial); AUD-NG-006 (idempotencia y recuperación); AUD-NG-011 (areaId y routing curricular); AUD-NG-002 (propiedad de resultados y confidencialidad); AUD-NG-158 (ABAC docente del banco/exámenes).
+- Reconciliación: AUD-NG-166 no absorbe los controles transversales de fechas/intentos, idempotencia, autenticación, propiedad ni ámbito docente. No se crean IDs adicionales.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-11.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra de TAREA-11; contraste de AUD-NG-166 y de las seis tareas relacionadas en Auditoria.txt; comprobación de que el bloque aún no existía; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: validación de esquema, referencias, modalidades, scoring, rúbricas, snapshot, duración, intentos, idempotencia, ABAC, analítica psicométrica, Apps Script y producción.
+- Límite: cambio exclusivamente documental. TAREA-11 permanece CUMPLE PARCIALMENTE; las tareas referenciadas no se consideran ejecutadas ni completadas.
+- Próximo informe: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-12.md; leerlo íntegramente y reconciliar sus hallazgos y tareas relacionadas antes de formalizar.
+- Commit de cierre: un único commit con ambos archivos; verificar SHA, padre, árbol, archivos modificados y HEAD de rama después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.163 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-12
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida declarada en el proyecto: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 96ec0510e4ca49130dc8959c0ef2d725bc917489.
+- Árbol base de la rama de trabajo: 0e5bc9203ec7f3bbe1632f264f18c3d33d2e2820.
+- Rama base: no se realizó consulta nueva en esta iteración; no se efectuó ninguna escritura sobre ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-2219Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.162.
+- Estado de iteración: cerrada en C1.163.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-12.md.
+- SHA del informe antes del cambio: edbf42431c28c4e47c3a1ad653639e9b2489f762.
+- SHA del contexto antes del cambio: d0653dac66f75624af41a923782b2b5a9c5ed5ef.
+- Inspección: TAREA-12 CUMPLE PARCIALMENTE. El libro usa claves contextuales insuficientes y consultas sin filtro completo; las ponderaciones son globales/no validadas y la UI recalcula con constantes; el cálculo mezcla escalas y confía en flags del cliente; pendientes pueden convertirse en cero; rúbricas/competencias no están integradas ni validadas; cierre/publicación y rectificación carecen de transiciones/autoridad atómicas; recuperaciones y boletines no están vinculados de forma fiable al periodo y notas consolidadas; SACE no está acreditado.
+- Hallazgo nuevo formalizado: AUD-NG-167 (P1), integridad del libro académico, clave contextual, ponderaciones, cálculo unificado, rúbricas/competencias, estados, cierre/rectificación, recuperaciones y reportes oficiales.
+- Tareas existentes ampliadas: AUD-NG-002 (identidad/relación del estudiante y consultas publicadas); AUD-NG-158 (ABAC y autoridad de operaciones); AUD-NG-124 (separación y continuidad del historial de calificación de entregas).
+- Reconciliación: AUD-NG-167 no absorbe controles transversales de identidad/ABAC ni el historial de entregas; AUD-NG-124 conserva su alcance y no sustituye el historial del libro académico.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-12.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra de TAREA-12; contraste de AUD-NG-167 y tareas relacionadas en Auditoria.txt; comprobación de que el bloque aún no existía; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: pruebas de cálculo, ponderaciones, rúbricas, competencias, estados, cierre/reapertura, rectificación concurrente, recuperaciones, boletines, SACE, ABAC, Apps Script y producción.
+- Límite: cambio exclusivamente documental. TAREA-12 permanece CUMPLE PARCIALMENTE; AUD-NG-167 y tareas relacionadas no se consideran ejecutadas ni completadas.
+- Próximo informe: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-13.md; leerlo íntegramente y reconciliar sus hallazgos y tareas relacionadas antes de formalizar.
+- Commit de cierre: un único commit con ambos archivos; verificar SHA, padre, árbol, archivos modificados y HEAD de rama después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.164 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-13
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida declarada en el proyecto: NG_beta_0.0.0.1.
+- HEAD de partida verificado: b91b8aed4f7ca1b6ea6ff3801b336075d9a69a2f.
+- Árbol base de la rama de trabajo: 23d5122bc2138aa92e0d592f1cfd57436e1d1b15.
+- Rama base: no se realizó consulta nueva en esta iteración; no se efectuó ninguna escritura sobre ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-2219Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.163.
+- Estado de iteración: cerrada en C1.164.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-13.md.
+- SHA del informe antes del cambio: 67f35aa518c95e43c21deeda87c80be7013e6d86.
+- SHA del contexto antes del cambio: 7cc8543f011d4781fed1a8b6c1787b27845a05ec.
+- Inspección: TAREA-13 CUMPLE PARCIALMENTE. Planificación consulta OfertasAcademicas mientras el catálogo usa OfertaAcademica; relación docente-área/oferta/grupo fragmentada; lectores de horarios interpretan columnas incorrectas; falta año/periodo en el esquema; sustituciones leen índices/estados incorrectos; asignaciones compartidas se sobrescriben; carga y conflictos mezclan estados/años; ocupación usa capacidad fija; interfaz no integra asignación docente por área.
+- Hallazgo nuevo formalizado: AUD-NG-168 (P1), modelo unificado de asignaciones, relaciones, horarios, periodos, sustituciones, carga, conflictos, ocupación e interfaz.
+- Tareas existentes ampliadas: AUD-NG-164 (fuente canónica de ofertas e IDs curriculares); AUD-NG-158 (ABAC para asignaciones, horarios, sustituciones, preferencias y reportes).
+- Reconciliación: AUD-NG-168 no absorbe catálogo curricular (AUD-NG-164) ni controles transversales de identidad/ámbito (AUD-NG-158). No se crean IDs adicionales.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-13.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra de TAREA-13; contraste de AUD-NG-168 y de las tareas relacionadas en Auditoria.txt; comprobación de que el bloque aún no existía; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: pruebas de asignaciones, horarios, periodos, sustituciones, concurrencia, carga, ocupación, interfaz, ABAC, Apps Script y producción.
+- Límite: cambio exclusivamente documental. TAREA-13 permanece CUMPLE PARCIALMENTE; AUD-NG-168 y tareas relacionadas no se consideran ejecutadas ni completadas.
+- Próximo informe: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-14.md; leerlo íntegramente y reconciliar hallazgos y tareas relacionadas antes de formalizar.
+- Commit de cierre: un único commit con ambos archivos; verificar SHA, padre, árbol, archivos modificados y HEAD de rama después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.165 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-14
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida declarada en el proyecto: NG_beta_0.0.0.1.
+- HEAD de partida verificado: e3c227d8bd4e023b69ac570a2b3ebe7028c68879.
+- Árbol base de la rama de trabajo: 21bbc09e74337ed910a5f3589dcda0dad3c90702.
+- Rama base: no se realizó consulta nueva en esta iteración; no se efectuó ninguna escritura sobre ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-2219Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.164.
+- Estado de iteración: cerrada en C1.165.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-14.md.
+- SHA del informe antes del cambio: a01408068446b17dfc49c591775c43eb33b250b9.
+- SHA del contexto antes del cambio: bb2094ea2cbfd79a356d51a3419df54e027a9c27.
+- Inspección: TAREA-14 CUMPLE PARCIALMENTE. La bandeja docente de revisiones no está integrada; los filtros no equivalen a asignaciones verificadas; el caché desaparece ante fallos remotos; la cola offline no está conectada a mutaciones y su transporte no está demostrado; la resolución de conflictos simula éxito; el indicador online no demuestra disponibilidad; faltan semántica/teclado/ARIA y pruebas WCAG 2.2 AA; los formularios no se adaptan completamente por tipo/área.
+- Hallazgo nuevo formalizado: AUD-NG-169 (P2), bandeja docente visible para tareas/exámenes, priorización, navegación, accesibilidad funcional, formularios adaptativos y evidencia WCAG 2.2 AA.
+- Tareas existentes ampliadas: AUD-NG-126 (orden de actividades); AUD-NG-158 (filtros/consultas por asignaciones docentes verificadas); TASK-065 (cola offline, transporte, reintentos y resolución real de conflictos); TASK-129/TASK-130 (tooltips/ayudas accesibles).
+- Reconciliación: AUD-NG-169 no absorbe sincronización offline (TASK-065), orden de actividades (AUD-NG-126) ni ABAC (AUD-NG-158). TASK-129/130 complementan ayudas, pero no certifican accesibilidad integral.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-14.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra de TAREA-14; contraste de AUD-NG-169 y tareas relacionadas en Auditoria.txt; comprobación de que el bloque aún no existía; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: pruebas de navegador, teclado, lectores de pantalla, contraste, WCAG, táctiles, red desconectada, sincronización, resolución de conflictos, ABAC, Apps Script y producción.
