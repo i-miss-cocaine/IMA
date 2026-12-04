@@ -15458,6 +15458,15 @@ function createAdvancedSignatureRequest(payload) {
     if (!documentAccess || documentAccess.authorized !== true) {
       throw new Error(documentAccess && documentAccess.code || "RESOURCE_SCOPE_DENIED");
     }
+    const signaturePermission = assertUserDocumentOperationPermission_(payload,"SIGN",{
+      legacyAction:"createAdvancedSignatureRequest",spreadsheet:ss,
+      documentId:String(documentAccess.documentId||documentoId),
+      category:String(documentAccess.documentSource||"DOCUMENTO"),
+      sensitivity:String(documentAccess.sensitivity||"*"),
+      departmentId:String(documentAccess.departmentId||""),
+      relationship:String(documentAccess.accessType||"DEPARTMENT")
+    });
+    if(!signaturePermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const signerAccess = assertAdvancedSignatureSignerScope_(ss, documentAccess, firmanteId, payload);
     if (!signerAccess || signerAccess.authorized !== true) {
       throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
@@ -15618,6 +15627,12 @@ function checkAdvancedSignatureStatus(payload) {
     if (!documentAccess || documentAccess.authorized !== true) {
       throw new Error(documentAccess && documentAccess.code || "RESOURCE_SCOPE_DENIED");
     }
+    const statusPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
+      legacyAction:"checkAdvancedSignatureStatus",spreadsheet:ss,
+      documentId:String(documentAccess.documentId||documentId),category:"SIGNATURE_AUDIT",sensitivity:"*",
+      departmentId:String(documentAccess.departmentId||""),relationship:"DEPARTMENT"
+    });
+    if(!statusPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const row = txSheet.getRange(rowNumber, 1, 1, 14).getValues()[0];
     if (String(row[0] || "").trim() !== transactionId ||
         String(row[1] || "").trim() !== documentId || String(row[2] || "").trim() !== requestId) {

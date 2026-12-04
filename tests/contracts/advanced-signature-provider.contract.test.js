@@ -313,3 +313,79 @@ test("generateSignatureAuditCertificate evalúa READ_HISTORY con documento y dep
  assert.notEqual(permissionResource.departmentId,"DEP-FORGED");
  assert.equal(released,1);
 });
+
+test("createAdvancedSignatureRequest exige SIGN granular después de resolver ownership",()=>{
+ const fn=extractFunction("createAdvancedSignatureRequest");
+ const scopeAt=fn.indexOf("assertAdvancedSignatureDocumentScope_");
+ const permissionAt=fn.indexOf('assertUserDocumentOperationPermission_(payload,"SIGN"');
+ const signerAt=fn.indexOf("assertAdvancedSignatureSignerScope_");
+ assert.ok(scopeAt>=0&&permissionAt>scopeAt&&signerAt>permissionAt);
+ assert.match(fn,/documentId:String\(documentAccess\.documentId\|\|documentoId\)/);
+ assert.match(fn,/departmentId:String\(documentAccess\.departmentId\|\|""\)/);
+ assert.doesNotMatch(fn,/departmentId:String\(payload\.departmentId/);
+});
+test("checkAdvancedSignatureStatus exige READ_HISTORY del documento propietario antes de leer el detalle",()=>{
+ const fn=extractFunction("checkAdvancedSignatureStatus");
+ const scopeAt=fn.indexOf("assertAdvancedSignatureDocumentScope_");
+ const permissionAt=fn.indexOf('assertUserDocumentOperationPermission_(payload,"READ_HISTORY"');
+ const detailAt=fn.indexOf("getRange(rowNumber, 1, 1, 14)");
+ assert.ok(scopeAt>=0&&permissionAt>scopeAt&&detailAt>permissionAt);
+ assert.match(fn,/departmentId:String\(documentAccess\.departmentId\|\|""\)/);
+ assert.doesNotMatch(fn,/departmentId:String\(payload\.departmentId/);
+});
+test("createAdvancedSignatureRequest deniega antes de resolver firmante o abrir Drive si falta SIGN granular",()=>{
+ let signerReads=0,driveReads=0,permissionResource=null,released=0;
+ const context={
+  SPREADSHEET_ID:"SS-1",
+  validateRolePermission:()=>({authorized:true}),
+  getUserVerifiedRole:payload=>{payload._verifiedUserId="ACTOR-1";return "Director";},
+  revalidateSignatureActionAfterLock_:()=>{},
+  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
+  SpreadsheetApp:{openById:()=>({})},
+  assertAdvancedSignatureDocumentScope_:(payload,ss,id,requestId,operation)=>({
+   authorized:true,documentId:"DOC-1",solicitudId:"SOL-1",departmentId:"DEP-OWNER",
+   documentSource:"DOCUMENTO_ESTUDIANTE",role:"Director",institutionId:"INST-1"
+  }),
+  assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
+   assert.equal(operation,"SIGN");permissionResource=resource;return{authorized:false,code:"DOCUMENT_PERMISSION_DENIED"};
+  },
+  assertAdvancedSignatureSignerScope_:()=>{signerReads++;return{authorized:true,userId:"SIGNER-1"};},
+  DriveApp:{getFileById:()=>{driveReads++;throw new Error("No debe abrir Drive");}}
+ };
+ load(["createAdvancedSignatureRequest"],context);
+ assert.throws(()=>context.createAdvancedSignatureRequest({documentoId:"DOC-1",solicitudId:"SOL-1",firmanteId:"SIGNER-1",departmentId:"DEP-FORGED"}),/DOCUMENT_PERMISSION_DENIED/);
+ assert.equal(permissionResource.documentId,"DOC-1");
+ assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.equal(signerReads,0);
+ assert.equal(driveReads,0);
+ assert.equal(released,1);
+});
+test("checkAdvancedSignatureStatus deniega READ_HISTORY antes de leer datos de la transacción",()=>{
+ let detailReads=0,permissionResource=null,released=0;
+ const txSheet={
+  getLastRow:()=>2,
+  getRange:(row,col,count,width)=>({getValues:()=>{
+   if(width===3)return [["TX-1","DOC-1","SOL-1"]];
+   detailReads++;return [["TX-1","DOC-1","SOL-1"]];
+  }})
+ };
+ const context={
+  SPREADSHEET_ID:"SS-1",
+  validateRolePermission:()=>({authorized:true}),
+  getUserVerifiedRole:payload=>{payload._verifiedUserId="ACTOR-1";return "Director";},
+  revalidateSignatureActionAfterLock_:()=>{},
+  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
+  SpreadsheetApp:{openById:()=>({})},
+  getOrCreateSheet:()=>txSheet,
+  assertAdvancedSignatureDocumentScope_:()=>({authorized:true,documentId:"DOC-1",departmentId:"DEP-OWNER"}),
+  assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
+   assert.equal(operation,"READ_HISTORY");permissionResource=resource;return{authorized:false};
+  }
+ };
+ load(["checkAdvancedSignatureStatus"],context);
+ assert.throws(()=>context.checkAdvancedSignatureStatus({transaccionId:"TX-1",departmentId:"DEP-FORGED"}),/DOCUMENT_PERMISSION_DENIED/);
+ assert.equal(permissionResource.documentId,"DOC-1");
+ assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.equal(detailReads,0);
+ assert.equal(released,1);
+});
