@@ -2861,7 +2861,18 @@ function getEmployeeDocuments(payload) {
         referenceDocuments.push(document);
       });
       if (referenceDocuments.length !== requestedDocumentIds.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documentos: referenceDocuments };
+      var referenceActor = getVerifiedAccountingIdentity_(input);
+      var referencePermitted = referenceDocuments.filter(function(document) {
+        var sourceRow = allDocsForTarget.find(function(item) { return String(item[documentIndex.DocumentoID] || "") === String(document.documentoId); }) || [];
+        var decision = assertDocumentOperationPermission_(ss, {
+          institutionId:referenceActor.institutionId, service:"ACCOUNTING", userId:referenceActor.userId, role:referenceActor.role,
+          documentId:String(document.documentoId || "*"), category:String(sourceRow[documentIndex.CategoriaDoc] || "*"),
+          sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(sourceRow[documentIndex.Sensibilidad] || "*"),
+          departmentId:String(referenceAccess.departmentId || input._verifiedDepartmentId || "*"), relationship:"DEPARTMENT_REFERENCE"
+        }, "READ_METADATA");
+        return decision.authorized === true;
+      });
+      return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documentos: referencePermitted };
     }
   } else if (isSelfRole) {
     var selfRows = employeeRows.filter(function(row) { return String(row[employeeIndex.UserId] || "").trim() === String(actor.userId || "").trim(); });
@@ -2896,6 +2907,19 @@ function getEmployeeDocuments(payload) {
   matchingDocuments = matchingDocuments.filter(function(row) {
     var id = String(row[documentIndex.DocumentoID] || "").trim();
     return !!id && idCounts[id] === 1;
+  });
+  matchingDocuments = matchingDocuments.filter(function(row) {
+    var expedienteId = String(row[documentIndex.ExpedienteID] || "").trim();
+    var access = assertEmployeeExpedienteScopeAccess_(input, ss, expedienteId, actor, departmentScopeSnapshot, employeeSnapshot, ownershipSnapshot);
+    if (!access || access.authorized !== true) return false;
+    var decision = assertDocumentOperationPermission_(ss, {
+      institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+      documentId:String(row[documentIndex.DocumentoID] || ""), category:String(row[documentIndex.CategoriaDoc] || "*"),
+      sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(row[documentIndex.Sensibilidad] || "*"),
+      departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
+      relationship:String(access.accessType || access.relationship || "*")
+    }, "READ_METADATA");
+    return decision.authorized === true;
   });
   var privateFilesVerified = matchingDocuments.every(function(row) {
     return enforcePrivateEmployeeDocumentFile_(row[documentIndex.ArchivoUrl]);
@@ -6020,6 +6044,14 @@ function getEmployeeDocumentFile(payload) {
       input, ss, expedienteId, verifiedActor, scope, employeeSnapshot, ownershipSnapshot
     );
     if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var documentPermission = assertDocumentOperationPermission_(ss, {
+      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role,
+      documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
+      sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
+      departmentId:String(access.departmentId || access.resourceDepartmentId || (scope && scope.departmentId) || "*"),
+      relationship:String(access.accessType || access.relationship || "*")
+    }, "DOWNLOAD_ORIGINAL");
+    if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
     var fileUrl = String(documentRow[documentIndex.ArchivoUrl] || "").trim();
     var urlFileId = fileUrl ? extractDriveFileId(fileUrl) : "";
     var storedFileId = documentIndex.DriveFileID === undefined ? "" : String(documentRow[documentIndex.DriveFileID] || "").trim();
@@ -6099,6 +6131,13 @@ function uploadEmployeeDocument(payload) {
         if (root === documentRootId) versionNumber = Math.max(versionNumber, Number(row[schema.map.NumeroVersion] || 1) + 1);
       });
     }
+    var employeeUploadPermission = assertDocumentOperationPermission_(ss, {
+      institutionId:refreshedActor.institutionId, service:"ACCOUNTING", userId:refreshedActor.userId, role:refreshedActor.role,
+      documentId:previousId || "*", category:String(input.categoriaDoc || "*"), sensitivity:String(input.sensibilidad || "*"),
+      departmentId:String(refreshedAccess.departmentId || refreshedAccess.resourceDepartmentId || "*"),
+      relationship:String(refreshedAccess.accessType || refreshedAccess.relationship || "*")
+    }, previousId ? "REPLACE" : "UPLOAD");
+    if (!employeeUploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:employeeUploadPermission.decision.source };
     documentId = "DOC-LAB-" + String(Utilities.getUuid()).replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
     if (!documentId || values.slice(1).some(function(row) { return String(row[schema.map.DocumentoID] || "").trim() === documentId; })) {
       throw new Error("EMPLOYEE_DOCUMENT_ID_COLLISION");
