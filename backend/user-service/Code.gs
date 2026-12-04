@@ -12461,14 +12461,20 @@ function computeDocumentSHA256(contentOrBase64) {
 }
 function submitInstitutionalFormRequest(payload) {
   const p = payload || {};
+  var permissionSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var submissionPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
+    legacyAction:"submitInstitutionalFormRequest",spreadsheet:permissionSpreadsheet,documentId:String(p.solicitudId||"*"),
+    category:String(p.tipoTramite||"FORMULARIO_INSTITUCIONAL"),sensitivity:String(p.sensibilidad||"*"),
+    departmentId:String(p.departmentId||p.departamentoId||"*"),relationship:"*"
+  });
+  if(!submissionPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
   if (p.solicitudId && Array.isArray(p.adjuntos)) return submitRequestEvidenceCorrection_(p, "permisoDocumental", null);
   const { estudianteId, formId, tipoTramite, respuestasFormularioJSON, adjuntoUrl, adjuntoFileId, adjuntoData, adjuntoNombre, observaciones } = p;
   if (!tipoTramite) throw new Error("tipoTramite es requerido.");
   let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
   var formSnapshot = null;
   if (formId) {
-    var formBook = SpreadsheetApp.openById(SPREADSHEET_ID);
-    formSnapshot = getInstitutionalFormSnapshot_(formBook, formId, p.versionFormulario || p.version);
+    formSnapshot = getInstitutionalFormSnapshot_(permissionSpreadsheet, formId, p.versionFormulario || p.version);
     if (!formSnapshot || formSnapshot.status !== "success") throw new Error(formSnapshot && formSnapshot.code || "FORM_NOT_FOUND");
     if (String(formSnapshot.estado).toLowerCase() !== "publicado") throw new Error("FORM_NOT_PUBLISHED");
     if (!institutionalFormModeAllows_(formSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("ONLINE_MODALITY_DISABLED");
@@ -12506,10 +12512,15 @@ function submitInstitutionalFormRequest(payload) {
   }
   var ss = null, evidenceRecords = [];
   try {
-    ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    ss = permissionSpreadsheet;
     const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
     if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
     submitter = lockedSubmitter;
+    var lockedSubmissionPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
+      legacyAction:"submitInstitutionalFormRequest",spreadsheet:ss,documentId:id,category:String(tipoTramite||"FORMULARIO_INSTITUCIONAL"),
+      sensitivity:String(p.sensibilidad||"*"),departmentId:String(submitter.departmentId||p.departmentId||p.departamentoId||"*"),relationship:"*"
+    });
+    if(!lockedSubmissionPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     const map = ensureRequestAttachmentIntegritySchema_(sheet);
     var physicalMap = ensurePhysicalRequestMetadataSchema_(sheet);
