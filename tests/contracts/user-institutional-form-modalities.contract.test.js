@@ -180,7 +180,7 @@ test("los permisos de formularios usan identidad verificada y separan consulta d
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
  const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_"), logo=extract(source,"getInstitutionalLogoDataUri_");
  assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/FORM_VERSION_MUST_INCREASE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
- assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);assert.match(hash,/legalWarning/);assert.match(logo,/FRONTEND_URL/);assert.match(logo,/imagenes\/new-generation-logo\.png/);assert.match(logo,/CacheService/);
+ assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(append,/meta\.advertenciaLegal/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);assert.match(hash,/legalWarning/);assert.match(logo,/FRONTEND_URL/);assert.match(logo,/imagenes\/new-generation-logo\.png/);assert.match(logo,/CacheService/);
 });
 
 test("la interfaz oculta modalidades no habilitadas y enruta acciones desde ambas pantallas",()=>{
