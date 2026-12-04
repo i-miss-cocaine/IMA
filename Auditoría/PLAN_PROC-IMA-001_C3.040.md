@@ -54,3 +54,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase A-3 Registro de tareas y checkpoints 0001/0002: CERRADA (C3.042), con reconstrucción exacta de los tres originales.
 - Siguiente: Fase B — contexto e historial de auditoría.
 - Quedan 30 archivos de la auditoría inicial por migrar; la tarea permanece ABIERTA.
+
+
+## 8. Avance de PROC-IMA-001 — C3.043
+- Fase B-1 Contexto personal histórico: CERRADA; original de 69,387 caracteres preservado en cinco partes legacy y ruta original como índice.
+- Siguiente: Fase B-2, partes históricas 01–07.
+- El recuento de archivos pendientes se estima en 29 a partir del inventario anterior; se revalidará contra el árbol completo antes del cierre global.
