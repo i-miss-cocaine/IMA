@@ -11060,7 +11060,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
 function ensureInstitutionalFormVersionSchema_(ss) {
   var sheet = getOrCreateSheet(ss, "FormulariosInstitucionalesVersiones");
   var expected = ["FormID", "Version", "DefinicionJSON", "ModalidadesPermitidas", "InstruccionesFisicas",
-    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento"];
+    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento", "RequiereFirma", "PlantillaDocumentoId"];
   if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
@@ -11088,10 +11088,11 @@ function parseInstitutionalFormDefinition_(definition) {
   return parsed;
 }
 
-function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, title, code, description, department) {
+function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, title, code, description, department, requiresSignature, templateId) {
   var canonical = JSON.stringify({ definition: String(definitionJSON || "[]"), mode: String(mode || "SOLO_ONLINE"),
     instructions: String(instructions || ""), requirements: String(requirements || "[]"), title: String(title || ""),
-    code: String(code || ""), description: String(description || ""), department: String(department || "") });
+    code: String(code || ""), description: String(description || ""), department: String(department || ""),
+    requiresSignature: String(requiresSignature || "NO"), templateId: String(templateId || "") });
   try {
     if (typeof computeDocumentSHA256 === "function") return String(computeDocumentSHA256(canonical)).toLowerCase();
   } catch (_) {}
@@ -11120,7 +11121,8 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
     InstruccionesFisicas: instructions, RequisitosDocumentalesJSON: requirements,
     FechaPublicacion: new Date().toISOString(), CreadoPor: actorId, HashDefinicion: hash,
     Titulo: String(meta.titulo || ""), CodigoFormulario: String(meta.codigoFormulario || ""),
-    Descripcion: String(meta.descripcion || ""), Departamento: String(meta.departamento || "")
+    Descripcion: String(meta.descripcion || ""), Departamento: String(meta.departamento || ""),
+    RequiereFirma: String(meta.requiereFirma || "NO"), PlantillaDocumentoId: String(meta.plantillaDocumentoId || "")
   };
   var row = new Array(schema.sheet.getLastColumn()).fill("");
   Object.keys(record).forEach(function(key) { row[schema.map[key]] = record[key]; });
@@ -11163,7 +11165,8 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
       saved[versions.map.DefinicionJSON], saved[versions.map.ModalidadesPermitidas],
       saved[versions.map.InstruccionesFisicas], saved[versions.map.RequisitosDocumentalesJSON],
       saved[versions.map.Titulo], saved[versions.map.CodigoFormulario],
-      saved[versions.map.Descripcion], saved[versions.map.Departamento]
+      saved[versions.map.Descripcion], saved[versions.map.Departamento],
+      saved[versions.map.RequiereFirma], saved[versions.map.PlantillaDocumentoId]
     );
     if (!storedVersionHash || storedVersionHash !== expectedVersionHash) return { status: "error", code: "FORM_VERSION_INTEGRITY_FAILED" };
     return { status: "success", formId: formId, version: requestedVersion,
@@ -11174,7 +11177,9 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
       estado: String(current[formMap.Estado] || ""), definicionJSON: String(saved[versions.map.DefinicionJSON] || "[]"),
       modalidadesPermitidas: normalizeInstitutionalFormMode_(saved[versions.map.ModalidadesPermitidas]),
       instruccionesFisicas: String(saved[versions.map.InstruccionesFisicas] || ""),
-      requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]") };
+      requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]"),
+      requiereFirma: String(saved[versions.map.RequiereFirma] || "NO") === "SI",
+      plantillaDocumentoId: String(saved[versions.map.PlantillaDocumentoId] || "") };
   }
   if (requestedVersion !== String(current[formMap.Version] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
   return { status: "success", formId: formId, version: requestedVersion,
@@ -11619,7 +11624,8 @@ function saveInstitutionalForm(payload) {
       appendInstitutionalFormVersion_(ss, formId, previousVersion, previousDefinition, previousMode,
         previousInstructions, previousRequirements, String(existing.row[map.CreadoPor] || actorId), {
           titulo: existing.row[map.Titulo], codigoFormulario: existing.row[map.CodigoFormulario],
-          descripcion: existing.row[map.Descripcion], departamento: existing.row[map.Departamento]
+          descripcion: existing.row[map.Descripcion], departamento: existing.row[map.Departamento],
+          requiereFirma: existing.row[map.RequiereFirma], plantillaDocumentoId: existing.row[map.PlantillaDocumentoId]
         });
     }
     var versions = ensureInstitutionalFormVersionSchema_(ss);
@@ -11628,14 +11634,15 @@ function saveInstitutionalForm(payload) {
       return String(row[versions.map.FormID] || "").trim() === formId &&
         String(row[versions.map.Version] || "").trim() === version;
     });
-    var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code, description, department);
+    var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code, description, department, requiresSignature ? "SI" : "NO", templateId);
     if (sameVersion.length) {
       if (sameVersion.length !== 1 || String(sameVersion[0][versions.map.HashDefinicion] || "").toLowerCase() !== requestedHash) {
         throw new Error("FORM_VERSION_IMMUTABLE");
       }
     } else {
       snapshotCreated = appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode,
-        instructions, requirementsJSON, actorId, { titulo: title, codigoFormulario: code, descripcion: description, departamento: department });
+        instructions, requirementsJSON, actorId, { titulo: title, codigoFormulario: code, descripcion: description, departamento: department,
+          requiereFirma: requiresSignature ? "SI" : "NO", plantillaDocumentoId: templateId });
       snapshotSheet = versions.sheet;
       snapshotRow = versions.sheet.getLastRow();
     }
