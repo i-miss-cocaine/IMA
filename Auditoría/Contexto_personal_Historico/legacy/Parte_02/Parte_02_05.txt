@@ -1,0 +1,166 @@
+- Próxima acción reproducible: comparar politica-de-privacidad.html y politica-de-uso.html con plazos y obligaciones reales del sistema; verificar retención efectiva en código/hojas, sesiones, cuentas inactivas, expedientes académicos/financieros, derechos ARCO, cookies/consentimiento y correspondencia entre política declarada y comportamiento; reconciliar AUD-NG-145 y tareas de retención antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P2-04.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno para registrar el resultado estático; falta runtime para confirmar el riesgo de adquisición anidada.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.89 - TAREA-F4-P2-05
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: fe8d4906b9cca5702213ddcdd49e4655892ad472.
+- Tree SHA de partida verificado: 4164efc83f0dd8ad9f5ef1711c0246dcc2e026c4.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 151 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87-C1.89 intermedios; estado: sesión abierta.
+- Último checkpoint anterior: C1.88 / TAREA-F4-P2-04.
+- Tarea auditada: TAREA-F4-P2-05 - Consolidar la documentación institucional de privacidad y tratamiento de datos.
+- Estado maestro histórico: [X] en completadas.md; severidad Medio; archivos politica-de-privacidad.html, politica-de-uso.html y politica-financiera.html.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada.
+- Dictamen C1.89: NO CUMPLE; los documentos existen, pero describen plazos y capacidades no respaldados por los defaults/handlers versionados.
+- Evidencia documental:
+  - politica-de-privacidad.html SHA 8854bae3021e1cdde288709e3fa411b3d6da20c7: RBAC/ABAC línea 50; retención 52-59; ARCO 62-68.
+  - politica-de-uso.html SHA ca252904e9f7ad7301d1793ed07585a92a4c060f: sección 7, líneas 61-62.
+  - politica-financiera.html SHA bb75dc6b72098b825a18025781346b4252fe33cf: conservación permanente, líneas 41-42.
+- Evidencia de implementación:
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: getRetentionPolicies 2120-2149; saveRetentionPolicy 2153-2199; executeDataRetentionPolicyCheck 2203-2273; ARCO 1986-2117; purgeStructuredLogs 7967-7989; loginUser 2479-2554.
+  - ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; búsqueda de triggers.
+- Hallazgos/reconciliación:
+  - AUD-NG-145: documentos 180 días, default 365; purga de bitácoras usa columnas incorrectas y purgeStructuredLogs borra todo LogsSistema sin política.
+  - AUD-NG-146/TASK-499: privacy 30 días USER_SESSIONS frente a default 90 y sin rama ejecutora; expedientes/finanzas permanentes frente a defaults 10/7 años y sin archivo real; sin trigger time-based en USER/ACADEMIC/ACCOUNTING.
+  - AUD-NG-220/TASK-500: 730 días coincide con default, pero fecha fallback usa failedAttempts y anonimización solo cambia nombre/correo/teléfono; conserva IDs/relaciones y no aplica legal hold.
+  - AUD-NG-222/TASK-502: políticas afirman RBAC/ABAC robusto, pero los validadores contextuales siguen divergentes/fail-open.
+  - AUD-NG-223/TASK-503: política anuncia módulo ARCO; backend solo registra/actualiza estado, sin UI ni ejecución del derecho.
+  - No se crean IDs nuevos.
+- Límites:
+  - El contenido de la hoja productiva PoliticasRetencionDatos no está disponible; se documentan defaults del código, no el valor real en producción.
+  - No se validó la legalidad de plazos SAR/educativos ni se emitió opinión jurídica.
+- Pruebas ejecutadas: inspección estática de tres políticas, USER/otros servicios, handlers ARCO, búsquedas de UI y triggers, reconciliación con Pendientes.
+- Pruebas no ejecutadas: motor en producción, lectura de hojas reales, purga/anonimización real, panel ARCO navegador, validación legal externa.
+- Progreso: 86/183 identificadores auditados; 97 pendientes.
+- Última tarea auditada: C1.89 / TAREA-F4-P2-05.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P3-01 - Implementar informes periódicos de revisión de privilegios y cuentas.
+- Próxima acción reproducible: revisar generatePrivilegeAndAccountAuditReport, sus fuentes de cuentas privilegiadas/inactivas/delegaciones, definición de “sin iniciar sesión >90 días”, automatización temporal, almacenamiento del informe, destinatarios/alertas, protección de PII y evidencia de ejecución; reconciliar AUD-NG-145/146/160/161/219 antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P2-05.md.
+- Archivos preservados: código fuente, pruebas, politica-de-privacidad.html, politica-de-uso.html, politica-financiera.html, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno para auditoría estática; datos productivos de PoliticasRetencionDatos no disponibles.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.90 - TAREA-F4-P3-01
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 9d89ce03c8d39b1100989a5ff1269c2d17be99b8.
+- Tree SHA de partida verificado: da798b49fc05d65291e8b83ecd9863f1f726a765.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 152 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87-C1.90 intermedios; estado: sesión abierta.
+- Último checkpoint anterior: C1.89 / TAREA-F4-P2-05.
+- Tarea auditada: TAREA-F4-P3-01 - Implementar informes periódicos de revisión de privilegios y cuentas.
+- Estado maestro histórico: [X] en completadas.md; severidad Bajo; backend/user-service/Code.gs.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada.
+- Dictamen C1.90: NO CUMPLE.
+- Evidencia:
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: PUBLIC_ACTIONS 922-926; ROLE_PERMISSIONS 940-968; getUserVerifiedRole 1146-1159; validateRolePermission 1253-1289; doPost 1351-1380; router case 1468; getSecurityDelegations 1803-1859; generatePrivilegeAndAccountAuditReport 4372-4440.
+  - Frontend: developer.js SHA 6fa4c4bd9be580c974b1fbede4f0cf79485dc331; ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; dashboard-direccion SHA fefaa3bf7884288aef563cfb8aaf244e6cea8b7c; dashboard-secretaria SHA fa0d8c23aace24a6acab2d4956398a7f5e1309b8; sin referencias a generatePrivilegeAndAccountAuditReport.
+  - Backends ACADEMIC/ACCOUNTING/TASK/EXAM/DEVELOPER sin ScriptApp.newTrigger/timeBased en la búsqueda dirigida.
+  - Tests academic-grading-suite SHA 3433b707edd4a2f35c68368a3172932adc2a3b32 y modular-dashboard-suite SHA 0495e1d526a872c33310935a003a83d924d34683; sin casos específicos.
+- Hallazgos:
+  - La función solo calcula y devuelve un objeto; no persiste informe, no lo entrega ni registra revisión de responsable.
+  - No se encontraron triggers temporales en los seis microservicios ni invocaciones frontend. No existe periodicidad demostrada en el repositorio.
+  - La llamada interna getSecurityDelegations({statusFilter:"ACTIVA"}) omite token/verified user y usa clave incorrecta; getSecurityDelegations espera estado y contexto autenticado; el reporte devuelve 0 delegaciones vigentes.
+  - El endpoint no es público: no está en PUBLIC_ACTIONS; Director lo tiene en ROLE_PERMISSIONS y Administrador/Desarrollador por wildcard; doPost verifica autorización.
+  - Nuevo AUD-NG-230/TASK-510 para periodicidad, persistencia/entrega y revisión formal.
+  - AUD-NG-219 se amplía por consulta de delegaciones; AUD-NG-161 por ausencia de pruebas.
+- Pruebas ejecutadas: inspección estática del router/permisos/funciones, búsqueda de callsites frontend, triggers y tests.
+- Pruebas no ejecutadas: Apps Script runtime, instalación de trigger, ejecución periódica, email, datos productivos, delegaciones reales ni suites automatizadas.
+- Progreso: 87/183 identificadores auditados; 96 pendientes.
+- Última tarea auditada: C1.90 / TAREA-F4-P3-01.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P3-02 - Optimizar los informes de auditoría y el diagnóstico de incidencias.
+- Próxima acción reproducible: revisar getPaginatedAuditLogReport, sus fuentes BitacoraEventos/BitacoraTraceability, nombres reales de hojas/columnas, DTO, filtros fecha/usuario/acción/tipo, paginación y metadatos; cotejar con recordTraceabilityLog y registerAndDispatchEvent; reconciliar AUD-NG-145 y hallazgos de auditoría antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P3-01.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno para inspección estática; falta runtime para verificar ejecución temporal y entrega.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.91 - TAREA-F4-P3-02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: ab8ba188f37f43137ac07a66a4dc6a0f57551251.
+- Tree SHA de partida verificado: 16fb62d588a39b5b58a67b959c616564434bbc24.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 153 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87-C1.91 intermedios; estado: sesión abierta.
+- Último checkpoint anterior: C1.90 / TAREA-F4-P3-01.
+- Tarea auditada: TAREA-F4-P3-02 - Optimizar los informes de auditoría y el diagnóstico de incidencias.
+- Estado maestro histórico: [X] en completadas.md; fuente original de Fase 4 no localizada.
+- Dictamen C1.91: NO CUMPLE.
+- Evidencia:
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: getStructuredLogs 353-394; getPaginatedAuditLogReport 4243-4364; recordTraceabilityLog 4548-4573; getTraceabilityCorrelationLogs 4575-4616; registerAndDispatchEvent 4618-4690.
+  - developer.js SHA 6fa4c4bd9be580c974b1fbede4f0cf79485dc331: loadStructuredLogs 195-225.
+  - tests academic-grading-suite SHA 3433b707edd4a2f35c68368a3172932adc2a3b32; modular-dashboard-suite SHA 0495e1d526a872c33310935a003a83d924d34683; sin casos específicos.
+- Hallazgos:
+  - AUD-NG-145: getPaginatedAuditLogReport interpreta BitacoraEventos con índices incompatibles con registerAndDispatchEvent; row[1] no es fecha sino TipoEvento, por lo que los registros reales se filtran mal.
+  - AUD-NG-145: la consulta busca BitacoraTraceability, pero recordTraceabilityLog escribe BitacoraTrazabilidad.
+  - AUD-NG-145: carga todas las filas, acumula/ordena allLogs y solo luego aplica slice; no reduce lectura/memoria.
+  - AUD-NG-145: dashboard Developer sigue usando getStructuredLogs; manda severidad/servicio/limit, mientras backend espera severity/startDate/endDate, ignora servicio y devuelve fijo hasta 500.
+  - AUD-NG-161: no hay pruebas específicas para mapeo, filtros, paginación o integración.
+  - No se crean IDs nuevos.
+- Pruebas ejecutadas: inspección estática de lectores/escritores, índices, nombres de hojas, callsite frontend y tests.
+- Pruebas no ejecutadas: hojas productivas, HTTP, navegador, rendimiento con volumen ni suites automatizadas.
+- Progreso: 88/183 identificadores auditados; 95 pendientes.
+- Última tarea auditada: C1.91 / TAREA-F4-P3-02.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P3-03 - Establecer un sistema de detección y reconciliación de inconsistencias de identidad.
+- Próxima acción reproducible: inspeccionar auditAndReconcileIdentityInconsistencies y sus detectores de referencias huérfanas, delegaciones, adscripciones, vínculos persona-cuenta; verificar dry-run, autoFix, transacciones/locks, idempotencia, falsos positivos, auditoría antes/después y límites por lote; reconciliar AUD-NG-161/219/229/230 antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P3-02.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno para auditoría estática; faltan datos productivos y prueba de rendimiento.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.92 - TAREA-F4-P3-03
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: bf8b6dcf5377e3ea86eb5e63a9c601c9c82b316b.
+- Tree SHA de partida verificado: 35f575ed77376c5d1b580e272f745f30abf60551.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 154 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87-C1.92 intermedios; estado: sesión abierta.
+- Último checkpoint anterior: C1.91 / TAREA-F4-P3-02.
+- Tarea auditada: TAREA-F4-P3-03 - Establecer un sistema de detección y reconciliación de inconsistencias de identidad.
+- Estado maestro histórico: [X] en completadas.md; severidad Bajo; USER Code.gs.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada.
+- Dictamen C1.92: NO CUMPLE.
+- Evidencia:
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: auditAndReconcileIdentityInconsistencies 4151-4235; ROLE_PERMISSIONS 940-970; validateRolePermission 1253-1289; doPost 1351-1385; manageDepartmentPositions/HistorialAdscripciones 2800-2925; delegaciones 1746-1860/2276-2315.
+  - Tests academic-grading-suite SHA 3433b707edd4a2f35c68368a3172932adc2a3b32; modular-dashboard-suite SHA 0495e1d526a872c33310935a003a83d924d34683; sin casos específicos.
+- Hallazgos:
+  - Nuevo AUD-NG-231/TASK-511: autoFix puede revocar todas las delegaciones y desactivar todas las adscripciones activas si Usuarios falta/está vacía; autoFix usa truthiness y la cadena "false" activa mutaciones.
