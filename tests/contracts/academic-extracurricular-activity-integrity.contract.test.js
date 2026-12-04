@@ -102,7 +102,7 @@ test("los handlers y normalizadores académicos/consolidados no conservan declar
 });
 
 
-test("saveExtracurricularActivity valida una vez en el límite y reutiliza el contexto dentro del lock",()=>{
+test("saveExtracurricularActivity valida identidad y ámbito una vez en el límite antes del lock",()=>{
  const h=saveHarness();
  const result=h.saveExtracurricularActivity({
   sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club actualizado",categoria:"Deporte",
@@ -112,7 +112,7 @@ test("saveExtracurricularActivity valida una vez en el límite y reutiliza el co
  assert.equal(result.status,"success");
  assert.equal(counts.identityCalls,1);
  assert.equal(counts.scopeCalls,1);
- assert.equal(counts.permissionCalls,1);
+ assert.equal(counts.permissionCalls,0);
  assert.equal(counts.lockAcquires,1);
  assert.equal(counts.lockReleases,1);
  assert.equal(counts.schemaReads,1);
@@ -120,6 +120,12 @@ test("saveExtracurricularActivity valida una vez en el límite y reutiliza el co
  assert.ok(h.events.indexOf("lock")<h.events.indexOf("schema"));
  assert.ok(h.events.indexOf("schema")<h.events.indexOf("write"));
  assert.ok(h.events.indexOf("write")<h.events.indexOf("release"));
+});
+test("el dispatcher valida el permiso de acción antes de ejecutar saveExtracurricularActivity",()=>{
+ const doPost=extract(academicSource,"doPost");
+ const permissionAt=doPost.indexOf("validateRolePermission");
+ const handlerAt=doPost.indexOf("saveExtracurricularActivity");
+ assert.ok(permissionAt>=0&&handlerAt>permissionAt);
 });
 test("dos actualizaciones serializadas conservan el cupo mínimo frente a inscripciones activas",()=>{
  const h=saveHarness({activeEnrollments:3});
@@ -133,5 +139,5 @@ test("dos actualizaciones serializadas conservan el cupo mínimo frente a inscri
  assert.equal(counts.lockReleases,2);
  assert.equal(counts.identityCalls,2);
  assert.equal(counts.scopeCalls,2);
- assert.equal(counts.permissionCalls,2);
+ assert.equal(counts.permissionCalls,0);
 });
