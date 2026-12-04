@@ -15,7 +15,7 @@ function context(options={}){
  const ss={getSheetByName:n=>n==="DocumentosEstudiante"?docs:n==="ExpedientesEstudiantes"?exp:n==="HistorialVersionesDocumentos"?versions:null};
  const actors=options.actors||[{authorized:true,userId:"DIR-1",role:"Director"},{authorized:true,userId:"DIR-1",role:"Director"}];
  return {SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>ss},LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.locked!==false;},releaseLock:()=>{state.releases++;}})},
-  getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return actors[Math.min(state.identityCalls-1,actors.length-1)];},
+  getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return actors[Math.min(state.identityCalls-1,actors.length-1)];},assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
   verifyDocumentIntegritySha256:(fileId,hash,fallbackName)=>{state.driveCalls++;return{status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:String(fallbackName||"restored.pdf")};},
   assertStudentDocumentScopeAccess_:()=>{state.accessCalls++;return options.accessSequence?options.accessSequence[Math.min(state.accessCalls-1,options.accessSequence.length-1)]:{authorized:true,accessType:"INSTITUTION"};},
