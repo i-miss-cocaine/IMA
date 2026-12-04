@@ -1,0 +1,58 @@
+# Auditoría documental — PROC-IMA-001 — C3.040
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**Alcance:** archivos de documentación, tareas, auditoría e historial/checkpoints en Markdown/texto.  
+**Método:** lectura del árbol Git y conteo del contenido recuperado con puntos de código Unicode; no se infirieron caracteres a partir de bytes.
+
+## 1. Hallazgo principal
+Se encontraron **35 archivos** por encima de 20,000 caracteres. El archivo `Auditoría/ARQUITECTURA_UNIVERSAL_MULTIINSTITUCIONAL_INVESTIGACION.md` tiene 19,699 caracteres y queda dentro del límite, aunque el tamaño Git en bytes supera 20,000; por ello no debe dividirse. El recuento debe ser por caracteres Unicode, no bytes.
+
+## 2. Inventario de archivos que requieren particionado
+| Archivo | Caracteres |
+|---|---:|
+| `Auditoría/Contexto_personal.txt` | 69,387 |
+| `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0001.txt` | 21,316 |
+| `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt` | 23,730 |
+| `Auditoría/Contexto_personal_Historico/Parte_01.txt` | 149,999 |
+| `Auditoría/Contexto_personal_Historico/Parte_02.txt` | 149,927 |
+| `Auditoría/Contexto_personal_Historico/Parte_03.txt` | 149,894 |
+| `Auditoría/Contexto_personal_Historico/Parte_04.txt` | 149,821 |
+| `Auditoría/Contexto_personal_Historico/Parte_05.txt` | 149,911 |
+| `Auditoría/Contexto_personal_Historico/Parte_06.txt` | 149,918 |
+| `Auditoría/Contexto_personal_Historico/Parte_07.txt` | 54,336 |
+| `Auditoría/MapaDependencias.md` | 550,384 |
+| `Auditoría/ORGANIGRAMA_Y_NORMATIVA_INSTITUCIONAL_PROPUESTA.md` | 42,706 |
+| `Auditoría/PLAN-IMA-001_UNIDADES_FUNCIONALES.md` | 22,226 |
+| `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md` | 1,162,475 |
+| `Auditoría/legacy/Completadas_legacy.md` | 32,532 |
+| `Auditoría/legacy/Pendientes.md` | 1,783,482 |
+| `Auditoría/legacy/Pendientes_legacy.md` | 1,307,758 |
+| `Auditoría/legacy/changuealogs_legacy.txt` | 315,574 |
+| `Auditoría/legacy/completadas.md` | 448,004 |
+| `METODOLOGIA_DESARROLLO.md` | 94,330 |
+| `Normas_Desarollo.md` | 57,115 |
+| `RECUPERACION/Pendientes_RECUPERADO.md` | 1,425,933 |
+| `beta_test.txt` | 112,669 |
+| `changueslogs.txt` | 662,492 |
+| `docs/architecture/Plantillas/SACE/Mapa_Compatibilidad_SACE.md` | 39,653 |
+| `docs/architecture/repository-inventory.md` | 283,078 |
+| `documentos/Instrucciones.txt` | 27,340 |
+| `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md` | 21,015 |
+| `pendientes/Contabilidad/Pendientes.md` | 477,638 |
+| `pendientes/Dirección/Pendientes.md` | 561,185 |
+| `pendientes/Docente/Pendientes.md` | 363,616 |
+| `pendientes/Estudiante/Pendientes.md` | 38,219 |
+| `pendientes/Padre/Pendientes.md` | 48,465 |
+| `pendientes/Secretaria/Pendientes.md` | 776,789 |
+| `tareas_auditoria.txt` | 113,921 |
+
+## 3. Riesgos y decisiones
+1. El límite se incumple tanto en documentos activos como en `legacy`; no es correcto excluir legacy del control.
+2. Los archivos monolíticos mezclan tareas activas, cerradas e historia. Trasladarlos no cambia sus estados; los índices deben conservar el orden y apuntar a todas las partes.
+3. Los checkpoints 0001 y 0002 exceden el límite; el checkpoint nuevo C3.039 sí está por debajo. Se requiere rollover y archivo histórico segmentado.
+4. No se deben dividir archivos por bytes ni a mitad de un registro si se puede cortar por sección/tarea. Cada segmento debe medirse en caracteres Unicode tras crearse.
+5. No se debe borrar ni resumir contenido para reducir tamaño. El path original debe convertirse en índice y el contenido anterior conservarse íntegro en partes de `legacy` de máximo 20,000 caracteres.
+
+## 4. Conclusión
+PROC-IMA-001 es necesaria y queda abierta. Se migrará por lotes, comenzando por Normas, el Plan Maestro, el registro de tareas y los checkpoints; después se continuará con mapas, bitácoras y pendientes por área. No se declarará cumplimiento global hasta que el recuento final confirme cero archivos regulados por encima de 20,000 caracteres.

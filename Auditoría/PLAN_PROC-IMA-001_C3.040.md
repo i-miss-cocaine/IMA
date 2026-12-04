@@ -1,0 +1,35 @@
+# Plan de implementación — PROC-IMA-001 — C3.040
+
+**Auditoría:** `Auditoría/AUDITORIA_PROC-IMA-001_C3.040.md`  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**Estado:** EN EJECUCIÓN
+
+## Objetivo
+Aplicar el máximo de 20,000 caracteres a cada archivo de documentación, tareas, auditoría y checkpoint, incluyendo `legacy`, sin pérdida de contenido ni cambios implícitos de estado.
+
+## Reglas de implementación
+- Medir por puntos de código Unicode (`[...contenido].length`), no por bytes ni UTF-16 code units.
+- Objetivo de rollover: 16,000 caracteres; límite absoluto: 20,000.
+- El path monolítico original se convierte en índice compacto; la versión anterior se traslada a `legacy` segmentada en partes menores de 20,000.
+- Cortar por encabezados, tareas, entradas o párrafos completos. Si una sola unidad supera el límite, subdividirla conservando secuencia y referencias.
+- El índice debe enumerar todas las partes, orden, rango/tema y estado; no se altera el estado de ninguna tarea al moverla.
+- Tras cada lote, verificar el conteo de cada archivo nuevo y revisar referencias internas al path original.
+- Crear checkpoint por lote/tarea y commit separado con evidencia; no hacer una migración monolítica sin checkpoints intermedios.
+
+## Fases
+1. **Fase A — normativa y trazabilidad:** dividir `Normas_Desarollo.md`, `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, `tareas_auditoria.txt`, `Auditoría/PLAN-IMA-001_UNIDADES_FUNCIONALES.md` y checkpoints 0001/0002. Mantener índices en sus rutas originales y archivar las versiones anteriores en partes `legacy`.
+2. **Fase B — contexto y auditoría:** dividir `Auditoría/Contexto_personal.txt`, partes históricas 01–07, `MapaDependencias.md`, organigrama y demás documentación de Auditoría.
+3. **Fase C — pendientes por área:** dividir los seis archivos `pendientes/*/Pendientes.md` y el archivo recuperado, preservando IDs, estados y orden.
+4. **Fase D — bitácoras y documentos auxiliares:** dividir `beta_test.txt`, `changueslogs.txt`, metodología, instrucciones, inventario de repositorio, documentos de arquitectura y archivos legacy restantes.
+5. **Cierre:** escaneo completo del árbol; confirmar que cada archivo regulado tiene 20,000 caracteres o menos; actualizar índice de tareas/checkpoints y registrar checkpoint final.
+
+## Criterios de aceptación
+- Cero archivos regulados con más de 20,000 caracteres, incluidos los de `legacy`.
+- Ningún contenido histórico truncado, resumido o perdido.
+- Cada ruta original monolítica es un índice compacto y enlaza todas sus partes.
+- Las referencias internas y rutas citadas siguen resolviendo o quedan actualizadas.
+- Normas contiene la política de tamaño y checkpoint como regla vinculante.
+- Cada fase tiene auditoría, plan, checkpoint y commit propios; pruebas de integridad documental pasan.
+
+## Primera unidad a implementar
+Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar la versión vigente en partes legacy de máximo 20,000 caracteres y sustituir `Normas_Desarollo.md` por una norma compacta que mantenga autoridad y enlace a los anexos. Después continuar con el Plan Maestro.
