@@ -102,3 +102,32 @@ Siguiente: Fase A-3 — `tareas_auditoria.txt` y checkpoints históricos 0001/00
 Fases A-1 Normas, A-2 Plan Maestro y A-3 tareas/checkpoints cerradas. PROC-IMA-001 sigue ABIERTA; quedan 30 archivos de la auditoría inicial por migrar.
 
 Siguiente: Fase B — contexto e historial de auditoría, empezando por `Auditoría/Contexto_personal.txt` y partes históricas 01–07.
+
+
+# Checkpoint C3.043 — IMA-ITER-20261204-036
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `97d51fd00aa33c4d3bf2d2eaa3706f4029fb4e03`  
+**HEAD de implementación documental:** `470b48ebb9ed3887f4c560a47ae66882becdf71f`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase B-1: migración de `Auditoría/Contexto_personal.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_CONTEXTO_B1_C3.043.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_CONTEXTO_B1_C3.043.md`.
+
+## 2. Implementación y verificación
+- Original preservado: 69,387 caracteres Unicode en cinco partes legacy.
+- Partes: 15691, 15943, 15775, 15835, 6143 caracteres; máximo 15943.
+- Ruta original sustituida por índice de 1048 caracteres.
+- Reconstrucción verificada desde GitHub: concatenación de las cinco partes en orden, longitud 69,387; huella FNV-1a 64 calculada sobre la reconstrucción: `7320b2f507eba4f3` (no existía huella previa para comparación).
+- Auditoría y plan creados; se actualizó el registro de tareas, plan maestro PROC y los índices de checkpoints.
+- Commits de las cinco partes y del índice: `fd68a725994fefdad208cfa02655ce78e8c43cad`, `27f83dfb4d5c6926ed595f69a1f9118b3b27dd22`, `7093c6e7faa968ae35b7f0e02e2ea27dfdfce0ea`, `dfa7c733dd32fbaf3d0edbf26acc4b166a8c6795`, `9cbdb8c2e084440eefe6f755c6e616350fbc7d37`, `470b48ebb9ed3887f4c560a47ae66882becdf71f`.
+
+## 3. Pruebas
+- PASS: conteo Unicode y máximo 20,000 por archivo.
+- PASS: lectura de GitHub y reconstrucción de las cinco partes en orden.
+- PASS: índice apunta a las cinco partes.
+- NOT RUN: Node.js, CLI y GitHub Actions; cambio exclusivamente documental.
+- NOT RUN: comparación con hash histórico preexistente; no se registró uno para este original.
+
+## 4. Estado y continuidad
+Fase B-1 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 29 archivos del inventario inicial, pendiente de revalidación global. Siguiente: Fase B-2 — partes históricas 01–07.
