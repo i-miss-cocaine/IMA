@@ -10246,10 +10246,12 @@ function getAdministrativeRequests(payload) {
     var departmentIndex = attachmentMap.DepartmentID === undefined ? attachmentMap.DepartamentoID : attachmentMap.DepartmentID;
     var sensitivityIndex = attachmentMap.Sensibilidad;
     var departmentId = departmentIndex === undefined ? String(scope && (scope.departmentId || (scope.departmentIds || [])[0]) || "*") : String(sourceRow[departmentIndex] || "*");
-    var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
-      legacyAction:"getAdministrativeRequests", spreadsheet:ss,documentId:String(item.solicitudId || "*"),category:String(item.tipoTramite || "TRAMITE"),
+    var permissionOperation = String(request._documentPermissionOperation || "READ_METADATA");
+    var permissionLegacyAction = String(request._documentPermissionLegacyAction || "getAdministrativeRequests");
+    var permission = assertUserDocumentOperationPermission_(request,permissionOperation,{
+      legacyAction:permissionLegacyAction,spreadsheet:ss,documentId:String(item.solicitudId || "*"),category:String(item.tipoTramite || "TRAMITE"),
       sensitivity:sensitivityIndex === undefined ? "*" : String(sourceRow[sensitivityIndex] || "*"),
-      departmentId:departmentId,relationship:permissionRelationship,legacyAction:"getAdministrativeRequests"
+      departmentId:departmentId,relationship:permissionRelationship
     });
     return permission.authorized === true;
   });
@@ -11215,7 +11217,8 @@ function reviewAbsenceJustification(payload) {
 }
 
 function getAdministrativeRequestsHistory(payload) {
-  return getAdministrativeRequests(payload);
+  var request = Object.assign({}, payload || {}, { _documentPermissionOperation:"READ_HISTORY", _documentPermissionLegacyAction:"getAdministrativeRequestsHistory" });
+  return getAdministrativeRequests(request);
 }
 
 function submitAdministrativeRequest(payload) {
