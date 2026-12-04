@@ -63,3 +63,13 @@ test("las cuatro rutas de transferencia/movimiento contienen el guard de alcance
  for(const name of ["getInventoryTransfers","recordInventoryMovement","transferInventoryStock","cancelInventoryTransfer"])
   assert.match(extract(name),/inventoryAssertInstitutionWideScope_\(/,name);
 });
+
+test("confirmación de recepción exige alcance institucional dentro del lock antes de leer el lote",()=>{
+ const ctx=baseContext({scope:false});
+ ctx.inventoryEnsureTransferSheet_=()=>{ctx.stats.transferSheetReads++;return{getDataRange:()=>({getValues:()=>[[]]})};};
+ vm.runInNewContext(extract("confirmTransferReceipt"),ctx);
+ assert.throws(()=>ctx.confirmTransferReceipt({transferBatchId:"TRF-1"}),/INSTITUTION_WIDE_SCOPE_REQUIRED/);
+ assert.equal(ctx.stats.scopeCalls,1);
+ assert.equal(ctx.stats.transferSheetReads,0);
+ assert.equal(ctx.stats.releases,1);
+});

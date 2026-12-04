@@ -16636,7 +16636,9 @@ function confirmTransferReceipt(payload) {
   if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
   const lockedPermission=validateRolePermission(verified,"confirmTransferReceipt",input);
   if(!lockedPermission||!lockedPermission.authorized)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),trfSheet=inventoryEnsureTransferSheet_(ss),trfData=trfSheet.getDataRange().getValues();
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,verified);
+  const trfSheet=inventoryEnsureTransferSheet_(ss),trfData=trfSheet.getDataRange().getValues();
   const matches=[];for(let i=1;i<trfData.length;i++)if(String(trfData[i][0]||"").trim()===transferBatchId)matches.push(i);
   if(matches.length!==1)return{status:"error",code:matches.length?"RESOURCE_AMBIGUOUS":"NOT_FOUND"};
   const rowIndex=matches[0],row=trfData[rowIndex],state=String(row[8]||"").trim(),itemCodigo=String(row[2]||"").trim();
