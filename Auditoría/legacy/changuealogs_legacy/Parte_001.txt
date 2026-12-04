@@ -1,0 +1,199 @@
+===============================================================================
+FECHA: 2025-11-03
+TAREAS:
+- [TASK-035] [F21-Task07] Integración con mantenimiento vehicular
+- [TASK-036] [F21-Task08] Auditoría y migración de datos de transporte
+- [TASK-037] [F21-Task34] Suite automatizada de pruebas y regresión integral de transporte
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Sincronización entre órdenes de mantenimiento automáticas/preventivas y estado operativo del vehículo en "TransporteVehiculos".
+   - Verificación estricta en "manageTransportRoute" bloqueando la asignación a rutas activas de unidades en mantenimiento técnico con código "VEHICLE_UNDER_MAINTENANCE".
+   - Implementación de "auditAndMigrateTransportData" para auditar y conciliar rutas sin unidad física registrada en catálogo maestro, validación estructurada de paradas en JSON, reconciliación de asignaciones de transporte huérfanas y auto-aprovisionamiento seguro con identificador "CORRECTIVE_AUTO_PROVISIONED_VEHICLE".
+   - Implementación de la suite completa "runPhase21TransportAndServicesRegressionSuite" cubriendo los casos de prueba PT21-01 a PT21-12 (flota, seguros, conductores, licencias, rutas, aforos, abordaje, descenso, tutores autorizados y cierre obligatorio).
+   - Exposición de permisos en "ROLE_PERMISSIONS" y conmutadores en "doPost".
+2. En backend/developer-service/Code.gs:
+   - Integración de "runPhase21TransportAndServicesRegressionSuite" en la orquestación central de diagnóstico del desarrollador.
+   - Habilitación en "ROLE_PERMISSIONS" y switch de ejecución "doPost".
+3. En tests/regression/academic-grading-suite.js:
+   - Adición de aserciones automatizadas para TASK-035, TASK-036 y TASK-037.
+   - Verificación de 214 pruebas pasando con éxito al 100%.
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREAS:
+- [TASK-029] [F21-Task01] Control estricto de cupos, capacidad vehicular y asignaciones de transporte
+- [TASK-030] [F21-Task02] Protección de datos de transporte y aislamiento de consultas por usuario (RBAC/ABAC)
+- [TASK-031] [F21-Task03] Control de abordaje, descenso y manifiesto en tiempo real
+- [TASK-032] [F21-Task04] Gestión de personas autorizadas y entrega segura en paradas
+- [TASK-033] [F21-Task05] Flota vehicular, conductores y documentación habilitante
+- [TASK-034] [F21-Task06] Cierre obligatorio de recorrido y confirmación de unidad vacía
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Creación de catálogo maestro "TransporteVehiculos" con capacidades oficiales autorizadas y control de cupos dinámicos en "getTransportRoutes".
+   - Control de sobrecupo en "assignStudentTransport" mediante ScriptLock ("TRANSPORT_CAPACITY_EXCEEDED"), prevención de doble asignación ("DUPLICATE_TRANSPORT_ASSIGNMENT") y colisión horaria ("TRANSPORT_SCHEDULE_CONFLICT").
+   - Aislamiento RBAC/ABAC en "getTransportAssignments" restringiendo consultas a estudiantes propios o vínculos en "RelacionesFamiliares", con auditoría "UNAUTHORIZED_ACCESS_ATTEMPT".
+   - Implementación de hojas "TransporteViajes" y "TransporteAsistenciaViajes", con funciones "recordStudentBoarding", "recordStudentAlighting" y "getTripPassengerManifest", validando rutas ("UNAUTHORIZED_ROUTE_STUDENT") y previniendo duplicados ("STUDENT_ALREADY_BOARDED").
+   - Hoja "TransportePersonasAutorizadas", consulta "getAuthorizedPickupPersons" y entrega segura "recordStudentSafeDelivery" con bloqueo de entregas a terceros no autorizados ("UNAUTHORIZED_PICKUP_PERSON").
+   - Gestión de vehículos ("manageTransportVehicle", "getTransportVehicles") y conductores ("manageTransportDriver", "getTransportDrivers"), con validación de seguros ("VEHICLE_INSURANCE_EXPIRED") y licencias ("DRIVER_LICENSE_EXPIRED") en "manageTransportRoute".
+   - Implementación de "finalizeTransportTrip" con bloqueo si hay menores a bordo ("STUDENTS_STILL_ON_BOARD") y requisito de confirmación explícita de barrido físico ("PHYSICAL_INSPECTION_REQUIRED") para estado "CerradoNormal".
+   - Habilitación de endpoints en "ROLE_PERMISSIONS" y "doPost".
+2. En tests/regression/academic-grading-suite.js:
+   - Adición de aserciones para TASK-029 a TASK-034.
+   - Verificación de 207/207 pruebas pasando al 100%.
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREAS:
+- [TASK-025] [F20-Task03] Normalización relacional del catálogo: separación entre Obras y Ejemplares
+- [TASK-026] [F20-Task04] Control de políticas de circulación, límites de préstamo y bloqueo por mora
+- [TASK-027] [F20-Task05] Control de concurrencia e idempotencia en circulación bibliotecaria
+- [TASK-028] [F20-Task14] Suite automatizada de pruebas y regresión integral de biblioteca
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- js/accounting.js
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Implementación de "manageBibliographicWork" y "getBibliographicWorks" persistiendo en "BibliotecaCatalogoObras" (15 columnas) con identificadores maestros "OBRA-YYYY-NNNNNN" y cálculo de disponibilidad por obra.
+   - Refactorización de "manageLibraryBook" y "getLibraryBooks" para vincular ejemplares físicos con la obra maestra correspondiente ("obraId").
+   - Implementación de "getLibraryCirculationPolicies" con catálogo base en "BibliotecaPoliticasCirculacion" para límites por rol institucional.
+   - Refactorización de "processLibraryLoan" para verificar límites simultáneos por rol ("LOAN_LIMIT_EXCEEDED") y mora activa de préstamos vencidos no devueltos ("ACTIVE_OVERDUE_BLOCK").
+   - Protección transaccional atómica mediante "LockService.getScriptLock()" y control de idempotencia con "idempotencyKey" ("BOOK_ALREADY_LOANED", "IDEMPOTENCY_DUPLICATE_REQUEST").
+   - Implementación de la suite de regresión "runPhase20LibraryAndResourcesRegressionSuite" cubriendo los casos PT20-01 a PT20-14.
+   - Habilitación en "ROLE_PERMISSIONS" y switch de "doPost".
+2. En backend/developer-service/Code.gs:
+   - Integración de "runPhase20LibraryAndResourcesRegressionSuite" en la consola diagnóstica del desarrollador.
+   - Registro en "ROLE_PERMISSIONS" y dispatcher "doPost".
+3. En js/accounting.js:
+   - Actualización de "loadLibrosData" para consultar obras maestras mediante "getBibliographicWorks" y renderizar métricas agregadas de ejemplares en estantería vs prestados.
+4. En tests/regression/academic-grading-suite.js:
+   - Adición de aserciones de regresión para [TASK-025], [TASK-026], [TASK-027] y [TASK-028].
+   - Verificación de 188/188 pruebas pasando al 100%.
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREAS:
+- [TASK-023] [F20-Task01] Implementación de funciones backend faltantes para biblioteca
+- [TASK-024] [F20-Task02] Conexión y activación del módulo de Biblioteca en la interfaz institucional
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- dashboard-contabilidad.html
+- js/accounting.js
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Implementación de "reserveLibraryBook": validación de ejemplar en catálogo, verificación de estado en préstamo ("on_loan"), prevención de reservas activas duplicadas por usuario ("DUPLICATE_RESERVATION"), registro atómico con ScriptLock en "BibliotecaReservas" y cálculo de vigencia temporal.
+   - Implementación de "getLibraryReservations": consulta y filtrado relacional por "userId", "ejemplarId" y "estadoReserva".
+   - Implementación de "recordLibraryIncident": reporte en "BibliotecaIncidencias" con actualización atómica del estado del ejemplar a "damaged" o "lost" en "BibliotecaEjemplares".
+   - Implementación de "getLibraryIncidents": consulta de incidencias reportadas con filtros de ejemplar, usuario y estado.
+   - Implementación de "manageDigitalResource": administración y almacenamiento de recursos educativos en "RecursosDigitalesBiblioteca" con validación de URL, título y permisos de acceso.
+   - Implementación de "getDigitalResources": consulta de materiales digitales con catálogo de arranque y filtrado por categoría y vigencia.
+2. En dashboard-contabilidad.html:
+   - Inclusión del botón operativo "Biblioteca" con icono "fas fa-book-reader" y handler "switchTab('biblioteca')" en la barra de navegación del panel contable.
+3. En js/accounting.js:
+   - Integración de "else if (tab === 'biblioteca') renderBibliotecaModule(container);" dentro de "window.switchTab" conectando las 5 subpestañas operativas (Catálogo & Ejemplares, Préstamos, Reservas, Incidencias, Recursos Digitales).
+4. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 8 aserciones funcionales verificando la persistencia de las 6 funciones de biblioteca en backend y la activación de la pestaña en la interfaz contable. Suite superada al 100% (174/174 pruebas pasadas).
+5. En Pendientes.md:
+   - Actualización del estado de [TASK-023] y [TASK-024] a completado [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREAS:
+- [TASK-021] [F19-Task03] Validación transaccional de transferencias entre almacenes
+- [TASK-022] [F19-Task20] Implementar suite automatizada de pruebas y regresión integral de inventario y activos
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- js/accounting.js
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Modificación de "transferInventoryStock" protegida con LockService (15s): comprobación de existencia y disponibilidad local estricta en el almacén de origen antes de operar; rechazo inmediato con código "INSUFFICIENT_SOURCE_STOCK" si la cantidad excede el stock local de la bodega; soporte para estado "EnTransito" cuando requiere confirmación física en destino.
+   - Persistencia en hoja "TransferenciasInventario" con lote identificador único "TRF-YYYY-NNNNNN", solicitante, estado, ubicaciones y metadatos de auditoría.
+   - Implementación de "confirmTransferReceipt": validación de recepción física, prevención de recepciones duplicadas ("TRANSFER_ALREADY_RECEIVED"), registro de discrepancias cuantitativas justificadas e ingreso a Kardex de las unidades efectivamente recibidas.
+   - Implementación de "getInventoryTransfers" con filtros de estado y ubicación.
+   - Habilitación de permisos en "ROLE_PERMISSIONS" para roles autorizados ("Director", "Subdirector", "Contador") y mapeo en el enrutador "doPost".
+   - Implementación de "runPhase19InventoryAndAssetsRegressionSuite" ejecutando la batería completa de 20 casos de prueba transversales (PT19-01 a PT19-20), cubriendo multialmacén independiente, salidas y transferencias sin saldo, devoluciones sanas y dañadas con órdenes técnicas, depreciación lineal balanceada por partida doble ("totalDebe === totalHaber"), algoritmo FEFO y reportes valorizados.
+2. En backend/developer-service/Code.gs:
+   - Integración de "runPhase19InventoryAndAssetsRegressionSuite" permitiendo la invocación transversal de la suite de regresión de inventarios desde la consola de desarrollo.
+3. En js/accounting.js:
+   - Inclusión de la subpestaña "Transferencias" en el menú de navegación del módulo de Inventario y Activos.
+   - Implementación de "renderTransferenciasView", "loadTransferenciasData", "handleSaveTransferencia" y "handleRecibirTransferencia" para emitir traslados entre bodegas y confirmar la recepción física con captura de discrepancias.
+4. En tests/regression/academic-grading-suite.js:
+   - Incorporación de 10 aserciones verificando las capacidades de TASK-021 y TASK-022. Suite superada al 100% (166/166 pruebas pasadas).
+5. En Pendientes.md:
+   - Actualización del estado de [TASK-021] y [TASK-022] a completado [X].
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS Y MODIFICACIONES TÉCNICAS (ChangesLogs.txt)
+Plataforma: Ecosistema Educativo New Generation Christian Academy
+===============================================================================
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task13] Mejorar la gestión de evidencias y documentos sensibles
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 218, 862, 2218-2284: Inserción del permiso "validateEvidenceFileAndPermissions" en ROLE_PERMISSIONS, dispatcher en el conmutador doPost switch e implementación de la función `validateEvidenceFileAndPermissions` con etiqueta identificativa `[F10-Task13]`. Validación de formatos de evidencia (PDF, PNG, JPG, WEBP), límite de tamaño de 10 MB y comprobación de permisos RBAC para prevenir descargas por URL directas sin autenticación.
+
+2. backend/task-service/Code.gs
+   - Linea 2366: Etiquetado de `getSubmissionDocumentPreviewUrl` con `[F10-Task13]`.
+
+3. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `validateEvidenceFileAndPermissions [F10-Task13]`.
+
+4. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task13]`.
+
+5. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task13]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task12] Optimizar las notificaciones y las comunicaciones escolares
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/user-service/Code.gs
+   - Lineas 1319, 4598-4665: Inserción del dispatcher "retryFailedNotificationsQueue" en el conmutador doPost switch e implementación de la función `retryFailedNotificationsQueue` con etiqueta identificativa `[F10-Task12]`. Reintentos seguros de notificaciones en estado `Pendiente_Reintento`, deduplicación estricta por `deduplicationKey` y protección de privacidad.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `sendMultiChannelNotification` y `retryFailedNotificationsQueue [F10-Task12]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task12]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task12]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task11] Completar la delegación de responsabilidades para asistentes administrativos y académicos
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 252, 861, 8103-8133: Inserción del permiso "auditAssistantDelegatedAction" en ROLE_PERMISSIONS, dispatcher en el conmutador doPost switch e implementación de la función `auditAssistantDelegatedAction` con etiqueta identificativa `[F10-Task11]`. Inyección de `_executorUserId` en `validateRolePermission` para garantizar la trazabilidad obligatoria de doble identidad (autor real y titular delegante).
+
+2. backend/user-service/Code.gs

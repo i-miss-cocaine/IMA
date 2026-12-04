@@ -1,0 +1,256 @@
+   - Linea 1224: Inyección de `_executorUserId` en `validateRolePermission` para registro de doble identidad en operaciones delegadas.
+
+3. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `auditAssistantDelegatedAction [F10-Task11]`.
+
+4. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task11]`.
+
+5. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task11]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task10] Completar el modelo funcional de orientación académica y vocacional
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 218, 856, 8048-8100: Inserción de permisos "saveGuidanceFollowupPlan" y "saveVocationalRecommendation" en ROLE_PERMISSIONS, dispatchers en el conmutador doPost switch e implementación de las funciones `saveGuidanceFollowupPlan` y `saveVocationalRecommendation` con etiqueta identificativa `[F10-Task10]`. Registro de planes de seguimiento académico de orientación y recomendaciones vocacionales sin alteración de calificaciones ni matrículas.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `saveGuidanceFollowupPlan` y `saveVocationalRecommendation [F10-Task10]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task10]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task10]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task09] Completar el modelo funcional de consejería escolar
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 218, 854, 7935-8045: Inserción de permisos "scheduleCounselingAppointment", "recordCounselingSessionAct" y "referCounselingCase" en ROLE_PERMISSIONS, dispatchers en el conmutador doPost switch e implementación de las funciones `scheduleCounselingAppointment`, `recordCounselingSessionAct` y `referCounselingCase` con etiqueta identificativa `[F10-Task09]`. Programación de citas, actas de seguimiento inmutables con notas confidenciales y derivación a profesionales externos.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `scheduleCounselingAppointment`, `recordCounselingSessionAct` y `referCounselingCase [F10-Task09]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task09]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task09]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task08] Estructurar el seguimiento de compromisos, intervenciones y evidencias
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 218, 852, 7853-7933: Inserción de permisos "addCaseCommitment" y "updateCaseCommitmentStatus" en ROLE_PERMISSIONS, dispatchers en el conmutador doPost switch e implementación de las funciones `addCaseCommitment` y `updateCaseCommitmentStatus` con etiqueta identificativa `[F10-Task08]`. Estructuración de compromisos con ID inmutable (`COM-AST-...`), plazos, estados de cumplimiento (`Pendiente`, `EnProceso`, `Cumplido`, `Incumplido`, `Reprogramado`), evidencias adjuntas y trazabilidad.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `addCaseCommitment` y `updateCaseCommitmentStatus [F10-Task08]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task08]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task08]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task07] Completar el ciclo de vida de las incidencias de convivencia escolar
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 218, 848, 7673-7745: Inserción del permiso "updateAttendanceIncidentStatus" en ROLE_PERMISSIONS, dispatcher en el conmutador doPost switch e implementación de la función `updateAttendanceIncidentStatus` con etiqueta identificativa `[F10-Task07]`. Gestión del ciclo de vida de incidencias disciplinarias (`Reportada`, `PendienteRevision`, `EnInvestigacion`, `Confirmada`, `Cerrada`, `Reabierta`), registro de medidas correctivas, observaciones y eventos estructurados de auditoría `ATTENDANCE_INCIDENT_STATUS_UPDATED`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `saveAttendanceIncident` y `updateAttendanceIncidentStatus [F10-Task07]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task07]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task07]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task06] Desarrollar un sistema avanzado de alertas de asistencia y seguimiento preventivo
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 174, 852, 7844-7978: Inserción del permiso "checkAndDispatchAttendanceAlerts" en ROLE_PERMISSIONS, dispatcher en el conmutador doPost switch e implementación de la función `checkAndDispatchAttendanceAlerts` con etiqueta identificativa `[F10-Task06]`. Evaluación de ausencias consecutivas, tardanzas acumuladas y porcentaje de asistencia mínimo respecto a `ConfiguracionAcademica`, apertura automática de casos preventivos en `CasosSeguimiento` y notificaciones deduplicadas a tutores legales.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `checkAndDispatchAttendanceAlerts [F10-Task06]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task06]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task06]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task05] Ampliar la gestión de justificaciones, permisos y salidas anticipadas
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 7506, 7535-7572: Inserción del comentario identificativo `[F10-Task05]` y refactorización de `reviewAttendanceJustification` con validación de estados de revisión (`Presentada`, `Pendiente`, `RequiereInformacion`, `Aprobada`, `Rechazada`, `Cancelada`) y registro de auditoría `ATTENDANCE_JUSTIFICATION_REVIEWED`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `submitAttendanceJustification` y `reviewAttendanceJustification [F10-Task05]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task05]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task05]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task04] Optimizar el registro masivo de asistencia y la gestión de sesiones
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 174, 839, 7273, 7331-7402: Adición de permiso "bulkApplyAttendanceStatus" en ROLE_PERMISSIONS, dispatcher en doPost switch, comentario `[F10-Task04]` e implementación de la función `bulkApplyAttendanceStatus`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `bulkApplyAttendanceStatus [F10-Task04]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task04]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task04]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task03] Fortalecer el modelo de asistencia y su configuración institucional
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 174, 851-852, 1073-1132: Adición de permisos "getAttendanceConfig" y "saveAttendanceConfig" en ROLE_PERMISSIONS, dispatchers en doPost switch e implementación de las funciones `getAttendanceConfig` y `saveAttendanceConfig` con etiqueta `[F10-Task03]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `getAttendanceConfig` y `saveAttendanceConfig [F10-Task03]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task03]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task03]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task02] Completar la verificación integral de los 86 criterios de aceptación de la Fase 10
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/developer-service/Code.gs
+   - Lineas 29, 122, 320-385: Adición de permiso "runPhase10AttendanceAndCoexistenceRegressionSuite" en ROLE_PERMISSIONS, dispatcher en doPost switch e implementación de la función `runPhase10AttendanceAndCoexistenceRegressionSuite` con etiqueta `[F10-Task02]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `runPhase10AttendanceAndCoexistenceRegressionSuite [F10-Task02]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task02]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task02]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F10-Task01] Fortalecer la confidencialidad y el control de acceso a expedientes sensibles
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 7512-7568: Inserción de etiqueta identificativa `[F10-Task01]` y refactorización de `getAttendanceFollowupCases` implementando lectura dinámica de `NIVEL_VISIBILIDAD_CONSEJERIA`, aislamiento de casos confidenciales para docentes generales y registro de eventos `UNAUTHORIZED_ACCESS_ATTEMPT`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `getAttendanceFollowupCases [F10-Task01]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F10-Task01]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F10-Task01]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: UNIFICACIÓN Y CONVERGENCIA DE BACKLOG FASE 10 EN PENDIENTES.MD (F10-TASK01 A F10-TASK18)
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. Pendientes.md
+   - Registro y unificación de las 18 tareas de la Fase 10 (`F10-Task01` a `F10-Task18`) ordenadas estrictamente por prioridad (P0, P1, P2) e incorporando opciones configurables para parámetros de visibilidad en disputa.
+
+2. Auditoria.txt
+   - Registro de la unificación del backlog de la Fase 10.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: AUDITORÍA FUNCIONAL, TÉCNICA Y DOCUMENTAL - FASE 10 (ASISTENCIA, DISCIPLINA, CONVIVENCIA ESCOLAR, ORIENTACIÓN Y ASISTENTES)
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. AUDITORIA_FASE_10_ASISTENCIA_DISCIPLINA_CONVIVENCIA.md
+   - Creación del informe independiente de auditoría funcional y técnica de la Fase 10 evaluando los 86 criterios de aceptación (`AT-001` a `AT-086`) e incorporando especificaciones para los roles Consejero, Orientador y Asistentes.
+
+2. Pendientes.md
+   - Registro de 3 nuevas tareas de la Fase 10 (`F10-Task01` a `F10-Task03`) estructuradas por severidad y prioridad (P0 a P1) según METODOLOGIA_DESARROLLO.md.
+
+3. Auditoria.txt
+   - Registro del informe de auditoría funcional y técnica de la Fase 10.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [TAREA RH-05] Implementar la evaluación del desempeño de los empleados
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/accounting-service/Code.gs
+   - Linea 192, 193: Adición de permisos "managePerformancePeriod", "managePerformanceCriteria", "managePerformanceEvaluation", "getPerformanceEvaluations" para roles RecursosHumanos y Empleado en ROLE_PERMISSIONS.
+   - Lineas 324-327: Adición de dispatchers en doPost para acciones managePerformancePeriod, managePerformanceCriteria, managePerformanceEvaluation, getPerformanceEvaluations.
+   - Lineas 1402-1815: Implementación de funciones backend managePerformancePeriod, managePerformanceCriteria, managePerformanceEvaluation, getPerformanceEvaluations y parseJsonSafe con comentario identificativo de tarea. Soporte para periodos, criterios por puesto, registros de evaluación, confidencialidad de observaciones privadas y rectificación de evaluaciones cerradas con auditoría de historial.
+
+2. dashboard-recursos-humanos.html
+   - Linea 58: Adición de botón #btn-evaluar-desempeno en la barra principal de acciones de Recursos Humanos.
+   - Lineas 146-285: Adición de modal #modal-evaluacion-desempeno con pestañas para Periodos, Criterios por Puesto, Registrar Evaluación e Historial & Informes.
+   - Lineas 385-625: Implementación de controladores JavaScript para apertura de modal, navegación entre pestañas, envío de formularios (managePerformancePeriod, managePerformanceCriteria, managePerformanceEvaluation) y renderizado dinámico de datos con refreshPerformanceModuleData.
+
+3. MapaDependencias.md
+   - Adición de documentación de entidad y funciones del Módulo de Evaluación del Desempeño Laboral (TAREA RH-05).
+
+4. Auditoria.txt
+   - Migración de [TAREA RH-05] del Grupo 3 (Tareas Pendientes) al Grupo 1 (Tareas Completadas) como ítem 42.
+
+5. Pendientes.md
+   - Actualización del estado de [X] TAREA RH-05. Implementar la evaluación del desempeño de los empleados.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [TAREA RH-06] Implementar el registro de capacitación y desarrollo profesional
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/accounting-service/Code.gs
+   - Lineas 192, 193: Adición de permisos "manageTrainingCourse", "manageTrainingEnrollment", "getEmployeeTrainingHistory", "manageProfessionalDevelopmentPlan", "getTrainingAnalyticsReport" en ROLE_PERMISSIONS para roles RecursosHumanos y Empleado.
+   - Lineas 328-332: Adición de dispatchers en doPost para acciones manageTrainingCourse, manageTrainingEnrollment, getEmployeeTrainingHistory, manageProfessionalDevelopmentPlan, getTrainingAnalyticsReport.
+   - Lineas 1819-2250: Implementación de funciones backend manageTrainingCourse, manageTrainingEnrollment, getEmployeeTrainingHistory, manageProfessionalDevelopmentPlan y getTrainingAnalyticsReport con comentario identificativo de tarea. Soporte para catálogo de cursos, inscripciones, asistencias, notas, certificados Drive, detección de certificados próximos a vencer, planes de desarrollo profesional e informes analíticos.
+
+2. dashboard-recursos-humanos.html
+   - Linea 61: Adición de botón #btn-capacitacion-desarrollo en la barra principal de acciones.

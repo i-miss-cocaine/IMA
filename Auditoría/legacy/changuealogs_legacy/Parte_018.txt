@@ -1,0 +1,216 @@
+   - Inserción y actualización de la entrada formal de auditoría diagnóstica de la Fase 41 detallando la evaluación de concurrencia de IDs con LockService, necesidad de rollback seguro de importaciones, reanudación idempotente de lotes interrumpidos, tracking multifirmante, servicio OCR y centro de control de diagnóstico.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría, Convergencia, Reorganización y Priorización Integral de Tareas en "Pendientes.md"
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. Pendientes.md
+   - Reorganización estructural integral del backlog completo (506 tareas). Mantenimiento de las 33 tareas completadas ([X]) en la Sección I y reorganización por bloques de prioridad de las 473 tareas pendientes en la Sección II (Bloque P0: 156 tareas; Bloque P1: 199 tareas; Bloque P2: 106 tareas; Bloque P3: 12 tareas).
+   - Renumeración consecutiva [TASK-001] a [TASK-473] según orden estricto de precedencia técnica y dependencias, preservando intactos los identificadores de origen [Fxx-Taskxx], descripciones completas, tablas de Sheets, endpoints, configuraciones institucionales y criterios de aceptación sin resumir ni omitir ningún detalle.
+
+2. Auditoria.txt
+   - Inserción de la entrada formal de auditoría documentando la catalogación de 506 tareas, distribución por bloques de prioridad P0 a P3, verificación de no omisión de requerimientos y confirmación de trazabilidad al 100%.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: [TASK-001] [F15-Task01] Motor de Facturación Fiscal SAR, Clasificación Tributaria y Control de CAI
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/accounting-service/Code.gs
+   - Líneas 3317-3365: Ampliación de configurePaymentConcept para soportar tipoTributario, tasaISV, codigoTributario, fechaVigenciaTributaria y requiereValidacionFiscal en la hoja ConceptosCobro.
+   - Líneas 3720-3940: Implementación de configureSARAuthorizedCAI, getSARAuthorizedCAIs y refactorización integral de createFiscalInvoice incorporando LockService, validación de CAI_EXPIRED, CAI_RANGE_EXHAUSTED, desglose de subtotalExento y subtotalGravado, validación de RTN a 14 dígitos y persistencia inmutable en FacturasFiscales.
+   - Actualización de ROLE_PERMISSIONS para Director, Subdirector y Contador, e integración de rutas en doPost.
+
+2. tests/regression/academic-grading-suite.js
+   - Incorporación de aserciones automatizadas para configureSARAuthorizedCAI, validación de CAI_EXPIRED y CAI_RANGE_EXHAUSTED, y desglose tributario exento/gravado en FacturasFiscales. Cobertura: 57/57 pruebas aprobadas.
+
+3. Pendientes.md
+   - Actualización del estado de [TASK-001] de [ ] Pendiente a [X] Completado.
+
+===============================================================================
+REGISTRO DE CAMBIOS - RESTAURACIÓN ARQUITECTURAL Y BACKLOG MAESTRO CONSOLIDADO - Mon Nov 2 2026
+
+Módulo: Arquitectura de Microservicios, Suites de Regresión y Backlog Consolidado
+- Archivos integrados y restaurados:
+  * completadas.md (251 tareas certificadas de Fases 1 a 9).
+  * Pendientes.md (506 tareas estructuradas por prioridad P0 a P3).
+  * backend/accounting-service/Code.gs (Motor contable, planillas y facturación SAR).
+  * backend/developer-service/Code.gs (Consola técnica y suites de pruebas).
+  * Dashboards por rol: contabilidad, secretaría, dirección, recursos humanos, cafetería, tienda.
+  * Controladores cliente: js/accounting.js, js/secretary.js.
+  * Suites de regresión: tests/regression/academic-grading-suite.js (57/57 PASS), tests/regression/modular-dashboard-suite.js (23/23 PASS).
+- Estado de tareas:
+  * [TASK-001] [F15-Task01]: Verificado y completado en backend/accounting-service/Code.gs.
+  * [TASK-002] [F15-Task02]: Siguiente tarea en orden de prioridad P0 para ejecución inmediata.
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS - IMPLEMENTACIÓN [TASK-002] [F15-Task02] - Mon Nov 2 2026
+
+Módulo: Pagos Escolares, Cobros y Facturación Fiscal ([TASK-002] [F15-Task02])
+- Archivos modificados:
+  * backend/accounting-service/Code.gs:
+    - Implementación de previewBatchMonthlyCharges (simulación y pre-visualización de mensualidades).
+    - Implementación de generateBatchMonthlyCharges con LockService, clave de deduplicación de idempotencia y trazabilidad de lotes BATCH-CRG.
+    - Registro de permisos en ROLE_PERMISSIONS (Administrador, Director, Subdirector, Contador) y casos en doPost.
+    - Registro de encabezado CargosEstudiante en getOrCreateSheet.
+  * js/accounting.js:
+    - Exposición de clientes window.previewBatchMonthlyCharges y window.generateBatchMonthlyCharges.
+  * tests/regression/academic-grading-suite.js:
+    - Incorporación de 4 nuevas aserciones automatizadas de regresión para [TASK-002] (61/61 PASS, 100%).
+  * Pendientes.md:
+    - Marcada tarea [TASK-002] [F15-Task02] como [X] Completado.
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS - IMPLEMENTACIÓN [TASK-003] [F15-Task03] - Mon Nov 2 2026
+
+Módulo: Cobros, Pagos y Facturación SAR ([TASK-003] [F15-Task03])
+- Archivos modificados:
+  * backend/accounting-service/Code.gs:
+    - Incorporación de hoja NotasCreditoFiscales en getOrCreateSheet.
+    - Implementación de voidCharge con borrado lógico inmutable y bloqueo ante abonos activos.
+    - Implementación de reversePayment con restitución de saldos en CargosEstudiante y contra-asiento en AsientosContables.
+    - Implementación de issueFiscalCreditNote con control de saldo acreditable vinculado a FacturasFiscales.
+    - Implementación de processPaymentRefund con registro de egreso en MovimientosCajaBancos.
+    - Registro de permisos en ROLE_PERMISSIONS y despachadores en doPost.
+  * js/accounting.js:
+    - Exposición de clientes window.voidCharge, window.reversePayment, window.issueFiscalCreditNote y window.processPaymentRefund.
+  * tests/regression/academic-grading-suite.js:
+    - Incorporación de 6 nuevas aserciones automatizadas de regresión para [TASK-003] (67/67 PASS, 100%).
+  * Pendientes.md:
+    - Marcada tarea [TASK-003] [F15-Task03] como [X] Completado.
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS - IMPLEMENTACIÓN [TASK-004] [F16-Task01] - Mon Nov 2 2026
+
+Módulo: Recursos Humanos y Roles Internos ([TASK-004] [F16-Task01])
+- Archivos modificados:
+  * backend/user-service/Code.gs:
+    - Inicialización de la hoja CatalogoRolesInternos en getOrCreateSheet.
+    - Implementación de manageInternalRoleCatalog (creación y administración de roles internos normalizados).
+    - Implementación de getInternalRoleCatalog (consulta y filtrado de catálogo de responsabilidades).
+    - Adaptación de assignRoleScope para incorporar fechas de vigencia y soporte de suplencias temporales.
+    - Implementación de getInternalRoleAssignments (consulta de asignaciones activas e históricas).
+    - Mapeo de rutas en doPost y permisos en ROLE_PERMISSIONS.
+  * tests/regression/academic-grading-suite.js:
+    - Incorporación de 5 nuevas aserciones automatizadas de regresión para [TASK-004] (72/72 PASS, 100%).
+  * Pendientes.md:
+    - Marcada tarea [TASK-004] [F16-Task01] como [X] Completado.
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS - IMPLEMENTACIÓN [TASK-005] [F16-Task02] - Mon Nov 2 2026
+
+Módulo: Estructura Académica e Integración Institucional ([TASK-005] [F16-Task02])
+- Archivos modificados:
+  * backend/academic-service/Code.gs:
+    - Normalización de la hoja DocentesAreasAcademicas en getOrCreateSheet.
+    - Implementación de assignTeacherToAcademicArea (asignación desacoplada de carga horaria).
+    - Implementación de getTeachersByAcademicArea (consulta de integrantes por área).
+    - Implementación de getAcademicAreasByTeacher (consulta de áreas adscritas por docente).
+    - Implementación de removeTeacherFromAcademicArea (desvinculación lógica inmutable).
+    - Mapeo de rutas en doPost y permisos en ROLE_PERMISSIONS.
+  * tests/regression/academic-grading-suite.js:
+    - Incorporación de 6 nuevas aserciones automatizadas de regresión para [TASK-005] (78/78 PASS, 100%).
+  * Pendientes.md:
+    - Marcada tarea [TASK-005] [F16-Task02] como [X] Completado.
+===============================================================================
+
+===============================================================================
+REGISTRO DE CAMBIOS - IMPLEMENTACIÓN [TASK-006] [F16-Task03] - Mon Nov 2 2026
+
+Módulo: Recursos Humanos y Seguridad Laboral ([TASK-006] [F16-Task03])
+- Archivos modificados:
+  * backend/accounting-service/Code.gs:
+    - Implementación de processEmployeeOffboarding con revocación de accesos en cascada en Usuarios, ExpedientesLaborales, HistorialAdscripciones, AsignacionesAmbitosRoles y DocentesAreasAcademicas.
+    - Cálculo de liquidación laboral preliminar no vinculante conforme al Código de Trabajo.
+    - Emisión de auditoría EMPLOYEE_OFFBOARDED_CASCADED e idempotencia ante re-ejecuciones.
+    - Enlace reactivo en updateEmployeeLaborStatus al cambiar a estado 'Desvinculado' o 'Retirado'.
+  * js/accounting.js:
+    - Exposición de cliente window.processEmployeeOffboarding.
+  * tests/regression/academic-grading-suite.js:
+    - Incorporación de 4 nuevas aserciones automatizadas de regresión para [TASK-006] (82/82 PASS, 100%).
+  * Pendientes.md:
+    - Marcada tarea [TASK-006] [F16-Task03] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREAS: [TASK-007] [F17-Task01] & [TASK-008] [F17-Task02]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Líneas 146: Inicialización de la hoja 'IncidenciasNomina' para registrar bloqueos y anomalías contractuales.
+   - Líneas 4527-4880: Reescritura de calculatePayrollPeriod sustituyendo salario hardcodeado por consulta dinámica de contratos vigentes en ContratosLaborales, cálculo proporcional de salario base por días laborados en el período, registro de incidencias por contrato faltante o superpuesto, e integración de horas extras, tardanzas, ausencias y permisos aprobados con marcado de trazabilidad e idempotencia bajo ScriptLock.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 138-152: Nuevas aserciones automatizadas para validar la eliminación del salario fijo, consulta dinámica de ContratosLaborales, cálculo proporcional, registro de incidencias e integración trazable de novedades.
+3. Pendientes.md:
+   - Líneas 915-992: Marcadas tareas [TASK-007] y [TASK-008] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-009] [F17-Task03]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Línea 147: Ampliación de columnas en PlanillasNomenclatura (PatronalIHSS, PatronalRAP, PatronalINFOP, CostoLaboralTotal).
+   - Líneas 4811-4860: Cálculo independiente de aportaciones patronales (IHSS 7.2%, RAP 1.5%, INFOP 1.0%) y costo laboral institucional total en calculatePayrollPeriod sin afectar el salario neto del empleado.
+   - Líneas 4901-4965: Generación de asiento contable equilibrado en updatePayrollPeriodStatus incorporando Gasto de Aportaciones Patronales (Debe) y Obligaciones Patronales por Pagar (Haber) por partida doble.
+   - Líneas 4995-5065: Inclusión de métricas patronales y costo laboral total institucional en getPayrollPeriodSummary.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 152-160: Aserciones automatizadas para cálculo patronal independiente, costo laboral institucional total y equilibrio contable.
+3. Pendientes.md:
+   - Líneas 995-1030: Marcada tarea [TASK-009] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-010] [F17-Task04]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Líneas 4805-4850: Implementación del motor de retención progresiva anualizada de ISR (Art. 22 del SAR) sustituyendo cálculo plano de 15%, considerando gastos médicos de L 40,000, cotizaciones anuales IHSS/RAP y tramos progresivos (exento, 15%, 20%, 25%).
+   - Líneas 7100-7115: Parametrización oficial de la regla POL-ISR-SAR en getFiscalPolicies sobre PoliticasFiscales.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 161-168: Aserciones automatizadas que validan la eliminación de la tasa plana, deducción médica de ley, aplicación de tramos progresivos del SAR y parametrización fiscal.
+3. Pendientes.md:
+   - Líneas 1034-1067: Marcada tarea [TASK-010] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-011] [F17-Task05]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Línea 205: Habilitación del permiso 'calculateExtraordinaryPayroll' en la matriz RBAC para RecursosHumanos.
+   - Línea 591: Ruteo del endpoint 'calculateExtraordinaryPayroll' en el switch doPost.
+   - Líneas 5115-5320: Implementación completa de calculateExtraordinaryPayroll para cálculo y procesamiento independiente del 13º y 14º mes, períodos de acumulación legal, proporcionalidad por tiempo laborado, deducción de anticipos en AnticiposPrestamosEmpleado y generación de planillas extraordinarias bajo ScriptLock.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 169-178: Aserciones automatizadas para validar endpoint extraordinario, cómputo legal acumulado de 13º y 14º mes, proporcionalidad, descuento de anticipos y emisión de lotes extraordinarios.
+3. Pendientes.md:
+   - Líneas 1071-1107: Marcada tarea [TASK-011] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-012] [F18-Task01]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Líneas 197, 625: Incorporación de 'getPurchaseReceipts' en la matriz de permisos RBAC y ruteo en doPost.
+   - Líneas 6325-6535: Reescritura de recordPurchaseReceipt para cálculo acumulado de recepciones por partida, manejo de estados 'RecibidaParcial' / 'RecibidaTotal' / 'EnDisputa', exclusión de unidades dañadas del inventario conforme e implementación de getPurchaseReceipts.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 179-188: Aserciones automatizadas para validar balance acumulado, estados parciales y totales de recepciones, exclusión de dañados y endpoint getPurchaseReceipts.
+3. Pendientes.md:
+   - Líneas 1116-1152: Marcada tarea [TASK-012] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-013] [F18-Task02]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Líneas 197, 201, 562: Habilitación de 'verifyThreeWayMatch' en permisos RBAC y ruteo en switch doPost.
+   - Líneas 6465-6485: Desacoplamiento de facturas ficticias en recordPurchaseReceipt, removiendo llamada automática a recordAccountsPayableExpense.

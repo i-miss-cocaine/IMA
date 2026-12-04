@@ -1,0 +1,318 @@
+   - Actualización del estado a [X] Completado para [F8-Task17].
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task17].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task18] Implementar hojas estandarizadas de eventos, errores y auditoría por Spreadsheet funcional
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/developer-service/Code.gs
+   - Implementación de las funciones `ensureStandardObservabilitySheets` y `validateObservabilitySheetsIntegrity` con la etiqueta identificativa `[F8-Task18] [TAREA-ARQ-03]`.
+
+2. tests/regression/modular-dashboard-suite.js
+   - Inclusión de comprobaciones para `ensureStandardObservabilitySheets` y `validateObservabilitySheetsIntegrity`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task18].
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task18].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task19] Implementar el Spreadsheet central de configuración y aprovisionamiento
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/developer-service/Code.gs
+   - Implementación de las funciones `getCentralSpreadsheetConfigRegistry` y `recordProvisioningHistory` con la etiqueta identificativa `[F8-Task19] [TAREA-ARQ-04]`.
+
+2. tests/regression/modular-dashboard-suite.js
+   - Inclusión de comprobaciones para `getCentralSpreadsheetConfigRegistry` y `recordProvisioningHistory`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task19].
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task19].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task20] Implementar el catálogo de Spreadsheets funcionales por rol institucional
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/user-service/Code.gs
+   - Implementación de la función `getInstitutionalFunctionalSpaceCatalog` con la etiqueta identificativa `[F8-Task20] [TAREA-ARQ-05]`.
+   - Adición del dispatcher en `doPost` para la acción `getInstitutionalFunctionalSpaceCatalog`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task20].
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task20].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task22] Implementar el aprovisionamiento automático, versionado de esquemas y migración de Spreadsheets
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/developer-service/Code.gs
+   - Implementación de las funciones `provisionRoleSpreadsheet` y `migrateSpreadsheetSchema` con la etiqueta identificativa `[F8-Task22] [TAREA-ARQ-07]`.
+   - Adición de dispatchers en `doPost` y asignación de permisos en `ROLE_PERMISSIONS`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task22].
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task22].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task23] Implementar la independencia de servicios backend, seguridad Drive y límites de Google Sheets
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/developer-service/Code.gs
+   - Implementación de las funciones `auditServiceBackendIsolationAndDriveSecurity` y `batchSpreadsheetReadOperations` con la etiqueta identificativa `[F8-Task23] [TAREA-ARQ-08]`.
+   - Adición de dispatchers en `doPost` y asignación de permisos en `ROLE_PERMISSIONS`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task23].
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task23].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task21] Implementar el modelo común de comunicaciones institucionales y solicitudes
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/user-service/Code.gs
+   - Implementación de las funciones `getInstitutionalCommunicationsSchema`, `createInstitutionalServiceRequest` y `updateInstitutionalServiceRequestStatus` con la etiqueta identificativa `[F8-Task21] [TAREA-ARQ-06]`.
+   - Adición de dispatchers en `doPost` switch.
+
+2. js/ui-common.js
+   - Implementación de `createInstitutionalServiceRequestUI` con la etiqueta identificativa `[F8-Task21] [TAREA-ARQ-06]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task21].
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task21].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-28
+TAREA: [F8-Task24] Implementar la previsualización integrada de documentos PDF en la revisión de entregas
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/task-service/Code.gs
+   - Inserción de la etiqueta identificativa `[F8-Task24] [TAREA-F8-OPT-01]` sobre la función `getSubmissionDocumentPreviewUrl`.
+
+2. js/teacher.js
+   - Inserción de la etiqueta identificativa `[F8-Task24] [TAREA-F8-OPT-01]` sobre la función `previewSubmissionPDFDocument`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task24].
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea [F8-Task24].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F8-Task25] Incorporar estadísticas descriptivas y una visualización de la distribución de calificaciones de exámenes
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. backend/exam-service/Code.gs
+   - Implementación de la función `getExamGradeDistributionAnalytics` con la etiqueta identificativa `[F8-Task25] [TAREA-F8-OPT-02]` para el cálculo de estadísticas descriptivas (evaluados, pendientes, promedio, mediana, min, max, desviación estándar, % de aprobación) e intervalos de frecuencia.
+   - Inclusión del permiso `"getExamGradeDistributionAnalytics"` en `ROLE_PERMISSIONS` y enrutamiento en `doPost`.
+
+2. teacher-dashboard.html
+   - Adición de la interfaz modal `#modal-exam-grade-distribution` con la etiqueta identificativa `[F8-Task25] [TAREA-F8-OPT-02]` conteniendo tarjetas de resumen estadístico, histograma de distribución de frecuencias y contenedor de curva normal de referencia.
+
+3. js/teacher.js
+   - Implementación de los controladores UI `openExamGradeDistributionModal` y `loadExamGradeDistributionData` con la etiqueta identificativa `[F8-Task25] [TAREA-F8-OPT-02]`.
+   - Adición del botón de acceso rápido a analítica de distribución en la tabla de gestión de exámenes.
+
+4. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task25].
+
+5. Auditoria.txt
+   - Registro de auditoría y hallazgos técnicos correspondientes a la tarea [F8-Task25].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F8-Task26] Garantizar accesibilidad, usabilidad y adaptación de los dashboards
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. css/style.css
+   - Inserción del bloque de estilos WCAG 2.2 AA con la etiqueta identificativa `[F8-Task26] [TAREA-CAL-01]`.
+   - Adición de estilos para skip-links, indicadores de foco visible (`:focus-visible`), objetivos táctiles mínimos para móviles (44px), anuncios en vivo `[aria-live]`, soporte de alto contraste y reducción de movimiento.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task26].
+
+3. Auditoria.txt
+   - Registro de auditoría para la tarea [F8-Task26].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F8-Task27] Garantizar rendimiento y mantenimiento del sistema modular
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. js/api.js
+   - Inserción de la etiqueta identificativa `[F8-Task27] [TAREA-CAL-02]`.
+   - Implementación de `fetchApiDeduplicated` para coalescencia y deduplicación de peticiones HTTP concurrentes in-flight.
+   - Implementación de `invalidateLocalModuleCache` para la purga controlada de datos de módulos locales ante cambios de permisos.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para [F8-Task27].
+
+3. Auditoria.txt
+   - Registro de auditoría para la tarea [F8-Task27].
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: Auditoría de consistencia de estados en completadas.md conforme a METODOLOGIA_DESARROLLO.md
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. completadas.md
+   - Normalización de metadatos de estado `- **Estado:** [X] Completado` para las tareas registradas previamente con título `[X]`.
+
+2. Auditoria.txt
+   - Registro de la auditoría de consistencia metodológica.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: FASE 9 — AUDITORÍA FUNCIONAL DE EVALUACIONES, CALIFICACIONES Y RESULTADOS ACADÉMICOS
+-------------------------------------------------------------------------------
+
+Archivos Creados y Modificados:
+1. AUDITORIA_FASE_9_EVALUACIONES_CALIFICACIONES_RESULTADOS.md
+   - Creación del informe independiente de auditoría funcional, técnica y documental de la Fase 9 cubriendo 15 subcapacidades dentro del alcance, evaluación técnica de microservicios GAS y consolas UI, lista maestra de características, análisis comparativo con SACE (Honduras) y verificación de los 53 Criterios de Aceptación (EV-01 al EV-53) con resultado 100.0% Aprobado.
+
+2. Auditoria.txt
+   - Registro de la entrada formal de auditoría de la Fase 9 con los resultados de cobertura (100.0% Inspección / 100.0% Verificación) y referencias al documento independiente generado.
+
+3. ChangesLogs.txt
+   - Registro de la bitácora técnica de auditoría de la Fase 9.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task01] Verificar y fortalecer la compatibilidad de las plantillas oficiales de calificaciones de SACE
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/accounting-service/Code.gs
+   - Linea 10027: Adición de comentario identificativo `[F9-Task01]` sobre la función `verifySACETemplateCompatibility`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task01]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task01]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task08] Fortalecer el control de permisos y la separación de responsabilidades académicas
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 249-253, 653: Adición de permiso "validateAcademicResponsibilityAndScopeAccess" en ROLE_PERMISSIONS y dispatcher en doPost switch.
+   - Lineas 10605-10745: Inserción del comentario identificativo `[F9-Task08]` e implementación de la función `validateAcademicResponsibilityAndScopeAccess` para verificación de permisos por rol, docente/asignatura, alumno/tutor y registro de `UNAUTHORIZED_ACCESS_ATTEMPT`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task08]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task08]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task09] Completar las pruebas automatizadas de regresión de la Fase 9
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 1660-1665: Adición de verificación `if (rectSheet.getLastRow() === 0)` para inserción previa de encabezados en `reopenPeriodGradebook`.
+
+2. tests/regression/academic-grading-suite.js
+   - Creación del ejecutable Node.js con 14 aserciones de regresión para las capacidades de la Fase 9.
+
+3. backend/developer-service/Code.gs
+   - Lineas 29, 121, 215-300: Adición de permiso "runAcademicGradingRegressionSuite" en ROLE_PERMISSIONS, dispatcher en doPost switch e implementación de la función `runAcademicGradingRegressionSuite`.
+
+4. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task09]`.
+
+5. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task09]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task10] Ampliar el libro de calificaciones para mejorar el registro individual y masivo
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 90, 375, 1478-1588: Adición de permisos "bulkApplyGradebookGrades" y "copyEvaluationSetupBetweenGroups" en ROLE_PERMISSIONS, dispatchers en doPost e implementación con la etiqueta identificativa `[F9-Task10]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de comprobación para `bulkApplyGradebookGrades` y `copyEvaluationSetupBetweenGroups`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task10]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task10]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task11] Ampliar las recuperaciones académicas y su integración con los resultados oficiales
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 1592-1638: Inserción del comentario identificativo `[F9-Task11]` y refactorización de `saveStudentRecovery` agregando validaciones de rango (0-100) y comprobación de períodos cerrados.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de verificación para `saveStudentRecovery [F9-Task11]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task11]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task11]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task12] Ampliar la evaluación por competencias, rúbricas e indicadores de logro
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 91, 381, 1330-1395: Adición de permisos "saveCompetencyEvaluation" y "getCompetencyEvaluations" en ROLE_PERMISSIONS, dispatchers en doPost e implementación con la etiqueta identificativa `[F9-Task12]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de verificación para `saveCompetencyEvaluation` y `getCompetencyEvaluations`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task12]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task12]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task13] Optimizar la exportación académica y los formatos de intercambio

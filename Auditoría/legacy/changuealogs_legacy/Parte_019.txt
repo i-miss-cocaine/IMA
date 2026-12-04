@@ -1,0 +1,169 @@
+   - Líneas 6725-6970: Implementación de la función verifyThreeWayMatch (análisis partida por partida, detección de sobreprecios, sobrefacturaciones, artículos no ordenados y estados de conciliación) e integración en recordAccountsPayableExpense con bloqueo automático de obligaciones con discrepancias.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 189-198: Aserciones automatizadas para Three-Way Matching, detección de sobreprecios, cantidades que exceden recepción física, bloqueo por discrepancia y desacoplamiento de factura ficticia.
+3. Pendientes.md:
+   - Líneas 1160-1200: Marcada tarea [TASK-013] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-014] [F18-Task03]
+ARCHIVOS MODIFICADOS:
+1. js/accounting.js:
+   - Líneas 786-1230: Reescritura completa de renderComprasModule implementando navegación por subpestañas, indicadores en tiempo real, renderComprasSolicitudesView, renderComprasCotizacionesView, renderComprasOrdenesView, renderComprasRecepcionesView, renderComprasThreeWayView (con executeThreeWayMatchTest) y renderComprasProveedoresView conectadas asíncronamente con el backend.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 199-206: Aserciones automatizadas para navegación de subpestañas de compras, renderizado de solicitudes/cotizaciones/órdenes/recepciones, interfaz visual Three-Way Match y directorio de proveedores.
+3. Pendientes.md:
+   - Líneas 1209-1247: Marcada tarea [TASK-014] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-015] [F18-Task04]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Línea 154: Ampliación de columnas en OrdenesCompra agregando 'SolicitanteUserId', 'VersionDocumental' y 'ArchivoPdfUrl'.
+   - Líneas 197, 201, 624: Habilitación de 'generatePurchaseOrderPDF' en permisos RBAC y switch doPost.
+   - Líneas 6235-6265: createPurchaseOrder inicializa estado en 'Borrador' y versión documental '1.0'.
+   - Líneas 6268-6330: approvePurchaseOrder amplía ciclo a 13 estados formales y bloquea transiciones a 'Emitida' o 'EnviadaProveedor' sin aprobación previa formal.
+   - Líneas 6332-6420: Implementación de generatePurchaseOrderPDF con estructura formal de New Generation, desglose tributario, cálculo de subtotales y versionado documental incremental.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 207-216: Aserciones automatizadas para validar función generatePurchaseOrderPDF, columnas de versionado documental, ciclo de 13 estados, validación de bloqueo de emisión no aprobada y membrete oficial.
+3. Pendientes.md:
+   - Líneas 1250-1278: Marcada tarea [TASK-015] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-016] [F18-Task06]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Línea 141: Ampliación de columnas en CuentasPorPagarGastos ('TotalMonto', 'SaldoPendiente', 'TotalAbonado', 'FechaEmision', 'FechaRecepcion').
+   - Líneas 197, 201, 563-565: Habilitación de 'recordSupplierPayment', 'applySupplierCreditNote' y 'getSupplierAccountsPayableSummary' en permisos RBAC y switch doPost.
+   - Líneas 7073-7095: recordAccountsPayableExpense inicializa TotalMonto, SaldoPendiente y TotalAbonado.
+   - Líneas 7115-7280: Implementación de recordSupplierPayment con control de sobrepagos y asiento contable por partida doble, applySupplierCreditNote con prevención de duplicados y getSupplierAccountsPayableSummary para clasificación cronológica de vencimientos.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 217-226: Aserciones automatizadas para validar registro de abonos a proveedores, control de sobrepagos, aplicación de notas de crédito comerciales, clasificación de vencimientos y actualización de estados.
+3. Pendientes.md:
+   - Líneas 1281-1319: Marcada tarea [TASK-016] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-11-02
+TAREA: [TASK-017] [F18-Task07]
+ARCHIVOS MODIFICADOS:
+1. backend/accounting-service/Code.gs:
+   - Línea 156: Inclusión de inicialización de hoja PresupuestosInstitucionales en getOrCreateSheet con 8 columnas estándar.
+   - Líneas 199, 201, 628: Habilitación de 'modifyPurchaseOrderAmount' en permisos RBAC y switch doPost.
+   - Líneas 6270-6395: Modificación de approvePurchaseOrder con ScriptLock, verificación atómica de saldo disponible en PresupuestosInstitucionales, reserva de compromiso presupuestario, gestión de sobregiros extraordinarios auditados con log BUDGET_OVERRUN_ALERT y liberación de compromiso ante cancelación formal.
+   - Líneas 6397-6490: Implementación de modifyPurchaseOrderAmount con ScriptLock para ajuste autorizado de importe de orden de compra y ajuste compensatorio en montoComprometido.
+   - Líneas 7300-7350: Modificación de recordAccountsPayableExpense con transferencia atómica de montoComprometido hacia montoEjecutado al vincular factura a orden de compra aprobada.
+2. tests/regression/academic-grading-suite.js:
+   - Líneas 209-216: Aserciones automatizadas para validar reserva de compromiso presupuestario en approvePurchaseOrder, bloqueo por insuficiencia presupuestaria, sobregiros autorizados, liberación ante cancelación y función modifyPurchaseOrderAmount.
+3. Pendientes.md:
+   - Líneas 1320-1370: Marcada tarea [TASK-017] como [X] Completado.
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREA: [TASK-018] [F18-Task20] Implementar suite automatizada de pruebas y regresión integral de compras
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Inclusión de la acción 'runPhase18PurchasingAndSuppliersRegressionSuite' en la matriz de permisos ROLE_PERMISSIONS para los roles Director, Subdirector y Contador (Administrador con acceso universal '*').
+   - Inclusión del caso 'runPhase18PurchasingAndSuppliersRegressionSuite' en el despachador de peticiones doPost.
+   - Declaración de la función 'runPhase18PurchasingAndSuppliersRegressionSuite(payload)' que ejecuta una batería de 8 casos de prueba automatizados:
+     * REG-F18-01-SUPPLIERS-AND-RTN: Validación de RTN hondureño de 14 dígitos numéricos y control preventivo sobre proveedores inactivos.
+     * REG-F18-02-PURCHASE-REQUESTS-AND-QUOTES: Flujo de solicitudes, cotizaciones de proveedores y comparativa de ofertas side-by-side.
+     * REG-F18-03-PURCHASE-ORDERS-APPROVAL-AND-PDF: Verificación de control AUTO_APPROVAL_BLOCKED, umbral de L 50,000 (HIGH_VALUE_APPROVAL_REQUIRED) y formato oficial con identidad 'New Generation Bilingual School and Institute'.
+     * REG-F18-04-PARTIAL-RECEIPTS-AND-KARDEX: Entregas escalonadas, prevención de cierre prematuro a RecibidaTotal antes de completar el 100% y segregación física a Kardex.
+     * REG-F18-05-THREE-WAY-MATCHING: Detección de sobreprecios unitarios y exceso de cantidades facturadas con bloqueo en BloqueadoPorDiscrepancia.
+     * REG-F18-06-ACCOUNTS-PAYABLE-AND-CREDIT-NOTES: Abonos parciales, cálculo exacto de saldo pendiente, rechazo de sobrepagos OVERPAYMENT_REJECTED y aplicación de notas de crédito.
+     * REG-F18-07-BUDGET-COMMITMENT-AND-DOUBLE-ENTRY: Ciclo de reserva presupuestaria (montoComprometido) y verificación de equilibrio por partida doble en asientos contables (totalDebe === totalHaber).
+     * REG-F18-08-E2E-PURCHASING-LIFECYCLE-FLOW: Ejecución integral del ciclo completo desde solicitud hasta pago y asiento contable balanceado en 10 etapas secuenciales.
+2. En backend/developer-service/Code.gs:
+   - Incorporación de 'runPhase18PurchasingAndSuppliersRegressionSuite' en ROLE_PERMISSIONS para el rol Desarrollador.
+   - Registro de la acción en el switch de operaciones de doPost.
+   - Implementación de 'runPhase18PurchasingAndSuppliersRegressionSuite(payload)' para su monitorización desde la consola técnica de desarrollador.
+3. En tests/regression/academic-grading-suite.js:
+   - Adición de 6 aserciones de regresión para validar la presencia de la función en ambos servicios backend, los 8 identificadores de prueba, las validaciones de Three-Way Match, bloqueo de sobrepagos y balance por partida doble.
+   - Ejecución exitosa con 142/142 pruebas pasadas (100.0%).
+4. En Pendientes.md:
+   - Actualización del estado de [TASK-018] de pendiente a completado [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-11-03
+TAREA: [TASK-020] [F19-Task02] Implementación del flujo completo de devolución y recepción de activos bajo custodia
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- js/accounting.js
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Implementación de la función 'returnAssetCustody' protegida por 'LockService.getScriptLock()' con timeout de 15 segundos.
+   - Vinculación obligatoria a la asignación activa en 'AsignacionesActivos', registrando 'FechaDevolucion', responsable de recepción ('recibidoPor' / 'receptorUserId'), ubicación de entrega y acta de finiquito.
+   - Validación y normalización de estados de condición física: 'Nuevo', 'Bueno', 'Regular', 'Dañado', 'Incompleto', 'RequiereReparacion'.
+   - Generación automática de orden de mantenimiento técnico en 'MantenimientoOrdenes' cuando el activo es recibido con daños o averías ('Dañado', 'Incompleto', 'RequiereReparacion'), actualizando su estado a 'maintenance' y bloqueando su reasignación inmediata.
+   - Liberación de custodia a estado 'available' y vaciado de custodio actual cuando el activo se recibe conforme ('Nuevo', 'Bueno', 'Regular').
+   - Emisión de identificador inmutable de acta de entrega-recepción ('ACTA-DEV-...').
+   - Actualización de 'assignAssetCustody' con validación estricta de estado operativo: rechaza asignación si el activo no está en estado 'available' o si ya posee una custodia activa previa sin devolución formal ('ASSET_ALREADY_ASSIGNED').
+   - Registro de 'returnAssetCustody' en 'ROLE_PERMISSIONS' para roles autorizados ('Director', 'Subdirector', 'Contador', 'Desarrollador') y en el enrutador 'doPost'.
+2. En js/accounting.js:
+   - Inclusión del botón contextual 'Devolver' en la tabla de activos patrimoniales cuando el bien tiene custodio asignado o estado 'assigned'.
+   - Implementación del controlador interactivo 'handleDevolverCustodia' que solicita confirmación del custodio, responsable receptor, condición física de reingreso y observaciones de entrega, invocando 'returnAssetCustody' y alertando sobre órdenes técnicas o actas generadas.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 7 aserciones verificando función 'returnAssetCustody', rechazo sin asignación activa ('CUSTODY_ASSIGNMENT_NOT_FOUND'), rechazo de duplicados ('CUSTODY_ALREADY_RETURNED'), bloqueo de reasignación sin disponibilidad ('ASSET_ALREADY_ASSIGNED'), generación automática de orden de mantenimiento técnico, acta formal 'ACTA-DEV-' e integración en cliente 'js/accounting.js'. Suite superada al 100% (156/156 pruebas).
+4. En Pendientes.md:
+   - Actualización del estado de [TASK-020] a completado [X].
+===============================================================================
+FECHA: 2025-11-03
+TAREA: [TASK-019] [F19-Task01] Corrección integral del control de existencias multialmacén
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- js/accounting.js
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Reestructuración de 'recordInventoryMovement' con protección de concurrencia mediante LockService.getScriptLock() (timeout 15s).
+   - Cálculo estricto de 'currentStockLocal' filtrando exclusivamente por 'itemCodigo' y 'targetUbicacion' (normalizado con 'Bodega General' como estándar para históricos o sin ubicación explícita).
+   - Validación de stock suficiente en la ubicación de origen: los movimientos de salida (Salida, Consumo, Baja, Préstamo, TransferenciaSalida) se rechazan si la existencia local es menor a la solicitada, sin afectar el saldo de otras bodegas.
+   - Cálculo simultáneo y retorno del stock consolidado institucional sumando los saldos finales de todas las ubicaciones físicas del artículo.
+   - Reestructuración de 'getInventoryKardex' con filtrado multidimensional por artículo, categoría, almacén/ubicación ('ubicacionResponsable' / 'ubicacionId' / 'almacenId') y fechas. Generación de 'resumenPorUbicacion', 'resumenExistencias' consolidado y mapa 'existenciasMultialmacen'.
+   - Adaptación de 'transferInventoryStock' para asegurar que la salida descuenta de la ubicación origen y la entrada incrementa en la ubicación destino con lote de trazabilidad común, manteniendo constante el total institucional.
+   - Adaptación de 'reconcilePhysicalCount' para cotejar el stock teórico contra la ubicación auditada ('targetAlmacen') y generar los ajustes en esa misma bodega.
+2. En js/accounting.js:
+   - Modificación de 'loadKardexData' para aceptar 'filtroUbicacion' opcional y renderizar la tarjeta de resumen con existencias por almacén individual y total consolidado institucional.
+   - Inclusión de columnas 'Stock Ant.', 'Stock Nuevo', 'Ubicación / Almacén' y 'Observaciones' con alertas visuales de stock bajo.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 7 aserciones para verificar el cálculo local por ubicación, validación de stock local, consolidado institucional, transferencias atómicas y conciliación por bodega. Suite superada con 149/149 pruebas (100.0%).
+4. En Pendientes.md:
+   - Actualización del estado de [TASK-019] a completado [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-038] [F22-Task01] & [TASK-039] [F22-Task02]
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/user-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Implementación de 'validateFileBinaryIntegrity(fileData, fileName, options)' con validación de Magic Bytes (PDF %PDF-, JPEG 0xFFD8FF, PNG, WEBP, ZIP/OOXML), rechazo de extensiones peligrosas (.exe, .bat, .cmd, .sh, .apk, etc.), límite de 10MB y rechazo de archivos vacíos.
+   - Integración de 'validateFileBinaryIntegrity' en 'uploadPaymentVoucher'.
+   - Implementación de 'computeDocumentSHA256(contentOrBase64)' para cálculo criptográfico de integridad documental.
+   - Incorporación de columna 'sha256Hash' en 'DocumentosEscolaresEmitidos' (columna 15) dentro de 'generateSchoolDocument', 'verifySchoolDocumentByCUV' y 'getIssuedSchoolDocuments'.
+2. En backend/user-service/Code.gs:
+   - Implementación de 'validateFileBinaryIntegrity(fileData, fileName, options)' idéntica para validación de adjuntos en formularios.
+   - Integración de 'validateFileBinaryIntegrity' en 'submitInstitutionalFormRequest' para procesar adjuntoData y adjuntoNombre con subida segura a Google Drive.
+   - Implementación de 'computeDocumentSHA256(contentOrBase64)' para integridad de firmas.

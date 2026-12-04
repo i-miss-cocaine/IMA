@@ -1,0 +1,142 @@
+1. AUDITORIA_FASE_32_EDITOR_VISUAL_PDF_CAMPOS_SUPERPUESTOS.md
+   - Creación del informe exhaustivo de auditoría de la Fase 32. Incluye identificación y alcance (A), inventario de 11 áreas de capacidades (B), estado actual detallado y sistema de coordenadas porcentuales (C), comparación funcional externa con Acrobat, Foxit y Jotform (D), lista maestra de características CAR-01 a CAR-15 (E), resultados de pruebas obligatorias PDF-01 a PDF-30 (F), brechas técnicas y riesgos (G), plan de resolución priorizado (H), métricas cuantitativas de cobertura (I) y conclusiones con dictamen de certificación (J).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 13 tareas técnicas de la Fase 32 ([F32-Task01] a [F32-Task13]) organizadas estrictamente por prioridad (P0, P1, P2) y orden secuencial de ejecución al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 31.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 32 detallando la evaluación de los componentes del editor visual, el renderizador PDF.js en Canvas, la persistencia en PlantillasEscolares y el estampador CUV.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 33: Formularios Institucionales y Trámites Digitales
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_33_FORMULARIOS_INSTITUCIONALES_TRAMITES_DIGITALES.md
+   - Creación del informe exhaustivo de auditoría de la Fase 33. Incluye identificación y alcance (A), inventario de implementación y tablas relacionales (B), evaluación detallada de las 16 subcapacidades funcionales (C), comparación funcional con soluciones de gestión documental (D), lista maestra de características CAR-F33-01 a CAR-F33-16 (E), resultados de pruebas obligatorias F24-01 a F24-24 (F), riesgos técnicos y dependencias (G), plan de resolución priorizado (H), métricas cuantitativas de cobertura (I) y conclusiones con dictamen de certificación (J).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 10 tareas técnicas de la Fase 33 ([F33-Task01] a [F33-Task10]) organizadas estrictamente por prioridad (P0, P1, P2) y orden secuencial de ejecución organizadas estrictamente por prioridad (P0, P1, P2) y orden secuencial al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 32.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 33 detallando la evaluación de los componentes de trámites, flujos de aprobación y legajos documentales en backend y cliente.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 34: Bandejas de Entrada y Salida, Revisión y Firmas
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_34_BANDEJAS_REVISION_FIRMAS.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 34. Incluye identificación y alcance (A), inventario real y componentes identificados (B), evaluación detallada por subcapacidad F34-01 a F34-12 (C), matriz maestra de características CAR-F34-01 a CAR-F34-10 (D), criterios de aceptación y resultados de escenarios PT-F34-01 a PT-F34-08 (E), plan de resolución priorizado en 3 bloques (F), cobertura cuantitativa y dictamen de certificación (G).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 11 tareas técnicas convergentes de la Fase 34 ([F34-Task01] a [F34-Task11]) organizadas estrictamente por prioridad (P0: Task01-Task04, P1: Task05-Task09, P2: Task10-Task11) y orden secuencial de ejecución (1 a 11) con parámetros institucionales configurables al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 33.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 34 detallando la inspección de bandejas personales y departamentales, el escenario integral de justificaciones de inasistencia, la desconexión de registros de asistencia y el análisis legal de firmas bajo el Decreto 149-2013.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 35: Importador Inteligente de Excel, CSV y Hojas de Cálculo
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_35_IMPORTADOR_INTELIGENTE.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 35. Incluye identificación y alcance (A), inventario técnico (B), evaluación detallada por subcapacidad F35-01 a F35-20 (C), comparación funcional con PowerSchool, Odoo y Xero (D), lista maestra de características CAR-F35-01 a CAR-F35-20 (E), resultados de pruebas obligatorias PT-F35-01 a PT-F35-12 (F), brechas y riesgos (G), plan de resolución priorizado en 3 bloques (H), cobertura cuantitativa y dictamen de certificación (I).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 14 tareas técnicas convergentes de la Fase 35 ([F35-Task01] a [F35-Task14]) organizadas estrictamente por prioridad (P0: Task01-Task09, P1: Task10-Task14) y orden secuencial de ejecución (1 a 14) con parámetros institucionales configurables al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 34.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 35 detallando la evaluación de SheetJS en cliente, endpoints en accounting-service, pérdida de formato en identificadores numéricos, carencia de interfaz de mapeo semántico interactivo y falta de reversión segura.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 35 (Parte B): Registro Central de Identificadores y Reglas de Numeración
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_35_REGISTRO_CENTRAL_IDENTIFICADORES_NUMERACION.md
+   - Creación del informe exhaustivo de auditoría independiente. Incluye identificación y alcance (A), estado actual e inventario real con tabla de clasificadores (B), comparación funcional externa con Frappe, Odoo y PowerSchool (C), lista maestra de características CAR-ID-01 a CAR-ID-20 (D), brechas y riesgos técnicos identificados (E), resultados de la matriz de pruebas obligatorias PT-ID-01 a PT-ID-24 (F), plan de resolución priorizado en 2 bloques (G), cobertura cuantitativa y dictamen de certificación (H).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 7 tareas técnicas del Registro Central de Identificadores ([F35-ID-Task01] a [F35-ID-Task07]) organizadas estrictamente por prioridad (P0: Task01 a Task05; P1: Task06 a Task07) y orden secuencial de ejecución (1 a 7) al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 35 (importador).
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica detallando la inspección de generateInstitutionalId, SecuenciasIDs, proliferación de más de 150 puntos de generación con Date.now(), falta de ámbitos por sede y ausencia de soporte para los 5 casos normativos de importación.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 37: Aislamiento de Datos y Asignación por Departamento
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_37_AISLAMIENTO_DATOS_ASIGNACION_DEPARTAMENTOS.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 37. Incluye identificación y alcance (A), inventario técnico encontrado (B), estado funcional actual F37-01 a F37-12 (C), esquema de arquitectura real de aislamiento (D), comparación funcional externa con Moodle y Odoo (E), lista maestra de características CAR-F37-01 a CAR-F37-12 (F), resultados de la matriz de pruebas funcionales PT-F37-01 a PT-F37-32 (G), hallazgos y riesgos identificados (H), plan de resolución priorizado en 2 bloques (I), cobertura cuantitativa y dictamen de certificación (J).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 8 tareas técnicas convergentes de la Fase 37 ([F37-Task01] a [F37-Task08]) organizadas estrictamente por prioridad (P0: Task01-Task05, P1: Task06-Task08) y orden secuencial de ejecución (1 a 8) con parámetros institucionales configurables al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 35.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 37 detallando la evaluación de enrutamiento central, CatalogoSpreadsheets, validación de permisos en servidor, exposición de campos en consultas cruzadas y prevención de escrituras cruzadas.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 38: Ayuda Contextual, Metadatos y Aprendizaje de la Interfaz
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_38_AYUDA_CONTEXTUAL_METADATOS_APRENDIZAJE.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 38. Incluye identificación y alcance (A), estado actual e inventario técnico (B), evaluación detallada por subcapacidad F38-01 a F38-14 (C), matriz maestra de características CAR-F38-01 a CAR-F38-14 (D), resultados de la matriz de pruebas funcionales PT-F38-01 a PT-F38-25 (E), plan de resolución priorizado en 2 bloques (F), cobertura cuantitativa con fórmulas independientes (inspección, ejecución, verificación) y dictamen de certificación (G).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 11 tareas técnicas convergentes de la Fase 38 ([F38-Task01] a [F38-Task11]) organizadas estrictamente por prioridad (P0: Task02, Task01, Task04, Task05; P1: Task03, Task06-Task10; P2: Task11) y orden secuencial de ejecución (1 a 11) con parámetros institucionales configurables al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 37.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 38 detallando la inspección de guías interactivas, accesibilidad WCAG 2.2 AA en tooltips, persistencia en servidor de preferencias de usuario y catálogo central de metadatos de interfaz.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 39: Digitalización Asistida y Transición desde Archivos Tradicionales
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_39_DIGITALIZACION_TRANSICION.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 39. Incluye identificación y alcance (A), inventario de capacidades encontradas (B), estado funcional detallado 3.1 a 3.12 (C), comparación funcional con Alfresco y Laserfiche (D), lista maestra de características CAR-F39-01 a CAR-F39-14 (E), resultados de la matriz de pruebas P01 a P26 (F), plan de resolución priorizado en 2 bloques (G), métricas cuantitativas independientes de cobertura (inspección, ejecución, verificación) y dictamen de certificación (H).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 18 tareas técnicas de la Fase 39 ([F39-Task01] a [F39-Task18]) organizadas estrictamente por prioridad (P0: Task01, Task03, Task04, Task05, Task02, Task06, Task07; P1: Task08 a Task17; P2: Task18) y orden secuencial de ejecución (1 a 18) al final del archivo, con parámetros institucionales configurables para opciones disputadas, manteniendo íntegras todas las tareas anteriores de las Fases 10 a 38.
+
+3. Auditoria.txt
+   - Actualización de la entrada formal de auditoría diagnóstica de la Fase 39 detallando la evaluación de plantillas CUV, custodia de expedientes originales, inventario documental de legados, deduplicación criptográfica por SHA-256, OCR, conversión de DOCX a plantillas, asistente para formularios, bandeja de similares y tablero directivo de supervisión de avance por departamento.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 40: Seguridad Documental, Trazabilidad y Conservación
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_40_SEGURIDAD_DOCUMENTAL_TRAZABILIDAD_Y_CONSERVACION.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 40. Incluye identificación y alcance (A), inventario de capacidades encontradas (B), estado funcional detallado F40-01 a F40-26 (C), resultados de la matriz de pruebas integrales E2E-01 a E2E-06 (D), comparación funcional externa de seguridad documental (E), lista maestra de características CAR-F40-01 a CAR-F40-08 (F), análisis de brechas y matriz de riesgos (G), plan de resolución priorizado en 3 bloques (H), métricas cuantitativas independientes de cobertura (inspección y verificación) y dictamen de certificación (I), y registro consolidado de avance estructurado (J).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 23 tareas técnicas de la Fase 40 ([F40-Task01] a [F40-Task23]) organizadas estrictamente por prioridad (P0: Task01 a Task14; P1: Task15 a Task21; P2: Task22 a Task23) y orden secuencial de ejecución (1 a 23) al final del archivo, manteniendo íntegras todas las tareas anteriores de las Fases 10 a 39.
+
+3. Auditoria.txt
+   - Inserción y actualización de la entrada formal de auditoría diagnóstica de la Fase 40 detallando la evaluación de permisos granulares, streaming seguro, integridad SHA-256, rol de auditor de solo lectura, vinculación criptográfica de firmas, trazabilidad de descargas, retención WORM, doble autorización y ciclo de vida de conservación.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 41: Pruebas Integrales y Aceptación de la Digitalización
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_41_PRUEBAS_INTEGRALES_DIGITALIZACION.md
+   - Creación del informe exhaustivo de auditoría independiente de la Fase 41. Incluye identificación y alcance (A), estado actual e inventario técnico (B), comparación funcional externa con PowerSchool, Adobe y DocuSign (C), lista maestra de características CAR-F41-01 a CAR-F41-08 (D), resultados de la matriz de pruebas integrales E2E-41-01 a E2E-41-12 (E), plan de resolución priorizado en 3 bloques (F), métricas cuantitativas independientes de cobertura (inspección, ejecución, verificación) y dictamen de certificación (G), y registro consolidado de avance estructurado (H).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 11 tareas técnicas de la Fase 41 ([F41-Task01] a [F41-Task11]) organizadas estrictamente por prioridad (P0: Task03, Task02, Task01, Task04; P1: Task07, Task05, Task06, Task08; P2: Task10, Task09, Task11) y orden secuencial de ejecución (1 a 11) al final del archivo, manteniendo íntegras todas las tareas anteriores de las Fases 10 a 40.
+
+3. Auditoria.txt

@@ -137,3 +137,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Publicación atómica de segmentos, índice y registros de continuidad.
 - Restan 17 archivos pendientes estimados.
 - Siguiente: `Auditoría/legacy/changuealogs_legacy.txt`.
+
+
+## 21. Avance de PROC-IMA-001 — C3.056
+- Fase C-5 changuealogs_legacy.txt: CERRADA; 315,574 caracteres preservados en 20 segmentos exactos, máximo 16,000.
+- Publicación atómica de segmentos, índice y registros de continuidad.
+- Restan 16 archivos pendientes estimados.
+- Siguiente: `Auditoría/legacy/completadas.md`.

@@ -1,0 +1,262 @@
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 4915-4955: Implementación de window.auditAndFixAccessibility() para auditoría en tiempo de ejecución conforme a WCAG 2.2 AA, inyección de atributos aria-label en botones de solo icono y atributos role="dialog" en modales.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-19] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-20] Completar la adaptación móvil y el comportamiento responsivo
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 4920-4960: Implementación de window.setupResponsiveMobileViewportAdapters() para envolventes de desplazamiento en tablas, límites de altura en modales móviles y debouncing en el evento resize del navegador.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-20] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-04] Indicador e Badge de Frescura de Datos Sincronizados con Trigger Manual
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 5125-5170: Optimización de window.renderDataFreshnessBadge con cálculo de tiempo relativo ("Hace X min"), remoción de instancias previas e integración de re-renderizado al completar la sincronización manual.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-04] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-07] Indicador Discreto de Estado de Conexión En Línea / Offline
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 28-50: Exportación de window.updateOnlineBadge con renderizado discreto del indicador #online-status-badge en la esquina inferior izquierda.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-07] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-08] Botón y Flujo Discreto de Reporte de Problemas Técnicos
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 3588-3605: Exportación de window.openReportIssueModal con encabezado identificativo T-UX-08 y detección automática de área funcional.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-08] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-21] Completar el indicador de frescura de datos y los estados de sincronización
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 5168-5188: Enhancements a window.renderDataFreshnessBadge para no renovar la marca de tiempo ante fallos de sincronización y mostrar indicador visual de error en el distintivo.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-21] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-22] Corregir el significado y el comportamiento del indicador de estado en línea
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 28-55: Optimización de window.updateOnlineBadge para precisión del estado comprobable de red ("Conexión Estable" vs "Sin Conexión") e icono adaptativo.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-22] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-23] Completar el flujo de reporte de problemas y soporte
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 3610-3625: Exportación de window.submitProblemReportForm con encabezado identificativo T-UX-23, validación de descripción mínima y envío a backend.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-23] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-24] Normalizar las acciones, los estados y la jerarquía visual institucional
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 4980-5015: Implementación de window.getStandardStatusBadgeClass y window.normalizeActionButtonsHierarchy para normalización de insignias de estado y estandarización de botones primarios/cancelar.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-24] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-25] Incorporar preferencias de usuario y personalización controlada de vistas
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 4985-5035: Implementación de window.getUserViewPreferences, window.saveUserViewPreference y window.resetUserViewPreferences con almacenamiento local y sincronización con endpoint saveUserSettings del servidor.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-25] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-27] Optimizar el rendimiento percibido y la respuesta de las interfaces
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 4995-5020: Implementación de window.renderUIProgressSkeleton para inyección de esqueletos de carga animados (pulse skeleton UI) en contenedores dinámicos durante peticiones asíncronas.
+
+2. Pendientes.md
+   - Actualización del estado de [T-UX-27] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [T-UX-26] Incorporar una vista de actividad reciente contextual
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. js/ui-common.js
+   - Lineas 1690-1830: Implementación de window.recordRecentActivity, window.getRecentActivity y window.renderContextualRecentActivity para registro, filtrado por rol y renderizado de actividad reciente e histórica con enlace de navegación directa.
+
+2. Pendientes.md / pendientes3.md
+   - Actualización del estado de [T-UX-26] a [X] Completada.
+
+-------------------------------------------------------------------------------
+FECHA: Marzo 2026
+TAREA: [TAREA-F5-003] Implementar identificadores únicos, control de concurrencia e idempotencia en admisiones
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 710-820: Reestructurada función createAdmissionRequest con comentario identificativo de primera línea [TAREA-F5-003]. Integrado el mecanismo atómico generateInstitutionalId para la secuencia de IDs de solicitudes (ADM-000001) respaldado por la hoja SecuenciasIDs, candado de concurrencia LockService.getScriptLock(10000) con lanzamiento explícito de error ante fallos de bloqueo, detección preventiva de solicitudes duplicadas activas por DNI/Identificación o combinación de Nombres+FechaNacimiento para el mismo año lectivo, y verificación/registro de claves de idempotencia mediante checkAndRegisterIdempotencyKey y saveIdempotentResult.
+
+2. Pendientes.md
+   - Marcada como [X] Completada la tarea [TAREA-F5-003].
+
+3. Auditoria.txt
+   - Registrado el informe de resolución y verificación de [TAREA-F5-003].
+
+-------------------------------------------------------------------------------
+FECHA: Marzo 2026
+TAREA: [TAREA-F5-002] Implementar una máquina de estados y reglas de transición para las solicitudes
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 775-920: Definida constante ALLOWED_ADMISSION_STATE_TRANSITIONS con la matriz de estados y transiciones permitidas. Reestructurada función updateAdmissionStatus con comentario identificativo de primera línea [TAREA-F5-002], incorporando validación de estados destinos reconocidos, verificación de flujo permitido, justificación obligatoria (mínimo 10 caracteres) para rechazos, comprobación de documentos completos antes de avanzar a Evaluación, registro de diffs sanitizados en HistorialCambiosEntidad y control de concurrencia mediante LockService. Implementada función reopenAdmissionRequest para la reapertura explícita de solicitudes cerrada/rechazadas restringida a roles Director/Administrador con registro en la bitácora.
+   - Lineas 162, 646: Adición de permiso "reopenAdmissionRequest" en ROLE_PERMISSIONS y dispatcher en doPost.
+
+2. Pendientes.md
+   - Marcada como [X] Completada la tarea [TAREA-F5-002].
+
+3. Auditoria.txt
+   - Registrado el informe de resolución y verificación de [TAREA-F5-002].
+
+-------------------------------------------------------------------------------
+FECHA: Marzo 2026
+TAREA: [TAREA-F5-001] Corregir la conversión de aspirantes y garantizar la integridad del expediente
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 800-940: Reestructurada función convertAdmissionToStudent con comentario identificativo de primera línea [TAREA-F5-001]. Incorporada validación estricta de estado 'Admitida' (con opción configurable allowIncompleteOverride), verificación de capacidad de sección via checkEnrollmentCapacity, candado atómico LockService.getScriptLock(10000), generación atómica de secuencias de ID via generateInstitutionalId, transferencia automática de datos del tutor a RelacionesFamiliares / InvitacionesVinculacion, generación de cargos financieros iniciales de matrícula en CargosEstudiante, verificación idempotente y registro de auditoría en logStructuredEvent.
+   - Lineas 800-840: Implementada función generateInstitutionalId para generación atómica de secuencias de ID coordinada con hoja SecuenciasIDs y LockService.
+
+2. Pendientes.md
+   - Marcada como [X] Completada la tarea [TAREA-F5-001].
+
+3. Auditoria.txt
+   - Registrado el informe de resolución y verificación de [TAREA-F5-001].
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [TAREA-F4-P0-01] Unificar la autenticación y autorización de los cinco microservicios
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/user-service/Code.gs
+   - Lineas 974-1050: Implementación de computeHmacSignature, getAuthTokenSecret, generateSessionToken y verifySessionToken para emisión y verificación de credenciales firmadas con HMAC-SHA256 conteniendo userId, email, rol, estado de cuenta y exp.
+   - Linea 1052: Actualización de getUserVerifiedRole para validar primeramente el token de sesión firmado en payload.sessionToken o payload.authToken.
+   - Lineas 1500-1555: Actualización de loginUser para emitir sessionToken e inyectarlo en la respuesta del servidor.
+
+2. backend/academic-service/Code.gs, backend/accounting-service/Code.gs, backend/exam-service/Code.gs, backend/task-service/Code.gs
+   - Adición de funciones computeHmacSignature, getAuthTokenSecret y verifySessionToken.
+   - Actualización de validateRolePermission en los 4 servicios secundarios para verificar la validez y firma de payload.sessionToken antes de autorizar cualquier operación protegida, rechazando peticiones sin credenciales o con firma alterada.
+
+3. js/api.js
+   - Linea 122: Inyección automática de payload.sessionToken desde currentUser en todas las llamadas fetchApi dirigidas a cualquier microservicio.
+
+4. js/auth.js
+   - Lineas 165-175: Almacenamiento de result.data.sessionToken dentro del objeto userData en localStorage/sessionStorage al iniciar sesión exitosamente.
+
+5. Pendientes.md
+   - Actualización del estado a [X] TAREA-F4-P0-01.
+
+-------------------------------------------------------------------------------
+FECHA: Octubre 2026
+TAREA: [TAREA-F4-P0-02] Corregir las vulnerabilidades IDOR y garantizar el aislamiento de datos personales
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/user-service/Code.gs
+   - Lineas 1550-1575: Actualización de getUserInfo forzando targetUserId = _verifiedUserId para estudiantes/alumnos y verificando vínculo en getGuardianStudents para tutores.
+   - Lineas 1600-1620: Actualización de updateUserProfile forzando targetUserId = _verifiedUserId.
+   - Lineas 2585-2600: Actualización de getUnifiedNotifications para forzar targetUserId = _verifiedUserId en roles no administrativos.
+   - Lineas 2995-3010: Actualización de getAdministrativeRequests y getStudentAbsenceJustifications para forzar userId = _verifiedUserId en estudiantes y comprobar vinculación de tutor en RelacionesFamiliares para tutores.
+   - Lineas 2110-2175: Actualización de getGuardianStudents y getFamilyConsolidatedSummary para forzar uid = _verifiedUserId en roles de tutores/padres.
+
+2. backend/academic-service/Code.gs
+   - Lineas 5466-5485: Actualización de getAcademicHistory forzando targetStudentId = _verifiedUserId para roles de estudiante.
+   - Lineas 5625-5640: Actualización de getStudentEnrollmentHistory forzando targetUserId = _verifiedUserId para roles de estudiante.
+
+3. backend/task-service/Code.gs
+   - Lineas 452-465: Actualización de getStudentTasks forzando targetUserId = _verifiedUserId para roles de estudiante.
+
+4. backend/exam-service/Code.gs
+   - Lineas 578-592: Actualización de getStudentExams forzando targetUserId = _verifiedUserId para roles de estudiante.
+
+5. Pendientes.md
+   - Actualización del estado a [X] TAREA-F4-P0-02.
+-------------------------------------------------------------------------------
+
+[TAREA-F4-P0-03] [Fase 4 - Revocación de Sesiones e Invalidación de Privilegios]
+- backend/user-service/Code.gs:
+  - Modificada función invalidateUserRoleCache para purgar acct_state_<userId> además de user_role_<userId>.
+  - Modificada función manageAccountState para purgar la caché de rol e inyectar acct_state_<userId> actualizado en CacheService.
+  - Modificada función updateUserProfile para purgar la caché de rol y usuario al actualizar datos de perfil.
+
+[TAREA-F4-P0-02] [Fase 4 - Protección IDOR y Aislamiento de Datos Personales]
+- backend/user-service/Code.gs:
+  - getUserInfo: Agregado fallback automatico a payload._verifiedUserId cuando no se especifique targetUserId.
+  - getGuardianStudents, getFamilyConsolidatedSummary, getStudentAbsenceJustifications: Aislamiento mediante _verifiedUserId y verificacion de relaciones familiares.
+- backend/accounting-service/Code.gs:
+  - getStudentAccountStatement: Modificado para sobreescribir targetUserId con payload._verifiedUserId para rol Estudiante.
+  - getPaymentVouchers: Modificado para sobreescribir userId con payload._verifiedUserId para rol Estudiante.
+- backend/academic-service/Code.gs:
+  - getAcademicHistory, getStudentEnrollmentHistory: Aislamiento estricto por _verifiedUserId.
+- backend/exam-service/Code.gs:
+  - getStudentExams: Aislamiento estricto por _verifiedUserId.
+- backend/task-service/Code.gs:
+  - getStudentTasks: Aislamiento estricto por _verifiedUserId.
+
+[TAREA-F4-P0-03] [Fase 4 - Revocación Efectiva de Sesiones e Invalidez en Tiempo Real]
+- backend/user-service/Code.gs:
+  - Implementada función revokeUserSession para revocacion explícita de sesiones por sessionId y userId.

@@ -1,0 +1,234 @@
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 249, 654, 10852-10922: Adición de permiso "exportAcademicGradesData" en ROLE_PERMISSIONS, dispatcher en doPost switch e implementación de la función `exportAcademicGradesData` con etiqueta `[F9-Task13]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de verificación para `exportAcademicGradesData [F9-Task13]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task13]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task13]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task14] Mejorar el rendimiento, la persistencia y la recuperación de operaciones de calificación
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 93, 397, 675-730: Adición de permiso "getGradingPerformanceAndPersistenceMetrics" en ROLE_PERMISSIONS, dispatcher en doPost e implementación de la función `getGradingPerformanceAndPersistenceMetrics` con la etiqueta identificativa `[F9-Task14]`.
+
+2. tests/regression/academic-grading-suite.js
+   - Adición de aserción de verificación para `getGradingPerformanceAndPersistenceMetrics [F9-Task14]`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task14]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task14]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: AUDITORÍA GENERAL DE PLATAFORMA Y VERIFICACIÓN DE REQUISITOS DE ARQUITECTURA
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. AUDITORIA_GENERAL_PLATAFORMA_Y_ARQUITECTURA.md
+   - Creación del informe consolidado de auditoría general cubriendo estructura del repositorio, esquemas de spreadsheets, verificación funcional de backlog y resultados de suites de regresión (42/42 pruebas pasadas).
+
+2. Auditoria.txt
+   - Registro de la auditoría general y verificación de conformidad con METODOLOGIA_DESARROLLO.md.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task02] Fortalecer la validación y el diagnóstico de archivos SACE antes de generar las calificaciones
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/accounting-service/Code.gs
+   - Lineas 705, 205: Adición de permiso "validateSACETemplateFile" en ROLE_PERMISSIONS para rol Profesor y ruta en dispatcher doPost.
+   - Lineas 10170-10265: Implementación de la función backend `validateSACETemplateFile` con comentario identificativo de primera línea `[F9-Task02]`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task02]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task02]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task03] Consolidar la administración de escalas, ponderaciones y métodos de cálculo académico
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Lineas 649, 10410-10515: Adición del dispatcher "previewAcademicGradeCalculation" y reestructuración de `calculateUnifiedAcademicGrade` con comentario identificativo de primera línea `[F9-Task03]`. Soporte para métodos de cálculo (PromedioPonderado, PromedioAritmetico, PuntosObtenidos), validación de ponderaciones al 100%, aislamiento de actividades pendientes/exentas/ausentes y vista previa sin alteración de períodos cerrados.
+
+2. backend/exam-service/Code.gs
+   - Linea 1246: Adición de comentario identificativo `[F9-Task03]` sobre la función `saveEvaluationCategory`.
+
+3. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task03]`.
+
+4. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task03]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task04] Fortalecer la precisión de los cálculos y la detección de inconsistencias académicas
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/academic-service/Code.gs
+   - Linea 249: Adición del permiso "auditAcademicGradesIntegrity" en ROLE_PERMISSIONS para rol Profesor.
+   - Linea 650: Adición de dispatcher "auditAcademicGradesIntegrity" en doPost switch.
+   - Lineas 10523-10588: Implementación de la función backend `auditAcademicGradesIntegrity` con comentario identificativo `[F9-Task04]`. Diagnóstico de notas fuera del rango 0-100, validación de discrepancias entre notas finales guardadas y cálculos reproducibles de `calculateUnifiedAcademicGrade`, e informe de estado de integridad.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task04]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task04]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task05] Completar el ciclo de revisión, aprobación, cierre y publicación de calificaciones
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 91, 383-384: Adición de permisos "submitGradebookForReview" y "reviewPeriodGradebook" en ROLE_PERMISSIONS para rol Profesor y dispatchers en doPost switch.
+   - Lineas 1525-1620: Adición del comentario identificativo `[F9-Task05]` sobre `closePeriodGradebook` e implementación de las funciones backend `submitGradebookForReview` y `reviewPeriodGradebook` para la máquina de estados del parcial.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task05]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task05]`.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-29
+TAREA: [F9-Task06] Fortalecer las rectificaciones de notas y la trazabilidad de los cambios
+-------------------------------------------------------------------------------
+
+Archivos Modificados:
+1. backend/exam-service/Code.gs
+   - Lineas 91, 385-386: Adición de permisos "rectifyStudentGrade" y "getGradeRectificationHistory" en ROLE_PERMISSIONS y dispatchers en doPost switch.
+   - Lineas 1644-1770: Inserción del comentario identificativo `[F9-Task06]` e implementación de las funciones backend `rectifyStudentGrade` y `getGradeRectificationHistory` y actualización de `reopenPeriodGradebook` exigiendo motivo obligatorio de al menos 10 caracteres y guardado de trazabilidad en `HistorialRectificacionesNotas`.
+
+2. Pendientes.md
+   - Actualización del estado a [X] Completado para `[F9-Task06]`.
+
+3. Auditoria.txt
+   - Registro de la auditoría y verificación de la tarea `[F9-Task06]`.
+
+===============================================================================
+FECHA: 2026-10-29
+TAREA: F10-Task14 - Optimizar el rendimiento, la recuperación y la consistencia de los servicios
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~213, ~248, ~252, ~861, ~7355-7405, ~7570-7640):
+  Se agregó la función `getBatchAttendanceRecords` para consultas de asistencia en lote filtrando por `sesionIds`, `userIds`, `fechaInicio` y `fechaFin`.
+  Se refactorizó `saveDailyAttendance` utilizando `LockService.getScriptLock()` y actualización en memoria por lotes para evitar llamadas I/O por celda a Google Sheets.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- js/api.js (líneas ~420-432):
+  Se implementaron las funciones auxiliares `fetchBatchAttendanceRecords` y `executeIdempotentAttendanceBatch` para cliente.
+- tests/regression/academic-grading-suite.js (línea ~72):
+  Se agregó aserción de regresión para verificar `getBatchAttendanceRecords` con la etiqueta `[F10-Task14]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-29
+TAREA: F10-Task15 - Ampliar las pruebas automatizadas y la cobertura de regresión de la Fase 10
+ARCHIVOS MODIFICADOS:
+- backend/developer-service/Code.gs (líneas ~318-368):
+  Se amplió la función `runPhase10AttendanceAndCoexistenceRegressionSuite` para ejecutar pruebas automatizadas de cobertura de las reglas y contratos de asistencia, justificantes, salidas anticipadas, incidencias, consejería, orientación, delegación de asistentes, consultas batch y notificaciones con etiqueta `[F10-Task15]`.
+- tests/regression/academic-grading-suite.js (línea ~73):
+  Se agregó la aserción de comprobación para la suite de regresión ampliada `runPhase10AttendanceAndCoexistenceRegressionSuite` `[F10-Task15]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-29
+TAREA: F10-Task16 - Ampliar los informes de asistencia, convivencia y seguimiento
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~213, ~216, ~248, ~863, ~1088-1190):
+  Se implementó la función `generateConsolidatedAttendanceAndCoexistenceReport` para consolidar métricas de asistencia, tardanzas acumuladas, estados de incidencias de convivencia y resumen de compromisos de seguimiento.
+  Se incorporó el aislamiento de confidencialidad para excluir notas de las categorías `Consejería` y `Orientación` cuando la consulta es realizada por roles no autorizados.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~74):
+  Se agregó la aserción de comprobación para `generateConsolidatedAttendanceAndCoexistenceReport` con la etiqueta `[F10-Task16]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-29
+TAREA: F10-Task17 - Optimizar el registro de asistencia laboral del personal
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs (líneas ~4082-4185, ~4236-4265):
+  Se optimizó la función `recordStaffCheckIn` para emparejar marcajes de entrada y salida del mismo día, registrando marcas incompletas cuando corresponda y calculando minutos de tardanza según la hora esperada de jornada laboral.
+  Se actualizó `reviewAttendanceCorrection` para sincronizar automáticamente la hora solicitada en la hoja `DeduccionesAsistencia` ante aprobaciones.
+- tests/regression/academic-grading-suite.js (línea ~76):
+  Se agregó la aserción de comprobación para `recordStaffCheckIn` optimizado con la etiqueta `[F10-Task17]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-29
+TAREA: F10-Task18 - Completar la documentación funcional y operativa de la Fase 10
+ARCHIVOS MODIFICADOS:
+- docs/architecture/phase-10-attendance-coexistence-spec.md:
+  Se redactó la especificación funcional y operativa de la Fase 10 documentando las modalidades de asistencia, transiciones de estado de incidencias de convivencia, modelo de doble identidad para la delegación de asistentes y reglas de confidencialidad para notas de consejería y orientación.
+- backend/developer-service/Code.gs (líneas ~29, ~123, ~318-333):
+  Se creó la función `getPhase10FunctionalDocumentation` para servir metadatos de la documentación funcional de la Fase 10 y se registraron sus permisos en `ROLE_PERMISSIONS` y despachador `doPost`.
+- tests/regression/academic-grading-suite.js (líneas ~78-79):
+  Se agregaron aserciones de comprobación para `getPhase10FunctionalDocumentation` y la existencia del archivo de especificación funcional con etiqueta `[F10-Task18]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task01 - Fortalecer la seguridad, privacidad y aislamiento de expedientes de bienestar estudiantil
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~213, ~218, ~219, ~866, ~8026-8047):
+  Se implementó la función `validateStudentWelfareAccess` para validar permisos y registrar eventos de auditoría `UNAUTHORIZED_ACCESS_ATTEMPT` ante intentos no autorizados de consulta de expedientes de bienestar u orientación.
+  Se registraron los permisos en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~80):
+  Se agregó la aserción de comprobación para `validateStudentWelfareAccess` con la etiqueta `[F11-Task01]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task02 - Garantizar la integridad de los registros contables y el flujo de autorizaciones financieras
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs (líneas ~4968-4994, ~5365-5390):
+  Se actualizó `approvePurchaseOrder` para requerir aprobación formal de Dirección/Administración en compras mayores a L 50,000.00.
+  Se refactorizó `recordAccountingJournalEntry` con trazabilidad de eventos `UNBALANCED_JOURNAL_ENTRY_REJECTED` al rechazar asientos desequilibrados.
+- tests/regression/academic-grading-suite.js (línea ~81):
+  Se agregó la aserción de comprobación para `recordAccountingJournalEntry` y `approvePurchaseOrder` con la etiqueta `[F11-Task02]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task03 - Implementar el centro unificado de comunicaciones, mensajes institucionales y avisos
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs (líneas ~1340, ~7368-7500):
+  Se implementaron las funciones `sendInstitutionalMessage`, `getInstitutionalConversations`, `getConversationMessages` y `archiveInstitutionalConversation` para la mensajería bidireccional contextual vinculada a estudiante, trámite o grupo.
+  Se ruteó la acción en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~83):
+  Se agregó la aserción de comprobación para `sendInstitutionalMessage` y `getInstitutionalConversations` con la etiqueta `[F11-Task03]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task04 - Optimizar la gestión de noticias, anuncios, circulares y comunicados con vigencia
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs (líneas ~5266-5318, ~5376-5500):
+  Se refactorizaron `getNews`, `getInstitutionalAnnouncements` y `createInstitutionalAnnouncement` para incorporar filtrado por fechas de vigencia (`fechaInicioVigencia`, `fechaFinVigencia`), transiciones automáticas de estado (`Borrador`, `Programado`, `Publicado`, `Vencido`, `Archivado`), segmentación por audiencia (grado, sección, rol) e indicadores de urgencia (`Critico`, `Urgente`, `Ordinario`).
+- tests/regression/academic-grading-suite.js (línea ~85):
+  Se agregó la aserción de comprobación para `getInstitutionalAnnouncements` con la etiqueta `[F11-Task04]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task05 - Implementar el motor de confirmaciones de lectura, respuestas y solicitudes de autorización
+ARCHIVOS MODIFICADOS:

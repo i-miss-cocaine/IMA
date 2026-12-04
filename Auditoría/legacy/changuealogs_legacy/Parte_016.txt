@@ -1,0 +1,161 @@
+- backend/user-service/Code.gs (líneas ~883, ~929-938, ~1312-1314, ~5662-5885):
+  Se creó la hoja `SolicitudesAutorizacion` en `getOrCreateSheet` e implementaron las funciones `submitAuthorizationRequest`, `getAuthorizationRequests` y `respondToAuthorizationRequest` con la etiqueta identificativa `[F11-Task05]`.
+  Se reguló el ciclo de vida de autorizaciones para permisos/actividades (`Pendiente`, `Leído`, `Aceptado`, `Rechazado`, `Vencido`), vinculando respuestas con el apoderado/tutor legal responsable, registrando timestamp e impidiendo modificaciones extemporáneas tras vencer el plazo o haberse respondido.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~86):
+  Se agregó la aserción de comprobación para `respondToAuthorizationRequest` y `submitAuthorizationRequest` con la etiqueta `[F11-Task05]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task06 - Desarrollar la gestión de calendarios institucionales, convocatorias y prevención de traslapes
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs (líneas ~886, ~943-965, ~1373-1375, ~5892-6170):
+  Se creó la hoja `CalendarioInstitucional` en `getOrCreateSheet` e implementaron las funciones `checkCalendarEventOverlap`, `saveInstitutionalCalendarEvent` y refactorizado `getInstitutionalCalendarEvents` con la etiqueta identificativa `[F11-Task06]`.
+  Se implementó la detección preventiva de choques de horario de espacio físico (`espacioFisico`) y de agenda para el organizador/participantes convocados.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~87):
+  Se agregó la aserción de comprobación para `checkCalendarEventOverlap` y `saveInstitutionalCalendarEvent` con la etiqueta `[F11-Task06]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task07 - Fortalecer la gestión de citas de orientación y acompañamiento estudiantil
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~134, ~175, ~218, ~861-863, ~8407-8620):
+  Se creó la hoja `CitasOrientacion` en `getOrCreateSheet` e implementaron las funciones `scheduleGuidanceAppointment`, `getGuidanceAppointments` y `updateGuidanceAppointmentStatus` con la etiqueta identificativa `[F11-Task07]`.
+  Se gestionó el ciclo de vida de citas (`Programada`, `Realizada`, `Reincidencia`, `Cancelada`), vinculándolas al caso de seguimiento en `CasosSeguimiento`, aislando notas confidenciales de la vista de tutores/estudiantes y registrando derivaciones inmutables.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~88):
+  Se agregó la aserción de comprobación para `scheduleGuidanceAppointment` y `getGuidanceAppointments` con la etiqueta `[F11-Task07]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task08 - Desarrollar el sistema de alertas tempranas de rendimiento académico y deserción escolar
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~134, ~175, ~217-220, ~866-867, ~8625-8975):
+  Se incorporó la inicialización de la hoja `AlertasTempranas` en `getOrCreateSheet` e implementaron las funciones `evaluateAndDispatchEarlyWarningAlerts` y `getEarlyWarningAlerts` con la etiqueta identificativa `[F11-Task08]`.
+  Se evaluaron métricas integradas de ausentismo escolar (porcentaje y ausencias consecutivas no justificadas), reprobación de asignaturas y tareas pendientes para calcular el nivel de riesgo (`Bajo`, `Medio`, `Alto`, `Crítico`), vinculando casos preventivos automáticos en `CasosSeguimiento` para riesgos altos o críticos y aplicando claves de deduplicación (`EARLY_WARN_{userId}_P{periodo}_{grado}_{seccion}`) para prevenir alertas duplicadas activas.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` (para `Director`, `Subdirector`, `Coordinador`, `Consejeros`, `Orientacion`, `Administrador`) y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~89):
+  Se agregó la aserción de comprobación para `evaluateAndDispatchEarlyWarningAlerts` y `getEarlyWarningAlerts` con la etiqueta `[F11-Task08]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task09 - Completar la gestión de planificación pedagógica, jornalizaciones y guiones docentes
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~135, ~180, ~190, ~217, ~252, ~885-886, ~5210-5390):
+  Se incorporó la inicialización de la hoja `PlanificacionesPedagogicas` en `getOrCreateSheet` e implementaron las funciones `savePedagogicalPlanning` y `getPedagogicalPlannings` con la etiqueta identificativa `[F11-Task09]`.
+  Se estructuró el almacenamiento y versionamiento secuencial de planificaciones de clase y jornalizaciones, asociando docente titular (`docenteUserId`), grado, sección, asignatura, período, competencias pedagógicas (JSON), objetivos de aprendizaje y recursos/actividades, respetando el aislamiento de consulta para docentes no administradores.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` (para `Profesor`, `Coordinador`, `Director`, `Subdirector`, `Administrador`) y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~90):
+  Se agregó la aserción de comprobación para `savePedagogicalPlanning` y `getPedagogicalPlannings` con la etiqueta `[F11-Task09]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task10 - Implementar el flujo de entrega, observaciones y aprobación de documentación docente
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~136, ~180, ~190, ~217, ~252, ~890-892, ~5410-5615):
+  Se incorporó la inicialización de la hoja `RevisionesPlanificacion` en `getOrCreateSheet` e implementaron las funciones `submitPlanningForReview`, `reviewPedagogicalPlanning` y `getPlanningReviewHistory` con la etiqueta identificativa `[F11-Task10]`.
+  Se gestionó el ciclo de vida de revisión de documentos docentes (`Pendiente`, `EnRevision`, `RequiereCorrecciones`, `Aprobado`), vinculando cada dictamen a la versión exacta evaluada, registrando observaciones cualitativas del revisor y auditando la identidad del coordinador o director aprobador.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` (para `Profesor` en entrega y `Coordinador`, `Director`, `Subdirector`, `Administrador` en revisión) y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~91):
+  Se agregó la aserción de comprobación para `submitPlanningForReview` y `reviewPedagogicalPlanning` con la etiqueta `[F11-Task10]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task11 - Desarrollar el sistema de observaciones, rúbricas de supervisión y evaluaciones pedagógicas
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~137, ~181, ~191, ~218, ~254, ~893-894, ~5085-5285):
+  Se incorporó la inicialización de la hoja `RubricasSupervision` en `getOrCreateSheet` e implementaron las funciones `saveSupervisionRubric` y `getSupervisionRubrics` con la etiqueta identificativa `[F11-Task11]`.
+  Se refactorizó `saveSupervisionObservation` para blindar la evaluación oficial del supervisor/dirección frente a modificaciones de docentes generales, permitiendo a estos agregar únicamente su comentario de retroalimentación (`comentarioDocente`) sin alterar los puntajes de la rúbrica ni las fortalezas/oportunidades detectadas.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` (para `Director`, `Subdirector`, `Coordinador`, `Profesor`, `Administrador`) y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~92):
+  Se agregó la aserción de comprobación para `saveSupervisionRubric` y `getSupervisionRubrics` con la etiqueta `[F11-Task11]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task12 - Implementar el sistema de suplencias temporales y relevos docentes con alcance acotado
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs (líneas ~6310-6435):
+  Se verificó el código operativo de `createTeacherSubstitution` y `getTeacherSubstitutions`, el cual gestiona la asignación de suplentes temporales ante ausencias docentes con verificación de traslapes de horario y límites de carga sin alterar la asignación titular. Al expirar la fecha límite (`fechaFin`), la sustitución pasa automáticamente al estado 'Vencida' en la consulta efectiva.
+  Se incorporó el comentario identificativo `[F11-Task12]` en la cabecera de la función de acuerdo con la Regla 6.
+- tests/regression/academic-grading-suite.js (línea ~93):
+  Se agregó la aserción de comprobación para `createTeacherSubstitution` y `getTeacherSubstitutions` con la etiqueta `[F11-Task12]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task13 - Desarrollar la conciliación bancaria asistida y pareo automático de extractos
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs (líneas ~5245-5310):
+  Se verificó la función `performBankReconciliation`, la cual importa partidas de extractos bancarios y ejecuta el pareo automático contra los registros de `MovimientosCajaBancos` por referencia y monto, clasificando coincidencias y diferencias y actualizando el estado de conciliación (`Conciliado` o `Pendiente Revisiones`).
+  Se agregó el comentario identificativo `[F11-Task13]` en la cabecera del bloque de código conforme a la Regla 6.
+- tests/regression/academic-grading-suite.js (línea ~94):
+  Se agregó la aserción de comprobación para `performBankReconciliation` con la etiqueta `[F11-Task13]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task14 - Desarrollar el control presupuestario y alertas de sobregiro por centro de costo
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs (líneas ~193-195, ~558, ~8920-8980):
+  Se implementó la función `checkBudgetAvailability` con la etiqueta identificativa `[F11-Task14]`, la cual evalúa montos presupuestados versus comprometidos y ejecutados por centro de costo y partida presupuestaria, calculando el saldo disponible en tiempo real y disparando eventos de alerta `BUDGET_OVERRUN_ALERT` ante sobregiros.
+  Se incorporó el permiso en `ROLE_PERMISSIONS` para `Director`, `Subdirector` y `Contador` y se registró la acción en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~95):
+  Se agregó la aserción de comprobación para `checkBudgetAvailability` con la etiqueta `[F11-Task14]`.
+===============================================================================
+
+===============================================================================
+FECHA: 2026-10-30
+TAREA: F11-Task15 - Integrar la gestión de becas y exoneraciones con los estados de cuenta estudiantiles
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs (líneas ~193-195, ~540, ~865-950, ~3280-3340):
+  Se implementó la función `applyApprovedScholarshipsToCharges` con la etiqueta identificativa `[F11-Task15]`, la cual consulta las becas y descuentos aprobados en `SolicitudesDescuentoBeca` y recalcula los cobros pendientes de colegiatura en `CargosEstudiante`, reflejando el monto base, el descuento deducido y el saldo neto a pagar.
+  Se integró su ejecución automática dentro de `getStudentAccountStatement` para garantizar transparencia en la visualización financiera de apoderados y estudiantes.
+  Se registraron los permisos correspondientes en `ROLE_PERMISSIONS` y en el despachador `doPost`.
+- tests/regression/academic-grading-suite.js (línea ~96):
+  Se agregó la aserción de comprobación para `applyApprovedScholarshipsToCharges` con la etiqueta `[F11-Task15]`.
+===============================================================================
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 30: Consolidación, Certificación Interna y Mejora Continua
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_30_CONSOLIDACION_CERTIFICACION_MEJORA_CONTINUA.md
+   - Creación del informe integral de auditoría de la Fase 30. Contiene secciones de alcance institucional (A), inventario de integraciones interdepartamentales (B), resultados por subcapacidad de F30-01 a F30-15 (C), matriz de pruebas integrales obligatorias INT-01 a INT-16 (D), matriz de certificación interna CERT-01 a CERT-13 (E), seguridad, integridad y rendimiento (F), plan de resolución técnico (G) y conclusiones con dictamen de certificación (H).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 20 tareas técnicas de la Fase 30 ([F30-Task01] a [F30-Task20]) organizadas estrictamente por prioridad (P0, P1, P2) y orden de ejecución técnica en 3 bloques de prioridad (P0, P1, P2) al final del archivo, conservando íntegras las tareas anteriores de las Fases 10 a 29.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 30 detallando la inspección de los servicios backend, módulos de interfaz, suites de regresión y resultado de certificación interna.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 31: Diseñador Universal de Documentos y Plantillas
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:
+1. AUDITORIA_FASE_31_DISENADOR_UNIVERSAL_DOCUMENTOS_PLANTILLAS.md
+   - Creación del informe exhaustivo de auditoría de la Fase 31. Incluye identificación y alcance (A), estado actual por subcapacidad F31-01 a F31-23 (B), comparación externa con soluciones documentales (C), lista maestra de características (D), resultados de pruebas obligatorias DOC-01 a DOC-30 (E), brechas técnicas y matriz de riesgos (F), plan de resolución priorizado (G) y conclusiones con dictamen de certificación (H).
+
+2. Pendientes.md
+   - Incorporación, unificación y convergencia exhaustiva de las 24 tareas técnicas de la Fase 31 ([F31-T01] a [F31-T24]) organizadas estrictamente por prioridad (P0, P1, P2) y orden secuencial de ejecución al final del archivo, manteniendo íntegras las tareas anteriores de las Fases 10 a 30.
+
+3. Auditoria.txt
+   - Inserción de la entrada formal de auditoría diagnóstica de la Fase 31 detallando la evaluación de las capacidades documentales, módulos de plantillas y CUV institucional.
+
+-------------------------------------------------------------------------------
+FECHA: 2026-10-31
+TAREA: Auditoría Funcional, Técnica y Documental — Fase 32: Editor Visual de PDF y Campos Superpuestos
+-------------------------------------------------------------------------------
+
+Archivos Modificados / Creados:

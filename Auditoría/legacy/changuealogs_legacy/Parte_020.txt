@@ -1,0 +1,179 @@
+   - Integración de 'signatureHash' y vinculación criptográfica con 'documentoHash' en 'registerDocumentSignature' y retorno en 'getWorkflowHistory'.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 7 pruebas regresivas para verificar validateFileBinaryIntegrity, rechazo de ejecutables, vinculación en uploadPaymentVoucher, submitInstitutionalFormRequest, computeDocumentSHA256 y registerDocumentSignature.
+   - Suite superada con 221/221 pruebas exitosas (100.0%).
+4. En Pendientes.md:
+   - Marcadas tareas [TASK-038] y [TASK-039] como completadas [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-040] [F22-Task03] & [TASK-041] [F22-Task04]
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs
+- backend/accounting-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/user-service/Code.gs:
+   - Implementación de 'generateSignatureAuditCertificate(payload)' para generar certificados de finalización (Audit Trail / Certificate of Completion) con timestamps UTC y Honduras GMT-6, direcciones IP, tokens CUV, hashes SHA-256 vinculantes del documento original y de cada firma, y huella inmutable del certificado.
+   - Implementación de 'configureAdvancedSignatureProvider', 'getAdvancedSignatureProviderConfig', 'createAdvancedSignatureRequest' y 'checkAdvancedSignatureStatus' desacoplados con soporte del marco legal del Decreto 149-2013 de Honduras y hoja 'ConfiguracionFirmaAvanzada'.
+   - Mapeo en 'ROLE_PERMISSIONS' para Director, Subdirector y Secretaría, y enrutamiento en 'doPost'.
+2. En backend/accounting-service/Code.gs:
+   - Integración de 'certificadoAuditoria' en 'verifySchoolDocumentByCUV' recuperando firmas vinculadas al documento con trazabilidad probatoria y timestamps GMT-6.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 6 aserciones de prueba regresiva para verificar el certificado de auditoría, hora GMT-6, integración CUV, configuración y ciclo de vida de firmas avanzadas.
+   - Suite superada con 227/227 pruebas exitosas (100.0%).
+4. En Pendientes.md:
+   - Marcadas tareas [TASK-040] y [TASK-041] como completadas [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREA: [TASK-042] [F22-Task13]
+ARCHIVOS MODIFICADOS:
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs:
+   - Implementación de 'runPhase22DocumentManagementAndSACERegressionSuite(payload)' con 12 pruebas de aceptación (PT22-01 a PT22-12) verificando plantillas escolares, correlativos y CUV único, SHA-256 inmutable, Magic Bytes binarios, rechazo de ejecutables, firmas, certificado de auditoría, cuadros oficiales SACE y marco legal Decreto 149-2013.
+   - Mapeo en 'ROLE_PERMISSIONS' para Director, Subdirector y Contador, y bifurcación en 'doPost'.
+2. En backend/developer-service/Code.gs:
+   - Implementación de 'runPhase22DocumentManagementAndSACERegressionSuite(payload)' para monitoreo y orquestación desde consola de desarrollo.
+   - Mapeo en 'ROLE_PERMISSIONS' para Desarrollador y bifurcación en 'doPost'.
+3. En tests/regression/academic-grading-suite.js:
+   - Adición de 3 aserciones para la suite de Fase 22 en contabilidad y servicios de desarrollo, totalizando 230/230 pruebas pasadas (100.0%).
+4. En Pendientes.md:
+   - Marcada la tarea [TASK-042] como completada [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-044] [F23-Task01] & [TASK-045] [F23-Task02]
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/user-service/Code.gs:
+   - Modificación de 'processWorkflowDecision' con protección atómica mediante LockService.getScriptLock(15000), validación de estados finalizados (WORKFLOW_INVALID_STATE), detección de etapa ya resuelta (STAGE_ALREADY_RESOLVED_CONFLICT) y cálculo determinista en servidor de transiciones y responsables.
+   - Implementación de 'getIdempotencyPayloadSignature', 'checkAndRegisterIdempotencyKey' y 'saveIdempotentResult' integrados en el despachador doPost para acciones no-consulta.
+   - Retorno de resultados cacheados con 'cachedIdempotentResult: true' y detección de firmas de payload incompatibles (IDEMPOTENCY_KEY_PAYLOAD_MISMATCH).
+2. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 5 aserciones de prueba regresiva para la integridad transaccional de workflows e idempotencia en servicios de usuario.
+   - Suite superada con 235/235 pruebas exitosas (100.0%).
+3. En Pendientes.md:
+   - Marcadas las tareas [TASK-044] y [TASK-045] como completadas [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-046] [F23-Task03] & [TASK-047] [F23-Task04]
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs
+- backend/academic-service/Code.gs
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs, backend/user-service/Code.gs y backend/academic-service/Code.gs:
+   - Implementación homogénea de 'resolveSpreadsheetSource(payload)', 'registerSpreadsheetSource(payload)' y 'getSpreadsheetCatalog(payload)' con validación de estado activo y rechazo explícito con 'SOURCE_SPREADSHEET_DISABLED' ante fuentes deshabilitadas.
+   - Enlace en ROLE_PERMISSIONS y despachador doPost en los servicios afectados.
+2. En backend/developer-service/Code.gs:
+   - Refactorización de 'getCentralServiceRegistry', 'registerServiceInstance' y 'updateServiceStatus' persistiendo en 'CatalogoServicios'.
+   - Prevención de duplicados con 'DUPLICATE_SERVICE_REGISTRATION', validación de ciclo de vida de estados y registro inmutable en 'HistorialServiciosDistribuidos'.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 4 aserciones de prueba regresiva para enrutamiento de Spreadsheets y catálogo de servicios distribuidos.
+   - Suite superada con 239/239 pruebas exitosas (100.0%).
+4. En Pendientes.md:
+   - Marcadas las tareas [TASK-046] y [TASK-047] como completadas [X].
+===============================================================================
+
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-050] [F24-Task01] & [TASK-051] [F24-Task02]
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs
+- backend/academic-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/user-service/Code.gs y backend/academic-service/Code.gs:
+   - Implementación de 'getInstitutionalReportCatalog' y 'getAcademicInstitutionalReportCatalog' con catálogo maestro ampliado de 14 informes consolidados (Académica, Secretaría, Contabilidad, Tienda, Cafetería, RRHH, Plataforma).
+   - Inclusión de metadatos estandarizados: id, title, category, area, service, description, supportedFormats, filters, indicators vinculados, rolesPermitidos y estado.
+   - Filtrado estricto por roles autenticados (RBAC) y soporte de parámetros opcionales de búsqueda por texto ('query'), 'categoria', 'area' y 'soloActivos'.
+2. En backend/developer-service/Code.gs:
+   - Implementación de 'getInstitutionalIndicatorsDictionary' con 12 indicadores semánticos institucionales normalizados (IND-ACAD-01 a 05, IND-FIN-01 a 04, IND-ADM-01 a 03).
+   - Estructuración con id, nombre, categoria, ambito, definicion, unidadMedida, formulaCalculo, fuenteDatosPrimaria, periodicidadActualizacion, interpretacion, responsableSeguimiento y estado.
+   - Registro en despachador 'doPost', 'ROLE_PERMISSIONS' y catálogo de contratos de servicio.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 4 aserciones para verificar el catálogo unificado de informes institucionales y el diccionario semántico de indicadores.
+   - Suite superada con 247/247 pruebas exitosas (100.0%).
+4. En Pendientes.md:
+   - Marcadas las tareas [TASK-050] y [TASK-051] como completadas [X].
+===============================================================================
+FECHA: 2025-03-31
+TAREAS: [TASK-048] [F23-Task05] & [TASK-049] [F23-Task06]
+ARCHIVOS MODIFICADOS:
+- backend/user-service/Code.gs
+- backend/academic-service/Code.gs
+- backend/accounting-service/Code.gs
+- backend/developer-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- Pendientes.md
+- Auditoria.txt
+- ChangesLogs.txt
+DESCRIPCIÓN DE MODIFICACIONES:
+1. En backend/accounting-service/Code.gs, backend/user-service/Code.gs, backend/academic-service/Code.gs y backend/developer-service/Code.gs:
+   - Implementación de 'createInterServiceEnvelope' y 'verifyInterServiceEnvelope' con autenticación HMAC-SHA256, requestId, timestamp, correlationId, vigencia de 5 minutos, aislamiento de servicio destino (INTERSERVICE_TARGET_MISMATCH) y protección anti-repetición en CacheService (INTERSERVICE_REPLAY_DETECTED).
+2. En backend/user-service/Code.gs:
+   - Encadenamiento de hashes SHA-256 (hashPrevio + hashActual) en 'processWorkflowDecision' sobre 'RevisionesDecisionesTramite'.
+   - Implementación de 'verifyWorkflowDecisionAuditChain' para detección de alteraciones (AUDIT_CHAIN_INTEGRITY_COMPROMISED) y 'recordWorkflowDecisionCorrection' para asentar correcciones autorizadas sin reescribir eventos pasados.
+   - Enlace en ROLE_PERMISSIONS y despachador doPost.
+3. En tests/regression/academic-grading-suite.js:
+   - Inclusión de 4 aserciones para verificar el protocolo interservicio, anti-replay, verificación de cadena de auditoría y encadenamiento criptográfico.
+   - Suite superada con 243/243 pruebas exitosas (100.0%).
+4. En Pendientes.md:
+   - Marcadas las tareas [TASK-048] y [TASK-049] como completadas [X].
+===============================================================================
+
+
+===============================================================================
+FECHA: 2026-11-07
+TAREA: TAREA-F5-010-A01 - Unificar esquema y escritura de OfertaAcademica
+RAMA: NG_beta_0.0.0.1_work
+ARCHIVOS MODIFICADOS:
+- backend/academic-service/Code.gs
+- tests/regression/academic-grading-suite.js
+- AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-010.md
+- AUDITORIAS/MapaDependencias.md
+- AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md
+- AUDITORIAS/Contexto_personal.txt
+DESCRIPCIÓN:
+1. En backend/academic-service/Code.gs:
+   - Se añadió getAcademicOfferColumnMap para resolver columnas por encabezado y conservar compatibilidad de lectura con hojas legacy de siete columnas.
+   - La escritura agrega únicamente encabezados opcionales ausentes y construye filas mediante índices identificados; valida capacidad entera positiva y estado Activa/Inactiva/Cerrada.
+   - getAcademicOffers, getCoordinatorOverview, generateAutoSchedules, getStudentSchedule, checkEnrollmentCapacity, getEnrollmentCapacityReport y getSectionCapacityAnalyticsReport consumen el mapa compartido.
+   - Se corrigió el filtro de estado activo para aceptar Activa/Activo y se versionó la clave de caché de ofertas.
+2. En tests/regression/academic-grading-suite.js:
+   - Se agregaron aserciones estáticas para el mapa de columnas, persistencia de capacidad/estado, compatibilidad de lectores y caché.
+3. Verificación:
+   - Prueba local aislada del adaptador con mock de hoja: 12 aserciones PASS para esquema canónico, lectura legacy, extensión de columnas opcionales, mapeo de ida/vuelta y rechazo de esquema inválido. El harness fue temporal y no se agregó al repositorio.
+   - Revisión estática del diff y de los lectores modificados.
+   - No ejecutados Node suite completo del repositorio, Apps Script, Google Sheets productivo, navegador ni persistencia real. El round-trip contra hoja real queda pendiente de entorno de integración.
+ESTADO: implementación A01 en curso; no declarar completada hasta verificación funcional y Code Review.
+===============================================================================
