@@ -90,6 +90,6 @@ test("las identidades verificadas no pueden administrar ni acceder a documentos 
 test("el diagnóstico de matriz del servicio Developer respeta la institución verificada",()=>{
  const developer=source("DEVELOPER"),code=extract(developer,"runDocumentPermissionMatrixRegressionSuite");
  const properties={getScriptProperties:()=>({getProperty:()=>"INST-A"})};
- const result=new Function("PropertiesService",code+"\nreturn runDocumentPermissionMatrixRegressionSuite({_verifiedInstitutionId:'INST-B'});")(properties);
+ const result=new Function("PropertiesService",code+"\nreturn runDocumentPermissionMatrixRegressionSuite({_verifiedInstitutionId:'INST-A',_verifiedClaims:{institutionId:'INST-B'}});")(properties);
  assert.equal(result.status,"error");assert.equal(result.code,"INSTITUTION_SCOPE_DENIED");
 });
