@@ -11502,7 +11502,6 @@ function registerPhysicalFormReception(payload) {
     if (existing) {
       var persistedStudentRef = String(latestMatches[0][requestMap.EstudianteID] || "").trim();
       if (studentRef && persistedStudentRef && studentRef !== persistedStudentRef) throw new Error("REQUEST_STUDENT_MISMATCH");
-      if (studentRef && !persistedStudentRef) throw new Error("REQUEST_STUDENT_MISMATCH");
       if (!studentRef && persistedStudentRef) studentRef = persistedStudentRef;
     }
     if (studentRef) {
