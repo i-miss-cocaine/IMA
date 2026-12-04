@@ -1,0 +1,49 @@
+# 3. Encabezado y Pie de Página Global
+
+La presentación debe integrar los elementos globales de identidad de la plataforma educativa de forma idéntica a la página principal (`index.html`):
+- **Encabezado (`<header id="page-header">`):** Fondo blanco con una sombra ligera (`shadow-sm`), alineación flexible que ubica a la izquierda el logo de la institución (`style="width: 150px; height: auto;"` en escritorio / `width: 100px;` en móviles) junto al título de la asignatura; y a la derecha un enlace para "Volver al Inicio" apuntando a `../../index.html`.
+- **Pie de Página (`<footer id="page-footer">`):** Bloque de fondo gris oscuro (`bg-gray-900`) y texto blanco centrado que muestra de forma obligatoria la imagen de la bandera de Honduras (`width="60"`) alineada horizontalmente junto al texto de derechos reservados del Instituto María Auxiliadora - Área de Informática.
+
+---
+
+# 4. Sistema de Navegación Global Multidispositivo
+
+El script debe interceptar y procesar las interacciones de los usuarios en entornos de escritorio y móviles bajo las siguientes reglas:
+
+## Dispositivos de Escritorio (Teclado y Ratón)
+- **Flecha Derecha o Barra Espaciadora:** Avanzar inmediatamente a la siguiente diapositiva. Para la barra espaciadora, se debe prevenir el comportamiento por defecto del navegador (`e.preventDefault()`).
+- **Flecha Izquierda:** Retroceder a la diapositiva anterior.
+- **Clic de Ratón Continuo:** Un clic simple en cualquier región libre del contenedor (`#presentation-container`) provocará el avance a la siguiente diapositiva, excepto cuando se interactúe con funciones como el doble clic en la portada de la presentacion para activar el modo pantalla completa o elementos interactivos como  hipervínculos, cajas de texto (`.concept-box`) o botones de cuestionarios (`.quiz-option`).
+- **Botones Manuales de Control:** Un contenedor de botones inferior (`#controls-wrapper`) proporciona controles gráficos de *"Anterior"* y *"Siguiente"*. El botón anterior se deshabilita automáticamente en la diapositiva 1, y el botón siguiente hace lo propio al alcanzar la diapositiva 14, en modo panatalla completa deben de ocultarse permitiendo la navegacion con el teclado, gestor y clics, 
+
+## Dispositivos Móviles (Gestos Táctiles y Zonas de Toque)
+- **Zonas de Toque Simples:** Al registrarse un toque en una pantalla móvil ($\le$ 768px), el script evaluará la coordenada horizontal del impacto en relación con el ancho total del contenedor. Si el toque ocurre dentro del primer **30% de la pantalla (lado izquierdo)**, la presentación retrocederá. Si ocurre en el **70% restante (lado derecho)**, la presentación avanzará.
+- **Gestos de Desplazamiento (Swipe):** El sistema registrará los vectores de movimiento en los ejes $X$ e $Y$. Si el desplazamiento horizontal es predominante y la distancia del deslizamiento supera un umbral estricto de **50 píxeles**, se ejecutará la navegación:
+  - **Swipe de derecha a izquierda (Desplazamiento a la izquierda):** Avanzar diapositiva.
+  - **Swipe de izquierda a derecha (Desplazamiento a la derecha):** Retroceder diapositiva.
+
+---
+
+# 5. Modo de Pantalla Completa y Control de Zoom Híbrido
+
+## Activación y Comportamiento Base
+El modo de pantalla completa nativo se dispara al registrarse un **doble clic** o un **doble toque** continuado sobre cualquier área libre de la portada en la presentación (utilizando la API `requestFullscreen()`).
+
+Al conmutarse el estado de pantalla completa, la interfaz ejecutará las siguientes transformaciones de estado visual mediante la adición de la clase CSS `.hide-element`:
+- Ocultar por completo el encabezado institucional (`#page-header`).
+- Ocultar por completo el pie de página global (`#page-footer`).
+- Ocultar por completo el wrapper de los botones de navegación manual (`#controls-wrapper`).
+- Mantener activo el contador de diapositivas (`#slide-counter`), la navegación por teclado y los gestos táctiles.
+
+## Resiliencia y Control del Zoom del Navegador (CRÍTICO)
+Debido a que los niveles de zoom del navegador pueden alterarse de forma manual durante una proyección o clase en vivo, el sistema de auditoría de métricas visuales del script (`checkFullscreenMetrics`) está obligado a validar el estado de la interfaz de forma híbrida:
+
+> ### Regla de Control de Redimensión por Zoom:
+> La función encargada de vigilar los cambios de escala y dimensiones de la pantalla (`window.addEventListener('resize')`) debe programarse con un retraso de ejecución asíncrono (*debouncing* de 100ms) para recalcular las métricas del visor. 
+> 
+> Si el script detecta que la ventana del navegador ha alcanzado las dimensiones máximas del monitor producto de una maximización forzada, un cambio de escala o la activación del modo de presentación (evaluando si la altura de la ventana es mayor o igual a la altura física de la pantalla menos un umbral de tolerancia: `window.innerHeight >= (screen.height - 15)`), se forzará la **auto-ocultación absoluta** del encabezado y el pie de página. 
+> 
+> Esta función tiene como propósito **impedir bajo cualquier circunstancia que el encabezado y el pie de página vuelvan a renderizarse o a desbordarse en la pantalla como consecuencia de aplicar zoom** mientras la presentación se encuentra en modo fullscreen, manteniendo la interfaz limpia y libre de elementos distractores.
+
+---
+

@@ -1,0 +1,191 @@
+#Importante: 
+----------------------------------------PROHIBIDO AGREGAR CONTENIDO ANTES DE ESTA LINEA-------------------------------------
+
+# ADENDA PRIORITARIA IMA: COMMIT ÚNICO Y CHECKPOINT (NO OMITIR)
+
+Esta adenda se aplica exclusivamente cuando el trabajo se realiza en el repositorio IMA. No altera las instrucciones específicas de GPSpedia ni autoriza trabajar en otros repositorios.
+
+1. Antes de trabajar en IMA, leer Contexto_personal.txt, METODOLOGIA_DESARROLLO.md, el plan vigente y el checkpoint más reciente; verificar la rama de trabajo, la rama base y ambos HEAD.
+2. **Un solo commit final por iteración completa:** todos los archivos modificados en esa iteración se agrupan en un único commit. Prohibidos commits por archivo, documento, carpeta, tarea/subtarea o avances intermedios. La división en lotes solo organiza el análisis; no divide commits. Solo el usuario puede autorizar expresamente más de un commit.
+3. Si no se puede publicar el conjunto completo en un commit, detenerse sin commits parciales. No intentar eludir bloqueos, límites o cuotas mediante commits pequeños.
+4. Antes de pausar, cerrar la iteración/sesión, transferir el trabajo, terminar un sublote o detenerse por un bloqueo, anexar obligatoriamente un checkpoint acumulativo a Contexto_personal.txt. No se permite cerrar la ejecución sin checkpoint.
+5. El checkpoint debe permitir reanudar sin consultar el chat: repositorio; ramas y HEAD de partida; último ID/tarea/lote terminado; tarea en curso; siguiente ID/tarea exacta; archivo/función/sección/rango exacto; qué se buscaba; resultados y evidencia; SHA de respaldo; pruebas ejecutadas/no ejecutadas; archivos modificados/no modificados; bloqueos y siguiente acción.
+6. El checkpoint se incluye en el mismo commit único de la iteración. Después se verifica el SHA final consultando el HEAD de GitHub. No se crea otro commit para agregar el SHA del commit que contiene el checkpoint.
+7. Si falta cualquier requisito, el gate falla: no empezar o no cerrar/publicar hasta corregirlo. Nunca declarar una tarea o iteración completada sin verificar checkpoint, commit y rama.
+
+
+##PROHIBIDO BORRAR LAS SIGUIENTES INSTRUCCIONES.
+— PROCEDIMIENTO OBLIGATORIO DE TRABAJO.
+===================================================================
+
+#Este procedimiento es de CUMPLIMIENTO OBLIGATORIO en TODOS los proyectos.
+##No se permite omitir, alterar ni reordenar pasos.
+
+--------------------------------------------------
+##FLUJO PRINCIPAL DE TRABAJO
+--------------------------------------------------
+
+1. AUDITORÍA INICIAL DEL ARCHIVO
+   - Auditar el/los archivo(s) involucrados.
+   - Revisión archivo por archivo.
+   - Revisión línea por línea.
+   - Identificar estado actual, riesgos, dependencias y efectos colaterales.
+   - PROHIBIDO modificar código en esta etapa.
+
+2. REGISTRO DE HALLAZGOS
+   - Registrar TODOS los hallazgos en Auditoría.txt.
+   - Crear nueva entrada o actualizar la existente.
+   - PROHIBIDO eliminar información previa.
+   - NO realizar correcciones durante la auditoría.
+
+3. MANEJO DE HALLAZGOS FUERA DE ALCANCE
+   - Si se detectan problemas fuera de la tarea actual:
+     a) Resolverlos en el MISMO commit SOLO si es seguro.
+     b) Si no es posible:
+        -> Registrar nueva tarea en Instrucciones.txt
+        -> Referenciarla en Auditoría.txt
+
+4. RESPALDO OBLIGATORIO ANTES DE EDICIÓN
+   - Crear copia exacta del/los archivo(s) a modificar.
+   - El respaldo DEBE conservar:
+     · Nombre original
+     · Contenido íntegro
+   - El respaldo se usa EXCLUSIVAMENTE para comparación posterior.
+
+5. EJECUCIÓN DE LA TAREA
+   - Implementar ÚNICAMENTE lo solicitado.
+   - PROHIBIDO:
+     · Cambiar estilos no relacionados
+     · Alterar flujos existentes
+     · Introducir optimizaciones no solicitadas
+   - Todo cambio debe estar justificado por la tarea.
+
+6. VERIFICACIÓN FUNCIONAL
+   - Confirmar que la tarea cumple su objetivo.
+   - Verificar que no se rompan funciones existentes.
+   - Probar flujos relacionados directa e indirectamente.
+
+7. COMPARACIÓN POST-EDICIÓN (OBLIGATORIA)
+   - Comparar archivo editado contra el respaldo previo.
+   - Identificar:
+     · Líneas eliminadas
+     · Líneas modificadas
+     · Bloques sobreescritos
+   - Verificar que:
+     -> TODO cambio esté directamente relacionado con la tarea.
+   - Si se detectan cambios ajenos:
+     -> REVERTIRLOS inmediatamente
+     -> Repetir la comparación
+-Los archivos de Respaldo se debe eliminar DESPUES de la revision de codigo de Code Review. 
+-Todo archivo, captura generado para la verificación visual o ejecutable debe de ser eliminado en el pre-commit. 
+
+8. VERIFICACIÓN DE INTEGRIDAD Y EFECTOS COLATERALES
+   - Revisar dependencias internas y externas.
+   - Detectar efectos colaterales visuales o lógicos.
+   - Confirmar que no existen regresiones.
+
+9. REVISIÓN FINAL DE CÓDIGO
+   - Revisión completa nuevamente.
+   - Línea por línea.
+   - Función por función.
+   - Evaluar consistencia, claridad y impacto.
+
+10. REGISTRO EN CHANGESLOGS.TXT
+    - Registrar TODOS los cambios realizados.
+    - Indicar:
+      · Archivo modificado
+      · Líneas afectadas
+      · Descripción objetiva
+    - PROHIBIDO asumir éxito o usar frases de cierre.
+
+11. ACTUALIZACIÓN DE INSTRUCCIONES.TXT
+    - Mover la tarea ejecutada a:
+EXTENSIÓN OBLIGATORIA POR CODE REVIEW
+--------------------------------------------------
+
+Si el Code Review detecta:
+- Fallas
+- Bloqueantes
+- Riesgos
+- Cambios requeridos
+
+ENTONCES:
+-> Este MISMO procedimiento DEBE aplicarse nuevamente
+-> Incluso si implica modificar archivos ya editados
+-> NO se permiten correcciones parciales
+
+
+==================================================
+PROTOCOLO DE RESULTADO DE CODE REVIEW
+==================================================
+
+--------------------------------------------------
+FLUJO DE ANÁLISIS
+--------------------------------------------------
+
+1. LECTURA COMPLETA DEL CODE REVIEW
+   - Leer TODO el informe.
+   - No omitir secciones.
+
+2. SAFETY & SIDE EFFECTS
+   - Se considera FUENTE DE VERDAD PRINCIPAL.
+   - SOLO se ignora si el Code Review solicita
+     explícitamente revertir cambios.
+
+--------------------------------------------------
+TRATAMIENTO DE REVERSIÓN
+--------------------------------------------------
+
+3. EVALUACIÓN OBLIGATORIA
+
+   a) CAMBIOS "OUT OF SCOPE"
+      - Verificar si pertenecen a:
+        · Tareas anteriores
+        · Commits previos aprobados
+
+      - Si pertenecen a tareas anteriores:
+        -> IGNORAR solicitud de reversión
+        -> CONTINUAR con el commit actual
+
+   b) CAMBIOS DE LA TAREA ACTUAL
+      - Si los cambios NO solicitados
+        fueron introducidos durante la tarea actual:
+        -> REALIZAR reversión
+        -> REGISTRAR el motivo
+
+--------------------------------------------------
+IMPACTO EN EL FLUJO
+--------------------------------------------------
+
+4. REINICIO DEL CICLO
+   - Toda observación que implique cambios:
+     -> REINICIA el ciclo completo
+        desde la AUDITORÍA INICIAL
+
+   - El reinicio NO afecta:
+     · Commits anteriores
+     · Tareas aprobadas
+     · Cambios fuera de alcance
+
+
+--------------------------------------------------
+DOCUMENTACIÓN OBLIGATORIA
+--------------------------------------------------
+
+Toda acción derivada del Code Review
+DEBE quedar registrada en:
+- Auditoría.txt
+- ChangesLogs.txt
+- Instrucciones.txt (si aplica)
+
+
+--------------------------------------------------
+REGLA FINAL ABSOLUTA
+--------------------------------------------------
+
+SI NO SE AUDITA, NO SE CAMBIA.
+SI NO SE REGISTRA, NO EXISTE.
+
+El incumplimiento de CUALQUIER paso
+INVALIDA el proceso completo.
+

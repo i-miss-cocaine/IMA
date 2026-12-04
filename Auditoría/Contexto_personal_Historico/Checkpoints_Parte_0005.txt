@@ -321,3 +321,25 @@ PROC-IMA-001 — Fase C-12: migración de `docs/architecture/repository-inventor
 
 ## 3. Estado y continuidad
 Fase C-12 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 9 archivos pendientes. Siguiente: `documentos/Instrucciones.txt`.
+
+
+# Checkpoint C3.064 — IMA-ITER-20261204-057
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `5f9e1050ff06197841547036a9b7b490230986a3`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-13: migración de `documentos/Instrucciones.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_INSTRUCCIONES_C3.064.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_INSTRUCCIONES_C3.064.md`.
+
+## 2. Implementación y pruebas
+- Original: 27,340 caracteres Unicode.
+- Cuatro segmentos: 7,574, 9,478, 5,321, 4,967; máximo 9,478.
+- Índice en la ruta original: 908 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- La precedencia de `Normas_Desarollo.md` se declara explícitamente; adendas históricas incompatibles no se adoptan.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-13 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 8 archivos pendientes. Siguiente: `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md`.

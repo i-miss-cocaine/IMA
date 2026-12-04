@@ -191,3 +191,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - El índice advierte que las observaciones corresponden al snapshot histórico.
 - Restan 9 archivos pendientes estimados.
 - Siguiente: `documentos/Instrucciones.txt`.
+
+
+## 29. Avance de PROC-IMA-001 — C3.064
+- Fase C-13 Instrucciones.txt: CERRADA; 27,340 caracteres preservados en cuatro segmentos exactos, máximo 9,478.
+- El índice conserva la precedencia de `Normas_Desarollo.md` y subordina las adendas históricas incompatibles.
+- Restan 8 archivos pendientes estimados.
+- Siguiente: `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md`.

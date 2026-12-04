@@ -1,0 +1,42 @@
+# 6. Gestión de Componentes Gráficos y Visuales
+
+- **Imágenes Externas:** Toda imagen incorporada en las diapositivas (`<img>`) debe contar con el atributo alternativo (`alt`) obligatorio por motivos de accesibilidad y validación. Deben configurarse con propiedades fluidas para garantizar que sean completamente responsivas y no desborden los límites físicos de la diapositiva.
+- **Iconografía Contextual:** En caso de no contar con imágenes externas para un bloque conceptual, se deberá utilizar iconografía vectorial que corresponda directamente al contexto temático de la asignatura.
+- **Gráficos y Diagramas Nativos (HTML/CSS/JS):** Si no se dispone de recursos de imágenes externas para ilustrar conceptos complejos o de reforzar el contenido pedagógico, es obligatorio **generar los elementos visuales de forma nativa**. Esto implica construir gráficos, diagramas de flujo, esquemas de memoria y figuras utilizando código estructurado (contenedores HTML, utilidades de Tailwind CSS y lógica en JavaScript) incrustado directamente dentro del cuerpo de las diapositivas de la presentación, priorizando el renderizado limpio sobre los recursos externos.
+
+---
+
+# 7. Protocolo de Auditoría Técnica Obligatoria
+
+Ninguna presentación de la asignatura de informática será empaquetada ni dada por aprobada en el portal IMA si no supera de forma exitosa los siguientes puntos de control de calidad en el entorno local antes de su despliegue:
+1. **Validación Numérica Estricta:** Comprobar que el contador registre exactamente 16 diapositivas en total y que la navegación secuencial no salte ningún índice.
+2. **Auditoría de Navegación Multidispositivo:** Verificar que los eventos de teclado (Flechas/Espacio), clics zonales en escritorio, toques y gestos de deslizamiento (*swipe*) en móviles funcionen de manera fluida y sin bloqueos de interfaz.
+3. **Control de Cuestionarios:** Validar que los dos bloques de preguntas inyecten los textos de forma correcta, que evalúen la lógica de acierto/error según las hojas de respuestas del PDF y que realicen la transición automática de diapositivas al cumplir el ciclo de 5 preguntas.
+4. **Prueba de Resistencia de Pantalla Completa y Zoom:** Activar el modo fullscreen por doble clic, modificar repetidamente el zoom del navegador (escalar a 110%, 125%, 150% y viceversa) y certificar que el encabezado y el pie de página permanezcan completamente ocultos sin corromper la alineación vertical centrada de los contenidos académicos.
+------------------------------------------------PROHIBIDO AGREGAR, MODIFICAR O BORRAR CONTENIDO ANTES DE ESTA LINEA------------------------------------------------
+================================================================================================
+
+================================================================================================
+TAREAS PENDIENTES DE REVISIÓN
+- Tarea 9: Corrección Integral del Minijuego WebMaster - Renderizado de etiquetas, validación inteligente y expansión de banco de preguntas v7.7.
+- Tarea 1: Reingeniería del Módulo de Entrega de Tareas (Dashboard del Estudiante) - Multipart Reengineering & Autonomous Slicing.
+- Tarea 2: Dashboard del Profesor (Módulo de Calificaciones) - Bug de persistencia en botón "Guardar".
+- Tarea 3: Optimización y Reestructuración del Minijuego "QuizPro" - Arquitectura Distribuida y Lógica de Evaluación Literal.
+- Tarea 4: Subsistema de Gamificación (Módulo "Top Global") - Fallback en renderizado de ranking.
+- Tarea 5: Reimplementación del Motor de Progresión Académica (v5.0) y Motor de Reactivos Polimórficos.
+- Tarea 6: Auditoría de Banco de Preguntas y Reordenación de la Taxonomía Académica.
+- Tarea 7: Expansión y Saneamiento del Banco de Preguntas v5.1 (1200+ reactivos genuninos).
+- Tarea 8: Reingeniería de Sincronización Híbrida y Gamificación (v7.1) - Offline-First, Guest Sessions, Skeleton Screens, XP Engine Recalibration.
+- Tarea 10: Optimización de Persistencia Académica y Navegación Contextual v7.9.1 - Resolución de duplicidad en persistencia, lógica de salto de navegación (Skip Logic) y filtrado estricto multi-factor.
+
+TAREAS PENDIENTES DE REVISIÓN
+
+TAREAS PENDIENTES DE REVISIÓN
+- Tarea: Rediseño del Formulario de Configuración y Constructor de Asignaciones (Grado → Sección → Asignatura → Unidad) v7.9.8.
+- Tarea: Reorganización de Interfaz Administrativa y Flujo de Cierre de Año (Eliminación física de archivos en Drive) v7.9.8.
+- Tarea: Optimización de Dashboard Estudiante - Visibilidad de asignaturas basada en GranularConfig y orden por vencimiento v7.9.8.
+- Tarea: Modernización UI de Selectores y Controles de Configuración Académica (Glassmorphism & Animaciones) v7.9.8.
+- Tarea: Fortalecimiento de Validaciones de Unicidad Académica en Backend v7.9.8.
+- Implementación de Jerarquía Académica Estricta (hierarchicalAssignments) v7.9.7
+- Corrección de visibilidad de Dashboard Estudiante (Multi-section support)
+- Fortalecimiento de firma HMAC en microservicio de usuarios
