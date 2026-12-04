@@ -116,6 +116,7 @@ test("la validación de responsabilidad no elige arbitrariamente entre expedient
     ["EXP-2", "PER-1", "STU-1"]
   ];
   const context = {
+    SPREADSHEET_ID: "SS-1",
     SpreadsheetApp: { openById: () => ({ getSheetByName: name => name === "ExpedientesEstudiantes" ? testSheet(expRows) : null }) },
     getVerifiedAcademicIdentity_: () => ({ authorized: true, role: "Estudiante", userId: "STU-1", institutionId: "INST-1" }),
     getStudentPersonIdForUser_: () => "PER-1",
@@ -163,6 +164,7 @@ test("ownership fuera del departamento registra una denegación auditada sin per
   const events = [];
   const ss = { getSheetByName: name => name === "ResourceOwnership" ? ownership : null };
   const context = {
+    SPREADSHEET_ID: "SS-1",
     getUserContextScope: () => ({ status: "success", userId: "USER-A", role: "Secretaria", institutionId: "INST-1", departmentIds: ["DEP-A"], institutionWide: false }),
     SpreadsheetApp: { openById: () => ss },
     logStructuredEvent: (...args) => events.push(args)
