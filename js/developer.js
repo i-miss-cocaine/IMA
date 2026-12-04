@@ -600,6 +600,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const docPermPolicyStatus = document.getElementById('document-permission-policy-status');
         const docPermMigrationStatus = document.getElementById('document-permission-migration-status');
         const docPermRows = document.getElementById('document-permission-rows');
+        const docPermSummaryHead = document.getElementById('document-permission-summary-head');
+        const docPermSummaryRows = document.getElementById('document-permission-summary-rows');
         const docPermSimRows = document.getElementById('document-permission-sim-rows');
         const docPermDiagnostics = document.getElementById('document-permission-diagnostics-result');
         const docPermReload = document.getElementById('btn-document-permission-reload');
@@ -652,6 +654,34 @@ document.addEventListener('DOMContentLoaded', function () {
             'dept=' + (rule.DepartmentID || '*'), 'rel=' + (rule.Relationship || '*'),
             'doc=' + (rule.DocumentID || '*')
         ].join(' · ');
+        const renderDocumentPermissionSummary = (services,roles,operations,rules) => {
+            if(!docPermSummaryHead||!docPermSummaryRows)return;
+            docPermSummaryHead.replaceChildren();docPermSummaryRows.replaceChildren();
+            const header=document.createElement('tr');
+            const first=document.createElement('th');first.className='p-2 sticky left-0 bg-slate-900';first.textContent='Servicio / rol';header.appendChild(first);
+            operations.forEach(operation=>{const th=document.createElement('th');th.className='p-2 whitespace-nowrap';th.textContent=operation;header.appendChild(th);});
+            docPermSummaryHead.appendChild(header);
+            const counts=new Map();
+            (rules||[]).forEach(rule=>{
+                if(!['ACTIVA','ACTIVE'].includes(String(rule.Status||'').toUpperCase()))return;
+                const key=[rule.Service,rule.Role,rule.Operation].join('|');
+                const item=counts.get(key)||{allow:0,deny:0};
+                if(String(rule.Effect||'').toUpperCase()==='ALLOW')item.allow++;
+                else if(String(rule.Effect||'').toUpperCase()==='DENY')item.deny++;
+                counts.set(key,item);
+            });
+            services.forEach(service=>roles.forEach(role=>{
+                const tr=document.createElement('tr'),label=document.createElement('th');
+                label.className='p-2 text-left text-slate-200 sticky left-0 bg-slate-950 whitespace-nowrap';label.textContent=service+' / '+role;tr.appendChild(label);
+                operations.forEach(operation=>{
+                    const item=counts.get([service,role,operation].join('|'))||{allow:0,deny:0};
+                    const td=document.createElement('td');td.className='p-2 text-center whitespace-nowrap '+(item.deny?'text-rose-300':item.allow?'text-emerald-300':'text-slate-600');
+                    td.textContent=item.allow||item.deny?'A '+item.allow+' / D '+item.deny:'—';
+                    td.title='Reglas activas por ámbito; use la simulación para evaluar el documento concreto.';tr.appendChild(td);
+                });
+                docPermSummaryRows.appendChild(tr);
+            }));
+        };
         async function loadDocumentPermissionMatrix() {
             if (!documentPermissionAdmin) return;
             if (docPermReload) docPermReload.disabled = true;
@@ -665,6 +695,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const services = response.services || ['USER','ACADEMIC','ACCOUNTING'];
                 const roles = response.roles || [];
                 const operations = response.operations || [];
+                renderDocumentPermissionSummary(services,roles,operations,response.rules);
                 ['document-permission-service','document-permission-sim-service'].forEach(id => docPermFill(document.getElementById(id), services));
                 ['document-permission-role','document-permission-sim-role'].forEach(id => docPermFill(document.getElementById(id), roles, 'Seleccione rol'));
                 docPermFill(document.getElementById('document-permission-operation'), operations, 'Seleccione operación');
