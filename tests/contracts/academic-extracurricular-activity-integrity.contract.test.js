@@ -100,62 +100,36 @@ test("los handlers y normalizadores académicos/consolidados no conservan declar
 });
 
 
-test("saveExtracurricularActivity revalida permiso dinámico bajo lock antes de leer o escribir",()=>{
+test("saveExtracurricularActivity valida una vez en el límite y reutiliza el contexto dentro del lock",()=>{
  const h=saveHarness();
- let permissionCalls=0,lockReleases=0;
- h.validateRolePermission=()=>{permissionCalls++;return {authorized:false};};
- const lockService={getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{lockReleases++;}})};
- h.LockService=lockService;
- assert.throws(()=>h.saveExtracurricularActivity({
-  sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club",categoria:"Deporte",
+ const result=h.saveExtracurricularActivity({
+  sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club actualizado",categoria:"Deporte",
   cupoMaximo:5,tarifa:100,horarioJSON:"{}",encargadosJSON:"[]",supervisoresJSON:"[]"
- }),/EXTRACURRICULAR_PERMISSION_REVOKED/);
- assert.equal(permissionCalls,1);
- assert.equal(h.getSchemaReads(),0);
- assert.equal(h.writes.length,0);
- assert.equal(lockReleases,1);
+ });
+ const counts=h.getCounts();
+ assert.equal(result.status,"success");
+ assert.equal(counts.identityCalls,1);
+ assert.equal(counts.scopeCalls,1);
+ assert.equal(counts.permissionCalls,1);
+ assert.equal(counts.lockAcquires,1);
+ assert.equal(counts.lockReleases,1);
+ assert.equal(counts.schemaReads,1);
+ assert.ok(h.events.indexOf("permission")<h.events.indexOf("lock"));
+ assert.ok(h.events.indexOf("lock")<h.events.indexOf("schema"));
+ assert.ok(h.events.indexOf("schema")<h.events.indexOf("write"));
+ assert.ok(h.events.indexOf("write")<h.events.indexOf("release"));
 });
-test("saveExtracurricularActivity rechaza identidad revocada mientras espera lock y fuerza verificación del token",()=>{
- let verifyCalls=0,lockReleases=0,schemaReads=0;
- const context={
-  SPREADSHEET_ID:"SS-1",
-  getRequestSessionToken_:payload=>String(payload.sessionToken||""),
-  verifySessionToken:()=>({userId:++verifyCalls===1?"DIR-1":"DIR-2",role:"Director",institutionId:"INST-1"}),
-  getPermissionMatrixInstitutionId_:()=>"INST-1",
-  getVerifiedDepartmentScopeForSession_:()=>({authorized:true,institutionWide:true,departmentIds:[]}),
-  getVerifiedAcademicDepartmentScope_:()=>({authorized:true,institutionWide:true,departmentIds:[]}),
-  extracurricularRoleKey_:value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,""),
-  validateRolePermission:(action,payload)=>{
-   const actor=context.getVerifiedAcademicIdentity_(payload);
-   return {authorized:actor.authorized===true,role:actor.role};
-  },
-  SpreadsheetApp:{openById:()=>({})},
-  LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{lockReleases++;}})},
-  ensureExtracurricularActivitySchema_:()=>{schemaReads++;throw new Error("No debe leer catálogo tras cambio de identidad");},
-  Utilities:{getUuid:()=>"NEW-ACT"}
- };
- for(const name of ["getVerifiedRequestSessionClaims_","getVerifiedAcademicIdentity_","clearRequestAuthorizationContext_","saveExtracurricularActivity"]){
-  vm.runInNewContext(extract(academicSource,name),context);
- }
- assert.throws(()=>context.saveExtracurricularActivity({
-  sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club",categoria:"Deporte",
-  cupoMaximo:5,tarifa:100,horarioJSON:"{}",encargadosJSON:"[]",supervisoresJSON:"[]"
- }),/REQUEST_IDENTITY_SCOPE_CHANGED/);
- assert.equal(verifyCalls,2);
- assert.equal(schemaReads,0);
- assert.equal(lockReleases,1);
-});
-test("saveExtracurricularActivity rechaza ámbito institucional revocado mientras espera lock",()=>{
- const h=saveHarness();
- let scopeCalls=0,lockReleases=0;
- h.getVerifiedAcademicDepartmentScope_=()=>({authorized:++scopeCalls===1,institutionWide:scopeCalls===1,departmentIds:[]});
- h.LockService={getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{lockReleases++;}})};
- assert.throws(()=>h.saveExtracurricularActivity({
-  sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club",categoria:"Deporte",
-  cupoMaximo:5,tarifa:100,horarioJSON:"{}",encargadosJSON:"[]",supervisoresJSON:"[]"
- }),/EXTRACURRICULAR_INSTITUTION_SCOPE_REQUIRED/);
- assert.equal(scopeCalls,2);
- assert.equal(h.getSchemaReads(),0);
- assert.equal(h.writes.length,0);
- assert.equal(lockReleases,1);
+test("dos actualizaciones serializadas conservan el cupo mínimo frente a inscripciones activas",()=>{
+ const h=saveHarness({activeEnrollments:3});
+ const base={extracurricularId:"ACT-1",nombre:"Club",categoria:"Deporte",tarifa:100,horarioJSON:"{}",encargadosJSON:"[]",supervisoresJSON:"[]"};
+ const first=h.saveExtracurricularActivity({...base,cupoMaximo:4});
+ assert.equal(first.status,"success");
+ assert.throws(()=>h.saveExtracurricularActivity({...base,cupoMaximo:2}),/EXTRACURRICULAR_CAPACITY_BELOW_ENROLLED/);
+ const counts=h.getCounts();
+ assert.equal(h.writes.length,1);
+ assert.equal(counts.lockAcquires,2);
+ assert.equal(counts.lockReleases,2);
+ assert.equal(counts.identityCalls,2);
+ assert.equal(counts.scopeCalls,2);
+ assert.equal(counts.permissionCalls,2);
 });
