@@ -10226,7 +10226,23 @@ function getAdministrativeRequests(payload) {
       observacionesAdmin:row[8]||"", fechaSolicitud:row[9]?new Date(row[9]).toISOString():null,
       fechaResolucion:row[10]?new Date(row[10]).toISOString():null };
   });
-  return { status: "success", data: requests };
+  var requestRowsById = Object.create(null);
+  data.slice(1).forEach(function(row) { requestRowsById[String(row[0] || "").trim()] = row; });
+  var permissionRelationship = (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") ? "SELF" :
+    (["PADRE","TUTOR","RESPONSABLE"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "DEPARTMENT");
+  var permittedRequests = requests.filter(function(item) {
+    var sourceRow = requestRowsById[String(item.solicitudId || "").trim()] || [];
+    var departmentIndex = attachmentMap.DepartmentID === undefined ? attachmentMap.DepartamentoID : attachmentMap.DepartmentID;
+    var sensitivityIndex = attachmentMap.Sensibilidad;
+    var departmentId = departmentIndex === undefined ? String(scope && (scope.departmentId || (scope.departmentIds || [])[0]) || "*") : String(sourceRow[departmentIndex] || "*");
+    var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
+      documentId:String(item.solicitudId || "*"),category:String(item.tipoTramite || "TRAMITE"),
+      sensitivity:sensitivityIndex === undefined ? "*" : String(sourceRow[sensitivityIndex] || "*"),
+      departmentId:departmentId,relationship:permissionRelationship
+    });
+    return permission.authorized === true;
+  });
+  return { status: "success", data: permittedRequests };
 }
 const REQUEST_ATTACHMENT_INTEGRITY_HEADERS_ = ["AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType","AdjuntoFechaRecepcion","AdjuntoIntegridadEstado","EvidenciaIDsJSON"];
 const EVIDENCE_DOCUMENT_HEADERS_ = ["EvidenciaID","SolicitudID","EvidenciaGrupoID","VersionNumero","NombreOriginal","MimeType","SizeBytes","FechaRecepcionISO","UserId","SHA256","DriveFileID","Estado","DecisionHash","DecisionID","DecisionTimestamp","EsVersionActual","CreadoEn","CreadoPor","TipoEvidencia","CorrelationID"];
@@ -11310,6 +11326,11 @@ function updateRequestStatus(payload) {
     if (String(currentRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
     const scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, currentRow, "UPDATE");
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    const approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
+      documentId:solicitudId,category:String(currentRow[3]||"TRAMITE"),sensitivity:String(currentRow[11]||"*"),
+      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
+    });
+    if(!approvalPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const assignedTo = String(p.asignadoA || "").trim();
     if (assignedTo && assignedTo !== String(currentRow[7] || "").trim()) {
       const departmentScope = getInstitutionalDepartmentScope_(p, actorRole);
@@ -11719,6 +11740,12 @@ function registerPhysicalFormReception(payload) {
     studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
     if (!studentScope || studentScope.authorized !== true) return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
   }
+  var physicalUploadPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
+    documentId:String(p.solicitudId||"*"),category:"FORMULARIO_FISICO",sensitivity:"*",
+    departmentId:String(studentScope&&studentScope.departmentId||p.departmentId||"*"),
+    relationship:String(studentScope&&studentScope.accessType||"DEPARTMENT")
+  });
+  if(!physicalUploadPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:physicalUploadPermission.decision.source};
   var requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
   ensureRequestAttachmentIntegritySchema_(requestSheet);
   var requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
@@ -14019,6 +14046,11 @@ function processWorkflowDecision(payload) {
     if (String(solRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
     var scope = resolveAdministrativeRequestScope_(payload, ss, solicitudId, solRow, "UPDATE");
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    var approvalPermission = assertUserDocumentOperationPermission_(payload,"APPROVE",{
+      documentId:solicitudId,category:String(solRow[3]||"TRAMITE"),sensitivity:String(solRow[11]||"*"),
+      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
+    });
+    if(!approvalPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     var estadoActual = String(solRow[6] || "").trim(), asignadoAActual = String(solRow[7] || "").trim();
     if (["Aprobada", "Rechazada", "Cancelada"].indexOf(estadoActual) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
     var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
@@ -14186,6 +14218,12 @@ function registerDocumentSignature(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
     if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
+    const signaturePermission = assertUserDocumentOperationPermission_(p,"SIGN",{
+      documentId:String(access.documentId||documentId),category:String(access.documentSource||"DOCUMENTO"),
+      sensitivity:String(access.sensitivity||"*"),departmentId:String(access.departmentId||"*"),
+      relationship:String(access.accessType||"DEPARTMENT")
+    });
+    if(!signaturePermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const signerAccess = assertAdvancedSignatureSignerScope_(ss, access, signerId, p);
     if (!signerAccess || signerAccess.authorized !== true || String(signerAccess.userId || "").trim() !== actorUserId) {
       throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
@@ -19273,6 +19311,11 @@ function registerLegacyDocumentInventory(payload) {
     if (existing && String(existing.row[departmentIndex] || "") !== departmentId) {
       return { status: "error", code: "LEGACY_DOCUMENT_OWNER_IMMUTABLE" };
     }
+    var legacyMetadataPermission = assertUserDocumentOperationPermission_(payload,"EDIT_METADATA",{
+      documentId:documentId||"*",category:String(input.CategoriaDocumental||input.categoriaDocumental||"*"),
+      sensitivity:String(input.Sensibilidad||input.sensibilidad||"*"),departmentId:departmentId,relationship:"DEPARTMENT"
+    });
+    if(!legacyMetadataPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:legacyMetadataPermission.decision.source};
     var departmentInfo = getLegacyDocumentDepartmentInfo_(ss, departmentId);
     if (departmentInfo.status !== "success") return departmentInfo;
 
