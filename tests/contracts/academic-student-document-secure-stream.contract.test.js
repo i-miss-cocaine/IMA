@@ -132,8 +132,9 @@ function makeHarness(options = {}) {
     },
     SpreadsheetApp: { openById: () => workbook },
     freshStudentDocumentRequestPayload_: request => Object.assign({}, request || {}),
-    getVerifiedAcademicIdentity_: () => state.sessionActive ? { authorized: true, userId: state.userId, role: state.role } : { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" },
-    getVerifiedRequestSessionClaims_: () => state.sessionActive ? { userId: state.userId, role: state.role, sessionId: state.sessionId } : null,
+    getVerifiedAcademicIdentity_: () => state.sessionActive ? { authorized: true, userId: state.userId, role: state.role, institutionId: "INST-1" } : { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" },
+    getVerifiedRequestSessionClaims_: () => state.sessionActive ? { userId: state.userId, role: state.role, sessionId: state.sessionId, institutionId: "INST-1" } : null,
+    assertDocumentOperationPermission_: () => ({ authorized: true, decision: { source: "LEGACY_RBAC_TRANSITION" } }),
     validateRolePermission: action => {
       state.permissionCalls.push(action);
       return { authorized: !state.deniedActions.has(action) };
