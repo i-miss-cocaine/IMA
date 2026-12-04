@@ -47,21 +47,29 @@ test("la valoración institucional valida scope una sola vez en el límite de le
  assert.equal((fn.match(/inventoryAssertInstitutionWideScope_\(/g)||[]).length,1);
  assert.doesNotMatch(fn,/LockService|getScriptLock|waitLock\(|tryLock\(/);
 });
-test("las mutaciones de ubicaciones, conteos, valoración y reposición exigen scope dentro del lock",()=>{
+test("las mutaciones de inventario validan ámbito antes del lock y reutilizan autorización",()=>{
  const cases=[
   ["manageWarehouseLocation","inventoryEnsureWarehouseLocations_"],
   ["createPhysicalInventoryCount","inventoryResolveLocation_"],
   ["reconcilePhysicalCount","inventoryEnsurePhysicalCountSheet_"],
   ["configureInventoryValuationPolicy","inventoryValuationSheet_"],
-  ["manageInventoryReplenishmentPolicy","inventoryEnsureReplenishmentPolicies_"]
+  ["manageInventoryReplenishmentPolicy","inventoryEnsureReplenishmentPolicies_"],
+  ["recordInventoryMovement","recordInventoryMovementLocked_"],
+  ["transferInventoryStock","inventoryEnsureTransferSheet_"],
+  ["cancelInventoryTransfer","inventoryEnsureTransferSheet_"],
+  ["confirmTransferReceipt","inventoryEnsureTransferSheet_"]
  ];
  for(const [name,after] of cases){
-  const fn=extract(name),lockPositions=[fn.indexOf("waitLock("),fn.indexOf("tryLock(")].filter(index=>index>=0);
-  const lockAt=lockPositions.length?Math.min(...lockPositions):-1;
-  const scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_");
-  const writeAt=fn.indexOf(after);
-  assert.ok(lockAt>=0&&scopeAt>lockAt&&writeAt>scopeAt,name+" debe validar dentro del lock y antes de mutar");
+  const fn=extract(name),lockAt=fn.indexOf("waitLock("),scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_"),writeAt=fn.indexOf(after);
+  assert.ok(lockAt>=0&&scopeAt>=0&&scopeAt<lockAt&&lockAt<writeAt,name+" debe validar en el límite y mutar bajo lock");
+  assert.doesNotMatch(fn.slice(lockAt),/catalogActor_\\(|validateRolePermission\\(/,name+" no debe repetir autorización dentro del lock");
  }
+});
+test("las sugerencias de reposición son una lectura institucional sin lock ni ámbito departamental inferido",()=>{
+ const fn=extract("getInventoryReplenishmentSuggestions");
+ const scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_"),readAt=fn.indexOf("getInventoryReplenishmentSuggestionsLocked_");
+ assert.ok(scopeAt>=0&&scopeAt<readAt);
+ assert.doesNotMatch(fn,/LockService|waitLock\\(|inventoryAssertDepartmentScope_/);
 });
 test("la reposición no infiere departamento desde el parámetro departamento",()=>{
  const policy=extract("manageInventoryReplenishmentPolicy");

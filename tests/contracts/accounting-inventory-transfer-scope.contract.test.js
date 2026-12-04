@@ -33,43 +33,43 @@ test("lectura de transferencias requiere alcance institucional antes de consulta
  assert.equal(ctx.stats.scopeCalls,1);
  assert.equal(ctx.stats.transferSheetReads,0);
 });
-test("registro de movimiento exige alcance institucional dentro del lock antes de mutar",()=>{
+test("registro de movimiento exige alcance institucional antes del lock antes de mutar",()=>{
  const ctx=baseContext({scope:false});
  vm.runInNewContext(extract("recordInventoryMovement"),ctx);
  assert.throws(()=>ctx.recordInventoryMovement({}),/INSTITUTION_WIDE_SCOPE_REQUIRED/);
  assert.equal(ctx.stats.scopeCalls,1);
  assert.equal(ctx.stats.writes,0);
- assert.equal(ctx.stats.releases,1);
+ assert.equal(ctx.stats.releases,0);
 });
-test("transferencia exige alcance institucional dentro del lock antes de leer o crear el lote",()=>{
+test("transferencia exige alcance institucional antes del lock antes de leer o crear el lote",()=>{
  const ctx=baseContext({scope:false});
  vm.runInNewContext(extract("transferInventoryStock"),ctx);
  assert.throws(()=>ctx.transferInventoryStock({transferBatchId:"TRF-1"}),/INSTITUTION_WIDE_SCOPE_REQUIRED/);
  assert.equal(ctx.stats.scopeCalls,1);
  assert.equal(ctx.stats.transferSheetReads,0);
  assert.equal(ctx.stats.writes,0);
- assert.equal(ctx.stats.releases,1);
+ assert.equal(ctx.stats.releases,0);
 });
-test("cancelación exige alcance institucional dentro del lock antes de consultar el lote",()=>{
+test("cancelación exige alcance institucional antes del lock antes de consultar el lote",()=>{
  const ctx=baseContext({scope:false});
  vm.runInNewContext(extract("cancelInventoryTransfer"),ctx);
  assert.throws(()=>ctx.cancelInventoryTransfer({transferBatchId:"TRF-1"}),/INSTITUTION_WIDE_SCOPE_REQUIRED/);
  assert.equal(ctx.stats.scopeCalls,1);
  assert.equal(ctx.stats.transferSheetReads,0);
  assert.equal(ctx.stats.writes,0);
- assert.equal(ctx.stats.releases,1);
+ assert.equal(ctx.stats.releases,0);
 });
 test("las cuatro rutas de transferencia/movimiento contienen el guard de alcance institucional",()=>{
- for(const name of ["getInventoryTransfers","recordInventoryMovement","transferInventoryStock","cancelInventoryTransfer"])
+ for(const name of ["getInventoryTransfers","recordInventoryMovement","transferInventoryStock","cancelInventoryTransfer","confirmTransferReceipt"])
   assert.match(extract(name),/inventoryAssertInstitutionWideScope_\(/,name);
 });
 
-test("confirmación de recepción exige alcance institucional dentro del lock antes de leer el lote",()=>{
+test("confirmación de recepción exige alcance institucional antes del lock antes de leer el lote",()=>{
  const ctx=baseContext({scope:false});
  ctx.inventoryEnsureTransferSheet_=()=>{ctx.stats.transferSheetReads++;return{getDataRange:()=>({getValues:()=>[[]]})};};
  vm.runInNewContext(extract("confirmTransferReceipt"),ctx);
  assert.throws(()=>ctx.confirmTransferReceipt({transferBatchId:"TRF-1"}),/INSTITUTION_WIDE_SCOPE_REQUIRED/);
  assert.equal(ctx.stats.scopeCalls,1);
  assert.equal(ctx.stats.transferSheetReads,0);
- assert.equal(ctx.stats.releases,1);
+ assert.equal(ctx.stats.releases,0);
 });
