@@ -1,0 +1,35 @@
+# Checkpoint C3.039 — IMA-ITER-20261204-032
+
+**Fecha:** 2026-12-04  
+**Repositorio:** `i-miss-cocaine/IMA`  
+**Rama de trabajo:** `NG_beta_0.0.0.1_work`  
+**Rama base:** `NG_beta_0.0.0.1` (solo lectura)  
+**HEAD de entrada de esta unidad:** `a03ed0c98391b566e8815ea5fca8632ec07f8289`  
+**HEAD verificado al cierre:** `95f14a9c80d31da6b61b75054a39d4e1c5f02ce2`
+
+## 1. Tarea cerrada
+**TASK-153 / F41-08 — subalcance de inventario institucional.** Se auditó y confirmó que el esquema actual de ubicaciones no tiene DepartamentoID ni ownership departamental canónico; por ello las rutas se mantienen institucionales y no infieren departamento desde SedeCod.
+
+## 2. Auditoría y plan
+- Auditoría: `Auditoría/AUDITORIA_TASK-153_INVENTARIO_C3.039.md`.
+- Plan: `Auditoría/PLAN_TASK-153_INVENTARIO_C3.039.md`.
+- Hallazgos resueltos: harness con regex inválida; apertura duplicada de Spreadsheet en valoración; prueba de reposición desalineada con el accessor de actor.
+- No se inventó un esquema departamental ni se repitió autorización/sesión dentro de helpers de lectura.
+
+## 3. Implementación y pruebas
+- Reutilización del Spreadsheet validado en reporte valorizado y exportaciones CSV/PDF.
+- Lectura de reposición: una identidad, un permiso, un scope; cero locks.
+- Contratos de scope institucional, compatibilidad legacy, privacidad PDF y presupuesto de llamadas.
+- **Workflow Developer Service Registry Contract #47438815736:** PASS, **1,421/1,421** pruebas; 0 fallidas. Las pruebas de ubicaciones, Kardex, conteos, valoración, reposición y exportaciones aprobaron.
+- **Runtime focalizado:** PASS; una apertura de Spreadsheet por operación en reporte/CSV/reposición y reutilización de la misma referencia.
+- **No ejecutado:** despliegue Apps Script ni validación contra hojas/Drive reales. Aceptación beta pendiente.
+
+## 4. Commits y archivos
+- Implementación focalizada: `d52bffd4fb79fcd59ba7d1ce5296239a7d98fdb8`.
+- Verificación final de contrato: `95f14a9c80d31da6b61b75054a39d4e1c5f02ce2`.
+- Archivos de esta unidad: `backend/accounting-service/Code.gs`, `tests/contracts/accounting-inventory-institution-scope.contract.test.js`, `tests/contracts/accounting-inventory-valuation-access.contract.test.js`; se validó además el contrato operacional de reposición.
+
+## 5. Estado global y siguiente tarea
+Este checkpoint cierra únicamente el subalcance de inventario. **TASK-153 / F41-08 permanece abierta** para los recursos institucionales restantes y aceptación beta.
+
+Siguiente tarea: **PROC-IMA-001**, política de máximo 20,000 caracteres y checkpoints con rollover/legacy. La tarea queda registrada en `tareas_auditoria_20261204.md`; exige auditoría y plan propios antes de modificar Normas o migrar documentos.

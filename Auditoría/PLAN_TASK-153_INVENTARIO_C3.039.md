@@ -31,3 +31,11 @@ Cerrar el subalcance de inventario con el modelo institucional ya sustentado, re
 - Lecturas legacy no migran ni escriben.
 - Contratos focalizados y workflows pertinentes terminan PASS; diff sin errores.
 - No se marca TASK-153 global como completada: este cierre cubre solo el subalcance inventario.
+
+
+## 7. Resultado de ejecución
+**Estado del subalcance:** CERRADO en código y contratos. El código reutiliza el Spreadsheet ya validado; las lecturas no bloquean ni migran hojas; se conserva el ámbito institucional y permisos por acción.
+
+**Evidencia:** workflow Developer Service Registry Contract `47438815736`, HEAD `95f14a9c80d31da6b61b75054a39d4e1c5f02ce2`, PASS: 1,421/1,421; runtime focalizado PASS para reporte, CSV y reposición; ver auditoría C3.039 §5.
+
+**Límite:** solo se cierra el subalcance inventario. TASK-153 / F41-08 permanece abierta para recursos institucionales restantes y aceptación beta.

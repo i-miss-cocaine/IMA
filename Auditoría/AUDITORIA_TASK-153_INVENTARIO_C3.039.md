@@ -29,3 +29,16 @@
 
 ## 4. Conclusión de auditoría
 La decisión técnica adecuada para el esquema vigente es **inventario institucional**, con autorización institucional explícita. La base funcional de los guards ya existe; no se debe reescribir. El alcance pendiente se limita a corregir el harness de pruebas, eliminar la apertura redundante de Spreadsheet y ejecutar los contratos afectados. TASK-153 permanece abierta para los demás recursos institucionales aún no auditados.
+
+
+## 5. Resultado de implementación y verificación — C3.039
+- Reutilización del mismo objeto Spreadsheet: `withInventoryValuationReadAccess_` ahora pasa el objeto ya abierto y validado al callback; `getValuatedInventoryReportLocked_` lo reutiliza. Consulta, CSV y PDF no abren un segundo Spreadsheet.
+- La lectura de reposición conserva una sola identidad/autorización y un único ámbito institucional, sin lock.
+- Contrato de ámbito institucional: expresión regular reparada; contratos de valoración ampliados para comprobar identidad del objeto Spreadsheet y ausencia de apertura duplicada.
+- **Workflow:** Developer Service Registry Contract, ejecución `47438815736`, HEAD `95f14a9c80d31da6b61b75054a39d4e1c5f02ce2`, resultado **PASS**, 1,421 pruebas aprobadas y 0 fallidas. Las pruebas de ubicaciones, Kardex, conteos, valorización, reposición, CSV y PDF figuran PASS.
+- **Runtime focalizado adicional:** PASS; reporte, CSV y reposición usaron una apertura de Spreadsheet por operación, una identidad, una autorización y un scope; la lectura de reposición no adquirió lock.
+- Se verificó sintaxis de los archivos de servicio y contratos afectados. No se realizó despliegue Apps Script ni prueba contra hojas/Drive reales; la aceptación beta sigue pendiente.
+
+## 6. Estado
+**Cerrado este subalcance de inventario.** TASK-153 / F41-08 continúa abierta para los recursos institucionales restantes. No se marca la tarea global como terminada.
+**Siguiente tarea registrada:** PROC-IMA-001 — límite documental/checkpoint de 20,000 caracteres y rollover/legacy; requiere auditoría y plan propios antes de modificar documentación normativa.
