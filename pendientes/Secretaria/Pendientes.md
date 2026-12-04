@@ -3734,9 +3734,12 @@
 - **Dependencias:** Matriz de roles y autorización existente.
 - **Estado:** [x] Completada en código/CI; BETA-FUNC-167 pendiente para validación real.
 
-- **Resolución C3.031:** matriz de 18 operaciones independientes y reglas por servicio, rol, usuario, categoría, sensibilidad, departamento, relación y documento; excepciones temporales con vencimiento/motivo; DENY prevalente; herencia estricta por defecto y jerárquica solo expresa; matriz UI, simulación efectiva con procedencia, bitácora institucional, revocación sin borrar historial e invalidación de seguridad; validación estricta en USER/ACADEMIC/ACCOUNTING.
+- **Resolución definitiva C3.032:** matriz de 18 operaciones independientes y reglas por servicio, rol, usuario, categoría, sensibilidad, departamento, relación y documento; excepciones temporales con vencimiento/motivo; DENY prevalente; herencia estricta por defecto y jerárquica solo expresa; matriz UI institucional en dashboard-direccion.html, simulación efectiva con procedencia, bitácora institucional, revocación sin borrar historial e invalidación de seguridad; validación estricta en USER/ACADEMIC/ACCOUNTING.
 - **Compatibilidad:** ConfiguracionInstitucional acepta esquema canónico y legado Clave/Valor, preservando filas y encabezados; aislamiento por InstitutionID o clave tenant-scoped.
 - **Evidencia:** Developer Service Registry run 47290256873 (1,254/1,254 Node PASS, 13/13 node --check, diff-check PASS); IMA Critical Data Operations run 47289349088 (109+14+11 PASS, 13/13 node --check, diff-check PASS). Node CLI local NOT RUN por DNS; CI/REMOTO.
+
+- **Separación de roles C3.032:** la gestión documental se trasladó desde la consola Desarrollador a Dirección; solo Director/Administrador pueden gestionar reglas. Desarrollador conserva diagnóstico técnico de solo lectura y no recibe permisos institucionales.
+- **Evidencia UI:** Developer Service Registry run 47292483611 SUCCESS; 1,258/1,258 pruebas, 14/14 controles de sintaxis y diff-check PASS.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6066-6103; clave TASK-140; asignación única: Secretaria -->
 

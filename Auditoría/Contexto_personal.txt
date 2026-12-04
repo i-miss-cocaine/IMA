@@ -418,3 +418,9 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - CI: Developer Service Registry run 47290256873 SUCCESS (1,254/1,254 Node, 13/13 node --check, diff-check PASS); IMA Critical Data Operations run 47289349088 SUCCESS (109+14+11 contratos, 13/13 node --check, diff-check PASS). Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
 - BETA-FUNC-167 Pendiente para despliegues Apps Script/Sheets/Drive y verificación real con usuarios sintéticos. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
 - Siguiente: TASK-103 / F33-04, PM-01, P0, orden 2; auditar LocalStorage y BorradoresTramites antes de implementar.
+
+### Continuidad técnica C3.032 — cierre definitivo TASK-139
+- Revisión posterior a C3.031 detectó que la matriz de gestión estaba alojada en la consola Desarrollador, aunque el backend solo autorizaba Director/Administrador. TASK-139 se reabrió temporalmente; no se concedieron privilegios institucionales al Desarrollador.
+- El editor/simulador se trasladó a dashboard-direccion.html con controlador js/document-permission-admin.js y allowlist Director/Administrador. La consola Desarrollador conserva únicamente diagnóstico técnico de solo lectura. Se añadieron contratos de separación de roles y ubicación, y node --check del nuevo controlador.
+- Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS; 14/14 node --check PASS; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS; 13/13 node --check PASS. Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
+- BETA-FUNC-167 sigue pendiente para despliegues reales Apps Script/Sheets/Drive. TASK-139 queda cerrada en código/CI; siguiente tarea TASK-103 / F33-04, PM-01/P0/orden 2.

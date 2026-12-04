@@ -1,21 +1,4 @@
 ===============================================================================
-C3.022 — IMA-ITER-20261203-019
-===============================================================================
-- Objetivo cerrado: TASK-132 / F39-Task01 — inventario documental institucional y clasificación de archivos legados.
-- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
-- HEAD de entrada: 02983d857819e024cd7f60877d44ca447138868c.
-- Implementación: se reutilizó el backend USER existente; la lectura devuelve departamentos activos filtrados por el scope de sesión. Se creó la página `inventario-documental.html` y su controlador `js/legacy-document-inventory.js` para registrar/editar documentos físicos, digitales y mixtos, filtrar, paginar y exportar CSV. Se agregaron enlaces desde Dirección, Secretaría, Contabilidad, Recursos Humanos y Coordinación.
-- Seguridad/integridad: el servidor conserva tenant isolation y ámbito departamental; Director/Administrador/Auditor reciben vista institucional solo con scope institucional; departamento propietario inmutable; DocumentoId estable; ClaveOrigen duplicada rechazada; historial de actor/fecha/cambio; revalidación de scope bajo lock; rollback compensatorio si falla el historial. La UI ignora respuestas fuera de orden.
-- Archivos modificados: `backend/user-service/Code.gs`, `inventario-documental.html`, `js/legacy-document-inventory.js`, `dashboard-direccion.html`, `dashboard-secretaria.html`, `dashboard-contabilidad.html`, `dashboard-recursos-humanos.html`, `dashboard-coordinacion.html`, `tests/contracts/user-legacy-document-inventory.contract.test.js`, `.github/workflows/developer-service-registry.yml`, `pendientes/Secretaria/Pendientes.md`, `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, `Auditoría/INDICE_CHECKPOINTS.md`, `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt`, `changueslogs.txt`, `beta_test.txt`.
-- Pruebas: contrato de inventario 7 escenarios; suite Node completa 1142/1142 PASS, 0 FAIL; 12/12 `node --check` PASS; `git diff --check HEAD^ HEAD` PASS. GitHub Actions run 47109311934, SHA exacto 04403a3ab29a0e281c97292f253f515d194f9c7a, SUCCESS, Node.js 24.
-- Node CLI local NOT RUN: Node 22.16.0 disponible; `git clone` falló con `Could not resolve host: github.com`. Se usó CI remoto reproducible; no se atribuye la ejecución a la máquina local.
-- Beta: BETA-FUNC-161 Pendiente beta para Apps Script/Sheets reales y aceptación operativa de Secretaría/Dirección. No bloquea el cierre de código/CI.
-- HEAD funcional/CI: 04403a3ab29a0e281c97292f253f515d194f9c7a. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
-- Siguiente tarea elegible: TASK-133 / F39-Task03 (PM-04, P0, orden 2), validación multinivel de archivos y documentos. Dependencia TASK-132 satisfecha.
-===============================================================================
-
-
-===============================================================================
 C3.023 — IMA-ITER-20261203-020
 ===============================================================================
 - Implementación registrada: TASK-133 / F39-Task03 — motor de validación multinivel de archivos y documentos; cierre formal pendiente de su prerrequisito F39-Task02 / TASK-134.
@@ -168,6 +151,8 @@ C3.030 — IMA-ITER-20261203-027
 
 ===============================================================================
 C3.031 — IMA-ITER-20261203-027
+- Nota de revisión posterior: la revisión de separación de roles detectó que la matriz de gestión estaba montada en developer-dashboard.html aunque sus endpoints solo autorizaban Director/Administrador. TASK-139 se reabrió temporalmente; el panel se trasladó a dashboard-direccion.html y la consola Desarrollador quedó limitada a diagnóstico de solo lectura. El cierre definitivo se registra en C3.032.
+
 ===============================================================================
 - Objetivo cerrado en código/CI: TASK-139 / F40-21 — control granular de permisos por operación documental.
 - Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
@@ -183,4 +168,21 @@ C3.031 — IMA-ITER-20261203-027
 - Estado: TASK-139 cerrada en código/CI. BETA-FUNC-167 queda Pendiente para despliegues reales Apps Script, Sheets, Drive y verificación de interfaz/operaciones con usuarios sintéticos.
 - HEAD funcional y de contratos: 6c369f6a14f09fab354842a8a3b1c2baf1f7319b. El commit documental de este checkpoint se confirma al publicar.
 - Siguiente tarea elegible: TASK-103 / F33-04 — persistencia de borradores en servidor y sincronización multidispositivo, PM-01, P0, orden 2. Auditar primero LocalStorage y la hoja BorradoresTramites antes de implementar.
+===============================================================================
+
+===============================================================================
+C3.032 — IMA-ITER-20261203-027
+===============================================================================
+- Objetivo: cierre definitivo de TASK-139 / F40-21 después de corregir la ubicación y autorización de la matriz institucional.
+- Hallazgo que reabrió la revisión: el editor estaba alojado en developer-dashboard.html, pero Desarrollador es un rol técnico distinto y no posee acciones institucionales de gestión documental; los endpoints USER aceptan Director/Administrador. El panel era por ello inaccesible para sus responsables.
+- Corrección: editor/simulador trasladado a dashboard-direccion.html y controlador nuevo js/document-permission-admin.js con sesión válida y allowlist Director/Administrador. Director ya dispone de get/save/revoke/policy/effective/migration en ROLE_PERMISSIONS; Administrador conserva su acceso. No se añadieron permisos al rol Desarrollador.
+- Consola Desarrollador: conserva únicamente el diagnóstico técnico de solo lectura a través de DEVELOPER.runDocumentPermissionMatrixRegressionSuite; se retiraron de ella las llamadas USER de administración de reglas.
+- UI: navegación a Permisos documentales en Dirección; matriz, edición, revocación y simulación con fuente/regla disponibles para Director/Administrador. La interfaz sigue subordinada a los guards del backend.
+- Pruebas: contrato de separación de roles y ubicación UI; pruebas de matriz documental actualizadas; nuevo contrato document-permission-admin-ui. Developer Service Registry run 47292483611 SUCCESS en SHA 40117543452f57cd7de00becb0ee0d3c8d34def5: 1,258/1,258 Node PASS, 14/14 node --check PASS (incluye js/document-permission-admin.js), git diff --check PASS.
+- IMA Critical Data Operations run 47289349088 SUCCESS en SHA 66bb14684463a5a08307712006529f69232df910: 109/109 + 14/14 + 11/11 contratos PASS, 13/13 node --check PASS, git diff --check PASS. No hubo cambios de backend después de ese SHA; el cierre posterior fue UI, contratos y workflow.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificaciones ejecutadas en GitHub Actions remoto con Node.js 24.
+- Commits de la continuación: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b; ca98f2a64a2776b9d72e11cef50ff7567436318b; 510a795d13f645f58a00c9175888316db47064cc; b34297cb71589c39c7560359511c5c1a91e8beec; 40117543452f57cd7de00becb0ee0d3c8d34def5.
+- Estado: TASK-139 cerrada en código/CI. BETA-FUNC-167 continúa Pendiente para despliegues reales Apps Script/Sheets/Drive, pruebas con usuarios sintéticos, concurrencia y evidencia de interfaz productiva.
+- HEAD funcional/UI/contratos: 40117543452f57cd7de00becb0ee0d3c8d34def5. Rama base NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-103 / F33-04 — persistencia de borradores en servidor y sincronización multidispositivo, PM-01, P0, orden 2. Auditar primero LocalStorage, endpoints existentes y hoja BorradoresTramites.
 ===============================================================================

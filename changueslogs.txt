@@ -5664,3 +5664,9 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Commits de la continuación: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b.
 - Developer Service Registry run 47290256873 SUCCESS: 1,254/1,254 Node PASS; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 109+14+11 contratos PASS; 13/13 node --check; diff-check PASS. Node CLI local NOT RUN por DNS; evidencia CI/REMOTO Node.js 24.
 - BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales y usuarios sintéticos. TASK-103 / F33-04 queda como siguiente tarea elegible PM-01/P0/orden 2.
+
+[2026-12-04] C3.032 — corrección de acceso UI y cierre definitivo TASK-139
+- Revisión de roles detectó que la matriz de gestión documental estaba embebida en developer-dashboard.html, inaccesible para Director/Administrador y no autorizada para Desarrollador. Se reabrió TASK-139 antes de declararla cerrada.
+- Editor/simulador trasladado a dashboard-direccion.html; nuevo js/document-permission-admin.js con gate de sesión y roles Director/Administrador. Developer conserva diagnóstico de solo lectura vía servicio DEVELOPER. No se otorgó acceso institucional a Desarrollador.
+- Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS, 14/14 node --check PASS y git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS, 13/13 node --check PASS y diff-check PASS. Node local NOT RUN por DNS.
+- BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales. Siguiente tarea elegible: TASK-103 / F33-04, PM-01/P0/orden 2.
