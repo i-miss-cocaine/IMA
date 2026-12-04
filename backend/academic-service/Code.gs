@@ -511,7 +511,7 @@ const ROLE_PERMISSIONS = {
     "changeStudentSection", "recordStudentTransfer", "recordStudentWithdrawal", "processStudentReentry", "processStudentPromotion", "processStudentGraduation", "updateStudentLifecycleStatus", "reconcileStudentLifecycleState", "runStudentLifecycleRegressionSuite", "getAcademicAreaTemplateCatalog", "assignTeacherToAcademicArea", "getTeachersByAcademicArea", "getAcademicAreasByTeacher", "removeTeacherFromAcademicArea", "getAcademicAreaCoordinationScope", "deployAcademicMicroserviceInstance", "getAcademicMicroserviceDeployments", "previewBackupRestoreImpact", "getStorageQuotaMetricsReport", "reconcileDocumentStorageIntegrity", "reconcileInstitutionalModulesMatrix",
     "openAttendanceSession", "closeAttendanceSession", "saveClassAttendance", "bulkApplyAttendanceStatus", "getClassAttendance", "saveDailyAttendance", "getDailyAttendance", "submitAttendanceJustification", "reviewAttendanceJustification", "reconcilePendingAttendanceJustifications", "recordEarlyDeparture", "getAttendanceIncidents", "saveAttendanceIncident", "getAttendanceFollowupCases", "saveAttendanceFollowupCase", "addCaseFollowUpNote", "getStudentAttendanceSummary", "checkAndDispatchAttendanceAlerts", "getAttendanceConfig", "saveAttendanceConfig",
     "createTeacherSupervision", "getTeacherSupervisions", "updateSupervisionStatus", "saveSupervisionObservation", "getSupervisionObservation", "saveTeacherImprovementPlan", "getTeacherImprovementPlans", "purgeSecurityCaches", "scheduleGuidanceAppointment", "getGuidanceAppointments", "updateGuidanceAppointmentStatus", "evaluateAndDispatchEarlyWarningAlerts", "getEarlyWarningAlerts", "savePedagogicalPlanning", "getPedagogicalPlannings", "submitPlanningForReview", "reviewPedagogicalPlanning", "getPlanningReviewHistory", "saveSupervisionRubric", "getSupervisionRubrics"
-  , "saveExtracurricularActivity", "getExtracurricularActivities"],
+  , "saveExtracurricularActivity", "getExtracurricularActivities", "migrateLegacyDocumentPermissionMatrix"],
   "Subdirector": [
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog",
     "getAcademicConfig", "getAcademicHistory", "getAsignaturasActivas", "getWhatsAppLink", "getQuestionBank", "registerStudentEnrollment", "getStudentEnrollmentHistory",
@@ -2096,6 +2096,7 @@ function doPost(e) {
       case "getStorageQuotaMetricsReport": result = getStorageQuotaMetricsReport(payload); break;
       case "reconcileDocumentStorageIntegrity": result = reconcileDocumentStorageIntegrity(payload); break;
       case "reconcileInstitutionalModulesMatrix": result = reconcileInstitutionalModulesMatrix(payload); break;
+      case "migrateLegacyDocumentPermissionMatrix": result = migrateLegacyDocumentPermissionMatrix(payload); break;
       case "restoreDocumentVersion": result = restoreDocumentVersion(payload); break;
       case "checkAndNotifyExpiringStudentDocuments": result = checkAndNotifyExpiringStudentDocuments(payload); break;
 
@@ -24854,4 +24855,190 @@ function revokeDepartmentReferenceGrant(payload){
     return{status:"success",grantId:grantId,grantStatus:"REVOKED",revokedAt:now,revokedBy:fresh.actor.userId};
   }catch(error){return{status:"error",code:error.message||"DEPARTMENT_REFERENCE_GRANT_REVOKE_FAILED"};}
   finally{try{lock.releaseLock();}catch(_){}}
+}
+
+// Documento: política granular de operaciones — ACADEMIC
+var DOCUMENT_PERMISSION_RULE_HEADERS_ = ["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
+var DOCUMENT_PERMISSION_AUDIT_HEADERS_ = ["AuditID","RuleID","InstitutionID","Service","Action","ActorID","ActorRole","Operation","TargetRole","TargetUserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID","PreviousEffect","NewEffect","Reason","ExpiresAt","EventAt"];
+var DOCUMENT_PERMISSION_OPERATIONS_ = ["READ_METADATA","READ_HISTORY","PREVIEW_CONTENT","DOWNLOAD_ORIGINAL","DOWNLOAD_DERIVATIVE","UPLOAD","REPLACE","RESTORE","EDIT_METADATA","CLASSIFY","APPROVE","SIGN","SHARE","REVOKE_ACCESS","ARCHIVE","REQUEST_DISPOSITION","AUTHORIZE_DISPOSITION","DELETE"];
+var DOCUMENT_PERMISSION_SERVICES_ = ["USER","ACADEMIC","ACCOUNTING"];
+var DOCUMENT_PERMISSION_CONFIG_HEADERS_ = ["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
+var DOCUMENT_PERMISSION_POLICY_KEY_ = "POLITICA_HERENCIA_PERMISOS_DOCUMENTALES";
+var DOCUMENT_PERMISSION_POLICY_STRICT_ = "ESTRICTA_SIN_HERENCIA";
+var DOCUMENT_PERMISSION_POLICY_EXPLICIT_ = "HERENCIA_JERARQUICA_EXPRESA";
+var DOCUMENT_PERMISSION_MIGRATION_PREFIX_ = "MIGRACION_PERMISOS_DOCUMENTALES_";
+var DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_ = {
+ getStudentDocuments:["READ_METADATA"], getStudentDocumentFile:["PREVIEW_CONTENT","DOWNLOAD_ORIGINAL"],
+ previewStudentDocument:["PREVIEW_CONTENT"], uploadStudentDocument:["UPLOAD","REPLACE"],
+ restoreDocumentVersion:["RESTORE"], updateDocumentStatus:["APPROVE"], grantDocumentExemption:["APPROVE"],
+ getPendingDocumentsReport:["READ_METADATA"], getStudentDocumentHistory:["READ_HISTORY"]
+};
+var DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ = {};
+
+function ensureDocumentPermissionMatrixSheet_(ss) {
+  var sheet=ss.getSheetByName("MatrizPermisosDocumentales");
+  if(!sheet) sheet=ss.insertSheet("MatrizPermisosDocumentales");
+  if(sheet.getLastRow()===0) sheet.appendRow(DOCUMENT_PERMISSION_RULE_HEADERS_.slice());
+  var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_RULE_HEADERS_.length).getValues()[0].map(String);
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_RULE_HEADERS_)) throw new Error("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
+  return sheet;
+}
+function ensureDocumentPermissionAuditSheet_(ss) {
+  var sheet=ss.getSheetByName("HistorialPermisosDocumentales");
+  if(!sheet) sheet=ss.insertSheet("HistorialPermisosDocumentales");
+  if(sheet.getLastRow()===0) sheet.appendRow(DOCUMENT_PERMISSION_AUDIT_HEADERS_.slice());
+  var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_AUDIT_HEADERS_.length).getValues()[0].map(String);
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_AUDIT_HEADERS_)) throw new Error("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
+  return sheet;
+}
+function getDocumentPermissionConfigValue_(ss,institutionId,key) {
+  var tenant=String(institutionId||"").trim(),configKey=String(key||"").trim();
+  if(!tenant||!configKey)return {status:"error",code:"DOCUMENT_PERMISSION_CONFIG_CONTEXT_INVALID"};
+  var sheet=ss.getSheetByName("ConfiguracionInstitucional");
+  if(!sheet)return {status:"success",value:"",source:"DEFAULT"};
+  if(sheet.getLastRow()<1)return {status:"error",code:"DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH"};
+  var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0].map(String);
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_CONFIG_HEADERS_))return {status:"error",code:"DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH"};
+  var rows=sheet.getDataRange().getValues(),matches=[];
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===tenant&&String(rows[i][1]||"").trim()===configKey)matches.push(rows[i]);
+  if(matches.length>1)return {status:"error",code:"DOCUMENT_PERMISSION_CONFIG_AMBIGUOUS"};
+  if(!matches.length)return {status:"success",value:"",source:"DEFAULT"};
+  return {status:"success",value:String(matches[0][2]||"").trim(),source:"CONFIGURACION_INSTITUCIONAL",updatedBy:String(matches[0][3]||""),updatedAt:matches[0][4]||""};
+}
+function setDocumentPermissionConfigValue_(ss,institutionId,key,value,actorId) {
+  var sheet=ss.getSheetByName("ConfiguracionInstitucional");
+  if(!sheet)sheet=ss.insertSheet("ConfiguracionInstitucional");
+  if(sheet.getLastRow()===0)sheet.appendRow(DOCUMENT_PERMISSION_CONFIG_HEADERS_.slice());
+  var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0].map(String);
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_CONFIG_HEADERS_))throw new Error("DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH");
+  var rows=sheet.getDataRange().getValues(),matches=[];
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===String(institutionId).trim()&&String(rows[i][1]||"").trim()===String(key).trim())matches.push(i+1);
+  if(matches.length>1)throw new Error("DOCUMENT_PERMISSION_CONFIG_AMBIGUOUS");
+  var now=new Date().toISOString(),previous=matches.length?sheet.getRange(matches[0],1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0]:null;
+  if(matches.length)sheet.getRange(matches[0],3,1,3).setValues([[String(value),String(actorId),now]]);
+  else sheet.appendRow([String(institutionId),String(key),String(value),String(actorId),now]);
+  return {sheet:sheet,rowNumber:matches.length?matches[0]:sheet.getLastRow(),inserted:!matches.length,previous:previous};
+}
+function getDocumentPermissionPolicy_(ss,institutionId) {
+  var config=getDocumentPermissionConfigValue_(ss,institutionId,DOCUMENT_PERMISSION_POLICY_KEY_);
+  if(!config||config.status!=="success")return config||{status:"error",code:"DOCUMENT_PERMISSION_POLICY_READ_FAILED"};
+  var value=config.value||DOCUMENT_PERMISSION_POLICY_STRICT_;
+  if([DOCUMENT_PERMISSION_POLICY_STRICT_,DOCUMENT_PERMISSION_POLICY_EXPLICIT_].indexOf(value)===-1)return {status:"error",code:"DOCUMENT_PERMISSION_POLICY_UNKNOWN"};
+  return {status:"success",value:value,source:config.source||"DEFAULT",updatedBy:config.updatedBy||"",updatedAt:config.updatedAt||""};
+}
+function getDocumentPermissionMigrationState_(ss,institutionId,service) {
+  var key=DOCUMENT_PERMISSION_MIGRATION_PREFIX_+String(service||"").trim().toUpperCase()+"_V1",result=getDocumentPermissionConfigValue_(ss,institutionId,key);
+  if(!result||result.status!=="success")return {completed:false,error:result&&result.code||"DOCUMENT_PERMISSION_MIGRATION_STATE_UNAVAILABLE"};
+  return {completed:result.value==="COMPLETADA",key:key,source:result.source};
+}
+function normalizeDocumentPermissionValue_(value){return String(value===null||value===undefined?"":value).trim().toUpperCase();}
+function parseDocumentPermissionInheritedOperations_(value){
+  if(Array.isArray(value))return value.map(normalizeDocumentPermissionValue_).filter(Boolean);
+  try{var parsed=JSON.parse(String(value||"[]"));return Array.isArray(parsed)?parsed.map(normalizeDocumentPermissionValue_).filter(Boolean):[];}catch(_){return [];}
+}
+function documentPermissionDimensionMatches_(ruleValue,contextValue){
+  var rule=normalizeDocumentPermissionValue_(ruleValue||"*")||"*",context=normalizeDocumentPermissionValue_(contextValue||"*")||"*";
+  return rule==="*"||(context!=="*"&&rule===context);
+}
+function documentPermissionRuleSpecificity_(rule){
+  var fields=["Service","Role","UserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID"],score=0;
+  fields.forEach(function(key){if(normalizeDocumentPermissionValue_(rule[key])!=="*")score++;});return score;
+}
+function evaluateDocumentPermission_(ss,context,operation){
+  var ctx=context||{},op=normalizeDocumentPermissionValue_(operation),service=normalizeDocumentPermissionValue_(ctx.service),institutionId=String(ctx.institutionId||"").trim();
+  if(!institutionId||DOCUMENT_PERMISSION_SERVICES_.indexOf(service)===-1||DOCUMENT_PERMISSION_OPERATIONS_.indexOf(op)===-1||!String(ctx.userId||"").trim()||!String(ctx.role||"").trim())
+    return {allowed:false,source:"INVALID_CONTEXT",code:"DOCUMENT_PERMISSION_CONTEXT_INVALID",operation:op};
+  var migration=getDocumentPermissionMigrationState_(ss,institutionId,service);
+  if(migration.error)return {allowed:false,source:"CONFIGURATION_ERROR",code:migration.error,operation:op};
+  if(!migration.completed)return {allowed:null,legacyFallback:true,migrationPending:true,source:"LEGACY_RBAC_TRANSITION",operation:op};
+  var policy=getDocumentPermissionPolicy_(ss,institutionId);
+  if(!policy||policy.status!=="success")return {allowed:false,source:"CONFIGURATION_ERROR",code:policy&&policy.code||"DOCUMENT_PERMISSION_POLICY_READ_FAILED",operation:op};
+  var sheet=ss.getSheetByName("MatrizPermisosDocumentales");
+  if(!sheet||sheet.getLastRow()<1)return {allowed:false,source:"DEFAULT_DENY",code:"DOCUMENT_PERMISSION_MATRIX_NOT_INITIALIZED",operation:op};
+  var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_RULE_HEADERS_.length).getValues()[0].map(String);
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_RULE_HEADERS_))return {allowed:false,source:"CONFIGURATION_ERROR",code:"DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH",operation:op};
+  var rows=sheet.getDataRange().getValues(),now=Date.now(),matches=[],invalidMatch=false,keys={};
+  DOCUMENT_PERMISSION_RULE_HEADERS_.forEach(function(key,index){keys[key]=index;});
+  for(var i=1;i<rows.length;i++){
+    var row=rows[i]||[];
+    if(String(row[keys.InstitutionID]||"").trim()!==institutionId||["ACTIVA","ACTIVE"].indexOf(normalizeDocumentPermissionValue_(row[keys.Status]))===-1)continue;
+    var rule={};DOCUMENT_PERMISSION_RULE_HEADERS_.forEach(function(key,index){rule[key]=row[index];});
+    var startValue=rule.StartsAt?new Date(rule.StartsAt).getTime():null,expiryValue=rule.ExpiresAt?new Date(rule.ExpiresAt).getTime():null;
+    if((rule.StartsAt&&!Number.isFinite(startValue))||(rule.ExpiresAt&&!Number.isFinite(expiryValue))){
+      if(normalizeDocumentPermissionValue_(rule.Service)===service&&normalizeDocumentPermissionValue_(rule.Role)===normalizeDocumentPermissionValue_(ctx.role)&&normalizeDocumentPermissionValue_(rule.Operation)===op)invalidMatch=true;
+      continue;
+    }
+    if(startValue!==null&&startValue>now)continue;if(expiryValue!==null&&expiryValue<=now)continue;
+    if(!documentPermissionDimensionMatches_(rule.Service,service)||!documentPermissionDimensionMatches_(rule.Role,ctx.role)||
+       !documentPermissionDimensionMatches_(rule.UserID,ctx.userId)||!documentPermissionDimensionMatches_(rule.Category,ctx.category)||
+       !documentPermissionDimensionMatches_(rule.Sensitivity,ctx.sensitivity)||!documentPermissionDimensionMatches_(rule.DepartmentID,ctx.departmentId)||
+       !documentPermissionDimensionMatches_(rule.Relationship,ctx.relationship)||!documentPermissionDimensionMatches_(rule.DocumentID,ctx.documentId))continue;
+    var exact=normalizeDocumentPermissionValue_(rule.Operation)===op;
+    var inherited=!exact&&policy.value===DOCUMENT_PERMISSION_POLICY_EXPLICIT_&&
+      (rule.AllowInheritance===true||normalizeDocumentPermissionValue_(rule.AllowInheritance)==="TRUE")&&parseDocumentPermissionInheritedOperations_(rule.InheritedOperationsJSON).indexOf(op)!==-1;
+    if(!exact&&!inherited)continue;rule._inherited=inherited;rule._specificity=documentPermissionRuleSpecificity_(rule);matches.push(rule);
+  }
+  if(invalidMatch)return {allowed:false,source:"INVALID_RULE_FAIL_CLOSED",code:"DOCUMENT_PERMISSION_RULE_DATE_INVALID",operation:op};
+  var denies=matches.filter(function(rule){return normalizeDocumentPermissionValue_(rule.Effect)==="DENY";});
+  if(denies.length){denies.sort(function(a,b){return b._specificity-a._specificity;});return {allowed:false,source:"EXPLICIT_DENY",ruleId:String(denies[0].RuleID||""),reason:String(denies[0].Reason||""),expiresAt:denies[0].ExpiresAt||"",operation:op,inherited:!!denies[0]._inherited};}
+  var allows=matches.filter(function(rule){return normalizeDocumentPermissionValue_(rule.Effect)==="ALLOW";});
+  if(!allows.length)return {allowed:false,source:"DEFAULT_DENY",code:"DOCUMENT_PERMISSION_DENIED",operation:op};
+  allows.sort(function(a,b){return b._specificity-a._specificity;});var winner=allows[0];
+  return {allowed:true,source:normalizeDocumentPermissionValue_(winner.RuleType)==="TEMPORARY"?"TEMPORARY_EXCEPTION":(winner._inherited?"EXPLICIT_INHERITED_ALLOW":"EXPLICIT_ALLOW"),
+    ruleId:String(winner.RuleID||""),reason:String(winner.Reason||""),expiresAt:winner.ExpiresAt||"",operation:op,inherited:!!winner._inherited};
+}
+function assertDocumentOperationPermission_(ss,context,operation){
+  var decision=evaluateDocumentPermission_(ss,context,operation);
+  if(decision.legacyFallback)return {authorized:true,legacyFallback:true,decision:decision};
+  return {authorized:decision.allowed===true,code:decision.allowed?"":(decision.code||"DOCUMENT_PERMISSION_DENIED"),decision:decision};
+}
+function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffect,reason,expiresAt){
+  return [Utilities.getUuid(),String(rule.RuleID||""),auth.institutionId,String(rule.Service||""),String(action||""),auth.actor,auth.role,String(rule.Operation||""),String(rule.Role||""),
+    String(rule.UserID||"*"),String(rule.Category||"*"),String(rule.Sensitivity||"*"),String(rule.DepartmentID||"*"),String(rule.Relationship||"*"),String(rule.DocumentID||"*"),
+    previousEffect===undefined?"":previousEffect,newEffect===undefined?"":newEffect,String(reason||rule.Reason||""),expiresAt||rule.ExpiresAt||"",new Date().toISOString()];
+}
+
+function migrateDocumentPermissionMatrixForService_(auth,service,actionMap,permissionAliases,dynamicPermissionResolver){
+  if(!auth||auth.authorized!==true)return {status:"error",code:"DOCUMENT_PERMISSION_ADMIN_REQUIRED"};
+  var lock=null,locked=false,sheet=null,auditSheet=null,addedRows=[],auditRow=0,configWrite=null;
+  try{
+    lock=LockService.getScriptLock();lock.waitLock(10000);locked=true;var ss=SpreadsheetApp.openById(SPREADSHEET_ID),markerKey=DOCUMENT_PERMISSION_MIGRATION_PREFIX_+service+"_V1";
+    var marker=getDocumentPermissionConfigValue_(ss,auth.institutionId,markerKey);if(!marker||marker.status!=="success")throw new Error(marker&&marker.code||"DOCUMENT_PERMISSION_MIGRATION_STATE_UNAVAILABLE");
+    if(marker.value==="COMPLETADA")return {status:"success",idempotent:true,service:service,created:0};
+    sheet=ensureDocumentPermissionMatrixSheet_(ss);var values=sheet.getDataRange().getValues(),now=new Date().toISOString(),created=0,existing={};
+    values.slice(1).forEach(function(row){var key=[String(row[1]||""),normalizeDocumentPermissionValue_(row[2]),String(row[3]||""),String(row[4]||"*"),normalizeDocumentPermissionValue_(row[5]),String(row[6]||"*"),String(row[7]||"*"),String(row[8]||"*"),String(row[9]||"*"),String(row[10]||"*")].join("|");existing[key]=true;});
+    function addRule(role,operation,permissionAction){
+      var key=[auth.institutionId,service,role,"*",operation,"*","*","*","*","*"].join("|");if(existing[key])return;
+      var ruleId=Utilities.getUuid();sheet.appendRow([ruleId,auth.institutionId,service,role,"*",operation,"*","*","*","*","*","ALLOW","MIGRATED_RBAC",false,"[]",now,"","Migrado desde permiso RBAC "+permissionAction+"; revisar restricciones específicas.","ACTIVA",auth.actor,now,auth.actor,now,"",""]);
+      existing[key]=true;addedRows.push(sheet.getLastRow());created++;
+    }
+    Object.keys(ROLE_PERMISSIONS||{}).forEach(function(role){
+      var allowedActions=Array.isArray(ROLE_PERMISSIONS[role])?ROLE_PERMISSIONS[role]:[];
+      if(role==="Administrador"&&allowedActions.indexOf("*")!==-1){DOCUMENT_PERMISSION_OPERATIONS_.forEach(function(op){addRule(role,op,"*");});return;}
+      Object.keys(actionMap||{}).forEach(function(action){
+        var permissionAction=permissionAliases&&permissionAliases[action]||action,staticAllowed=allowedActions.indexOf("*")!==-1||allowedActions.indexOf(permissionAction)!==-1||allowedActions.indexOf(action)!==-1;
+        var dynamic=typeof dynamicPermissionResolver==="function"?dynamicPermissionResolver(role,permissionAction):null;
+        if(!(dynamic===true||(dynamic!==false&&staticAllowed)))return;
+        (actionMap[action]||[]).forEach(function(op){addRule(role,op,permissionAction);});
+      });
+    });
+    auditSheet=ensureDocumentPermissionAuditSheet_(ss);auditSheet.appendRow([Utilities.getUuid(),"",auth.institutionId,service,"MIGRATE_LEGACY",auth.actor,auth.role,"*","*","*","*","*","*","*","*","","ALLOW","Migración RBAC completada; reglas creadas: "+created,"",now]);auditRow=auditSheet.getLastRow();
+    configWrite=setDocumentPermissionConfigValue_(ss,auth.institutionId,markerKey,"COMPLETADA",auth.actor);
+    if(incrementSecurityVersionLocked_("DOCUMENT_PERMISSION_MATRIX",auth.actor)===false)throw new Error("SECURITY_VERSION_INVALIDATION_FAILED");
+    return {status:"success",service:service,created:created,migrationKey:markerKey};
+  }catch(error){
+    try{if(configWrite&&configWrite.sheet){if(configWrite.inserted)configWrite.sheet.deleteRow(configWrite.rowNumber);else if(configWrite.previous)configWrite.sheet.getRange(configWrite.rowNumber,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).setValues([configWrite.previous]);}
+      if(auditRow&&auditSheet)auditSheet.deleteRow(auditRow);if(sheet)addedRows.reverse().forEach(function(rowNumber){sheet.deleteRow(rowNumber);});}
+    catch(_){return {status:"error",code:"DOCUMENT_PERMISSION_MIGRATION_COMPENSATION_REQUIRED"};}
+    return {status:"error",code:error.message||"DOCUMENT_PERMISSION_MIGRATION_FAILED"};
+  }finally{if(locked&&lock)try{lock.releaseLock();}catch(_){}}
+}
+
+function migrateLegacyDocumentPermissionMatrix(payload) {
+  var actor = getVerifiedAcademicIdentity_(payload);
+  if (!actor || actor.authorized !== true || ["Administrador","Director"].indexOf(String(actor.role || "")) === -1) return { status:"error", code:"DOCUMENT_PERMISSION_ADMIN_REQUIRED" };
+  var auth = { authorized:true, actor:String(actor.userId || ""), role:String(actor.role || ""), institutionId:String(actor.institutionId || "") };
+  if (!auth.actor || !auth.institutionId) return { status:"error", code:"DOCUMENT_PERMISSION_ADMIN_CONTEXT_INVALID" };
+  return migrateDocumentPermissionMatrixForService_(auth,"ACADEMIC",DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_,DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_,
+    function(role,action){ return getDynamicPermissionsForRole(role,action); });
 }
