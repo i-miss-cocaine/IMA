@@ -11199,7 +11199,35 @@ function escapeInstitutionalFormHtml_(value) {
   });
 }
 
-function buildInstitutionalBlankFormHtml_(form, definition) {
+function getInstitutionalLogoDataUri_() {
+  var cache = null, cacheKey = "IMA_INSTITUTIONAL_LOGO_PNG_V1";
+  try {
+    if (typeof CacheService !== "undefined" && CacheService.getScriptCache) {
+      cache = CacheService.getScriptCache();
+      var cached = cache.get(cacheKey);
+      if (cached === "__MISSING__") return "";
+      if (cached) return cached;
+    }
+    var base = String(FRONTEND_URL || "").replace(/\/+$/, "");
+    if (base !== "https://informatica0101.github.io") return "";
+    var response = UrlFetchApp.fetch(base + "/imagenes/new-generation-logo.png", { muteHttpExceptions: true, followRedirects: true });
+    if (!response || response.getResponseCode() !== 200) {
+      if (cache) cache.put(cacheKey, "__MISSING__", 300);
+      return "";
+    }
+    var blob = response.getBlob(), mime = String(blob.getContentType() || "").toLowerCase();
+    if (mime !== "image/png" && mime !== "image/jpeg") return "";
+    var bytes = blob.getBytes();
+    if (!bytes || !bytes.length || bytes.length > 512 * 1024) return "";
+    var dataUri = "data:" + mime + ";base64," + Utilities.base64Encode(bytes);
+    if (cache) cache.put(cacheKey, dataUri, 21600);
+    return dataUri;
+  } catch (_) {
+    return "";
+  }
+}
+
+function buildInstitutionalBlankFormHtml_(form, definition, logoDataUri) {
   var sections = Array.isArray(definition) ? definition :
     (Array.isArray(definition.secciones) ? definition.secciones :
       (Array.isArray(definition.sections) ? definition.sections : [definition]));
@@ -11217,14 +11245,15 @@ function buildInstitutionalBlankFormHtml_(form, definition) {
     "@page{size:A4;margin:18mm 16mm 18mm 16mm;@bottom-center{content:'Página ' counter(page);font-size:9pt;color:#555}}" +
     "html,body{font-family:Arial,sans-serif;color:#111;font-size:10pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
     "h1{font-size:17pt;text-align:center;margin:0 0 4pt}h2{font-size:12pt;border-bottom:1px solid #222;padding-bottom:4pt;margin:15pt 0 8pt}" +
-    ".meta{text-align:center;font-size:9pt;margin-bottom:12pt}.instructions{border:1px solid #555;padding:9pt;margin:10pt 0 14pt;font-size:9pt}" +
+    ".meta{text-align:center;font-size:9pt;margin-bottom:12pt}.brand-logo{display:block;max-width:155pt;max-height:60pt;margin:0 auto 8pt;object-fit:contain;filter:grayscale(100%)}.instructions{border:1px solid #555;padding:9pt;margin:10pt 0 14pt;font-size:9pt}" +
     ".field{margin:10pt 0 13pt;break-inside:avoid}.label{font-weight:bold;display:block;margin-bottom:5pt}" +
     ".line{height:21pt;border-bottom:1px solid #444;margin:2pt 0}.line.dotted{border-bottom:1px dotted #555}" +
     ".checks{display:flex;flex-wrap:wrap;gap:18pt;margin:7pt 0}.check{display:inline-flex;align-items:center;gap:6pt}.square{display:inline-block;width:12pt;height:12pt;border:1.2pt solid #111}" +
     ".signature{height:38pt;border-bottom:1px solid #222;margin:10pt 0 4pt}.small{font-size:8pt;color:#333}.page-break{break-before:page;page-break-before:always}" +
     "table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6pt;text-align:left}" +
     "</style></head><body>";
-  html += "<div class='brand' style='text-align:center;font-size:9pt;font-weight:bold;letter-spacing:1.2pt;margin-bottom:8pt'>NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE</div>";
+  if (logoDataUri) html += "<img class='brand-logo' alt='Logotipo institucional' src='" + escapeInstitutionalFormHtml_(logoDataUri) + "'>";
+  else html += "<div class='brand' style='text-align:center;font-size:9pt;font-weight:bold;letter-spacing:1.2pt;margin-bottom:8pt'>NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE</div>";
   html += "<h1>" + escapeInstitutionalFormHtml_(form.titulo) + "</h1>";
   html += "<div class='meta'>" + escapeInstitutionalFormHtml_(form.codigoFormulario) + " · " +
     escapeInstitutionalFormHtml_(form.departamento) + " · Versión " + escapeInstitutionalFormHtml_(form.version) + "</div>";
@@ -11285,7 +11314,8 @@ function getFormBlankTemplatePdf(payload) {
   if (String(form.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
   if (!institutionalFormModeAllows_(form.modalidadesPermitidas, "FISICA")) return { status: "error", code: "PHYSICAL_MODALITY_DISABLED" };
   var definition = parseInstitutionalFormDefinition_(form.definicionJSON);
-  var html = buildInstitutionalBlankFormHtml_(form, definition);
+  var logoDataUri = typeof getInstitutionalLogoDataUri_ === "function" ? getInstitutionalLogoDataUri_() : "";
+  var html = buildInstitutionalBlankFormHtml_(form, definition, logoDataUri);
   if (typeof HtmlService === "undefined" || typeof MimeType === "undefined" || !MimeType.PDF) {
     return { status: "error", code: "PDF_RENDERER_UNAVAILABLE" };
   }
