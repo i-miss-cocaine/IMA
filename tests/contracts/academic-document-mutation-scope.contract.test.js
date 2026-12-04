@@ -16,7 +16,7 @@ function context(options={}){
  const ss={getSheetByName:n=>n==="DocumentosEstudiante"?docs:n==="ExpedientesEstudiantes"?sheet([["ExpedienteID","PersonaID"],["EXP-1","P-1"]]):null};
  const actors=options.actors||[{id:"DIR-1",role:"Director"},{id:"DIR-1",role:"Director"}];
  const access=(p,kind)=>{const key=kind==="request"?"requestAccessCalls":"documentAccessCalls";state[key]++;const seq=kind==="request"?options.requestAccessSequence:options.documentAccessSequence;const result=seq?seq[Math.min(state[key]-1,seq.length-1)]:{authorized:true,accessType:"INSTITUTION"};const a=actors[Math.min(state.requestAccessCalls+state.documentAccessCalls-1,actors.length-1)];p._verifiedUserId=a.id;p._verifiedRole=a.role;return result;};
- return {SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>ss},getOrCreateSheet:(s,n)=>n==="ExencionesDocumentales"?exemptions:null,
+ return {SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>ss},getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"DIR-1",role:"Director",institutionId:"INST-1"}),getOrCreateSheet:(s,n)=>n==="ExencionesDocumentales"?exemptions:null,
   assertStudentRequestScopeAccess_:(p)=>access(p,"request"),assertStudentDocumentScopeAccess_:(p)=>access(p,"document"),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockCalls++;return options.locked!==false;},releaseLock:()=>{state.releases++;}})},
   Utilities:{getUuid:()=>"UUID-EXEMPT-1"},logStructuredEvent:()=>{},state,exemptions,docs};
