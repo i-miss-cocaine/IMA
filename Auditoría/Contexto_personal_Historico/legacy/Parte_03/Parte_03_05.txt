@@ -1,0 +1,197 @@
+- Pruebas no ejecutadas: inventario, SHA-256, custodia Drive, DOCX/PDF/OCR, vinculación histórica, formularios asistidos, dashboard, ZIP/reintentos, búsqueda y similitud documental.
+- Próximo informe pendiente: AUDITORIA_FASE_40_SEGURIDAD_DOCUMENTAL_TRAZABILIDAD_Y_CONSERVACION.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.142 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 40
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: fb878061bd1037124a39a0c3c16f580fabf3a163.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.141 (Fase 39 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_40_SEGURIDAD_DOCUMENTAL_TRAZABILIDAD_Y_CONSERVACION.md.
+- SHA original del informe: deab4509bef0b247655fec04d6412604a5df1583.
+- SHA original del contexto: a8db3a32a38f852ecb180b2efe203811e2efbba3.
+- Inspección: informe completo (29,213 caracteres), 26 características F40-01..F40-26, 6 escenarios E2E-01..06, plan H con 9 tareas descritas y registro J de avance.
+- Tareas originales preservadas: F40-Task01..F40-Task09 y prioridades P0/P1 del plan H.
+- Tareas derivadas adicionales: F40-Task24 (revisión de permisos obsoletos), Task25 (alertas anómalas), Task26 (vencimientos), Task27 (exportación sellada de evidencias), Task28 (clasificación asistida), Task29 (watermark dinámico), Task30 (suite E2E).
+- Discrepancia histórica: Auditoria.txt registra 23 tareas F40-Task01..Task23 (P0 01-14, P1 15-21, P2 22-23), pero el informe solo describe 01..09. Task10..Task23 no tienen descripciones recuperables en el informe ni bitácora; no se inventan ni se consulta Pendientes.md.
+- Dictamen preservado: Requiere Mejoras / No Aprobada para Producción Crítica; no se declara remediación ni aprobación.
+- Métricas históricas 53/53 pruebas, inspección 26/26, verificación 22/26; no se reejecutaron.
+- Dependencias cruzadas: F24-Task04, F27-Task03, F29-Task04/11/15, F30-Task06/08/12, F31-Task09, F32-Task01, F33-Task07, F34-Task04/07, F37-Task02/05/09, F39-Task02/03/19, TASK-296/TASK-499/TASK-500/TASK-502/TASK-151/TASK-152/TASK-064, AUD-NG-127/145/146/158/161/083/222; coordinadas sin duplicar.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_40_SEGURIDAD_DOCUMENTAL_TRAZABILIDAD_Y_CONSERVACION.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: enlaces privados/stream, SHA-256, rol Auditor, firma ligada al hash, logs forenses, retención/legal hold, doble aprobación, conciliación Drive/Sheets, backup binario, ACL residual, alertas anómalas, exportación sellada, clasificación, watermark y seis E2E.
+- Próximo informe pendiente: AUDITORIA_FASE_41_CONTINUIDAD_Y_CONSERVACION_OPERATIVA.md (confirmar nombre exacto en el directorio antes de continuar).
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.143 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 41
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: ba696ddac83c7921828faa3058e387f439bcc6cd.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.142 (Fase 40 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_41_PRUEBAS_INTEGRALES_DIGITALIZACION.md.
+- SHA original del informe: e897c073ab94dd4d9a56591e6bc08cc32ff26522.
+- SHA original del contexto: 9faeefe7bff6d369e952adeca228500b310ce872.
+- Inspección: informe completo (17416 caracteres), 10 subcapacidades F41-01..F41-10, 8 criterios CAR-F41-01..CAR-F41-08, 12 pruebas E2E-41-01..E2E-41-12 y ocho tareas explícitas en el Plan de Resolución.
+- Tareas formalizadas: F41-Task01..F41-Task08; prioridades P0 (01..04) y P1 (05..08); se añadieron origen, severidad, objetivo, acción, módulos, dependencias/riesgos, alcance, criterios, estado y evidencia.
+- Discrepancia histórica: Auditoria.txt confirma un backlog consolidado de 11 tareas F41-Task01..F41-Task11 y ubica Task09..Task11 en P2, pero no contiene sus descripciones. No se inventan ni sustituyen; queda pendiente su recuperación documental.
+- Capacidad completa preservada: F41-03/CAR-F41-02 (concurrencia de identificadores) no genera tarea correctiva.
+- Dictamen preservado: Requiere Mejoras / No Aprobada para Producción Crítica. Resultados E2E y métricas 100%/90%/80% históricos; no reejecutados.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_41_PRUEBAS_INTEGRALES_DIGITALIZACION.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo paso: inventariar informes restantes y verificar presencia del bloque obligatorio antes de elegir el siguiente archivo.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.144 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME T-UX-16
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 1e376f7d41b8a07babc38ed79eb925e5aa0631b3.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.143 (Fase 41 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_T-UX-16.md.
+- SHA original del informe: 815103b86f53ec7a97ee07e88a6e761fb770e121.
+- SHA original del contexto: 3452a6714efd33e9ea301b5ce40e9f7d6015120b.
+- Inspección: auditoría estática completa de T-UX-16; hallazgos AUD-NG-203..AUD-NG-206; consumidores frontend, contrato de notificaciones, persistencia, autorización y reconciliación.
+- Tareas formalizadas: TASK-221, TASK-227, TASK-316 y TASK-318; se preservaron los IDs existentes y se especificaron origen, severidad, objetivo, acción, módulos, dependencias/riesgos, alcance, criterios, prioridad, estado y evidencia.
+- Reconciliaciones: AUD-NG-036/AUD-NG-024 conservan bypasses de identidad; TASK-045 coordina deduplicación; F10-Task12/F11-Task03 no se toman como prueba de integración actual. No se crearon IDs funcionales nuevos.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_T-UX-17.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.145 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME T-UX-17
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 8042ed302df437ff6d9c67e9027719297275a71f.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.144 (T-UX-16 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_T-UX-17.md.
+- SHA original del informe: 53d0005d2d11085177258c9565cc805135a6f488.
+- SHA original del contexto: 3604981f57f23e591b3f1f6492c2c6457a37db85.
+- Inspección: auditoría estática completa de T-UX-17; estado dirty, snapshot, submit/reset, controles dinámicos, teardown, navegación y suite UX-03.
+- Tarea formalizada: TASK-479 vinculada a AUD-NG-182; se preserva su ID existente, prioridad P1 y estado pendiente. No se crea ID duplicado.
+- Reconciliación: T-UX-03/T-UX-17 comparten el mecanismo; T-UX-10 conserva pruebas conductuales UX-03. No se modifica Pendientes.md.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_T-UX-18.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.146 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME T-UX-18
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 81eadd0672911551180c3938a808effbbe1fd016.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.145 (T-UX-17 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_T-UX-18.md.
+- SHA original del informe: 7d584ed1078dd19de8c52edf5dd3c3f21f231b78.
+- SHA original del contexto: 08cc1ec6157920206945c603a742da382e1400c9.
+- Inspección: auditoría estática de formularios, tabla compartida, modal de detalle, consumidores frontend, seguridad de renderizado y foco.
+- Tareas formalizadas: TASK-429 (AUD-NG-207), TASK-492 (AUD-NG-208) y TASK-493 (AUD-NG-209); se preservan IDs, prioridades y relaciones existentes.
+- Dependencias coordinadas: TASK-307/TASK-130/TASK-430/TASK-258/TASK-484/TASK-482/TASK-486/TASK-453; sin duplicar sus alcances.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_T-UX-19.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.147 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME T-UX-19
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: d63bf8051273981e78f2c582aaa75004c63c6f39.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.146 (T-UX-18 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_T-UX-19.md.
+- SHA original del informe: 1646573a2a64d7f65e9bf849279014ca496b5130.
+- SHA original del contexto: 8b3440141117b1df9656ddc69e7b1817387be318.
+- Inspección: auditoría estática de menús/teclado, foco, preferencias, nombres accesibles, SVG, formularios, live regions, diálogos y suite UX.
+- Tareas formalizadas: TASK-258 (AUD-NG-210/211) y TASK-484 (pruebas conductuales); se coordinaron TASK-492/TASK-493/TASK-130 y AUD-NG-169/AUD-NG-181 sin duplicar alcances.
+- Dictamen preservado: T-UX-19 NO CUMPLE. No se ejecutaron navegadores, lectores de pantalla, medición de contraste ni suites automatizadas.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: inventariar el siguiente conjunto de informes sin bloque y priorizar los históricos restantes.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.148 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T05
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 52ef31199d7a55304d040a2de59149ea7b20bf62.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.147 (T-UX-19 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T05.md.
+- SHA original del informe: d7a7350de17014617566c49a535b1cf3eab5ec8d.
+- SHA original del contexto: 4450c57a118cf93951560937fa59adc289879575.
+- Inspección: informe completo de FASE2-T05; diez requisitos, ocho criterios de aceptación, generadores USER/ACADEMIC, relaciones de identidad, CUV y privacidad.
+- Tareas formalizadas: TASK-118, TASK-039, TASK-040 y TASK-351; se conservaron los IDs existentes y se añadieron origen, severidad, objetivo, acción, módulos, dependencias/riesgos, alcance, criterios, prioridad, estado y evidencia.
+- Reconciliación: AUD-NG-059 -> TASK-039; AUD-NG-061 -> TASK-040; AUD-NG-161 se conserva como hallazgo de pruebas con falsos positivos, sin inventar un ID TASK independiente.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: revisar FASE2-T17/T18/T19 y FASE2_T01/T02, y continuar inventario de documentos históricos sin bloque.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.149 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T17
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 4275c63ef1502344b183b3ffd018b5ae896e8b37.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.148 (FASE2-T05 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T17.md.
+- SHA original del informe: 03bfb22881a473a17797ca7c9ca4dc09ade550f5.
+- SHA original del contexto: 6f40662ced31bf0ec510b0e6118c4abbb0ffc2c4.
+- Inspección: versionado de servicios, semver, handshake, catálogo compartido, persistencia/versionado de configuraciones, schemaVersion e invalidación de caché; contraste con Auditoria.txt y MapaDependencias.md.
