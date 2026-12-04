@@ -11362,7 +11362,6 @@ function registerPhysicalFormReception(payload) {
     studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
     if (!studentScope || studentScope.authorized !== true) return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
   }
-  var requestId = String(p.solicitudId || "").trim() || ("SOL-FIS-" + Utilities.getUuid());
   var requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
   ensureRequestAttachmentIntegritySchema_(requestSheet);
   var requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
@@ -11384,6 +11383,7 @@ function registerPhysicalFormReception(payload) {
         documentos: manifest.map(function(item) { return item.evidenciaId; }), idempotentReplay: true };
     }
   }
+  var requestId = String(p.solicitudId || "").trim() || ("SOL-FIS-" + Utilities.getUuid());
   var existingMatches = existingRows.slice(1).map(function(row, index) { return { row: row, index: index + 2 }; })
     .filter(function(item) { return String(item.row[requestMap.SolicitudID] || "").trim() === requestId; });
   if (existingMatches.length > 1) return { status: "error", code: "REQUEST_AMBIGUOUS" };
