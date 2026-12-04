@@ -24,24 +24,26 @@ function saveHarness(options={}) {
  let schemaReads=0;
  const sheet={
   getDataRange:()=>({getValues:()=>rows.map(row=>row.slice())}),
-  getRange:(row,col,count,width)=>({setValues:values=>{writes.push(values[0].slice());rows[row-1]=values[0].slice();}})
+  getRange:(row,col,count,width)=>({setValues:values=>{writes.push(values[0].slice());events.push("write");rows[row-1]=values[0].slice();}})
  };
  const enrollmentRows=[["ID","Actividad","Estudiante","Responsable","Fecha","Estado"]];
  for(let i=0;i<(options.activeEnrollments||0);i++)enrollmentRows.push(["INS-"+i,"ACT-1","STU-"+i,"","2026-01-01","Confirmada"]);
  const enrollmentSheet={getDataRange:()=>({getValues:()=>enrollmentRows.map(row=>row.slice())})};
+ const counts={identityCalls:0,scopeCalls:0,permissionCalls:0,lockAcquires:0,lockReleases:0};
+ const events=[];
  const context={
   SPREADSHEET_ID:"SS-1",
-  getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"DIR-1",role:options.role||"Director",institutionId:"INST-1"}),
-  getVerifiedAcademicDepartmentScope_:()=>({authorized:true,institutionWide:options.institutionWide!==false,departmentIds:options.institutionWide===false?["DEP-A"]:[]}),
+  getVerifiedAcademicIdentity_:()=>{counts.identityCalls++;events.push("identity");return{authorized:true,userId:"DIR-1",role:options.role||"Director",institutionId:"INST-1"};},
+  getVerifiedAcademicDepartmentScope_:()=>{counts.scopeCalls++;events.push("scope");return{authorized:true,institutionWide:options.institutionWide!==false,departmentIds:options.institutionWide===false?["DEP-A"]:[]};},
   clearRequestAuthorizationContext_:payload=>{delete payload._imaVerifiedAcademicIdentity;delete payload._imaVerifiedSessionToken;delete payload._imaVerifiedSessionClaims;delete payload._imaVerifiedDepartmentScope;delete payload._imaAuthorizationCache;delete payload._verifiedUserId;delete payload._verifiedRole;},
-  validateRolePermission:()=>({authorized:true}),
+  validateRolePermission:()=>{counts.permissionCalls++;events.push("permission");return{authorized:true};},
   extracurricularRoleKey_:value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,""),
   extracurricularTransportRouteIsActive_:()=>true,
   SpreadsheetApp:{openById:()=>({getSheetByName:name=>name==="ServiciosInscripciones"?enrollmentSheet:null})},
-  LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},
-  ensureExtracurricularActivitySchema_:()=>{schemaReads++;return sheet;},
+  LockService:{getScriptLock:()=>({waitLock:()=>{counts.lockAcquires++;events.push("lock");},releaseLock:()=>{counts.lockReleases++;events.push("release");}})},
+  ensureExtracurricularActivitySchema_:()=>{schemaReads++;events.push("schema");return sheet;},
   Utilities:{getUuid:()=>"NEW-ACT"},
-  writes,rows,getSchemaReads:()=>schemaReads
+  writes,rows,events,getSchemaReads:()=>schemaReads,getCounts:()=>Object.assign({},counts)
  };
  vm.runInNewContext(extract(academicSource,"saveExtracurricularActivity"),context);
  return context;
