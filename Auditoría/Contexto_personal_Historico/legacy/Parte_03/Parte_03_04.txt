@@ -1,0 +1,163 @@
+CHECKPOINT C1.136 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 34
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: e9b6e0b01b7894eddca67e699187be9cc586ffb0.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.135 (Fase 33 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_34_BANDEJAS_REVISION_FIRMAS.md.
+- SHA original del informe: 9eea13842fa6f09db36b27745e48ee8dabcdd5fe.
+- SHA original del contexto: 8f88516070c96d8b79fa4e88ff8efe9bb58a2fd8.
+- Inspección: informe completo (19,503 caracteres), 12 subcapacidades F34-01..F34-12, matriz CAR-F34-01..10, criterios PT-F34-01..08 y plan F con ocho tareas descritas.
+- Tareas originales preservadas: F34-Task01..F34-Task08 y prioridades P0/P1/P2 del plan F.
+- Tarea F34-Task08 incluye CAR-F34-09/10 (filtros/paginación y vista móvil).
+- Discrepancia histórica: Auditoria.txt registra 11 IDs F34-Task01..F34-Task11 (P0 01-04, P1 05-09, P2 10-11), pero el informe y la bitácora solo describen Task01..Task08. Task09..Task11 quedan sin alcance recuperable; no se inventan ni se consulta Pendientes.md.
+- Reconciliaciones: F34-Task01 con flujos User/Academic y AUD-NG-006; Task02 con TASK-221/318/TASK-227; Task03 con AUD-NG-105/108/158; Task04 con F31-Task09/F29-Task11/15/TASK-296; Task05 con F30-Task08/F33-Task05/AUD-NG-024; Task06 con TASK-316/TASK-227/TASK-064; Task07 con F31-Task07/13/F33-Task07; Task08 con TASK-221/TASK-318/TASK-279/F33-Task04.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_34_BANDEJAS_REVISION_FIRMAS.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: sincronización justificaciones/asistencia, bandeja salida/acuse, ABAC docente, hash SHA-256 adjuntos, reasignaciones, notificaciones reactivas, clasificación legal firma, consola filtros/SLA/móvil.
+- Próximo informe pendiente: AUDITORIA_FASE_35_IMPORTADOR_INTELIGENTE.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.137 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 35 (IMPORTADOR)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 7b7953139b2d70dcd64e975c9ea734779a3319c8.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.136 (Fase 34 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_35_IMPORTADOR_INTELIGENTE.md.
+- SHA original del informe: 094bfa998353f4d7c9a243fe0b13aae66830e559.
+- SHA original del contexto: 009cc64c86629ae27bb016411a5f8511815e772c.
+- Inspección: informe completo (17,740 caracteres), 20 subcapacidades F35-01..F35-20, matriz CAR-F35-01..20 y PT-F35-01..12; plan G con nueve tareas descritas.
+- Tareas originales preservadas: F35-Task01..F35-Task09 y prioridades visibles P0/P1/P2 del plan G.
+- Tareas adicionales derivadas de brechas no cubiertas individualmente: F35-Task15 (carga/hojas/encabezados/rangos), F35-Task16 (validaciones por entidad), F35-Task17 (esquemas dinámicos multi-módulo).
+- Reconciliaciones cruzadas: F35-Task03 con F25-Task03; Task04 con F29-Task06/F29-Task09; Task06 con F25-Task02; Task08 con F25-Task05/F29-Task09; F35-Task02 con F26-Task02; TASK-154/TASK-227/TASK-265 como infraestructura de colas/reanudación cuando aplique.
+- Discrepancia histórica: Auditoria.txt registra 14 tareas F35-Task01..Task14, P0 01-09/P1 10-14, pero el informe describe 01-09 y no se recuperó descripción de Task10..14. No se inventan ni se consulta Pendientes.md. Se conserva la prioridad visible del informe y se documenta la diferencia.
+- F35-16 (RBAC) se conserva como completa/verificada; no se reejecutaron pruebas.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_35_IMPORTADOR_INTELIGENTE.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: formatos/hojas, encabezados, mapeo semántico, normalización, referencias, duplicados, dryRun, inserciones atómicas, rollback, perfiles, CSV errores, chunking, respaldo de trabajo, wizard, validaciones y esquemas dinámicos.
+- Próximo informe: continuar el inventario de auditorías faltantes; el segundo informe de Fase 35 de identificadores/normalización se revisará por separado para evitar confundirlo con el importador.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.138 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 35 (IDENTIFICADORES)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: a5050ad66df96ec0cbae5b677e5d9b460d07daba.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.137 (Fase 35 Importador normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_35_REGISTRO_CENTRAL_IDENTIFICADORES_NUMERACION.md.
+- SHA original del informe: 9998e15e4c40f88f29f9d9aa62b2e33894bdc027.
+- SHA original del contexto: a06a0df0351a4d7582f7a8b8ff49e778d748e49d.
+- Inspección: informe completo (16,109 caracteres), CAR-ID-01..CAR-ID-20, PT-ID-01..PT-ID-24 y siete tareas originales F35-ID-Task01..F35-ID-Task07.
+- Tareas originales preservadas: F35-ID-Task01..F35-ID-Task07 y prioridades P0/P1 del plan G.
+- Tareas adicionales derivadas de CAR-ID-14/15/19: F35-ID-Task08 (resolución bidireccional), F35-ID-Task09 (historial de cambios de ID), F35-ID-Task10 (reservas temporales).
+- Reconciliación de tabla de IDs externos: F29-Task01 propone CorrespondenciaIdentificadores; este informe propone IdentificadoresHistoricosExternos. Se define una sola tabla física canónica (CorrespondenciaIdentificadores) y el segundo nombre como alias/vista/compatibilidad, evitando dos fuentes de verdad.
+- Subcapacidades completas preservadas: CAR-ID-08 (asignación atómica) y CAR-ID-16 (permisos); no se reejecutaron pruebas.
+- Dependencias cruzadas: F26-Task01/05, F29-Task01/04/09/13, F35-Task02/03/04/15/16/17 del importador, F27-Task03, TASK-062, AUD-NG-006/161; se coordinan sin duplicar.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_35_REGISTRO_CENTRAL_IDENTIFICADORES_NUMERACION.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: motor central, patrones/ámbitos, colisiones, importaciones A-E, correspondencia externa, reconstrucción de contadores, consola, búsquedas, historial y reservas.
+- Próximo informe pendiente: AUDITORIA_FASE_37_AISLAMIENTO_DATOS_ASIGNACION_DEPARTAMENTOS.md (Fase 36 no tiene informe de auditoría con ese patrón en el directorio).
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.139 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 37
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 1aa62a24e611acfc58bf8205fa0e3a24142679e9.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.138 (Fase 35 Identificadores normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_37_AISLAMIENTO_DATOS_ASIGNACION_DEPARTAMENTOS.md.
+- SHA original del informe: 14bee549f6104b312c9921047a4b3ea34aff121b.
+- SHA original del contexto: 8785291954c16bcca097894ccce81bce6c9d339c.
+- Inspección: informe completo (20,988 caracteres), 12 subcapacidades F37-01..F37-12, CAR-F37, matriz PT-F37-01..32 y seis tareas descritas en plan I.
+- Tareas originales preservadas: F37-Task01..F37-Task06 y prioridades P0/P1 del plan I.
+- Tareas derivadas adicionales: F37-Task09 (reasignación asistida de registros mal dirigidos, PT-F37-32) y F37-Task10 (suite automatizada de aislamiento/enrutamiento).
+- Discrepancia histórica: Auditoria.txt registra 8 tareas F37-Task01..F37-Task08 (P0 01-05, P1 06-08), pero el informe describe 01..06. No se recuperó alcance de Task07/08; no se inventa.
+- Discrepancia de prioridad: F37-Task05 es P1 en el plan I y P0 en la bitácora; se preserva P1 del informe y se documenta la diferencia.
+- Subcapacidades completas preservadas: F37-03/F37-05/F37-10; no se reejecutaron pruebas.
+- Dependencias cruzadas: F25-Task03/05, F26-Task01/05, F29-Task01/04/07/09/17, F30-Task02, F35-Task03/04/15/16/17, F35-ID-Task02/05/07/08/09, AUD-NG-006/158/161; se coordinan sin duplicar.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_37_AISLAMIENTO_DATOS_ASIGNACION_DEPARTAMENTOS.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: enrutamiento, máscaras, referencias foráneas, idempotencia, diagnóstico, consola, reasignación y suite de 32 escenarios.
+- Próximo informe pendiente: AUDITORIA_FASE_38_AYUDA_CONTEXTUAL_METADATOS_APRENDIZAJE.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.140 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 38
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 87fd5eeaca182fe43100a4ccb13abb296922c1d1.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.139 (Fase 37 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_38_AYUDA_CONTEXTUAL_METADATOS_APRENDIZAJE.md.
+- SHA original del informe: 9588ce08d9d94cafc446e73f0e51d1e2499d1f54.
+- SHA original del contexto: fa40f400cddba1bf44aaad676ed133209c0bf705.
+- Inspección: informe completo (16,562 caracteres), 14 subcapacidades F38-01..F38-14, CAR-F38-01..14, PT-F38-01..25 y siete tareas descritas en plan F.
+- Tareas originales preservadas: F38-Task01..F38-Task07 y prioridades P0/P1 del plan F.
+- Tarea adicional derivada de CAR-F38-06: F38-Task12 (versionado semántico e internacionalización del catálogo de ayuda).
+- Discrepancia histórica: Auditoria.txt registra 11 IDs F38-Task01..F38-Task11, pero el informe describe Task01..Task07; no se recuperaron descripciones de Task08..Task11. No se inventan ni se consulta Pendientes.md.
+- Subcapacidades completas preservadas: F38-11/F38-13/F38-14; no se reejecutaron pruebas.
+- Dependencias cruzadas: F28-Task04/05, F26-Task01/02/04/05, F30-Task12, F31-Task01/07/12, F35-Task09, TASK-062, TASK-129/TASK-130; se coordinan sin duplicar.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_38_AYUDA_CONTEXTUAL_METADATOS_APRENDIZAJE.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
+- Pruebas no ejecutadas: tooltips, WCAG, catálogo metadatos, preferencias multidispositivo, ayudas inline, onboarding, reset, guías especializadas e i18n/versionado.
+- Próximo informe pendiente: AUDITORIA_FASE_39_DIGITALIZACION_TRANSICION.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.141 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 39
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 0a0c4d74415af63b769ef6eeea3391062d506842.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2035Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.140 (Fase 38 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_FASE_39_DIGITALIZACION_TRANSICION.md.
+- SHA original del informe: b787363fe9270bf74379b36e9fd680eb72e91950.
+- SHA original del contexto: 7f89bf88912333d37ae954847bd922058a47cdf9.
+- Inspección: informe completo (18,026 caracteres), requisitos 3.1..3.12, CAR-F39-01..14, pruebas P01..P26 y ocho tareas descritas en plan G.
+- Tareas originales preservadas: F39-Task01..F39-Task08 y prioridades visibles P0/P1 del plan G.
+- Tareas adicionales derivadas de CAR-F39-14/P12: F39-Task19 (búsqueda por metadatos/contenido) y F39-Task20 (similitud documental con revisión humana).
+- Discrepancia histórica: Auditoria.txt registra 18 IDs F39-Task01..F39-Task18 (P0 01..07, P1 08..17, P2 18), mientras el informe describe Task01..Task08. No se recuperaron descripciones de Task09..Task18; no se inventan ni se consulta Pendientes.md.
+- Capacidades complementarias 4.1..4.6: referidas en Auditoria.txt, no definidas en el informe disponible; pendientes de recuperación documental.
+- Subcapacidades completas preservadas: 3.6/3.9/3.12; no se reejecutaron pruebas.
+- Dependencias cruzadas: F25-Task05, F29-Task01/09/11/13/15/18, F31-Task02/03/09, F32-Task10, F34-Task04, F35-Task08/15/16/17, F35-ID-Task04/05/08, F37-Task02/06, F24-Task03/07, F30-Task12; se coordinan sin duplicar.
+- Campos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_39_DIGITALIZACION_TRANSICION.md; AUDITORIAS/Contexto_personal.txt.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README, plan maestro ni rama base.
