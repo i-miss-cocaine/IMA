@@ -40,12 +40,12 @@ test("los alias de bandeja y despacho conservan la operación documental canóni
 });
 
 test("la interfaz administrativa expone matriz por rol, simulación y edición segura de reglas",()=>{
- assert.match(dashboardHtml,/id="document-permission-summary-head"/);
- assert.match(dashboardHtml,/id="document-permission-rule-id"/);
- assert.match(dashboardJs,/renderDocumentPermissionSummary\(services,roles,operations,response\.rules\)/);
- assert.match(dashboardJs,/edit\.addEventListener\('click'/);
- assert.match(dashboardJs,/ruleId:docPermValue\('document-permission-rule-id'\)/);
- assert.match(dashboardJs,/fetchApi\('USER','saveDocumentPermissionRule',rule\)/);
+ assert.match(institutionalAdminHtml,/id="document-permission-summary-head"/);
+ assert.match(institutionalAdminHtml,/id="document-permission-rule-id"/);
+ assert.match(documentPermissionAdminJs,/renderDocumentPermissionSummary\(services,roles,operations,response\.rules\)/);
+ assert.match(documentPermissionAdminJs,/edit\.addEventListener\('click'/);
+ assert.match(documentPermissionAdminJs,/ruleId:docPermValue\('document-permission-rule-id'\)/);
+ assert.match(documentPermissionAdminJs,/fetchApi\('USER','saveDocumentPermissionRule',rule\)/);
 });
 
 
