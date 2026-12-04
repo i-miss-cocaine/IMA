@@ -12,7 +12,7 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Nota:** TASK-153 global sigue abierta; esta entrada no cierra otros recursos ni aceptación beta.
 
 ## PROC-IMA-001 — Límite documental y política de checkpoints
-- **Estado:** EN EJECUCIÓN — Fases A-1 Normas, A-2 Plan Maestro y A-3 tareas/checkpoints CERRADAS; Fase B-1 (Contexto personal histórico) CERRADA en C3.043; Fase B-2 (partes históricas 01–07) siguiente.
+- **Estado:** EN EJECUCIÓN — Fases A-1 Normas, A-2 Plan Maestro y A-3 tareas/checkpoints CERRADAS; Fase B-1 (Contexto personal histórico) CERRADA en C3.043; Fase B-2.1 (parte histórica 01) CERRADA en C3.044; Fase B-2.2 (parte 02) siguiente.
 - **Prioridad:** P1 (integridad del proceso y trazabilidad).
 - **Requisito solicitado:** ningún archivo de documentación, tareas, auditoría o checkpoint puede superar 20,000 caracteres; al acercarse al límite se crea la siguiente parte, se crea/actualiza un índice y el documento anterior se conserva en `legacy`, segmentado cuando sea necesario para respetar el mismo límite.
 - **Checkpoint:** cada unidad de implementación cerrada debe tener checkpoint menor de 20,000 caracteres, con HEAD de entrada/salida, tarea, auditoría, plan, archivos, pruebas, commit y siguiente tarea. El índice mantiene los diez más recientes; los anteriores permanecen en histórico/legacy sin perder contenido.
