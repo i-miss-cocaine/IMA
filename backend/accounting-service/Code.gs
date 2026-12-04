@@ -15712,8 +15712,6 @@ function withInventoryValuationReadAccess_(payload, action, callback) {
   const lockedPermission=validateRolePermission(lockedActor,action,p);
   if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
   assertInstitutionWideScope_(lockedActor);
-  var scopeSpreadsheet=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(p,scopeSpreadsheet,lockedActor);
   return callback(p,lockedActor);
  }finally{lock.releaseLock();}
 }
@@ -16241,7 +16239,6 @@ function manageInventoryReplenishmentPolicy(payload){
  const p=payload||{},actor=catalogActor_(p,true),permission=validateRolePermission(actor,"manageInventoryReplenishmentPolicy",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
- inventoryAssertInstitutionWideScope_(p,ss,actor);
  const location=String(p.ubicacion||p.ubicacionResponsable||"").trim();
  const min=Number(p.stockMinimo),max=Number(p.stockMaximo),target=Number(p.stockObjetivo),lead=Number(p.plazoEntregaDias);
  if(!location||![min,max,target,lead].every(Number.isFinite)||min<0||max<min||target<min||target>max||lead<0||lead>365||!Number.isInteger(lead))throw new Error("INVENTORY_REPLENISHMENT_POLICY_INVALID");
@@ -16345,9 +16342,13 @@ function inventoryAssertDepartmentScope_(payload,ss,actor,departmentValue) {
 }
 
 function inventoryAssertInstitutionWideScope_(payload, ss, actor) {
- const scope=getVerifiedAccountingDepartmentScope_(payload,ss,actor);
+ const scopePayload=Object.assign({},payload||{});
+ delete scopePayload.activeDepartmentId;
+ delete scopePayload.__imaVerifiedAccountingIdentity;
+ delete scopePayload.__imaVerifiedDepartmentScope;
+ const scope=getVerifiedAccountingDepartmentScope_(scopePayload,ss,actor);
  if(!scope||scope.valid!==true||scope.authorized!==true||scope.institutionWide!==true)
-  throw new Error(scope&&scope.code||"INSTITUTION_WIDE_SCOPE_REQUIRED");
+  throw new Error(scope&&scope.code||"INVENTORY_INSTITUTION_SCOPE_REQUIRED");
  return scope;
 }
 
