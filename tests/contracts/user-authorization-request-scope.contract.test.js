@@ -82,6 +82,7 @@ function makeHarness(options) {
   const ss = { getSheetByName: name => sheets[name] || null };
   let uuidCounter = 0, notificationCalls = 0, lockCalls = 0, attachmentCalls = 0;
   const context = {
+    assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: () => settings.role || "NO_ACCESS",
     getIdentityInstitutionId_: () => settings.institutionId || "INST-1",
