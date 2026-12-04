@@ -48,6 +48,7 @@ function makeHarness(settings = {}) {
   };
   const notifications = [];
   const events = [];
+  let lockReleases = 0;
   const context = {
     SPREADSHEET_ID: "INST-DB",
     getUserVerifiedRole: () => settings.role || "Director",
@@ -56,13 +57,13 @@ function makeHarness(settings = {}) {
       status: "success", institutionWide: true, departmentIds: []
     },
     getVerifiedAudienceContexts: () => settings.contexts || [],
-    validateRolePermission: () => ({ authorized: settings.permissionDenied !== true }),
+    validateRolePermission: () => ({ authorized: Array.isArray(settings.permissionSequence) ? settings.permissionSequence.length > 0 && settings.permissionSequence.shift() === true : settings.permissionDenied !== true }),
     getOrCreateSheet: (spreadsheet, name) => name === "ConfirmacionesLecturaComunicados"
       ? confirmationsSheet : announcementsSheet,
     LockService: {
       getScriptLock: () => ({
         tryLock: () => settings.lockAvailable !== false,
-        releaseLock: () => {}
+        releaseLock: () => { lockReleases++; }
       })
     },
     getInstitutionalUserRecord_: (spreadsheet, userId) => {
@@ -87,7 +88,7 @@ function makeHarness(settings = {}) {
     "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport",
     "dispatchScheduleChangeNotifications"
   ]) vm.runInNewContext(extractFunction(source, name), context);
-  return { context, notifications, events, confirmations };
+  return { context, notifications, events, confirmations, lockReleases: () => lockReleases };
 }
 test("el reporte de lectura exige ámbito institucional completo", () => {
   const h = makeHarness({ role: "Secretaría", scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
@@ -381,4 +382,34 @@ test("los roles receptores autenticados pueden enviar su propio acuse", () => {
     assert.notEqual(end, -1, "No se encontró cierre de ROLE_PERMISSIONS para " + role);
     assert.equal(source.slice(start, end).includes('"submitAnnouncementReceiptConfirmation"'), true, role);
   }
+});
+
+test("la confirmación propia rechaza una denegación dinámica del permiso", () => {
+  const h = makeHarness({
+    role:"Estudiante", teacherRole:"Estudiante",
+    scope:{ status:"success", institutionWide:false, departmentIds:[] },
+    permissionDenied:true
+  });
+  const result = h.context.submitAnnouncementReceiptConfirmation({
+    _verifiedUserId:"STU-1", userId:"STU-1", comunicadoId:"COM-1"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(h.confirmations.length, 2);
+  assert.equal(h.lockReleases(), 0);
+});
+
+test("la revocación del permiso durante la confirmación libera el lock y no escribe", () => {
+  const h = makeHarness({
+    role:"Estudiante", teacherRole:"Estudiante",
+    scope:{ status:"success", institutionWide:false, departmentIds:[] },
+    permissionSequence:[true,false]
+  });
+  const result = h.context.submitAnnouncementReceiptConfirmation({
+    _verifiedUserId:"STU-1", userId:"STU-1", comunicadoId:"COM-1"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(h.confirmations.length, 2);
+  assert.equal(h.lockReleases(), 1);
 });
