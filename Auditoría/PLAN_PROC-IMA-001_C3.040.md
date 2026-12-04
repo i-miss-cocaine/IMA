@@ -102,3 +102,11 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase B-2.7 Parte histórica 07: CERRADA; 54,336 caracteres preservados en cuatro partes legacy verificadas, máximo 15,918.
 - Siguiente: revalidación global de los archivos documentales pendientes y rollover de checkpoints.
 - El inventario estima 22 archivos restantes; conteo sujeto a revalidación global.
+
+
+## 16. Avance de PROC-IMA-001 — C3.051
+- Inventario recursivo textual revalidado: 251 archivos Markdown/Texto; 22 excedían el límite de 20,000 caracteres Unicode antes de esta unidad.
+- `Auditoría/ARQUITECTURA_UNIVERSAL_MULTIINSTITUCIONAL_INVESTIGACION.md` mide 19,699 caracteres y permanece intacto.
+- Organigrama institucional: CERRADO; 42,706 caracteres en tres partes semánticas y un índice de 890 caracteres.
+- Restan 21 archivos del inventario pendiente, sujetos a medición incremental.
+- Siguiente: `Auditoría/PLAN-IMA-001_UNIDADES_FUNCIONALES.md`.
