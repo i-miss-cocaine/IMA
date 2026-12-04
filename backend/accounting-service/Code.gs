@@ -2865,7 +2865,7 @@ function getEmployeeDocuments(payload) {
       var referencePermitted = referenceDocuments.filter(function(document) {
         var sourceRow = allDocsForTarget.find(function(item) { return String(item[documentIndex.DocumentoID] || "") === String(document.documentoId); }) || [];
         var decision = assertDocumentOperationPermission_(ss, {
-          institutionId:referenceActor.institutionId, service:"ACCOUNTING", userId:referenceActor.userId, role:referenceActor.role,
+          institutionId:referenceActor.institutionId, service:"ACCOUNTING", userId:referenceActor.userId, role:referenceActor.role, legacyAction:"getEmployeeDocuments", payload:input, actor:referenceActor,
           documentId:String(document.documentoId || "*"), category:String(sourceRow[documentIndex.CategoriaDoc] || "*"),
           sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(sourceRow[documentIndex.Sensibilidad] || "*"),
           departmentId:String(referenceAccess.departmentId || input._verifiedDepartmentId || "*"), relationship:"DEPARTMENT_REFERENCE", legacyAction:"getEmployeeDocuments", payload:input, actor:referenceActor
@@ -2913,7 +2913,7 @@ function getEmployeeDocuments(payload) {
     var access = assertEmployeeExpedienteScopeAccess_(input, ss, expedienteId, actor, departmentScopeSnapshot, employeeSnapshot, ownershipSnapshot);
     if (!access || access.authorized !== true) return false;
     var decision = assertDocumentOperationPermission_(ss, {
-      institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+      institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role, legacyAction:"getEmployeeDocuments", payload:input, actor:actor,
       documentId:String(row[documentIndex.DocumentoID] || ""), category:String(row[documentIndex.CategoriaDoc] || "*"),
       sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(row[documentIndex.Sensibilidad] || "*"),
       departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
@@ -4702,7 +4702,7 @@ function uploadPaymentVoucher(payload) {
     if (latest.length && latest[0][stateIndex] !== "Observado") return { status: "error", code: "VOUCHER_VERSION_REQUIRES_OBSERVATION" };
   }
   var uploadPermission = assertDocumentOperationPermission_(ss, {
-    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role, legacyAction:"uploadPaymentVoucher", payload:input, actor:actor,
     documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
     departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
     relationship:String(owner.accessType || owner.relationship || "SELF"), legacyAction:"uploadPaymentVoucher", payload:input, actor:actor
@@ -4721,7 +4721,7 @@ function uploadPaymentVoucher(payload) {
     var lockedOwner = assertPaymentVoucherOwnerAccess_(input, verified.userId);
     if (!lockedOwner || lockedOwner.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
     var lockedUploadPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:verified.institutionId, service:"ACCOUNTING", userId:verified.userId, role:verified.role,
+      institutionId:verified.institutionId, service:"ACCOUNTING", userId:verified.userId, role:verified.role, legacyAction:"uploadPaymentVoucher", payload:input, actor:verified,
       documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
       departmentId:String(lockedOwner.departmentId || lockedOwner.resourceDepartmentId || "*"),
       relationship:String(lockedOwner.accessType || lockedOwner.relationship || "SELF"), legacyAction:"uploadPaymentVoucher", payload:input, actor:verified
@@ -4862,7 +4862,7 @@ function getPaymentVouchers(payload) {
     var owner=assertPaymentVoucherOwnerAccess_(input,userId);
     if(!owner||owner.authorized!==true)return false;
     var documentPermission=assertDocumentOperationPermission_(ss,{
-      institutionId:actor.institutionId,service:"ACCOUNTING",userId:actor.userId,role:actor.role,
+      institutionId:actor.institutionId,service:"ACCOUNTING",userId:actor.userId,role:actor.role,legacyAction:"getPaymentVouchers",payload:input,actor:actor,
       documentId:String(row[schema.map.ComprobanteID]||""),category:"COMPROBANTE_PAGO",
       sensitivity:schema.map.Sensibilidad===undefined?"*":String(row[schema.map.Sensibilidad]||"*"),
       departmentId:String(owner.departmentId||owner.resourceDepartmentId||"*"),
@@ -4987,7 +4987,7 @@ function getPaymentVoucherFile(payload) {
   var owner = assertPaymentVoucherOwnerAccess_(input, record.UserId);
   if (!owner || owner.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
   var documentPermission = assertDocumentOperationPermission_(ss, {
-    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role, legacyAction:"getPaymentVoucherFile", payload:input, actor:actor,
     documentId:id, category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
     departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
     relationship:String(owner.accessType || owner.relationship || "SELF"), legacyAction:"getPaymentVoucherFile", payload:input, actor:actor
@@ -5034,7 +5034,7 @@ function reviewPaymentVoucher(payload) {
     var scopedOwner = assertPaymentVoucherOwnerAccess_(input, record.UserId, { requireStaff: true });
     if (!scopedOwner || scopedOwner.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
     var approvalPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role,
+      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role, legacyAction:"reviewPaymentVoucher", payload:input, actor:verifiedActor,
       documentId:String(record.ComprobanteID || ""), category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
       departmentId:String(scopedOwner.departmentId || scopedOwner.resourceDepartmentId || "*"),
       relationship:String(scopedOwner.accessType || scopedOwner.relationship || "DEPARTMENT"), legacyAction:"reviewPaymentVoucher", payload:input, actor:verifiedActor
@@ -6081,7 +6081,7 @@ function getEmployeeDocumentFile(payload) {
     );
     if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     var documentPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role,
+      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role, legacyAction:"getEmployeeDocumentFile", payload:input, actor:verifiedActor,
       documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
       sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
       departmentId:String(access.departmentId || access.resourceDepartmentId || (scope && scope.departmentId) || "*"),
@@ -6168,7 +6168,7 @@ function uploadEmployeeDocument(payload) {
       });
     }
     var employeeUploadPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:refreshedActor.institutionId, service:"ACCOUNTING", userId:refreshedActor.userId, role:refreshedActor.role,
+      institutionId:refreshedActor.institutionId, service:"ACCOUNTING", userId:refreshedActor.userId, role:refreshedActor.role, legacyAction:"uploadEmployeeDocument", payload:input, actor:refreshedActor,
       documentId:previousId || "*", category:String(input.categoriaDoc || "*"), sensitivity:String(input.sensibilidad || "*"),
       departmentId:String(refreshedAccess.departmentId || refreshedAccess.resourceDepartmentId || "*"),
       relationship:String(refreshedAccess.accessType || refreshedAccess.relationship || "*"), legacyAction:"uploadEmployeeDocument", payload:input, actor:refreshedActor
