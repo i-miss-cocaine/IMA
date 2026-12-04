@@ -11110,7 +11110,8 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
       String(row[schema.map.Version] || "").trim() === String(version);
   });
   var meta = metadata || {};
-  var hash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, meta.titulo, meta.codigoFormulario, meta.descripcion, meta.departamento);
+  var hash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, meta.titulo, meta.codigoFormulario,
+    meta.descripcion, meta.departamento, meta.requiereFirma, meta.plantillaDocumentoId, meta.advertenciaLegal);
   if (matches.length) {
     var existingHash = String(matches[0][schema.map.HashDefinicion] || "").trim().toLowerCase();
     if (matches.length !== 1 || existingHash !== hash) throw new Error("FORM_VERSION_IMMUTABLE");
