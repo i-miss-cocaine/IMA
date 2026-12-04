@@ -43,7 +43,7 @@ function documentsHarness(role,access=true){const tables={
   ["VER-1","DOC-1","sensitive_filename.pdf","DRIVE-ID","https://drive.invalid/file","2026-01-01","UPLOADER-ID","Private archive reason","2026-01-02","v1","secret-hash"]])
  };
  const ss={getSheetByName:name=>tables[name]||null};
- const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},assertStudentRequestScopeAccess_:request=>{request._verifiedRole=role;return{authorized:access};}};
+ const context={SPREADSHEET_ID:"SS-SYNTH",SpreadsheetApp:{openById:()=>ss},getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"AUD-1",role:"Auditor",institutionId:"INST-1"}),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),assertStudentRequestScopeAccess_:request=>{request._verifiedRole=role;return{authorized:access};}};
  vm.runInNewContext(extract("getStudentDocuments"),context);return context;
 }
 test("Auditor recibe metadatos documentales y de versión sin nombres, usuarios, referencias ni datos internos",()=>{
