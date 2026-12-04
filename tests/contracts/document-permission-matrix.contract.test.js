@@ -1,4 +1,5 @@
 "use strict";
+// TASK-139 regression coverage: tenant scoping, atomic sheet creation, row-ID compensation and UI parity.
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.join(__dirname,"../..");
 const paths={USER:"backend/user-service/Code.gs",ACADEMIC:"backend/academic-service/Code.gs",ACCOUNTING:"backend/accounting-service/Code.gs"};
