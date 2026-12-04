@@ -1,0 +1,80 @@
+- Siguiente revisión elegible: referencias compartidas entre ACADEMIC/ACCOUNTING/USER, consultas/búsquedas y exportaciones aún no cubiertas, y verificación de que el enrutamiento entre servicios respete el registro maestro y §17.8 de Normas_Desarollo.md.
+- No se ejecutó despliegue beta real ni pruebas contra hojas/archivos reales de Google Apps Script; la evidencia actual es la suite Node y las comprobaciones de GitHub Actions.
+
+
+### Continuidad C1.752–C1.753 — TASK-153 / AUD-NG-386: lecturas de actividad y analítica EXAM (2026-12-01)
+- Rama exclusiva: NG_beta_0.0.0.1_work. HEAD previo a este bloque: e9779e3577c88c41cf821982140bd4b81f4554e5. HEAD funcional de C1.753: fda85ed27e68b55514e00e15db7c5c373f20ddd5. Rama base NG_beta_0.0.0.1 sin cambios; último SHA conocido: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- C1.752: getTeacherExamActivityUnlocked_ exige perfil único del estudiante y lo incluye solo si getExamGradebookAuthorizedStudentRoster_ confirma ownership activo del mismo tenant/departamento y coincidencia con grado/sección del examen. Conserva la validación de propiedad/assignment del examen. IDs de entrega duplicados, usuario ausente/duplicado y estudiantes fuera del ámbito se excluyen. Commit funcional 85f40d62f11716601bc88cff773bb7017ae47188; el primer runner 46764886272 detectó únicamente comparaciones de arrays entre realms en el nuevo contrato (647 PASS/2 FAIL); fixture corregido en 9ab42b9bbbdc086779cf99594e21e509e7057b54. CI 46765026062 SUCCESS: 649/649 pruebas, 11 node --check y git diff --check PASS.
+- C1.753: getExamGradeDistributionAnalyticsUnlocked_ calcula roster autorizado desde ownership del expediente, tenant, departamento y grado/sección del examen; tanto métricas de notas/pendientes como calculateExamPsychometricAnalytics_ excluyen entregas fuera de roster. La unicidad global de deliveryId se conserva antes de analizar. Commit fda85ed27e68b55514e00e15db7c5c373f20ddd5. CI 46765221813 SUCCESS: 651/651 pruebas, 11 node --check y git diff --check PASS.
+- Contratos nuevos: tests/contracts/exam-teacher-activity-student-ownership.contract.test.js y tests/contracts/exam-grade-distribution-student-ownership.contract.test.js. Los tests cubren estudiante de otro departamento, grado no coincidente, usuario inexistente/duplicado, entrega duplicada y acceso institucional amplio positivo.
+- Beta: BETA-FUNC-058 extendida con pasos 8–10 para actividad docente y analítica/psicometría departamental e institucional; continúa Pendiente beta y no bloquea implementación.
+- Ejecución local Node CLI: NOT RUN; intento de checkout con git clone falló por DNS (Could not resolve host github.com). Runner GitHub Actions ejecutó la suite completa y las comprobaciones de sintaxis/diff; se registra como CI, no como ejecución local. Apps Script/Sheets real y dos departamentos permanecen Pendiente beta.
+- TASK-153 sigue En ejecución; no se declara cierre global. Siguiente subalcance elegible: revisar snapshots SACE/gradebook y lecturas académicas restantes de EXAM para confirmar roster/ownership antes de continuar el inventario transversal de ACADEMIC/ACCOUNTING/TASK.
+
+
+### Continuidad C1.754–C1.756 — TASK-153 / EXAM: metadatos y evaluaciones por competencias (2026-12-01)
+- C1.754: getRubricsUnlocked_ ya no expone rúbricas sin ResourceOwnership a usuarios con ámbito departamental. Las rúbricas legacy sin ownership solo son visibles para scope.institutionWide; ownership duplicado, revocado, de otro tenant o fuera del departamento se excluye. Commit cc f1d67624e503fbd8763a10b45a4072a1ce74ef. CI 46765781041 SUCCESS: 654/654 pruebas, 11 node --check y git diff --check PASS.
+- C1.755: getEvaluationCategoriesUnlocked_ conserva categorías legacy departamentales solo cuando Ambito es explícitamente Global; las categorías legacy no globales requieren ámbito institucional amplio. Registros con ownership activo/único siguen sujetos al tenant/departamento; duplicados, revocados y externos quedan excluidos. Commit 25b04fbb16b8f2ce80f89b6bf219d8cbcdf0b8f5. CI 46765924900 SUCCESS: 657/657 pruebas, 11 node --check y git diff --check PASS.
+- C1.756: getCompetencyEvaluationsUnlocked_ deriva el departamento del estudiante desde el scope verificado (activeDepartmentId/departmentIds) y lo aplica a cada fila; el payload departmentId no puede ampliar el ámbito. Los roles institucionales con scope.institutionWide mantienen la consulta transversal dentro del tenant. Commit 8422267b67f792a250e4474f3410a81058d8a880. CI 46766100785 SUCCESS: 660/660 pruebas, 11 node --check y git diff --check PASS.
+- Contratos nuevos: tests/contracts/exam-rubric-read-ownership-scope.contract.test.js, tests/contracts/exam-evaluation-category-read-ownership-scope.contract.test.js y tests/contracts/exam-competency-evaluation-student-department-scope.contract.test.js.
+- Beta: BETA-FUNC-059 cubre rúbricas/categorías, legacy, ownership duplicado/revocado/tenant y ámbito institucional; BETA-FUNC-060 cubre evaluaciones por competencias del estudiante y spoofing de departmentId/userId. Ambos pendientes de deployment beta, no bloqueantes para CI.
+- TASK-153 sigue En ejecución. No se cierra ni se emite checkpoint global de finalización; aún falta auditoría de USER/ACADEMIC/ACCOUNTING/TASK, recursos documentales compartidos, import/export/búsqueda y beta real.
+
+
+### Continuidad C1.757–C1.758 — TASK-153 / ACADEMIC: integridad de analítica y capacidad (2026-12-01)
+- C1.757: getCurricularAnalyticsReport valida que cada fila de CalificacionesEstudiantes tenga ID único, ContextKey único/no vacío y ContextKey calculado desde InstitutionID/AnoID/PeriodoID/Grado/Seccion/Asignatura/EvaluacionID/UserID; excluye IDs/contextos duplicados e inconsistentes y expone duplicateRowsExcluded e invalidContextRowsExcluded. Commit 4deb88d53c26e074d9990dda31fd53dcd027cf30. CI 46766824566 SUCCESS: 673/673 pruebas, 11 node --check y git diff --check PASS.
+- C1.758: getAcademicScopedStudentIdentityIndex_ conserva mapa de departamento por UserID/PersonaID/ExpedienteID; getSectionCapacityAnalyticsReport agrupa matrícula, ofertas y aulas por departamento+grado+sección para no mezclar secciones homónimas. También exige MatriculaID único y omite IDs ambiguos; mantiene deduplicación de matrícula por estudiante/contexto. Commits d62d5f8e7e84bee1a998f2afafe0103bd6cf3c15 y ae000bb252a7f7c1d1cff041103bac26964fce72. CI 46767130857 SUCCESS: 674/674; CI 46767342559 SUCCESS: 674/674; ambos con 11 node --check y git diff --check PASS.
+- Continuidad ACADEMIC concurrente: 1bbbb84bf1aef679b2b8d2f51ecc3a85af8902c9 añadió índice de identidad/ownership y scope a informes curriculares, capacidad, asistencia y almacenamiento, además de validar getStudentFile antes de leer; CI 46766185200 SUCCESS 666/666. 29cdfb03d04ee2fbe45330c78ab8d523a65f04c7 añadió fail-closed en hojas y deduplicación de matrículas; CI 46766500297 FAILURE 671 PASS/1 FAIL por fixture de prueba sin SPREADSHEET_ID en test de asistencia, no por producción. Fixture completado en fd385e01b79f875462bb815aec3a5cf77d895e28; CI 46766684087 SUCCESS 672/672.
+- Beta: BETA-FUNC-061 añadida para analítica curricular, ContextKey/IDs duplicados, separación de capacidad por departamento y MatriculaID duplicado. Pendiente deployment beta.
+- Ejecución local Node CLI no disponible por fallo DNS de git clone; no se declara como ejecutada. CI remoto valida suite Node, node --check y diff check. Apps Script real y escenarios de dos departamentos continúan Pendiente beta.
+- TASK-153 permanece En ejecución. Siguiente subalcance elegible: continuar el inventario de endpoints ACADEMIC/USER y recursos documentales, verificando lecturas, escrituras, importaciones/exportaciones y operaciones de búsqueda bajo ownership.
+
+
+CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
+- USER: `saveFormativeEvaluation` y `saveSupportPlan` validan RBAC una vez en el punto de entrada y reutilizan el actor verificado durante la escritura bajo ScriptLock. Se eliminaron las autorizaciones repetidas y la comprobación de identidad redundante. Se conservan ownership/ámbito del estudiante, unicidad de IDs y registro de autor.
+- ACADEMIC: `registerSpreadsheetSource` valida permiso antes de abrir/validar el destino o adquirir lock; `registerSpreadsheetSource` y `manageReusableResource` reutilizan el actor, permiso y ámbito iniciales dentro del lock. Se conservan los locks y la integridad de la clave/registro.
+- Contratos modificados: `tests/contracts/user-formative-support-ownership-scope.contract.test.js` y `tests/contracts/academic-spreadsheet-source-scope.contract.test.js`.
+- Commits de código y contratos: `a38b7fc6e7cd5a811ef33e8f83090226bba030e7`, `066bf181af0b1e93fc73b1da303367c49f1a0e34`, `e96984d8e164ff7138f077e45db34845d1e363f2`, `77de6e9728c2ad6af7ab2730d53797bf4789709d`, `50fde6f197a53541192228cdc50610ea1e806ef4`.
+- Revisión de diff: cambios limitados a los dos servicios y sus dos contratos; sin modificaciones ajenas al alcance.
+- Node CLI local NOT RUN: el checkout falló por DNS (`Could not resolve host: github.com`). El bloqueo se superó usando el runner GitHub Actions existente y consultando directamente REST Actions por rama/SHA, jobs y logs. Run 46790721054: 698/701 PASS, 3 FAIL por contratos ACADEMIC que aún esperaban revalidación dentro del lock; contratos corregidos en 50fde6f. Run 46790767684 (311), SHA exacto 50fde6f: 701/701 Node tests PASS, 11/11 `node --check` PASS y `git diff --check` PASS. Evidencia CI/REMOTO, no ejecución local. El caso y procedimiento quedaron documentados en Normas_Desarollo.md §17.9 y changueslogs.txt. No se ejecutó Apps Script/Sheets/Drive real ni beta.
+- HEAD de código funcional: `50fde6f197a53541192228cdc50610ea1e806ef4`. Rama base: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin modificaciones.
+- TASK-153 permanece En ejecución. C3.017 sigue siendo el último checkpoint formal; no se crea C3.018 porque no se ha demostrado el cierre integral.
+- Siguiente trabajo elegible: continuar el inventario y revisión de los endpoints restantes USER/ACADEMIC, documentos, búsquedas, exportaciones e importaciones, y completar pruebas Node/Actions y beta real cuando estén disponibles.
+
+
+### Registro de desbloqueo — IMA-ITER-20261202-017
+- Norma actualizada a versión 1.7: `Normas_Desarollo.md` §17.9 establece procedimiento para diagnosticar, cambiar de estrategia, consultar runners/logs y registrar evidencia.
+- Se superó el fallo DNS del checkout local usando GitHub REST para inspección y el workflow Actions ya existente para ejecutar la suite completa. Se identificó el fallo inicial de tres expectativas de autorización obsoletas, se corrigieron sin debilitar cobertura y se confirmó el run 46790767684: 701/701 pruebas, 11 node --check y diff-check PASS.
+- Evidencia remota ligada al SHA funcional 50fde6f197a53541192228cdc50610ea1e806ef4. Node CLI local sigue NOT RUN; beta real Pendiente.
+- Registro detallado en `changueslogs.txt`. TASK-153 continúa En ejecución; C3.017 es el último checkpoint formal.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-144 cierre consolidado
+- Se revisó el despacho real de ACCOUNTING: commit 4b049b1 añadió rutas escolares/laborales que faltaban; la primera ejecución de Developer Service Registry detectó cinco acciones fuera del catálogo central.
+- Commit 3edd071 añadió las acciones al catálogo USER y permisos operativos para configurar plantillas, emitir, verificar CUV/descargar y migrar hashes; la identidad y permiso se revalidan bajo ScriptLock. Los commits e7bc390 y 11e3321 ajustaron contratos/fixtures para reflejar la autorización sin reducir cobertura.
+- CI final: run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check, diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check, diff-check PASS), Node.js 24.22.3.
+- HEAD funcional/CI verificado: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- BETA-FUNC-164 sigue Pendiente beta real; Node CLI local NOT RUN. Siguiente subflujo: TASK-142 / F40-01; no conceder acceso Auditor mientras su prerrequisito específico permanezca pendiente.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-142 / F40-01
+- TASK-142 cerrada en código/CI en C3.026. HEAD funcional verificado: c0129d305a33d14f5d181f2425fc0731790648b9.
+- Se implementó proxy ACADEMIC con token HMAC efímero de 60 s y un solo uso, vinculado a sesión, usuario, rol, documento, expediente/solicitud, versión, archivo, hash y operación; revalidación bajo ScriptLock, control de permiso/ámbito y verificación SHA-256 antes de entregar bytes.
+- Se deshabilitó el acceso directo getStudentDocumentFile; la carga laboral dejó de devolver archivoUrl/driveFileId; UIs Secretaría y Docentes usan el flujo token → proxy con soporte para API envelope y legacy.
+- CI final: IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas, 13/13 node --check); Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node, 12/12 node --check); diff-check PASS. Node CLI local NOT RUN.
+- BETA-FUNC-165 queda Pendiente beta para despliegues reales de Apps Script/Drive/Sheets, privacidad anónima, expiración, revocación y concurrencia. No se habilitó el rol Auditor.
+- Triage de siguiente trabajo: TASK-106 tiene todos sus criterios marcados y evidencia histórica de implementación; se reconciliará como completada en C3.027 usando la CI actual, sin repetir implementación. Luego TASK-102 es elegible (P0, sin dependencias declaradas). TASK-135 no se inicia: TASK-118/F35-ID-Task01 no tiene bloque original en pendientes/Otros/Pendientes.md y los generadores USER/ACADEMIC son copias con dominios ScriptLock distintos; se requiere resolver la fuente única de IDs antes del alcance que dependa de unicidad central. F39-Task04 del bloque original de TASK-135 queda por clasificar como condicional al flujo de importación.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+
+### CONTINUIDAD TÉCNICA 2026-12-03 — TASK-106
+- TASK-106 reconciliada como completada en código/CI en C3.027; no se repitió implementación ni se modificó código.
+- Los criterios de aceptación ya estaban marcados [x] y la implementación documentada continúa presente en USER, ACADEMIC y ACCOUNTING: integridad SHA-256, metadatos, múltiples adjuntos, versionado/corrección con rollback, vínculo de decisiones a evidencia exacta y protección de comprobantes.
+- CI actual: Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); diff-check PASS.
+- BETA-FUNC-104 permanece pendiente para integración real; no se declara ejecutada ni bloquea el cierre de código/CI.
+- Siguiente tarea PM-06: TASK-102 / F33-01/F33-03, P0 sin dependencias obligatorias declaradas.
+- TASK-135 sigue sin elegibilidad en el alcance de unicidad central: falta el bloque fuente TASK-118/F35-ID-Task01 en la ruta indicada y USER/ACADEMIC mantienen generadores duplicados con ScriptLock independiente por proyecto.
+
+### Continuidad técnica C3.030 — TASK-102 finalizada; TASK-139 siguiente
+- HEAD funcional/pruebas: bdf757aa3af75cccec6c2debeb308107200f8cd3. Rama base de solo lectura: 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Corrección final: si el vínculo del estudiante se derivó de una fila existente, se rechaza su eliminación/sustitución concurrente durante la espera del lock. La asociación explícita a una solicitud sin estudiante previo sigue permitida.
+- Developer Service Registry run 47234478107: 1,224/1,224 PASS, 13/13 node --check, diff-check PASS. IMA Critical Data Operations run 47234457648: 109+14+11 PASS, 13/13 node --check, diff-check PASS. Node 24.22.3.
+- Node local 22.16.0: 5/5 pruebas focalizadas PASS sobre el código extraído; 19/19 contratos de modalidades en harness V8 separado.
+- BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, PDF real y papel.
