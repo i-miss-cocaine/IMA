@@ -153,10 +153,10 @@ function simulationHeaders() {
 
 function createSimulationRow(context, fileId, backupData, selected, impactHash, status = "PREVIEWED") {
   const simulationId = "RESTORE-SIM-TEST";
-  const createdAt = "2026-12-03T10:01:00.000Z";
+  const createdAt = new Date(Date.now() - 60000).toISOString();
   const createdBy = "operator-1";
   const createdRole = "Administrador";
-  const expiresAt = "2026-12-04T10:01:00.000Z";
+  const expiresAt = new Date(Date.now() + 86400000).toISOString();
   const checksum = backupData.metadata.checksum;
   const material = { simulationId, fileId, checksum, selectedDatasets: selected, impactHash, createdAt, createdBy, expiresAt };
   const simulationHash = context.computeBackupSha256_(JSON.stringify(material));
