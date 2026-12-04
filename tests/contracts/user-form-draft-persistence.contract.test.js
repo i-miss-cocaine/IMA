@@ -116,7 +116,10 @@ test("la versión de edición actúa como compare-and-swap para dos sesiones", (
 test("doPost excluye saveFormDraftSubmission del caché genérico porque usa idempotencia de dominio y CAS", () => {
   const doPost = extract(backend, "doPost");
   assert.match(doPost, /action !== "saveFormDraftSubmission"/);
-  assert.match(doPost, /saveIdempotentResult\(action, payload, result\)/);
+  assert.match(doPost, /if \(idempotencyContext\)/);
+  assert.match(doPost, /saveIdempotentResult\(idempotencyContext\.action, idempotencyContext\.payload, result, idempotencyContext\.signature\)/);
+  assert.match(doPost, /clearIdempotencyReservation_\(idempotencyContext\.action/);
+  assert.doesNotMatch(doPost, /checkAndRegisterIdempotencyKey\(action, payload\)/);
 });
 
 test("la interfaz serializa autoguardados y el envío espera la escritura pendiente", () => {
