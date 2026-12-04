@@ -76,3 +76,30 @@ PROC-IMA-001 — Fase C-1: migración de `Auditoría/PLAN-IMA-001_UNIDADES_FUNCI
 
 ## 4. Estado y continuidad
 Fase C-1 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 20 archivos pendientes. Siguiente: `Auditoría/legacy/Completadas_legacy.md` (32,532 caracteres).
+
+
+# Checkpoint C3.053 — IMA-ITER-20261204-046
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `f37eaf88c3833f03db778305a3c99a5f5baa10f9`  
+**HEAD de implementación:** `1b586952596ff8162a85a1509127f58b5a392d38`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-2: migración de `Auditoría/legacy/Completadas_legacy.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_COMPLETADAS_LEGACY_C3.053.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_COMPLETADAS_LEGACY_C3.053.md`.
+
+## 2. Implementación
+- Original: 32,532 caracteres Unicode.
+- Tres segmentos: 7,588; 14,609; 10,335 caracteres.
+- Índice en ruta original: 673 caracteres.
+- Los segmentos se recuperaron desde GitHub y se compararon exactamente con el original.
+- El índice conserva la advertencia de que el estado “completada” procede del snapshot histórico y no es certificación funcional.
+- Commit del índice: `1b586952596ff8162a85a1509127f58b5a392d38`.
+
+## 3. Pruebas
+- PASS: igualdad exacta de tres segmentos; total de 32,532 caracteres.
+- PASS: todos los archivos bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 4. Estado y continuidad
+Fase C-2 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 19 archivos pendientes. Siguiente: `Auditoría/legacy/Pendientes.md` (1,783,482 caracteres).
