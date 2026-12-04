@@ -66,7 +66,8 @@ function buildWriterEnvironment(options = {}) {
     Utilities:{getUuid:()=> "UUID-"+(++sequence)},
     getLegacyDocumentInventoryAccessContext_:()=>{accessCalls++;return options.accessAtCall ? options.accessAtCall(accessCalls) : access;},
     getLegacyDocumentDepartmentInfo_:(ss,id)=> id==="DEP-1"||id==="DEP-2" ? {status:"success",departmentId:id,name:id} : {status:"error",code:"DEPARTMENT_NOT_FOUND"},
-    logStructuredEvent:()=>{}
+    logStructuredEvent:()=>{},
+    assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}})
   };
   const functions = [
     "validateLegacyDocumentInventorySheet_","ensureLegacyDocumentInventorySheet_","ensureLegacyDocumentInventoryHistorySheet_",
