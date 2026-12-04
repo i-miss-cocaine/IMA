@@ -28,6 +28,7 @@ const userRows = [
 ];
 function harness(options = {}) {
   const reads = [];
+  let ownershipChecked = false;
   const sheets = {
     ExpedientesEstudiantes: { getDataRange: () => ({ getValues: () => expedienteRows }) },
     Usuarios: { getDataRange: () => ({ getValues: () => userRows }) },
@@ -38,6 +39,7 @@ function harness(options = {}) {
     ownershipCalls: [],
     assertRecordOwnership: (...args) => {
       context.ownershipCalls.push(args);
+      ownershipChecked = true;
       return options.ownershipAllowed === false
         ? { authorized: false, code: "RESOURCE_SCOPE_DENIED" }
         : { authorized: true, code: "RESOURCE_SCOPE_ALLOWED" };
@@ -46,6 +48,7 @@ function harness(options = {}) {
       openById: () => ({
         getSheetByName(name) {
           reads.push(name);
+          if (name === "ExpedientesEstudiantes" && !ownershipChecked) throw new Error("No debe leer expedientes antes de ownership");
           if (options.denyOwnership && name === "Usuarios") throw new Error("No debe leer Usuarios antes de ownership");
           return sheets[name] || null;
         }
@@ -94,4 +97,14 @@ test("el estudiante no consulta tutores de un expediente con PersonaID ajeno", (
   assert.equal(result.status, "error");
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
   assert.equal(h.ownershipCalls.length, 1);
+});
+
+test("el ownership se verifica antes de leer la fila del expediente",()=>{
+ const h=harness({ownershipAllowed:false});
+ const result=h.getStudentGuardianConsolidatedList({
+  _verifiedUserId:"STU-1",_verifiedRole:"Estudiante",expedienteId:"EXP-1"
+ });
+ assert.equal(result.code,"RESOURCE_NOT_FOUND");
+ assert.equal(h.reads.includes("ExpedientesEstudiantes"),false);
+ assert.equal(h.ownershipCalls.length,1);
 });

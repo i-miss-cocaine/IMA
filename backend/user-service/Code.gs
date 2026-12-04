@@ -17627,6 +17627,17 @@ function getStudentGuardianConsolidatedList(payload) {
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (!expedienteId) return { status: "error", code: "EXPEDIENTE_ID_REQUIRED" };
 
+  const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO" ||
+      (normalizedRole !== "ADMINISTRADOR" && normalizedRole !== "DESARROLLADOR")) {
+    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
+    if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  } else {
+    let context;
+    try { context = getInstitutionalDepartmentScope_(request, role); } catch (_) { context = null; }
+    if (!context || context.status !== "success" || context.institutionWide !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+  }
+
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const expSheet = ss.getSheetByName("ExpedientesEstudiantes");
   if (!expSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
@@ -17641,10 +17652,7 @@ function getStudentGuardianConsolidatedList(payload) {
     return { status: "error", code: "RESOURCE_NOT_FOUND" };
   }
 
-  const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") {
-    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
-    if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const usersSheet = ss.getSheetByName("Usuarios");
     if (!usersSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const userData = usersSheet.getDataRange().getValues();
@@ -17658,13 +17666,6 @@ function getStudentGuardianConsolidatedList(payload) {
         !["ACTIVO", "ACTIVA", "ACTIVE"].includes(String(actorRows[0][stateIndex] || "").trim().toUpperCase())) {
       return { status: "error", code: "RESOURCE_NOT_FOUND" };
     }
-  } else if (normalizedRole === "ADMINISTRADOR" || normalizedRole === "DESARROLLADOR") {
-    let context;
-    try { context = getInstitutionalDepartmentScope_(request, role); } catch (_) { context = null; }
-    if (!context || context.status !== "success" || context.institutionWide !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-  } else {
-    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
-    if (!ownership || ownership.authorized !== true) return { status: "error", code: ownership && ownership.code || "RESOURCE_NOT_FOUND" };
   }
 
   const relationSheet = ss.getSheetByName("RelacionesFamiliares");
