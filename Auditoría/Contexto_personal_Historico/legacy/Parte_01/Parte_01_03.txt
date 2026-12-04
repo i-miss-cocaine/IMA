@@ -1,0 +1,171 @@
+- backend/user-service/Code.gs: runInterdepartmentalIntegrationTestSuite (218-310), doPost (1351-1558), idempotencia (1290-1350), registerAndDispatchEvent (4618-4699), retryFailedEventsQueue (4700-4760), retryFailedNotificationsQueue (4761-4817), sendMultiChannelNotification (4818-4935), getNotificationPreferences (4973-4984), configureAutomationRules/getAutomationRules (6551-6604), configureNotificationChannel/getNotificationChannelConfigs (7526-7612), getUserSettings/saveUserSettings (aprox. 7645-7715).
+- backend/academic-service/Code.gs: evaluateAndDispatchEarlyWarningAlerts (9264-9535), getEarlyWarningAlerts (9537+).
+- backend/accounting-service/Code.gs: configureLateFeeRule (1148-1198), getLateFeeRules (1196-1222), calculateLateFeesForAccount (1223-1278).
+- backend/task-service/Code.gs: doPost (368+); se reutiliza auditoría anterior al confirmar SHA idéntico.
+- AUDITORIA_COMPLETADAS_FASE2-06.md (C1.34) SHA d5588887a3fc77b1f24c1c9846549e2fe6b4cd43.
+
+HALLAZGOS RECONCILIADOS:
+- registerAndDispatchEvent ejecuta efectos antes de persistir, no autentica originService, acepta originRequestId opcional, deduplica solo eventos PROCESADO, no usa reserva atómica y genera eventId con Math.random.
+- retryFailedEventsQueue carece de reserva exclusiva, nextAttemptAt, backoff/jitter y uso de maxRetries; GLOBAL puede marcarse PROCESADO sin despacho; no hay lease/estado EN_PROCESO ni recuperación de atascos.
+- retryFailedNotificationsQueue no tiene contador persistente ni política de máximo/backoff. El evento puede quedar PROCESADO aunque el correo esté Pendiente_Reintento.
+- No hay integración demostrada de productores en Academic/Accounting/Task/Exam; canales configurados no se consumen; no hay causationId ni límites de recursión.
+- runInterdepartmentalIntegrationTestSuite opera sobre la cola real, puede causar efectos secundarios y devuelve status success con pruebas fallidas; no se ejecutó.
+- getNotificationPreferences devuelve valores fijos; getUserSettings/saveUserSettings sí persisten preferencias, pero el despachador no las consume.
+- configureAutomationRules guarda ReglasAutomatizacionAlertas, pero el evaluador académico no consume esa hoja.
+- evaluateAndDispatchEarlyWarningAlerts no filtra por año lectivo/período, acepta mockFailingSubjects/mockMissingTasks del payload, usa dedup sin año y notificadoA fijo; mantener AUD-NG-039.
+- calculateLateFeesForAccount solo calcula y devuelve importes, no crea alerta/evento; mantener TASK-404.
+- configureNotificationChannel/getNotificationChannelConfigs continúan con configuración JSON y marcador HASH_CONFIG_PROTECTED; sendMultiChannelNotification inserta HTML y enlace sin saneamiento; mantener AUD-NG-177/TASK-475.
+- No se generaron nuevos hallazgos porque los alcances están cubiertos por tareas activas existentes; solo se amplió evidencia.
+
+ARCHIVOS DE LA ITERACIÓN:
+- Modificados: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt.
+- Nuevo: AUDITORIA_COMPLETADAS_FASE2-T07.md.
+- Sin modificar: código fuente, completadas.md, completadas_legacy.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, informes históricos y rama base.
+- SHAs preparados:
+  - Pendientes.md blob: f9f2bfcf70173efc4b8dead23dbe8d44a55b8a4b.
+  - Auditoria.txt blob: 1be8f346bff0a5fc96b50e4f6532a6a97053a0d6.
+  - MapaDependencias.md blob: 29085e8acc2859826af44e4291bccdf606e412af.
+  - AUDITORIA_COMPLETADAS_PLAN.md blob: 7cba07d879a953f5a85c9012832943e7c0344344.
+  - Informe nuevo AUDITORIA_COMPLETADAS_FASE2-T07.md blob: 538c376bf04145d7aac73a9cabbc99bc45870242.
+- Contexto_personal.txt de partida SHA: 91c69b3d44052f95e8671f2242734bbcccb979e8.
+- No se ejecutaron pruebas runtime, Apps Script, HTTP, triggers, proveedores, correo, concurrencia ni operaciones productivas.
+- No ejecutar runInterdepartmentalIntegrationTestSuite: puede procesar la cola real.
+- Próxima acción: crear el árbol con exactamente los seis archivos documentales indicados; revisar diff/árbol completo; crear un único commit descendiente de dfdcb1ec6f9b3884308b422a168e4ca9ddd8c21a; actualizar solo NG_beta_0.0.0.1_work; verificar commit, árbol, lista de archivos, HEAD de trabajo y rama base 44d9891132332e692dbe2ba8602b41f50a508a59.
+================================================================
+
+ 
+================================================================
+CHECKPOINT C1.43 - AUDITORÍA FASE2-T08 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 57f7e330ed997457b34c8849cf869297054a5783.
+- Rama base al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- La rama de trabajo estaba 88 commits por delante y 0 por detrás de la base.
+- Última tarea completamente auditada: FASE2-T08 - Implementar trazabilidad y correlación de operaciones entre servicios.
+- Dictamen: NO CUMPLE INTEGRALMENTE; completadas.md la marca [X], pero no se genera/propaga correlación distribuida y las consultas/retención tienen incompatibilidades.
+- Tarea en curso: ninguna; auditoría estática/manual de FASE2-T08 cerrada.
+- Siguiente tarea exacta según completadas.md: T-UX-02 - Soporte Universal Tecla Escape para Cierre de Modales y Restauración de Foco.
+- Progreso: 44/183 identificadores auditados; 139 pendientes.
+
+RECUPERACIÓN E INVENTARIO DE Pendientes.md:
+- La lectura convencional de Pendientes.md devolvió 0 caracteres.
+- Se recuperó el blob del HEAD de partida: SHA f9f2bfcf70173efc4b8dead23dbe8d44a55b8a4b; 1,621,560 caracteres y 19,223 líneas.
+- Se amplió evidencia en AUD-NG-145, TASK-278, AUD-NG-174, AUD-NG-083 y TASK-474; no se cambió el estado de ninguna tarea.
+- Blob preparado de Pendientes.md: 093007608b9c1fdd550305bb8e16ef966c6c4201; 1,623,550 caracteres y 19,228 líneas.
+- Inventario antes/después: 478 IDs TASK únicos + 175 IDs AUD-NG únicos = 653 IDs únicos. Máximos TASK-478 y AUD-NG-180. No se crearon IDs nuevos.
+
+RECONCILIACIÓN HISTÓRICA:
+- AUD-NG-145: logs centrales, filtros, sanitización y retención efectiva.
+- TASK-278: propagación correlationId/sagaId y visor unificado con RBAC/paginación.
+- AUD-NG-174: envelope API, correlación, clasificación de errores y fallback.
+- AUD-NG-083: integración HMAC en el tráfico interservicio real.
+- TASK-474: correlación/causation de eventos y productores autenticados.
+- No crear IDs duplicados; no cambiar estados de tareas existentes.
+
+EVIDENCIA Y SHAS:
+- completadas.md: f57f1aef832e81e44fc4f7ec36a852d50e464676.
+- METODOLOGIA_DESARROLLO.md: 214e8221bd076c4e89012636c105bffd5ca36467.
+- backend/user-service/Code.gs: 12079dd410aa6d8afbce55a4bc62a79dea605f9f.
+- js/api.js: 6b24f666db30a811a8e9b38d466fc6001cf6dfa9.
+- Academic: daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc.
+- Accounting: 38b979d41596b85e888b4a7060b37bbac0840a28.
+- Task: 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe.
+- Exam: 1d93296628fae31f680004f637897e2b1314a64c.
+- Developer: 8aa4bac67cfe5c8c54da51a0784a56fef633e412.
+- Informe nuevo: AUDITORIA_COMPLETADAS_FASE2-T08.md; blob b405b5048e7d3f9fa3176a355a723c79600185d5.
+- Auditoria.txt blob preparado: b3ff32eb74d0528425449f37db5b34362ea996bc.
+- MapaDependencias.md blob preparado: eccf51fa7df2cf0a0fb42d0b81138109f778488c.
+- AUDITORIA_COMPLETADAS_PLAN.md blob preparado: 4dffd3941106d2d990404f90fd96f15ba666bea1.
+
+ARCHIVOS DE LA ITERACIÓN:
+- Modificados: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt.
+- Nuevo: AUDITORIA_COMPLETADAS_FASE2-T08.md.
+- Sin modificar: código fuente, completadas.md, completadas_legacy.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y rama base.
+- No se ejecutaron Apps Script, HTTP, triggers, despliegues, pruebas concurrentes ni operaciones productivas. No ejecutar runInterdepartmentalIntegrationTestSuite: puede procesar colas reales.
+- Regla de publicación: exactamente un commit final descendiente de 57f7e330ed997457b34c8849cf869297054a5783; no crear commits intermedios. Actualizar solo NG_beta_0.0.0.1_work y verificar HEAD/árbol/archivos. La rama base debe permanecer en 44d9891132332e692dbe2ba8602b41f50a508a59.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.44 - AUDITORÍA T-UX-02 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 462131e176e7d7c9e1b9b215efbe3db8f7bbe906 (C1.43 / FASE2-T08).
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- La rama de trabajo estaba 89 commits por delante y 0 por detrás de la base.
+- Última tarea auditada y cerrada en esta iteración: T-UX-02 - Soporte Universal Tecla Escape para Cierre de Modales y Restauración de Foco.
+- Dictamen: CUMPLE PARCIALMENTE. Existe listener Escape, pero no detecta todos los overlays, la restauración de foco no cubre todos los abridores, no hay pila de modales y el registro de listeners se duplica cuando setupCommonUI se invoca más de una vez.
+- Tarea en curso: ninguna; inspección estática/manual de T-UX-02 cerrada.
+- Siguiente tarea exacta según completadas.md: T-UX-03 - Módulo de Protección contra Pérdida de Cambios No Guardados en Formularios.
+- Progreso: 45/183 identificadores auditados; 138 pendientes.
+
+RECUPERACIÓN E INVENTARIO DE Pendientes.md:
+- La lectura convencional por ruta devolvió 0 caracteres, aunque Git devolvió blob SHA 093007608b9c1fdd550305bb8e16ef966c6c4201.
+- HEAD de origen: 462131e176e7d7c9e1b9b215efbe3db8f7bbe906; el árbol de ese HEAD confirma que Pendientes.md apunta a ese blob.
+- Se recuperó el blob actual del HEAD de la rama de trabajo, no una copia legacy ni una rama externa. Se conservó el SHA de origen como respaldo inmutable.
+- Blob de origen: 093007608b9c1fdd550305bb8e16ef966c6c4201; 1,623,550 caracteres y 19,228 líneas. Se verificaron encabezado inicial, cierre final, encabezados y estado de TASK-258.
+- Se amplió TASK-258, conservando su estado [ ] Pendiente. No se creó TASK-479 ni se alteraron estados históricos.
+- Blob preparado actualizado: 0be7e975c1aec2ccc36a3c11cc0b75cae9522032; 1,625,662 caracteres y 19,229 líneas.
+- Inventario actualizado por identificadores únicos mencionados: 478 IDs TASK (máximo TASK-478) y 176 referencias AUD-NG (máximo AUD-NG-181), 654 identificadores combinados. De las 176 referencias AUD-NG, 172 aparecen en líneas de encabezado y cuatro son referencias cruzadas (AUD-NG-170, AUD-NG-176, AUD-NG-177 y el nuevo AUD-NG-181); no se contabilizó una referencia como tarea TASK nueva.
+- TASK-258 aparece una vez como tarea y conserva estado [ ] Pendiente. No se cambió completadas.md.
+
+HALLAZGO Y RECONCILIACIÓN:
+- AUD-NG-181 (ALTO): cierre Escape no universal, restauración de foco parcial y listeners keydown duplicados.
+- Casos no detectados: index.html:391 / js/index-ui.js:868-895 (news-detail-modal); dashboard-direccion.html:421 / js/secretary.js:462-465 (modal-role-responsibility-config); dashboard-direccion.html:442 / js/secretary.js:808-813 (modal-academic-analytics).
+- trackModalFocus solo tiene seis call sites en ui-common.js:157, 1630, 4938, 5315, 5469 y 5618; varios abridores no guardan activador. El handler cierra todos los diálogos detectados en una pulsación y no mantiene una pila.
+- setupCommonUI auto-inicializa en ui-common.js:3490-3493 y vuelve a llamarse desde js/index-ui.js:11, teacher-dashboard.html:1469 y student-dashboard.html:401; el listener en ui-common.js:92 no tiene guard de registro único.
+- runUXSuiteTests UX-02 (1846-1867) solo comprueba existencia de trackModalFocus.
+- Reconciliar con TASK-258, que ya exige Escape universal, retorno exacto del foco, focus trap y navegación por teclado. AUD-NG-169 conserva accesibilidad general de paneles; no duplicar ni crear una TASK nueva.
+
+ARCHIVOS Y SHAS DE RESPALDO:
+- completadas.md: f57f1aef832e81e44fc4f7ec36a852d50e464676.
+- METODOLOGIA_DESARROLLO.md: 214e8221bd076c4e89012636c105bffd5ca36467.
+- js/ui-common.js: 986938b8a311a41ed4cb3d135b66b6aaea4bed67.
+- index.html: cd742047cdc4948259dd721119429b04f78330ca.
+- js/index-ui.js: c637535e8cc84f02aa18631bc964ff7ef545722e.
+- dashboard-direccion.html: fefaa3bf7884288aef563cfb8aaf244e6cea8b7c.
+- js/secretary.js: 08a81266957b4c18cc25f8ba6749eac30a8f2c2c.
+- teacher-dashboard.html: cbb9e6a272a7d8ad33f99727303305d950533e71.
+- student-dashboard.html: 6379ea0ed39d71b89747a0280bb925fdf12202c1.
+- Pendientes.md origen: 093007608b9c1fdd550305bb8e16ef966c6c4201; nuevo blob 0be7e975c1aec2ccc36a3c11cc0b75cae9522032.
+- Auditoria.txt origen b3ff32eb74d0528425449f37db5b34362ea996bc; nuevo blob 6bac6c5674932277b83269573f74ca06d5ab58f7.
+- MapaDependencias.md origen eccf51fa7df2cf0a0fb42d0b81138109f778488c; nuevo blob 21abd8a19e69d4153277ee5d727d594b687b04a8.
+- AUDITORIA_COMPLETADAS_PLAN.md origen 4dffd3941106d2d990404f90fd96f15ba666bea1; nuevo blob 3a3d290301d4cdd2f4f5913d3b842fba5ae51699.
+- Informe nuevo AUDITORIA_COMPLETADAS_T-UX-02.md: blob 7da3f0111fa9d95c139b566564237342f74bef67.
+- Contexto_personal.txt de partida: 72ba5b849e50fa04760a59546040659763517f8b.
+
+ARCHIVOS DE ESTA ITERACIÓN:
+- Modificados: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt.
+- Nuevo: AUDITORIA_COMPLETADAS_T-UX-02.md.
+- Sin modificar: código fuente (incluido js/ui-common.js), completadas.md, completadas_legacy.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y rama base.
+- Pruebas: inspección estática/manual de funciones, abridores y consumidores concretos. No se ejecutaron navegador, KeyboardEvent real, DOM automation, lectores de pantalla, Apps Script, HTTP, triggers, despliegues ni operaciones productivas.
+- La auditoría manual cubrió los rangos funcionales de Escape/foco y sus consumidores identificados; no se declara inspeccionado cada bloque no relacionado de los 5,872 renglones de ui-common.js.
+- Regla de publicación: exactamente un commit final descendiente de 462131e176e7d7c9e1b9b215efbe3db8f7bbe906; no crear commits intermedios. Actualizar solo NG_beta_0.0.0.1_work; verificar HEAD, árbol y archivos incluidos. La rama base debe permanecer en 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Commit de cierre: el commit que contiene este checkpoint; su SHA se confirma externamente tras publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.45 - AUDITORÍA T-UX-03 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 4938025465aa4318107953d8d1498968c5f26380 (commit C1.44).
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- Comparación de ramas al inicio: 90 commits por delante y 0 por detrás.
+- Última tarea auditada y cerrada: T-UX-03 - Módulo de Protección contra Pérdida de Cambios No Guardados en Formularios.
+- Dictamen: CUMPLE PARCIALMENTE. El caso nominal de cambio + beforeunload existe; la ampliación T-UX-17 no se cumple integralmente y UX-03 de T-UX-10 solo verifica presencia de la función.
+- Tarea en curso: ninguna; inspección estática/manual de T-UX-03 cerrada.
+- Siguiente tarea exacta según completadas.md: T-UX-05 - Normalización Diacrítica Insensible a Tildes para Búsquedas y Filtros. T-UX-04 no aparece en la secuencia vigente.
+- Progreso: 46/183 identificadores auditados; 137 pendientes.
+
+RECUPERACIÓN E INVENTARIO DE Pendientes.md:
+- La lectura convencional por ruta devolvió 0 caracteres.
