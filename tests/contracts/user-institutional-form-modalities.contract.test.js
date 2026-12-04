@@ -22,14 +22,14 @@ test("modalidades configurables no habilitan recepción física por defecto",()=
 
 test("el PDF imprimible omite respuestas y valores por defecto y mantiene espacios manuales",()=>{
  const c=context(["escapeInstitutionalFormHtml_","buildInstitutionalBlankFormHtml_"]);
- const html=c.buildInstitutionalBlankFormHtml_({titulo:"Solicitud",codigoFormulario:"FRM-1",departamento:"Secretaría",version:"1.0",instruccionesFisicas:"Entregar en ventanilla.",requisitosDocumentalesJSON:'["Identidad"]'},
+ const html=c.buildInstitutionalBlankFormHtml_({titulo:"Solicitud",codigoFormulario:"FRM-1",departamento:"Secretaría",version:"1.0",instruccionesFisicas:"Entregar en ventanilla.",advertenciaLegal:"La información debe ser veraz.",requisitosDocumentalesJSON:'["Identidad"]'},
   {secciones:[{titulo:"Datos personales",campos:[
    {id:"nombre",label:"Nombre completo",type:"text",required:true,value:"DATO PRIVADO",defaultValue:"BORRADOR"},
    {id:"motivo",label:"Motivo",type:"textarea",rows:4,respuesta:"RESPUESTA PRIVADA"},
    {id:"tipo",label:"Tipo",type:"checkbox",options:["A","B"]},{id:"firma",label:"Firma",type:"signature"}]}]});
  assert.match(html,/NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE/);
  assert.match(html,/Nombre completo/); assert.match(html,/Firma y nombre completo/);
- assert.match(html,/@page/); assert.match(html,/break-inside:avoid/); assert.match(html,/page-break-before:always/); assert.match(html,/grayscale\(100%\)/); assert.match(html,/Entregar en ventanilla/);
+ assert.match(html,/@page/); assert.match(html,/break-inside:avoid/); assert.match(html,/page-break-before:always/); assert.match(html,/grayscale\(100%\)/); assert.match(html,/Entregar en ventanilla/);assert.match(html,/Advertencia legal/);assert.match(html,/La información debe ser veraz/);
  assert.doesNotMatch(html,/DATO PRIVADO|BORRADOR|RESPUESTA PRIVADA/);
 });
 
@@ -161,7 +161,7 @@ test("el hash de versión cambia ante modalidad, identidad, firma o plantilla di
  const c=context(["institutionalFormDefinitionHash_"],{computeDocumentSHA256:value=>crypto.createHash("sha256").update(String(value)).digest("hex")});
  const args=["[]","SOLO_ONLINE","","[]","Formulario","FRM-1","Descripción","Secretaría","NO",""];
  const base=c.institutionalFormDefinitionHash_.apply(null,args);
- for(const [index,value] of [[1,"SOLO_FISICA"],[4,"Otro título"],[8,"SI"],[9,"TPL-2"]]){
+ for(const [index,value] of [[1,"SOLO_FISICA"],[4,"Otro título"],[8,"SI"],[9,"TPL-2"],[10,"Aviso legal"]]){
   const changed=args.slice();changed[index]=value;
   assert.notEqual(c.institutionalFormDefinitionHash_.apply(null,changed),base);
  }
@@ -180,7 +180,7 @@ test("los permisos de formularios usan identidad verificada y separan consulta d
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
  const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_"), logo=extract(source,"getInstitutionalLogoDataUri_");
  assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/FORM_VERSION_MUST_INCREASE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
- assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);assert.match(logo,/FRONTEND_URL/);assert.match(logo,/imagenes\/new-generation-logo\.png/);assert.match(logo,/CacheService/);
+ assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);assert.match(hash,/legalWarning/);assert.match(logo,/FRONTEND_URL/);assert.match(logo,/imagenes\/new-generation-logo\.png/);assert.match(logo,/CacheService/);
 });
 
 test("la interfaz oculta modalidades no habilitadas y enruta acciones desde ambas pantallas",()=>{
@@ -189,7 +189,7 @@ test("la interfaz oculta modalidades no habilitadas y enruta acciones desde amba
  assert.match(dispatcher,/getFormBlankTemplatePdf/);assert.match(dispatcher,/registerPhysicalFormReception/);
  assert.match(auth,/formStaffRoles/);assert.match(auth,/formReadRoles/);
  assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "ONLINE"\)/);assert.match(ui,/modeAllows\(form\.modalidadesPermitidas, "FISICA"\)/);
- assert.match(ui,/getFormBlankTemplatePdf/);assert.match(ui,/registerPhysicalFormReception/);assert.match(ui,/dataset\.idempotencyKey/);assert.match(ui,/form\.elements\.version/);
+ assert.match(ui,/getFormBlankTemplatePdf/);assert.match(ui,/registerPhysicalFormReception/);assert.match(ui,/dataset\.idempotencyKey/);assert.match(ui,/form\.elements\.version/);assert.match(ui,/advertenciaLegal/);
  assert.match(studentHtml,/js\/institutional-forms\.js/);assert.match(secretaryHtml,/js\/institutional-forms\.js/);
 });
 
