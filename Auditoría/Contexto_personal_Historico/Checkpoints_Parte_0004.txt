@@ -131,3 +131,32 @@ PROC-IMA-001 — Fase B-1: migración de `Auditoría/Contexto_personal.txt`. Aud
 
 ## 4. Estado y continuidad
 Fase B-1 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 29 archivos del inventario inicial, pendiente de revalidación global. Siguiente: Fase B-2 — partes históricas 01–07.
+
+
+# Checkpoint C3.044 — IMA-ITER-20261204-037
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `82e227f323de9e23e202e786d9a86ad7238234e3`  
+**HEAD de implementación:** `879f7a2c228b93bcc1c6a17b3edf6f904da49e03`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase B-2.1: migración de `Auditoría/Contexto_personal_Historico/Parte_01.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_CONTEXTO_PARTE01_C3.044.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_CONTEXTO_PARTE01_C3.044.md`.
+
+## 2. Implementación
+- Original: 149,999 caracteres Unicode.
+- Diez partes legacy: 15,911; 15,747; 15,901; 15,963; 15,943; 15,952; 15,981; 15,927; 15,931; 6,743 caracteres.
+- Máximo: 15,981. Índice en la ruta original: 1,052 caracteres.
+- Las diez partes se recuperaron de GitHub y se compararon individualmente con los segmentos exactos del original.
+- Commit del índice: `879f7a2c228b93bcc1c6a17b3edf6f904da49e03`.
+
+## 3. Pruebas
+- PASS: comparación exacta de los diez segmentos y total de 149,999 caracteres.
+- PASS: todos los segmentos y el índice bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad exclusivamente documental.
+
+## 4. Incidente de alcance de rama
+Durante la creación inicial de los documentos de auditoría y plan se omitió el argumento de rama en dos llamadas, por lo que los archivos se crearon temporalmente en `main`. Ambos archivos se eliminaron inmediatamente mediante commits de eliminación; no permanecen allí. La implementación final de auditoría y plan se creó explícitamente en `NG_beta_0.0.0.1_work`. La historia de `main` conserva los commits de creación y eliminación; no se ha reescrito su referencia.
+
+## 5. Estado y continuidad
+Fase B-2.1 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 28 archivos del inventario inicial, pendiente de revalidación global. Siguiente: Fase B-2.2 — parte histórica 02.
