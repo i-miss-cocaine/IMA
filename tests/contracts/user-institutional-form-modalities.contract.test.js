@@ -5,7 +5,7 @@ const ui=fs.readFileSync(path.join(__dirname,"../../js/institutional-forms.js"),
 const studentHtml=fs.readFileSync(path.join(__dirname,"../../student-dashboard.html"),"utf8");
 const secretaryHtml=fs.readFileSync(path.join(__dirname,"../../dashboard-secretaria.html"),"utf8");
 function extract(code,name){const start=code.indexOf("function "+name+"(");assert.notEqual(start,-1,"Falta "+name);const next=/\nfunction [A-Za-z0-9_$]+\s*\(/g;next.lastIndex=start+10;const match=next.exec(code);return code.slice(start,match?match.index:code.length);}
-function context(names,extra){const ctx=Object.assign({},extra||{});vm.runInNewContext(names.map(n=>extract(source,n)).join("\n"),ctx);return ctx;}
+function context(names,extra){const ctx=Object.assign({assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}})},extra||{});vm.runInNewContext(names.map(n=>extract(source,n)).join("\n"),ctx);return ctx;}
 
 test("modalidades configurables no habilitan recepción física por defecto",()=>{
  const c=context(["normalizeInstitutionalFormMode_","institutionalFormModeAllows_"]);
