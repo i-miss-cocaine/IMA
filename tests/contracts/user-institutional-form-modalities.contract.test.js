@@ -29,7 +29,7 @@ test("el PDF imprimible omite respuestas y valores por defecto y mantiene espaci
    {id:"tipo",label:"Tipo",type:"checkbox",options:["A","B"]},{id:"firma",label:"Firma",type:"signature"}]}]});
  assert.match(html,/NEW GENERATION BILINGUAL SCHOOL AND INSTITUTE/);
  assert.match(html,/Nombre completo/); assert.match(html,/Firma y nombre completo/);
- assert.match(html,/@page/); assert.match(html,/break-inside:avoid/); assert.match(html,/Entregar en ventanilla/);
+ assert.match(html,/@page/); assert.match(html,/break-inside:avoid/); assert.match(html,/page-break-before:always/); assert.match(html,/grayscale\(100%\)/); assert.match(html,/Entregar en ventanilla/);
  assert.doesNotMatch(html,/DATO PRIVADO|BORRADOR|RESPUESTA PRIVADA/);
 });
 
@@ -130,9 +130,9 @@ test("un snapshot alterado se bloquea antes de generar o radicar un formulario",
 });
 
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
- const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_");
+ const save=extract(source,"saveInstitutionalForm"), append=extract(source,"appendInstitutionalFormVersion_"), hash=extract(source,"institutionalFormDefinitionHash_"), logo=extract(source,"getInstitutionalLogoDataUri_");
  assert.match(save,/appendInstitutionalFormVersion_/);assert.match(save,/FORM_VERSION_IMMUTABLE/);assert.match(save,/FORM_VERSION_MUST_INCREASE/);assert.match(save,/major \+ "\." \+ \(minor \+ 1\)/);
- assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);
+ assert.match(append,/HashDefinicion: hash/);assert.match(append,/Titulo:/);assert.match(hash,/mode/);assert.match(hash,/department/);assert.match(hash,/requiresSignature/);assert.match(hash,/templateId/);assert.match(logo,/FRONTEND_URL/);assert.match(logo,/imagenes\/new-generation-logo\.png/);assert.match(logo,/CacheService/);
 });
 
 test("la interfaz oculta modalidades no habilitadas y enruta acciones desde ambas pantallas",()=>{
