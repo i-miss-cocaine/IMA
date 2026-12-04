@@ -110,7 +110,7 @@ Fase C-2 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 19 archivos pendien
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `49832763a812f922c17f405c3b7560958a6688b1`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `184a183c2eb74b0dcd8d07bed878142038156ee0`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-3: migración de `Auditoría/legacy/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_LEGACY_C3.054.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_LEGACY_C3.054.md`.
@@ -132,7 +132,7 @@ Fase C-3 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 18 archivos pendien
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `184a183c2eb74b0dcd8d07bed878142038156ee0`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `c88ae90a9be9a732636959dcae6b23e6744389c1`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-4: migración de `Auditoría/legacy/Pendientes_legacy.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_LEGACY_C3.055.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_LEGACY_C3.055.md`.
@@ -154,7 +154,7 @@ Fase C-4 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 17 archivos pendien
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `c88ae90a9be9a732636959dcae6b23e6744389c1`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `6afc633d363585a0475cf5467210f3f5526fba7c`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-5: migración de `Auditoría/legacy/changuealogs_legacy.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_CHANGUEALOGS_LEGACY_C3.056.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_CHANGUEALOGS_LEGACY_C3.056.md`.
