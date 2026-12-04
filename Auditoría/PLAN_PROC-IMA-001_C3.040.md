@@ -212,3 +212,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Estados, IDs, prioridades y criterios conservados.
 - Restan 6 archivos pendientes estimados.
 - Siguiente: `pendientes/Dirección/Pendientes.md`.
+
+
+## 32. Avance de PROC-IMA-001 — C3.067
+- Fase C-16 Pendientes de Dirección: CERRADA; 561,185 caracteres preservados en 36 segmentos exactos, máximo 16,000.
+- Checkpoint rotado a Parte_0006; Parte_0005 conserva 18,955 caracteres y permanece intacto.
+- Restan 5 archivos pendientes estimados.
+- Siguiente: `pendientes/Docente/Pendientes.md`.

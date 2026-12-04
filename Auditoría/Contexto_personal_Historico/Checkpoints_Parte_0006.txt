@@ -1,0 +1,20 @@
+# Checkpoint C3.067 — IMA-ITER-20261204-060
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `e70b18b08a442d9ee000c8ade39f2423d221ebe8`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-16: migración de `pendientes/Dirección/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_DIRECCION_C3.067.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_DIRECCION_C3.067.md`.
+
+## 2. Implementación y pruebas
+- Original: 561,185 caracteres Unicode.
+- Segmentos: 36; mínimo 4,166; máximo 16,000.
+- Índice en la ruta original: 2,378 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- Rollover: checkpoint en Parte_0006; Parte_0005 conserva 18,955 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-16 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 5 archivos pendientes. Siguiente: `pendientes/Docente/Pendientes.md`.
