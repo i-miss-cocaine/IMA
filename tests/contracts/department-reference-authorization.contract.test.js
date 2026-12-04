@@ -171,6 +171,7 @@ test("getEmployeeDocuments entrega solo metadatos expresamente aprobados para un
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => ({ authorized: true, userId: "U-READER", role: "Director", institutionId: "INST-1" }),
+    assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     getDynamicPermissionsForRole: () => true,
     getVerifiedAccountingDepartmentScope_: () => {
       scopeCalls++;
@@ -236,6 +237,7 @@ test("ACADEMIC no permite a Auditor usar referencias interdepartamentales", () =
   let referenceCalls = 0;
   const context = {
     SPREADSHEET_ID: "SS-1",
+    getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"U-READER",role:"Director",institutionId:"INST-1"}),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SpreadsheetApp: { openById: () => ({ getSheetByName(name) {
       if (name === "DocumentosEstudiante") return { getDataRange: () => ({ getValues: () => documents }) };
       if (name === "ExpedientesEstudiantes") return {};
@@ -380,6 +382,7 @@ test("getStudentDocuments admite referencias de solo lectura vinculadas a una so
   let referenceRequest = null, historyReads = 0;
   const context = {
     SPREADSHEET_ID: "SS-1",
+    getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"U-READER",role:"Director",institutionId:"INST-1"}),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SpreadsheetApp: { openById: () => ({ getSheetByName(name) {
       if (name === "DocumentosEstudiante") return { getDataRange: () => ({ getValues: () => documents }) };
       if (name === "ExpedientesEstudiantes") return {};
@@ -425,6 +428,7 @@ test("getStudentDocuments no mezcla documentos de solicitudes distintas al resol
   let referenceCalls = 0;
   const context = {
     SPREADSHEET_ID: "SS-1",
+    getVerifiedAcademicIdentity_:()=>({authorized:true,userId:"U-READER",role:"Director",institutionId:"INST-1"}),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SpreadsheetApp: { openById: () => ({ getSheetByName(name) {
       if (name === "DocumentosEstudiante") return { getDataRange: () => ({ getValues: () => documents }) };
       if (name === "ExpedientesEstudiantes") return {};
