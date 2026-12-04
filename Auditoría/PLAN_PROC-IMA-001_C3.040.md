@@ -72,3 +72,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase B-2.2 Parte histórica 02: CERRADA; 149,927 caracteres preservados en diez partes legacy verificadas, máximo 15,985.
 - Siguiente: Fase B-2.3, parte histórica 03.
 - El inventario estima 27 archivos restantes; conteo sujeto a revalidación global.
+
+
+## 11. Avance de PROC-IMA-001 — C3.046
+- Fase B-2.3 Parte histórica 03: CERRADA; 149,894 caracteres preservados en diez partes legacy verificadas, máximo 16,001.
+- Siguiente: Fase B-2.4, parte histórica 04.
+- El inventario estima 26 archivos restantes; conteo sujeto a revalidación global.
