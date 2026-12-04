@@ -510,11 +510,16 @@
           draftVersion = result.draft.versionEdicion;
           draftAttachments = result.draft.adjuntosTemporales || [];
           if (includeFiles) {
-            attachmentInput.value = "";
-            try { await clearOfflineAttachments(); } catch (_) {}
+            var currentFiles = Array.from(attachmentInput.files || []);
+            var sameSelection = currentFiles.length === selectedFiles.length &&
+              currentFiles.every(function(file, index) { return file === selectedFiles[index]; });
+            if (sameSelection) {
+              attachmentInput.value = "";
+              try { await clearOfflineAttachments(); } catch (_) {}
+            }
           }
           renderAttachments();
-          localStorage.removeItem(cacheKey);
+          if (JSON.stringify(collectAnswers()) === JSON.stringify(answers)) localStorage.removeItem(cacheKey);
           if (conflictActions) conflictActions.remove();
           conflictActions = null;
           setStatus("Guardado en servidor · versión " + draftVersion, "success");

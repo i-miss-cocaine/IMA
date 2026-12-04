@@ -167,3 +167,9 @@ test("un borrador ajeno se oculta como no encontrado al consultar por identifica
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
   assert.equal(Object.prototype.hasOwnProperty.call(result, "draft"), false);
 });
+
+
+test("un autoguardado concurrente no borra anexos ni respuestas modificados durante la subida", () => {
+  assert.match(ui, /currentFiles\.every\(function\(file, index\) \{ return file === selectedFiles\[index\]; \}\)/);
+  assert.match(ui, /JSON\.stringify\(collectAnswers\(\)\) === JSON\.stringify\(answers\)/);
+});
