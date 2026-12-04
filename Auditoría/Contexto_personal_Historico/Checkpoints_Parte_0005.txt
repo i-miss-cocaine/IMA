@@ -22,3 +22,31 @@ PROC-IMA-001 — Fase B-2.7: migración de `Auditoría/Contexto_personal_Histori
 
 ## 4. Estado y continuidad
 Fase B-2.7 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 22 archivos del inventario inicial, pendiente de revalidación global. Siguiente: revalidación del inventario documental y continuación de migraciones.
+
+
+# Checkpoint C3.051 — IMA-ITER-20261204-044
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `71677257930a37b23613b4f62bfa53abab6bb346`  
+**HEAD de implementación:** `3abcf476d88aeb211693afcc05e6eeba604e4f28`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — revalidación del inventario y migración de `Auditoría/ORGANIGRAMA_Y_NORMATIVA_INSTITUCIONAL_PROPUESTA.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_INVENTARIO_ORGANIGRAMA_C3.051.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_INVENTARIO_ORGANIGRAMA_C3.051.md`.
+
+## 2. Implementación
+- Inventario completo: 1,145 blobs; 251 archivos textuales Markdown/Texto revisados.
+- 22 archivos excedían 20,000 caracteres antes de esta unidad; el archivo de arquitectura de 19,699 caracteres se excluyó correctamente.
+- Organigrama: original de 42,706 caracteres preservado en tres segmentos semánticos de 10,984; 17,643; 14,079 caracteres.
+- Índice de la ruta original: 890 caracteres. Reconstrucción exacta comprobada.
+- Commit del índice de implementación: `3abcf476d88aeb211693afcc05e6eeba604e4f28`.
+
+## 3. Pruebas
+- PASS: árbol recursivo completo, no truncado.
+- PASS: inventario por caracteres Unicode.
+- PASS: comparación exacta de los tres segmentos.
+- PASS: todos los archivos nuevos bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 4. Estado y continuidad
+C3.051 CERRADO. Tras migrar el organigrama quedan 21 archivos pendientes estimados. Siguiente: `Auditoría/PLAN-IMA-001_UNIDADES_FUNCIONALES.md` (22,226 caracteres).
