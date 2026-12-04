@@ -6992,19 +6992,13 @@ function getVerifiedAccountingIdentity_(payload) {
       !verified.userId || !verified.role || !verified.institutionId) {
     return { authorized: false, code: verified && verified.code || "VERIFIED_IDENTITY_REQUIRED" };
   }
-  var result;
-  if (!delegated) {
-    result = { authorized: true, userId: String(verified.userId), role: String(verified.role),
-      membershipId: String(verified.membershipId || ""), institutionId: String(verified.institutionId) };
-  } else {
-    var configuredInstitution = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") ||
-      PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
-    if (!configuredInstitution || String(verified.institutionId) !== configuredInstitution) {
-      return { authorized: false, code: "INSTITUTION_SCOPE_DENIED" };
-    }
-    result = { authorized: true, userId: String(verified.userId), role: String(verified.role),
-      membershipId: String(verified.membershipId || ""), institutionId: configuredInstitution };
+  var configuredInstitution = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") ||
+    PropertiesService.getScriptProperties().getProperty("INSTITUTION_ID") || "").trim();
+  if (!configuredInstitution || String(verified.institutionId) !== configuredInstitution) {
+    return { authorized: false, code: "INSTITUTION_SCOPE_DENIED" };
   }
+  var result = { authorized: true, userId: String(verified.userId), role: String(verified.role),
+    membershipId: String(verified.membershipId || ""), institutionId: configuredInstitution };
   try {
     Object.defineProperty(payload, "__imaVerifiedAccountingIdentity", {
       value: { sessionToken: payload.sessionToken, result: result },
