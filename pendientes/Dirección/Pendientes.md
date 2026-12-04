@@ -5459,3 +5459,12 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 - USER/UI: reportes se enrutan al servicio propietario con allowlist explícita; visor escapa contenido dinámico. El catálogo contable solo muestra el listado de comprobantes a roles admitidos por ACCOUNTING y aclara que no es un estado de resultados consolidado.
 - CI run 46879931440 sobre SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 Node PASS, 11 node --check PASS, git diff --check PASS. Incidentes de fixtures corregidos sin retirar pruebas.
 - Evidencia CI/REMOTO. Node CLI local NOT RUN; beta Apps Script/Sheets Pendiente. TASK-153 sigue En ejecución.
+
+### Continuidad posterior a C3.036 — IMA-ITER-20261204-030 (avance parcial, TASK-153 abierta)
+- Se corrigió `getUnifiedNotifications`: la consulta queda limitada a `_verifiedUserId` y ya no acepta `payload.userId` para leer la bandeja de terceros; filtros `categoria`/`leido` ahora se leen del payload validado y `unreadCount` se calcula únicamente sobre las notificaciones propias.
+- Compatibilidad de lectura para los dos formatos persistidos de `BandejaNotificaciones`: esquema legado y esquema multicanal de `sendMultiChannelNotification`. El esquema multicanal se identifica por su estado de entrega, no por longitud de fila, porque Sheets devuelve filas rectangulares y rellena columnas antiguas.
+- Se normalizan fechas inválidas a `null` y la lectura no crea la hoja si no existe.
+- Contrato ampliado `tests/contracts/user-notification-ownership.contract.test.js`: identidad propia frente a `userId` falsificado, filtros, conteo no leído, mapeo multicanal, filas legadas con columnas añadidas, ausencia de identidad y fecha corrupta.
+- Commits: `cb793afcdbc7bc18c1a8a141a9bffcb64f1caf19` (implementación y primera cobertura); `4fccf27774e7a04a4176579783c816132e9c7774` (detección robusta del esquema y regresión de filas rectangulares).
+- GitHub Actions en `4fccf27774e7a04a4176579783c816132e9c7774`: Developer Service Registry Contract SUCCESS (1,359/1,359 Node, 17/17 node --check, git diff --check PASS); IMA Critical Data Operations Contracts SUCCESS. Node CLI local NOT RUN; no checkout local. Apps Script/Sheets/Drive reales y navegador quedan pendientes de beta.
+- No se marca TASK-153 como completada ni se crea checkpoint formal: continúan pendientes los criterios globales de F41-08, incluyendo integridad documental, endpoints/callsites restantes, búsquedas/importaciones, referencias interdepartamentales y pruebas E2E reales.
