@@ -19572,7 +19572,7 @@ function updateDocumentStatus(payload) {
     }
     const approvalRow = matches[0].row;
     const approvalPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:String(request._verifiedInstitutionId || ""), service:"ACADEMIC", userId:actorId, role:actorRole, documentId:documentoId,
+      institutionId:String((getVerifiedAcademicIdentity_(request) || {}).institutionId || ""), service:"ACADEMIC", userId:actorId, role:actorRole, documentId:documentoId,
       category:String(approvalRow[3] || "*"), sensitivity:String(approvalRow[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
       relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
@@ -24325,6 +24325,13 @@ function uploadStudentDocument(payload) {
         String(freshAccess.accessType || "") !== String(access.accessType || "")) {
       return { status:"error", code:"STUDENT_DOCUMENT_SCOPE_CHANGED", message:"El alcance del expediente cambió durante la carga." };
     }
+    const uploadPermission = assertDocumentOperationPermission_(ss, {
+      institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role,
+      documentId:existingIdx !== -1 ? String(old[0] || "") : "*", category:tipoDocumento,
+      sensitivity:String(p.sensibilidad || "*"), departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
+    }, existingIdx !== -1 ? "REPLACE" : "UPLOAD");
+    if (!uploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:uploadPermission.decision.source };
     const duplicatePolicy = getStudentDocumentDuplicatePolicy_(ss);
     sheet = ensureStudentDocumentSchema_(getOrCreateSheet(ss, "DocumentosEstudiante"));
     historySheet = ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss, "HistorialVersionesDocumentos"));
