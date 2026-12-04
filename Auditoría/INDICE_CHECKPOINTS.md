@@ -15,7 +15,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 
 
-| C3.063 | IMA-ITER-20261204-056 | PROC-IMA-001 Fase C-12: repository-inventory.md preservado en segmentos exactos | Cerrado / Instrucciones siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.064 | IMA-ITER-20261204-057 | PROC-IMA-001 Fase C-13: Instrucciones.txt preservado en cuatro segmentos; precedencia de Normas explícita | Cerrado / normas reactivos siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.065 | IMA-ITER-20261204-058 | PROC-IMA-001 Fase C-14: normas psicométricas QuizPro preservadas en dos segmentos; alcance técnico distinguido de normas operativas | Cerrado / Contabilidad siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.066 | IMA-ITER-20261204-059 | PROC-IMA-001 Fase C-15: backlog de Contabilidad preservado en segmentos exactos | Cerrado / Dirección siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.070 | IMA-ITER-20261204-063 | PROC-IMA-001 Fase C-19: backlog Padre/Familia preservado en segmentos exactos | Cerrado / Secretaria siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.071 | IMA-ITER-20261204-064 | PROC-IMA-001 Fase C-20: backlog de Secretaría preservado en segmentos exactos | Cerrado / MapaDependencias último pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.072 | IMA-ITER-20261204-065 | PROC-IMA-001 Fase C-21: MapaDependencias.md preservado en 36 segmentos; inventario inicial migrado | Cerrado / escaneo global final | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
+| C3.073 | IMA-ITER-20261204-066 | PROC-IMA-001: verificación global PASS, 909 documentos textuales bajo 20,000 caracteres; tarea cerrada | Cerrado / TASK-153 global siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
