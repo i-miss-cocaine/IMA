@@ -343,3 +343,25 @@ PROC-IMA-001 — Fase C-13: migración de `documentos/Instrucciones.txt`. Audito
 
 ## 3. Estado y continuidad
 Fase C-13 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 8 archivos pendientes. Siguiente: `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md`.
+
+
+# Checkpoint C3.065 — IMA-ITER-20261204-058
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `ee46a793f8cd6e9d028f39b0e06778e9f37d9718`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-14: migración de `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_NORMAS_REACTIVOS_C3.065.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_NORMAS_REACTIVOS_C3.065.md`.
+
+## 2. Implementación y pruebas
+- Original: 21,015 caracteres Unicode.
+- Dos segmentos: 12,009, 9,006; máximo 12,009.
+- Índice en la ruta original: 687 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- Alcance QuizPro preservado; `Normas_Desarollo.md` sigue siendo la autoridad operativa de IMA.
+- NOT RUN: validación de reactivos/JSON, Node.js, CLI y GitHub Actions.
+
+## 3. Estado y continuidad
+Fase C-14 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 7 archivos pendientes. Siguiente: `pendientes/Contabilidad/Pendientes.md`.

@@ -15,7 +15,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 
 
-| C3.055 | IMA-ITER-20261204-048 | PROC-IMA-001 Fase C-4: Pendientes_legacy.md preservado en 83 segmentos exactos | Cerrado / changuealogs_legacy siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.056 | IMA-ITER-20261204-049 | PROC-IMA-001 Fase C-5: changuealogs_legacy.txt preservado en veinte segmentos exactos | Cerrado / completadas.md siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.057 | IMA-ITER-20261204-050 | PROC-IMA-001 Fase C-6: completadas.md preservado en 29 segmentos exactos | Cerrado / metodología siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.058 | IMA-ITER-20261204-051 | PROC-IMA-001 Fase C-7: metodología preservada en ocho segmentos semánticos | Cerrado / Pendientes_RECUPERADO siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.062 | IMA-ITER-20261204-055 | PROC-IMA-001 Fase C-11: mapa IMA↔SACE preservado en cinco segmentos semánticos; compatibilidad sigue no certificada | Cerrado / repository-inventory siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.063 | IMA-ITER-20261204-056 | PROC-IMA-001 Fase C-12: repository-inventory.md preservado en segmentos exactos | Cerrado / Instrucciones siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.064 | IMA-ITER-20261204-057 | PROC-IMA-001 Fase C-13: Instrucciones.txt preservado en cuatro segmentos; precedencia de Normas explícita | Cerrado / normas reactivos siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
+| C3.065 | IMA-ITER-20261204-058 | PROC-IMA-001 Fase C-14: normas psicométricas QuizPro preservadas en dos segmentos; alcance técnico distinguido de normas operativas | Cerrado / Contabilidad siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |

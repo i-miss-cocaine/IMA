@@ -198,3 +198,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - El índice conserva la precedencia de `Normas_Desarollo.md` y subordina las adendas históricas incompatibles.
 - Restan 8 archivos pendientes estimados.
 - Siguiente: `js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md`.
+
+
+## 30. Avance de PROC-IMA-001 — C3.065
+- Fase C-14 Normas y diseño de reactivos: CERRADA; 21,015 caracteres preservados en dos segmentos exactos, máximo 12,009.
+- Se distingue su alcance técnico-pedagógico de la autoridad operativa de `Normas_Desarollo.md`.
+- Restan 7 archivos pendientes estimados.
+- Siguiente: `pendientes/Contabilidad/Pendientes.md`.
