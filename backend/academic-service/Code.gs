@@ -19344,7 +19344,7 @@ function getStudentDocumentFile_(payload, verifiedContext) {
   if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
   const permissionOperation = operation === "PREVIEW" ? "PREVIEW_CONTENT" : operation === "DOWNLOAD" ? "DOWNLOAD_ORIGINAL" : "READ_METADATA";
   const documentPermission = assertDocumentOperationPermission_(ss, {
-    institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, actor:actor, documentId:documentId,
+    institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, actor:actor, payload:payload, documentId:documentId,
     category:String(row[3] || "*"), sensitivity:String(row[18] || "*"),
     departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
     relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile"
