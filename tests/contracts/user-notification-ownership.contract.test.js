@@ -201,3 +201,13 @@ test("getUnifiedNotifications tolera fechas históricas inválidas", () => {
   assert.equal(result.status, "success");
   assert.equal(result.data.find(row => row.notificacionId === "NOTIF-BAD-DATE").fechaRegistro, null);
 });
+
+test("getUnifiedNotifications conserva el esquema legado cuando Sheets rellena columnas adicionales", () => {
+  const h = makeHarness();
+  h.notifications.appendRow(["NOTIF-PAD","USR-1","Aviso legado","Mensaje legado","Informativa","General",false,"",new Date(),"","",""]);
+  const result = h.context.getUnifiedNotifications({ _verifiedUserId:"USR-1", categoria:"General" });
+  const notification = result.data.find(row => row.notificacionId === "NOTIF-PAD");
+  assert.equal(notification.titulo, "Aviso legado");
+  assert.equal(notification.mensaje, "Mensaje legado");
+  assert.equal(notification.tipo, "Informativa");
+});

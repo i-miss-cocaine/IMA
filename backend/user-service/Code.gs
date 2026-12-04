@@ -9126,13 +9126,13 @@ function getUnifiedNotifications(payload) {
     var ownRows = data.slice(1).filter(function (row) { return String(row[1] || "").trim() === actorId; });
     var unreadCount = ownRows.filter(function (row) { return !(row[6] === true || String(row[6]).toLowerCase() === "true"); }).length;
     var filtered = ownRows.filter(function (row) {
-      var multiChannel = row.length >= 12;
+      var multiChannel = ["PENDIENTE_REINTENTO", "ENTREGADO"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1;
       var category = String(row[multiChannel ? 7 : 5] || "General").trim().toLowerCase();
       var isRead = row[6] === true || String(row[6]).toLowerCase() === "true";
       return (!categoryFilter || category === categoryFilter) && (readFilter === null || isRead === readFilter);
     });
     var notifications = filtered.map(function (row) {
-      var multiChannel = row.length >= 12;
+      var multiChannel = ["PENDIENTE_REINTENTO", "ENTREGADO"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1;
       var registeredAt = row[multiChannel ? 5 : 8];
       var parsedDate = registeredAt ? new Date(registeredAt) : null;
       return {
