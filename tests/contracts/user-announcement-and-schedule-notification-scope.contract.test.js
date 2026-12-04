@@ -149,3 +149,79 @@ test("la confirmación exige motivo cuando se registra en nombre de otra persona
   assert.equal(result.code, "CONFIRMATION_REASON_REQUIRED");
   assert.equal(h.confirmations.length, 2);
 });
+
+test("el despacho de cambio de horario exige identidad y ámbito institucional", () => {
+  const h = makeHarness({ role: "Director", scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.dispatchScheduleChangeNotifications({
+    _verifiedUserId: "DIR-1", horarioId: "HOR-1", diaSemana: "Lunes", docenteUserId: "TEACH-1"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "INSTITUTION_WIDE_SCOPE_REQUIRED");
+  assert.equal(h.notifications.length, 0);
+});
+
+test("el despacho no notifica a usuarios inexistentes o que no son docentes", () => {
+  const missing = makeHarness({ teacherMissing: true });
+  const notTeacher = makeHarness({ teacherRole: "Estudiante" });
+  const result = missing.context.dispatchScheduleChangeNotifications({
+    _verifiedUserId: "DIR-1", horarioId: "HOR-1", diaSemana: "Lunes", docenteUserId: "UNKNOWN"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "SCHEDULE_TEACHER_NOT_FOUND");
+  assert.equal(missing.notifications.length, 0);
+  const wrongRole = notTeacher.context.dispatchScheduleChangeNotifications({
+    _verifiedUserId: "DIR-1", horarioId: "HOR-1", diaSemana: "Lunes", docenteUserId: "STU-1"
+  });
+  assert.equal(wrongRole.status, "error");
+  assert.equal(wrongRole.code, "SCHEDULE_RECIPIENT_NOT_TEACHER");
+  assert.equal(notTeacher.notifications.length, 0);
+});
+
+test("el despacho usa el rol verificado y no authRole enviado por el cliente", () => {
+  const h = makeHarness({ role: "Director" });
+  const result = h.context.dispatchScheduleChangeNotifications({
+    _verifiedUserId: "DIR-1", authRole: "Administrador", horarioId: "HOR-1",
+    ofertaId: "OFR-1", diaSemana: "Lunes", docenteUserId: "TEACH-1"
+  });
+  assert.equal(result.status, "success");
+  assert.equal(h.notifications.length, 1);
+  assert.equal(h.notifications[0].authRole, "Director");
+  assert.equal(h.notifications[0].userId, "TEACH-1");
+});
+
+
+test("un director con alcance departamental no publica comunicados institucionales", () => {
+  const h = makeHarness({ role: "Director", scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId: "DIR-1", autorId: "FORGED", titulo: "Aviso", contenido: "Contenido"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "INSTITUTION_WIDE_SCOPE_REQUIRED");
+});
+
+test("el autor de un comunicado se deriva de la identidad verificada", () => {
+  const h = makeHarness({ role: "Director" });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId: "DIR-1", autorId: "FORGED", titulo: "Aviso", contenido: "Contenido"
+  });
+  assert.equal(result.status, "success");
+  const row = h.context.SpreadsheetApp.openById("INST-DB").getSheetByName("ComunicadosInstitucionales").getDataRange().getValues().at(-1);
+  assert.equal(row[4], "DIR-1");
+});
+
+test("los anuncios para departamentos se limitan al ámbito del usuario", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
+    ["COM-G","General","G","General","DIR","TodaLaComunidad",false,new Date(),"Publicado"],
+    ["COM-D1","D1","D1","General","DIR",JSON.stringify(["DEP-1"]),false,new Date(),"Publicado"],
+    ["COM-D2","D2","D2","General","DIR",JSON.stringify(["DEP-2"]),false,new Date(),"Publicado"],
+    ["COM-FUT","Futuro","F","General","DIR","TodaLaComunidad",false,new Date(Date.now()+86400000),"Publicado"]
+  ];
+  const h = makeHarness({ role: "Profesor", announcements: rows, scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId: "TEACH-1" });
+  const ids = result.data.map(item => item.comunicadoId);
+  assert.equal(ids.includes("COM-G"), true);
+  assert.equal(ids.includes("COM-D1"), true);
+  assert.equal(ids.includes("COM-D2"), false);
+  assert.equal(ids.includes("COM-FUT"), false);
+});
