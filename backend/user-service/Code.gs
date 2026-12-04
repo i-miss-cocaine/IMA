@@ -8390,6 +8390,11 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     });
     if (authorizedSender.status !== "success") return authorizedSender;
     if (!isDocumentDeliveryDepartmentAllowed_(authorizedSender.context, row[map.DepartmentID])) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+    var preflightSharePermission = assertUserDocumentOperationPermission_(payload,"SHARE",{
+      legacyAction:String(action||""),spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
+      category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
+    });
+    if(!preflightSharePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:preflightSharePermission.decision.source};
   }
   try {
     var deliveryId = String(row[map.EntregaID] || "");
@@ -8427,6 +8432,11 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
       });
       if (finalSender.status !== "success") return finalSender;
       if (!isDocumentDeliveryDepartmentAllowed_(finalSender.context, row[map.DepartmentID])) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+      var lockedSharePermission = assertUserDocumentOperationPermission_(payload,"SHARE",{
+        legacyAction:String(action||""),spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
+        category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
+      });
+      if(!lockedSharePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:lockedSharePermission.decision.source};
     }
     var current = findDocumentDeliveryRow_(sheet, map, row[map.EntregaID]);
     if (current.status !== "success") return current;
@@ -8583,6 +8593,11 @@ function retryDepartmentalDocumentDelivery(payload) {
   if (retryExpiry && (!isFinite(retryExpiry.getTime()) || retryExpiry.getTime() <= Date.now())) return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
   var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
   if (snapshot.status !== "success") return snapshot;
+  var retryPermission = assertUserDocumentOperationPermission_(p,"SHARE",{
+    legacyAction:"retryDepartmentalDocumentDelivery",spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
+    category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
+  });
+  if(!retryPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:retryPermission.decision.source};
   if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
   return dispatchDocumentDelivery_(ss, read.sheet, found.rowNumber, row, map, sender.actorId, sender.role, p, "retryDepartmentalDocumentDelivery");
 }
@@ -8617,7 +8632,12 @@ function getDepartmentalOutbox(payload, senderOverride) {
     var created = row[map.FechaSolicitud] ? new Date(row[map.FechaSolicitud]) : null;
     if (from && (!created || created < from)) return false;
     if (to && (!created || created > to)) return false;
-    return true;
+    var permission = assertUserDocumentOperationPermission_(p,"READ_METADATA",{
+      legacyAction:String(p._documentPermissionLegacyAction||"getDepartmentalOutbox"),spreadsheet:ss,
+      documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
+      departmentId:department,relationship:"DEPARTMENT"
+    });
+    return permission.authorized === true;
   }).sort(function(a,b){ return new Date(b[map.FechaSolicitud] || 0).getTime() - new Date(a[map.FechaSolicitud] || 0).getTime(); });
   var limit = Number(p.limit === undefined ? 50 : p.limit), offset = Number(p.offset || 0);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) return { status: "error", code: "DELIVERY_PAGINATION_INVALID" };
@@ -8642,7 +8662,7 @@ function getDepartmentalOutbox(payload, senderOverride) {
 function getMyDepartmentalOutbox(payload) {
   var sender = getDocumentDeliverySenderContext_(payload || {}, "getDepartmentalOutbox");
   if (sender.status !== "success") return sender;
-  return getDepartmentalOutbox(Object.assign({}, payload || {}, { remitenteUserId: sender.actorId }), sender);
+  return getDepartmentalOutbox(Object.assign({}, payload || {}, { remitenteUserId: sender.actorId, _documentPermissionLegacyAction:"getMyDepartmentalOutbox" }), sender);
 }
 function sendInstitutionalDispatch(payload) {
   return registerDepartmentalDocumentDelivery(payload);
@@ -8868,7 +8888,11 @@ function getDepartmentalWorkInbox(payload) {
     const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", studentResource.expedienteId, "READ");
     if (!ownership || ownership.authorized !== true) return false;
     if (institutionWide && requestedDepartment && normalizeString(ownership.departmentId) !== requestedDepartment) return false;
-    return true;
+    var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
+      legacyAction:"getDepartmentalWorkInbox",spreadsheet:ss,documentId:String(row[0]||"*"),category:String(row[3]||"TRAMITE"),
+      sensitivity:"*",departmentId:String(ownership.departmentId||"*"),relationship:"DEPARTMENT"
+    });
+    return permission.authorized === true;
   }).map(row => ({
     solicitudId: row[0], userId: row[1], estudianteId: row[2], tipoTramite: row[3],
     descripcion: row[4], adjuntoUrl: row[5], estado: row[6] || "Enviada",
