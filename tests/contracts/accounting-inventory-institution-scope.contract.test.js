@@ -56,7 +56,8 @@ test("las mutaciones de ubicaciones, conteos, valoración y reposición exigen s
   ["manageInventoryReplenishmentPolicy","inventoryEnsureReplenishmentPolicies_"]
  ];
  for(const [name,after] of cases){
-  const fn=extract(name),lockAt=Math.min(fn.indexOf("waitLock("),fn.indexOf("tryLock("));
+  const fn=extract(name),lockPositions=[fn.indexOf("waitLock("),fn.indexOf("tryLock(")].filter(index=>index>=0);
+  const lockAt=lockPositions.length?Math.min(...lockPositions):-1;
   const scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_");
   const writeAt=fn.indexOf(after);
   assert.ok(lockAt>=0&&scopeAt>lockAt&&writeAt>scopeAt,name+" debe validar dentro del lock y antes de mutar");
