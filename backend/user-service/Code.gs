@@ -12844,6 +12844,10 @@ function submitInstitutionalFormRequest(payload) {
     departmentId:String(p.departmentId||p.departamentoId||"*"),relationship:"*"
   });
   if(!submissionPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
+  if (p.solicitudId && p.respuestasFormularioJSON && !Array.isArray(p.adjuntos)) {
+    if (p.versionRespuestas === undefined || !String(p.idempotencyKey || "").trim()) throw new Error("FORM_CORRECTION_VERSION_REQUIRED");
+    return submitFormCorrectionRevision(p);
+  }
   if (p.solicitudId && Array.isArray(p.adjuntos)) {
     var formCorrectionSheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("SolicitudesTramites");
     if (formCorrectionSheet) {
@@ -14683,7 +14687,8 @@ function processWorkflowDecision(payload) {
     var correctionObservations = [];
     try { correctionObservations = JSON.parse(String(solRow[correctionWorkflowMap.ObservacionesCamposJSON] || "[]")); } catch (_) {}
     if (!Array.isArray(correctionObservations)) correctionObservations = [];
-    if (accionDecision === "APROBADO" && correctionObservations.some(function(item) { return String(item.estado || "") !== "Validada"; })) {
+    if (["APROBADO", "DERIVADO"].indexOf(accionDecision) !== -1 &&
+        correctionObservations.some(function(item) { return String(item.estado || "") !== "Validada"; })) {
       throw new Error("CORRECTION_OBSERVATIONS_PENDING");
     }
     var stageIsReactivated = reactivatedStages.indexOf(targetEtapa) !== -1;
@@ -20928,7 +20933,8 @@ function getInternalRoleAssignments(payload) {
 
 
 function stableSerializeFormCorrection_(value) {
-  if (value === null || value === undefined) return "null";
+  if (value === undefined) return '"__undefined__"';
+  if (value === null) return "null";
   if (Array.isArray(value)) return "[" + value.map(stableSerializeFormCorrection_).join(",") + "]";
   if (typeof value === "object") return "{" + Object.keys(value).sort().map(function(key) {
     return JSON.stringify(key) + ":" + stableSerializeFormCorrection_(value[key]);
@@ -21149,11 +21155,11 @@ function requestFormCorrectionStep(payload) {
       if (type !== "GENERAL" && current.version < 1) throw new Error("FORM_CORRECTION_RESPONSE_SNAPSHOT_MISSING");
       if (type === "CAMPO") {
         if (!fieldId || !index.fields[fieldId]) throw new Error("CORRECTION_FIELD_NOT_FOUND");
-        fieldIds = [fieldId]; oldValue = current.responses[fieldId];
+        fieldIds = [fieldId]; oldValue = current.responses[fieldId] === undefined ? null : current.responses[fieldId];
       } else if (type === "SECCION") {
         if (!sectionId || !index.sections[sectionId] || !index.sections[sectionId].length) throw new Error("CORRECTION_SECTION_NOT_FOUND");
         fieldIds = index.sections[sectionId].slice();
-        oldValue = {}; fieldIds.forEach(function(id) { oldValue[id] = current.responses[id]; });
+        oldValue = {}; fieldIds.forEach(function(id) { oldValue[id] = current.responses[id] === undefined ? null : current.responses[id]; });
       } else if (type === "DOCUMENTO") {
         if (!documentId || !index.documents[documentId]) throw new Error("CORRECTION_DOCUMENT_NOT_FOUND");
         var evidence = getEvidenceRecordsForRequest_(ss, solicitudId, true).filter(function(item) { return String(item.EvidenciaGrupoID || "") === documentId; });
@@ -21176,7 +21182,7 @@ function requestFormCorrectionStep(payload) {
         revisorUserId: access.actorId, revisorRole: access.role, fechaSolicitud: nowISO,
         fechaLimite: deadline.toISOString(), estado: "Pendiente", versionBase: current.version });
     });
-    var updated = row.slice(), previousStage = String(row[map.EtapaRevisionAnterior] || row[map.AsignadoA] || "Secretaría/Orientación");
+    var updated = row.slice(), previousStage = String(row[map.AsignadoA] || row[map.EtapaRevisionAnterior] || "Secretaría/Orientación");
     updated[map.ObservacionesCamposJSON] = JSON.stringify(observations);
     updated[map.EtapasReactivadasJSON] = JSON.stringify(reactivated);
     updated[map.EtapaRevisionAnterior] = previousStage;
