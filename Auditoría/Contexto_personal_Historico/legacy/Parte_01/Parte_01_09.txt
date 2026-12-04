@@ -1,0 +1,139 @@
+- AUD-NG-207 (MEDIO/P2): renderPaginatedTable líneas 1998-2069 solo presenta vacío; carece de loading/error/retry y contrato de acción/ID. El callback remoto recibe únicamente página/tamaño. No se hallaron consumidores en 20 módulos JS distintos de ui-common ni 13 páginas HTML de panel/entrada. Se vincula a TASK-429 existente; no se duplica.
+- AUD-NG-208 (MEDIO/P2): ausencia de clases/helper compartidos para label/input/select/textarea/estados/error. CSS 749-809 solo estiliza select y 996-1010 foco general. Evidencia de divergencia: student-dashboard.html 82-105 (p-3); teacher-dashboard.html 219-278 (p-3); js/accounting.js 124-158 (p-2); dashboard-recursos-humanos.html 190-258 (p-2.5); dashboard-secretaria.html 367-423 (px-3 py-2). Nueva TASK-492; coordinar con TASK-130, TASK-307, TASK-430 y T-UX-19.
+- AUD-NG-209 (ALTO/P1): renderSharedDetailViewModal líneas 5303-5365 no implementa actions/callback/ID pese a comentario, no tiene consumidores hallados y concatena title/subtitle/badgeText/badgeColor/fields/modalId sin escape/allowlist en innerHTML/handlers. trackModalFocus conserva elemento activo pero no enfoca el diálogo ni restaura foco al cerrar por botón/fondo. Nueva TASK-493; coordinar con TASK-482, TASK-486, T-UX-19 y TASK-484.
+- Reconciliación de tabla: TASK-429 ya cubre integración/consumidores, estados, reintento, filtros/orden/paginación; AUD-NG-201/202; no crear duplicado. TASK-486 es snapshot/restauración de lista; TASK-482 solo Omnibox seguro; TASK-484 pruebas UX-01..09.
+- Pruebas realizadas: inspección estática/manual de especificación, funciones, CSS, consumidores y backlog. No se ejecutaron navegador/DOM, pruebas visuales, XSS, callbacks, foco/teclado ni suites.
+
+ARCHIVOS Y SHAs:
+- HEAD de partida: 79127202e3407e8d1b3ea37c2745f945a4c43e90.
+- Auditoria.txt previo: 3fbc9d5dc7e39f86175e9c241b8ae1d6f9b626de.
+- MapaDependencias.md previo: fd864d896de4dbbd8b2e6f54be8cf18973385747.
+- AUDITORIA_COMPLETADAS_PLAN.md previo: 182736242e7545ae83298388308a100decae5edd.
+- Contexto_personal.txt previo: aae6a282201af10d5177a87f357d66d5872a5d2a.
+- Pendientes.md blob previo: undefined.
+- Código fuente js/ui-common.js, css/style.css y módulos consumidores sin modificaciones; completadas.md, METODOLOGIA_DESARROLLO.md y ChangesLogs.txt intactos.
+- Archivos modificados en esta iteración: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Pendientes.md, nuevo AUDITORIA_COMPLETADAS_T-UX-18.md y Contexto_personal.txt.
+- Publicación: un único commit por Git Database API, hijo del HEAD de partida. El SHA final se verificará externamente tras actualizar la referencia.
+- Próxima acción: verificar HEAD/árbol/archivos del commit; confirmar NG_beta_0.0.0.1_work actualizado y NG_beta_0.0.0.1 intacta; después iniciar T-UX-19 desde su especificación, reconciliando T-UX-18/TASK-492/TASK-493 y las tareas de accesibilidad/pruebas ya existentes.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.62 - CIERRE DE AUDITORÍA T-UX-19 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 88886e8b313129e84f35989cb13f061274c7d12b (C1.61).
+- Tarea auditada: T-UX-19 - Verificar la accesibilidad y corregir las barreras detectadas. Dictamen NO CUMPLE.
+- Siguiente tarea: T-UX-20 - Completar la adaptación móvil y el comportamiento responsivo.
+- Progreso: 60/183 identificadores auditados; 123 pendientes.
+
+HALLAZGOS:
+- AUD-NG-210 (ALTO/P1): menús group-hover sin apertura por foco/estado expandido, falta de skip link operativo en vistas revisadas y ausencia de scroll-margin para asegurar foco no oculto. Relacionado con TASK-258 y AUD-NG-181.
+- AUD-NG-211 (ALTO/P1): helper auditAndFixAccessibility no asocia labels/errors, no implementa focus trap ni announcer, asigna nombre genérico y puede fallar al procesar SVGAnimatedString; ejemplos en Student y RR. HH. Relacionado con TASK-258, AUD-NG-169, TASK-492, TASK-493, TASK-130 y TASK-484.
+- No se crea TASK duplicada. TASK-258 es la corrección transversal pendiente; tareas relacionadas mantienen sus alcances.
+
+EVIDENCIA:
+- ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67.
+- style.css SHA f1ff84312ce70949a58eaa099b2aad0ff0a59cb6.
+- Vistas revisadas: index.html, student-dashboard.html, teacher-dashboard.html, dashboard-recursos-humanos.html y dashboard-secretaria.html. SHAs y líneas están en AUDITORIA_COMPLETADAS_T-UX-19.md.
+- Verificación estática/manual; no se ejecutaron pruebas de teclado en navegador, lectores de pantalla, contraste, zoom ni formularios runtime.
+
+ARCHIVOS:
+- Actualizados documentalmente: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt.
+- Nuevo informe: AUDITORIA_COMPLETADAS_T-UX-19.md.
+- No modificados: código fuente, tests, completadas.md, Pendientes.md, METODOLOGIA_DESARROLLO.md, ChangesLogs.txt y rama base.
+- Publicación: pendiente de completar/verificar un único commit en NG_beta_0.0.0.1_work. No marcar como publicado hasta verificar HEAD y árbol.
+================================================================
+
+================================================================
+CHECKPOINT C1.63 - CIERRE DE AUDITORÍA T-UX-20 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: b8ff842d07062bb9c01ba6bdb2c7b262234e60ab (C1.62).
+- HEAD de la rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Última tarea auditada: T-UX-20 - Completar la adaptación móvil y el comportamiento responsivo. Dictamen NO CUMPLE.
+- Tarea en curso: ninguna; T-UX-20 queda cerrada documentalmente.
+- Siguiente tarea exacta: T-UX-21 - Completar el indicador de frescura de datos y los estados de sincronización.
+- Progreso: 61/183 identificadores auditados; 122 pendientes.
+- Lote: Fase 3, experiencia de usuario y navegación unificada.
+
+RESULTADO Y RECONCILIACIÓN:
+- AUD-NG-212 (MEDIO/P2): .mobile-bottom-nav usa z-index:2100 y aparece en móvil; queda por encima de varios modales de perfil/comprobante/noticia con z-index 60/70/80, por lo que puede cubrir/interceptar controles.
+- AUD-NG-213 (MEDIO/P2): profile-modal en Inicio/Estudiante y voucher-modal no declaran max-height ni scroll interno; submission-modal/news-detail-modal sí contienen el contenido. El riesgo se establece por inspección estática, no por reproducción en navegador.
+- AUD-NG-186/AUD-NG-194 y TASK-483 cubren el disparador/drawer móvil; TASK-429 tablas; TASK-492 campos; TASK-493 modal compartido de detalle; TASK-258 foco/accesibilidad; TASK-484 pruebas. Se crea TASK-494 para jerarquía de capas y scroll responsivo de overlays generales. No se duplican los alcances existentes.
+- Pendientes.md se recuperó desde el blob actual 02fbac8e167b6dccb81b160e3cb0a4fc711c329d, validado contra el árbol Git de HEAD: 1,708,053 bytes, 19,669 líneas. fetch_file devolvía contenido vacío; no se sobrescribió ni reconstruyó el archivo desde legacy. La nueva TASK-494 se agrega al final del contenido recuperado.
+- Código inspeccionado: js/ui-common.js (4723-4755, 4760-4890, 4917-4921); css/style.css (67-78, 413-436, 443-459, 1013-1021); index.html (217-260, 301-324, 391-425); student-dashboard.html (74-115, 240-310, 327+); vistas representativas de Teacher, RR. HH., Secretaría, Dirección, Contabilidad, Coordinación, Cafetería, Tienda, Developer y dynamic-dashboard; js/teacher.js (1220-1249); js/secretary.js (590-642).
+- SHAs de código y evidencia están en AUDITORIA_COMPLETADAS_T-UX-20.md y MapaDependencias.md.
+- Pruebas ejecutadas: inspección estática/manual y reconciliación de historial/backlog. No ejecutadas: navegador/DOM, viewports, orientación, interacción táctil, scroll interno, stacking runtime, zoom, lectores de pantalla ni suites automatizadas.
+- Archivos documentales previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, nuevo AUDITORIA_COMPLETADAS_T-UX-20.md, Pendientes.md y Contexto_personal.txt.
+- No modificar código fuente, tests, completadas.md, METODOLOGIA_DESARROLLO.md ni ChangesLogs.txt en esta iteración.
+- Publicación: preparar todos los cambios en un único commit descendiente del HEAD de partida; verificar HEAD, árbol, archivos incluidos y rama base intacta antes de declarar éxito.
+================================================================
+
+================================================================
+CHECKPOINT C1.64 - CIERRE DE AUDITORÍA T-UX-21 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: deba6d99ba00e6b4bcfb49d012762c7df12d1abc.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID de sesión de auditoría/chat: IMA-AUDIT-20261106-0254Z.
+- Inicio de sesión: checkpoint C1.63. Estado de sesión: ABIERTA; este es un checkpoint intermedio, no el cierre del chat.
+- Tarea auditada: T-UX-21 - Completar el indicador de frescura de datos y los estados de sincronización. Dictamen NO CUMPLE.
+- Reconciliación: T-UX-04 fue auditada en C1.46; AUD-NG-183/TASK-480 ya cubre la ampliación de T-UX-21 y continúa pendiente. No se crea duplicado.
+- Hallazgos confirmados: timestamp ausente sustituido por hora actual; callback trata solo success===false como fallo y acepta undefined; sin timestamp de retorno usa hora actual; falta modelado completo de cuatro estados; badge sin consumidores externos; openUserManagementAdministrationModal (5468) y openSecurityAndComplianceDashboardModal (5617) anidados en renderDataFreshnessBadge (5438-5789); UX-04 solo comprueba typeof.
+- Evidencia: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; dashboard-direccion.html SHA fefaa3bf7884288aef563cfb8aaf244e6cea8b7c; dashboard-secretaria.html SHA fa0d8c23aace24a6acab2d4956398a7f5e1309b8; completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; Pendientes.md blob SHA 02c0beadb4bcb01fd54546759b6c529b27fd2113 (TASK-480).
+- Pruebas: inspección estática/manual y búsqueda en 15 JS/12 HTML. No ejecutados navegador/DOM, red, callbacks, timeouts, Apps Script, sincronización real ni suites automatizadas.
+- Archivos previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-21.md, METODOLOGIA_DESARROLLO.md (regla de ID de sesión) y Contexto_personal.txt. Sin cambios de código/tests, completadas.md, Pendientes.md ni ChangesLogs.txt.
+- Progreso: 62/183 identificadores auditados; 121 pendientes.
+- Siguiente tarea exacta: T-UX-22 - Corregir el significado y el comportamiento del indicador de estado en línea.
+- Próxima acción reproducible: revisar setupCommonUI (js/ui-common.js 1-65), navigator.onLine/eventos online/offline, significado de «Conexión Estable», pruebas UX-07 (1902-1907) y reconciliar T-UX-22 con tareas de offline/sync existentes.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.65 - CIERRE DE AUDITORÍA T-UX-22 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 0539eaa8dac1cee4a04c7d1a479ce4d98bd06c9e.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID de sesión de auditoría/chat: IMA-AUDIT-20261106-0254Z.
+- Inicio de sesión: C1.63. Estado: ABIERTA; este es checkpoint intermedio.
+- Tarea auditada: T-UX-22 - Corregir el significado y el comportamiento del indicador de estado en línea. Dictamen NO CUMPLE.
+- Hallazgo: AUD-NG-214 (MEDIO/P2), nuevo. navigator.onLine se representa como “Conexión Estable” sin comprobar el backend; “Modo Local” no debe inferirse de la desconexión; no hay separación de presencia; UX-07 es nominal y puede producir falso PASS.
+- Tarea nueva: TASK-495 en Pendientes.md, vinculada a AUD-NG-214. Reutiliza AUD-NG-144 (health checks), AUD-NG-187/TASK-484 (pruebas UX-07) y TASK-494 (capas); no duplica motor offline.
+- Evidencia: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67, líneas 5-61, 1902-1907 y 3490-3494; js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9, líneas 207-252; vistas principales consultadas y backlog blob SHA 02c0beadb4bcb01fd54546759b6c529b27fd2113.
+- Pruebas: inspección estática/manual. No ejecutados navegador/DOM, eventos online/offline, health checks reales ni suites automatizadas.
+- Archivos previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-22.md, Pendientes.md y Contexto_personal.txt. Código/tests y completadas.md sin modificaciones.
+- Progreso: 63/183 identificadores auditados; 120 pendientes.
+- Siguiente tarea exacta: T-UX-23 - Completar el flujo de reporte de problemas y soporte.
+- Próxima acción reproducible: revisar initProblemReportingUI, openReportIssueModal, submitProblemReportForm y backend/user-service/Code.gs para validar destino TicketsReporteProblemas, validación y respuesta real; reconciliar con tareas de tickets/soporte existentes.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.66 - CIERRE DE AUDITORÍA T-UX-23 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 67260fa9bfc79c34c9bf945b8b56a9a8ce9ef580.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID de sesión de auditoría/chat: IMA-AUDIT-20261106-0254Z.
+- Inicio de sesión: C1.63. Estado: ABIERTA; este es checkpoint intermedio.
+- Tarea auditada: T-UX-23 - Completar el flujo de reporte de problemas y soporte. Dictamen NO CUMPLE.
+- Hallazgo confirmado: submitProblemReportForm no adjunta sessionToken/authToken/token; fetchApi solo agrega requesterUserId/requesterRole; validateRolePermission/getUserVerifiedRole exigen token y rechazan antes de ejecutar submitProblemTicket. El handler sí contiene validación y append a TicketsReporteProblemas, pero no se alcanzó por el contrato de autenticación.
+- Reconciliación: AUD-NG-001 cubre la propagación del token; AUD-NG-128 cubre bypass RBAC/IDOR/identidad no verificada en tickets; TASK-484 cubre pruebas conductuales UX-08. No se crea hallazgo ni tarea duplicada; Pendientes.md no se modifica.
+- Evidencia: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; backend/user-service/Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; Pendientes.md blob SHA 6c7d013b5ead5b9c1dcba3f281c7f91fa63ab0c4.
+- Pruebas: inspección estática/manual de UI, payload, fetchApi, validador de token, router y handler. No ejecutados navegador/DOM, HTTP, Apps Script, Sheets ni suites automatizadas.
+- Archivos previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-23.md y Contexto_personal.txt. Código/tests, completadas.md, Pendientes.md, METODOLOGIA_DESARROLLO.md y ChangesLogs.txt sin modificaciones.
+- Progreso: 64/183 identificadores auditados; 119 pendientes.
+- Siguiente tarea exacta: T-UX-24 - Normalizar las acciones, los estados y la jerarquía visual institucional.
