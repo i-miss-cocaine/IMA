@@ -307,7 +307,7 @@ Fase C-11 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 10 archivos pendie
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `ccfa48078b31f952c8f32bd15dd8bb4d110a2a65`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `b52fc6c8ceee3983f536854b60176ec667057249`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-12: migración de `docs/architecture/repository-inventory.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_REPOSITORY_INVENTORY_C3.063.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_REPOSITORY_INVENTORY_C3.063.md`.
