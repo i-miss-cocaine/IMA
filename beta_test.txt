@@ -759,3 +759,25 @@ BETA-FUNC-169 — TASK-104 / F33-10/F33-11: subsanación granular y congelamient
 - **Resultado esperado:** el backend rechaza cualquier modificación fuera del conjunto observado; las versiones y evidencias históricas permanecen intactas; el revisor confirma cada observación; la aprobación se bloquea hasta resolverlas; el impacto MENOR no reinicia etapas y el impacto SUSTANTIVO reactiva únicamente las seleccionadas.
 - **Evidencia requerida:** IDs sintéticos anonimizados; capturas de UI de campos editables/bloqueados y comparador; snapshots redactados de SolicitudesTramites/HistorialRespuestasJSON/ObservacionesCamposJSON; metadatos SHA-256 y versiones de evidencias; extractos de RevisionesDecisionesTramite y verificación de cadena; logs de rechazo por API, conflicto de versión, replay idempotente, aislamiento y etapas reactivadas; versión de deployment y fecha.
 - **Límites:** las pruebas Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, navegador y usuarios con permisos reales.
+
+
+===============================================================================
+BETA-FUNC-170 — TASK-107 / F34-Task03: consulta contextual ABAC de justificaciones para docentes
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; implementación y contratos CI cerrados en C3.035. No se considera ejecutada por Node ni GitHub Actions.
+- **Objetivo:** validar con Apps Script, Sheets y Drive reales que un docente solo consulta justificaciones y sesiones dentro de sus asignaciones efectivas, que el historial se conserva con fechas verificables y que las constancias de conocimiento son privadas, auditables e idempotentes.
+- **Precondiciones:** deployments ACADEMIC y USER actualizados; Spreadsheet y carpeta Drive aisladas; docentes sintéticos con asignaciones a distintas asignaturas/secciones; estudiantes sintéticos matriculados y retirados; sesiones multi-fecha; usuarios sintéticos Secretaría, Director y roles sin permiso; configuración institucional DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS; no usar datos productivos.
+- **Pasos:**
+  1. Configurar DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS=SOLO_DICTAMEN_SECRETARIA; iniciar sesión como docente y consultar una justificación que cubra varias asignaturas impartidas por docentes distintos. Confirmar que cada docente recibe únicamente las sesiones de su propia asignación, con estudiante, grado/sección, fechas, estado, resultado administrativo y observaciones públicas.
+  2. Manipular userId, docenteUserId, docenteId, teacherId, estudianteId, justificacionId y sesionIds mediante llamadas directas al endpoint; confirmar 403/denegación sin metadatos ajenos y eventos correspondientes en RegistroEventos.
+  3. Probar estudiante matriculado, retirado y trasladado de sección; confirmar que la matrícula/relación histórica se limita al período y a las fechas efectivas y que no aparecen sesiones fuera de la asignación docente.
+  4. Finalizar un período y una asignación con fechas de cierre explícitas; confirmar que el docente conserva la consulta histórica dentro del rango. Quitar la fecha final de una asignación histórica y confirmar denegación segura.
+  5. Registrar constancia CONOCIMIENTO y, en un segundo caso, CONFORMIDAD; repetir la misma operación desde dos sesiones; comprobar idempotencia, un único registro por docente/justificación/sesión/tipo, auditoría y que el estado/resolución de Secretaría no cambia.
+  6. Revocar la asignación entre la consulta inicial y el registro de constancia; confirmar que la revalidación bajo lock deniega la escritura y libera el bloqueo.
+  7. Con SOLO_DICTAMEN_SECRETARIA, intentar abrir evidencia médica y confirmar denegación. Con PERMITIR_VER_CONSTANCIA_MEDICA_COMPLETA y permiso específico, probar archivo privado, MIME, tamaño, versión y SHA-256; alterar bytes/metadatos y confirmar bloqueo y auditoría.
+  8. Verificar que Drive no contiene permisos públicos y que ningún DTO/UI expone observaciones administrativas internas, detalles clínicos innecesarios ni disputas de custodia.
+  9. Verificar la bandeja docente en navegador: carga, estado vacío, error, actualización tras constancia y responsive; confirmar que navegación, tareas y entregas de aula virtual continúan funcionando.
+- **Resultado esperado:** aislamiento ABAC por docente/asignatura/sección/período/sesión; historial acotado por fechas; cero acceso a estudiantes o evidencias fuera de permiso; constancias atómicas/idempotentes; auditoría completa; ninguna mutación de la decisión administrativa.
+- **Evidencia requerida:** IDs de deployments/versiones; IDs anonimizados de usuarios, sesiones y justificaciones; snapshots redactados de Sheets antes/después; eventos RegistroEventos; permisos efectivos de Drive; SHA-256/tamaño/MIME de archivos sintéticos; resultados de llamadas directas y concurrencia; capturas UI y fecha de ejecución.
+- **Límites:** los contratos Node/CI no sustituyen esta validación real de Apps Script, Sheets, Drive, sesiones institucionales y navegador.
+===============================================================================

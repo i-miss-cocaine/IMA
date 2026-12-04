@@ -847,7 +847,7 @@
 ---
 
 <!-- ID: TASK-107 | Fuentes: Pendientes.md ; pendientes/Docente/Pendientes.md -->
-### [ ] [TASK-107] [P0] Consulta contextual de justificaciones de asistencia para docentes mediante permisos ABAC
+### [x] [TASK-107] [P0] Consulta contextual de justificaciones de asistencia para docentes mediante permisos ABAC
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Crítica)
 - **Orden de Ejecución:** 3 (Control de acceso basado en atributos y privacidad docente)
@@ -885,16 +885,17 @@
   4. *Parametrización configurable en plataforma:*
      - Parámetro en `ConfiguracionInstitucional`: `DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS` (Valores: `SOLO_DICTAMEN_SECRETARIA` [recomendado por privacidad] vs. `PERMITIR_VER_CONSTANCIA_MEDICA_COMPLETA`).
 - **Criterios de Aceptación:**
-  - [ ] Un docente consulta exclusivamente las justificaciones de estudiantes matriculados en sus secciones y asignaturas activas.
-  - [ ] Un docente no puede consultar justificaciones de alumnos que no pertenecen a su asignación académica (rechazo con error 403).
-  - [ ] Si una excusa cubre varias asignaturas, cada docente visualiza únicamente las sesiones correspondientes a su carga horaria.
-  - [ ] Alterar manualmente identificadores en la solicitud no permite eludir los filtros ABAC ni acceder a expedientes ajenos.
-  - [ ] La consulta docente no expone observaciones administrativas privadas ni información sensible no pertinente.
-  - [ ] El docente puede registrar constancia de conocimiento sin modificar la decisión tomada por Secretaría.
-  - [ ] Todos los intentos de acceso no autorizado son auditados en `RegistroEventos`.
-  - [ ] La consulta se integra en la interfaz docente sin interferir con la bandeja de tareas y entregas de aula virtual.
+  - [x] Un docente consulta exclusivamente las justificaciones de estudiantes matriculados en sus secciones y asignaturas activas.
+  - [x] Un docente no puede consultar justificaciones de alumnos que no pertenecen a su asignación académica (rechazo con error 403).
+  - [x] Si una excusa cubre varias asignaturas, cada docente visualiza únicamente las sesiones correspondientes a su carga horaria.
+  - [x] Alterar manualmente identificadores en la solicitud no permite eludir los filtros ABAC ni acceder a expedientes ajenos.
+  - [x] La consulta docente no expone observaciones administrativas privadas ni información sensible no pertinente.
+  - [x] El docente puede registrar constancia de conocimiento sin modificar la decisión tomada por Secretaría.
+  - [x] Todos los intentos de acceso no autorizado son auditados en `RegistroEventos`.
+  - [x] La consulta se integra en la interfaz docente sin interferir con la bandeja de tareas y entregas de aula virtual.
 - **Dependencias:** F34-Task01 (unificación de justificaciones), sistema de asignaciones docentes y matrícula.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; BETA-FUNC-170 pendiente para validación en Apps Script/Sheets/Drive reales.
+- **Evidencia de cierre C3.035:** commits ada1e02, f8d201d, 8a8a45a, 95bee35, 27c1c6d, 4de432b y e109467; contratos ABAC y runtime; Developer Service Registry 1,316/1,316 PASS y Critical Data Operations 134/134 PASS.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 5756-5787; clave TASK-131; asignación única: Docente -->
 

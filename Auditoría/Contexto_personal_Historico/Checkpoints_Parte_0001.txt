@@ -99,3 +99,62 @@ C3.012 — IMA-ITER-20261124-010
 - HEAD de entrada: c28bfde9b355cd5173db21e31f87569102407794.
 - Estado: AUD-NG-089 completada; TASK-049 continúa pendiente únicamente por AUD-NG-090.
 ===============================================================================
+
+===============================================================================
+C3.023 — IMA-ITER-20261203-020
+===============================================================================
+- Implementación registrada: TASK-133 / F39-Task03 — motor de validación multinivel de archivos y documentos; cierre formal pendiente de su prerrequisito F39-Task02 / TASK-134.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de entrada: 04403a3ab29a0e281c97292f253f515d194f9c7a.
+- Implementación y revisión: validación binaria con Magic Bytes, MIME/extensión, tamaño, Base64, truncamiento, contenido activo y límites ZIP; validación XML/estructura DOCX/XLSX; conteo de párrafos, tablas, controles y campos DOCX; clasificación PDF por página (vectorial, escaneada, mixta, vacía o no analizada); análisis Excel de hojas, encabezados, fórmulas, celdas combinadas y tipos; preflight semántico/relacional con snapshots tenant-scoped, detección de referencias huérfanas/sobrescrituras, hash invalidable y vista previa sin persistencia.
+- Correcciones: inicialización de errores/advertencias/bloqueos antes de ejecutar validadores; la UI PDF distingue páginas vectoriales de páginas vacías; los tres servicios propietarios rechazan DOCX/XLSX cuando la verificación XML no está disponible o no devuelve estructura verificada.
+- Integridad: la importación parcial requiere confirmación booleana explícita; solo conserva filas elegibles; errores aislados no descartan filas válidas; los destinos remotos sin snapshot verificable permanecen bloqueados. No se declara escritura real ni persistencia de negocio durante preflight.
+- Archivos funcionales revisados: `backend/academic-service/Code.gs`, `backend/accounting-service/Code.gs`, `backend/user-service/Code.gs`, `js/teacher.js`, `teacher-dashboard.html`, `tests/contracts/accounting-import-multilevel-validation.contract.test.js`, workflows de contratos.
+- Pruebas: GitHub Actions run 47137972312 SUCCESS — 49/49 contratos complementarios y 14/14 pruebas TASK-133; cinco pasos `node --check`, `git diff --check` y revisión del alcance PASS. Run 47137972182 SUCCESS — suite Node.js 24 completa 1,156/1,156 PASS, 12/12 `node --check` y `git diff --check` PASS.
+- Node CLI local NOT RUN; la ejecución reproducible fue realizada por los runners Node.js 24 de GitHub Actions.
+- Beta: BETA-FUNC-162 Pendiente para deployments Apps Script, Drive/Sheets reales, OCR/Drive Advanced Service v2, documentos anonimizados y accesibilidad manual. Esta validación institucional no se declara realizada ni bloquea el cierre de código/CI.
+- HEAD funcional/CI antes del registro: a982d1c0f8e8ab93ee8408df8416cd4ba7657bed. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-134 / F39-Task02 (PM-04, P0, orden 3), deduplicación criptográfica SHA-256. Dependencia declarada F39-Task01 satisfecha; al completarla quedará satisfecha la dependencia de TASK-133/F39-Task03. Beta TASK-132 permanece como actividad separada.
+===============================================================================
+
+
+===============================================================================
+C3.024 — IMA-ITER-20261203-021
+===============================================================================
+- Objetivo cerrado: TASK-134 / F39-Task02 — detección criptográfica de duplicados SHA-256. Con ello se satisface el prerrequisito de TASK-133 / F39-Task03 y se cierran ambos en código/CI.
+- Rama autorizada: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD funcional/CI verificado: 0a0de227ffcb4da7d8d173270a04f2560821cf38.
+- Alcance: hash SHA-256 antes de crear archivos; HashSHA256 y metadatos de versión; detección de duplicados actuales e históricos; política institucional de rechazo o referencia al mismo DriveFileId; verificación fail-closed en consulta/descarga y restauración; conciliación periódica de integridad.
+- Integraciones verificadas: USER calcula hash del binario para InventarioDocumentalLegado y rechaza duplicados institucionales. ACCOUNTING mantiene hash del XLSX ligado a previewHash y AuditoriaMigracionesArchivos; no se inventa repositorio físico contable.
+- Corrección adicional: reconcileDocumentStorageIntegrity usa DriveFileId correcto y verifica hash real; separa discrepancias y registros históricos sin hash.
+- Revisión de regresiones/concurrencia: ScriptLock y revalidación de identidad/rol/scope; referencias reutilizan archivo físico; hash discrepante bloquea entrega/restauración; pruebas negativas cubren duplicados ambiguos, archivos alterados y estado histórico.
+- Archivos: backend/academic-service/Code.gs; tests/contracts/academic-student-document-sha256-dedup.contract.test.js; academic-document-audit-scope.contract.test.js; academic-document-restore-rollback.contract.test.js; academic-document-restore-scope.contract.test.js; academic-student-document-upload-rollback.contract.test.js; .github/workflows/accounting-import-batch-resume.yml; registros de Plan/backlog/beta/índice.
+- CI: Developer Service Registry run 47142136515 SUCCESS — 1,167/1,167 Node PASS, 12/12 node --check y git diff --check PASS, Node.js 24.22.2. Critical Data Operations Contracts run 47141897181 SUCCESS — 49/49 contratos PASS.
+- Node CLI local NOT RUN; evidencia de ejecución remota en GitHub Actions. No se declara runtime local.
+- Beta: BETA-FUNC-163 Pendiente para despliegues privados ACADEMIC/USER/ACCOUNTING, Sheets/Drive aislados, bytes reales, duplicados entre expedientes, manipulación y restauración. BETA-FUNC-162 de TASK-133 también sigue pendiente.
+- HEAD de entrada/cierre de código/CI: 0a0de227ffcb4da7d8d173270a04f2560821cf38. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente subflujo: TASK-144 / F40-02 — extender integridad SHA-256 a DocumentosLaborales y DocumentosEscolaresEmitidos. F29-Task11/15 son condicionales para migración/bitácora; F27-Task03 (TASK-151/152) para backups/restauración. TASK-135 permanece bloqueada hasta resolver TASK-144 y dependencia de IDs.
+===============================================================================
+
+===============================================================================
+C3.025 — IMA-ITER-20261203-022
+===============================================================================
+- Objetivo: TASK-144 / F40-02 — extensión de integridad SHA-256 a documentos laborales y escolares.
+- Rama autorizada: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de entrada desde C3.024: 0a0de227ffcb4da7d8d173270a04f2560821cf38.
+- HEAD funcional/CI verificado: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8.
+- Resultado: carga laboral persiste SHA-256, versión, DriveFileID, tamaño, MIME, fecha y responsable; generación escolar persiste hash independiente por versión; consulta/descarga CUV y descarga laboral verifican el binario y fallan cerradas ante hash ausente, metadatos discordantes, archivo público o bytes alterados; migración histórica explícita registra HashTipo=RETROSPECTIVO.
+- Revisión de seguridad: se detectó que generateSchoolDocument y verifySchoolDocumentByCUV no revalidaban identidad después de adquirir ScriptLock. Se corrigieron ambas rutas; CUV ahora mantiene el lock durante lectura, verificación de binario y respuesta. Se añadieron pruebas de revalidación y timeout del lock.
+- Integridad del workflow: se eliminó un filtro de ruta mal formado y se incluyó explícitamente accounting-school-document-scope.contract.test.js en push paths.
+- Pruebas CI final tras completar el despacho y catálogo de permisos:
+  - IMA Critical Data Operations Contracts run 47217862386 SUCCESS: 84/84 + 14/14 + 11/11 pruebas (109/109); 10/10 comprobaciones node --check; git diff --check PASS.
+  - Developer Service Registry Contract run 47217862379 SUCCESS: 1,189/1,189 pruebas Node PASS; 12/12 node --check; git diff --check PASS. Node.js 24.22.3.
+  - Incidencia de integración corregida: el primer despacho contable (4b049b1) quedó fuera del catálogo central; se añadieron cinco acciones ACCOUNTING y tres acciones/permiso ACADEMIC. Los endpoints escolares ahora aplican permisos por operación y revalidación bajo ScriptLock. Los fixtures de scope se actualizaron para simular el autorizador, sin debilitar las aserciones.
+  - Primer intento 47213845366 falló porque el fixture CUV no simulaba LockService; se corrigió el fixture y la ejecución posterior pasó sin debilitar aserciones.
+- Ejecución: Node.js CLI local NOT RUN; los contratos y la sintaxis se ejecutaron en runners GitHub Actions con checkout del SHA exacto. No se declara ejecución local.
+- Archivos funcionales y de prueba: backend/accounting-service/Code.gs; backend/developer-service/Code.gs; backend/user-service/Code.gs; tests/contracts/accounting-document-integrity.contract.test.js; tests/contracts/accounting-document-session-revalidation.contract.test.js; tests/contracts/accounting-school-document-scope.contract.test.js; tests/contracts/accounting-employee-document-download.contract.test.js; tests/contracts/accounting-employee-action-catalog.contract.test.js; .github/workflows/accounting-import-batch-resume.yml.
+- Registros: TASK-144 actualizado en pendientes/Secretaria/Pendientes.md; BETA-FUNC-164 agregado a beta_test.txt; changueslogs, Plan Maestro e índice actualizados.
+- Límites conservados: no se declara integración real Apps Script/Drive/Sheets. BETA-FUNC-164 queda Pendiente beta. Manifiesto/backup binario y restauración integral permanecen en TASK-151/152; migración masiva/bitácora en F29-Task11/15; vinculación criptográfica de firmas en TASK-148.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente subflujo: TASK-142 / F40-01, aislar proxy de acceso autenticado para roles ya autorizados; no conceder acceso de Auditor hasta que el prerequisito de rol/alcance esté resuelto.
+===============================================================================

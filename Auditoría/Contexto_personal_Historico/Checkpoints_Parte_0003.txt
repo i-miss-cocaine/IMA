@@ -1,0 +1,22 @@
+===============================================================================
+C3.035 — IMA-ITER-20261204-028
+===============================================================================
+- Objetivo: cerrar TASK-107 / F34-Task03 — consulta contextual de justificaciones de asistencia para docentes mediante ABAC, privacidad, historial y constancias de conocimiento.
+- Sesión: IMA-ITER-20261204-028; continuidad directa de C3.034.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base NG_beta_0.0.0.1 de solo lectura.
+- HEAD de entrada: 54076fb2704c47442f66b6ad62baebbdd7fb088e. HEAD funcional/CI de cierre: e109467091219ad8e287d91710fe2da45d89c4a2.
+- Reconciliación: el flujo ya existía parcialmente y tenía evidencia histórica C1.754. Se preservó y auditó; los cambios se limitaron al endurecimiento de seguridad, continuidad histórica, auditoría de denegaciones y cobertura de pruebas vigente.
+- Implementación: ACADEMIC valida identidad verificada y rechaza selectores/IDs manipulables; limita resultados por asignación docente, oferta, período, matrícula, sesión, fecha y estado de asistencia; procesa cada fecha de una justificación multi-sesión por separado; rechaza registros ambiguos/duplicados; conserva historial únicamente con fechas efectivas verificables.
+- Privacidad: DTO docente mínimo; no devuelve observaciones administrativas privadas ni detalles clínicos/custodia; política DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS configurable; evidencia privada, permitida solo por política y con verificación de MIME, tamaño y SHA-256.
+- Constancias: acknowledgeTeacherStudentJustification revalida identidad y ámbito bajo ScriptLock, escribe en lote, evita duplicados, mantiene idempotencia y no modifica la decisión de Secretaría. Los intentos de acceso denegados se registran en RegistroEventos.
+- UI: sección y bandeja de justificaciones integrada en teacher-dashboard.html/js/teacher.js; conserva navegación y tareas/entregas de aula virtual.
+- Pruebas focalizadas: contratos ABAC y pruebas runtime de consulta permitida/denegada, historial, fechas multi-sesión, matrícula retirada, selectores manipulados, privacidad del DTO, constancia idempotente, lock, revocación durante espera y auditoría.
+- Developer Service Registry run 47338373069 SUCCESS: 1,316/1,316 Node PASS; 16/16 node --check; git diff --check PASS. IMA Critical Data Operations run 47337942878 SUCCESS: 109/109 + 14/14 + 11/11 contratos PASS; 13/13 node --check; git diff --check PASS. Node.js 24.
+- Incidencia de prueba corregida: el primer contrato estático comprobó el código de error en el consumidor en vez de la función validadora delegada; se corrigió la aserción sin reducir cobertura y la suite posterior pasó 1,308/1,308; después se agregaron ocho pruebas runtime y la suite final pasó 1,316/1,316.
+- Node CLI local NOT RUN; la ejecución reproducible de Node/CLI y sintaxis se realizó en GitHub Actions con Node.js 24. No se desplegó Apps Script ni se realizaron escrituras reales en Sheets/Drive.
+- Archivos funcionales revisados: backend/academic-service/Code.gs; js/teacher.js; teacher-dashboard.html. Archivos de prueba: tests/contracts/academic-teacher-justifications-abac.contract.test.js; tests/contracts/academic-teacher-justifications-runtime.contract.test.js. backend/user-service/Code.gs conserva el flujo canónico existente y no requirió modificación para este alcance.
+- Commits: ada1e02cb63ce87c83a0ca5437cbf347e55f5a18; f8d201dc82cfdf3f3bdc4f3de3b48d00cab436a5; 8a8a45a647cc60c4a51c4e0dc6f4d9abed0f08c0; 95bee350585c46eebcce240dd20268fec904b72d; 27c1c6dec4ca0580265070a17c56e64078e03ce0; 4de432b35fd39275efdbf785349c87c2262691f3; e109467091219ad8e287d91710fe2da45d89c4a2.
+- Beta: BETA-FUNC-170 Pendiente para deployments ACADEMIC/USER, Apps Script/Sheets/Drive reales, política de evidencias, usuarios sintéticos, concurrencia, auditoría y verificación manual de UI. No bloquea cierre de código/CI.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-141 / F40-12 — reforzar autorización por expediente, departamento y ámbito institucional, PM-01/P0/orden 3. F40-Task01/TASK-142 y F40-Task02/TASK-144 están satisfechas.
+===============================================================================

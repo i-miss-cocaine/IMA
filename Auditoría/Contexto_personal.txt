@@ -433,3 +433,15 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - TASK-105/F34-TASK01 reconciliadas como completadas en código/CI según C1.754; BETA-FUNC-103/100 pendientes. TASK-106 permanece cerrada desde C3.027; BETA-FUNC-104 pendiente.
 - HEAD funcional/CI 4918677aae972e07f581710f1ba391876a69b284. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
 - Siguiente: TASK-107 / F34-Task03, consulta contextual de justificaciones para docentes con ABAC, previa verificación de asignaciones/matrícula.
+
+
+### Continuidad técnica C3.035 — TASK-107 / F34-Task03 cerrada; TASK-141 siguiente
+- Se retomó desde C3.034/HEAD 54076fb2704c47442f66b6ad62baebbdd7fb088e y se preservó la implementación previa; no se reconstruyó el flujo.
+- Endurecimiento ACADEMIC: identidad verificada, validación de selectores, ABAC por asignación/oferta/período/matrícula/sesión/asistencia, fechas efectivas por sesión, historial acotado, privacidad de DTO/evidencias y auditoría de denegaciones.
+- Constancias docentes: ScriptLock, revalidación del ámbito después de adquirir lock, escritura agrupada, idempotencia y no modificación de la resolución de Secretaría. La evidencia médica se mantiene privada y condicionada por la política institucional y la integridad del archivo.
+- UI docente integrada en su sección propia, sin alterar la bandeja de tareas/entregas. Se añadieron contratos ABAC estáticos y pruebas runtime de scope, historial, multi-fecha, matrícula retirada, identidad manipulada, idempotencia, lock y revocación concurrente.
+- Developer Service Registry run 47338373069 SUCCESS: 1,316/1,316 Node PASS; 16/16 node --check; diff-check PASS. IMA Critical Data Operations run 47337942878 SUCCESS: 109/109 + 14/14 + 11/11 contratos PASS; 13/13 node --check; diff-check PASS. Node.js 24. Node CLI local NOT RUN; ejecución remota por Actions.
+- Commits: ada1e02cb63ce87c83a0ca5437cbf347e55f5a18; f8d201dc82cfdf3f3bdc4f3de3b48d00cab436a5; 8a8a45a647cc60c4a51c4e0dc6f4d9abed0f08c0; 95bee350585c46eebcce240dd20268fec904b72d; 27c1c6dec4ca0580265070a17c56e64078e03ce0; 4de432b35fd39275efdbf785349c87c2262691f3; e109467091219ad8e287d91710fe2da45d89c4a2.
+- BETA-FUNC-170 pendiente para deployments ACADEMIC/USER, Apps Script/Sheets/Drive reales y prueba manual con usuarios sintéticos. No se declara despliegue ni escritura productiva.
+- HEAD funcional/CI e109467091219ad8e287d91710fe2da45d89c4a2. Rama base NG_beta_0.0.0.1 verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Siguiente tarea elegible: TASK-141 / F40-12, PM-01/P0/orden 3; F40-Task01/TASK-142 y F40-Task02/TASK-144 ya satisfechas.
