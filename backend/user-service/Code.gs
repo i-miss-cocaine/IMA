@@ -14793,7 +14793,7 @@ function generateSignatureAuditCertificate(payload) {
     var auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
       legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,
       documentId:resolvedDocumentId,category:"SIGNATURE_AUDIT",sensitivity:"*",
-      departmentId:String(documentAccess.departmentId||""),relationship:"DEPARTMENT"
+      departmentId:String(documentAccess.departmentId||""),relationship:String(documentAccess.accessType||"DEPARTMENT")
     });
     if(!auditPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
 
@@ -15096,7 +15096,7 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
     if (matches.length !== 1) return {authorized:false,code:matches.length > 1 ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_OWNERSHIP_UNVERIFIED"};
     const departmentId = String(matches[0][departmentIndex] || "").trim();
     if (!departmentId) return {authorized:false,code:"RESOURCE_DEPARTMENT_UNRESOLVED"};
-    return {authorized:true,institutionId:institutionId,departmentId:departmentId,resourceType:resourceType,resourceId:resourceId};
+    return {authorized:true,institutionId:institutionId,departmentId:departmentId,resourceType:resourceType,resourceId:resourceId,accessType:"INSTITUTION"};
   };
   const cleanDocumentId = String(documentoId || "").trim();
   const requestedSolicitudId = String(solicitudId || "").trim();
@@ -15172,6 +15172,7 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
       expedienteId:expedienteId,solicitudId:resolvedSolicitudId,driveFileId:String(row[5] || "").trim(),
       fileName:String(row[4] || "").trim(),documentVersion:String(row[13] || "").trim(),
       storedDocumentHash:String(row[14] || "").trim().toLowerCase(),departmentId:ownership.departmentId || "",
+      accessType:ownership.accessType || (context.institutionWide === true ? "INSTITUTION" : "DEPARTMENT"),
       userId:context.userId,role:context.role,institutionId:context.institutionId
     };
   }
@@ -15246,6 +15247,7 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
       expedienteId:expedienteId,solicitudId:employeeSolicitudId,driveFileId:driveFileId,
       fileName:fileName,documentVersion:"sha256:" + storedDocumentHash,storedDocumentHash:storedDocumentHash,
       employeeUserId:employeeUserId,departmentId:ownership.departmentId || "",
+      accessType:ownership.accessType || (context.institutionWide === true ? "INSTITUTION" : "DEPARTMENT"),
       userId:context.userId,role:context.role,institutionId:context.institutionId
     };
   }
@@ -15288,7 +15290,8 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
     expedienteId:expedienteId,solicitudId:resolvedSolicitudId,driveFileId:String(row[7] || "").trim(),
     fileName:"",documentVersion:String(row[15] || "").trim(),
     storedDocumentHash:String(row[14] || "").trim().toLowerCase(),departmentId:ownership.departmentId || "",
-    userId:context.userId,role:context.role,institutionId:context.institutionId
+      accessType:ownership.accessType || (context.institutionWide === true ? "INSTITUTION" : "DEPARTMENT"),
+      userId:context.userId,role:context.role,institutionId:context.institutionId
   };
 }
 
@@ -15630,7 +15633,7 @@ function checkAdvancedSignatureStatus(payload) {
     const statusPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
       legacyAction:"checkAdvancedSignatureStatus",spreadsheet:ss,
       documentId:String(documentAccess.documentId||documentId),category:"SIGNATURE_AUDIT",sensitivity:"*",
-      departmentId:String(documentAccess.departmentId||""),relationship:"DEPARTMENT"
+      departmentId:String(documentAccess.departmentId||""),relationship:String(documentAccess.accessType||"DEPARTMENT")
     });
     if(!statusPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const row = txSheet.getRange(rowNumber, 1, 1, 14).getValues()[0];
@@ -18575,6 +18578,7 @@ function assertRecordOwnership(payload, resourceType, resourceId, operation) {
       authorized: true, code: "RESOURCE_SCOPE_ALLOWED",
       userId: context.userId, role: context.role, institutionId: context.institutionId,
       departmentId: departmentId, resourceType: type, resourceId: id,
+      accessType: context.institutionWide === true ? "INSTITUTION" : "DEPARTMENT",
       operation: String(operation || "").trim().toUpperCase()
     };
   } catch (error) {

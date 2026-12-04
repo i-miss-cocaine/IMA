@@ -294,7 +294,7 @@ test("generateSignatureAuditCertificate evalúa READ_HISTORY con documento y dep
    assert.equal(requestId,"SOL-1");
    assert.equal(operation,"READ");
    scopeResolved=true;
-   return {authorized:true,documentId:"DOC-REAL",solicitudId:"SOL-1",departmentId:"DEP-OWNER",
+   return {authorized:true,documentId:"DOC-REAL",solicitudId:"SOL-1",departmentId:"DEP-OWNER",accessType:"INSTITUTION",
     documentVersion:"v1",storedDocumentHash:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",role:"Director"};
   },
   assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
@@ -310,6 +310,7 @@ test("generateSignatureAuditCertificate evalúa READ_HISTORY con documento y dep
  }),/NO_SIGNATURES_FOUND/);
  assert.equal(permissionResource.documentId,"DOC-REAL");
  assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.equal(permissionResource.relationship,"INSTITUTION");
  assert.notEqual(permissionResource.departmentId,"DEP-FORGED");
  assert.equal(released,1);
 });
@@ -344,7 +345,7 @@ test("createAdvancedSignatureRequest deniega antes de resolver firmante o abrir 
   SpreadsheetApp:{openById:()=>({})},
   assertAdvancedSignatureDocumentScope_:(payload,ss,id,requestId,operation)=>({
    authorized:true,documentId:"DOC-1",solicitudId:"SOL-1",departmentId:"DEP-OWNER",
-   documentSource:"DOCUMENTO_ESTUDIANTE",role:"Director",institutionId:"INST-1"
+   documentSource:"DOCUMENTO_ESTUDIANTE",role:"Director",institutionId:"INST-1",accessType:"INSTITUTION"
   }),
   assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
    assert.equal(operation,"SIGN");permissionResource=resource;return{authorized:false,code:"DOCUMENT_PERMISSION_DENIED"};
@@ -356,6 +357,7 @@ test("createAdvancedSignatureRequest deniega antes de resolver firmante o abrir 
  assert.throws(()=>context.createAdvancedSignatureRequest({documentoId:"DOC-1",solicitudId:"SOL-1",firmanteId:"SIGNER-1",departmentId:"DEP-FORGED"}),/DOCUMENT_PERMISSION_DENIED/);
  assert.equal(permissionResource.documentId,"DOC-1");
  assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.equal(permissionResource.relationship,"INSTITUTION");
  assert.equal(signerReads,0);
  assert.equal(driveReads,0);
  assert.equal(released,1);
@@ -377,7 +379,7 @@ test("checkAdvancedSignatureStatus deniega READ_HISTORY antes de leer datos de l
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
   SpreadsheetApp:{openById:()=>({})},
   getOrCreateSheet:()=>txSheet,
-  assertAdvancedSignatureDocumentScope_:()=>({authorized:true,documentId:"DOC-1",departmentId:"DEP-OWNER"}),
+  assertAdvancedSignatureDocumentScope_:()=>({authorized:true,documentId:"DOC-1",departmentId:"DEP-OWNER",accessType:"INSTITUTION"}),
   assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
    assert.equal(operation,"READ_HISTORY");permissionResource=resource;return{authorized:false};
   }
@@ -386,6 +388,18 @@ test("checkAdvancedSignatureStatus deniega READ_HISTORY antes de leer datos de l
  assert.throws(()=>context.checkAdvancedSignatureStatus({transaccionId:"TX-1",departmentId:"DEP-FORGED"}),/DOCUMENT_PERMISSION_DENIED/);
  assert.equal(permissionResource.documentId,"DOC-1");
  assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.equal(permissionResource.relationship,"INSTITUTION");
  assert.equal(detailReads,0);
  assert.equal(released,1);
+});
+
+test("los permisos de firma reciben el tipo de relación derivado del ownership, incluido alcance institucional",()=>{
+ const ownership=extractFunction("assertRecordOwnership");
+ const documentScope=extractFunction("assertAdvancedSignatureDocumentScope_");
+ assert.match(ownership,/accessType:\s*context\.institutionWide\s*===\s*true\s*\?\s*"INSTITUTION"\s*:\s*"DEPARTMENT"/);
+ assert.match(documentScope,/accessType:ownership\.accessType/);
+ for(const name of ["createAdvancedSignatureRequest","checkAdvancedSignatureStatus","generateSignatureAuditCertificate","registerDocumentSignature"]){
+  const fn=extractFunction(name);
+  assert.match(fn,/relationship:String\((?:documentAccess|access)\.accessType\|\|"DEPARTMENT"\)/,name);
+ }
 });
