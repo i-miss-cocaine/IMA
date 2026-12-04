@@ -456,8 +456,14 @@
         setStatus("Conflicto resuelto. Versión " + draftVersion + " sincronizada.", "success");
       } catch (error) { setStatus(error.message, "error"); }
     }
+    var savePromise = null;
     async function saveDraft(includeFiles) {
-      if (saving) return false;
+      // Esperar la escritura activa y volver a capturar el estado más reciente.
+      if (savePromise) {
+        var priorResult = await savePromise;
+        if (!priorResult) return false;
+        return saveDraft(includeFiles);
+      }
       var answers = collectAnswers();
       var localRecord = { formId: form.formId, versionFormulario: String(form.version), respuestasJSON: answers, savedAt: new Date().toISOString() };
       try { localStorage.setItem(cacheKey, JSON.stringify(localRecord)); } catch (_) {}
@@ -472,45 +478,52 @@
       }
       saving = true;
       save.disabled = true;
-      try {
-        if (includeFiles && (selectedFiles.length > 10 || selectedFiles.some(function (file) { return file.size > 10 * 1024 * 1024; }))) {
-          throw new Error("Máximo 10 anexos de 10 MB cada uno.");
-        }
-        var newAttachments = includeFiles ? await Promise.all(selectedFiles.map(base64File)) : [];
-        var result = await api("saveFormDraftSubmission", {
-          estudianteId: currentUser.userId, formId: form.formId, versionFormulario: String(form.version),
-          draftId: draftId || "", versionEdicion: draftId ? draftVersion : undefined,
-          idempotencyKey: idempotencyKey, respuestasJSON: answers,
-          adjuntosNuevos: newAttachments,
-          adjuntosMantenerIds: draftAttachments.map(function (item) { return item.fileId; })
-        });
-        if (!result || result.status !== "success" || !result.draft) {
-          if (result && result.code === "DRAFT_CONFLICT" && result.draft) {
-            draftVersion = result.draft.versionEdicion;
-            draftId = result.draft.draftId;
-            showConflictButtons();
-            setStatus("Conflicto de edición detectado. Tus cambios locales se conservaron.", "error");
-            return false;
+      setStatus("Guardando borrador en el servidor...", "pending");
+      var operation = (async function () {
+        try {
+          if (includeFiles && (selectedFiles.length > 10 || selectedFiles.some(function (file) { return file.size > 10 * 1024 * 1024; }))) {
+            throw new Error("Máximo 10 anexos de 10 MB cada uno.");
           }
-          throw new Error(result && (result.code || result.message) || "No se pudo guardar el borrador.");
+          var newAttachments = includeFiles ? await Promise.all(selectedFiles.map(base64File)) : [];
+          var result = await api("saveFormDraftSubmission", {
+            estudianteId: currentUser.userId, formId: form.formId, versionFormulario: String(form.version),
+            draftId: draftId || "", versionEdicion: draftId ? draftVersion : undefined,
+            idempotencyKey: idempotencyKey, respuestasJSON: answers,
+            adjuntosNuevos: newAttachments,
+            adjuntosMantenerIds: draftAttachments.map(function (item) { return item.fileId; })
+          });
+          if (!result || result.status !== "success" || !result.draft) {
+            if (result && result.code === "DRAFT_CONFLICT" && result.draft) {
+              draftVersion = result.draft.versionEdicion;
+              draftId = result.draft.draftId;
+              showConflictButtons();
+              setStatus("Conflicto de edición detectado. Tus cambios locales se conservaron.", "error");
+              return false;
+            }
+            throw new Error(result && (result.code || result.message) || "No se pudo guardar el borrador.");
+          }
+          draftId = result.draft.draftId;
+          draftVersion = result.draft.versionEdicion;
+          draftAttachments = result.draft.adjuntosTemporales || [];
+          if (includeFiles) {
+            attachmentInput.value = "";
+            try { await clearOfflineAttachments(); } catch (_) {}
+          }
+          renderAttachments();
+          localStorage.removeItem(cacheKey);
+          if (conflictActions) conflictActions.remove();
+          conflictActions = null;
+          setStatus("Guardado en servidor · versión " + draftVersion, "success");
+          return true;
+        } catch (error) {
+          setStatus("Error de conexión o guardado. Los cambios siguen en este navegador: " + error.message, "pending");
+          return false;
         }
-        draftId = result.draft.draftId;
-        draftVersion = result.draft.versionEdicion;
-        draftAttachments = result.draft.adjuntosTemporales || [];
-        if (includeFiles) {
-          attachmentInput.value = "";
-          try { await clearOfflineAttachments(); } catch (_) {}
-        }
-        renderAttachments();
-        localStorage.removeItem(cacheKey);
-        if (conflictActions) conflictActions.remove();
-        conflictActions = null;
-        setStatus("Guardado en servidor · versión " + draftVersion, "success");
-        return true;
-      } catch (error) {
-        setStatus("Error de conexión o guardado. Los cambios siguen en este navegador: " + error.message, "pending");
-        return false;
-      } finally {
+      })();
+      savePromise = operation;
+      try { return await operation; }
+      finally {
+        if (savePromise === operation) savePromise = null;
         saving = false;
         save.disabled = false;
       }
