@@ -116,3 +116,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase C-1 Plan de unidades funcionales: CERRADA; original de 22,226 caracteres preservado en tres segmentos exactos y un índice de 722 caracteres.
 - Restan 20 archivos pendientes estimados.
 - Siguiente: `Auditoría/legacy/Completadas_legacy.md` (32,532 caracteres).
+
+
+## 18. Avance de PROC-IMA-001 — C3.053
+- Fase C-2 Registro histórico de tareas completadas: CERRADA; 32,532 caracteres preservados en tres segmentos exactos y un índice de 673 caracteres.
+- Se conserva la advertencia de procedencia del estado histórico; no se certifica implementación funcional.
+- Restan 19 archivos pendientes estimados.
+- Siguiente: `Auditoría/legacy/Pendientes.md` (1,783,482 caracteres).
