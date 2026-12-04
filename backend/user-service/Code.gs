@@ -10373,7 +10373,13 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     var currentSheet = getOrCreateSheet(SpreadsheetApp.openById(SPREADSHEET_ID), "SolicitudesTramites");
     var currentMap = ensureRequestAttachmentIntegritySchema_(currentSheet);
     var currentRequest = findRequest(currentSheet.getDataRange().getValues());
-    validateRequest(currentRequest);
+    var lockedSubmitter = validateRequest(currentRequest);
+    var correctionPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
+      legacyAction:"submitInstitutionalFormRequest",spreadsheet:ss,documentId:solicitudId,
+      category:String(currentRequest.row[currentMap.TipoTramite]||"FORMULARIO_INSTITUCIONAL"),sensitivity:"*",
+      departmentId:String(lockedSubmitter.departmentId||p.departmentId||p.departamentoId||"*"),relationship:"*"
+    });
+    if(!correctionPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     priorRecords = getEvidenceRecordsForRequest_(ss, solicitudId, false);
     attachmentRecords.forEach(function(item) {
       newRecords.push(registerDocumentEvidence_(ss, {
