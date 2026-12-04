@@ -1,0 +1,135 @@
+================================================================
+CHECKPOINT C1.107 - MIGRACIÓN CORREGIDA DE TAREAS POR DEPARTAMENTO (INICIO)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama base: NG_beta_0.0.0.1; rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: cd8d39bd681fb823a91456e0adac15bbd4b420f0; árbol de partida: d1149a6f1876366f1a3c49091b95e5ab8ced3ae6.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; no debe modificarse.
+- ID operativo de sesión: IMA-AUDIT-20261106-1805Z; checkpoint inicial: C1.107; estado: sesión abierta.
+- Último checkpoint previo: C1.106 (recuperación archivística cerrada).
+- Alcance: sustituir la migración departamental incorrecta de 49 registros basada en el snapshot incompleto de /Pendientes.md por una distribución histórica fiel a RECUPERACION/Pendientes_RECUPERADO.md.
+- Fuente: blob ef47d232db3ed46317dc14f22b1cdf8f938e8405; 1.443.391 bytes; 17.884 líneas. Las 16.872 líneas de New_Generation coinciden con el prefijo exacto.
+- Inventario validado: 33 tareas históricas completadas F10/F11; 471 encabezados TASK, 41 separadores de prioridad/bloque y 430 bloques reales; 104 encabezados AUD-NG excluidos para no duplicar tareas derivadas de auditoría.
+- Ausencias preservadas: no existen bloques TASK-050 ni TASK-051; no se inventan.
+- Regla aplicada: asignación única por responsabilidad funcional y jerarquía Dirección, Secretaria, Contabilidad, Docente, Estudiante, Otros. Las tareas AUD-NG permanecen en sus informes conforme a METODOLOGIA_DESARROLLO.md §3.4.
+- Archivos preparados: pendientes/README.md; seis archivos departamentales; AUDITORIAS/Contexto_personal.txt.
+- Archivos protegidos: /Pendientes.md, /pendiente_legacy.md, RECUPERACION/Pendientes_RECUPERADO.md, RECUPERACION/README.md, informes, código, pruebas y rama base.
+- Siguiente elemento: extraer, clasificar y verificar los 463 bloques elegibles sin duplicación.
+- Pruebas previstas: conteo, unicidad, exclusión de marcadores/AUD-NG, conservación textual, suma departamental y verificación Git.
+- Pruebas de aplicación: no aplican; no se modifica código.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará externamente.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.108 - MIGRACIÓN CORREGIDA DE TAREAS POR DEPARTAMENTO (CIERRE)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama base: NG_beta_0.0.0.1; rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: cd8d39bd681fb823a91456e0adac15bbd4b420f0; árbol de partida: d1149a6f1876366f1a3c49091b95e5ab8ced3ae6.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios).
+- ID operativo de sesión: IMA-AUDIT-20261106-1805Z; checkpoint inicial C1.107; checkpoint de cierre C1.108; estado: sesión cerrada.
+- Resultado: migración histórica reconstruida con 463 registros únicos: 33 tareas F10/F11 completadas y 430 bloques TASK.
+- Inventario: 471 encabezados TASK; 41 separadores excluidos; 104 encabezados AUD-NG no duplicados. TASK-050 y TASK-051 no tienen bloques en la fuente.
+- Estados en encabezados TASK: 48 [X], 108 [ ] y 274 sin casilla explícita; los 33 registros F10/F11 estaban marcados [X]. No se infirieron ni alteraron estados.
+- Distribución final: Dirección 84; Secretaria 140; Contabilidad 89; Docente 30; Estudiante 7; Otros 113. Total 463.
+- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, blob ef47d232db3ed46317dc14f22b1cdf8f938e8405, 1.443.391 bytes y 17.884 líneas; las 16.872 líneas de New_Generation coinciden con el prefijo exacto.
+- Criterio: responsabilidad funcional principal y jerarquía Dirección > Secretaria > Contabilidad > Docente > Estudiante > Otros. Cada bloque se copió textualmente con rango de origen.
+- AUD-NG: se conservan en archivo histórico e informes de origen; no se crea registro paralelo, conforme a METODOLOGIA_DESARROLLO.md §3.4 y AUDITORIAS/README.md.
+- Archivos modificados: pendientes/README.md; pendientes/Dirección/Pendientes.md; pendientes/Secretaria/Pendientes.md; pendientes/Contabilidad/Pendientes.md; pendientes/Docente/Pendientes.md; pendientes/Estudiante/Pendientes.md; pendientes/Otros/Pendientes.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: /Pendientes.md; /pendiente_legacy.md; RECUPERACION/Pendientes_RECUPERADO.md; RECUPERACION/README.md; informes; código; pruebas; rama base.
+- Validaciones ejecutadas: 463 bloques; 463 claves únicas; cada bloque aparece una vez; 0 duplicados; 0 AUD-NG copiados; 0 marcadores copiados; suma departamental = 463.
+- Pruebas no ejecutadas: runtime/aplicación; no aplican al cambio documental.
+- Próxima acción: publicar el commit único y verificar HEAD, árbol, archivos y rama base.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará externamente.
+================================================================
+
+
+
+================================================================
+CHECKPOINT C1.109 - RESTAURACIÓN DEL PENDIENTES.MD AUTÉNTICO
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- ID operativo de sesión: IMA-RESTORE-20261106-1924Z.
+- Motivo: el archivo /Pendientes.md raíz de la rama de trabajo había quedado reducido a una versión de 30.744 bytes (blob 8867ecf1f58f768cac8fa5ddaa7b50bb68e57158), por lo que no correspondía al backlog histórico recuperado.
+- Fuente auténtica: blob Git ef47d232db3ed46317dc14f22b1cdf8f938e8405, recuperado desde la API Git de GitHub y previamente preservado en RECUPERACION/Pendientes_RECUPERADO.md. Procedencia: NG_beta_0.0.0.1:/Pendientes.md, commit 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Restauración: se reemplazó /Pendientes.md en NG_beta_0.0.0.1_work por el contenido exacto del blob fuente. GitHub devolvió como content_sha el mismo SHA ef47d232db3ed46317dc14f22b1cdf8f938e8405, confirmando identidad byte a byte del objeto Git.
+- Inventario del archivo restaurado: 1.443.391 bytes (1,443391 MB decimales; aproximadamente 1,3767 MiB); 1.425.933 caracteres devueltos por la API; 17.884 líneas; 474 encabezados que contienen referencias TASK y 473 identificadores TASK únicos.
+- Commit de restauración: 1767694c6f8a89621671dd2bf82449e346140ba1.
+- HEAD de NG_beta_0.0.0.1_work verificado después de la restauración: 1767694c6f8a89621671dd2bf82449e346140ba1.
+- HEAD de NG_beta_0.0.0.1 verificado: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin modificación).
+- Regla obligatoria para la siguiente migración: migrar únicamente las tareas indicadas en el archivo /Pendientes.md raíz restaurado; copiar cada tarea íntegramente, sin resumir, recortar, parafrasear, corregir ni omitir ningún detalle; asignarla a los archivos dentro de /pendientes/ según la relación departamental y la jerarquía Dirección > Secretaria > Contabilidad > Docente > Estudiante > Otros; si involucra varios departamentos, asignarla al de mayor prioridad jerárquica.
+- Restricciones: no modificar el /Pendientes.md raíz durante la migración; no incorporar tareas derivadas de auditorías ni tareas de otros informes; no usar como fuente los archivos departamentales generados por la migración anterior; no modificar la rama base.
+- Estado: restauración completada y fuente raíz recuperada. La migración departamental corregida queda pendiente de ejecución desde esta fuente.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.110 - FASE 1: INVENTARIO Y VALIDACIÓN PREVIA DE MIGRACIÓN
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1 (no modificar).
+- ID operativo de sesión: IMA-MIGRATION-20261106-1931Z.
+- HEAD verificado al inicio de la fase: 1b26f091c8c07cafdcc702bb586fc0469f4d31a9.
+- Alcance ejecutado: inspección de la fuente raíz, metodología de migración, inventario de los seis destinos departamentales y control de unicidad. No se copiaron, eliminaron ni reescribieron tareas en esta fase.
+- Fuente raíz: /Pendientes.md; blob SHA ef47d232db3ed46317dc14f22b1cdf8f938e8405; tamaño Git 1.443.391 bytes. El endpoint de lectura de contenido devolvió texto vacío para este blob grande, por lo que no fue posible realizar todavía la comparación textual completa de cada bloque. El SHA del objeto coincide con la fuente histórica preservada.
+- La copia RECUPERACION/Pendientes_RECUPERADO.md declara el mismo blob SHA ef47d232db3ed46317dc14f22b1cdf8f938e8405; su endpoint de lectura también devolvió contenido vacío en esta sesión.
+- Inventario de encabezados encontrados en los destinos actuales (patrón de encabezado Markdown con identificador TASK o F10/F11): Dirección 86; Secretaria 140; Contabilidad 89; Docente 30; Estudiante 7; Otros 113. Total observado: 465 encabezados.
+- Unicidad entre destinos: 465 identificadores observados; 465 únicos; cero duplicados entre los seis archivos según el patrón inspeccionado.
+- Incidencia de consistencia: pendientes/README.md afirma 463 registros (84 Dirección, 140 Secretaria, 89 Contabilidad, 30 Docente, 7 Estudiante, 113 Otros), pero los archivos actuales contienen 465 encabezados (86 Dirección y los demás conteos coinciden).
+- Incidencia adicional: el archivo departamental de Dirección contiene encabezados TASK-050 y TASK-051, aunque pendientes/README.md afirma que dichos bloques no existen en la fuente. No se asume que el README sea correcto ni que los bloques sean válidos hasta cotejarlos con el contenido fuente íntegro.
+- Regla de clasificación que se mantiene: Dirección > Secretaria > Contabilidad > Docente > Estudiante > Otros; asignación única por responsabilidad funcional principal.
+- Restricciones respetadas: /Pendientes.md raíz no se modificó; no se alteró ningún archivo departamental; no se modificó la rama base; no se incorporaron tareas de auditoría.
+- Resultado de fase: inventario inicial completado; migración bloqueada temporalmente por discrepancia de dos registros y falta de lectura textual del blob grande. No declarar la distribución actual como validada.
+- Próxima acción: obtener el contenido íntegro del blob ef47d232db3ed46317dc14f22b1cdf8f938e8405 mediante una ruta de lectura Git compatible con archivos grandes; comparar bloque por bloque contra los seis destinos, resolver TASK-050/TASK-051 y ajustar los destinos solo después de demostrar procedencia y conservación textual.
+- Archivos modificados en esta fase: únicamente AUDITORIAS/Contexto_personal.txt para registrar este checkpoint.
+- Commit de checkpoint: pendiente de verificación tras escritura.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.111 - FASE 2: COTEJO ÍNTEGRO DE LA MIGRACIÓN DE TAREAS
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- ID operativo de sesión: IMA-MIGRATION-20261106-1933Z.
+- HEAD de referencia al iniciar esta fase: ff62f718c05e624ac21e1318df849f14cf2e2f3c.
+- Fuente cotejada: objeto Git blob ef47d232db3ed46317dc14f22b1cdf8f938e8405 mediante Git Blobs API. Se recuperaron 1.425.933 caracteres y 17.884 líneas. La lectura del endpoint de contenido de archivo grande devuelve vacío, pero la lectura directa del objeto blob entregó el contenido íntegro.
+- Inventario fuente: 506 encabezados identificados: 33 tareas históricas F10/F11 y 473 encabezados que contienen IDs TASK. De los 473 encabezados TASK, 41 son encabezados estructurales de prioridad/bloque y no tareas ejecutables; quedan 432 tareas TASK reales.
+- Total elegible: 465 bloques (33 históricos F10/F11 + 432 TASK).
+- Distribución cotejada: Dirección 86; Secretaria 140; Contabilidad 89; Docente 30; Estudiante 7; Otros 113. Total 465.
+- Estados de las 432 tareas TASK: 50 [X], 108 [ ] y 274 sin casilla explícita. Las 33 tareas históricas F10/F11 están marcadas [X]. No se alteraron estados.
+- Cotejo de integridad: se comparó cada bloque delimitado de la fuente con el bloque de su archivo departamental. Los 465 bloques existentes coinciden textualmente con sus respectivos bloques fuente; 0 diferencias de contenido, 0 IDs duplicados y 0 registros departamentales ajenos a la fuente.
+- Encabezados excluidos: los 41 IDs estructurales corresponden a títulos de prioridad, bloques o agrupaciones; no son tareas. No se deben migrar como tareas.
+- Corrección importante: TASK-050 y TASK-051 sí son tareas reales, presentes en la fuente y conservadas en Dirección. La afirmación previa del README que decía que no existían era incorrecta.
+- Discrepancia documental resuelta: pendientes/README.md declaraba 463 registros, 430 tareas TASK y 84 tareas de Dirección. Se corrigió a 465 registros, 432 tareas TASK y 86 tareas de Dirección; los demás conteos departamentales no cambiaron.
+- Archivos modificados en esta fase: únicamente pendientes/README.md y AUDITORIAS/Contexto_personal.txt. No fue necesario alterar los seis archivos departamentales porque sus 465 bloques ya coinciden íntegramente con la fuente.
+- Restricciones respetadas: /Pendientes.md raíz no se modificó; los archivos departamentales no se reescribieron; no se copiaron tareas AUD-NG ni tareas de informes de auditoría; la rama base no se modificó.
+- Resultado: cotejo textual completado y distribución histórica de 465 tareas validada. No se declara migración de tareas adicionales, pues la totalidad de los bloques elegibles ya estaba presente en los destinos.
+- Commit de corrección del README: 856c247ab2693970c086ee00880a3bc56a37d04e.
+- Commit de este checkpoint: pendiente de verificación tras escritura.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.112 - VERIFICACIÓN DE LA REGLA DE REGISTRO DE HALLAZGOS Y TAREAS
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: b658b42e06b1eb19387ec3457e1ac7d9aa1404f9.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin modificaciones).
+- ID operativo de sesión: IMA-AUDIT-20261106-1938Z.
+- Último checkpoint previo: C1.111.
+- Alcance: verificar la incorporación y aplicación de la regla que obliga a guardar resultados, hallazgos y tareas ejecutables en el mismo informe de auditoría.
+- Documentos normativos inspeccionados: METODOLOGIA_DESARROLLO.md §§3.4, 3.11 y protocolo de tareas; AUDITORIAS/README.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; Contexto_personal.txt hasta C1.111.
+- Informes inspeccionados: AUDITORIA_COMPLETADAS_T-UX-20.md a T-UX-28.md; AUDITORIA-FASE-28-ACCESIBILIDAD-MOVILIDAD-CONTINUIDAD.md; AUDITORIA-FASE-11-COMUNICACION-BIENESTAR-SUPERVISION-FINANZAS.md; AUDITORIA-FASE-18-COMPRAS-PROVEEDORES-CONTRATACION.md.
+- Dictamen: cumplimiento parcial. La norma está definida, pero los informes de la muestra carecen de la sección obligatoria. T-UX-20 registra hallazgos y una tarea sin el bloque estandarizado; T-UX-21 a T-UX-27 no contienen la sección; T-UX-28 no declara la sección de ausencia de tareas nuevas; las fases históricas 11, 18 y 28 tampoco contienen el bloque.
+- Límite: muestra dirigida, no inventario exhaustivo de todos los informes del repositorio.
+- Hallazgo: AUD-DOC-C1.112-01, aplicación no uniforme de la regla y riesgo de trazabilidad incompleta.
