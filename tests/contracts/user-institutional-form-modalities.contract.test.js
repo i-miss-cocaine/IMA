@@ -231,6 +231,26 @@ test("la interfaz oculta modalidades no habilitadas y enruta acciones desde amba
  assert.match(studentHtml,/js\/institutional-forms\.js/);assert.match(secretaryHtml,/js\/institutional-forms\.js/);
 });
 
+test("la recepción detecta si el estudiante vinculado cambia mientras espera el lock",()=>{
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i])),prior=new Array(headers.length).fill("");
+ prior[map.SolicitudID]="SOL-1";prior[map.UserId]="STU-1";prior[map.EstudianteID]="STU-1";prior[map.Estado]="Pendiente";prior[map.FormID]="FORM-1";prior[map.VersionFormulario]="1.0";
+ const rows=[headers,prior],sheet={getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),getLastColumn:()=>headers.length,getLastRow:()=>rows.length,appendRow:r=>rows.push(r.slice())};
+ let rollbacks=0,evidenceWrites=0,releases=0,scopeChecks=0;
+ const c=context(["registerPhysicalFormReception"],{
+  getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",titulo:"Solicitud",definicionJSON:"[]",modalidadesPermitidas:"SOLO_FISICA"}),
+  institutionalFormModeAllows_:()=>true,resolveAuthorizationRequestStudentScope_:()=>{scopeChecks++;return {authorized:true,studentUserId:"STU-1",expedienteId:"EXP-1"};},
+  getOrCreateSheet:()=>sheet,ensureRequestAttachmentIntegritySchema_:()=>map,ensurePhysicalRequestMetadataSchema_:()=>map,
+  createPrivateRequestAttachmentWithIntegrity_:()=>({file:{getId:()=>"FILE-1"},fileId:"FILE-1",sha256:"a".repeat(64),sizeBytes:4,mimeType:"application/pdf"}),
+  rollbackPrivateAttachment_:()=>rollbacks++,registerDocumentEvidence_:()=>evidenceWrites++,
+  LockService:{getScriptLock:()=>({waitLock:()=>{rows[1][map.EstudianteID]="";rows[1][map.UserId]="";},releaseLock:()=>releases++})},Utilities:{getUuid:()=>"UUID-1"}
+ });
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",solicitudId:"SOL-1",personaPresenta:"Persona",idempotencyKey:"K1",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.code,"REQUEST_STUDENT_MISMATCH");assert.equal(scopeChecks,1);
+ assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rows.length,2);assert.equal(releases,1);
+});
+
 test("la recepción física guarda anexos privados con hash, versión, receptor y fecha",()=>{
  const f=extract(source,"registerPhysicalFormReception");
  for(const pattern of [/createPrivateRequestAttachmentWithIntegrity_/ ,/registerDocumentEvidence_/,/DriveUrl: ""/,/SHA256:/,/VersionFormulario:/,/FuncionarioReceptor:/,/FechaRecepcionFisica:/,/PersonaPresenta:/,/IdempotencyKey:/,/REQUEST_FORM_VERSION_MISMATCH/]) assert.match(f,pattern);
