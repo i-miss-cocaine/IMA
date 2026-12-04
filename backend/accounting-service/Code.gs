@@ -15691,31 +15691,10 @@ function withInventoryValuationReadAccess_(payload, action, callback) {
  const p=payload&&typeof payload==="object"?payload:{},actor=catalogActor_(p,false);
  const permission=validateRolePermission(actor,action,p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
- function assertInstitutionWideScope_(verifiedActor) {
-  const scopePayload=Object.assign({},p);
-  delete scopePayload.activeDepartmentId;
-  delete scopePayload.__imaVerifiedAccountingIdentity;
-  delete scopePayload.__imaVerifiedDepartmentScope;
-  const scope=getVerifiedAccountingDepartmentScope_(scopePayload,SpreadsheetApp.openById(SPREADSHEET_ID),verifiedActor);
-  if(!scope||scope.valid!==true||scope.authorized!==true||scope.institutionWide!==true)
-   throw new Error("INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED");
- }
- assertInstitutionWideScope_(actor);
- const lock=LockService.getScriptLock();
- if(!lock.tryLock(10000))throw new Error("CONCURRENT_UPDATE_RETRY");
- try{
-  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
-  const lockedActor=catalogActor_(p,false);
-  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||
-     String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))
-   throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(lockedActor,action,p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  assertInstitutionWideScope_(lockedActor);
-  return callback(p,lockedActor);
- }finally{lock.releaseLock();}
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+ inventoryAssertInstitutionWideScope_(p,ss,actor,"INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED");
+ return callback(p,actor);
 }
-
 function getValuatedInventoryReportLocked_(p, actor) {
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),rows=inventoryValuationReportRows_(ss,p),
   totalCantidad=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.cantidad,0)),
@@ -16349,17 +16328,16 @@ function inventoryAssertDepartmentScope_(payload,ss,actor,departmentValue) {
  return {scope:scope,department:department};
 }
 
-function inventoryAssertInstitutionWideScope_(payload, ss, actor) {
+function inventoryAssertInstitutionWideScope_(payload, ss, actor, errorCode) {
  const scopePayload=Object.assign({},payload||{});
  delete scopePayload.activeDepartmentId;
  delete scopePayload.__imaVerifiedAccountingIdentity;
  delete scopePayload.__imaVerifiedDepartmentScope;
  const scope=getVerifiedAccountingDepartmentScope_(scopePayload,ss,actor);
  if(!scope||scope.valid!==true||scope.authorized!==true||scope.institutionWide!==true)
-  throw new Error(scope&&scope.code||"INVENTORY_INSTITUTION_SCOPE_REQUIRED");
+  throw new Error(errorCode||scope&&scope.code||"INVENTORY_INSTITUTION_SCOPE_REQUIRED");
  return scope;
 }
-
 function inventoryAccount_(ss,code,expectedType) {
  const sh=getOrCreateSheet(ss,"PlanCuentas"),rows=sh.getDataRange().getValues().slice(1),matches=rows.filter(r=>String(r[1]||"").trim()===String(code));
  if(matches.length!==1||String(matches[0][5]||"Activa")!=="Activa"||String(matches[0][3]||"").toLowerCase()!==String(expectedType).toLowerCase())throw new Error("INVENTORY_ACCOUNT_NOT_CONFIGURED:"+code);

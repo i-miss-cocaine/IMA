@@ -17,7 +17,7 @@ function context(options={}){
  const stats={actorCalls:0,permissionCalls:[],scopeCalls:[],lockAttempts:0,releases:0,reportCalls:0,createFileCalls:0,sharingCalls:0,trashed:false};
  let sharing="INHERITED";
  const file={
-  setSharing:(access,permission)=>{stats.sharingCalls++;if(options.sharingFails)throw new Error("sharing failed");sharing=access;},
+  setSharing:()=>{stats.sharingCalls++;if(options.sharingFails)throw new Error("sharing failed");sharing="PRIVATE";},
   getSharingAccess:()=>options.sharingUnconfirmed?"INHERITED":sharing,
   setTrashed:()=>{stats.trashed=true;},getId:()=>"FILE-REPORT-1",getUrl:()=>"https://drive.google.com/file/d/FILE-REPORT-1/view",getName:()=>"inventario-valorizado.pdf"
  };
@@ -27,59 +27,60 @@ function context(options={}){
   SpreadsheetApp:{openById:()=>({})},SPREADSHEET_ID:"SS-1",
   getVerifiedAccountingDepartmentScope_:(p,ss,a)=>{stats.scopeCalls.push({activeDepartmentId:p.activeDepartmentId,actor:a.userId});const seq=options.scopeSequence;const allowed=seq?!!seq[Math.min(stats.scopeCalls.length-1,seq.length-1)]:options.institutionWide!==false;return{valid:allowed,authorized:allowed,institutionWide:allowed};},
   LockService:{getScriptLock:()=>({tryLock:()=>{stats.lockAttempts++;return options.locked!==false;},releaseLock:()=>{stats.releases++;}})},
-  getValuatedInventoryReportLocked_:(p,a)=>{stats.reportCalls++;return report;},
+  getValuatedInventoryReportLocked_:()=>{stats.reportCalls++;return report;},
   HtmlService:{createHtmlOutput:()=>({getAs:()=>({setName:()=>({})})})},
   MimeType:{PDF:"application/pdf"},
   getParentDriveFolder:()=>({createFile:()=>{stats.createFileCalls++;return file;}}),
   DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"}}
  };
- vm.runInNewContext(["withInventoryValuationReadAccess_","getValuatedInventoryReport","exportValuatedInventoryReportCSV","exportValuatedInventoryReportPDF"].map(extractFunction).join("\n"),ctx);
+ vm.runInNewContext(["inventoryAssertInstitutionWideScope_","withInventoryValuationReadAccess_","getValuatedInventoryReport","exportValuatedInventoryReportCSV","exportValuatedInventoryReportPDF"].map(extractFunction).join("\n"),ctx);
  return{ctx,stats,file};
 }
-test("el reporte valorizado exige permiso explícito antes de adquirir lock",()=>{
+test("el reporte valorizado exige permiso explícito antes de consultar el alcance o los datos",()=>{
  const c=context({permission:false});
  assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/ROLE_PERMISSION_DENIED/);
+ assert.equal(c.stats.scopeCalls.length,0);
  assert.equal(c.stats.lockAttempts,0);
  assert.equal(c.stats.reportCalls,0);
 });
-test("el reporte valorizado revalida el permiso después del lock",()=>{
- const c=context({permissionSequence:[true,false]});
- assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/ROLE_PERMISSION_DENIED/);
- assert.equal(c.stats.permissionCalls.length,2);
- assert.equal(c.stats.reportCalls,0);
- assert.equal(c.stats.releases,1);
-});
-test("el reporte valorizado rechaza cambio de identidad durante la adquisición del lock",()=>{
+test("el reporte reutiliza una sola identidad y autorización en el límite de acción",()=>{
  const first={userId:"STORE-1",role:"Almacenista",institutionId:"INST-1"};
  const changed={userId:"STORE-2",role:"Almacenista",institutionId:"INST-1"};
- const c=context({actorSequence:[first,changed]});
- assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/VERIFIED_IDENTITY_CHANGED/);
- assert.equal(c.stats.reportCalls,0);
- assert.equal(c.stats.releases,1);
-});
-test("el reporte valorizado usa el actor revalidado y libera el lock",()=>{
- const c=context();
- const result=c.ctx.getValuatedInventoryReport({fechaCorte:"2026-11-30"});
+ const c=context({actorSequence:[first,changed],permissionSequence:[true,false],scopeSequence:[true,false]});
+ const result=c.ctx.getValuatedInventoryReport({});
  assert.equal(result.status,"success");
+ assert.equal(c.stats.actorCalls,1);
+ assert.deepEqual(c.stats.permissionCalls,["getValuatedInventoryReport"]);
+ assert.equal(c.stats.scopeCalls.length,1);
+ assert.equal(c.stats.lockAttempts,0);
+ assert.equal(c.stats.releases,0);
  assert.equal(c.stats.reportCalls,1);
- assert.deepEqual(c.stats.permissionCalls,["getValuatedInventoryReport","getValuatedInventoryReport"]);
- assert.equal(c.stats.releases,1);
 });
-test("la exportación CSV requiere su propio permiso, no hereda el permiso de consulta",()=>{
- const c=context({permission:false});
- assert.throws(()=>c.ctx.exportValuatedInventoryReportCSV({}),/ROLE_PERMISSION_DENIED/);
+test("el reporte y las exportaciones requieren alcance institucional y omiten el departamento activo",()=>{
+ const c=context({institutionWide:false});
+ assert.throws(()=>c.ctx.getValuatedInventoryReport({activeDepartmentId:"DEP-A"}),/INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED/);
+ assert.equal(c.stats.scopeCalls.length,1);
+ assert.equal(c.stats.scopeCalls[0].activeDepartmentId,undefined);
  assert.equal(c.stats.reportCalls,0);
  assert.equal(c.stats.lockAttempts,0);
 });
-test("la exportación CSV valida su acción y devuelve el contenido autorizado",()=>{
+test("la exportación CSV requiere su propio permiso y no hereda el permiso de consulta",()=>{
+ const c=context({permission:false});
+ assert.throws(()=>c.ctx.exportValuatedInventoryReportCSV({}),/ROLE_PERMISSION_DENIED/);
+ assert.deepEqual(c.stats.permissionCalls,["exportValuatedInventoryReportCSV"]);
+ assert.equal(c.stats.reportCalls,0);
+ assert.equal(c.stats.lockAttempts,0);
+});
+test("la exportación CSV valida una vez su acción y devuelve el contenido autorizado",()=>{
  const c=context();
  const result=c.ctx.exportValuatedInventoryReportCSV({});
  assert.equal(result.status,"success");
  assert.equal(result.filename,"inventario-valorizado-2026-11-30.csv");
  assert.ok(result.csv.includes("Artículo"));
- assert.deepEqual(c.stats.permissionCalls,["exportValuatedInventoryReportCSV","exportValuatedInventoryReportCSV"]);
+ assert.deepEqual(c.stats.permissionCalls,["exportValuatedInventoryReportCSV"]);
+ assert.equal(c.stats.scopeCalls.length,1);
  assert.equal(c.stats.reportCalls,1);
- assert.equal(c.stats.releases,1);
+ assert.equal(c.stats.lockAttempts,0);
 });
 test("la exportación PDF fuerza privacidad antes de exponer el enlace",()=>{
  const c=context();
@@ -88,35 +89,20 @@ test("la exportación PDF fuerza privacidad antes de exponer el enlace",()=>{
  assert.equal(c.stats.createFileCalls,1);
  assert.equal(c.stats.sharingCalls,1);
  assert.equal(result.fileId,"FILE-REPORT-1");
- assert.equal(c.stats.releases,1);
+ assert.equal(c.stats.lockAttempts,0);
 });
 test("la exportación PDF elimina el archivo si no puede garantizar privacidad",()=>{
  const c=context({sharingFails:true});
  const result=c.ctx.exportValuatedInventoryReportPDF({});
  assert.equal(result.code,"INVENTORY_PDF_PRIVACY_ENFORCEMENT_FAILED");
  assert.equal(c.stats.trashed,true);
- assert.equal(c.stats.releases,1);
-});
-
-test("el reporte y las exportaciones valorizadas se limitan a alcance institucional verificado",()=>{
- const c=context({institutionWide:false});
- assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED/);
- assert.equal(c.stats.scopeCalls.length,1);
  assert.equal(c.stats.lockAttempts,0);
- assert.equal(c.stats.reportCalls,0);
-});
-test("el alcance institucional se revalida después del lock",()=>{
- const c=context({scopeSequence:[true,false]});
- assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED/);
- assert.equal(c.stats.scopeCalls.length,2);
- assert.equal(c.stats.reportCalls,0);
- assert.equal(c.stats.releases,1);
 });
 test("un rol institucional puede consultar aunque tenga un departamento activo seleccionado",()=>{
  const c=context();
  const result=c.ctx.getValuatedInventoryReport({activeDepartmentId:"DEP-A"});
  assert.equal(result.status,"success");
- assert.equal(c.stats.scopeCalls.length,2);
+ assert.equal(c.stats.scopeCalls.length,1);
  assert.ok(c.stats.scopeCalls.every(call=>call.activeDepartmentId===undefined));
  assert.equal(c.stats.reportCalls,1);
 });
