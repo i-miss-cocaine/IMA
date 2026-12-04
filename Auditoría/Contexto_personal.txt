@@ -409,3 +409,12 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - Node local 22.16.0: 5/5 pruebas focalizadas PASS sobre el código extraído; 19/19 contratos de modalidades en harness V8 separado.
 - BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, PDF real y papel.
 - Siguiente tarea del Plan Maestro: TASK-139 / PM-01 / F40-21 / P0 / orden 1. TASK-153 satisface el requisito concreto de propiedad departamental para esta tarea; sus límites globales permanecen pendientes. TASK-103 continúa PM-01 / orden 2.
+
+### Continuidad técnica C3.031 — TASK-139 / F40-21 cerrada; TASK-103 siguiente
+- Se retomó la sesión IMA-ITER-20261203-027 desde el HEAD real bc7d131abf141f037cfaa9345328a9483fef0818; el checkpoint C3.030 quedó registrado en 88b8695dade9bed9db31414961c9b9e515c090d4 y la rama estaba 86 commits por delante. Se preservó y auditó el trabajo existente.
+- TASK-139 quedó cerrada en código/CI: matriz de 18 operaciones, dimensiones ABAC, excepciones temporales, DENY prevalente, herencia configurable con default estricto, auditoría, revocación sin borrado de historial, UI de matriz/simulación y validación backend en USER/ACADEMIC/ACCOUNTING.
+- Se corrigió la incompatibilidad de ConfiguracionInstitucional para esquemas canónicos y Clave/Valor legados sin modificar filas/encabezados preexistentes; se corrigió además actorRole no definido en registerPhysicalFormReception.
+- Commits: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b.
+- CI: Developer Service Registry run 47290256873 SUCCESS (1,254/1,254 Node, 13/13 node --check, diff-check PASS); IMA Critical Data Operations run 47289349088 SUCCESS (109+14+11 contratos, 13/13 node --check, diff-check PASS). Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
+- BETA-FUNC-167 Pendiente para despliegues Apps Script/Sheets/Drive y verificación real con usuarios sintéticos. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente: TASK-103 / F33-04, PM-01, P0, orden 2; auditar LocalStorage y BorradoresTramites antes de implementar.

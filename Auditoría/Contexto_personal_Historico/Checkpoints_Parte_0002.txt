@@ -1,24 +1,4 @@
 ===============================================================================
-C3.021 — IMA-ITER-20261203-018
-===============================================================================
-- Objetivo cerrado: TASK-087 / F30-Task05 — simulación de impacto y restauración selectiva segura de respaldos.
-- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
-- HEAD de entrada: 3579be5157743a27101bbb214dc543f22040d764 (cierre documental C3.020).
-- Implementación: `backend/academic-service/Code.gs` añade validación SHA-256/JSON/metadata, comparación granular por dataset, selección por grupos, resumen de altas/ausencias/modificaciones/colisiones, compatibilidad de esquema, hojas opcionales, dependencias salientes y entrantes, preservación configurable de calificaciones, simulación persistida, confirmación reforzada, ScriptLock, revalidación antes/después del pre-backup, verificación del pre-backup antes de escribir, suite posterior y rollback.
-- Seguridad y regresión: una fila viva que referencia un ID que desaparecería bloquea la restauración aunque el dataset dependiente no se seleccione; referencias ambiguas, checksum inválido, ID duplicado, esquema incompatible, preview vencido/obsoleto y pre-backup inválido fallan cerrados. La repetición de una simulación RESTORED es idempotente. El fallo posterior restaura el snapshot previo y se audita.
-- Pruebas: `tests/contracts/academic-backup-restore-dry-run.contract.test.js` cubre checksum/tampering, spreadsheet ajeno, diff, esquema, IDs duplicados, dependencias entrantes/salientes, selección por grupos, hojas vacías, preview no destructivo, preservación histórica, stale preview, escritura concurrente durante pre-backup, pre-backup inválido, rollback e idempotencia.
-- CI final: GitHub Actions run 47104866832, SHA exacto 0b07a1bc04ce4da596f2b8a3c6b91837fc1fd801 — SUCCESS; 49/49 pruebas Node PASS; 4/4 `node --check` PASS; `git diff --check HEAD^ HEAD` PASS y diff acotado de TASK-087 desde el HEAD de entrada C3.020 PASS; runner Node.js 24.
-- La comprobación inicial de diff global base→rama encontró whitespace histórico en archivos anteriores a esta tarea. No se modificaron esos archivos; el workflow se ajustó a comprobar el diff de esta tarea desde el HEAD de entrada, y esa comprobación pasó.
-- Node CLI local NOT RUN por no disponer de checkout/runtime local. Node, sintaxis y diff de tarea se verificaron en GitHub Actions remoto; no se atribuye ejecución local.
-- Archivos funcionales: `backend/academic-service/Code.gs`, `tests/contracts/academic-backup-restore-dry-run.contract.test.js`, `.github/workflows/accounting-import-batch-resume.yml`. Registros: Plan Maestro, Pendientes, índice/checkpoints, changueslogs y BETA-FUNC-160.
-- Estado beta: BETA-FUNC-160 Pendiente; requiere deployment ACADEMIC privado, Spreadsheet/Drive aislados y usuarios sintéticos. No bloquea cierre de código/CI.
-- HEAD funcional/CI: 0b07a1bc04ce4da596f2b8a3c6b91837fc1fd801. Rama base verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
-- Siguiente tarea elegible: TASK-132 / F39-Task01 (PM-04, P0, orden 1), inventario documental legado. Se verificó que el catálogo de departamentos, ámbito departamental, resolución de departamento y control de roles/permisos ya existen. El backend de inventario está parcialmente implementado; queda la interfaz de registro, edición, filtros y exportación. TASK-093/094 siguen detrás de F31-Task01/02.
-===============================================================================
-
-
-
-===============================================================================
 C3.022 — IMA-ITER-20261203-019
 ===============================================================================
 - Objetivo cerrado: TASK-132 / F39-Task01 — inventario documental institucional y clasificación de archivos legados.
@@ -184,4 +164,23 @@ C3.030 — IMA-ITER-20261203-027
 - Cierre TASK-102: código y contratos Node/CI completados; no se declara verificación real de despliegue ni impresión.
 - Selección: TASK-139 / PM-01 / F40-21 / P0 / orden 1 es la siguiente tarea elegible. El requisito concreto de propiedad departamental de TASK-153 está cubierto por ResourceOwnership/assertRecordOwnership en USER y sus consumidores ACADEMIC/ACCOUNTING; TASK-153 conserva límites globales pendientes. TASK-103 permanece PM-01 / orden 2.
 - Rama base verificada sin modificaciones: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================
+
+===============================================================================
+C3.031 — IMA-ITER-20261203-027
+===============================================================================
+- Objetivo cerrado en código/CI: TASK-139 / F40-21 — control granular de permisos por operación documental.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
+- Checkpoint anterior: C3.030; commit de registro del checkpoint: 88b8695dade9bed9db31414961c9b9e515c090d4. HEAD funcional consignado en C3.030: bdf757aa3af75cccec6c2debeb308107200f8cd3.
+- HEAD real al reanudar: bc7d131abf141f037cfaa9345328a9483fef0818, 86 commits por delante del commit de registro C3.030. Se revisó la divergencia y se conservaron los cambios existentes; no se reinició ni revirtió trabajo válido.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Alcance verificado: 18 operaciones documentales independientes; reglas por servicio/rol/usuario/categoría/sensibilidad/departamento/relación/documento; excepciones temporales con expiración y motivo; DENY explícito prevalente; herencia estricta por defecto y herencia jerárquica solo expresa; auditoría de cambios; revocación sin borrar historial e invalidación de versión de seguridad; matriz UI y simulación de permisos efectivos con procedencia; guards estrictos en USER, ACADEMIC y ACCOUNTING.
+- Corrección de compatibilidad: el adaptador de ConfiguracionInstitucional reconoce el esquema canónico y el legado Clave/Valor/Estado/ActualizadoPor/ActualizadoEn. Si no hay columna de institución, usa clave tenant-scoped; si existe, filtra por InstitutionID. Conserva encabezados y filas preexistentes. El diagnóstico Developer acepta ambos esquemas.
+- Corrección de regresión encontrada al completar los contratos: registerPhysicalFormReception referenciaba actorRole no definido después del lock; se corrigió para usar el rol verificado y se completaron fixtures de dependencias sin retirar escenarios.
+- Commits de esta continuación: 2375f421701eb3090dce3346a151556dd71c23c4 (adaptador de configuración y contratos); 66bb14684463a5a08307712006529f69232df910 (revalidación de rol y harnesses); 6c369f6a14f09fab354842a8a3b1c2baf1f7319b (8 contratos de aceptación adicionales).
+- Developer Service Registry run 47289348955 SUCCESS: 1,246/1,246 Node PASS; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 109/109 + 14/14 + 11/11 contratos PASS; 13/13 node --check; git diff --check PASS. Verificación ampliada Developer Service Registry run 47290256873 SUCCESS sobre SHA 6c369f6: 1,254/1,254 Node PASS; 13/13 node --check; git diff --check PASS. Node.js 24.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; las pruebas y verificaciones se ejecutaron en GitHub Actions remoto. No se etiqueta como ejecución local.
+- Estado: TASK-139 cerrada en código/CI. BETA-FUNC-167 queda Pendiente para despliegues reales Apps Script, Sheets, Drive y verificación de interfaz/operaciones con usuarios sintéticos.
+- HEAD funcional y de contratos: 6c369f6a14f09fab354842a8a3b1c2baf1f7319b. El commit documental de este checkpoint se confirma al publicar.
+- Siguiente tarea elegible: TASK-103 / F33-04 — persistencia de borradores en servidor y sincronización multidispositivo, PM-01, P0, orden 2. Auditar primero LocalStorage y la hoja BorradoresTramites antes de implementar.
 ===============================================================================

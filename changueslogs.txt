@@ -5657,3 +5657,10 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - BETA-FUNC-166 permanece pendiente para integración Apps Script/Drive/Sheets/PDF e impresión física.
 - Siguiente tarea elegible: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda en orden 2. TASK-153 satisface el requisito concreto de propiedad departamental; no se cierra su alcance global.
 - HEAD funcional/pruebas bdf757aa3af75cccec6c2debeb308107200f8cd3; rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+
+[2026-12-04] C3.031 — TASK-139 / F40-21 cerrada en código/CI
+- Se revisó la implementación documental existente en USER, ACADEMIC, ACCOUNTING, Developer y la matriz UI; se completó la compatibilidad con ConfiguracionInstitucional canónica y legado sin sobrescribir datos/encabezados.
+- Se cubrieron 18 operaciones atómicas, dimensiones ABAC, excepciones temporales, DENY prevalente, herencia estricta por defecto, bitácora, revocación sin borrado de historial, invalidación de seguridad y simulación efectiva con procedencia. Se corrigió actorRole indefinido en recepción física y se completaron fixtures.
+- Commits de la continuación: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b.
+- Developer Service Registry run 47290256873 SUCCESS: 1,254/1,254 Node PASS; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 109+14+11 contratos PASS; 13/13 node --check; diff-check PASS. Node CLI local NOT RUN por DNS; evidencia CI/REMOTO Node.js 24.
+- BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales y usuarios sintéticos. TASK-103 / F33-04 queda como siguiente tarea elegible PM-01/P0/orden 2.

@@ -3694,7 +3694,7 @@
 ---
 
 <!-- ID: TASK-139 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-139] [P0] Completar el control granular de permisos por operación documental (F40-21)
+### [x] [TASK-139] [P0] Completar el control granular de permisos por operación documental (F40-21)
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 1 (Matriz base de autorización por operación)
@@ -3724,15 +3724,19 @@
   3. *Parametrización en caso de disputa de políticas:*
      - Parámetro en `ConfiguracionInstitucional`: `POLITICA_HERENCIA_PERMISOS_DOCUMENTALES`: `ESTRICTA_SIN_HERENCIA` (por defecto) vs. `HERENCIA_JERARQUICA_EXPRESA`.
 - **Criterios de Aceptación:**
-  - [ ] Conceder consulta de metadatos sin descarga permite ver la ficha descriptiva pero deniega la obtención del binario.
-  - [ ] Conceder vista previa sin edición permite visualizar el documento pero bloquea la sustitución de archivos.
-  - [ ] Conceder descarga sin modificación permite obtener el archivo pero bloquea la alteración de su contenido.
-  - [ ] Conceder aprobación sin administración de permisos permite autorizar el trámite sin alterar la matriz de acceso.
-  - [ ] Al revocar un permiso, las nuevas operaciones quedan denegadas de inmediato.
-  - [ ] Intentos de ejecutar una operación no autorizada directamente contra el backend devuelven denegación de acceso.
-  - [ ] La consulta de permisos efectivos muestra con claridad las autorizaciones aplicables y su procedencia.
+  - [x] Conceder consulta de metadatos sin descarga permite ver la ficha descriptiva pero deniega la obtención del binario.
+  - [x] Conceder vista previa sin edición permite visualizar el documento pero bloquea la sustitución de archivos.
+  - [x] Conceder descarga sin modificación permite obtener el archivo pero bloquea la alteración de su contenido.
+  - [x] Conceder aprobación sin administración de permisos permite autorizar el trámite sin alterar la matriz de acceso.
+  - [x] Al revocar un permiso, las nuevas operaciones quedan denegadas de inmediato.
+  - [x] Intentos de ejecutar una operación no autorizada directamente contra el backend devuelven denegación de acceso.
+  - [x] La consulta de permisos efectivos muestra con claridad las autorizaciones aplicables y su procedencia.
 - **Dependencias:** Matriz de roles y autorización existente.
-- **Estado:** [ ] Pendiente
+- **Estado:** [x] Completada en código/CI; BETA-FUNC-167 pendiente para validación real.
+
+- **Resolución C3.031:** matriz de 18 operaciones independientes y reglas por servicio, rol, usuario, categoría, sensibilidad, departamento, relación y documento; excepciones temporales con vencimiento/motivo; DENY prevalente; herencia estricta por defecto y jerárquica solo expresa; matriz UI, simulación efectiva con procedencia, bitácora institucional, revocación sin borrar historial e invalidación de seguridad; validación estricta en USER/ACADEMIC/ACCOUNTING.
+- **Compatibilidad:** ConfiguracionInstitucional acepta esquema canónico y legado Clave/Valor, preservando filas y encabezados; aislamiento por InstitutionID o clave tenant-scoped.
+- **Evidencia:** Developer Service Registry run 47290256873 (1,254/1,254 Node PASS, 13/13 node --check, diff-check PASS); IMA Critical Data Operations run 47289349088 (109+14+11 PASS, 13/13 node --check, diff-check PASS). Node CLI local NOT RUN por DNS; CI/REMOTO.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6066-6103; clave TASK-140; asignación única: Secretaria -->
 
