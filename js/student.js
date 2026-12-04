@@ -996,47 +996,202 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    function escapeStudentCorrectionHtml(value) {
+        return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, function(character) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character];
+        });
+    }
+
+    function readStudentCorrectionFile(file) {
+        return new Promise(function(resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function() { resolve(String(reader.result || '')); };
+            reader.onerror = function() { reject(new Error('No se pudo leer el archivo seleccionado.')); };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function openStudentFormCorrectionModal(solicitudId) {
+        var response = await fetchApi('USER', 'getFormCorrectionContext', { solicitudId: solicitudId });
+        var context = response && response.data ? response.data : response;
+        if (!context || context.status !== 'success') throw new Error(context && (context.code || context.message) || 'No se pudo recuperar la subsanación.');
+        var observations = Array.isArray(context.observacionesCampos) ? context.observacionesCampos : [];
+        var editableFields = Object.create(null), editableDocuments = Object.create(null);
+        observations.forEach(function(item) {
+            if (['Pendiente', 'No_Subsanada'].indexOf(String(item.estado || '')) === -1) return;
+            (item.campoIds || []).forEach(function(id) { editableFields[String(id)] = true; });
+            if (item.campoId) editableFields[String(item.campoId)] = true;
+            if (item.tipo === 'DOCUMENTO' && item.documentoId) editableDocuments[String(item.documentoId)] = true;
+        });
+        var definition;
+        try { definition = typeof context.definicionJSON === 'string' ? JSON.parse(context.definicionJSON || '{}') : context.definicionJSON || {}; }
+        catch (_) { throw new Error('La definición del formulario no es válida.'); }
+        var sections = Array.isArray(definition.secciones) ? definition.secciones : (Array.isArray(definition.sections) ? definition.sections : []);
+        var fields = [];
+        sections.forEach(function(section) {
+            (Array.isArray(section.campos) ? section.campos : (Array.isArray(section.fields) ? section.fields : [])).forEach(function(field) {
+                fields.push({ field: field, section: section });
+            });
+        });
+        (Array.isArray(definition.campos) ? definition.campos : []).forEach(function(field) { fields.push({ field: field, section: null }); });
+        var modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-[250] flex items-center justify-center bg-slate-950/70 p-3';
+        modal.innerHTML = '<div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl p-5 space-y-4">' +
+            '<div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-black text-slate-900">Subsanar solicitud ' + escapeStudentCorrectionHtml(solicitudId) + '</h3>' +
+            '<p class="text-xs text-slate-500">Versión de respuestas ' + escapeStudentCorrectionHtml(context.versionRespuestas) + ' · Fecha límite: ' + escapeStudentCorrectionHtml(context.fechaLimiteSubsanacion || 'No indicada') + '</p></div>' +
+            '<button type="button" data-correction-close class="rounded-lg px-3 py-2 bg-slate-100 text-slate-700 font-bold">Cerrar</button></div>' +
+            '<div data-correction-observations class="space-y-2"></div><div data-correction-fields class="space-y-3"></div>' +
+            '<div data-correction-documents class="space-y-3"></div><div class="space-y-1"><label class="text-xs font-bold text-slate-700">Respuesta general (si la observación es general)</label>' +
+            '<textarea data-correction-general rows="3" class="w-full rounded-xl border border-slate-300 p-3 text-sm" placeholder="Explique la subsanación general solicitada"></textarea></div>' +
+            '<div class="flex justify-end gap-2 pt-2 border-t"><button type="button" data-correction-close class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancelar</button>' +
+            '<button type="button" data-correction-submit class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Enviar subsanación</button></div>' +
+            '<p data-correction-status class="text-xs text-slate-500" aria-live="polite"></p></div>';
+        document.body.appendChild(modal);
+        var observationNode = modal.querySelector('[data-correction-observations]');
+        observations.forEach(function(item) {
+            var card = document.createElement('div');
+            card.className = 'rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs';
+            var title = item.tipo === 'CAMPO' ? ('Campo: ' + item.campoId) : item.tipo === 'SECCION' ? ('Sección: ' + item.seccionId) : item.tipo === 'DOCUMENTO' ? ('Documento: ' + item.documentoId) : 'Observación general';
+            card.textContent = title + ' · ' + String(item.estado || '') + ' — ' + String(item.instruccion || item.motivo || '');
+            observationNode.appendChild(card);
+        });
+        var fieldsNode = modal.querySelector('[data-correction-fields]');
+        fields.forEach(function(entry) {
+            var field = entry.field || {}, id = String(field.id || field.campoId || '');
+            if (!id) return;
+            var editable = editableFields[id] === true;
+            var wrapper = document.createElement('div');
+            wrapper.className = 'rounded-xl border border-slate-200 p-3 space-y-1';
+            var label = document.createElement('label');
+            label.className = 'block text-xs font-bold text-slate-700';
+            label.textContent = String(field.label || field.etiqueta || field.nombre || id) + (editable ? ' · Campo observado' : ' · Solo lectura');
+            wrapper.appendChild(label);
+            var type = String(field.type || field.tipo || 'text').toLowerCase();
+            var value = (context.respuestasFormularioJSON || {})[id];
+            var control;
+            if (type === 'textarea' || type === 'longtext') {
+                control = document.createElement('textarea'); control.rows = 3; control.value = value === undefined || value === null ? '' : String(value);
+            } else if (type === 'select' || type === 'dropdown') {
+                control = document.createElement('select');
+                var options = Array.isArray(field.options) ? field.options : (Array.isArray(field.opciones) ? field.opciones : []);
+                options.forEach(function(option) {
+                    var optionValue = typeof option === 'object' ? String(option.value || option.id || option.label || '') : String(option);
+                    var optionLabel = typeof option === 'object' ? String(option.label || option.nombre || optionValue) : String(option);
+                    var node = document.createElement('option'); node.value = optionValue; node.textContent = optionLabel; control.appendChild(node);
+                });
+                control.value = value === undefined || value === null ? '' : String(value);
+            } else if (type === 'checkbox' || type === 'boolean') {
+                control = document.createElement('input'); control.type = 'checkbox'; control.checked = value === true || String(value).toLowerCase() === 'true';
+            } else {
+                control = document.createElement('input');
+                control.type = ['email', 'number', 'date', 'tel', 'url'].indexOf(type) !== -1 ? type : 'text';
+                control.value = value === undefined || value === null ? '' : String(value);
+            }
+            control.className = 'w-full rounded-lg border border-slate-300 p-2 text-sm disabled:bg-slate-100 disabled:text-slate-500';
+            control.disabled = !editable;
+            if (editable) control.setAttribute('data-correction-field-id', id);
+            wrapper.appendChild(control);
+            fieldsNode.appendChild(wrapper);
+        });
+        var documentsNode = modal.querySelector('[data-correction-documents]');
+        var requirements = [];
+        try { requirements = JSON.parse(context.requisitosDocumentalesJSON || '[]'); } catch (_) {}
+        observations.filter(function(item) { return item.tipo === 'DOCUMENTO'; }).forEach(function(item) {
+            var documentId = String(item.documentoId || '');
+            var requirement = requirements.find(function(req) { return String(req.documentoId || req.id || req.codigo || '') === documentId; }) || {};
+            var wrapper = document.createElement('div'); wrapper.className = 'rounded-xl border border-slate-200 p-3 space-y-2';
+            var label = document.createElement('label'); label.className = 'block text-xs font-bold text-slate-700';
+            label.textContent = String(requirement.nombre || requirement.label || documentId) + ' · ' + String(item.estado || '');
+            wrapper.appendChild(label);
+            if (editableDocuments[documentId]) {
+                var file = document.createElement('input'); file.type = 'file'; file.className = 'block w-full text-xs';
+                var accept = Array.isArray(requirement.mimeTypes) ? requirement.mimeTypes.join(',') : '';
+                if (accept) file.accept = accept;
+                file.setAttribute('data-correction-document-id', documentId); wrapper.appendChild(file);
+            } else {
+                var locked = document.createElement('p'); locked.className = 'text-xs text-slate-500'; locked.textContent = 'Documento bloqueado; no requiere modificación en esta revisión.'; wrapper.appendChild(locked);
+            }
+            documentsNode.appendChild(wrapper);
+        });
+        function close() { modal.remove(); }
+        modal.querySelectorAll('[data-correction-close]').forEach(function(button) { button.addEventListener('click', close); });
+        modal.querySelector('[data-correction-submit]').addEventListener('click', async function() {
+            var button = this, status = modal.querySelector('[data-correction-status]');
+            button.disabled = true; status.textContent = 'Enviando subsanación...';
+            try {
+                var newResponses = JSON.parse(JSON.stringify(context.respuestasFormularioJSON || {}));
+                modal.querySelectorAll('[data-correction-field-id]').forEach(function(control) {
+                    var id = control.getAttribute('data-correction-field-id');
+                    newResponses[id] = control.type === 'checkbox' ? control.checked : control.value;
+                });
+                var attachments = [];
+                var fileControls = Array.from(modal.querySelectorAll('[data-correction-document-id]'));
+                for (var index = 0; index < fileControls.length; index++) {
+                    var file = fileControls[index].files && fileControls[index].files[0];
+                    if (file) attachments.push({ evidenciaGrupoId: fileControls[index].getAttribute('data-correction-document-id'),
+                        data: await readStudentCorrectionFile(file), nombre: file.name });
+                }
+                var result = await fetchApi('USER', 'submitFormCorrectionRevision', {
+                    solicitudId: solicitudId, versionRespuestas: context.versionRespuestas,
+                    respuestasFormularioJSON: newResponses, adjuntos: attachments,
+                    respuestaGeneral: modal.querySelector('[data-correction-general]').value,
+                    idempotencyKey: 'SUB-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+                });
+                if (!result || result.status !== 'success') throw new Error(result && (result.code || result.message) || 'No se pudo enviar la subsanación.');
+                status.textContent = result.message || 'Subsanación enviada.';
+                setTimeout(close, 600);
+                fetchAndRenderStudentAdministrativeRequests();
+            } catch (error) {
+                status.textContent = String(error.message || error);
+                button.disabled = false;
+            }
+        });
+    }
+
     function fetchAndRenderStudentAdministrativeRequests() {
         var container = document.getElementById('family-portal-requests-container');
         if (!container || !currentUser || !currentUser.userId) return;
-
+        if (!container.dataset.correctionListener) {
+            container.dataset.correctionListener = '1';
+            container.addEventListener('click', function(event) {
+                var button = event.target.closest('[data-form-correction-request]');
+                if (!button) return;
+                openStudentFormCorrectionModal(button.getAttribute('data-form-correction-request')).catch(function(error) {
+                    alert('No se pudo abrir la subsanación: ' + String(error.message || error));
+                });
+            });
+        }
         fetchApi('USER', 'getAdministrativeRequests', { userId: currentUser.userId })
             .then(function(res) {
-                if (res && res.status === 'success' && res.data) {
-                    var reqs = res.data;
-                    if (reqs.length === 0) {
-                        container.innerHTML = `
-                            <div class="col-span-2 text-center py-6 text-gray-400 italic text-xs border-2 border-dashed border-gray-100 rounded-2xl">
-                                No se registran trámites ni solicitudes administrativas pendientes.
-                            </div>
-                        `;
-                        return;
-                    }
-
-                    var html = '';
-                    reqs.slice(0, 4).forEach(function(item) {
-                        html += `
-                            <div class="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex flex-col justify-between">
-                                <div>
-                                    <div class="flex items-center justify-between mb-2">
-                                        <span class="text-xs font-bold text-gray-800">${item.tipoTramite}</span>
-                                        <span class="px-3 py-1 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 uppercase">${item.estado}</span>
-                                    </div>
-                                    <p class="text-[11px] text-gray-600 leading-relaxed mb-2">${item.descripcion}</p>
-                                    ${item.observacionesAdmin ? `<p class="text-[10px] text-indigo-600 font-medium italic">Nota Secretaría: ${item.observacionesAdmin}</p>` : ''}
-                                </div>
-                                <div class="mt-3 pt-2 border-t border-gray-100 text-[9px] font-bold text-gray-400">
-                                    <span>Solicitado el: ${item.fechaSolicitud ? window.IMARegionalFormatters.formatDate(item.fechaSolicitud) : 'N/A'}</span>
-                                </div>
-                            </div>
-                        `;
-                    });
-                    container.innerHTML = html;
+                if (!res || res.status !== 'success' || !Array.isArray(res.data)) return;
+                var reqs = res.data.slice().sort(function(a, b) {
+                    var aCorrection = String(a.estado || '').indexOf('Requiere') === 0 ? 0 : 1;
+                    var bCorrection = String(b.estado || '').indexOf('Requiere') === 0 ? 0 : 1;
+                    return aCorrection - bCorrection;
+                });
+                if (reqs.length === 0) {
+                    container.innerHTML = '<div class="col-span-2 text-center py-6 text-gray-400 italic text-xs border-2 border-dashed border-gray-100 rounded-2xl">No se registran trámites ni solicitudes administrativas pendientes.</div>';
+                    return;
                 }
+                var html = '';
+                reqs.slice(0, 4).forEach(function(item) {
+                    var correctionItems = Array.isArray(item.observacionesCampos) ? item.observacionesCampos : [];
+                    var needsCorrection = !!item.formId && correctionItems.some(function(observation) {
+                        return ['Pendiente', 'No_Subsanada'].indexOf(String(observation.estado || '')) !== -1;
+                    }) && String(item.estado || '').indexOf('Requiere') === 0;
+                    html += '<div class="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex flex-col justify-between"><div>' +
+                        '<div class="flex items-center justify-between mb-2"><span class="text-xs font-bold text-gray-800">' + escapeStudentCorrectionHtml(item.tipoTramite) + '</span>' +
+                        '<span class="px-3 py-1 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 uppercase">' + escapeStudentCorrectionHtml(item.estado) + '</span></div>' +
+                        '<p class="text-[11px] text-gray-600 leading-relaxed mb-2">' + escapeStudentCorrectionHtml(item.descripcion) + '</p>' +
+                        (item.observacionesAdmin ? '<p class="text-[10px] text-indigo-600 font-medium italic">Nota Secretaría: ' + escapeStudentCorrectionHtml(item.observacionesAdmin) + '</p>' : '') +
+                        '</div><div class="mt-3 pt-2 border-t border-gray-100 text-[9px] font-bold text-gray-400"><span>Solicitado el: ' +
+                        escapeStudentCorrectionHtml(item.fechaSolicitud ? window.IMARegionalFormatters.formatDate(item.fechaSolicitud) : 'N/A') + '</span>' +
+                        (needsCorrection ? '<button type="button" data-form-correction-request="' + escapeStudentCorrectionHtml(item.solicitudId) + '" class="mt-3 w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Subsanar campos observados</button>' : '') +
+                        '</div></div>';
+                });
+                container.innerHTML = html;
             })
-            .catch(function(err) {
-                console.log('Error al cargar trámites:', err);
-            });
+            .catch(function(err) { console.log('Error al cargar trámites:', err); });
     }
 
     function fetchAndRenderStudentAttendanceSummary() {
