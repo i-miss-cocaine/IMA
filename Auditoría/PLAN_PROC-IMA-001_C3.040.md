@@ -150,3 +150,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase C-6 completadas.md: CERRADA; 448,004 caracteres preservados en 29 segmentos exactos, máximo 15,992.
 - Restan 15 archivos pendientes estimados.
 - Siguiente: `METODOLOGIA_DESARROLLO.md`.
+
+
+## 23. Avance de PROC-IMA-001 — C3.058
+- Fase C-7 METODOLOGIA_DESARROLLO.md: CERRADA; 94,330 caracteres preservados en 9 segmentos semánticos, máximo 19,548.
+- Se conserva explícitamente la precedencia de `Normas_Desarollo.md` como única fuente de normas operativas.
+- Restan 14 archivos pendientes estimados.
+- Siguiente: `RECUPERACION/Pendientes_RECUPERADO.md`.

@@ -191,3 +191,25 @@ PROC-IMA-001 — Fase C-6: migración de `Auditoría/legacy/completadas.md`. Aud
 
 ## 3. Estado y continuidad
 Fase C-6 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 15 archivos pendientes. Siguiente: `METODOLOGIA_DESARROLLO.md`.
+
+
+# Checkpoint C3.058 — IMA-ITER-20261204-051
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `bb7626f147e4a3f8a9bdd4ba1a2eacd9560e2105`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-7: migración de `METODOLOGIA_DESARROLLO.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_METODOLOGIA_C3.058.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_METODOLOGIA_C3.058.md`.
+
+## 2. Implementación y pruebas
+- Original: 94,330 caracteres Unicode.
+- Segmentos: 9; máximo 19,548; longitudes 4,287, 15,651, 9,034, 16,653, 9,557, 8,453, 19,548, 3,593, 7,554.
+- Índice en la ruta original: 1,109 caracteres.
+- PASS: concatenación local exacta de todos los segmentos.
+- PASS: todos los segmentos e índice bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-7 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 14 archivos pendientes. Siguiente: `RECUPERACION/Pendientes_RECUPERADO.md`.
