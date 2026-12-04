@@ -135,11 +135,7 @@ test("saveExtracurricularActivity rechaza identidad revocada mientras espera loc
   Utilities:{getUuid:()=>"NEW-ACT"}
  };
  for(const name of ["getVerifiedRequestSessionClaims_","getVerifiedAcademicIdentity_","clearRequestAuthorizationContext_","saveExtracurricularActivity"]){
-  const matches=[...source.matchAll(new RegExp("^function "+name+"\\s*\\(","gm"))];
-  assert.equal(matches.length,1,name);
-  const start=matches[0].index,next=/^function [A-Za-z0-9_$]+\\s*\\(/gm;
-  next.lastIndex=start+10;const match=next.exec(source);
-  vm.runInNewContext(source.slice(start,match?match.index:source.length),context);
+  vm.runInNewContext(extract(academicSource,name),context);
  }
  assert.throws(()=>context.saveExtracurricularActivity({
   sessionToken:"SESSION-1",extracurricularId:"ACT-1",nombre:"Club",categoria:"Deporte",
