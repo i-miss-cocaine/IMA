@@ -103,3 +103,41 @@ test("los helpers de ausencia mantienen una sola declaración canónica", () => 
     assert.equal(count, 1, name + " no debe estar duplicada");
   }
 });
+
+test("la justificación de ausencia rechaza un cambio de submitter mientras espera el lock de escritura", () => {
+  let resolveCalls = 0;
+  let lockReleases = 0;
+  let appendCalls = 0;
+  const sheet = {
+    getDataRange: () => ({ getValues: () => [["SolicitudID","UserId","EstudianteID"]] }),
+    appendRow: () => { appendCalls++; },
+    getLastColumn: () => 3
+  };
+  const context = {
+    SPREADSHEET_ID:"INST-1",
+    resolveVerifiedRequestSubmitter_: () => {
+      resolveCalls++;
+      return resolveCalls === 1
+        ? { userId:"USR-A", estudianteId:"STU-A", role:"Estudiante" }
+        : { userId:"USR-B", estudianteId:"STU-B", role:"Estudiante" };
+    },
+    LockService: { getScriptLock: () => ({
+      waitLock: () => {},
+      releaseLock: () => { lockReleases++; }
+    }) },
+    SpreadsheetApp: { openById: () => ({}) },
+    getOrCreateSheet: () => sheet,
+    ensureUserAbsenceRequestSchema_: () => ({
+      EstudianteID:2, FechaAfectada:13, FechasAfectadasJSON:14,
+      Periodo:15, JustificacionID:12
+    })
+  };
+  vm.runInNewContext(extract("submitStudentAbsenceJustification"), context);
+  assert.throws(() => context.submitStudentAbsenceJustification({
+    estudianteId:"STU-A", fechaAusencia:"2026-12-04", periodo:"2026",
+    motivo:"Reposo médico"
+  }), /REQUEST_SUBMITTER_SCOPE_CHANGED/);
+  assert.equal(resolveCalls, 2);
+  assert.equal(lockReleases, 2);
+  assert.equal(appendCalls, 0);
+});
