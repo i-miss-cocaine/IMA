@@ -45,6 +45,7 @@ function makeContext(role, userId) {
   const context = {
     SPREADSHEET_ID: "SS-1",
     getVerifiedAccountingIdentity_: () => { stats.identityCalls++; return actor; },
+    assertDocumentOperationPermission_: () => ({authorized:true,decision:{source:"TEST_STUB"}}),
     LockService: { getScriptLock: () => ({ tryLock: () => { stats.lockAttempts++; return true; }, releaseLock: () => { stats.releases++; } }) },
     getDynamicPermissionsForRole: () => true,
     getVerifiedAccountingDepartmentScope_: () => {
