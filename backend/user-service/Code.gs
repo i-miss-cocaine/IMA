@@ -10574,7 +10574,7 @@ function getStudentAbsenceJustifications(payload) {
     estudianteId = verifiedStudentUserId;
   }
 
-  const res = getAdministrativeRequests({ userId: userId, estudianteId: estudianteId, sessionToken: request.sessionToken });
+  const res = getAdministrativeRequests(Object.assign({}, request, { userId: userId, estudianteId: estudianteId }));
   if (!res || res.status !== "success") return res || { status: "error", code: "ABSENCE_JUSTIFICATION_READ_FAILED" };
   const justs = (res.data || []).filter(row => row.tipoTramite === "Justificación de Ausencia");
   return { status: "success", justificantes: justs };
@@ -10619,10 +10619,21 @@ function reviewAbsenceJustification(payload) {
   const solicitudId = String(p.solicitudId || "").trim();
   if (!actorId || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (["Secretaría", "Director", "Subdirector", "Administrador"].indexOf(actorRole) === -1) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
+  if (typeof validateRolePermission === "function") {
+    var initialPermission = validateRolePermission("reviewAbsenceJustification", p);
+    if (!initialPermission || initialPermission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
+  }
   if (!solicitudId || !p.nuevoEstado) return { status: "error", code: "INVALID_PAYLOAD" };
   const reviewLock = LockService.getScriptLock();
   try { reviewLock.waitLock(10000); } catch (_) { return { status: "error", code: "ABSENCE_REVIEW_LOCK_TIMEOUT", retryable: true }; }
   try {
+  const lockedRole = getUserVerifiedRole(p);
+  const lockedActorId = String(p._verifiedUserId || "").trim();
+  if (lockedRole !== actorRole || lockedActorId !== actorId) return { status: "error", code: "SESSION_CHANGED" };
+  if (typeof validateRolePermission === "function") {
+    var lockedPermission = validateRolePermission("reviewAbsenceJustification", p);
+    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
+  }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
   const map = ensureUserAbsenceRequestSchema_(sheet);

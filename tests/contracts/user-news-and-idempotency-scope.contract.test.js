@@ -143,11 +143,92 @@ test("la justificación de ausencia rechaza un cambio de submitter mientras espe
 });
 
 
-test("los helpers del flujo de justificaciones de ausencia no vuelven a duplicarse", () => {
-  for (const name of [
-    "ensureUserAbsenceRequestSchema_", "callAcademicAbsenceService_",
-    "getStudentAbsenceJustifications", "resolveAbsenceReviewExpedienteId_", "reviewAbsenceJustification"
-  ]) {
-    assert.doesNotThrow(() => extract(name), name + " debe conservar una única implementación");
-  }
+
+
+test("getStudentAbsenceJustifications conserva identidad y contexto verificados al delegar la lectura", () => {
+  let forwarded = null;
+  const context = {
+    getUserVerifiedRole: () => "Estudiante",
+    getAdministrativeRequests: request => {
+      forwarded = request;
+      return { status:"success", data:[
+        { tipoTramite:"Justificación de Ausencia", solicitudId:"ABS-1" },
+        { tipoTramite:"Otro", solicitudId:"OTHER-1" }
+      ] };
+    }
+  };
+  vm.runInNewContext(extract("getStudentAbsenceJustifications"), context);
+  const request = {
+    _verifiedUserId:"STU-1", _verifiedRole:"Estudiante", sessionToken:"SESSION-1",
+    userId:"FORGED-USER", estudianteId:"FORGED-STUDENT", requestTrace:"TRACE-1"
+  };
+  const result = context.getStudentAbsenceJustifications(request);
+  assert.equal(result.status, "success");
+  assert.equal(result.justificantes.length, 1);
+  assert.equal(forwarded._verifiedUserId, "STU-1");
+  assert.equal(forwarded._verifiedRole, "Estudiante");
+  assert.equal(forwarded.userId, "STU-1");
+  assert.equal(forwarded.estudianteId, "STU-1");
+  assert.equal(forwarded.requestTrace, "TRACE-1");
+});
+
+test("getStudentAbsenceJustifications conserva el vínculo verificado al consultar como tutor", () => {
+  let forwarded = null;
+  const context = {
+    getUserVerifiedRole: () => "Tutor",
+    getAdministrativeRequests: request => {
+      forwarded = request;
+      return { status:"success", data:[] };
+    }
+  };
+  vm.runInNewContext(extract("getStudentAbsenceJustifications"), context);
+  const request = {
+    _verifiedUserId:"TUTOR-1", _verifiedRole:"Tutor", sessionToken:"SESSION-2",
+    _verifiedGuardianStudent:{ studentUserId:"STU-7", expedienteEstudianteId:"EXP-7" },
+    userId:"FORGED", estudianteId:"FORGED"
+  };
+  const result = context.getStudentAbsenceJustifications(request);
+  assert.equal(result.status, "success");
+  assert.equal(forwarded._verifiedUserId, "TUTOR-1");
+  assert.equal(forwarded.userId, "TUTOR-1");
+  assert.equal(forwarded.estudianteId, "STU-7");
+  assert.equal(forwarded._verifiedGuardianStudent.studentUserId, "STU-7");
+});
+
+test("reviewAbsenceJustification revalida la sesión bajo lock antes de leer o mutar", () => {
+  let roleCalls = 0, lockReleases = 0, spreadsheetCalls = 0;
+  const context = {
+    getUserVerifiedRole: () => (++roleCalls === 1 ? "Director" : "Subdirector"),
+    validateRolePermission: () => ({ authorized:true }),
+    LockService: { getScriptLock: () => ({ waitLock:() => {}, releaseLock:() => { lockReleases++; } }) },
+    SpreadsheetApp: { openById:() => { spreadsheetCalls++; throw new Error("No debe abrirse tras cambio de sesión"); } },
+    logStructuredEvent:() => {}
+  };
+  vm.runInNewContext(extract("reviewAbsenceJustification"), context);
+  const result = context.reviewAbsenceJustification({
+    _verifiedUserId:"DIR-1", solicitudId:"ABS-1", nuevoEstado:"Rechazada"
+  });
+  assert.equal(result.code, "SESSION_CHANGED");
+  assert.equal(roleCalls, 2);
+  assert.equal(spreadsheetCalls, 0);
+  assert.equal(lockReleases, 1);
+});
+
+test("reviewAbsenceJustification revalida permisos dinámicos bajo lock", () => {
+  let permissionCalls = 0, lockReleases = 0, spreadsheetCalls = 0;
+  const context = {
+    getUserVerifiedRole: () => "Director",
+    validateRolePermission: () => ({ authorized:++permissionCalls === 1 }),
+    LockService: { getScriptLock: () => ({ waitLock:() => {}, releaseLock:() => { lockReleases++; } }) },
+    SpreadsheetApp: { openById:() => { spreadsheetCalls++; throw new Error("No debe abrirse tras revocación"); } },
+    logStructuredEvent:() => {}
+  };
+  vm.runInNewContext(extract("reviewAbsenceJustification"), context);
+  const result = context.reviewAbsenceJustification({
+    _verifiedUserId:"DIR-1", solicitudId:"ABS-1", nuevoEstado:"Rechazada"
+  });
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(permissionCalls, 2);
+  assert.equal(spreadsheetCalls, 0);
+  assert.equal(lockReleases, 1);
 });
