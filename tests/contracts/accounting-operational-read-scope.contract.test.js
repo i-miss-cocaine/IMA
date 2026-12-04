@@ -147,6 +147,8 @@ test("getAssetDepreciationSchedule reutiliza una autorización y consulta hojas 
  const ss={getSheetByName:()=>null};
  const ctx={
   SPREADSHEET_ID:"SS-1",
+  ASSET_DEPR_HEADERS_:[],
+  ASSET_DEPR_IMPROVEMENT_HEADERS_:[],
   assetDeprActor_:(payload,action)=>{actorCalls++;assert.equal(action,"getAssetDepreciationSchedule");return actor;},
   assetDeprRequireInstitutionScope_:()=>{scopeCalls++;},
   assetDeprProfileMap_:()=>({}),
@@ -174,6 +176,6 @@ test("getServiceTariffs reutiliza autorización y no crea la hoja durante lectur
  };
  vm.runInNewContext(extract("transportBillingActor_")+"\n"+extract("serviceEnsureTariffsSheet_")+"\n"+extract("getServiceTariffs"),ctx);
  const result=ctx.getServiceTariffs({});
- assert.equal(result.status,"success");assert.deepEqual(result.tarifas,[]);
+ assert.equal(result.status,"success");assert.equal(result.tarifas.length,0);
  assert.equal(permissions,1);assert.equal(opens,1);assert.equal(locks,0);assert.equal(creates,0);
 });
