@@ -15888,9 +15888,40 @@ function teacherJustificationActiveState_(value) {
   return ["ACTIVO","ACTIVA","ACTIVE","TRUE","1","CONFIRMADA","CONFIRMADO"].indexOf(String(value===true?"TRUE":value||"").trim().toUpperCase())!==-1;
 }
 
+function teacherJustificationHistoricalState_(value) {
+  return ["FINALIZADO","FINALIZADA","CERRADO","CERRADA","COMPLETADO","COMPLETADA",
+    "ARCHIVADO","ARCHIVADA","INACTIVO","INACTIVA","INACTIVE","CLOSED","ENDED","FINISHED"]
+    .indexOf(String(value||"").trim().toUpperCase())!==-1;
+}
+
+function teacherJustificationAccessState_(value) {
+  return teacherJustificationActiveState_(value) || teacherJustificationHistoricalState_(value);
+}
+
+function validateTeacherJustificationSelectors_(request, actor, requestedJustificationId) {
+  var p=request||{},actorId=String(actor&&actor.userId||"").trim();
+  var claimedIds=["userId","docenteUserId","teacherId"];
+  for(var i=0;i<claimedIds.length;i++){
+    var claimed=String(p[claimedIds[i]]||"").trim();
+    if(claimed && claimed!==actorId)return {authorized:false,code:"TEACHER_SCOPE_IDENTITY_MISMATCH"};
+  }
+  var forbidden=["estudianteId","studentId","alumnoId","asignacionId","ofertaId","periodoId","periodId",
+    "grado","seccion","asignaturaId","subjectId","sesionId"];
+  for(var j=0;j<forbidden.length;j++){
+    if(String(p[forbidden[j]]||"").trim())return {authorized:false,code:"TEACHER_SCOPE_SELECTOR_FORBIDDEN"};
+  }
+  var suppliedJustificationId=String(p.justificacionId||"").trim();
+  if((requestedJustificationId && suppliedJustificationId && suppliedJustificationId!==requestedJustificationId) ||
+     (!requestedJustificationId && suppliedJustificationId) ||
+     (!requestedJustificationId && Array.isArray(p.sesionIds) && p.sesionIds.length)) {
+    return {authorized:false,code:"TEACHER_SCOPE_SELECTOR_FORBIDDEN"};
+  }
+  return {authorized:true};
+}
+
 function teacherJustificationAssignmentAllowsDate_(row, map, dateKey) {
   var state = String(row[map.Estado] || "").trim().toUpperCase();
-  if (!teacherJustificationActiveState_(state)) return false;
+  if (!teacherJustificationAccessState_(state)) return false;
   var start = map.FechaInicio >= 0 ? absenceDateKey_(row[map.FechaInicio]) : "";
   var end = map.FechaFin >= 0 ? absenceDateKey_(row[map.FechaFin]) : "";
   if (!start) return false;
@@ -16054,6 +16085,12 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
   if (!actor || actor.authorized !== true || !actor.userId || !actor.role) {
     return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED",httpStatus:403};
   }
+  var selectorCheck=validateTeacherJustificationSelectors_(request,actor,requestedJustificationId);
+  if(!selectorCheck.authorized){
+    logTeacherJustificationAccessEvent_(SpreadsheetApp.openById(SPREADSHEET_ID),"getTeacherStudentJustifications",
+      actor.userId,actor.role,selectorCheck.code,requestedJustificationId||"","DENIED");
+    return {status:"error",code:selectorCheck.code,httpStatus:403};
+  }
   var role = teacherJustificationNormalizeRole_(actor.role);
   if (["PROFESOR","DOCENTE","MAESTRO"].indexOf(role) === -1) {
     var deniedSS = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -16098,7 +16135,7 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
     if(!assignmentId || assignmentIdCounts[assignmentId]!==1) return;
     if (String(row[assignmentMap.DocenteUserId]||"").trim() !== actor.userId) return;
     var state = String(row[assignmentMap.Estado]||"").trim().toUpperCase();
-    if (!teacherJustificationActiveState_(state)) return;
+    if (!teacherJustificationAccessState_(state)) return;
     var offerId = String(row[assignmentMap.OfertaID]||"").trim();
     if (offerId && offerById[offerId]) {
       if (!assignedOffers[offerId]) assignedOffers[offerId]=[];
@@ -16148,11 +16185,13 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
     var enrollmentId=String(row[enrollmentMap.MatriculaID]||"").trim();
     if(!enrollmentId || enrollmentIdCounts[enrollmentId]!==1)return;
     var state=String(row[enrollmentMap.Estado]||"").trim().toUpperCase();
-    if(!teacherJustificationActiveState_(state))return;
+    if(!teacherJustificationAccessState_(state))return;
     var key=[String(row[enrollmentMap.UserId]||"").trim(),String(row[enrollmentMap.Periodo]||"").trim(),
       String(row[enrollmentMap.Grado]||"").trim(),String(row[enrollmentMap.Seccion]||"").trim()].join("|");
     if(!key.replace(/\|/g,""))return;
-    if(!enrollmentIndex[key])enrollmentIndex[key]={count:0,row:row};
+    if(!enrollmentIndex[key])enrollmentIndex[key]={count:0,row:row,
+      start:enrollmentMap.FechaInicio>=0?absenceDateKey_(row[enrollmentMap.FechaInicio]):"",
+      end:enrollmentMap.FechaFin>=0?absenceDateKey_(row[enrollmentMap.FechaFin]):""};
     enrollmentIndex[key].count++;
   });
 
@@ -16171,7 +16210,6 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
 
   var justificationIdCounts=Object.create(null);
   justRows.slice(1).forEach(function(row){var id=String(row[justMap.JustificacionID]||"").trim();if(id)justificationIdCounts[id]=(justificationIdCounts[id]||0)+1;});
-  var todayKey=absenceDateKey_(new Date());
   var result=[];
   for(var j=1;j<justRows.length;j++){
     var row=justRows[j], justId=String(row[justMap.JustificacionID]||"").trim();
@@ -16186,8 +16224,8 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
     var period=periods[periodId];
     var studentId=String(row[justMap.UserId]||"").trim();
     if(!dateKey || !period || !period.year || !studentId)continue;
-    if(!period.start || !period.end || !teacherJustificationActiveState_(period.state))continue;
-    if(todayKey<period.start || todayKey>period.end || affectedDates.some(function(value){return value<period.start||value>period.end;}))continue;
+    if(!period.start || !period.end || !teacherJustificationAccessState_(period.state))continue;
+    if(affectedDates.some(function(value){return value<period.start||value>period.end;}))continue;
     var rawSessions;
     try{rawSessions=JSON.parse(String(row[justMap.SesionIDsJSON]||"[]"));}catch(_){continue;}
     if(!Array.isArray(rawSessions) || !rawSessions.length)continue;
@@ -16200,14 +16238,14 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
       if(!session || session.teacher!==actor.userId || affectedDates.indexOf(session.date)===-1)return;
       var candidates=Object.keys(assignedOffers).filter(function(offerId){
         var offer=offerById[offerId];
-        return offer && teacherJustificationActiveState_(offer.state) &&
+        return offer && teacherJustificationAccessState_(offer.state) &&
           offer.year===period.year && offer.grade===session.grade && offer.section===session.section &&
           offer.subject===session.subject && assignedOffers[offerId].some(function(assignmentRow){
             return teacherJustificationAssignmentAllowsDate_(assignmentRow,{
               Estado:assignmentMap.Estado,
               FechaInicio:assignmentMap.FechaInicio===undefined?-1:assignmentMap.FechaInicio,
               FechaFin:assignmentMap.FechaFin===undefined?-1:assignmentMap.FechaFin
-            },dateKey);
+            },session.date);
           });
       });
       if(candidates.length!==1)return;
@@ -16215,6 +16253,8 @@ function resolveTeacherJustificationScope_(payload, requestedJustificationId) {
       var enrollmentKey=[studentId,period.year,session.grade,session.section].join("|");
       var enrollment=enrollmentIndex[enrollmentKey];
       if(!enrollment || enrollment.count!==1)return;
+      if(enrollment.start && session.date<enrollment.start)return;
+      if(enrollment.end && session.date>enrollment.end)return;
       var attendanceKey=studentId+"|"+sessionId;
       var attendanceState=attendanceStateByKey[attendanceKey];
       if(attendanceCounts[attendanceKey]!==1 || ["AUSENTE","AUSENCIA","FALTA","INASISTENCIA","TARDANZA","TARDE","LATE","ABSENT"].indexOf(attendanceState)===-1)return;
@@ -16311,7 +16351,7 @@ function acknowledgeTeacherStudentJustification(payload) {
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet=getOrCreateSheet(ss,"ConstanciasConocimientoDocente");
     var map=absenceSheetMap_(sheet,TEACHER_JUSTIFICATION_ACK_HEADERS_);
-    var rows=sheet.getDataRange().getValues(),created=0,existing=0;
+    var rows=sheet.getDataRange().getValues(),existing=0,newRows=[];
     var actor= getVerifiedAcademicIdentity_(p);
     if(!actor || !actor.authorized || actor.userId!==String(p._verifiedUserId||actor.userId))return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
     requested.forEach(function(sessionId){
@@ -16335,8 +16375,10 @@ function acknowledgeTeacherStudentJustification(payload) {
       newRow[map.TipoConstancia]=kind;newRow[map.FechaConocimiento]=timestamp;
       newRow[map.HashRegistro]=hash;newRow[map.Estado]="ACTIVA";
       newRow[map.CorrelationID]=String(p.correlationId||"");
-      sheet.appendRow(newRow);created++;
+      newRows.push(newRow);
     });
+    if(newRows.length)sheet.getRange(sheet.getLastRow()+1,1,newRows.length,newRows[0].length).setValues(newRows);
+    var created=newRows.length;
     logTeacherJustificationAccessEvent_(ss,"acknowledgeTeacherStudentJustification",actor.userId,actor.role,"TEACHER_ACK_RECORDED",justId,"SUCCESS");
     return {status:"success",data:{justificacionId:justId,created:created,alreadyRegistered:existing,total:requested.length}};
   }catch(error){return {status:"error",code:error.message||"TEACHER_ACK_FAILED"};}
@@ -16352,21 +16394,33 @@ function getTeacherJustificationEvidence(payload) {
     try{logTeacherJustificationAccessEvent_(SpreadsheetApp.openById(SPREADSHEET_ID),"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,"TEACHER_EVIDENCE_SCOPE_DENIED",justId,"DENIED");}catch(_){}
     return {status:"error",code:"RESOURCE_NOT_FOUND",httpStatus:403};
   }
-  if(resolved.policy!=="PERMITIR_VER_CONSTANCIA_MEDICA_COMPLETA")return {status:"error",code:"TEACHER_EVIDENCE_POLICY_RESTRICTED",httpStatus:403};
+  if(resolved.policy!=="PERMITIR_VER_CONSTANCIA_MEDICA_COMPLETA"){
+    logTeacherJustificationAccessEvent_(SpreadsheetApp.openById(SPREADSHEET_ID),"getTeacherJustificationEvidence",
+      p._verifiedUserId,p._verifiedRole,"TEACHER_EVIDENCE_POLICY_RESTRICTED",justId,"DENIED");
+    return {status:"error",code:"TEACHER_EVIDENCE_POLICY_RESTRICTED",httpStatus:403};
+  }
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("JustificacionesAsistencia");
   var map=absenceSheetMap_(sheet,ABSENCE_JUSTIFICATION_HEADERS_),rows=sheet.getDataRange().getValues();
   var matchingRows=rows.slice(1).filter(function(item){return String(item[map.JustificacionID]||"").trim()===justId;});
   if(matchingRows.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",httpStatus:403};
   var row=matchingRows[0];
   if(!String(row[map.AdjuntoUrl]||"").trim())return {status:"error",code:"TEACHER_EVIDENCE_NOT_AVAILABLE"};
-  if(!teacherJustificationEvidenceMetadataValid_(row,map))return {status:"error",code:"TEACHER_EVIDENCE_INTEGRITY_UNVERIFIED"};
+  if(!teacherJustificationEvidenceMetadataValid_(row,map)){
+    logTeacherJustificationAccessEvent_(ss,"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,
+      "TEACHER_EVIDENCE_INTEGRITY_UNVERIFIED",justId,"DENIED");
+    return {status:"error",code:"TEACHER_EVIDENCE_INTEGRITY_UNVERIFIED"};
+  }
   var fileId=String(row[map.AdjuntoUrl]||"").trim();
   var expectedHash=String(row[map.AdjuntoSHA256]||"").trim().toLowerCase();
   var expectedSize=Number(row[map.AdjuntoSizeBytes]||0);
   var expectedMime=String(row[map.AdjuntoMimeType]||"").trim().toLowerCase();
   try{
     var file=DriveApp.getFileById(fileId);
-    if(file.isTrashed() || file.getSharingAccess()!==DriveApp.Access.PRIVATE)return {status:"error",code:"TEACHER_EVIDENCE_NOT_PRIVATE"};
+    if(file.isTrashed() || file.getSharingAccess()!==DriveApp.Access.PRIVATE){
+      logTeacherJustificationAccessEvent_(ss,"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,
+        "TEACHER_EVIDENCE_NOT_PRIVATE",justId,"DENIED");
+      return {status:"error",code:"TEACHER_EVIDENCE_NOT_PRIVATE"};
+    }
     var blob=file.getBlob(),bytes=blob.getBytes();
     var mime=String(blob.getContentType()||file.getMimeType()||"").toLowerCase();
     if(!bytes || !bytes.length || bytes.length>2*1024*1024 || bytes.length!==expectedSize ||
