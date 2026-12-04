@@ -17,6 +17,7 @@ function context(options={}){
  const actor=options.actor||{userId:"STORE-1",role:"Almacenista",institutionId:"INST-1",membershipId:"MEM-1"};
  const stats={actorCalls:0,permissionCalls:[],scopeCalls:0,lockAttempts:0,releases:0,spreadsheetReads:0,events:[]};
  const ctx={
+  SPREADSHEET_ID:"SS-1",
   catalogActor_:()=>{const i=stats.actorCalls++,seq=options.actorSequence||[actor,actor];return seq[Math.min(i,seq.length-1)];},
   validateRolePermission:(a,action)=>{stats.permissionCalls.push(action);const seq=options.permissionSequence;return{authorized:seq?!!seq[Math.min(stats.permissionCalls.length-1,seq.length-1)]:options.permission!==false};},
   inventoryAssertDepartmentScope_:(p,ss,a)=>{stats.scopeCalls++;stats.events.push("scope");return{department:{departmentId:"DEP-A",departmentName:"Departamento A"}};},
