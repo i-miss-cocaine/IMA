@@ -58,3 +58,12 @@ La cifra de migración de 1.346 tareas es histórica. En el HEAD de inicio del c
 - Diferencia bruta: 682 IDs históricos no presentes en el archivo actual. C1.964 establece 671 ausentes asignados a Otros; los 11 casos adicionales quedan pendientes de conciliación contra Plan Maestro y los otros departamentos.
 - Fuente original preservada en `Otros/Original_legacy.md` y sus segmentos; snapshot actual preservado en `Otros/Actualizaciones_Ciclo3.md`.
 - No se declara recuperado el conjunto de 671 hasta completar la conciliación. Ningún requisito se inventa desde títulos.
+
+
+## Recuperación de integridad AUD-NG-393 — C3.074
+
+- Fuente histórica de `Otros/Pendientes.md` recuperada desde commit C1.277 `6644610a62551c1327e8665103f3698ea85ffb7e`: 1,627,498 caracteres, 702 bloques, 685 IDs únicos y 17 repeticiones.
+- Snapshot actual: cinco IDs; tres coinciden con la fuente histórica y dos son adiciones posteriores.
+- Diferencia bruta: 682 IDs históricos no presentes en el archivo actual. C1.964 establece 671 ausentes asignados a Otros; los 11 casos adicionales quedan pendientes de conciliación contra Plan Maestro y otros departamentos.
+- Fuente original preservada en `Otros/Original_legacy.md` (103 segmentos); snapshot actual preservado en `Otros/Actualizaciones_Ciclo3.md`.
+- No se declara recuperado el conjunto de 671 hasta completar la conciliación. Ningún requisito se inventa desde títulos.
