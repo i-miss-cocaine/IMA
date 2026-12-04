@@ -10366,28 +10366,28 @@ function verifyThreeWayMatch(payload) {
   finally{lock.releaseLock();}
 }
 
-function assetDeprSheet_(ss,name,headers) {
-  var sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
+function assetDeprSheet_(ss,name,headers,readOnly) {
+  var sheet=ss.getSheetByName(name);
+  if(!sheet){
+    if(readOnly)return null;
+    sheet=ss.insertSheet(name);
     sheet.getRange(1,1,1,headers.length).setValues([headers]);
   }
-  var values = sheet.getDataRange().getValues();
-  if (!values || !values.length) throw new Error("ASSET_DEPR_SCHEMA_INVALID");
-  var actualHeaders = values[0].map(String);
-  if (name === "MejorasCapitalizablesActivos" && JSON.stringify(actualHeaders) === JSON.stringify(headers.slice(0, -1))) {
-    sheet.getRange(1, actualHeaders.length + 1).setValue(headers[headers.length - 1]);
-    actualHeaders.push(headers[headers.length - 1]);
+  var values=sheet.getDataRange().getValues();
+  if(!values||!values.length){
+    if(readOnly)return null;
+    throw new Error("ASSET_DEPR_SCHEMA_INVALID");
+  }
+  var actualHeaders=values[0].map(String);
+  if(name==="MejorasCapitalizablesActivos"&&JSON.stringify(actualHeaders)===JSON.stringify(headers.slice(0,-1))){
+    if(readOnly)throw new Error("ASSET_DEPR_SCHEMA_INVALID");
+    sheet.getRange(1,actualHeaders.length+1).setValue(headers[headers.length-1]);
+    actualHeaders.push(headers[headers.length-1]);
   }
   var headerPrefixMatches=actualHeaders.length>=headers.length&&headers.every(function(header,index){return actualHeaders[index]===header;});
-  if (name === "AsientosContables" ? !headerPrefixMatches : JSON.stringify(actualHeaders) !== JSON.stringify(headers)) throw new Error("ASSET_DEPR_SCHEMA_INVALID");
+  if(name==="AsientosContables"?!headerPrefixMatches:JSON.stringify(actualHeaders)!==JSON.stringify(headers))throw new Error("ASSET_DEPR_SCHEMA_INVALID");
   return sheet;
 }
-const ASSET_DEPR_POLICY_HEADERS_=["PolicyID","Categoria","Metodo","VidaUtilMeses","ValorResidualPorcentaje","TasaAnual","CuentaActivo","CuentaDepreciacionAcumulada","CuentaGastoDepreciacion","Estado","FechaActualizacion"];
-const ASSET_DEPR_PROFILE_HEADERS_=["ProfileID","ActivoID","CategoriaContable","FechaPuestaFuncionamiento","FechaInicioDepreciacion","FechaCorteApertura","CostoCapitalizado","ValorResidual","VidaUtilMeses","Metodo","TasaAnual","UnidadesTotales","UnidadesAcumuladas","DepreciacionAcumuladaInicial","ValorNetoApertura","CuentaActivo","CuentaDepreciacionAcumulada","CuentaGastoDepreciacion","CuentaPerdidaBaja","CentroCosto","Moneda","RegistradoPor","FechaRegistro","Estado"];
-const ASSET_DEPR_IMPROVEMENT_HEADERS_=["MejoraID","ActivoID","FechaCapitalizacion","Descripcion","Importe","ValorResidual","VidaUtilMeses","Metodo","TasaAnual","RegistradoPor","FechaRegistro","Estado","IdempotencyKey"];
-const ASSET_DEPR_HEADERS_=["DepreciacionID","ActivoID","Periodo","FechaCalculo","Metodo","BaseCosto","DepreciacionPeriodo","DepreciacionAcumulada","ValorNetoLibros","UnidadesPeriodo","ComponentesJSON","AsientoID","Estado","IdempotencyKey","RegistradoPor"];
-
 function assetDeprActor_(payload, action) {
   var input=payload||{},actor=getVerifiedAccountingIdentity_(input);
   if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
@@ -10449,10 +10449,10 @@ function assetDeprIsoDate_(value) {
   var d = assetDeprDate_(value);
   return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
 }
-function assetDeprProfileMap_(ss) {
-  var sheet = assetDeprSheet_(ss,"PerfilesDepreciacionActivos",ASSET_DEPR_PROFILE_HEADERS_);
-  var rows = sheet.getDataRange().getValues(), map = {};
-  rows.slice(1).forEach(function(row) { if (row[1]) map[String(row[1])] = row; });
+function assetDeprProfileMap_(ss,readOnly) {
+  var sheet=assetDeprSheet_(ss,"PerfilesDepreciacionActivos",ASSET_DEPR_PROFILE_HEADERS_,readOnly);
+  var rows=sheet?sheet.getDataRange().getValues():[],map={};
+  rows.slice(1).forEach(function(row){if(row[1])map[String(row[1])]=row;});
   return map;
 }
 function assetDeprRequireAsset_(ss,assetId,payload,actor) {
@@ -10624,15 +10624,14 @@ function registerCapitalizableAssetImprovement(payload) {
 }
 function getAssetDepreciationSchedule(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"getAssetDepreciationSchedule");
-  var lock=LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"getAssetDepreciationSchedule");
-    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-    assetDeprRequireInstitutionScope_(input,ss,actor);
-    var profiles=assetDeprProfileMap_(ss),depreciations=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_).getDataRange().getValues().slice(1);
-    var improvements=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_).getDataRange().getValues().slice(1);
-    var assetsSheet=ss.getSheetByName("ActivosPatrimoniales"),assets=assetsSheet.getDataRange().getValues().slice(1);
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  assetDeprRequireInstitutionScope_(input,ss,actor);
+  var profiles=assetDeprProfileMap_(ss,true),
+      depreciationSheet=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_,true),
+      depreciations=depreciationSheet?depreciationSheet.getDataRange().getValues().slice(1):[],
+      improvementsSheet=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_,true),
+      improvements=improvementsSheet?improvementsSheet.getDataRange().getValues().slice(1):[],
+      assetsSheet=ss.getSheetByName("ActivosPatrimoniales"),assets=assetsSheet?assetsSheet.getDataRange().getValues().slice(1):[];
     var cutoff=input.fechaCorte?assetDeprDate_(input.fechaCorte):new Date(8640000000000000);
     var filtered=depreciations.filter(function(row){return String(row[12])==="Contabilizada"&&(!input.activoId||String(row[1])===String(input.activoId))&&assetDeprMonth_(row[2])<=cutoff;});
     var calendar=filtered.map(function(row){return {activoId:row[1],periodo:row[2],depreciacionPeriodo:Number(row[6]),depreciacionAcumulada:Number(row[7]),valorNetoLibros:Number(row[8]),estado:String(row[12])};});
@@ -10654,7 +10653,8 @@ function getAssetDepreciationSchedule(payload) {
     var allProfiles=Object.keys(profiles).filter(function(id){return activeAssetIds[id];}).map(function(id){return profiles[id];});
     var totalCost=allProfiles.reduce(function(sum,p){return sum+Number(p[6]||0);},0)+improvements.filter(function(r){return activeAssetIds[String(r[1])];}).reduce(function(sum,r){return sum+Number(r[4]||0);},0);
     var totalAccum=allProfiles.reduce(function(sum,p){return sum+Number(p[13]||0);},0)+depreciations.filter(function(r){return activeAssetIds[String(r[1])]&&String(r[12])==="Contabilizada";}).reduce(function(sum,r){return sum+Number(r[6]||0);},0);
-    var journals=assetDeprSheet_(ss,"AsientosContables",["AsientoID","Fecha","Descripcion","OrigenModulo","ReferenciaID","LineasJSON","Estado","CreadoPor"]).getDataRange().getValues().slice(1);
+    var journalsSheet=assetDeprSheet_(ss,"AsientosContables",["AsientoID","Fecha","Descripcion","OrigenModulo","ReferenciaID","LineasJSON","Estado","CreadoPor"],true),
+        journals=journalsSheet?journalsSheet.getDataRange().getValues().slice(1):[];
     var assetDebit=0,accumCredit=0,depLedger=0;
     journals.forEach(function(row){var lines=[];try{lines=JSON.parse(String(row[5]||"[]"));}catch(ignored){}
       lines.forEach(function(line){if(String(line.codigoCuenta)==="1501")assetDebit+=Number(line.debe||0)-Number(line.haber||0);
@@ -10670,7 +10670,6 @@ function getAssetDepreciationSchedule(payload) {
         depreciacionRegistrada:assetDeprMoney_(registered),depreciacionEnLibroMayor:assetDeprMoney_(depLedgerForSelection),
         balancePatrimonial:{estado:Math.abs(diff)<0.01?"Conciliado":"Diferencia",diferencia:diff,costoCapitalizado:assetDeprMoney_(totalCost),
           depreciacionAcumulada:assetDeprMoney_(totalAccum),activoNetoLibro:assetDeprMoney_(totalCost-totalAccum),activoNetoMayor:assetDeprMoney_(assetDebit-accumCredit)}}};
-  } finally {lock.releaseLock();}
 }
 function reverseAssetDepreciationEntry(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"reverseAssetDepreciationEntry"),lock=LockService.getScriptLock();
@@ -17025,12 +17024,17 @@ function transportActiveDays_(start,end,w){const a=transportParseDate_(start),b=
 
 function transportEnsureConcept_(ss){const sh=getOrCreateSheet(ss,"ConceptosCobro"),data=sh.getDataRange().getValues(),matches=data.slice(1).filter(r=>String(r[2]||"").trim().toLowerCase()==="transporte escolar");if(matches.length>1)throw new Error("TRANSPORT_BILLING_CONCEPT_AMBIGUOUS");if(matches.length){if(String(matches[0][6]||"Activo").toLowerCase()!=="activo")throw new Error("TRANSPORT_BILLING_CONCEPT_INACTIVE");return {id:String(matches[0][0]),name:String(matches[0][2])};}const row=new Array(Math.max(8,(data[0]||[]).length)).fill("");row[0]="CPT-TRN-SCHOOL";row[1]=new Date();row[2]="Transporte escolar";row[3]=0;row[4]="Todos";row[5]="Mensual";row[6]="Activo";row[7]="Concepto base; importe definido por ruta y modalidad.";if(row.length>=13){row[8]="Exento";row[9]=0;row[10]="EDUC-01";row[11]=new Date().toISOString().slice(0,10);row[12]="FALSE";}sh.appendRow(row);return {id:row[0],name:row[2]};}
 
-function serviceEnsureTariffsSheet_(ss){
- const sh=getOrCreateSheet(ss,"ServiciosTarifas"),headers=["TarifaServicioID","Servicio","Modalidad","RutaID","Periodo","Monto","FechaVigenciaInicio","FechaVigenciaFin","DescuentoHermanosPct","DescuentoMaximoPct","ProrrateoAlta","ProrrateoBaja","ConceptoID","Estado","ActualizadoPor","FechaActualizacion"],data=sh.getDataRange().getValues();
- if(!data.length||!data[0].some(v=>String(v||"").trim()))sh.getRange(1,1,1,headers.length).setValues([headers]);else if(headers.some((h,i)=>String(data[0][i]||"").trim()!==h))throw new Error("SERVICE_TARIFF_SCHEMA_CONFLICT");
+function serviceEnsureTariffsSheet_(ss,readOnly){
+ const headers=["TarifaServicioID","Servicio","Modalidad","RutaID","Periodo","Monto","FechaVigenciaInicio","FechaVigenciaFin","DescuentoHermanosPct","DescuentoMaximoPct","ProrrateoAlta","ProrrateoBaja","ConceptoID","Estado","ActualizadoPor","FechaActualizacion"];
+ let sh=ss.getSheetByName("ServiciosTarifas");
+ if(!sh){if(readOnly)return null;sh=getOrCreateSheet(ss,"ServiciosTarifas");}
+ const data=sh.getDataRange().getValues();
+ if(!data.length||!data[0].some(v=>String(v||"").trim())){
+  if(readOnly)return null;
+  sh.getRange(1,1,1,headers.length).setValues([headers]);
+ }else if(headers.some((h,i)=>String(data[0][i]||"").trim()!==h))throw new Error("SERVICE_TARIFF_SCHEMA_CONFLICT");
  return sh;
 }
-
 function serviceEnsureConcept_(ss,service){
  if(String(service).toUpperCase()==="TRANSPORTE")return transportEnsureConcept_(ss);
  const sh=getOrCreateSheet(ss,"ConceptosCobro"),rows=sh.getDataRange().getValues(),name="Servicio: "+String(service).trim(),matches=rows.slice(1).filter(r=>String(r[2]||"").trim().toLowerCase()===name.toLowerCase());
@@ -17076,16 +17080,11 @@ function manageServiceTariff(payload){
 }
 
 function getServiceTariffs(payload){
- const p=payload||{},actor=transportBillingActor_(p,"getServiceTariffs"),lock=LockService.getScriptLock();
- lock.waitLock(15000);
- try{
-  const lockedActor=revalidateAccountingIdentityAfterLock_(p,actor);
-  if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
-  const lockedPermission=validateRolePermission(lockedActor,"getServiceTariffs",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const sh=serviceEnsureTariffsSheet_(SpreadsheetApp.openById(SPREADSHEET_ID)),rows=sh.getDataRange().getValues().slice(1).filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase()));return {status:"success",tarifas:rows.map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};}finally{lock.releaseLock();}
+ const p=payload||{},actor=transportBillingActor_(p,"getServiceTariffs");
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sh=serviceEnsureTariffsSheet_(ss,true);
+ const rows=sh?sh.getDataRange().getValues().slice(1):[];
+ return {status:"success",tarifas:rows.filter(r=>(!p.servicio||String(r[1]).toUpperCase()===String(p.servicio).toUpperCase())&&(!p.rutaId||String(r[3])===String(p.rutaId))&&(!p.estado||String(r[13]).toLowerCase()===String(p.estado).toLowerCase())).map(r=>({tarifaServicioId:r[0],servicio:r[1],modalidad:r[2],rutaId:r[3],periodo:r[4],monto:Number(r[5]||0),fechaVigenciaInicio:r[6],fechaVigenciaFin:r[7],descuentoHermanosPct:Number(r[8]||0),descuentoMaximoPct:Number(r[9]===undefined?100:r[9]),prorrateoAlta:r[10]!==false&&String(r[10]).toLowerCase()!=="false",prorrateoBaja:r[11]!==false&&String(r[11]).toLowerCase()!=="false",conceptoId:r[12],estado:r[13]}))};
 }
-
 function serviceFamilyHeaderIndex_(headers, aliases) {
   const normalized = (headers || []).map(value => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
   for (let i = 0; i < aliases.length; i++) {

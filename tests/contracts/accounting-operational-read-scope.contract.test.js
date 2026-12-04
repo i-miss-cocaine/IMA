@@ -142,36 +142,36 @@ test("getInventoryReplenishmentSuggestions autoriza una vez antes de leer y no a
  assert.equal(locks,0);assert.equal(releases,0);assert.equal(reads,1);
 });
 
-test("getAssetDepreciationSchedule revalida identidad y permiso después del lock",()=>{
- let permissions=0,locks=0,releases=0,opens=0;
+test("getAssetDepreciationSchedule reutiliza una autorización y consulta hojas sin mutarlas ni bloquear",()=>{
+ let actorCalls=0,scopeCalls=0,opens=0,locks=0;
+ const ss={getSheetByName:()=>null};
  const ctx={
-  assetDeprActor_:(payload,action)=>{const result=ctx.validateRolePermission(actor,action);if(!result.authorized)throw new Error(result.code);return actor;},
-  validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
-  revalidateAccountingIdentityAfterLock_:()=>actor,
-  assetDeprRevalidateAfterLock_:(payload,initialActor,action)=>{
-   const verified=ctx.revalidateAccountingIdentityAfterLock_(payload,initialActor);
-   const result=ctx.validateRolePermission(verified,action,payload||{});
-   if(!result.authorized)throw new Error(result.code);
-   return verified;
-  },
-  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
-  SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
+  assetDeprActor_:(payload,action)=>{actorCalls++;assert.equal(action,"getAssetDepreciationSchedule");return actor;},
+  assetDeprRequireInstitutionScope_:()=>{scopeCalls++;},
+  assetDeprProfileMap_:()=>({}),
+  assetDeprSheet_:()=>null,
+  assetDeprMoney_:value=>Number(value||0),
+  SpreadsheetApp:{openById:()=>{opens++;return ss;}},
+  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}
  };
  vm.runInNewContext(extract("getAssetDepreciationSchedule"),ctx);
- assert.throws(()=>ctx.getAssetDepreciationSchedule({}),/ROLE_PERMISSION_DENIED/);
- assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(opens,0);
+ const result=ctx.getAssetDepreciationSchedule({});
+ assert.equal(result.status,"success");
+ assert.equal(actorCalls,1);assert.equal(scopeCalls,1);assert.equal(opens,1);assert.equal(locks,0);
 });
-test("getServiceTariffs revalida identidad y permiso después del lock",()=>{
- let permissions=0,locks=0,releases=0,opens=0;
+test("getServiceTariffs reutiliza autorización y no crea la hoja durante lectura",()=>{
+ let permissions=0,opens=0,locks=0,creates=0;
+ const ss={getSheetByName:()=>null,insertSheet:()=>{creates++;throw Error("No debe crear hoja en lectura");}};
  const financeActor=Object.assign({},actor,{role:"Contador"});
  const ctx={
   getVerifiedAccountingIdentity_:()=>financeActor,
-  validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
-  revalidateAccountingIdentityAfterLock_:()=>financeActor,
-  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
-  SpreadsheetApp:{openById:()=>{opens++;throw Error("No debe abrir hojas");}}
+  validateRolePermission:(verified,action)=>{permissions++;assert.equal(action,"getServiceTariffs");return{authorized:true};},
+  SpreadsheetApp:{openById:()=>{opens++;return ss;}},
+  LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})},
+  getOrCreateSheet:(spreadsheet,name)=>spreadsheet.insertSheet(name)
  };
- vm.runInNewContext(extract("transportBillingActor_")+"\n"+extract("getServiceTariffs"),ctx);
- assert.throws(()=>ctx.getServiceTariffs({}),/ROLE_PERMISSION_DENIED/);
- assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(opens,0);
+ vm.runInNewContext(extract("transportBillingActor_")+"\n"+extract("serviceEnsureTariffsSheet_")+"\n"+extract("getServiceTariffs"),ctx);
+ const result=ctx.getServiceTariffs({});
+ assert.equal(result.status,"success");assert.deepEqual(result.tarifas,[]);
+ assert.equal(permissions,1);assert.equal(opens,1);assert.equal(locks,0);assert.equal(creates,0);
 });
