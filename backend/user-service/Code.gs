@@ -11188,7 +11188,9 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
     estado: String(current[formMap.Estado] || ""), definicionJSON: String(current[formMap.DefinicionJSON] || "[]"),
     modalidadesPermitidas: normalizeInstitutionalFormMode_(formMap.ModalidadesPermitidas === undefined ? "SOLO_ONLINE" : current[formMap.ModalidadesPermitidas]),
     instruccionesFisicas: String(formMap.InstruccionesFisicas === undefined ? "" : current[formMap.InstruccionesFisicas] || ""),
-    requisitosDocumentalesJSON: String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]") };
+    requisitosDocumentalesJSON: String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]"),
+    requiereFirma: String(formMap.RequiereFirma === undefined ? "NO" : current[formMap.RequiereFirma] || "NO") === "SI",
+    plantillaDocumentoId: String(formMap.PlantillaDocumentoId === undefined ? "" : current[formMap.PlantillaDocumentoId] || "") };
 }
 
 function escapeInstitutionalFormHtml_(value) {
