@@ -276,3 +276,34 @@ test("editar un comunicado conserva el autor y la fecha original de creación", 
   assert.equal(rows[1][4], "AUTOR-ORIGINAL");
   assert.equal(rows[1][12], createdAt);
 });
+
+test("una audiencia ausente o vacía no se interpreta como comunicado general", () => {
+  const h = makeHarness();
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_("").valid, false);
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_([]).valid, false);
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_({}).valid, false);
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_("TodaLaComunidad").isGeneral, true);
+});
+
+test("los comunicados con audiencia ausente no se muestran a usuarios públicos ni de control", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
+    ["COM-MISSING","Sin audiencia","Contenido","General","DIR","",false,new Date(),"Publicado"]
+  ];
+  const h = makeHarness({ role:"Desarrollador", announcements:rows });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"DEV-1" });
+  assert.equal(result.status, "success");
+  assert.equal(result.data.length, 0);
+});
+
+test("un comunicado con fecha de creación dañada no rompe el listado", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado","inicio","fin","urgencia","creado"],
+    ["COM-BAD-DATE","Aviso","Contenido","General","DIR","TodaLaComunidad",false,new Date(),"Publicado","","","Normal","fecha-invalida"]
+  ];
+  const h = makeHarness({ announcements:rows });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"DIR-1" });
+  assert.equal(result.status, "success");
+  assert.equal(result.data.length, 1);
+  assert.equal(result.data[0].fechaCreacion, result.data[0].fechaPublicacion);
+});

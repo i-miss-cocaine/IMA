@@ -13266,6 +13266,7 @@ function parseInstitutionalAnnouncementAudience_(rawAudience) {
   var value = rawAudience;
   if (typeof value === "string") {
     var trimmed = value.trim();
+    if (!trimmed) return { valid:false, raw:rawAudience, target:"", roles:[], departmentIds:[], grado:"", seccion:"", isGeneral:false };
     if (trimmed.charAt(0) === "{" || trimmed.charAt(0) === "[" || trimmed.charAt(0) === '"') {
       try { value = JSON.parse(trimmed); }
       catch (ignore) { return { valid:false, raw:rawAudience, target:"", roles:[], departmentIds:[], grado:"", seccion:"", isGeneral:false }; }
@@ -13291,12 +13292,16 @@ function parseInstitutionalAnnouncementAudience_(rawAudience) {
     parsed.target = String(value || "").trim();
   }
   var targetNorm = normalizeAnnouncementToken_(parsed.target);
+  var hasExplicitAudience = !!targetNorm || parsed.roles.length > 0 || parsed.departmentIds.length > 0 || !!parsed.grado || !!parsed.seccion;
+  if (!hasExplicitAudience) {
+    parsed.valid = false;
+    return parsed;
+  }
   var generalTargets = ["todos", "todalacomunidad", "toda la comunidad", "general", "all", "publico", "public"];
-  parsed.isGeneral = (!targetNorm || generalTargets.indexOf(targetNorm) !== -1) &&
+  parsed.isGeneral = generalTargets.indexOf(targetNorm) !== -1 &&
     parsed.roles.length === 0 && parsed.departmentIds.length === 0 && !parsed.grado && !parsed.seccion;
   return parsed;
 }
-
 function isInstitutionalAnnouncementAudienceAllowed_(audience, role, scope, contexts) {
   if (!audience || audience.valid !== true) return false;
   if (audience.isGeneral === true) return true;
@@ -13420,6 +13425,8 @@ function getInstitutionalAnnouncements(payload) {
     else if (institutionWide) visible = true;
     else visible = isInstitutionalAnnouncementAudienceAllowed_(audience, verifiedRole, scope, contexts);
     if (!visible) continue;
+    var creationDate = row[12] ? new Date(row[12]) : publicationDate;
+    if (creationDate && isNaN(creationDate.getTime())) creationDate = publicationDate;
     var item = {
       comunicadoId: comunicadoId,
       titulo: row[1] || "",
@@ -13431,7 +13438,7 @@ function getInstitutionalAnnouncements(payload) {
       fechaInicioVigencia: startDate && !isNaN(startDate.getTime()) ? startDate.toISOString() : "",
       fechaFinVigencia: endDate && !isNaN(endDate.getTime()) ? endDate.toISOString() : "",
       nivelUrgencia: row[11] || "Normal",
-      fechaCreacion: row[12] ? (new Date(row[12]).toISOString()) : (publicationDate && !isNaN(publicationDate.getTime()) ? publicationDate.toISOString() : "")
+      fechaCreacion: creationDate && !isNaN(creationDate.getTime()) ? creationDate.toISOString() : ""
     };
     if (authenticated) item.autorId = row[4] || "";
     if (institutionWide) item.audiencia = row[5];
@@ -13442,7 +13449,10 @@ function getInstitutionalAnnouncements(payload) {
     var urgencyDiff = (urgencyRank[normalizeAnnouncementToken_(b.nivelUrgencia)] || 1) -
       (urgencyRank[normalizeAnnouncementToken_(a.nivelUrgencia)] || 1);
     if (urgencyDiff !== 0) return urgencyDiff;
-    return new Date(b.fechaPublicacion || b.fechaCreacion || 0) - new Date(a.fechaPublicacion || a.fechaCreacion || 0);
+    var dateB = new Date(b.fechaPublicacion || b.fechaCreacion || 0).getTime();
+    var dateA = new Date(a.fechaPublicacion || a.fechaCreacion || 0).getTime();
+    if (isNaN(dateB) || isNaN(dateA)) return 0;
+    return dateB - dateA;
   });
   return { status:"success", totalComunicados:results.length, comunicados:results, data:results };
 }
