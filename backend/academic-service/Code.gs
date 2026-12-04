@@ -9274,6 +9274,13 @@ function saveExtracurricularActivity(payload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    // Revalidar sesión, identidad, autorización y ámbito desde el token actual;
+    // el contexto cacheado antes de esperar el lock no es evidencia vigente.
+    clearRequestAuthorizationContext_(data);
+    const lockedAuthorization = validateRolePermission("saveExtracurricularActivity", data);
+    if (!lockedAuthorization || lockedAuthorization.authorized !== true) {
+      throw new Error("EXTRACURRICULAR_PERMISSION_REVOKED");
+    }
     const lockedIdentity = getVerifiedAcademicIdentity_(data);
     if (!lockedIdentity || lockedIdentity.authorized !== true ||
         String(lockedIdentity.userId || "").trim() !== String(identity.userId || "").trim() ||
@@ -9281,7 +9288,6 @@ function saveExtracurricularActivity(payload) {
         String(lockedIdentity.institutionId || "").trim() !== String(identity.institutionId || "").trim()) {
       throw new Error("REQUEST_IDENTITY_SCOPE_CHANGED");
     }
-    if (data && typeof data === "object") delete data._imaVerifiedDepartmentScope;
     scope = getVerifiedAcademicDepartmentScope_(data, ss, lockedIdentity);
     if (!scope || scope.authorized !== true || scope.institutionWide !== true) {
       throw new Error("EXTRACURRICULAR_INSTITUTION_SCOPE_REQUIRED");
