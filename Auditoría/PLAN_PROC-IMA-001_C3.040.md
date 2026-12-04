@@ -177,3 +177,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase C-10 changueslogs.txt: CERRADA; 662,492 caracteres preservados en 42 segmentos exactos, máximo 15,995.
 - Restan 11 archivos pendientes estimados.
 - Siguiente: `docs/architecture/Plantillas/SACE/Mapa_Compatibilidad_SACE.md`.
+
+
+## 27. Avance de PROC-IMA-001 — C3.062
+- Fase C-11 Mapa IMA↔SACE: CERRADA; 39,653 caracteres preservados en cinco segmentos semánticos, máximo 12,295.
+- Se mantiene explícito que la compatibilidad no está certificada y las plantillas continúan como candidatas.
+- Restan 10 archivos pendientes estimados.
+- Siguiente: `docs/architecture/repository-inventory.md`.

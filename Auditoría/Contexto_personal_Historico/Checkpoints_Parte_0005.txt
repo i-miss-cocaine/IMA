@@ -278,3 +278,25 @@ PROC-IMA-001 — Fase C-10: migración de `changueslogs.txt`. Auditoría: `Audit
 
 ## 3. Estado y continuidad
 Fase C-10 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 11 archivos pendientes. Siguiente: `docs/architecture/Plantillas/SACE/Mapa_Compatibilidad_SACE.md`.
+
+
+# Checkpoint C3.062 — IMA-ITER-20261204-055
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `729d8f1c78ba93c2041b93bb4a01f81ea373fd47`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-11: migración de `docs/architecture/Plantillas/SACE/Mapa_Compatibilidad_SACE.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_MAPA_SACE_C3.062.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_MAPA_SACE_C3.062.md`.
+
+## 2. Implementación y pruebas
+- Original: 39,653 caracteres Unicode.
+- Segmentos: 5; longitudes 12,295, 10,126, 10,917, 4,292, 2,023.
+- Índice en la ruta original: 848 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- Estado de compatibilidad no certificado y carácter candidato conservados.
+- NOT RUN: validación oficial/exportación SACE, Node.js, CLI y GitHub Actions.
+
+## 3. Estado y continuidad
+Fase C-11 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 10 archivos pendientes. Siguiente: `docs/architecture/repository-inventory.md`.
