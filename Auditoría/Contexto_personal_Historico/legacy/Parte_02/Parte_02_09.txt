@@ -1,0 +1,168 @@
+- Tarea creada dentro del mismo informe: TASK-DOC-C1.112-01, normalización progresiva de informes históricos. Estado Pendiente, prioridad P2.
+- Archivos creados/modificados: nuevo AUDITORIAS/AUDITORIA_REGLA_REGISTRO_HALLAZGOS_TAREAS_C1.112.md; anexos en AUDITORIAS/Auditoria.txt y este archivo.
+- Archivos no modificados: METODOLOGIA_DESARROLLO.md; AUDITORIAS/README.md; AUDITORIAS/MapaDependencias.md; informes históricos; código y pruebas; /Pendientes.md; rama base.
+- Pruebas: lectura manual y cotejo de sección/campos en la muestra; no aplican pruebas de runtime.
+- Próxima acción: ejecutar TASK-DOC-C1.112-01 por lotes, adaptar cada informe en su propio archivo, sin duplicar IDs ni perder contenido.
+- Commit de cierre: se confirmará consultando HEAD después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.113 - ADENDA DE TRAZABILIDAD DEL HALLAZGO C1.112
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: f68013d725e7aff34084fe9cad59c44e433e3bfc.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios).
+- ID operativo de sesión: IMA-AUDIT-20261106-1941Z.
+- Alcance: completar en Auditoria.txt los campos formales del hallazgo AUD-DOC-C1.112-01, preservando la entrada anterior y sin crear una tarea duplicada.
+- Corrección documental: se anexó archivo/rango esperado, sector afectado, tipo, descripción, impacto, criticidad y referencia a TASK-DOC-C1.112-01. La ubicación se expresa como sección ausente al final de los informes, porque no existe una línea numérica para un bloque inexistente.
+- Archivos modificados: AUDITORIAS/Auditoria.txt y AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: informe AUDITORIA_REGLA_REGISTRO_HALLAZGOS_TAREAS_C1.112.md; metodología; README; mapa de dependencias; informes históricos; código; pruebas; Pendientes.md; rama base.
+- Pruebas: verificación de anexado y unicidad; no aplican pruebas de runtime.
+- Próxima acción: ejecutar TASK-DOC-C1.112-01 por lotes.
+- Commit de cierre: se confirmará consultando HEAD después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.114 - PRIMER LOTE DE NORMALIZACIÓN DE INFORMES HISTÓRICOS
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida del lote: 245ce10a4a3111c569af08b58a113c471888327d.
+- Commit de adaptación documental: f5009f668f11ae95a4fc50d0b1c946c8f0f98d43.
+- ID operativo de sesión: IMA-AUDIT-20261106-1944Z.
+- Checkpoint anterior: C1.113.
+- Alcance: agregar sección propia de tareas a T-UX-20 a T-UX-28.
+- Informes adaptados: nueve.
+- Tareas nuevas formalizadas: TASK-494 (T-UX-20), TASK-495 (T-UX-22), TASK-DOC-C1.114-TUX26-01 (T-UX-26).
+- Ampliaciones: TASK-480 (T-UX-21), TASK-430 (T-UX-24), TASK-422 (T-UX-25), TASK-067 (T-UX-26), TASK-252/TASK-429/AUD-NG-007 (T-UX-27).
+- Sin tareas nuevas: T-UX-23 y T-UX-28; se documentaron tareas existentes responsables.
+- Se preservó el contenido previo y se anexó el bloque al final de cada informe.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt ni rama base.
+- Próxima acción: adaptar el informe de auditoría de Fase 28 y continuar con informes históricos restantes.
+- Validación final y commit de checkpoint: pendientes al momento de este registro.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.115 - FORMALIZACIÓN DEL BACKLOG DE AUDITORÍA DE FASE 28
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama: NG_beta_0.0.0.1_work.
+- HEAD de partida: ffe5e3e9a35844f69b56b1815ec4b37f2f84ea57.
+- ID de sesión: IMA-AUDIT-20261106-1950Z.
+- Checkpoint anterior: C1.114.
+- Archivo adaptado: AUDITORIAS/AUDITORIA-FASE-28-ACCESIBILIDAD-MOVILIDAD-CONTINUIDAD.md.
+- Tareas formalizadas dentro del propio informe: F28-Task01, F28-Task02, F28-Task03, F28-Task04 y F28-Task05.
+- F28-Task01: aislamiento de borradores por usuario/sesión, P0.
+- F28-Task02: manifiesto/Service Worker PWA, P1.
+- F28-Task03: Background Sync con fallback e idempotencia, P1.
+- F28-Task04: mejora incremental de foco y atajos, P2; no se convierte en afirmación de incumplimiento WCAG.
+- F28-Task05: optimización de imágenes/lazy loading, P2; se identifica como mejora no como defecto reproducido.
+- Se preservó el contenido previo; no se modificó código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt ni la rama base.
+- Próxima acción: continuar la adaptación de informes históricos, cotejando IDs/tareas equivalentes antes de crear nuevos.
+- Commit de cierre: pendiente de publicación.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.116 - CORRECCIÓN DE IDS EN BLOQUE T-UX-23
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama: NG_beta_0.0.0.1_work.
+- HEAD de partida: 7df3e2f33cae6c847ef742aac8ebe5e2c380d314.
+- ID de sesión: IMA-AUDIT-20261106-1954Z.
+- Archivo corregido: AUDITORIAS/AUDITORIA_COMPLETADAS_T-UX-23.md.
+- Corrección: encabezados de tareas existentes ahora identifican explícitamente [AUD-NG-001] y [AUD-NG-128].
+- Sin nuevas tareas; sin cambios de código, pruebas, Pendientes.md, completadas.md o rama base.
+- Próximo paso: continuar adaptación de informes históricos restantes.
+================================================================
+
+================================================================
+CHECKPOINT C1.117 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 18
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- ID operativo de sesión: IMA-AUDIT-20261106-2005Z.
+- Checkpoint anterior registrado: C1.116.
+- HEAD de partida documental: commit de adaptación C1.116 no inferido; se tomó el contenido vigente de la rama de trabajo como fuente.
+- Alcance: continuar TASK-DOC-C1.112-01 y normalizar las tareas históricas del informe AUDITORIAS/AUDITORIA-FASE-18-COMPRAS-PROVEEDORES-CONTRATACION.md.
+- Resultado: agregado al final del informe el bloque obligatorio "Tareas ejecutables derivadas de los hallazgos".
+- Tareas formalizadas: F18-Task01 a F18-Task12. Se conservaron los doce IDs existentes, prioridades y estados Pendiente; no se crearon IDs paralelos.
+- Trazabilidad: F18-Task01 a F18-Task03 se vinculan a las brechas E.1, E.2 y E.3; F18-Task06 y F18-Task07 a E.4 y E.5. Las demás tareas se identifican como acciones del backlog histórico de la sección G, sin inventar una brecha E adicional.
+- Campos incorporados: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Límites preservados: donde el informe no aporta evidencia de implementación o ejecución, se mantiene evidencia pendiente; no se afirma que las tareas estén resueltas.
+- Archivo modificado: AUDITORIAS/AUDITORIA-FASE-18-COMPRAS-PROVEEDORES-CONTRATACION.md.
+- Commit de adaptación: b2c05422d00ce635f7302d3970a784886900ffb1.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, metodología, rama base y demás informes históricos.
+- Pruebas: verificación documental del bloque añadido y conservación de los IDs F18-Task01..12; no se ejecutaron pruebas runtime porque no hubo cambios de código.
+- Próxima acción: normalizar el informe AUDITORIAS/AUDITORIA-FASE-11-COMUNICACION-BIENESTAR-SUPERVISION-FINANZAS.md. Antes de ampliar o formalizar cada F11-Task01..18, reconciliar su detalle con los hallazgos y conservar sus IDs, prioridad y estado.
+- Estado de TASK-DOC-C1.112-01: En curso; adaptación histórica por lotes.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.118 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 11
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 123a1d8d35510129d5479e2def8100036af912c9.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2004Z-F11 (sesión iniciada desde la solicitud del 2026-11-06; no es un identificador nativo de ChatGPT).
+- Checkpoint inicial de esta sesión: C1.117. Estado al cierre de esta iteración: sesión de trabajo abierta para continuar la normalización.
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Último elemento completamente normalizado antes de esta iteración: AUDITORIAS/AUDITORIA-FASE-18-COMPRAS-PROVEEDORES-CONTRATACION.md (F18-Task01 a F18-Task12).
+- Elemento normalizado en esta iteración: AUDITORIAS/AUDITORIA-FASE-11-COMUNICACION-BIENESTAR-SUPERVISION-FINANZAS.md.
+- Se añadió al final la sección obligatoria "Tareas ejecutables derivadas de los hallazgos", con F11-Task01 a F11-Task18; se conservaron IDs, prioridades y estados del backlog §16.
+- Trazabilidad: F11-Task01/02 se vinculan a las discrepancias de privacidad/integridad de §2, §4 y §5; F11-Task03..06 a brechas de comunicación §1; F11-Task07/08 a bienestar §2; F11-Task09..12 a supervisión §3; F11-Task13..16 a finanzas §4 y backlog §16; F11-Task17 a §3.C.5; F11-Task18 a pruebas pendientes §17. Las tareas sin hallazgo individual explícito se identifican como backlog, sin inventar IDs de hallazgo.
+- Discrepancias preservadas para reconciliación: F11-Task01 (seguridad declarada completa en §2.C.3, riesgo P0 en §5); F11-Task02 (partida doble declarada completa en §4.C.1, riesgo P0 en §5); F11-Task07 (completa y vinculada a F10-Task09 en §2.C.1, pendiente en §16); F11-Task12 (completa en §3.C.4, pendiente en §16). No se cambiaron los estados Pendiente del backlog.
+- Campos añadidos por tarea: origen, severidad, objetivo, acción ejecutable, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados en esta iteración: AUDITORIAS/AUDITORIA-FASE-11-COMUNICACION-BIENESTAR-SUPERVISION-FINANZAS.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, AUDITORIA_COMPLETADAS_PLAN.md, demás informes históricos y rama base.
+- Verificaciones: lectura completa del informe Fase 11; cotejo de los 18 IDs, prioridades y estados de la tabla §16; verificación de la sección normativa §3.4 de METODOLOGIA_DESARROLLO.md y AUDITORIAS/README.md; revisión del diff documental previo al commit. No se ejecutaron pruebas runtime ni la suite de regresión, porque esta iteración solo normaliza documentación.
+- SHA de respaldo del informe antes de modificar: 3038632d3d282c96965105f5e94fbf730c7c901b.
+- SHA de respaldo del contexto antes de modificar: 218abea9d4a9bef47f540ca2c0bac58d27d1e4bb.
+- HEAD de partida del árbol: 123a1d8d35510129d5479e2def8100036af912c9; el commit de cierre será el único commit que incluya ambos archivos y este checkpoint.
+- Próxima acción concreta: normalizar AUDITORIAS/AUDITORIA_FASE_10_ASISTENCIA_DISCIPLINA_CONVIVENCIA.md, comenzando por inventariar hallazgos, IDs, estados y cualquier tarea ya cubierta por otro ID; después continuar fases 16 y 17. No repetir Fase 11 ni Fase 18 salvo que aparezca evidencia de discrepancia.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.119 - NORMALIZACIÓN DEL INFORME DE FASE 10
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado en GitHub: 9b39b4fe1414e26765b992ebc9156aeb7d07a502.
+- HEAD de rama base verificado en GitHub: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (identificador de continuidad creado para esta iteración; no es un ID nativo de ChatGPT).
+- Checkpoint anterior: C1.118.
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Último informe normalizado en la iteración anterior: AUDITORIAS/AUDITORIA-FASE-11-COMUNICACION-BIENESTAR-SUPERVISION-FINANZAS.md (F11-Task01 a F11-Task18).
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_FASE_10_ASISTENCIA_DISCIPLINA_CONVIVENCIA.md.
+- SHA del informe antes de modificar: f9c5d980f7ffbfdf25d911bf2e6b4fc88589541f.
+- SHA del contexto antes de modificar: 7c67bc15dec3fa09e0447213295e1ea16f247216.
+- Inventario del informe de Fase 10: 86 criterios AT-001 a AT-086; el informe declara 86/86 completos/verificados y 10/10 subcapítulos inspeccionados. La sección E declara implementadas y verificadas las capacidades de la fase.
+- IDs de tareas históricos en el informe: ninguno identificado. AT-001..AT-086 son IDs de criterios, no tareas; no se transformaron en IDs ficticios.
+- Hallazgos accionables abiertos documentados por el informe: ninguno. Se incorporó el bloque obligatorio indicando expresamente cero tareas derivadas, sin crear tareas ficticias ni alterar los criterios o dictámenes originales.
+- Recomendación conservada aparte: ejecución periódica de academic-grading-suite.js y modular-dashboard-suite.js. Se mantiene como recomendación preventiva, no como tarea, dado que el informe no documenta una falla ni define cadencia.
+- Límites: la normalización refleja el dictamen del informe fuente; no constituye una nueva auditoría del código. No se ejecutaron suites ni pruebas runtime.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_10_ASISTENCIA_DISCIPLINA_CONVIVENCIA.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, plan maestro, otros informes y rama base.
+- Verificaciones realizadas: lectura íntegra del informe de Fase 10 (19,729 caracteres; 156 líneas); cotejo de la tabla completa AT-001..AT-086; revisión de metodología §3.4 y AUDITORIAS/README.md; comprobación de que el informe no tenía bloque previo; revisión de que el bloque añadido no inventa IDs ni altera los estados fuente.
+- Pruebas no ejecutadas: academic-grading-suite.js, modular-dashboard-suite.js y cualquier prueba runtime/integración; no hubo cambios de código.
+- HEAD de partida del árbol: 9b39b4fe1414e26765b992ebc9156aeb7d07a502. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar con los informes de Fase 16 y Fase 17, en el orden definido por la migración/checkpoints previos. Para cada uno, inventariar primero hallazgos, IDs, prioridades, estados y equivalencias antes de añadir tareas; no inventar IDs ni duplicar tareas existentes.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.120 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 16
