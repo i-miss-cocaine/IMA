@@ -2208,6 +2208,9 @@ function validateRolePermission(action, payload) {
   if (action === "submitInstitutionalFormRequest") {
     return { authorized: !!formActorId && formSubmitRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
   }
+  if (["saveFormDraftSubmission", "getFormDraftSubmission", "discardFormDraft", "resolveDraftConcurrencyConflict"].indexOf(action) !== -1) {
+    return { authorized: !!formActorId && formSubmitRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
   if (["saveInstitutionalForm", "registerPhysicalFormReception"].indexOf(action) !== -1) {
     return { authorized: !!formActorId && formStaffRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
   }
@@ -3156,6 +3159,10 @@ function doPost(e) {
       case "getFormBlankTemplatePdf": result = getFormBlankTemplatePdf(payload); break;
       case "registerPhysicalFormReception": result = registerPhysicalFormReception(payload); break;
       case "submitInstitutionalFormRequest": result = submitInstitutionalFormRequest(payload); break;
+      case "saveFormDraftSubmission": result = saveFormDraftSubmission(payload); break;
+      case "getFormDraftSubmission": result = getFormDraftSubmission(payload); break;
+      case "discardFormDraft": result = discardFormDraft(payload); break;
+      case "resolveDraftConcurrencyConflict": result = resolveDraftConcurrencyConflict(payload); break;
       case "saveApprovalWorkflow": result = saveApprovalWorkflow(payload); break;
       case "getApprovalWorkflows": result = getApprovalWorkflows(payload); break;
       case "processWorkflowDecision": result = processWorkflowDecision(payload); break;
@@ -12551,6 +12558,350 @@ function computeDocumentSHA256(contentOrBase64) {
   if (typeof require !== "undefined") return require("crypto").createHash("sha256").update(Buffer.from(rawBytes)).digest("hex");
   throw new Error("DOCUMENT_HASH_PROVIDER_UNAVAILABLE");
 }
+
+// TASK-103 / F33-04 — persistencia de borradores de trámites institucionales.
+const DIAS_EXPIRACION_BORRADORES = 30;
+const FORM_DRAFT_HEADERS_ = [
+  "draftId","formId","versionFormulario","userId","estudianteId","respuestasJSON",
+  "adjuntosTemporalesJSON","fechaCreacion","fechaUltimaModificacion","estadoBorrador",
+  "versionEdicion","fechaUltimoGuardadoConfirmado","IdempotencyKey","SolicitudID"
+];
+
+function ensureFormDraftSchema_(sheet) {
+  if (!sheet) throw new Error("FORM_DRAFT_SHEET_UNAVAILABLE");
+  if (sheet.getLastRow() === 0) sheet.appendRow(FORM_DRAFT_HEADERS_.slice());
+  var lastColumn = Math.max(1, sheet.getLastColumn());
+  var headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function(value) { return String(value || "").trim(); });
+  var seen = {};
+  headers.forEach(function(name) {
+    if (!name) return;
+    if (seen[name]) throw new Error("FORM_DRAFT_SCHEMA_DUPLICATE_HEADER");
+    seen[name] = true;
+  });
+  FORM_DRAFT_HEADERS_.forEach(function(name) {
+    if (!seen[name]) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
+      headers.push(name);
+      seen[name] = true;
+    }
+  });
+  var map = {};
+  headers.forEach(function(name, index) { if (name) map[name] = index; });
+  return map;
+}
+
+function getFormDraftRetentionDays_(ss) {
+  var days = DIAS_EXPIRACION_BORRADORES;
+  try {
+    var sheet = ss && ss.getSheetByName("ConfiguracionInstitucional");
+    if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < 2) return days;
+    var rows = sheet.getDataRange().getValues();
+    var headers = rows[0].map(function(value) { return String(value || "").trim(); });
+    var keyIndex = headers.indexOf("Clave"), valueIndex = headers.indexOf("Valor");
+    if (keyIndex < 0 || valueIndex < 0) return days;
+    var matches = rows.slice(1).filter(function(row) {
+      return String(row[keyIndex] || "").trim() === "DIAS_EXPIRACION_BORRADORES";
+    });
+    if (matches.length !== 1) return days;
+    var configured = Number(matches[0][valueIndex]);
+    if (isFinite(configured) && configured >= 1 && configured <= 3650) days = Math.floor(configured);
+  } catch (_) {}
+  return days;
+}
+
+function parseFormDraftAttachments_(value) {
+  var parsed;
+  try { parsed = typeof value === "string" ? JSON.parse(value || "[]") : value; }
+  catch (_) { throw new Error("FORM_DRAFT_ATTACHMENTS_INVALID"); }
+  if (!Array.isArray(parsed)) throw new Error("FORM_DRAFT_ATTACHMENTS_INVALID");
+  if (parsed.some(function(item) {
+    return !item || typeof item !== "object" ||
+      !/^[A-Za-z0-9_-]{10,}$/.test(String(item.fileId || "")) ||
+      !/^[a-f0-9]{64}$/i.test(String(item.sha256 || ""));
+  })) throw new Error("FORM_DRAFT_ATTACHMENTS_INVALID");
+  return parsed;
+}
+
+function cleanupFormDraftAttachments_(attachments, reason) {
+  (Array.isArray(attachments) ? attachments : []).forEach(function(item) {
+    var fileId = String(item && item.fileId || "").trim(), file = null;
+    if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId)) return;
+    try {
+      file = DriveApp.getFileById(fileId);
+      if (file && !file.isTrashed()) file.setTrashed(true);
+    } catch (error) {
+      if (file) {
+        try { enqueueDriveRecovery_("USER", reason || "formDraftCleanup", "FILE", file, error); } catch (_) {}
+      } else {
+        try { logStructuredEvent("USER", reason || "formDraftCleanup", "ERROR", "FORM_DRAFT_ATTACHMENT_CLEANUP_FAILED",
+          "No fue posible localizar un adjunto temporal para limpieza.", { fileId: fileId, reason: String(error && error.message || error) }, "SYSTEM"); } catch (_) {}
+      }
+    }
+  });
+}
+
+function formDraftRecord_(row, map) {
+  var attachments = parseFormDraftAttachments_(row[map.adjuntosTemporalesJSON]);
+  return {
+    draftId: String(row[map.draftId] || ""),
+    formId: String(row[map.formId] || ""),
+    versionFormulario: String(row[map.versionFormulario] || ""),
+    estudianteId: String(row[map.estudianteId] || ""),
+    respuestasJSON: String(row[map.respuestasJSON] || "{}"),
+    adjuntosTemporales: attachments.map(function(item) {
+      return { fileId: item.fileId, nombre: item.nombre, mimeType: item.mimeType,
+        sizeBytes: item.sizeBytes, sha256: item.sha256, receivedAt: item.receivedAt };
+    }),
+    fechaCreacion: row[map.fechaCreacion] ? new Date(row[map.fechaCreacion]).toISOString() : "",
+    fechaUltimaModificacion: row[map.fechaUltimaModificacion] ? new Date(row[map.fechaUltimaModificacion]).toISOString() : "",
+    fechaUltimoGuardadoConfirmado: row[map.fechaUltimoGuardadoConfirmado] ? new Date(row[map.fechaUltimoGuardadoConfirmado]).toISOString() : "",
+    estadoBorrador: String(row[map.estadoBorrador] || ""),
+    versionEdicion: Number(row[map.versionEdicion]) || 0,
+    solicitudId: String(row[map.SolicitudID] || "")
+  };
+}
+
+function findFormDraftRow_(rows, map, draftId) {
+  var matches = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][map.draftId] || "").trim() === String(draftId || "").trim()) matches.push(i);
+  }
+  if (matches.length > 1) throw new Error("FORM_DRAFT_ID_AMBIGUOUS");
+  return matches.length ? matches[0] : -1;
+}
+
+function purgeExpiredFormDrafts_(sheet, map, ss, now) {
+  var rows = sheet.getDataRange().getValues();
+  var retentionMs = getFormDraftRetentionDays_(ss) * 86400000;
+  var expired = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][map.estadoBorrador] || "") !== "Borrador") continue;
+    var modified = new Date(rows[i][map.fechaUltimaModificacion] || rows[i][map.fechaCreacion]).getTime();
+    if (!isFinite(modified) || now.getTime() - modified < retentionMs) continue;
+    var attachments = parseFormDraftAttachments_(rows[i][map.adjuntosTemporalesJSON]);
+    sheet.getRange(i + 1, map.estadoBorrador + 1).setValue("Expirado");
+    sheet.getRange(i + 1, map.versionEdicion + 1).setValue((Number(rows[i][map.versionEdicion]) || 0) + 1);
+    expired.push(attachments);
+  }
+  expired.forEach(function(items) { cleanupFormDraftAttachments_(items, "formDraftExpiration"); });
+}
+
+function getFormDraftSubmission(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || getUserVerifiedRole(p) === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var submitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "FORM_DRAFT_LOCK_TIMEOUT", retryable: true }; }
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = ss.getSheetByName("BorradoresTramites");
+    if (!sheet) return { status: "success", found: false, borradores: [] };
+    var map = ensureFormDraftSchema_(sheet), now = new Date();
+    purgeExpiredFormDrafts_(sheet, map, ss, now);
+    var rows = sheet.getDataRange().getValues(), draftId = String(p.draftId || "").trim();
+    if (draftId) {
+      var index = findFormDraftRow_(rows, map, draftId);
+      if (index < 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      var row = rows[index];
+      if (String(row[map.userId] || "").trim() !== actorId ||
+          String(row[map.estudianteId] || "").trim() !== String(submitter.estudianteId || "").trim() ||
+          String(row[map.estadoBorrador] || "") !== "Borrador") return { status: "error", code: "RESOURCE_NOT_FOUND" };
+      var record = formDraftRecord_(row, map);
+      var currentForm = getInstitutionalFormSnapshot_(ss, record.formId);
+      record.formVersionWarning = !currentForm || currentForm.status !== "success" ||
+        String(currentForm.version) !== record.versionFormulario;
+      record.currentFormVersion = currentForm && currentForm.status === "success" ? String(currentForm.version) : "";
+      return { status: "success", found: true, draft: record };
+    }
+    var own = rows.slice(1).filter(function(row) {
+      return String(row[map.userId] || "").trim() === actorId &&
+        String(row[map.estudianteId] || "").trim() === String(submitter.estudianteId || "").trim() &&
+        String(row[map.estadoBorrador] || "") === "Borrador" &&
+        (!p.formId || String(row[map.formId] || "") === String(p.formId));
+    }).map(function(row) {
+      var record = formDraftRecord_(row, map), currentForm = getInstitutionalFormSnapshot_(ss, record.formId);
+      record.formVersionWarning = !currentForm || currentForm.status !== "success" ||
+        String(currentForm.version) !== record.versionFormulario;
+      record.currentFormVersion = currentForm && currentForm.status === "success" ? String(currentForm.version) : "";
+      return record;
+    });
+    own.sort(function(a, b) { return String(b.fechaUltimaModificacion).localeCompare(String(a.fechaUltimaModificacion)); });
+    return { status: "success", found: own.length > 0, borradores: own };
+  } finally { lock.releaseLock(); }
+}
+
+function saveFormDraftSubmission(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || getUserVerifiedRole(p) === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var formId = String(p.formId || "").trim(), version = String(p.versionFormulario || p.version || "").trim();
+  if (!formId || !version) return { status: "error", code: "FORM_DRAFT_FORM_REQUIRED" };
+  if (String(p.idempotencyKey || "").length > 128) return { status: "error", code: "FORM_DRAFT_IDEMPOTENCY_KEY_INVALID" };
+  var answers = p.respuestasJSON !== undefined ? p.respuestasJSON : p.respuestasFormularioJSON;
+  var serialized;
+  try { serialized = typeof answers === "string" ? answers : JSON.stringify(answers || {}); JSON.parse(serialized); }
+  catch (_) { return { status: "error", code: "FORM_DRAFT_JSON_INVALID" }; }
+  if (!serialized || serialized.length > 100000) return { status: "error", code: "FORM_DRAFT_SIZE_INVALID" };
+  var submitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var snapshot = getInstitutionalFormSnapshot_(ss, formId, version);
+  if (!snapshot || snapshot.status !== "success") return { status: "error", code: snapshot && snapshot.code || "FORM_NOT_FOUND" };
+  if (String(snapshot.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
+  if (!institutionalFormModeAllows_(snapshot.modalidadesPermitidas, "ONLINE")) return { status: "error", code: "ONLINE_MODALITY_DISABLED" };
+  var newFiles = Array.isArray(p.adjuntosNuevos) ? p.adjuntosNuevos : [];
+  if (newFiles.length > 10) return { status: "error", code: "FORM_DRAFT_ATTACHMENT_LIMIT" };
+  var created = [];
+  try {
+    newFiles.forEach(function(item, index) {
+      var data = item && (item.data || item.fileData), name = item && (item.nombre || item.fileName || item.name);
+      if (!data || !name) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
+      var stored = createPrivateRequestAttachmentWithIntegrity_(data, name, "Tramites_Borradores_Temporales_v1");
+      if (!stored) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
+      created.push({ fileId: stored.fileId, nombre: String(name), mimeType: stored.mimeType,
+        sizeBytes: stored.sizeBytes, sha256: stored.sha256, receivedAt: stored.receivedAt,
+        evidenceGroupId: String(item.evidenciaGrupoId || ("ADJUNTO-" + (index + 1))) });
+    });
+  } catch (error) {
+    cleanupFormDraftAttachments_(created, "formDraftSaveRollback");
+    return { status: "error", code: error.message || "FORM_DRAFT_ATTACHMENT_SAVE_FAILED" };
+  }
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (_) {
+    cleanupFormDraftAttachments_(created, "formDraftSaveLockRollback");
+    return { status: "error", code: "FORM_DRAFT_LOCK_TIMEOUT", retryable: true };
+  }
+  var oldAttachmentsToRemove = [];
+  try {
+    var lockedSubmitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
+    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
+    var lockedSnapshot = getInstitutionalFormSnapshot_(ss, formId, version);
+    if (!lockedSnapshot || lockedSnapshot.status !== "success" || String(lockedSnapshot.estado).toLowerCase() !== "publicado" ||
+        !institutionalFormModeAllows_(lockedSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("FORM_VERSION_OR_PUBLICATION_CHANGED");
+    var sheet = getOrCreateSheet(ss, "BorradoresTramites"), map = ensureFormDraftSchema_(sheet);
+    purgeExpiredFormDrafts_(sheet, map, ss, new Date());
+    var rows = sheet.getDataRange().getValues(), draftId = String(p.draftId || "").trim();
+    var rowIndex = draftId ? findFormDraftRow_(rows, map, draftId) : -1;
+    if (!draftId && p.idempotencyKey) {
+      var idem = rows.map(function(row, index) { return { row: row, index: index }; }).filter(function(item) {
+        return item.index > 0 && String(item.row[map.userId] || "") === actorId &&
+          String(item.row[map.IdempotencyKey] || "") === String(p.idempotencyKey) &&
+          String(item.row[map.estadoBorrador] || "") === "Borrador";
+      });
+      if (idem.length > 1) throw new Error("FORM_DRAFT_IDEMPOTENCY_AMBIGUOUS");
+      if (idem.length === 1) {
+        rowIndex = idem[0].index;
+        var replayRow = idem[0].row;
+        cleanupFormDraftAttachments_(created, "formDraftIdempotentReplay");
+        if (String(replayRow[map.estadoBorrador] || "") !== "Borrador") throw new Error("FORM_DRAFT_NOT_ACTIVE");
+        return { status: "success", draft: formDraftRecord_(replayRow, map), idempotentReplay: true,
+          message: "Se recuperó el borrador creado por la misma operación." };
+      }
+    }
+    var now = new Date(), row, currentVersion = 0, retained = [];
+    if (rowIndex >= 1) {
+      var existing = rows[rowIndex];
+      if (String(existing[map.userId] || "").trim() !== actorId ||
+          String(existing[map.estudianteId] || "").trim() !== String(submitter.estudianteId || "").trim() ||
+          String(existing[map.estadoBorrador] || "") !== "Borrador") throw new Error("RESOURCE_NOT_FOUND");
+      if (String(existing[map.formId] || "") !== formId || String(existing[map.versionFormulario] || "") !== version) throw new Error("FORM_DRAFT_FORM_MISMATCH");
+      currentVersion = Number(existing[map.versionEdicion]) || 0;
+      if (Number(p.versionEdicion) !== currentVersion) {
+        cleanupFormDraftAttachments_(created, "formDraftConflictRollback");
+        return { status: "error", code: "DRAFT_CONFLICT", retryable: false,
+          draft: formDraftRecord_(existing, map), expectedVersion: Number(p.versionEdicion) || 0, currentVersion: currentVersion };
+      }
+      var old = parseFormDraftAttachments_(existing[map.adjuntosTemporalesJSON]);
+      var keepIds = Array.isArray(p.adjuntosMantenerIds) ? p.adjuntosMantenerIds.map(String) : old.map(function(item) { return item.fileId; });
+      var unknown = keepIds.filter(function(id) { return !old.some(function(item) { return item.fileId === id; }); });
+      if (unknown.length) throw new Error("FORM_DRAFT_ATTACHMENT_OWNERSHIP_INVALID");
+      retained = old.filter(function(item) { return keepIds.indexOf(item.fileId) !== -1; }).concat(created);
+      oldAttachmentsToRemove = old.filter(function(item) { return keepIds.indexOf(item.fileId) === -1; });
+      row = existing.slice();
+    } else {
+      draftId = "DFT-TRM-" + Utilities.getUuid();
+      retained = created.slice();
+      row = new Array(sheet.getLastColumn()).fill("");
+      currentVersion = 0;
+    }
+    if (retained.length > 10) throw new Error("FORM_DRAFT_ATTACHMENT_LIMIT");
+    row[map.draftId] = draftId;
+    row[map.formId] = formId;
+    row[map.versionFormulario] = version;
+    row[map.userId] = actorId;
+    row[map.estudianteId] = submitter.estudianteId || "";
+    row[map.respuestasJSON] = serialized;
+    row[map.adjuntosTemporalesJSON] = JSON.stringify(retained);
+    row[map.fechaCreacion] = row[map.fechaCreacion] || now.toISOString();
+    row[map.fechaUltimaModificacion] = now.toISOString();
+    row[map.estadoBorrador] = "Borrador";
+    row[map.versionEdicion] = currentVersion + 1;
+    row[map.fechaUltimoGuardadoConfirmado] = now.toISOString();
+    row[map.IdempotencyKey] = row[map.IdempotencyKey] || String(p.idempotencyKey || "");
+    row[map.SolicitudID] = "";
+    if (rowIndex >= 1) sheet.getRange(rowIndex + 1, 1, 1, row.length).setValues([row]);
+    else sheet.appendRow(row);
+    cleanupFormDraftAttachments_(oldAttachmentsToRemove, "formDraftAttachmentRemoved");
+    return { status: "success", draft: formDraftRecord_(row, map), message: "Borrador sincronizado." };
+  } catch (error) {
+    cleanupFormDraftAttachments_(created, "formDraftSaveRollback");
+    return { status: "error", code: error.message || "FORM_DRAFT_SAVE_FAILED" };
+  } finally { lock.releaseLock(); }
+}
+
+function discardFormDraft(payload) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || getUserVerifiedRole(p) === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var submitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "FORM_DRAFT_LOCK_TIMEOUT", retryable: true }; }
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("BorradoresTramites");
+    if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    var map = ensureFormDraftSchema_(sheet), rows = sheet.getDataRange().getValues();
+    var index = findFormDraftRow_(rows, map, p.draftId);
+    if (index < 1 || String(rows[index][map.userId] || "").trim() !== actorId ||
+        String(rows[index][map.estudianteId] || "").trim() !== String(submitter.estudianteId || "").trim() ||
+        String(rows[index][map.estadoBorrador] || "") !== "Borrador") return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    if (Number(p.versionEdicion) !== Number(rows[index][map.versionEdicion])) {
+      return { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(rows[index], map) };
+    }
+    var attachments = parseFormDraftAttachments_(rows[index][map.adjuntosTemporalesJSON]);
+    sheet.getRange(index + 1, map.estadoBorrador + 1).setValue("Descartado");
+    sheet.getRange(index + 1, map.versionEdicion + 1).setValue((Number(rows[index][map.versionEdicion]) || 0) + 1);
+    sheet.getRange(index + 1, map.fechaUltimaModificacion + 1).setValue(new Date().toISOString());
+    cleanupFormDraftAttachments_(attachments, "formDraftDiscard");
+    return { status: "success", draftId: String(p.draftId), message: "Borrador descartado." };
+  } finally { lock.releaseLock(); }
+}
+
+function resolveDraftConcurrencyConflict(payload) {
+  var p = payload || {}, strategy = String(p.strategy || "").trim().toUpperCase();
+  if (strategy !== "KEEP_SERVER" && strategy !== "KEEP_LOCAL") return { status: "error", code: "DRAFT_CONFLICT_STRATEGY_INVALID" };
+  var current = getFormDraftSubmission({ _verifiedUserId: p._verifiedUserId, _verifiedRole: p._verifiedRole,
+    __identityVerified: p.__identityVerified, sessionToken: p.sessionToken, authToken: p.authToken,
+    estudianteId: p.estudianteId, draftId: p.draftId });
+  if (!current || current.status !== "success" || !current.draft) return current || { status: "error", code: "RESOURCE_NOT_FOUND" };
+  if (strategy === "KEEP_SERVER") return { status: "success", resolved: true, strategy: strategy, draft: current.draft };
+  return saveFormDraftSubmission(Object.assign({}, p, {
+    formId: current.draft.formId, versionFormulario: current.draft.versionFormulario,
+    versionEdicion: current.draft.versionEdicion,
+    respuestasJSON: p.respuestasJSON !== undefined ? p.respuestasJSON : p.respuestasFormularioJSON,
+    adjuntosMantenerIds: Array.isArray(p.adjuntosMantenerIds) ? p.adjuntosMantenerIds : current.draft.adjuntosTemporales.map(function(item) { return item.fileId; })
+  }));
+}
+
+function findDraftSubmissionById_(ss, solicitudId, userId) {
+  var sheet = ss && ss.getSheetByName("SolicitudesTramites");
+  if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < 1) return false;
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+  var idIndex = headers.indexOf("SolicitudID"), userIndex = headers.indexOf("UserId");
+  if (idIndex < 0 || userIndex < 0) return false;
+  var rows = sheet.getDataRange().getValues();
+  return rows.slice(1).some(function(row) {
+    return String(row[idIndex] || "").trim() === String(solicitudId || "").trim() &&
+      String(row[userIndex] || "").trim() === String(userId || "").trim();
+  });
+}
+
 function submitInstitutionalFormRequest(payload) {
   const p = payload || {};
   var permissionSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -12571,9 +12922,51 @@ function submitInstitutionalFormRequest(payload) {
     if (String(formSnapshot.estado).toLowerCase() !== "publicado") throw new Error("FORM_NOT_PUBLISHED");
     if (!institutionalFormModeAllows_(formSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("ONLINE_MODALITY_DISABLED");
   }
+  var draftContext = null;
+  if (p.draftId) {
+    var draftSheet = permissionSpreadsheet.getSheetByName("BorradoresTramites");
+    if (!draftSheet) throw new Error("RESOURCE_NOT_FOUND");
+    var draftMap = ensureFormDraftSchema_(draftSheet);
+    var draftRows = draftSheet.getDataRange().getValues();
+    var draftIndex = findFormDraftRow_(draftRows, draftMap, p.draftId);
+    if (draftIndex < 1) throw new Error("RESOURCE_NOT_FOUND");
+    var draftRow = draftRows[draftIndex];
+    if (String(draftRow[draftMap.userId] || "").trim() !== submitter.userId ||
+        String(draftRow[draftMap.estudianteId] || "").trim() !== String(submitter.estudianteId || "").trim()) throw new Error("RESOURCE_NOT_FOUND");
+    if (String(draftRow[draftMap.estadoBorrador] || "") === "Convertido" && String(draftRow[draftMap.SolicitudID] || "")) {
+      return { status: "success", solicitudId: String(draftRow[draftMap.SolicitudID]), draftId: String(p.draftId),
+        alreadySubmitted: true, message: "El borrador ya fue convertido en solicitud." };
+    }
+    var preflightDraftState = String(draftRow[draftMap.estadoBorrador] || "");
+    if (preflightDraftState !== "Borrador" && preflightDraftState !== "Enviando") throw new Error("FORM_DRAFT_NOT_ACTIVE");
+    if (String(draftRow[draftMap.formId] || "") !== String(formId || "") ||
+        String(draftRow[draftMap.versionFormulario] || "") !== String(formSnapshot && formSnapshot.version || p.versionFormulario || p.version || "")) {
+      throw new Error("FORM_DRAFT_FORM_MISMATCH");
+    }
+    if (preflightDraftState !== "Enviando" && Number(p.versionEdicion) !== Number(draftRow[draftMap.versionEdicion])) {
+      return { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(draftRow, draftMap) };
+    }
+    if (respuestasFormularioJSON === undefined || respuestasFormularioJSON === null) {
+      p.respuestasFormularioJSON = JSON.parse(String(draftRow[draftMap.respuestasJSON] || "{}"));
+    }
+    draftContext = { sheet: draftSheet, map: draftMap, rowIndex: draftIndex,
+      version: Number(draftRow[draftMap.versionEdicion]) || 0,
+      attachments: parseFormDraftAttachments_(draftRow[draftMap.adjuntosTemporalesJSON]) };
+  }
   if (String(adjuntoUrl || "").trim() || String(adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
   const inputs = Array.isArray(p.adjuntos) && p.adjuntos.length ? p.adjuntos :
     (adjuntoData ? [{ data: adjuntoData, nombre: adjuntoNombre, evidenciaGrupoId: "ADJUNTO-1" }] : []);
+  if (draftContext) {
+    draftContext.attachments.forEach(function(item) {
+      var tempFile = DriveApp.getFileById(item.fileId);
+      if (!tempFile || tempFile.isTrashed() || tempFile.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("FORM_DRAFT_ATTACHMENT_UNAVAILABLE");
+      var tempBytes = tempFile.getBlob().getBytes();
+      if (computeDocumentSHA256(tempBytes).toLowerCase() !== String(item.sha256).toLowerCase() ||
+          tempBytes.length !== Number(item.sizeBytes)) throw new Error("FORM_DRAFT_ATTACHMENT_INTEGRITY_FAILED");
+      inputs.push({ data: "data:" + item.mimeType + ";base64," + Utilities.base64Encode(tempBytes),
+        nombre: item.nombre, evidenciaGrupoId: item.evidenceGroupId || ("DRAFT-" + item.fileId) });
+    });
+  }
   var attachmentRecords = [];
   try {
     inputs.forEach(function(item, index) {
@@ -12594,7 +12987,7 @@ function submitInstitutionalFormRequest(payload) {
   const attachment = primary ? primary.file : null;
   const fileId = primary ? primary.fileId : "";
   const id = "SOL-FRM-" + Utilities.getUuid(), now = new Date();
-  const responseText = typeof respuestasFormularioJSON === "object" ? JSON.stringify(respuestasFormularioJSON) : (respuestasFormularioJSON || "{}");
+  const responseText = typeof p.respuestasFormularioJSON === "object" ? JSON.stringify(p.respuestasFormularioJSON) : (p.respuestasFormularioJSON || "{}");
   const description = "Solicitud mediante formulario [" + (formId || "N/A") + "]: " + responseText + ". Observaciones: " + (observaciones || "Sin observaciones");
   const lock = LockService.getScriptLock();
   try { lock.waitLock(10000); }
@@ -12602,7 +12995,7 @@ function submitInstitutionalFormRequest(payload) {
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest-lock"); });
     return { status: "error", code: "REQUEST_SUBMISSION_LOCK_TIMEOUT", retryable: true };
   }
-  var ss = null, evidenceRecords = [];
+  var ss = null, evidenceRecords = [], requestRowNumber = 0, tempAttachmentsToCleanup = [];
   try {
     ss = permissionSpreadsheet;
     const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
@@ -12613,6 +13006,42 @@ function submitInstitutionalFormRequest(payload) {
       sensitivity:String(p.sensibilidad||"*"),departmentId:String(submitter.departmentId||p.departmentId||p.departamentoId||"*"),relationship:"*"
     });
     if(!lockedSubmissionPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
+    if (draftContext) {
+      var lockedDraftRows = draftContext.sheet.getDataRange().getValues();
+      var lockedDraftIndex = findFormDraftRow_(lockedDraftRows, draftContext.map, p.draftId);
+      if (lockedDraftIndex < 1) throw new Error("RESOURCE_NOT_FOUND");
+      var lockedDraft = lockedDraftRows[lockedDraftIndex];
+      if (String(lockedDraft[draftContext.map.userId] || "").trim() !== submitter.userId ||
+          String(lockedDraft[draftContext.map.estudianteId] || "").trim() !== String(submitter.estudianteId || "").trim()) throw new Error("RESOURCE_NOT_FOUND");
+      var lockedDraftState = String(lockedDraft[draftContext.map.estadoBorrador] || "");
+      if ((lockedDraftState === "Convertido" || lockedDraftState === "Enviando") &&
+          String(lockedDraft[draftContext.map.SolicitudID] || "")) {
+        var priorSolicitudId = String(lockedDraft[draftContext.map.SolicitudID]);
+        if (lockedDraftState === "Enviando" && !findDraftSubmissionById_(ss, priorSolicitudId, submitter.userId)) {
+          lockedDraft[draftContext.map.estadoBorrador] = "Borrador";
+          lockedDraft[draftContext.map.SolicitudID] = "";
+          lockedDraft[draftContext.map.versionEdicion] = (Number(lockedDraft[draftContext.map.versionEdicion]) || 0) + 1;
+          lockedDraft[draftContext.map.fechaUltimaModificacion] = new Date().toISOString();
+          draftContext.sheet.getRange(lockedDraftIndex + 1, 1, 1, lockedDraft.length).setValues([lockedDraft]);
+          return { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(lockedDraft, draftContext.map) };
+        }
+        if (lockedDraftState === "Enviando") {
+          lockedDraft[draftContext.map.estadoBorrador] = "Convertido";
+          lockedDraft[draftContext.map.versionEdicion] = (Number(lockedDraft[draftContext.map.versionEdicion]) || 0) + 1;
+          lockedDraft[draftContext.map.fechaUltimaModificacion] = new Date().toISOString();
+          draftContext.sheet.getRange(lockedDraftIndex + 1, 1, 1, lockedDraft.length).setValues([lockedDraft]);
+        }
+        attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest-duplicate"); });
+        cleanupFormDraftAttachments_(parseFormDraftAttachments_(lockedDraft[draftContext.map.adjuntosTemporalesJSON]), "formDraftRecoveredConversion");
+        return { status: "success", solicitudId: priorSolicitudId, draftId: String(p.draftId),
+          alreadySubmitted: true, recoveredSubmission: lockedDraftState === "Enviando",
+          message: "El borrador ya fue convertido en solicitud." };
+      }
+      if (lockedDraftState !== "Borrador" ||
+          Number(lockedDraft[draftContext.map.versionEdicion]) !== draftContext.version ||
+          Number(p.versionEdicion) !== draftContext.version) throw new Error("DRAFT_CONFLICT");
+      draftContext.rowIndex = lockedDraftIndex;
+    }
     const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     const map = ensureRequestAttachmentIntegritySchema_(sheet);
     var physicalMap = ensurePhysicalRequestMetadataSchema_(sheet);
@@ -12624,21 +13053,80 @@ function submitInstitutionalFormRequest(payload) {
     if (formSnapshot) { row[physicalMap.FormID] = formSnapshot.formId; row[physicalMap.VersionFormulario] = formSnapshot.version;
       row[physicalMap.DefinicionFormularioJSON] = formSnapshot.definicionJSON; row[physicalMap.ModalidadPresentacion] = "ONLINE"; }
     setRequestAttachmentIntegrity_(row, map, primary);
+    if (draftContext) {
+      var sendingRow = draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, draftContext.sheet.getLastColumn()).getValues()[0];
+      sendingRow[draftContext.map.estadoBorrador] = "Enviando";
+      sendingRow[draftContext.map.versionEdicion] = draftContext.version + 1;
+      sendingRow[draftContext.map.fechaUltimaModificacion] = now.toISOString();
+      sendingRow[draftContext.map.SolicitudID] = id;
+      draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, sendingRow.length).setValues([sendingRow]);
+      draftContext.version += 1;
+      draftContext.enviandoSet = true;
+    }
     attachmentRecords.forEach(function(item) {
       evidenceRecords.push(registerDocumentEvidence_(ss, { solicitudId: id, evidenciaGrupoId: item.evidenciaGrupoId,
         userId: submitter.userId, attachment: item.attachment, nombreOriginal: item.attachment.fileName || item.attachment.file.getName(),
         tipoEvidencia: tipoTramite, correlationId: String(p.correlationId || "") }));
     });
     if (map.EvidenciaIDsJSON !== undefined) row[map.EvidenciaIDsJSON] = JSON.stringify(evidenceRecords.map(function(item) { return item.EvidenciaID; }));
+    requestRowNumber = sheet.getLastRow() + 1;
     sheet.appendRow(row);
+    if (draftContext) {
+      var convertedRow = draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, draftContext.sheet.getLastColumn()).getValues()[0];
+      convertedRow[draftContext.map.estadoBorrador] = "Convertido";
+      convertedRow[draftContext.map.versionEdicion] = draftContext.version + 1;
+      convertedRow[draftContext.map.fechaUltimaModificacion] = now.toISOString();
+      convertedRow[draftContext.map.fechaUltimoGuardadoConfirmado] = now.toISOString();
+      convertedRow[draftContext.map.SolicitudID] = id;
+      draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, convertedRow.length).setValues([convertedRow]);
+      tempAttachmentsToCleanup = draftContext.attachments.slice();
+    }
   } catch (error) {
+    if (requestRowNumber && ss) {
+      try {
+        var failedSheet = ss.getSheetByName("SolicitudesTramites");
+        if (failedSheet && failedSheet.getLastRow() >= 1) {
+          var failedHeaders = failedSheet.getRange(1, 1, 1, failedSheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+          var failedIdIndex = failedHeaders.indexOf("SolicitudID"), failedUserIndex = failedHeaders.indexOf("UserId");
+          var failedRows = failedSheet.getDataRange().getValues();
+          for (var failedIndex = failedRows.length - 1; failedIndex > 0; failedIndex--) {
+            if (failedIdIndex >= 0 && failedUserIndex >= 0 &&
+                String(failedRows[failedIndex][failedIdIndex] || "") === id &&
+                String(failedRows[failedIndex][failedUserIndex] || "") === submitter.userId) {
+              failedSheet.deleteRow(failedIndex + 1);
+              break;
+            }
+          }
+        }
+      } catch (cleanupError) {
+        try { logStructuredEvent("USER","submitInstitutionalFormRequest","ERROR","DRAFT_CONVERSION_COMPENSATION_FAILED",
+          "No fue posible retirar la fila de solicitud durante la compensación.", { solicitudId:id, reason:String(cleanupError&&cleanupError.message||cleanupError) }, submitter.role); } catch (_) {}
+      }
+    }
+    if (draftContext && draftContext.enviandoSet) {
+      try {
+        if (!findDraftSubmissionById_(ss, id, submitter.userId)) {
+          var recoveryRow = draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, draftContext.sheet.getLastColumn()).getValues()[0];
+          recoveryRow[draftContext.map.estadoBorrador] = "Borrador";
+          recoveryRow[draftContext.map.SolicitudID] = "";
+          recoveryRow[draftContext.map.versionEdicion] = (Number(recoveryRow[draftContext.map.versionEdicion]) || 0) + 1;
+          recoveryRow[draftContext.map.fechaUltimaModificacion] = new Date().toISOString();
+          draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, recoveryRow.length).setValues([recoveryRow]);
+        }
+      } catch (recoveryError) {
+        try { logStructuredEvent("USER","submitInstitutionalFormRequest","ERROR","DRAFT_STATE_RECOVERY_FAILED",
+          "No fue posible revertir o reconciliar el estado del borrador.", { draftId:p.draftId, solicitudId:id, reason:String(recoveryError&&recoveryError.message||recoveryError) }, submitter.role); } catch (_) {}
+      }
+    }
     evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "REQUEST_ROW_WRITE_FAILED"); });
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest"); });
     throw error;
   } finally {
     lock.releaseLock();
   }
-  return { status: "success", solicitudId: id, tieneAdjunto: !!fileId, evidenciaCount: evidenceRecords.length,
+  cleanupFormDraftAttachments_(tempAttachmentsToCleanup, "formDraftConverted");
+  return { status: "success", solicitudId: id, draftId: draftContext ? String(p.draftId) : "",
+    tieneAdjunto: !!fileId, evidenciaCount: evidenceRecords.length,
     evidenciaIds: evidenceRecords.map(function(item) { return item.EvidenciaID; }), fechaSolicitud: now.toISOString(),
     message: "Trámite digital enviado con éxito para revisión oficial." };
 }

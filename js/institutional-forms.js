@@ -238,7 +238,11 @@
     modal.setAttribute("aria-modal", "true");
     var card = element("div", "max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl");
     card.appendChild(element("h3", "text-lg font-black text-slate-900", form.titulo));
-    card.appendChild(element("p", "mb-4 text-xs text-slate-500", "Versión " + form.version + " · Los campos se enviarán a Secretaría."));
+    card.appendChild(element("p", "mb-3 text-xs text-slate-500", "Versión " + form.version + " · Los campos se enviarán a Secretaría."));
+    var status = element("p", "mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600");
+    status.setAttribute("aria-live", "polite");
+    status.textContent = "Preparando borrador sincronizado...";
+    var attachmentList = element("div", "mb-3 space-y-2");
     var formNode = element("form", "space-y-3");
     var fields = flattenFields(parseDefinition(form.definicionJSON));
     fields.forEach(function (field, index) {
@@ -256,9 +260,9 @@
         empty.value = "";
         control.appendChild(empty);
         (Array.isArray(field.opciones) ? field.opciones : (Array.isArray(field.options) ? field.options : [])).forEach(function (option) {
-          var text = typeof option === "object" ? (option.label || option.nombre || option.value || "") : option;
-          var opt = element("option", "", text);
-          opt.value = String(typeof option === "object" ? option.value || text : option);
+          var optionText = typeof option === "object" ? (option.label || option.nombre || option.value || "") : option;
+          var opt = element("option", "", optionText);
+          opt.value = String(typeof option === "object" ? option.value || optionText : option);
           control.appendChild(opt);
         });
       } else if (type.indexOf("check") !== -1) {
@@ -273,52 +277,333 @@
       control.name = key;
       control.required = required;
       control.maxLength = 2000;
-      var wrapper = wrapField(label + (required ? " *" : ""), control);
-      formNode.appendChild(wrapper);
+      formNode.appendChild(wrapField(label + (required ? " *" : ""), control));
     });
     var attachmentInput = element("input", "w-full rounded-lg border border-slate-300 p-2 text-sm");
     attachmentInput.type = "file";
     attachmentInput.multiple = true;
     attachmentInput.accept = ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp";
     formNode.appendChild(wrapField("Anexos (opcional, máximo 10)", attachmentInput));
-    var actions = element("div", "flex justify-end gap-2 border-t pt-4");
-    var close = element("button", "rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold", "Cancelar");
+    var actions = element("div", "flex flex-wrap justify-end gap-2 border-t pt-4");
+    var close = element("button", "rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold", "Cerrar");
     close.type = "button";
-    close.addEventListener("click", function () { modal.remove(); });
+    close.addEventListener("click", function () { window.removeEventListener("online", handleOnline); modal.remove(); });
+    var save = element("button", "rounded-lg border border-indigo-300 px-4 py-2 text-sm font-bold text-indigo-700", "Guardar borrador");
+    save.type = "button";
     var send = element("button", "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white", "Enviar trámite");
     send.type = "submit";
     actions.appendChild(close);
+    actions.appendChild(save);
     actions.appendChild(send);
     formNode.appendChild(actions);
-    formNode.addEventListener("submit", async function (event) {
-      event.preventDefault();
-      send.disabled = true;
-      try {
-        var answers = {};
-        fields.forEach(function (field, index) {
-          var key = String(field.id || field.name || ("campo_" + index)).replace(/[^A-Za-z0-9_-]/g, "_");
-          var control = formNode.elements[key];
-          if (control) answers[key] = control.type === "checkbox" ? control.checked : control.value;
-        });
-        var files = Array.from(attachmentInput.files || []);
-        if (files.length > 10 || files.some(function (file) { return file.size > 10 * 1024 * 1024; })) throw new Error("Máximo 10 anexos de 10 MB cada uno.");
-        var attachments = await Promise.all(files.map(base64File));
-        var result = await api("submitInstitutionalFormRequest", {
-          estudianteId: currentUser.userId, formId: form.formId, versionFormulario: form.version,
-          tipoTramite: form.titulo, respuestasFormularioJSON: answers, adjuntos: attachments
-        });
-        if (!result || result.status !== "success") throw new Error(result && (result.code || result.message) || "No se pudo enviar el trámite.");
-        modal.remove();
-        window.alert("Trámite enviado. Número de solicitud: " + result.solicitudId);
-      } catch (error) {
-        window.alert(error.message);
-        send.disabled = false;
-      }
-    });
+    card.appendChild(status);
+    card.appendChild(attachmentList);
     card.appendChild(formNode);
     modal.appendChild(card);
     modal.addEventListener("click", function (event) { if (event.target === modal) modal.remove(); });
     document.body.appendChild(modal);
+
+    var draftId = "", draftVersion = 0, draftAttachments = [], saving = false, debounceHandle = null;
+    var cacheKey = "ima:institutional-form-draft:" + String(currentUser && currentUser.userId || "unknown") + ":" + String(form.formId);
+    var idempotencyKey = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() :
+      ("DFT-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    var conflictActions = null;
+
+    function openOfflineAttachmentDb() {
+      return new Promise(function (resolve, reject) {
+        if (!window.indexedDB) { reject(new Error("INDEXEDDB_UNAVAILABLE")); return; }
+        var request = window.indexedDB.open("IMAInstitutionalFormDrafts", 1);
+        request.onupgradeneeded = function () {
+          var db = request.result;
+          if (!db.objectStoreNames.contains("attachments")) db.createObjectStore("attachments", { keyPath: "key" });
+        };
+        request.onsuccess = function () { resolve(request.result); };
+        request.onerror = function () { reject(request.error || new Error("INDEXEDDB_OPEN_FAILED")); };
+      });
+    }
+    async function persistOfflineAttachments(files) {
+      var db = await openOfflineAttachmentDb();
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("attachments", "readwrite"), store = tx.objectStore("attachments");
+        var request = store.getAll();
+        request.onsuccess = function () {
+          (request.result || []).forEach(function (item) {
+            if (String(item.key || "").indexOf(cacheKey + ":") === 0) store.delete(item.key);
+          });
+          files.forEach(function (file, index) {
+            store.put({ key: cacheKey + ":" + index, name: file.name, type: file.type,
+              lastModified: file.lastModified, blob: file });
+          });
+        };
+        tx.oncomplete = function () { db.close(); resolve(true); };
+        tx.onerror = function () { db.close(); reject(tx.error || new Error("INDEXEDDB_WRITE_FAILED")); };
+      });
+    }
+    async function restoreOfflineAttachments() {
+      var db = await openOfflineAttachmentDb();
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("attachments", "readonly"), request = tx.objectStore("attachments").getAll();
+        request.onsuccess = function () {
+          try {
+            var stored = (request.result || []).filter(function (item) { return String(item.key || "").indexOf(cacheKey + ":") === 0; });
+            if (stored.length && typeof DataTransfer !== "undefined" && typeof File !== "undefined") {
+              var transfer = new DataTransfer();
+              stored.sort(function (a, b) { return String(a.key).localeCompare(String(b.key)); }).forEach(function (item) {
+                transfer.items.add(new File([item.blob], item.name, { type: item.type || "", lastModified: item.lastModified || Date.now() }));
+              });
+              attachmentInput.files = transfer.files;
+            }
+            resolve(stored.length);
+          } catch (error) { reject(error); }
+        };
+        request.onerror = function () { reject(request.error || new Error("INDEXEDDB_READ_FAILED")); };
+        tx.oncomplete = function () { db.close(); };
+      });
+    }
+    async function clearOfflineAttachments() {
+      var db = await openOfflineAttachmentDb();
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("attachments", "readwrite"), store = tx.objectStore("attachments"), request = store.getAll();
+        request.onsuccess = function () {
+          (request.result || []).forEach(function (item) {
+            if (String(item.key || "").indexOf(cacheKey + ":") === 0) store.delete(item.key);
+          });
+        };
+        tx.oncomplete = function () { db.close(); resolve(true); };
+        tx.onerror = function () { db.close(); reject(tx.error || new Error("INDEXEDDB_DELETE_FAILED")); };
+      });
+    }
+
+    function setStatus(message, state) {
+      status.textContent = message;
+      status.className = "mb-3 rounded-lg p-3 text-xs " +
+        (state === "error" ? "bg-rose-50 text-rose-700" :
+          state === "pending" ? "bg-amber-50 text-amber-800" :
+            state === "success" ? "bg-emerald-50 text-emerald-700" : "bg-slate-50 text-slate-600");
+    }
+    function collectAnswers() {
+      var answers = {};
+      fields.forEach(function (field, index) {
+        var key = String(field.id || field.name || ("campo_" + index)).replace(/[^A-Za-z0-9_-]/g, "_");
+        var control = formNode.elements[key];
+        if (control) answers[key] = control.type === "checkbox" ? control.checked : control.value;
+      });
+      return answers;
+    }
+    function applyAnswers(answers) {
+      answers = answers && typeof answers === "object" ? answers : {};
+      fields.forEach(function (field, index) {
+        var key = String(field.id || field.name || ("campo_" + index)).replace(/[^A-Za-z0-9_-]/g, "_");
+        var control = formNode.elements[key];
+        if (!control || !Object.prototype.hasOwnProperty.call(answers, key)) return;
+        if (control.type === "checkbox") control.checked = answers[key] === true;
+        else control.value = answers[key] === null || answers[key] === undefined ? "" : String(answers[key]);
+      });
+    }
+    function renderAttachments() {
+      attachmentList.replaceChildren();
+      if (!draftAttachments.length) return;
+      attachmentList.appendChild(element("p", "text-xs font-bold text-slate-600", "Anexos guardados en el servidor"));
+      draftAttachments.forEach(function (item) {
+        var line = element("div", "flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2");
+        line.appendChild(element("span", "min-w-0 truncate text-xs text-slate-600", item.nombre || "Adjunto"));
+        var remove = element("button", "shrink-0 text-xs font-bold text-rose-600", "Quitar");
+        remove.type = "button";
+        remove.addEventListener("click", async function () {
+          draftAttachments = draftAttachments.filter(function (entry) { return entry.fileId !== item.fileId; });
+          renderAttachments();
+          await saveDraft(false);
+        });
+        line.appendChild(remove);
+        attachmentList.appendChild(line);
+      });
+    }
+    function showConflictButtons() {
+      if (conflictActions) conflictActions.remove();
+      conflictActions = element("div", "flex flex-wrap gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3");
+      conflictActions.appendChild(element("p", "w-full text-xs font-bold text-amber-900", "El borrador cambió en otra sesión. Decide qué versión conservar."));
+      var serverButton = element("button", "rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-900", "Usar versión del servidor");
+      serverButton.type = "button";
+      serverButton.addEventListener("click", function () { resolveConflict("KEEP_SERVER"); });
+      var localButton = element("button", "rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white", "Conservar mis cambios");
+      localButton.type = "button";
+      localButton.addEventListener("click", function () { resolveConflict("KEEP_LOCAL"); });
+      conflictActions.appendChild(serverButton);
+      conflictActions.appendChild(localButton);
+      card.insertBefore(conflictActions, formNode);
+    }
+    async function resolveConflict(strategy) {
+      if (!draftId) return;
+      try {
+        var result = await api("resolveDraftConcurrencyConflict", {
+          draftId: draftId, estudianteId: currentUser.userId, strategy: strategy,
+          respuestasJSON: collectAnswers(),
+          adjuntosMantenerIds: draftAttachments.map(function (item) { return item.fileId; })
+        });
+        if (!result || result.status !== "success" || !result.draft) throw new Error(result && (result.code || result.message) || "No se pudo resolver el conflicto.");
+        draftId = result.draft.draftId;
+        draftVersion = result.draft.versionEdicion;
+        draftAttachments = result.draft.adjuntosTemporales || [];
+        if (strategy === "KEEP_SERVER") {
+          var serverAnswers = {};
+          try { serverAnswers = JSON.parse(result.draft.respuestasJSON || "{}"); } catch (_) {}
+          applyAnswers(serverAnswers);
+        }
+        if (conflictActions) conflictActions.remove();
+        conflictActions = null;
+        renderAttachments();
+        localStorage.removeItem(cacheKey);
+        setStatus("Conflicto resuelto. Versión " + draftVersion + " sincronizada.", "success");
+      } catch (error) { setStatus(error.message, "error"); }
+    }
+    async function saveDraft(includeFiles) {
+      if (saving) return false;
+      var answers = collectAnswers();
+      var localRecord = { formId: form.formId, versionFormulario: String(form.version), respuestasJSON: answers, savedAt: new Date().toISOString() };
+      try { localStorage.setItem(cacheKey, JSON.stringify(localRecord)); } catch (_) {}
+      var selectedFiles = Array.from(attachmentInput.files || []);
+      if (!navigator.onLine) {
+        if (includeFiles) {
+          try { await persistOfflineAttachments(selectedFiles); }
+          catch (_) { setStatus("Respuestas guardadas localmente; no fue posible conservar los anexos sin conexión. Mantén esta página abierta.", "error"); return false; }
+        }
+        setStatus("Pendiente de sincronización. Las respuestas y los anexos seleccionados permanecen guardados localmente.", "pending");
+        return false;
+      }
+      saving = true;
+      save.disabled = true;
+      try {
+        if (includeFiles && (selectedFiles.length > 10 || selectedFiles.some(function (file) { return file.size > 10 * 1024 * 1024; }))) {
+          throw new Error("Máximo 10 anexos de 10 MB cada uno.");
+        }
+        var newAttachments = includeFiles ? await Promise.all(selectedFiles.map(base64File)) : [];
+        var result = await api("saveFormDraftSubmission", {
+          estudianteId: currentUser.userId, formId: form.formId, versionFormulario: String(form.version),
+          draftId: draftId || "", versionEdicion: draftId ? draftVersion : undefined,
+          idempotencyKey: idempotencyKey, respuestasJSON: answers,
+          adjuntosNuevos: newAttachments,
+          adjuntosMantenerIds: draftAttachments.map(function (item) { return item.fileId; })
+        });
+        if (!result || result.status !== "success" || !result.draft) {
+          if (result && result.code === "DRAFT_CONFLICT" && result.draft) {
+            draftVersion = result.draft.versionEdicion;
+            draftId = result.draft.draftId;
+            showConflictButtons();
+            setStatus("Conflicto de edición detectado. Tus cambios locales se conservaron.", "error");
+            return false;
+          }
+          throw new Error(result && (result.code || result.message) || "No se pudo guardar el borrador.");
+        }
+        draftId = result.draft.draftId;
+        draftVersion = result.draft.versionEdicion;
+        draftAttachments = result.draft.adjuntosTemporales || [];
+        if (includeFiles) {
+          attachmentInput.value = "";
+          try { await clearOfflineAttachments(); } catch (_) {}
+        }
+        renderAttachments();
+        localStorage.removeItem(cacheKey);
+        if (conflictActions) conflictActions.remove();
+        conflictActions = null;
+        setStatus("Guardado en servidor · versión " + draftVersion, "success");
+        return true;
+      } catch (error) {
+        setStatus("Error de conexión o guardado. Los cambios siguen en este navegador: " + error.message, "pending");
+        return false;
+      } finally {
+        saving = false;
+        save.disabled = false;
+      }
+    }
+    function scheduleSave(includeFiles) {
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({ formId: form.formId, versionFormulario: String(form.version),
+          respuestasJSON: collectAnswers(), savedAt: new Date().toISOString() }));
+      } catch (_) {}
+      setStatus("Pendiente de sincronización...", "pending");
+      if (debounceHandle) clearTimeout(debounceHandle);
+      debounceHandle = setTimeout(function () { saveDraft(!!includeFiles); }, 900);
+    }
+
+    formNode.addEventListener("input", function () { scheduleSave(false); });
+    formNode.addEventListener("change", function (event) {
+      scheduleSave(event.target === attachmentInput);
+    });
+    save.addEventListener("click", function () { saveDraft(true); });
+    function handleOnline() { saveDraft(true); }
+    window.addEventListener("online", handleOnline);
+    formNode.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      send.disabled = true;
+      if (debounceHandle) clearTimeout(debounceHandle);
+      try {
+        if (!await saveDraft(true)) throw new Error("No se pudo sincronizar el borrador. Revisa tu conexión o resuelve el conflicto antes de enviar.");
+        var result = await api("submitInstitutionalFormRequest", {
+          estudianteId: currentUser.userId, formId: form.formId, versionFormulario: String(form.version),
+          tipoTramite: form.titulo, respuestasFormularioJSON: collectAnswers(),
+          draftId: draftId, versionEdicion: draftVersion
+        });
+        if (!result || result.status !== "success") throw new Error(result && (result.code || result.message) || "No se pudo enviar el trámite.");
+        localStorage.removeItem(cacheKey);
+        window.removeEventListener("online", handleOnline);
+        modal.remove();
+        window.alert("Trámite enviado. Número de solicitud: " + result.solicitudId);
+      } catch (error) {
+        setStatus(error.message, "error");
+        send.disabled = false;
+      }
+    });
+
+    async function restoreDraft() {
+      var offlineAttachmentCount = 0;
+      try {
+        try { offlineAttachmentCount = await restoreOfflineAttachments(); } catch (_) {}
+        var result = await api("getFormDraftSubmission", { estudianteId: currentUser.userId, formId: form.formId });
+        if (result && result.status === "success" && Array.isArray(result.borradores)) {
+          var match = result.borradores.find(function(item) { return item.formId === form.formId && item.versionFormulario === String(form.version); });
+          var outdated = result.borradores.find(function(item) { return item.formId === form.formId && item.versionFormulario !== String(form.version); });
+          if (match) {
+            draftId = match.draftId;
+            draftVersion = match.versionEdicion;
+            draftAttachments = match.adjuntosTemporales || [];
+            var serverAnswers = {};
+            try { serverAnswers = JSON.parse(match.respuestasJSON || "{}"); } catch (_) {}
+            applyAnswers(serverAnswers);
+            renderAttachments();
+            if (match.formVersionWarning) setStatus("El formulario tiene una versión nueva. Este borrador conserva la versión " + match.versionFormulario + ".", "pending");
+            else setStatus("Borrador recuperado del servidor · versión " + draftVersion, "success");
+          } else if (outdated) {
+            setStatus("Existe un borrador de la versión " + outdated.versionFormulario + " y el formulario actual es " + form.version + ". No se mezclaron versiones para evitar alterar tus respuestas.", "pending");
+          }
+        }
+        var localRaw = localStorage.getItem(cacheKey);
+        if (localRaw) {
+          var local = JSON.parse(localRaw);
+          if (local.formId === form.formId && String(local.versionFormulario) === String(form.version)) {
+            var serverDraft = draftId && result && Array.isArray(result.borradores)
+              ? result.borradores.find(function(item) { return item.draftId === draftId; }) : null;
+            var serverTime = Date.parse(serverDraft && serverDraft.fechaUltimaModificacion || "") || 0;
+            var localTime = Date.parse(local.savedAt || "") || 0;
+            if (!draftId || !serverTime || localTime > serverTime) {
+              applyAnswers(local.respuestasJSON || {});
+              setStatus("Cambios locales pendientes de sincronización.", "pending");
+              if (navigator.onLine) saveDraft(true);
+            } else {
+              localStorage.removeItem(cacheKey);
+            }
+          }
+        } else if (offlineAttachmentCount && navigator.onLine) {
+          await saveDraft(true);
+        }
+      } catch (error) {
+        setStatus("No se pudo recuperar el borrador del servidor: " + error.message, "pending");
+        try {
+          var local = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          if (local && local.formId === form.formId && String(local.versionFormulario) === String(form.version)) applyAnswers(local.respuestasJSON || {});
+        } catch (_) {}
+      }
+    }
+    restoreDraft();
   }
 
   function openFormEditor(existing) {
