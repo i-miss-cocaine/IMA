@@ -15938,8 +15938,6 @@ function transferInventoryStock(payload) {
  const idempotencyKey=String(input.idempotencyKey||"").trim();
  if(idempotencyKey&&!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey))throw new Error("TRANSFER_IDEMPOTENCY_KEY_INVALID");
  if(!existingTransferId&&(!originWarehouse||!destinationWarehouse||!originLocationId||!destinationLocationId))throw new Error("TRANSFER_LOCATION_ID_REQUIRED");
- const lock=LockService.getScriptLock();lock.waitLock(15000);
- try{
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
   inventoryAssertInstitutionWideScope_(input,ss,actor);
   const lock=LockService.getScriptLock();lock.waitLock(15000);
@@ -16006,8 +16004,6 @@ function cancelInventoryTransfer(payload) {
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const transferBatchId=String(input.transferBatchId||"").trim(),reason=String(input.justificacion||"").trim().slice(0,500);
  if(!transferBatchId)throw new Error("TRANSFER_ID_REQUIRED");
- const lock=LockService.getScriptLock();lock.waitLock(15000);
- try{
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
   inventoryAssertInstitutionWideScope_(input,ss,actor);
   const lock=LockService.getScriptLock();lock.waitLock(15000);
@@ -16051,9 +16047,6 @@ function createMaterialRequisition(payload) {
  if(!p.departamento||!p.articulosJSON)throw new Error("departamento y articulosJSON son requeridos.");
  let input;try{input=Array.isArray(p.articulosJSON)?p.articulosJSON:JSON.parse(p.articulosJSON);}catch(e){throw new Error("MATERIAL_REQUISITION_ITEMS_INVALID");}
  if(!Array.isArray(input)||!input.length)throw new Error("MATERIAL_REQUISITION_ITEMS_REQUIRED");
- const lock=LockService.getScriptLock();lock.waitLock(15000);
- try{
-  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scoped=inventoryAssertDepartmentScope_(p,ss,actor,p.departamento),department=scoped.department;
   const lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
@@ -16590,8 +16583,6 @@ function confirmTransferReceipt(payload) {
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const transferBatchId=String(input.transferBatchId||"").trim(),justification=String(input.justificacionDiscrepancia||"").trim();
  if(!transferBatchId)throw new Error("TRANSFER_ID_REQUIRED");
- const lock=LockService.getScriptLock();lock.waitLock(15000);
- try{
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
   inventoryAssertInstitutionWideScope_(input,ss,actor);
   const lock=LockService.getScriptLock();lock.waitLock(15000);
