@@ -79,9 +79,9 @@ test("getMaterialRequisitions exige permiso antes de abrir hojas",()=>{
  assert.deepEqual(actions,["getMaterialRequisitions"]);
  assert.equal(opens,0);
 });
-test("getInventoryReplenishmentSuggestions exige permiso antes de adquirir lock",()=>{
+test("getInventoryReplenishmentSuggestions exige permiso antes de leer",()=>{
  let locks=0,actions=[];
- const ctx={getVerifiedAccountingIdentity_:()=>actor,validateRolePermission:(a,action)=>{actions.push(action);return{authorized:false,code:"ROLE_PERMISSION_DENIED"};},LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}};
+ const ctx={catalogActor_:()=>actor,validateRolePermission:(a,action)=>{actions.push(action);return{authorized:false,code:"ROLE_PERMISSION_DENIED"};},LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{}})}};
  vm.runInNewContext(extract("getInventoryReplenishmentSuggestions"),ctx);
  assert.throws(()=>ctx.getInventoryReplenishmentSuggestions({}),/ROLE_PERMISSION_DENIED/);
  assert.deepEqual(actions,["getInventoryReplenishmentSuggestions"]);
