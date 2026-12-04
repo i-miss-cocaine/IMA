@@ -1,5 +1,5 @@
 "use strict";
-const test=require("node:test"), assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path"), vm=require("node:vm");
+const test=require("node:test"), assert=require("node:assert/strict"), fs=require("node:fs"), path=require("node:path"), vm=require("node:vm"), crypto=require("node:crypto");
 const source=fs.readFileSync(path.join(__dirname,"../../backend/user-service/Code.gs"),"utf8");
 const ui=fs.readFileSync(path.join(__dirname,"../../js/institutional-forms.js"),"utf8");
 const studentHtml=fs.readFileSync(path.join(__dirname,"../../student-dashboard.html"),"utf8");
@@ -155,6 +155,26 @@ test("un snapshot alterado se bloquea antes de generar o radicar un formulario",
  const c=context(["getInstitutionalFormSnapshot_","normalizeInstitutionalFormMode_"],{institutionalFormDefinitionHash_:()=> "hash-correcto"});
  const result=c.getInstitutionalFormSnapshot_(ss,"FORM-1","1.0");
  assert.equal(result.code,"FORM_VERSION_INTEGRITY_FAILED");
+});
+
+test("el hash de versión cambia ante modalidad, identidad, firma o plantilla distinta",()=>{
+ const c=context(["institutionalFormDefinitionHash_"],{computeDocumentSHA256:value=>crypto.createHash("sha256").update(String(value)).digest("hex")});
+ const args=["[]","SOLO_ONLINE","","[]","Formulario","FRM-1","Descripción","Secretaría","NO",""];
+ const base=c.institutionalFormDefinitionHash_.apply(null,args);
+ for(const [index,value] of [[1,"SOLO_FISICA"],[4,"Otro título"],[8,"SI"],[9,"TPL-2"]]){
+  const changed=args.slice();changed[index]=value;
+  assert.notEqual(c.institutionalFormDefinitionHash_.apply(null,changed),base);
+ }
+});
+
+test("los permisos de formularios usan identidad verificada y separan consulta de recepción física",()=>{
+ const c=context(["validateRolePermission"],{getUserVerifiedRole:()=> "Estudiante"});
+ const read=c.validateRolePermission("getFormBlankTemplatePdf",{_verifiedUserId:"STU-1"});
+ const write=c.validateRolePermission("registerPhysicalFormReception",{_verifiedUserId:"STU-1"});
+ assert.equal(read.authorized,true);assert.equal(write.authorized,false);
+ const staff=context(["validateRolePermission"],{getUserVerifiedRole:()=> "Secretaría"});
+ assert.equal(staff.validateRolePermission("registerPhysicalFormReception",{_verifiedUserId:"SEC-1"}).authorized,true);
+ assert.equal(staff.validateRolePermission("registerPhysicalFormReception",{}).authorized,false);
 });
 
 test("la edición crea versiones inmutables y el hash incluye definición, modalidad e identidad",()=>{
