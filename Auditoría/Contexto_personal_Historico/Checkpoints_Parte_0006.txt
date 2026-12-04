@@ -113,7 +113,7 @@ Fase C-20 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima 1 archivo pendiente
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `625bdf7948ef1b08b9d028e1b1f4d32e135199b1`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `a1bec9e8c877cbb8c9272de62018dff5364cebb9`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-21: migración de `Auditoría/MapaDependencias.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_MAPA_DEPENDENCIAS_C3.072.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_MAPA_DEPENDENCIAS_C3.072.md`.
