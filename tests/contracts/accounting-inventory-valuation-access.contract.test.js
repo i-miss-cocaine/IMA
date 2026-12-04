@@ -35,7 +35,7 @@ function context(options={}){
   DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"}}
  };
  vm.runInNewContext(["inventoryAssertInstitutionWideScope_","withInventoryValuationReadAccess_","getValuatedInventoryReport","exportValuatedInventoryReportCSV","exportValuatedInventoryReportPDF"].map(extractFunction).join("\n"),ctx);
- return{ctx,stats,file};
+ return{ctx,stats,file,ss};
 }
 test("el reporte valorizado exige permiso explícito antes de consultar el alcance o los datos",()=>{
  const c=context({permission:false});
@@ -58,7 +58,7 @@ test("el reporte reutiliza una sola identidad y autorización en el límite de a
  assert.equal(c.stats.reportCalls,1);
 
  assert.equal(c.stats.spreadsheetOpens,1);
- assert.equal(c.stats.reportSpreadsheet!==null,true);
+ assert.equal(c.stats.reportSpreadsheet,c.ss);
 });
 test("el reporte y las exportaciones requieren alcance institucional y omiten el departamento activo",()=>{
  const c=context({institutionWide:false});
@@ -117,4 +117,9 @@ test("un rol institucional puede consultar aunque tenga un departamento activo s
  assert.equal(c.stats.reportCalls,1);
 
  assert.equal(c.stats.spreadsheetOpens,1);
+});
+test("el constructor de valoración reutiliza el Spreadsheet recibido sin abrir otro",()=>{
+ const fn=extractFunction("getValuatedInventoryReportLocked_");
+ assert.match(fn,/function getValuatedInventoryReportLocked_\(p, actor, ss\)/);
+ assert.doesNotMatch(fn,/SpreadsheetApp\.openById/);
 });
