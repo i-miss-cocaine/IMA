@@ -1,0 +1,105 @@
+- Hallazgo funcional pendiente en admisiones públicas: `createAdmissionRequest` agrega filas a `SolicitudesAdmision` sin registrar `ResourceOwnership`; las únicas llamadas a `registerAcademicResourceOwnership_` para `SOLICITUD_ADMISION` ocurren durante conversión a estudiante. La lectura actual falla cerrada para solicitudes sin propietario incluso en alcance institucional amplio. No se encontró un mapeo institucional aprobado ni un mecanismo de asignación de departamento para el intake público; no inferir desde grado/sección ni confiar en un `departmentId` enviado por cliente. Se requiere diseñar una fuente/configuración institucional verificable o un flujo explícito de asignación antes de modificar el comportamiento público. Este hallazgo no invalida las pruebas verdes ni bloquea las demás superficies técnicas.
+- HEAD de código verificado antes del registro documental: `e0622d3bc246715fa7d256cb00549de0b1b86891`. TASK-153 continúa En ejecución; C3.017 permanece como último checkpoint de tarea cerrado y no se crea C3.018.
+- Siguiente superficie elegible: continuar revisión de entradas de documentos/firma y operaciones masivas en USER/ACCOUNTING, y diseñar el mecanismo verificable de asignación inicial de solicitudes públicas sin inferencias ni privilegios implícitos.
+
+
+### Continuidad C1.729 — TASK-153: ownership de aulas en reporte de ocupación (2026-12-01)
+
+- HEAD de entrada: `de052e2c97f9ec99a020da3d17128830d86f0a2f`; último checkpoint de tarea cerrado: C3.017.
+- Hallazgo: `getPlanningQualityAndOccupancyReport` filtraba horarios por departamento de la oferta, pero construía metadatos de aulas desde `SedesAulas` sin validar `ResourceOwnership`. Un código de aula ausente, duplicado, de otro tenant o de otro departamento podía aparecer en el reporte/CSV; además, una oferta podía quedar asociada a un aula de otro departamento.
+- Corrección: el reporte exige un registro activo y único `ResourceOwnership` (`ResourceType=AULA`, `ResourceID=AulaCodigo`) para el tenant y ámbito verificados; excluye códigos de aula duplicados en el catálogo; solo contabiliza horarios cuando el departamento propietario del aula coincide con el departamento propietario de la oferta. Los registros sin propiedad verificable quedan excluidos sin revelar metadatos ni conteos.
+- Pruebas: contratos para propiedad autorizada, ausencia de ownership, tenant ajeno, ownership duplicado incluso entre departamentos, códigos de aula duplicados, referencias cruzadas bajo ámbito institucional y neutralización de fórmulas/CSV multilínea.
+- Commit de implementación: `3c2826508ebfbcf2c5ea6da57e88c6d6b79fad02`; commit de cierre de revisión/contratos y revalidación de propiedad: `3e63b898f5cee2bdbcb41a82589f7ac24218c87e`.
+- GitHub Actions run `46572263478` SUCCESS: 421/421 pruebas Node.js, nueve `node --check` y `git diff --check` PASS (Node.js 24.22.3). Las ejecuciones intermedias detectaron un error de escape en la expresión regular del CSV y un error de sintaxis en el contrato; ambos se corrigieron antes del run final. No se declara aprobada la integración desplegada Apps Script/Sheets.
+- Node CLI local no ejecutado en este entorno; el workflow ejecutó `node --test tests/contracts/*.test.js` en runner GitHub. No se usó un checkout local.
+- Dependencia operativa pendiente: los datos institucionales de aulas deben tener su registro de ownership `AULA` en `ResourceOwnership`; el código falla cerrado si no existe, sin inferir departamento desde sede, edificio, grado o payload.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint de tarea cerrada y no se crea C3.018. HEAD de código verificado al registrar esta continuidad: `3e63b898f5cee2bdbcb41a82589f7ac24218c87e`.
+- Siguiente superficie elegible: continuar auditoría de documentos/firma y operaciones masivas; mantener como pendiente el mecanismo técnico verificable para asignar ownership inicial a solicitudes públicas de admisión.
+
+
+### Continuidad C1.730 — TASK-153: routing institucional del intake público (2026-12-01)
+
+- HEAD de entrada: `3e63b898f5cee2bdbcb41a82589f7ac24218c87e`; C3.017 continúa como último checkpoint de tarea cerrada.
+- Hallazgo: `createAdmissionRequest` aceptaba solicitudes públicas sin ownership. La asignación posterior ocurría solo durante la conversión a estudiante, por lo que no existía una fuente confiable para el aislamiento departamental de la cola de admisiones.
+- Diseño implementado: parámetro institucional único `ADMISSION_DEPARTMENT_ROUTING` en `InstitucionParametros`, `TipoDato=JSON`, `Ambito=Global`, `Estado=Activo`. Formato: `[{"anolectivo":"2027","gradoSolicitado":"Décimo","departmentId":"DEP-SECUNDARIA","estado":"Activo"}]`. La ruta se valida contra `DepartamentosAcademicos`; requiere coincidencia única año/grado y departamento existente, único y activo.
+- Administración del parámetro: `saveInstitutionParam` delega la clave especial a un flujo que exige permiso `saveInstitutionParam`, ámbito institucional, validación del JSON y revalidación de sesión/permiso/scope después de adquirir el lock. No se acepta que un usuario de ámbito departamental cambie el enrutamiento institucional.
+- Intake público: resuelve el departamento exclusivamente desde la configuración institucional; ignora `departmentId` del cliente; registra `ResourceOwnership` tipo `SOLICITUD_ADMISION` con actor de sistema; rechaza ID no generado en vez de reutilizar `ADM-000001`; usa clave de idempotencia versionada `createAdmissionRequest_v2`; si falla la persistencia, revoca el ownership provisional sin borrar el historial.
+- Pruebas: configuración válida/ausente/duplicada/ambigua; coincidencia exacta año/grado; departamento inactivo o inexistente; permiso revocado bajo lock; ámbito no institucional; ownership único, duplicado y esquema incompatible; compensación por fallo; intake ignora departmentId del cliente, falla cerrado sin mapping y rechaza ID no generado.
+- Commit principal: `f2591d71db0dbe6303135bcd0cc9e28575056d61`; corrección de contrato: `85c3e44854488ef7e198ccec2c7bba4772072cd6`.
+- GitHub Actions run `46574667421` SUCCESS: 468/468 pruebas Node.js, nueve `node --check` y `git diff --check` PASS. El run anterior detectó dos expectativas de test que comparaban `null` con `undefined`; ambas se corrigieron y el run final quedó verde. Node CLI local no ejecutado; se ejecutó en el runner GitHub.
+- Dependencia de puesta en marcha: no se inventó ni cargó un mapeo real. Antes de aceptar solicitudes públicas en una institución, un usuario institucional autorizado debe guardar el parámetro con los grados/años/departamentos reales. Sin configuración válida, el intake falla cerrado y no crea solicitudes ni ownership huérfano.
+- TASK-153 permanece En ejecución; no se crea C3.018. HEAD de código verificado: `85c3e44854488ef7e198ccec2c7bba4772072cd6`.
+- Siguiente superficie: continuar revisión de documentos/firma, operaciones masivas y búsquedas/exportaciones; verificar también la ruta de administración del parámetro en la interfaz existente.
+
+
+### Continuidad C1.731 — TASK-153: permiso de operación en autoservicio laboral (2026-12-01)
+
+- HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e; último checkpoint formal: C3.017.
+- Hallazgo: getEmployeeSelfServicePortal estaba incluido en employeeScopeActions y tenía una lista de roles permitidos, pero el endpoint no llamaba validateRolePermission. Por ello no aplicaba el permiso dinámico específico de la operación antes de consultar datos laborales, salariales y de préstamos.
+- Corrección: se exige permiso explícito getEmployeeSelfServicePortal antes de abrir la hoja; para el acceso administrativo se pasa el actor autenticado ya verificado a assertEmployeeExpedienteScopeAccess_, conservando la validación de ownership y evitando resolver la identidad otra vez.
+- Contrato añadido: tests/contracts/accounting-employee-self-service-portal-scope.contract.test.js cubre denegación antes de lecturas, no suplantación de usuario objetivo en self-service, acceso de personal dentro/fuera de ámbito, reutilización de identidad y usuario ambiguo.
+- CI base run 46658952609 SUCCESS: 501/501 Node tests, diez node --check y git diff --check PASS. Runs 46695155307 y 46695378016 fallaron por el harness (inicialización global y fixture SPREADSHEET_ID), corregidos sin reducir escenarios. Run final 46695555506 SUCCESS: 506/506 Node tests, diez node --check y git diff --check PASS.
+- TASK-153 permanece En ejecución; no se crea C3.018. Siguiente superficie: continuar auditoría de descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
+
+- Correcciones de harness C1.731: el primer run falló al incluir inicialización global Apps Script en el extractor VM; el segundo falló por falta de SPREADSHEET_ID sintético. Ambos defects del fixture se corrigieron. El run final 46695555506 aprobó los 506 tests.
+
+
+### Continuidad C1.732 — TASK-153: permisos explícitos en operaciones laborales (2026-12-01)
+
+- HEAD de entrada: e15ae3dd1d262a55501c0917d3746f8c7479e85b; C3.017 continúa como último checkpoint formal.
+- Revisión de employeeScopeActions encontró endpoints incluidos en la matriz dinámica, pero sin validateRolePermission en su entrada: getStaffAttendanceLogs, getEmployeeLoansAdvances, recordStaffCheckIn, getLeaveVacationRequests y getVacationRequests. getLoanAmortizationSchedule delegaba en el listado y no distinguía su permiso.
+- Corrección: permiso exacto antes de lectura en cada endpoint; el lector de préstamos acepta internamente la acción efectiva para que amortización use getLoanAmortizationSchedule sin heredar permiso de listado. recordStaffCheckIn revalida actor, institución y permiso después del lock antes de escribir. Se reutiliza actor verificado en ownership de asistencia y préstamos.
+- Pruebas añadidas a tests/contracts/accounting-employee-permission-guards.contract.test.js: siete escenarios, incluyendo denegación antes de lectura y revocación bajo lock sin escritura.
+- CI run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. El clon local falló por DNS (NOT RUN local); CI usó runner GitHub Actions Node.js 24.
+- TASK-153 sigue En ejecución; no se crea C3.018. Siguiente revisión: descargas, firmas, referencias compartidas, exportaciones y consultas en USER/ACCOUNTING.
+
+
+### Continuidad C1.733 — TASK-153: autorización del historial legal cross-user (2026-12-01)
+
+- HEAD de entrada: 9c09b19fb1ea20a9647496a80f4ea5c8ee1ea6f2; checkpoint formal más reciente C3.017.
+- Hallazgo: getLegalDocumentAcceptances verificaba identidad, tenant y alcance institucional antes de mostrar el historial de otra persona, pero no aplicaba el permiso dinámico específico que ya figura en el catálogo de acciones USER.
+- Corrección: el historial de terceros exige getLegalDocumentAcceptances en validateRolePermission antes de leer AceptacionesPoliticas. El historial propio conserva autoservicio autenticado y no requiere el permiso institucional cross-user.
+- Contrato ampliado en tests/contracts/legal-document-acceptance-scope.contract.test.js: denegación cross-user antes de lectura y conservación del historial propio.
+- CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS.
+- TASK-153 sigue En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.734 — TASK-153: autorización de despacho documental (2026-12-01)
+
+- HEAD de entrada: 972ebb1647c41fb74e19b336e6851c151d880930; C3.017 sigue siendo el último checkpoint formal.
+- Hallazgo: registro, reintento, revocación y consulta de bandeja documental verificaban identidad/ámbito, pero no el permiso dinámico específico de las acciones del catálogo USER.
+- Corrección: helper de contexto acepta acción y valida permiso. registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, getDepartmentalOutbox/getMyDepartmentalOutbox y revokeDepartmentalDocumentDeliveryLink pasan acción exacta. Registro y revocación revalidan actor, permiso e institución bajo lock; el despacho revalida antes de notificar y antes de persistir. El registro repite ownership/snapshot de documento bajo lock.
+- Contrato nuevo: tests/contracts/user-document-delivery-permission.contract.test.js con siete escenarios de denegación previa, revocación bajo lock y bloqueo de notificación no autorizada.
+- CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS. CI de C1.734 pendiente.
+- TASK-153 continúa En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.735 — TASK-153: identidad fresca y contexto de ownership (2026-12-01)
+
+- HEAD de entrada: 861981f702e97f4134aaf2bbd8fd42aaff3ff045; último checkpoint formal C3.017.
+- Hallazgo: submitVacationRequestCore_ intentaba verificar identidad bajo lock, pero getVerifiedAccountingIdentity_ devolvía el objeto cacheado en el payload para el mismo sessionToken. No había comparación con el actor inicial.
+- Corrección: se elimina __imaVerifiedAccountingIdentity dentro del lock, se verifica la sesión de nuevo y se comparan userId, rol, institutionId y membershipId. Luego se revalidan permiso y ownership; cambios de actor detienen la operación antes del snapshot/escritura.
+- getEmployeeResourceAccessIndex_ reutiliza el actor ya verificado al llamar assertEmployeeExpedienteScopeAccess_, evitando verificaciones redundantes durante la indexación de expedientes.
+- Pruebas: tres contratos nuevos en accounting-session-context-reuse.contract.test.js para actor compartido, cambio de identidad y permiso revocado bajo lock.
+- CI C1.734 run 46697332878 SUCCESS: 522/522 Node tests, diez node --check y git diff --check PASS. CI C1.735 pendiente tras commit.
+- TASK-153 permanece En ejecución; no se crea C3.018.
+
+
+### Continuidad C1.736 — TASK-153: permisos de importación de catálogo y activos (2026-12-01)
+
+- HEAD de entrada: c9309dba4ff9b795453a72c1c94f185d152c1fa0; C3.017 continúa como último checkpoint formal.
+- Hallazgo: importCatalogItems solo aplicaba allowlist de roles, sin permiso dinámico específico ni revalidación de identidad/permiso bajo lock. getPurchaseReceiptAssetCandidates usaba rol y ámbito de compra, pero no el permiso de acción catalogado.
+- Corrección: permiso exacto previo a lecturas; bajo lock se invalida el caché de identidad, se vuelve a verificar y se comparan userId, rol, institución y membresía antes de preparar/importar. El actor actualizado se usa al construir las filas. Los candidatos de activos validan permiso antes de abrir hojas.
+- Pruebas: cuatro escenarios en tests/contracts/accounting-catalog-import-permission.contract.test.js.
+- CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS.
+- TASK-153 sigue En ejecución; no se crea C3.018.
+
+- Ajuste de verificación C1.736: run 46698176063 FAILURE, 529 pruebas (527 PASS/2 FAIL), ambos por fixture sin SPREADSHEET_ID al llegar a SpreadsheetApp después del permiso inicial. Se agrega SS-1 sintético y se reejecuta la suite sin modificar código de producción.
+
+
+### Continuidad C1.737 — TASK-153: revalidación de perfiles de mapeo (2026-12-01)
+
+- HEAD de entrada: 386250e329315345ccad77bab4964ab7fb905664; C3.017 sigue como último checkpoint formal.
+- Hallazgo: saveImportMappingProfile consultaba permiso dinámico en importMappingProfileContext_ antes del lock, pero usaba el actor inicial para crear/actualizar el perfil sin refrescar la identidad ni revalidar permiso después de esperar.
+- Corrección: se elimina el caché de identidad bajo lock, se vuelve a ejecutar importMappingProfileContext_ y se comparan userId, rol, institución y membershipId antes de abrir hojas o escribir.
+- Contrato nuevo: tests/contracts/accounting-import-mapping-profile-permission.contract.test.js cubre permiso inicial, revocación bajo lock y cambio de usuario.
