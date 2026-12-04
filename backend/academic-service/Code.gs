@@ -24999,7 +24999,7 @@ function documentPermissionDimensionMatches_(ruleValue,contextValue){
 }
 function documentPermissionRuleSpecificity_(rule){
   var fields=["Service","Role","UserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID"],score=0;
-  fields.forEach(function(key){if(normalizeDocumentPermissionValue_(rule[key])!=="*")score++;});return score;
+  fields.forEach(function(key){if(normalizeDocumentPermissionValue_(rule[key]||"*")!=="*")score++;});return score;
 }
 function evaluateDocumentPermission_(ss,context,operation){
   var ctx=context||{},op=normalizeDocumentPermissionValue_(operation),service=normalizeDocumentPermissionValue_(ctx.service),institutionId=String(ctx.institutionId||"").trim();
