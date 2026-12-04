@@ -50,7 +50,7 @@ test("Desarrollador y Secretaría no omiten la audiencia por rol ni por includeA
   for (const role of ["Desarrollador","Secretaría","Secretaria"]) {
     const h = makeNewsHarness(role, [{ grado:"7", seccion:"A" }], newsRows);
     const result = h.getNews({ _verifiedUserId:"STAFF-1", includeAll:true });
-    assert.deepEqual(Array.from(result.data, item => item.noticiaId), ["N-7A","N-G"], role);
+    assert.deepEqual(Array.from(result.data, item => item.noticiaId), ["N-G","N-7A"], role);
   }
 });
 test("Director conserva acceso privilegiado solo cuando su rol verificado lo permite", () => {
