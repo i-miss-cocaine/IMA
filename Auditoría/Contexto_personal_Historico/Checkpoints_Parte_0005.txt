@@ -372,7 +372,7 @@ Fase C-14 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 7 archivos pendien
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `70b1d7e476ef68e8cd020ad52c93f9b8458e2929`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `5d3ceef82cbf939f50a9ad6d3c76e101686b9510`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-15: migración de `pendientes/Contabilidad/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_CONTABILIDAD_C3.066.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_CONTABILIDAD_C3.066.md`.
