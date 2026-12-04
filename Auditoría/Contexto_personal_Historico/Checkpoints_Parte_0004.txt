@@ -80,3 +80,25 @@ Fase A-2: particionar `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, manteniendo e
 Fase A-1 Normas (C3.040) y Fase A-2 Plan Maestro quedan cerradas. PROC-IMA-001 sigue ABIERTA: quedan 33 archivos detectados por migrar.
 
 Siguiente: Fase A-3 — `tareas_auditoria.txt` y checkpoints históricos 0001/0002. Se conservará el registro de tareas y se trasladará el monolito a partes legacy, con índice en la ruta original.
+
+
+# Checkpoint C3.042 — IMA-ITER-20261204-035
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `20a6cd5c94e98fcabb2eb21ecbacc31c1a7cdc38`  
+**Commit de implementación:** `171c04115a8335b7a9a9bd82dc67a172904beb58`
+
+## 1. Unidad ejecutada
+**PROC-IMA-001 — Fase A-3: registro de tareas y checkpoints históricos.** Auditoría/plan: `Auditoría/AUDITORIA_PROC-IMA-001_TAREAS_CHECKPOINTS_C3.042.md` y `Auditoría/PLAN_PROC-IMA-001_TAREAS_CHECKPOINTS_C3.042.md`.
+
+## 2. Cambios y verificación
+- `tareas_auditoria.txt` queda como índice de 1,281 caracteres; 7 partes legacy conservan 113,921 caracteres originales. Hash exacto: `c34799b53bb7ea8e`.
+- Checkpoints 0001/0002 quedan como índices de 633 caracteres; 2 partes legacy cada uno conservan 21,316 y 23,730 caracteres originales. Hashes exactos: `65a396a9d2429f28` y `e83151f186c53014`.
+- Máximo observado por parte legacy: 16,809 caracteres. No se cambió estado, ID ni secuencia histórica.
+- Las rutas originales se conservan como puntos de entrada a sus índices.
+
+## 3. Estado y siguiente unidad
+Fases A-1 Normas, A-2 Plan Maestro y A-3 tareas/checkpoints cerradas. PROC-IMA-001 sigue ABIERTA; quedan 30 archivos de la auditoría inicial por migrar.
+
+Siguiente: Fase B — contexto e historial de auditoría, empezando por `Auditoría/Contexto_personal.txt` y partes históricas 01–07.

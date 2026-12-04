@@ -72,3 +72,12 @@ PROC-IMA-001 es necesaria y queda abierta. Se migrará por lotes, comenzando por
 - **Integridad exacta:** hash FNV-1a 64 del original y del contenido reconstruido coinciden (`ae7bc041e2e8bc3b`); total reconstruido 1,162,696 caracteres. La concatenación respeta los offsets y el orden de las 71 partes.
 - No se alteró ningún estado, prioridad ni dependencia de tarea. El path original continúa siendo el punto de entrada.
 - **Resultado Fase A-2:** PASS. Tras Normas y Plan Maestro, quedan 33 archivos de la auditoría inicial por migrar.
+
+
+## 7. Ejecución Fase A-3 — Registro de tareas y checkpoints
+- `tareas_auditoria.txt` se sustituyó por un índice de 1,281 caracteres; el registro original de 113,921 caracteres se conservó en 7 partes legacy.
+- `Checkpoints_Parte_0001.txt` y `Checkpoints_Parte_0002.txt` son índices de 633 caracteres cada uno; sus originales se preservaron en 2 partes legacy por checkpoint.
+- Tamaños máximos observados: registro de tareas 16,809; checkpoints 0001 14,563; checkpoints 0002 15,691; todos bajo 20,000 caracteres.
+- Reconstrucción exacta: tareas 113,921 / hash `c34799b53bb7ea8e`; checkpoint 0001 21,316 / hash `65a396a9d2429f28`; checkpoint 0002 23,730 / hash `e83151f186c53014`. Todos coinciden con sus originales.
+- El estado de las tareas y checkpoints no cambió; las rutas originales siguen resolviendo como índices.
+- **Resultado Fase A-3:** PASS. Tras Normas, Plan Maestro, registro de tareas y checkpoints 0001/0002, quedan 30 archivos de la auditoría inicial por migrar.

@@ -25,3 +25,7 @@
 
 ## 4. Riesgos y límites
 No se recalculan prioridades, no se fusionan tareas duplicadas, no se cambia el estado de ningún checkpoint y no se altera la selección de la siguiente tarea funcional. Esta fase no cierra PROC-IMA-001; quedan otros archivos grandes por migrar.
+
+
+## 5. Resultado de ejecución — Fase A-3
+**PASS.** Índices: tareas 1,281 caracteres; checkpoints 0001/0002 633 caracteres cada uno. Partes legacy: 7 del registro, 2 del checkpoint 0001 y 2 del checkpoint 0002; máximo por parte 16,809 caracteres. Reconstrucciones exactas y hashes coincidentes: tareas `c34799b53bb7ea8e` (113,921), checkpoint 0001 `65a396a9d2429f28` (21,316), checkpoint 0002 `e83151f186c53014` (23,730).

@@ -46,3 +46,11 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Fase A-2 Plan Maestro: CERRADA (C3.041); 71 partes legacy, índice de 8,389 caracteres, reconstrucción exacta de 1,162,696 caracteres.
 - Siguiente: Fase A-3, registro `tareas_auditoria.txt` y checkpoints históricos 0001/0002.
 - La tarea global permanece ABIERTA hasta que los 33 archivos restantes estén bajo el límite.
+
+
+## 7. Avance de PROC-IMA-001
+- Fase A-1 Normas: CERRADA (C3.040).
+- Fase A-2 Plan Maestro: CERRADA (C3.041).
+- Fase A-3 Registro de tareas y checkpoints 0001/0002: CERRADA (C3.042), con reconstrucción exacta de los tres originales.
+- Siguiente: Fase B — contexto e historial de auditoría.
+- Quedan 30 archivos de la auditoría inicial por migrar; la tarea permanece ABIERTA.
