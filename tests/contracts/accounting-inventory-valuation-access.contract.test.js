@@ -14,7 +14,7 @@ function extractFunction(name){
 const report={status:"success",fechaCorte:"2026-11-30",detalle:[{itemCodigo:"IT-1",itemNombre:"Artículo",categoria:"General",ubicacion:"Bodega A",cantidad:2,costoUnitario:5,valor:10,metodo:"PEPS",valorIncompleto:false}],resumen:{articulos:1,cantidad:2,valor:10,valorIncompleto:false},conciliacion:{cuentasInventario:{"1301":10},saldoContable:10,diferencia:0,conciliado:true}};
 function context(options={}){
  const actor=options.actor||{userId:"STORE-1",role:"Almacenista",institutionId:"INST-1"};
- const stats={actorCalls:0,permissionCalls:[],lockAttempts:0,releases:0,reportCalls:0,createFileCalls:0,sharingCalls:0,trashed:false};
+ const stats={actorCalls:0,permissionCalls:[],scopeCalls:[],lockAttempts:0,releases:0,reportCalls:0,createFileCalls:0,sharingCalls:0,trashed:false};
  let sharing="INHERITED";
  const file={
   setSharing:(access,permission)=>{stats.sharingCalls++;if(options.sharingFails)throw new Error("sharing failed");sharing=access;},
@@ -24,6 +24,8 @@ function context(options={}){
  const ctx={
   catalogActor_:()=>{const i=stats.actorCalls++,seq=options.actorSequence||[actor,actor];return seq[Math.min(i,seq.length-1)];},
   validateRolePermission:(a,action)=>{stats.permissionCalls.push(action);const seq=options.permissionSequence;return{authorized:seq?!!seq[Math.min(stats.permissionCalls.length-1,seq.length-1)]:options.permission!==false};},
+  SpreadsheetApp:{openById:()=>({})},SPREADSHEET_ID:"SS-1",
+  getVerifiedAccountingDepartmentScope_:(p,ss,a)=>{stats.scopeCalls.push({activeDepartmentId:p.activeDepartmentId,actor:a.userId});const seq=options.scopeSequence;const allowed=seq?!!seq[Math.min(stats.scopeCalls.length-1,seq.length-1)]:options.institutionWide!==false;return{valid:allowed,authorized:allowed,institutionWide:allowed};},
   LockService:{getScriptLock:()=>({tryLock:()=>{stats.lockAttempts++;return options.locked!==false;},releaseLock:()=>{stats.releases++;}})},
   getValuatedInventoryReportLocked_:(p,a)=>{stats.reportCalls++;return report;},
   HtmlService:{createHtmlOutput:()=>({getAs:()=>({setName:()=>({})})})},
@@ -94,4 +96,27 @@ test("la exportación PDF elimina el archivo si no puede garantizar privacidad",
  assert.equal(result.code,"INVENTORY_PDF_PRIVACY_ENFORCEMENT_FAILED");
  assert.equal(c.stats.trashed,true);
  assert.equal(c.stats.releases,1);
+});
+
+test("el reporte y las exportaciones valorizadas se limitan a alcance institucional verificado",()=>{
+ const c=context({institutionWide:false});
+ assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED/);
+ assert.equal(c.stats.scopeCalls.length,1);
+ assert.equal(c.stats.lockAttempts,0);
+ assert.equal(c.stats.reportCalls,0);
+});
+test("el alcance institucional se revalida después del lock",()=>{
+ const c=context({scopeSequence:[true,false]});
+ assert.throws(()=>c.ctx.getValuatedInventoryReport({}),/INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED/);
+ assert.equal(c.stats.scopeCalls.length,2);
+ assert.equal(c.stats.reportCalls,0);
+ assert.equal(c.stats.releases,1);
+});
+test("un rol institucional puede consultar aunque tenga un departamento activo seleccionado",()=>{
+ const c=context();
+ const result=c.ctx.getValuatedInventoryReport({activeDepartmentId:"DEP-A"});
+ assert.equal(result.status,"success");
+ assert.equal(c.stats.scopeCalls.length,2);
+ assert.ok(c.stats.scopeCalls.every(call=>call.activeDepartmentId===undefined));
+ assert.equal(c.stats.reportCalls,1);
 });

@@ -15655,6 +15655,16 @@ function withInventoryValuationReadAccess_(payload, action, callback) {
  const p=payload&&typeof payload==="object"?payload:{},actor=catalogActor_(p,false);
  const permission=validateRolePermission(actor,action,p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+ function assertInstitutionWideScope_(verifiedActor) {
+  const scopePayload=Object.assign({},p);
+  delete scopePayload.activeDepartmentId;
+  delete scopePayload.__imaVerifiedAccountingIdentity;
+  delete scopePayload.__imaVerifiedDepartmentScope;
+  const scope=getVerifiedAccountingDepartmentScope_(scopePayload,SpreadsheetApp.openById(SPREADSHEET_ID),verifiedActor);
+  if(!scope||scope.valid!==true||scope.authorized!==true||scope.institutionWide!==true)
+   throw new Error("INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED");
+ }
+ assertInstitutionWideScope_(actor);
  const lock=LockService.getScriptLock();
  if(!lock.tryLock(10000))throw new Error("CONCURRENT_UPDATE_RETRY");
  try{
@@ -15665,6 +15675,7 @@ function withInventoryValuationReadAccess_(payload, action, callback) {
    throw new Error("VERIFIED_IDENTITY_CHANGED");
   const lockedPermission=validateRolePermission(lockedActor,action,p);
   if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
+  assertInstitutionWideScope_(lockedActor);
   return callback(p,lockedActor);
  }finally{lock.releaseLock();}
 }
