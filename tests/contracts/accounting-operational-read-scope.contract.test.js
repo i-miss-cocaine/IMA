@@ -146,6 +146,7 @@ test("getAssetDepreciationSchedule reutiliza una autorización y consulta hojas 
  let actorCalls=0,scopeCalls=0,opens=0,locks=0;
  const ss={getSheetByName:()=>null};
  const ctx={
+  SPREADSHEET_ID:"SS-1",
   assetDeprActor_:(payload,action)=>{actorCalls++;assert.equal(action,"getAssetDepreciationSchedule");return actor;},
   assetDeprRequireInstitutionScope_:()=>{scopeCalls++;},
   assetDeprProfileMap_:()=>({}),
@@ -164,6 +165,7 @@ test("getServiceTariffs reutiliza autorización y no crea la hoja durante lectur
  const ss={getSheetByName:()=>null,insertSheet:()=>{creates++;throw Error("No debe crear hoja en lectura");}};
  const financeActor=Object.assign({},actor,{role:"Contador"});
  const ctx={
+  SPREADSHEET_ID:"SS-1",
   getVerifiedAccountingIdentity_:()=>financeActor,
   validateRolePermission:(verified,action)=>{permissions++;assert.equal(action,"getServiceTariffs");return{authorized:true};},
   SpreadsheetApp:{openById:()=>{opens++;return ss;}},

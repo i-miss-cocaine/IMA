@@ -69,22 +69,12 @@ test("las políticas y el calendario global exigen ámbito institucional",()=>{
  vm.runInNewContext(extract("assetDeprRequireInstitutionScope_"),allowed);
  assert.equal(allowed.assetDeprRequireInstitutionScope_({}, {}, actor).institutionWide,true);
 });
-test("assetDeprRevalidateAfterLock detiene operación si se revoca el permiso",()=>{
- let checked="";
- const ctx={
-  revalidateAccountingIdentityAfterLock_:()=>actor,
-  validateRolePermission:(verified,action)=>{checked=action;return{authorized:false,code:"ROLE_PERMISSION_DENIED"};}
- };
- vm.runInNewContext(extract("assetDeprRevalidateAfterLock_"),ctx);
- assert.throws(()=>ctx.assetDeprRevalidateAfterLock_({},actor,"reverseAssetDepreciationEntry"),/ROLE_PERMISSION_DENIED/);
- assert.equal(checked,"reverseAssetDepreciationEntry");
-});
+
 for(const [name,action] of actions){
- test(name+" revalida actor y permiso después del lock antes de abrir datos",()=>{
-  const fn=extract(name),lockIndex=fn.indexOf("lock.waitLock"),recheckIndex=fn.indexOf("assetDeprRevalidateAfterLock_"),openIndex=fn.indexOf("SpreadsheetApp.openById");
-  assert.ok(lockIndex>=0,"Falta lock");
-  assert.ok(recheckIndex>lockIndex,"La identidad debe revalidarse tras el lock");
-  assert.ok(openIndex>recheckIndex,"No debe abrir datos antes de revalidar");
-  assert.ok(fn.includes('"'+action+'"'));
+ test(name+" reutiliza la autorización única del límite de acción",()=>{
+  const fn=extract(name);
+  assert.ok(fn.includes('assetDeprActor_(input,"'+action+'")'));
+  assert.doesNotMatch(fn,/assetDeprRevalidateAfterLock_/);
+  if(name==="getAssetDepreciationSchedule")assert.doesNotMatch(fn,/LockService|lock\.waitLock/);
  });
 }

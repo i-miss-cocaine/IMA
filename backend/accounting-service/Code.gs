@@ -10400,14 +10400,6 @@ function assetDeprActor_(payload, action) {
   return actor;
 }
 
-function assetDeprRevalidateAfterLock_(payload,initialActor,action) {
-  var actor=revalidateAccountingIdentityAfterLock_(payload,initialActor);
-  if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
-  var permission=validateRolePermission(actor,action,payload||{});
-  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-  return actor;
-}
-
 function assetDeprRequireInstitutionScope_(payload,ss,actor) {
   var scope=getVerifiedAccountingDepartmentScope_(payload||{},ss,actor);
   if(!scope||scope.valid!==true||scope.authorized===false)throw new Error(scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
@@ -10472,12 +10464,12 @@ function assetDeprRequireAsset_(ss,assetId,payload,actor) {
 }
 
 function saveAssetDepreciationPolicy(payload) {
-  var input=payload||{},actor=assetDeprActor_(input,"saveAssetDepreciationPolicy"),lock=LockService.getScriptLock();
+  var input=payload||{},actor=assetDeprActor_(input,"saveAssetDepreciationPolicy");
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  assetDeprRequireInstitutionScope_(input,ss,actor);
+  var lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"saveAssetDepreciationPolicy");
-    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-    assetDeprRequireInstitutionScope_(input,ss,actor);
     var method=String(input.metodo||"").trim(),life=Number(input.vidaUtilMeses),residual=Number(input.valorResidualPorcentaje||0),rate=Number(input.tasaAnual||0);
     if(["LineaRecta","SaldoDecreciente","UnidadesProduccion"].indexOf(method)<0||!isFinite(life)||life<=0||Math.floor(life)!==life||
       !isFinite(residual)||residual<0||residual>=100||!isFinite(rate)||rate<0||rate>=1)throw new Error("POLICY_VALUES_INVALID");
@@ -10495,7 +10487,6 @@ function configureAssetDepreciationProfile(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"configureAssetDepreciationProfile"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"configureAssetDepreciationProfile");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var policySheet=assetDeprSheet_(ss,"PoliticasDepreciacionActivos",ASSET_DEPR_POLICY_HEADERS_);
     var category=String(input.categoriaContable||asset.row[3]||"").trim();
@@ -10545,7 +10536,6 @@ function calculateAssetDepreciation(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"calculateAssetDepreciation"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"calculateAssetDepreciation");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor),period=String(input.periodo||"");
     var month=assetDeprMonth_(period),monthEnd=new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0));
     var profiles=assetDeprProfileMap_(ss),profile=profiles[String(input.activoId)];
@@ -10601,7 +10591,6 @@ function registerCapitalizableAssetImprovement(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"registerCapitalizableAssetImprovement"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"registerCapitalizableAssetImprovement");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var sheet=assetDeprSheet_(ss,"MejorasCapitalizablesActivos",ASSET_DEPR_IMPROVEMENT_HEADERS_),rows=sheet.getDataRange().getValues();
@@ -10675,7 +10664,6 @@ function reverseAssetDepreciationEntry(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"reverseAssetDepreciationEntry"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"reverseAssetDepreciationEntry");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     assetDeprRequireAsset_(ss,input.activoId,input,actor);
     var sheet=assetDeprSheet_(ss,"DepreciacionesActivos",ASSET_DEPR_HEADERS_),rows=sheet.getDataRange().getValues();
@@ -10702,7 +10690,6 @@ function registerDepreciableAssetDisposal_(payload) {
   var input=payload||{},actor=assetDeprActor_(input,"registerDepreciableAssetDisposal"),lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    actor=assetDeprRevalidateAfterLock_(input,actor,"registerDepreciableAssetDisposal");
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID),asset=assetDeprRequireAsset_(ss,input.activoId,input,actor),date=assetDeprDate_(input.fechaBaja);
     var monthEnd=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0));
     if(date.getUTCDate()!==monthEnd.getUTCDate())throw new Error("MONTH_END_CLOSE");
