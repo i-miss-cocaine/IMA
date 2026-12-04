@@ -1,0 +1,118 @@
+IMA — CONTEXTO ACTIVO DEL CICLO 3
+================================
+
+Rama exclusiva: NG_beta_0.0.0.1_work
+Rama base de solo lectura: NG_beta_0.0.0.1
+Sesión de continuidad: IMA-ITER-20261201-016
+Último checkpoint de tarea cerrado: C3.017 (IMA-ITER-20261126-014)
+HEAD de código funcional verificado en esta iteración: 50fde6f197a53541192228cdc50610ea1e806ef4
+HEAD de rama antes de esta actualización documental: 7a3343f73746b08780cc574f0451b58def022bcf
+Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios).
+
+ESTADO OPERATIVO
+- Plan Maestro: versión 1.6, 2026-11-25.
+- Última tarea cerrada: PM-01 / TASK-068, checkpoint C3.017.
+- Tarea actual: PM-01 / TASK-153 (P0, orden 1), Aislamiento departamental estricto y autorización por ámbito institucional.
+- TASK-153 está En ejecución. No se crea C3.018 hasta completar y verificar todos sus criterios de aceptación.
+- El índice de checkpoints continúa correctamente en C3.017. El contexto anterior C3.016 queda supersedido por C3.017 y este estado activo.
+
+CAMBIOS DE ESTA ITERACIÓN
+- Se corrigió `getUserInfo`: el acceso `institutionWide` ya no omite la resolución única y activa de `ResourceOwnership`. El alcance global amplía departamentos autorizados, pero no permite perfiles sin propiedad verificable.
+- Se agregó prueba de regresión para un perfil sin ownership consultado por un actor institucional.
+- El contrato de importación ACCOUNTING comprueba `actorContext.institutionWide`, propiedad real del contrato.
+- Commits de código/prueba: 7b6d5e5b986fad475818099cd75a1284d6316a7e y 855d9015c42544c7118200b4616ede6241988144.
+- Registro de progreso TASK-153: C1.688, commit bb355cbb1c21c15e4b7d20551625586b4e62b6e0.
+- Esta actualización de contexto es documental; no cambia código ni cierra TASK-153.
+
+VERIFICACIÓN DISPONIBLE
+- 47/47 contratos focalizados PASS en runner V8 aislado con APIs de Node simuladas: USER directory 6; ACCOUNTING import 5; referencias interdepartamentales 16; ACADEMIC schedule/guardian 6; TASK delegated student scope 5; ACCOUNTING session context 2; firma avanzada 3; Omnibox 4.
+- Compilación sintáctica V8 de los cuatro archivos Code.gs (USER, ACCOUNTING, ACADEMIC, TASK): PASS.
+- No se ejecutó Node CLI real (`node --test` / `node --check`) en esta iteración.
+- No se verificó GitHub Actions para el HEAD actual. No declarar PASS de CI ni del runner Node.
+- Las pruebas son sintéticas/contractuales; no se declara validación real de Apps Script, Sheets, Drive ni despliegues.
+
+CONTINUIDAD TASK-153
+- Continuar la revisión de todos los puntos de entrada y consumidores, sin repetir las pruebas ya acreditadas.
+- Confirmar la cobertura restante de expedientes/documentos institucionales, solicitudes de firma, descargas, firmas, exportaciones, búsquedas/listados, importaciones, errores no reveladores, referencias compartidas y permisos por operación.
+- Revisar especialmente las rutas que usan alcance institucional global: deben conservar permiso explícito, tenant e identificación/propiedad verificable.
+- Verificar las pruebas restantes en Node CLI y GitHub Actions antes de declarar cierre de código/CI.
+- Mantener pendiente cualquier validación beta real separada; no convertir actividades institucionales externas en bloqueos técnicos.
+
+NORMATIVA
+- Fuente única: Normas_Desarollo.md, versión 1.6.
+- Aplicar las secciones pertinentes, incluidas §§2.1, 10, 11 y 17.6. No crear normativa paralela.
+
+
+
+### Ejecución C1.708 — TASK-153 — Aislamiento de horarios académicos
+- Se protegieron `getAcademicOffers`, `getClassSchedules` y `exportBulkClassSchedules` con identidad firmada, ámbito departamental verificado y resolución de propietario mediante la relación oferta → asignatura → departamento. Ofertas sin propietario, IDs ambiguos y horarios duplicados quedan excluidos.
+- Los docentes solo consultan ofertas/horarios con asignación activa vinculada a su identidad firmada; se ignoran identificadores de docente enviados por el cliente. Se retiró `getClassSchedules` del permiso de autoservicio estudiantil; el flujo de estudiante permanece en `getStudentSchedule`.
+- Las consultas ya no reutilizan caché transversal por ámbito. La lectura de catálogos no inicializa hojas ausentes/vacías. La exportación CSV registra evento de auditoría y neutraliza celdas con fórmulas potenciales.
+- Contrato nuevo `academic-schedule-department-scope.contract.test.js`: 12 casos; CI final run 46476948103 SUCCESS, 238/238 pruebas Node.js, 9 comprobaciones `node --check` y `git diff --check` PASS (runner Node.js 24.22.2). Run intermedio 46476234569 falló por expectativa incorrecta en fixture de ámbito; corregido sin reducir aserciones, rerun 46476524587 SUCCESS 236/236.
+- Intento de checkout local no ejecutable por fallo DNS al resolver github.com; no se declara Node CLI local. GitHub Actions sí ejecutó Node CLI real sobre checkout aislado del commit.
+- Revisión adicional encontró pendientes en `createClassSchedule`, `deleteClassSchedule`, `importBulkClassSchedules`, `getDepartmentAcademicPlanning` y `getPlanningQualityAndOccupancyReport`; no se consideran protegidos ni se cierra TASK-153.
+- Se mantiene abierto el hallazgo de solicitudes de admisión sin expediente/propietario: `assertAcademicAdmissionRequestScopeAccess_` permite acceso institucional a registros no asignados. No se ha demostrado aislamiento por tenant de esas filas; no se infiere que el ID de hoja compartido las aísle.
+- HEAD de trabajo verificado: `9b31c6cad64d55b4965d4d1a6588c2fdc09c2600`. Rama base `NG_beta_0.0.0.1` permanece en `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- TASK-153 continúa En ejecución. No emitir C3.018 hasta revisar las mutaciones/consultas restantes y resolver el límite de tenant de admisiones.
+
+CONTINUIDAD INMEDIATA
+- Siguiente revisión: proteger mutaciones de horarios (create/update/delete/import) y reportes de planificación; verificar ownership de aulas antes de exportar ocupación.
+- Resolver con evidencia técnica el tenant de solicitudes de admisión no asignadas; no asumir aislamiento por SPREADSHEET_ID.
+- No repetir 238 contratos PASS ni las nueve comprobaciones de sintaxis salvo que cambie código o la suite pertinente.
+
+
+CONTINUIDAD C1.724 — 2026-11-30
+- Rama exclusiva: NG_beta_0.0.0.1_work; rama base de solo lectura: NG_beta_0.0.0.1.
+- HEAD de rama al iniciar esta corrección: a67b6b97cdf751244d67868a9c512ac79fce713a; último checkpoint de tarea cerrado: C3.017.
+- HEAD funcional previo: dd88eda74a26980dbeeaee53647ac129f02c6d7d. Tarea activa: PM-01 / TASK-153 (P0).
+- Se detectó y corrigió una aprobación implícita de referencias en ACADEMIC/ACCOUNTING; sin ledger local verificable de grants/revocaciones/auditoría, ambos adaptadores ahora deniegan. No se habilita el acceso cross-department hasta resolver la compatibilidad entre revocación inmediata y NDASC §17.8.
+- No emitir C3.018 ni marcar TASK-153 completada. Siguiente acción: diseñar/implementar un mecanismo local y consistente de concesiones/revocaciones/auditoría que no introduzca autorización interservicio; continuar en paralelo la cobertura pendiente de filtros/importaciones/recursos.
+- Node CLI local NOT RUN por DNS; GitHub Actions pendiente del commit de esta iteración.
+
+
+CONTINUIDAD C1.725 — 2026-11-30
+- HEAD de rama al iniciar C1.725: 8ac4dcb226c13f94170f92eccbb6b45006d84fac; checkpoint cerrado más reciente: C3.017.
+- Se sustituye la mitigación fail-closed temporal C1.724 por autorización explícita de referencias en USER solo para solicitudes cross-department. Se reutiliza sessionToken existente; no se añade prompt/login, HMAC ni secreto. USER verifica grant/ownership/tenant/vigencia/revocación y persiste auditoría bajo el mismo lock que create/revoke.
+- Consumidores solo proyectan metadatos después de validar grantId/auditEventId, autorización estándar y listas exactas. TASK-153 sigue abierta por filtros/importaciones y cobertura restante en servicios.
+- Node CLI local NOT RUN por DNS; GitHub Actions run 46548825931 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS (Node.js 24.22.3).
+
+
+CONTINUIDAD C1.726 — 2026-11-30
+- HEAD al iniciar: f1c4b09bb4bdd0d73e8824b4d32dfd706eeed468; C3.017 sigue siendo el último checkpoint de tarea cerrado.
+- Siguiente superficie revisada: DocumentosEscolaresEmitidos. generateSchoolDocument tenía IDOR por aceptar targetEntityId/estudianteUserId sin ownership departamental; verifySchoolDocumentByCUV devolvía DatosJSON, IDs y tokens de firma. Se añade guard de ownership/tenant/solicitud, revalidación bajo lock, actor autenticado como solicitante y respuesta CUV minimizada con auditoría de lectura.
+- TASK-153 sigue En ejecución; Node CLI local NOT RUN por DNS; CI y prueba beta real de Drive pendientes.
+
+
+C1.726-A — CI run 46549847750: 9 node --check y git diff --check PASS; 282/285 Node tests. Los tres fallos se atribuyen a SPREADSHEET_ID no definido en el contexto de pruebas nuevas. Corregidos los fixtures; C1.726 sigue abierto hasta CI verde.
+
+C1.726-A2: fixture CUV restante corregido con SPREADSHEET_ID; no se modificó producción. Esperar CI.
+
+
+CI C1.726 final: run 46550155782 SUCCESS; 285/285 pruebas Node.js, 9 node --check y git diff --check PASS (Node 24.22.3). Las dos ejecuciones fallidas anteriores fueron fixtures incompletos y ya están corregidas. BETA real de Drive pendiente.
+
+
+### Continuidad 2026-12-01 — TASK-153 (avance C1.727)
+
+- Rama exclusiva: `NG_beta_0.0.0.1_work`. Rama base de solo lectura verificada: `NG_beta_0.0.0.1`, HEAD `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- Se recuperaron cambios posteriores a C1.726 que no estaban resumidos en este contexto: pruebas de concurrencia de aceptación legal (`0d2715ea72c47aebfbda3722a1dca14cd629ae7d)); ownership y relación tutor-estudiante de perfiles de aprendizaje (`fc8d10b095219765b5586a832b77b322c93d8ee4`, `c28c03fa236e36bcfff0633c070f41224c5d3fb8`, `ecc3b7d91bea2087feec6e4d67f70675eba3a9db)); alcance de analítica, notificaciones y anuncios (`f5cd00a5cce4a9d2b5602b6cf0524cbb53c9c033`, `937f400f096294ca7309fbdebe449cf0334eece3`, `33857a1b16eb4d48a8ed7ef8a99a927ec23ad4fd`, `25c7efb65b8592ccce9afab85eb85151d6d34508`, `a8ea446e887318207732d0e541f49432026eff3e`, `be78b055b4ee57526d9fd4f1de139974a542a42e`); y alcance del ranking global (`3d822a9c402a4e33bafbaf8cc7ddc072aa342be9)).
+- CI sobre `3d822a9c402a4e33bafbaf8cc7ddc072aa342be9`: run `46560117615` SUCCESS, 387/387 pruebas Node.js, nueve comprobaciones `node --check` y `git diff --check` PASS.
+- Superficie C1.727: consultas de solicitudes de admisión. `filterDepartmentScopedRecords_` ahora rechaza referencias de recurso duplicadas en un mismo lote. `getAdmissionRequests` detecta IDs de solicitud ambiguos en toda la hoja, los excluye tanto en sesiones con membresía como legacy y persiste una decisión DENY (`ADMISSION_REQUEST_ID_AMBIGUOUS`); si la auditoría no puede persistirse, la consulta falla cerrada.
+- Contrato nuevo `tests/contracts/academic-admission-list-scope.contract.test.js`: ocho escenarios para filtro departamental, alcance institucional, ownership ausente/duplicado/de otro tenant, IDs de solicitud duplicados en rutas modernas y legacy, y fallo de persistencia/bloqueo de auditoría.
+- Commits de C1.727: `23ad2350ebcfbaf3a4c49119c9e9f915271db690` (helper compartido), `9ed1f9dd2277aa0e67e3f36df7db9d477bda3d06` (contrato), `80ae76b7fad6052207b23e8463c8117f904fe000` (corrección del parser del harness), `dfc0331b2b1be19cb7782df0018f22d37cee169b` (IDs ambiguos excluidos y auditados), `e9b0cd669c99bbeb4d9c60a5a6f500b79926987a` (ruta legacy) y `3a9db786dddbd94d34a9152fd6e159932f054444` (aserción final del contrato).
+- CI final de C1.727: run `46569474113` SUCCESS, 395/395 pruebas Node.js, nueve `node --check` y `git diff --check` PASS. Los fallos intermedios correspondieron a defectos del harness/aserciones, corregidos antes del run final.
+- Node CLI local no ejecutado en este entorno; GitHub Actions ejecutó Node.js 24 real con `node --test tests/contracts/*.test.js`. Las pruebas Apps Script/Sheets/Drive desplegadas siguen pendientes de beta y no se declaran aprobadas.
+- HEAD de rama verificado al cerrar C1.727: `3a9db786dddbd94d34a9152fd6e159932f054444`. C3.017 continúa como último checkpoint de tarea cerrado; TASK-153 sigue En ejecución y no se crea C3.018.
+- Continuidad inmediata: continuar auditoría de puntos de entrada y consumidores de USER, ACCOUNTING, ACADEMIC, TASK y EXAM para expedientes/documentos, solicitudes de firma, descargas, firmas, exportaciones, búsquedas/importaciones, referencias compartidas y permisos por operación. Mantener las pruebas beta externas separadas del cierre de código/CI.
+
+
+### Continuidad C1.728 — TASK-153: publicación y versiones de horarios (2026-12-01)
+
+- HEAD al iniciar C1.728: `3a9db786dddbd94d34a9152fd6e159932f054444`; último checkpoint cerrado: C3.017.
+- Hallazgo: `publishClassSchedules` aceptaba una mutación sin validar identidad/permiso/ámbito, seleccionaba borradores mediante filtros del cliente, interpretaba `anoLectivo` como subcadena del ID de oferta y guardaba instantáneas con horarios de todos los departamentos.
+- Corrección: publicación bajo LockService, permiso `publishClassSchedules`, identidad firmada, ámbito departamental verificado, catálogo de ofertas con departamento y estado activo; filtro explícito de ofertas ajenas/inválidas denegado; año lectivo comparado con `offer.anoId`; IDs ambiguos y conflictos bloquean todas las escrituras; solo se publica el conjunto autorizado y la instantánea contiene únicamente bloques visibles para el actor. El autor de auditoría se deriva de identidad verificada, no de `authUserId/authRole` del cliente.
+- Hallazgo adicional: `getScheduleVersions`, `compareScheduleVersions` y `restoreScheduleVersion` no validaban ámbito; la comparación/restauración podían exponer o mutar horarios de otros departamentos mediante IDs de versión.
+- Corrección: los tres endpoints exigen permiso de operación, identidad y ámbito institucional; serializan lectura/restauración con LockService; las versiones históricas se filtran por propiedad de la oferta y departamento antes de listar, comparar o restaurar; IDs de versión/bloques ambiguos fallan cerrados; la restauración actualiza solo filas del ámbito y compensa cambios si falla la escritura de la nueva versión. Las instantáneas y conteos retornados quedan limitados al ámbito autorizado.
+- Ofertas inactivas no se publican ni se exponen/restauran desde snapshots. Un filtro `ofertaIds` con tipo inválido se rechaza antes de consultar hojas.
+- Contrato ampliado en `tests/contracts/academic-schedule-mutation-scope.contract.test.js`: publicación por departamento, denegación cross-department, filtro anual, oferta sin propietario/inactiva, IDs ambiguos, conflicto, lock, historial filtrado, comparación de snapshots/live, restauración parcial autorizada, bloqueo cross-department, rollback ante fallo de versión y permiso por operación.
+- Commits C1.728: `0cf2440309db5cffe53dc84468968b68c01bbf68` (publicación con ámbito), `4a3f0718494a6634fabb4efbd5144f97363a2a0c` (historial/comparación/restauración con ámbito), `b13c447e967b2d9e148bf3c4ede25ece22dd886f` (ofertas activas), `b7b63c641273840050830b7fa7d6f811a8910028` (contratos de versiones), `6c4f3367d76d32dc2c1731a263c5b53ac3b02bee` (casos de oferta inactiva/filtro inválido), `1e0f1626cfa426a051d54d43370df2ce429a1ad5` (validación de filtro previa a lecturas), `e0622d3bc246715fa7d256cb00549de0b1b86891` (fixtures de año activo).
+- CI final C1.728: run `46571386275` SUCCESS, 413/413 pruebas Node.js; `git diff --check` y nueve `node --check` PASS (Node.js 24). Ejecuciones intermedias con fallos de aserciones/fixtures corregidas antes del run final. Node CLI local no ejecutado; Actions ejecutó el CLI real.
