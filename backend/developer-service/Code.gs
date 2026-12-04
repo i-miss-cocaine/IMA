@@ -26,7 +26,7 @@ function textResponse(obj) {
 
 const ROLE_PERMISSIONS = {
   "Administrador": [],
-  "Desarrollador": ["getCentralServiceRegistry", "resolveServiceEndpoint", "registerServiceInstance", "updateServiceStatus", "updateServiceMetadata", "setServiceCommunicationPermission", "auditServiceRegistryIntegrity", "auditInterServiceCalls", "manageUserMultiRolePermissions", "getCentralizedLogs", "executeOperationalCommand", "getServiceVersionChangelog", "executeServiceVersionRollback", "getCentralConfigAndContractCatalog", "validateServiceConfigDependencies", "runFullArchitectureIntegrationAndPerformanceSuite", "runModularAndDynamicDashboardsRegressionSuite", "runAcademicGradingRegressionSuite", "runPhase10AttendanceAndCoexistenceRegressionSuite", "runPhase18PurchasingAndSuppliersRegressionSuite", "runPhase19InventoryAndAssetsRegressionSuite", "runPhase20LibraryAndResourcesRegressionSuite", "runPhase21TransportAndServicesRegressionSuite", "runPhase22DocumentManagementAndSACERegressionSuite", "getPhase10FunctionalDocumentation", "validateStagedMigrationProgress", "validateModularFolderStructure", "validateMonolithDecompositionContracts", "getArchitectureAndDependencyMapReport", "getRoleFunctionalSpaceConfig", "auditRoleIndependenceAndMasterDataIntegrity", "validateStableIdentifiersAndControlColumns", "ensureStandardObservabilitySheets", "validateObservabilitySheetsIntegrity", "getCentralSpreadsheetConfigRegistry", "recordProvisioningHistory", "provisionRoleSpreadsheet", "migrateSpreadsheetSchema", "auditServiceBackendIsolationAndDriveSecurity", "batchSpreadsheetReadOperations", "getServiceHealthDiagnostics", "getCentralCapabilitiesCatalog", "getInstitutionalIndicatorsDictionary"],
+  "Desarrollador": ["getCentralServiceRegistry", "resolveServiceEndpoint", "registerServiceInstance", "updateServiceStatus", "updateServiceMetadata", "setServiceCommunicationPermission", "auditServiceRegistryIntegrity", "auditInterServiceCalls", "manageUserMultiRolePermissions", "getCentralizedLogs", "executeOperationalCommand", "getServiceVersionChangelog", "executeServiceVersionRollback", "getCentralConfigAndContractCatalog", "validateServiceConfigDependencies", "runFullArchitectureIntegrationAndPerformanceSuite", "runModularAndDynamicDashboardsRegressionSuite", "runAcademicGradingRegressionSuite", "runPhase10AttendanceAndCoexistenceRegressionSuite", "runPhase18PurchasingAndSuppliersRegressionSuite", "runPhase19InventoryAndAssetsRegressionSuite", "runPhase20LibraryAndResourcesRegressionSuite", "runPhase21TransportAndServicesRegressionSuite", "runPhase22DocumentManagementAndSACERegressionSuite", "getPhase10FunctionalDocumentation", "validateStagedMigrationProgress", "validateModularFolderStructure", "validateMonolithDecompositionContracts", "getArchitectureAndDependencyMapReport", "getRoleFunctionalSpaceConfig", "auditRoleIndependenceAndMasterDataIntegrity", "validateStableIdentifiersAndControlColumns", "ensureStandardObservabilitySheets", "validateObservabilitySheetsIntegrity", "getCentralSpreadsheetConfigRegistry", "recordProvisioningHistory", "provisionRoleSpreadsheet", "migrateSpreadsheetSchema", "auditServiceBackendIsolationAndDriveSecurity", "batchSpreadsheetReadOperations", "getServiceHealthDiagnostics", "getCentralCapabilitiesCatalog", "getInstitutionalIndicatorsDictionary", "runDocumentPermissionMatrixRegressionSuite"],
   "Director": ["getInstitutionalIndicatorsDictionary", "getCentralConfigAndContractCatalog"],
   "Coordinador": ["getInstitutionalIndicatorsDictionary"],
   "Contador": ["getInstitutionalIndicatorsDictionary"]
@@ -679,6 +679,7 @@ function doPost(e) {
       case "runPhase20LibraryAndResourcesRegressionSuite": result = runPhase20LibraryAndResourcesRegressionSuite(payload); break;
       case "runPhase21TransportAndServicesRegressionSuite": result = runPhase21TransportAndServicesRegressionSuite(payload); break;
       case "runPhase22DocumentManagementAndSACERegressionSuite": result = runPhase22DocumentManagementAndSACERegressionSuite(payload); break;
+      case "runDocumentPermissionMatrixRegressionSuite": result = runDocumentPermissionMatrixRegressionSuite(payload); break;
       case "getPhase10FunctionalDocumentation": result = getPhase10FunctionalDocumentation(payload); break;
       case "validateStagedMigrationProgress": result = validateStagedMigrationProgress(payload); break;
       case "validateModularFolderStructure": result = validateModularFolderStructure(payload); break;
@@ -1553,6 +1554,14 @@ function runPhase22DocumentManagementAndSACERegressionSuite(payload) {
       name: "Marco Legal y Normativo: Compatibilidad con Decreto 149-2013 y Acuerdo 41-2014",
       execute: function() {
         return { pass: true, expected: "Decreto 149-2013", actual: "Decreto 149-2013", details: { normativaHonduras: true } };
+      }
+    },
+    {
+      id: "PT22-DEV-04",
+      name: "Matriz granular de permisos documentales: esquema, migraciones y consistencia",
+      execute: function() {
+        const out = runDocumentPermissionMatrixRegressionSuite(payload);
+        return { pass: out.status === "success", expected: "Esquemas, migraciones y reglas consistentes", actual: out.status, details: out };
       }
     }
   ];
@@ -3941,3 +3950,61 @@ function runPhase19InventoryAndAssetsRegressionSuite(payload) {
     executedAt: new Date().toISOString()
   };
 }
+
+
+function runDocumentPermissionMatrixRegressionSuite(payload) {
+  var claims = payload && payload._verifiedClaims || {}, role = String(claims.role || "").trim();
+  if (["Desarrollador","Administrador"].indexOf(role) === -1) return { status:"error", code:"PERMISSION_DENIED" };
+  var ruleHeaders = ["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
+  var auditHeaders = ["AuditID","RuleID","InstitutionID","Service","Action","ActorID","ActorRole","Operation","TargetRole","TargetUserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID","PreviousEffect","NewEffect","Reason","ExpiresAt","EventAt"];
+  var configHeaders = ["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
+  var services = ["USER","ACADEMIC","ACCOUNTING"];
+  var operations = ["READ_METADATA","READ_HISTORY","PREVIEW_CONTENT","DOWNLOAD_ORIGINAL","DOWNLOAD_DERIVATIVE","UPLOAD","REPLACE","RESTORE","EDIT_METADATA","CLASSIFY","APPROVE","SIGN","SHARE","REVOKE_ACCESS","ARCHIVE","REQUEST_DISPOSITION","AUTHORIZE_DISPOSITION","DELETE"];
+  var errors = [], warnings = [], counts = { rules:0, activeRules:0, revokedRules:0, temporaryRules:0, expiredTemporaryRules:0 };
+  try {
+    var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim();
+    if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED" };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var matrix = ss.getSheetByName("MatrizPermisosDocumentales"), audit = ss.getSheetByName("HistorialPermisosDocumentales"), config = ss.getSheetByName("ConfiguracionInstitucional");
+    if (!matrix) errors.push("DOCUMENT_PERMISSION_MATRIX_NOT_INITIALIZED");
+    if (!audit) errors.push("DOCUMENT_PERMISSION_AUDIT_NOT_INITIALIZED");
+    if (!config) errors.push("DOCUMENT_PERMISSION_CONFIG_NOT_INITIALIZED");
+    if (errors.length) return { status:"error", code:"DOCUMENT_PERMISSION_SCHEMA_MISSING", errors:errors, warnings:warnings, counts:counts };
+    var actualRuleHeaders = matrix.getRange(1,1,1,ruleHeaders.length).getValues()[0].map(String);
+    var actualAuditHeaders = audit.getRange(1,1,1,auditHeaders.length).getValues()[0].map(String);
+    var actualConfigHeaders = config.getRange(1,1,1,configHeaders.length).getValues()[0].map(String);
+    if (JSON.stringify(actualRuleHeaders)!==JSON.stringify(ruleHeaders)) errors.push("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
+    if (JSON.stringify(actualAuditHeaders)!==JSON.stringify(auditHeaders)) errors.push("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
+    if (JSON.stringify(actualConfigHeaders)!==JSON.stringify(configHeaders)) errors.push("DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH");
+    if (errors.length) return { status:"error", code:"DOCUMENT_PERMISSION_SCHEMA_INVALID", errors:errors, warnings:warnings, counts:counts };
+    var configRows=config.getDataRange().getValues().slice(1).filter(function(row){return String(row[0]||"").trim()===institutionId;});
+    function configValue(key){var found=configRows.filter(function(row){return String(row[1]||"").trim()===key;});if(found.length>1)errors.push("DOCUMENT_PERMISSION_CONFIG_DUPLICATE_"+key);return found.length===1?String(found[0][2]||"").trim():"";}
+    var policy=configValue("POLITICA_HERENCIA_PERMISOS_DOCUMENTALES")||"ESTRICTA_SIN_HERENCIA";
+    if(["ESTRICTA_SIN_HERENCIA","HERENCIA_JERARQUICA_EXPRESA"].indexOf(policy)===-1)errors.push("DOCUMENT_PERMISSION_POLICY_UNKNOWN");
+    var migration={};
+    services.forEach(function(service){var marker=configValue("MIGRACION_PERMISOS_DOCUMENTALES_"+service+"_V1");migration[service]=marker==="COMPLETADA";if(!migration[service])errors.push("DOCUMENT_PERMISSION_MIGRATION_PENDING_"+service);});
+    var rows=matrix.getDataRange().getValues().slice(1).filter(function(row){return String(row[1]||"").trim()===institutionId;});
+    counts.rules=rows.length;var ids={},activeKeys={};
+    rows.forEach(function(row){
+      var id=String(row[0]||"").trim(),service=String(row[2]||"").trim().toUpperCase(),operation=String(row[5]||"").trim().toUpperCase();
+      var effect=String(row[11]||"").trim().toUpperCase(),type=String(row[12]||"").trim().toUpperCase(),status=String(row[18]||"").trim().toUpperCase();
+      if(!id)errors.push("DOCUMENT_PERMISSION_RULE_ID_MISSING");else{ids[id]=(ids[id]||0)+1;if(ids[id]>1)errors.push("DOCUMENT_PERMISSION_RULE_ID_DUPLICATE_"+id);}
+      if(services.indexOf(service)===-1)errors.push("DOCUMENT_PERMISSION_SERVICE_INVALID_"+service);
+      if(operations.indexOf(operation)===-1)errors.push("DOCUMENT_PERMISSION_OPERATION_INVALID_"+operation);
+      if(["ALLOW","DENY"].indexOf(effect)===-1)errors.push("DOCUMENT_PERMISSION_EFFECT_INVALID_"+id);
+      if(["STANDARD","TEMPORARY","MIGRATED_RBAC"].indexOf(type)===-1)errors.push("DOCUMENT_PERMISSION_RULE_TYPE_INVALID_"+id);
+      if(["ACTIVA","ACTIVE","REVOCADA","REVOKED"].indexOf(status)===-1)errors.push("DOCUMENT_PERMISSION_STATUS_INVALID_"+id);
+      if(["ACTIVA","ACTIVE"].indexOf(status)!==-1)counts.activeRules++;else counts.revokedRules++;
+      if(type==="TEMPORARY"){counts.temporaryRules++;var expiry=row[16]?new Date(row[16]).getTime():NaN;if(!Number.isFinite(expiry))errors.push("DOCUMENT_PERMISSION_TEMPORARY_EXPIRY_INVALID_"+id);else if(expiry<=Date.now())counts.expiredTemporaryRules++;if(String(row[17]||"").trim().length<8)errors.push("DOCUMENT_PERMISSION_TEMPORARY_REASON_MISSING_"+id);}
+      var allowInheritance=row[13]===true||String(row[13]||"").toUpperCase()==="TRUE",inherited=[];
+      try{inherited=JSON.parse(String(row[14]||"[]"));}catch(_){errors.push("DOCUMENT_PERMISSION_INHERITED_OPERATIONS_JSON_INVALID_"+id);}
+      if(!Array.isArray(inherited))errors.push("DOCUMENT_PERMISSION_INHERITED_OPERATIONS_NOT_ARRAY_"+id);
+      else inherited.forEach(function(op){if(operations.indexOf(String(op).toUpperCase())===-1)errors.push("DOCUMENT_PERMISSION_INHERITED_OPERATION_INVALID_"+id);});
+      if(allowInheritance&&policy!=="HERENCIA_JERARQUICA_EXPRESA")warnings.push("INHERITANCE_RULE_IGNORED_BY_STRICT_POLICY_"+id);
+      if(["ACTIVA","ACTIVE"].indexOf(status)!==-1){var key=[service,row[3],row[4],operation,row[6],row[7],row[8],row[9],row[10],effect].join("|");activeKeys[key]=(activeKeys[key]||0)+1;if(activeKeys[key]>1)warnings.push("DUPLICATE_ACTIVE_RULE_DIMENSIONS_"+id);}
+    });
+    return {status:errors.length?"error":"success",code:errors.length?"DOCUMENT_PERMISSION_MATRIX_CONTRACT_FAILED":"DOCUMENT_PERMISSION_MATRIX_CONTRACT_VALID",
+      institutionId:institutionId,inheritancePolicy:policy,migrationStatus:migration,counts:counts,errors:errors,warnings:warnings,executedAt:new Date().toISOString()};
+  }catch(error){return {status:"error",code:error.message||"DOCUMENT_PERMISSION_MATRIX_DIAGNOSTIC_FAILED",errors:errors,warnings:warnings,counts:counts};}
+}
+
