@@ -28,7 +28,7 @@ function harness(options={}){
  const expediente=makeSheet(["ExpedienteID","PersonaID"],[["EXP-1","PER-1"]],options,"expedientes");
  const ss={getSheetByName:name=>name==="DocumentosEstudiante"?docs:name==="ExpedientesEstudiantes"?expediente:name==="HistorialVersionesDocumentos"?history:null};
  const context={
-  SPREADSHEET_ID:"SS-1",getVerifiedAcademicIdentity_:()=>actor,assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
+  SPREADSHEET_ID:"SS-1",getVerifiedAcademicIdentity_:()=>actor,assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
   verifyDocumentIntegritySha256:(fileId,hash,fallbackName)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:String(fallbackName||"verified.pdf")}),
   SpreadsheetApp:{openById:()=>ss},
