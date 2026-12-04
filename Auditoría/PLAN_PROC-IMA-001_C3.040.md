@@ -157,3 +157,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Se conserva explícitamente la precedencia de `Normas_Desarollo.md` como única fuente de normas operativas.
 - Restan 14 archivos pendientes estimados.
 - Siguiente: `RECUPERACION/Pendientes_RECUPERADO.md`.
+
+
+## 24. Avance de PROC-IMA-001 — C3.059
+- Fase C-8 Pendientes_RECUPERADO.md: CERRADA; 1,425,933 caracteres preservados en 90 segmentos exactos, máximo 16,000.
+- El índice mantiene la advertencia de snapshot recuperado; no certifica vigencia de estados.
+- Restan 13 archivos pendientes estimados.
+- Siguiente: `beta_test.txt`.

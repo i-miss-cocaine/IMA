@@ -13,7 +13,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 
 
-| C3.049 | IMA-ITER-20261204-042 | PROC-IMA-001 Fase B-2.6: parte histórica 06 preservada en diez fragmentos exactos | Cerrado / parte 07 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
 
 | C3.050 | IMA-ITER-20261204-043 | PROC-IMA-001 Fase B-2.7: parte histórica 07 preservada en cuatro fragmentos exactos | Cerrado / revalidación del inventario | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.056 | IMA-ITER-20261204-049 | PROC-IMA-001 Fase C-5: changuealogs_legacy.txt preservado en veinte segmentos exactos | Cerrado / completadas.md siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.057 | IMA-ITER-20261204-050 | PROC-IMA-001 Fase C-6: completadas.md preservado en 29 segmentos exactos | Cerrado / metodología siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.058 | IMA-ITER-20261204-051 | PROC-IMA-001 Fase C-7: metodología preservada en ocho segmentos semánticos | Cerrado / Pendientes_RECUPERADO siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
+| C3.059 | IMA-ITER-20261204-052 | PROC-IMA-001 Fase C-8: Pendientes_RECUPERADO.md preservado en noventa segmentos exactos | Cerrado / beta_test.txt siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
