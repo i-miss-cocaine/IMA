@@ -10,7 +10,7 @@ function extractFunction(code, name) {
   const matches = [...code.matchAll(new RegExp("^function " + name + "\\s*\\(", "gm"))];
   assert.ok(matches.length > 0, "Falta " + name);
   const start = matches[matches.length - 1].index;
-  const next = /^function [A-Za-z0-9_$]+\\s*\\(/gm;
+  const next = /^function [A-Za-z0-9_$]+\s*\(/gm;
   next.lastIndex = start + 10;
   const match = next.exec(code);
   return code.slice(start, match ? match.index : code.length);
