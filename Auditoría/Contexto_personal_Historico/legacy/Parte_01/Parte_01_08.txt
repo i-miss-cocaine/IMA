@@ -1,0 +1,123 @@
+2. Auditoria.txt anexado con dictamen, evidencia y reconciliación. Commit: eedb1fd70408a2252d9c194b61e5f61cc8160e40.
+3. MapaDependencias.md anexado con funciones, entradas, salidas, dependencias y módulos inspeccionados. Commit: bf7ae353863548a884472ba53a75504cf230ecc8.
+4. AUDITORIA_COMPLETADAS_PLAN.md anexado con resultado C1.55, progreso 56/183 y siguiente tarea T-UX-16. Commit: 7230a4c51fa246f34bd05398e7f92e4c526aa5a4.
+5. Creado AUDITORIA_COMPLETADAS_T-UX-15.md con el informe completo. Commit: f3ae79d967d7c6ec6314a94e19500b2c0407eb01.
+6. Este checkpoint acumulativo se añade a Contexto_personal.txt; su commit de cierre se confirmará consultando HEAD después de publicarlo.
+
+PRUEBAS Y LÍMITES:
+- Pruebas realizadas: inspección estática/manual de la especificación, helper de filtros, paginación, almacenamiento de vistas, cuatro módulos consumidores y reconciliación de tareas históricas.
+- No ejecutadas: navegador/DOM, pruebas funcionales de filtros, paginación local/remota, localStorage multiusuario, compartición, permisos activos, mediciones de rendimiento ni suites automatizadas.
+- Código fuente sin modificaciones.
+- completadas.md y METODOLOGIA_DESARROLLO.md sin modificaciones.
+- Archivos documentales modificados: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, nuevo AUDITORIA_COMPLETADAS_T-UX-15.md y Contexto_personal.txt.
+- Próxima acción concreta: verificar el commit que contiene este checkpoint, HEAD de NG_beta_0.0.0.1_work y que NG_beta_0.0.0.1 siga intacta; después iniciar auditoría de T-UX-16 desde el último checkpoint y reconciliar notificaciones/tareas/aprobaciones con hallazgos y tareas ya existentes.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.57 - DIAGNÓSTICO DE BLOQUEOS DE PUBLICACIÓN Y REGLA DE CONTROL (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama base protegida: NG_beta_0.0.0.1.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 8cd26581dbad0d668a7dcab3a2cedb39d4dcf34b.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- Estado de T-UX-16: inspección técnica y reconciliación realizadas; la publicación anterior quedó parcial y la iteración de auditoría no se considera cerrada. Se mantienen los commits previos sin reescribirlos. No avanzar a T-UX-17 hasta completar el cierre documental de T-UX-16 conforme al commit único.
+- Diagnóstico del bloqueo: los registros de continuidad indican que las llamadas de escritura create_blob/create_tree y posteriores update_file fueron detenidas por controles de seguridad de la herramienta/conector. No se dispone del texto literal del rechazo ni de un código HTTP/ID de solicitud de GitHub. Por tanto, no está demostrado que GitHub haya recibido o rechazado esas solicitudes; la causa específica del control de seguridad no es observable desde la evidencia disponible.
+- Verificación GitHub: la comparación de NG_beta_0.0.0.1_work con 8cd26581dbad0d668a7dcab3a2cedb39d4dcf34b devuelve identical, 0 ahead y 0 behind. La comparación de NG_beta_0.0.0.1 con 44d9891132332e692dbe2ba8602b41f50a508a59 también devuelve identical. No hubo cambios de rama durante esta investigación.
+- Documentos inspeccionados: METODOLOGIA_DESARROLLO.md SHA 214e8221bd076c4e89012636c105bffd5ca36467; Contexto_personal.txt SHA c84e26437f5ce3d1d93b80ac26b12cabff127cb5. La metodología ya exige un commit único y prohíbe sortear bloqueos; se añade la sección 17 para clasificar la capa de rechazo, capturar evidencia, diagnosticar códigos HTTP y detenerse sin commits parciales ante un bloqueo previo al despacho.
+- Regla establecida: no atribuir un rechazo a GitHub sin respuesta verificable de su API; conservar el mensaje/código exacto cuando exista; identificar la etapa de Git alcanzada; no reintentar a ciegas; no cambiar a escrituras por archivo ni a endpoints alternativos para eludir controles; mantener el único commit como condición de publicación; no usar force ni tocar la rama base.
+- Archivos de esta actualización: METODOLOGIA_DESARROLLO.md (nueva sección 17) y Contexto_personal.txt (este checkpoint). No se modifica código, Pendientes.md, Auditoria.txt ni la rama base.
+- Pruebas: lecturas GitHub de ambos documentos, consulta del commit y comparación de ramas. No se ejecutó una nueva escritura de prueba para no repetir un bloqueo sin causa identificada.
+- Commit de cierre: el único commit que contiene esta sección y este checkpoint; su SHA se confirmará externamente después de actualizar la referencia.
+- Próxima acción: verificar el HEAD de trabajo tras el commit; después retomar el cierre documental pendiente de T-UX-16, reuniendo todos sus archivos y el checkpoint en un único commit. Si la escritura vuelve a ser bloqueada antes del despacho, detenerse y registrar el mensaje exacto disponible sin publicar partes.
+================================================================
+
+================================================================
+CHECKPOINT C1.58 - EXCEPCIÓN AUTORIZADA PARA CONSOLIDAR T-UX-16 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama base protegida: NG_beta_0.0.0.1; HEAD verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Rama de trabajo: NG_beta_0.0.0.1_work; HEAD antes de reconstrucción: aceca72d08a9b4c8a1f5018db0ec347f55c03ce4.
+- Autorización: el usuario autorizó expresamente en esta conversación, el 2026-11-06, reescribir únicamente la historia necesaria para sustituir los dos commits parciales de T-UX-16 por un solo commit de auditoría. No autoriza otras reescrituras ni cambios en la rama base.
+- Reconstrucción prevista: conservar el punto común bc8b4fe9c2ff489f77de2f640140e89ca124405d; reproducir primero el cambio independiente de diagnóstico GitHub (sección 17 y checkpoint C1.57), añadiendo esta excepción a la metodología; después crear un único commit T-UX-16 con todos sus archivos y su checkpoint de cierre. Los commits parciales 8cbd0bf7c68dc9005141c589ba2076477e7128cb y 8cd26581dbad0d668a7dcab3a2cedb39d4dcf34b serán sustituidos en la cadena de la rama de trabajo.
+- Se conserva C1.57 como registro histórico de lo que se conocía antes de recibir esta autorización. Su afirmación de mantener los commits previos sin reescribirlos queda superada por esta autorización posterior y por el presente checkpoint; no se elimina ni altera el registro anterior.
+- Regla añadida en METODOLOGIA_DESARROLLO.md, sección 15.6 y sección 17.9: una consolidación histórica requiere autorización expresa y específica, limita la reescritura a la rama de trabajo, preserva commits independientes, usa expected_sha y nunca toca la rama base.
+- La secuencia de reconstrucción no se considerará publicada hasta que la referencia de la rama de trabajo se actualice y se verifique. Si la operación de actualización es bloqueada antes del despacho, detenerse sin usar otro endpoint o mecanismo alternativo.
+- Commit de esta actualización metodológica y checkpoint: el commit que contiene este checkpoint. Próxima acción: crear el commit único T-UX-16 como descendiente de esta actualización, incluyendo Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-16.md y el checkpoint C1.59.
+================================================================
+
+================================================================
+CHECKPOINT C1.59 - CIERRE DE AUDITORÍA T-UX-16 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama base: NG_beta_0.0.0.1; HEAD verificado antes de la reconstrucción: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida para esta iteración reconstruida: 8d9136b9d751bb63e68f39fa716e28c216918aaf (commit de documentación de la excepción autorizada y sección 17 del procedimiento Git Database API).
+- Tarea auditada: T-UX-16, unificación de estados de notificaciones, tareas pendientes y aprobaciones. Dictamen NO CUMPLE. Última tarea cerrada: T-UX-16. Siguiente tarea exacta: T-UX-17, protección de cambios no guardados.
+- Evidencia principal: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67, líneas 2081-2114; backend/user-service/Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f, líneas 892, 3916-3939, 4033-4072, 4818-4885, 4993-5030, 6036-6098 y 6757-6818. Consumidores: js/api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; js/student.js e2888cea60322e49a40b89adadb8010489605dcc; js/teacher.js c475fce5afcd28fca23e7b64398ad32b17773746; js/secretary.js 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; js/accounting.js a79ead4a54ad6fdb2f1e9df4775491ff7191a0c7.
+- Hallazgos: AUD-NG-203..206 presentes en Pendientes.md; asociados a TASK-221/227/316/318, AUD-NG-036, AUD-NG-024 y TASK-045 según el informe. No se creó una tarea funcional paralela.
+- Archivos incluidos en el commit único T-UX-16: Pendientes.md (blob vigente verificado), Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, nuevo AUDITORIA_COMPLETADAS_T-UX-16.md y Contexto_personal.txt. No se modifica código fuente, completadas.md ni ChangesLogs.txt.
+- Pruebas realizadas: inspección estática/manual y reconciliación documental. No ejecutadas: Apps Script, Google Sheets, navegador/DOM, sesiones/roles reales, concurrencia, correo, mutaciones persistentes ni suites automatizadas.
+- La reconstrucción histórica sustituye los dos commits parciales de T-UX-16 por un solo commit, manteniendo el commit independiente de metodología/investigación como antecesor. La autorización específica del usuario está documentada en C1.58 y en METODOLOGIA_DESARROLLO.md. La rama base no se modifica.
+- Progreso: 57/183 identificadores auditados; 126 pendientes.
+- Commit de cierre: el commit que contiene este checkpoint. Próxima acción: verificar HEAD, árbol y seis archivos de este commit; verificar que el commit de investigación antecede a T-UX-16 y que NG_beta_0.0.0.1 conserva SHA 44d9891132332e692dbe2ba8602b41f50a508a59; después comenzar T-UX-17 desde su especificación y evidencia.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.60 - CIERRE DE AUDITORÍA T-UX-17 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama base protegida: NG_beta_0.0.0.1; HEAD verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 30cd0eea21ccf957e999197a5c9bfe0cbc48f8fb (cierre T-UX-16 / checkpoint C1.59).
+- Última tarea completamente auditada: T-UX-17 - Corregir y completar la protección de cambios no guardados. Dictamen NO CUMPLE.
+- Tarea en curso: ninguna; T-UX-17 queda cerrada documentalmente.
+- Siguiente tarea exacta: T-UX-18 - Completar los componentes compartidos de formularios, tablas y vistas de detalle.
+- Progreso: 58/183 identificadores auditados; 125 pendientes.
+- Lote: Fase 3, experiencia de usuario y navegación unificada.
+
+RESULTADO Y RECONCILIACIÓN:
+- T-UX-17 figura [X] en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676). Su alcance amplía T-UX-03 con comparación de estado inicial, protección ante abandono, limpieza tras guardado correcto y gestión dinámica.
+- Código auditado: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67, función setupUnsavedChangesProtection líneas 5371-5430 y caso UX-03 de runUXSuiteTests líneas 1869-1875.
+- Dictamen NO CUMPLE: booleano dirty sin snapshot/compare; submit/reset limpian prematuramente; MutationObserver solo re-enlaza input/textarea/select y no enlaza submit/reset de subformularios dinámicos; no incluye contenteditable/controles personalizados; no hay teardown de listener beforeunload ni observer; no hay protección explícita de transiciones SPA; UX-03 solo comprueba typeof función.
+- Consumidores seleccionados: js/api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; js/student.js e2888cea60322e49a40b89adadb8010489605dcc; js/teacher.js c475fce5afcd28fca23e7b64398ad32b17773746; js/secretary.js 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; js/accounting.js a79ead4a54ad6fdb2f1e9df4775491ff7191a0c7. No se localizaron llamadas al helper en estos módulos; student.js tiene beforeunload independiente para cargas de archivos. No se afirma barrido exhaustivo.
+- Reconciliación histórica: C1.45 ya había registrado AUD-NG-182 y creado TASK-479. Se recuperó Pendientes.md blob SHA 612eecb1394d79c66e1177cda7180e964e46550c y se confirmó que TASK-479 permanece pendiente y cubre los hallazgos. No se crea AUD-NG/TASK duplicado y no se modifica Pendientes.md.
+- Pruebas realizadas: inspección estática/manual de la especificación, helper, UX-03, módulos consumidores seleccionados, informe T-UX-03 y TASK-479.
+- No ejecutadas: navegador/DOM real, guardado asíncrono, eventos cancelables, navegación SPA, formularios dinámicos, múltiples instancias, teardown ni suites automatizadas.
+
+ARCHIVOS Y SHAs:
+- Auditoria.txt previo: 66f749aae26eb576b58ce7add09aad6aeccca928.
+- MapaDependencias.md previo: f3d57da4229eefc3b50c994661c98204cd5d63e4.
+- AUDITORIA_COMPLETADAS_PLAN.md previo: 729e2fc3b2bfa603b7e7d53c59f6b754875a16ed.
+- Contexto_personal.txt previo: e1cd2a57415eda2586f127c5ccc983d4fcb70de1.
+- Pendientes.md blob verificado: 612eecb1394d79c66e1177cda7180e964e46550c (sin modificación).
+- Código fuente, pruebas, completadas.md, METODOLOGIA_DESARROLLO.md y ChangesLogs.txt sin modificaciones.
+- Archivos modificados en esta iteración: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, nuevo AUDITORIA_COMPLETADAS_T-UX-17.md y Contexto_personal.txt.
+- Publicación: un único commit mediante Git Database API, descendiente del HEAD de partida. El SHA final se confirmará externamente tras actualizar la referencia.
+- Próxima acción concreta: verificar el commit de cierre, árbol y cinco archivos incluidos; confirmar HEAD de NG_beta_0.0.0.1_work y que la rama base conserve SHA 44d9891132332e692dbe2ba8602b41f50a508a59; después iniciar T-UX-18 desde su especificación y reconciliar componentes compartidos de formularios/tablas/vistas de detalle con tareas posteriores.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.61 - CIERRE DE AUDITORÍA T-UX-18 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama base protegida: NG_beta_0.0.0.1; HEAD verificado al iniciar: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 79127202e3407e8d1b3ea37c2745f945a4c43e90 (checkpoint C1.60 / cierre T-UX-17).
+- Última tarea auditada: T-UX-18 - Componentes compartidos de formularios, tablas y vistas de detalle. Dictamen NO CUMPLE.
+- Tarea en curso: ninguna; T-UX-18 queda cerrada documentalmente.
+- Siguiente tarea exacta: T-UX-19 - Verificar la accesibilidad y corregir las barreras detectadas.
+- Progreso: 59/183 identificadores auditados; 124 pendientes.
+- Lote: Fase 3, experiencia de usuario y navegación unificada.
+
+RESULTADO Y RECONCILIACIÓN:
+- T-UX-18 figura [X] en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676). Exige formularios equivalentes coherentes, estados de tabla carga/vacío/error y acciones por fila sobre el registro correcto.
+- Código: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; css/style.css SHA f1ff84312ce70949a58eaa099b2aad0ff0a59cb6.
