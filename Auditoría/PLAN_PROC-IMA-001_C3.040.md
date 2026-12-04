@@ -184,3 +184,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Se mantiene explícito que la compatibilidad no está certificada y las plantillas continúan como candidatas.
 - Restan 10 archivos pendientes estimados.
 - Siguiente: `docs/architecture/repository-inventory.md`.
+
+
+## 28. Avance de PROC-IMA-001 — C3.063
+- Fase C-12 repository-inventory.md: CERRADA; 283,078 caracteres preservados en 18 segmentos exactos, máximo 15,972.
+- El índice advierte que las observaciones corresponden al snapshot histórico.
+- Restan 9 archivos pendientes estimados.
+- Siguiente: `documentos/Instrucciones.txt`.
