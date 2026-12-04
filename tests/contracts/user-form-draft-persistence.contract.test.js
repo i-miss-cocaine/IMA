@@ -137,3 +137,33 @@ test("el borrador se recupera por propietario y la conversión conserva el estad
   assert.match(submit, /"Convertido"/);
   assert.match(submit, /findDraftSubmissionById_/);
 });
+
+test("un borrador ajeno se oculta como no encontrado al consultar por identificador", () => {
+  const headers = ["draftId","formId","versionFormulario","userId","estudianteId","respuestasJSON",
+    "adjuntosTemporalesJSON","fechaCreacion","fechaUltimaModificacion","estadoBorrador",
+    "versionEdicion","fechaUltimoGuardadoConfirmado","IdempotencyKey","SolicitudID"];
+  const row = ["DFT-OTHER","FORM-1","1.0","STU-2","STU-2",'{"private":"data"}',"[]",
+    "2026-12-04T10:00:00.000Z","2026-12-04T10:00:00.000Z","Borrador",1,
+    "2026-12-04T10:00:00.000Z","KEY-2",""];
+  const sheet = makeSheet(headers);
+  sheet.rows.push(row);
+  const context = {
+    FORM_DRAFT_HEADERS_: headers,
+    getUserVerifiedRole: () => "Estudiante",
+    resolveVerifiedRequestSubmitter_: () => ({ userId: "STU-1", estudianteId: "STU-1" }),
+    SpreadsheetApp: { openById: () => ({ getSheetByName: () => sheet }) },
+    SPREADSHEET_ID: "TEST",
+    LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
+    purgeExpiredFormDrafts_: () => {}
+  };
+  vm.runInNewContext([
+    "ensureFormDraftSchema_", "parseFormDraftAttachments_", "formDraftRecord_",
+    "findFormDraftRow_", "getFormDraftSubmission"
+  ].map(name => extract(backend, name)).join(String.fromCharCode(10)), context);
+  const result = context.getFormDraftSubmission({
+    _verifiedUserId: "STU-1", _verifiedRole: "Estudiante", estudianteId: "STU-1", draftId: "DFT-OTHER"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(Object.prototype.hasOwnProperty.call(result, "draft"), false);
+});
