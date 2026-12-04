@@ -235,6 +235,7 @@ function createWorkflowMockContext(options = {}) {
   saveWorkflowDecisionAuditCheckpoint_: () => ({}),
   Utilities: { getUuid: () => "UUID-TEST" },
   dispatchWorkflowStatusNotification_: () => ({ status: "success" }),
+  assertUserDocumentOperationPermission_: () => ({ authorized:true, decision:{source:"TEST_STUB"} }),
   logStructuredEvent() {}
  };
  return { context, decisionSheet, requestSheet, original };
