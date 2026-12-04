@@ -1,0 +1,69 @@
+
+| `importBulkClassSchedules` | js/teacher.js:936<br>js/teacher.js:970 | 820 | importBulkClassSchedules (3430) | HorariosClase | LockService,SpreadsheetApp,getOrCreateSheet,getDataRange,setValues,appendRow |
+| `listSystemBackups` | js/teacher.js:2735 | 708 | listSystemBackups (12321) | helper/dinámica | — |
+| `manageReusableResource` | js/teacher.js:2403 | 782 | manageReusableResource (3046) | ProyectosInterdisciplinarios,RecursosEducativosReutilizables | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `mergeStudentFiles` | js/teacher.js:8336 | 867 | mergeStudentFiles (10282) | ExpedientesEstudiantes,DocumentosEstudiante,MovimientosEstudiante,FusionesExpedientes | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `offerWaitlistSlot` | js/secretary.js:1599 | 856 | offerWaitlistSlot (1876) | ListaEsperaAdmision | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `openAttendanceSession` | js/teacher.js:565 | 911 | openAttendanceSession (8206) | SesionesAsistencia | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `previewBackupRestoreImpact` | js/teacher.js:2170 | 903 | previewBackupRestoreImpact (3174) | helper/dinámica | DriveApp,SpreadsheetApp,getSheetByName |
+| `previewPublishImpact` | js/teacher.js:1005 | 821 | previewPublishImpact (3351) | HorariosClase | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `publishClassSchedules` | js/teacher.js:1051 | 823 | publishClassSchedules (7008) | HorariosClase,VersionesHorarios | LockService,SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `recordInterviewOutcome` | js/secretary.js:439 | 850 | recordInterviewOutcome (1671) | EntrevistasAdmision | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `reorderWaitlist` | js/secretary.js:1625 | 855 | reorderWaitlist (1849) | ListaEsperaAdmision | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `restoreScheduleVersion` | js/teacher.js:1688 | 817 | restoreScheduleVersion (7224) | VersionesHorarios,HorariosClase | SpreadsheetApp,getOrCreateSheet,getDataRange,setValues,appendRow |
+| `restoreSystemBackup` | js/teacher.js:2793 | 710 | restoreSystemBackup (12406) | helper/dinámica | DriveApp,SpreadsheetApp,getSheetByName,insertSheet,getDataRange,setValues |
+| `saveAdmissionEvaluation` | js/secretary.js:1505 | 851 | saveAdmissionEvaluation (1691) | EvaluacionesAdmision | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `saveAttendanceFollowupCase` | js/teacher.js:5834 | 924 | saveAttendanceFollowupCase (8881) | CasosSeguimiento | SpreadsheetApp,getOrCreateSheet,appendRow,getDataRange,setValue |
+| `saveAttendanceIncident` | js/teacher.js:5639 | 921 | saveAttendanceIncident (8719) | IncidenciasAsistencia | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `saveClassroomMaintenance` | js/teacher.js:2605<br>js/secretary.js:740 | 803 | saveClassroomMaintenance (7797) | MantenimientoAulas,SedesAulas | LockService,SpreadsheetApp,getOrCreateSheet,appendRow,getDataRange,setValue |
+| `saveClassroomResource` | js/teacher.js:2654 | 802 | saveClassroomResource (7752) | SedesAulas | LockService,SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `saveCurricularConstraint` | js/teacher.js:1573 | 776 | saveCurricularConstraint (13562) | TipoRestriccion | SpreadsheetApp,getSheetByName,insertSheet,appendRow,getDataRange |
+| `saveDailyAttendance` | js/teacher.js:5607 | 915 | saveDailyAttendance (8452) | RegistrosAsistencia | LockService,SpreadsheetApp,getOrCreateSheet,appendRow,getDataRange,setValues |
+| `saveInstitutionalActivity` | js/teacher.js:7772 | 835 | saveInstitutionalActivity (4876) | ActividadesInstitucionales | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `saveQuestion` | js/teacher.js:2866 | 702 | saveQuestion (12781) | BancoPreguntas | SpreadsheetApp,getOrCreateSheet,getDataRange,setValues,appendRow |
+| `saveScheduleTemplate` | js/teacher.js:1350 | 751 | saveScheduleTemplate (13895) | NombrePlantilla | SpreadsheetApp,getSheetByName,insertSheet,appendRow,getDataRange |
+| `saveStudentGuardian` | js/teacher.js:8150 | 873 | saveStudentGuardian (10589) | ResponsablesTutores,RelacionesEstudianteTutor | SpreadsheetApp,getOrCreateSheet,getDataRange,setValues,appendRow |
+| `saveSupervisionObservation` | js/teacher.js:5970 | 952 | saveSupervisionObservation (5297) | ObservacionesSupervision,SupervisionesDocentes | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `saveTeacherWorkLoadPreferences` | js/teacher.js:1842 | 810 | saveTeacherWorkLoadPreferences (6842) | HorariosLaborales | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `saveWhatsAppLink` | js/teacher.js:3968 | 699 | saveWhatsAppLink (12758) | Clases | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `scheduleAdmissionInterview` | js/secretary.js:419 | 848 | scheduleAdmissionInterview (1595) | EntrevistasAdmision | SpreadsheetApp,getOrCreateSheet,getDataRange,appendRow |
+| `unlinkStudentGuardian` | js/teacher.js:8115 | 874 | unlinkStudentGuardian (10673) | RelacionesEstudianteTutor | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `unmergeStudentFiles` | js/secretary.js:952 | 869 | unmergeStudentFiles (10387) | ExpedientesEstudiantes,HistorialCambiosEntidad | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue,appendRow |
+| `updateAcademicConfig` | js/teacher.js:531 | 695 | updateAcademicConfig (12534) | ConfiguracionAcademica | LockService,SpreadsheetApp,getOrCreateSheet,getDataRange,setValues |
+| `updateAdmissionStatus` | js/secretary.js:264 | 847 | updateAdmissionStatus (1928) | SolicitudesAdmision | LockService,SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `updateDocumentStatus` | js/secretary.js:342 | 877 | updateDocumentStatus (10957) | DocumentosEstudiante | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `updateStudentFile` | js/teacher.js:8052 | 864 | updateStudentFile (9940) | ExpedientesEstudiantes | SpreadsheetApp,getOrCreateSheet,getDataRange,setValue |
+| `uploadStudentDocument` | js/teacher.js:8232 | 875 | uploadStudentDocument (10693) | DocumentosEstudiante,HistorialVersionesDocumentos | DriveApp,createFile,SpreadsheetApp,getOrCreateSheet,getDataRange,appendRow,setValue |
+
+### USER
+| Acción | Consumidor/callsite | Dispatcher (línea) | Handler (línea) | Hojas literales | Persistencia/efectos observados |
+|---|---|---:|---|---|---|
+| `createInstitutionalAnnouncement` | js/teacher.js:5712 | 1436 | createInstitutionalAnnouncement (3848) | ComunicadosInstitucionales | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `createLinkInvitation` | js/secretary.js:1170 | 1423 | createLinkInvitation (3334) | InvitacionesVinculacion | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `createNews` | js/teacher.js:5037 | 1409 | createNews (5645) | NoticiasPortal | getOrCreateSheet,SpreadsheetApp,appendRow |
+| `getAdministrativeRequests` | js/student.js:1007 | 1478 | getAdministrativeRequests (5036) | SolicitudesTramites | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getAdmissionNotificationLogs` | js/secretary.js:1365 | 1453 | getAdmissionNotificationLogs (4938) | BandejaNotificaciones | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getCentralCapabilitiesCatalog` | js/secretary.js:474 | 1556 | getCentralCapabilitiesCatalog (8928) | helper/dinámica | — |
+| `getEntityAuditHistory` | js/secretary.js:1194 | 1399 | getEntityAuditHistory (2745) | helper/dinámica | SpreadsheetApp,getSheetByName,getDataRange |
+| `getFamilyConsolidatedSummary` | js/student.js:414 | 1431 | getFamilyConsolidatedSummary (3629) | ComprobantesPago,CargosEstudiante | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getFormativeEvaluations` | js/student.js:1087 | 1416 | getFormativeEvaluations (3232) | EvaluacionesFormativas | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getGameStats` | js/teacher.js:4936 | 1403 | getGameStats (3009) | Logros,QuizProAnalytics,LearningProfile | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getGuardianApplicants` | js/student.js:191<br>js/student.js:271 | 1430 | getGuardianApplicants (3583) | Usuarios,SolicitudesAdmision | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getGuardianStudents` | js/student.js:190 | 1429 | getGuardianStudents (3480) | ExpedientesEstudiantes,Usuarios,RelacionesFamiliares,RelacionesEstudianteTutor | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getInstitutionalAnnouncements` | js/student.js:3055<br>js/teacher.js:5665 | 1435 | getInstitutionalAnnouncements (3817) | ComunicadosInstitucionales | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getInstitutionalResponsibilitiesCatalog` | js/secretary.js:475 | 1559 | getInstitutionalResponsibilitiesCatalog (8968) | ResponsabilidadesInstitucionales | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getLearningProfile` | js/student.js:2681<br>js/teacher.js:4078 | 1406 | getLearningProfile (3090) | LearningProfile | getOrCreateSheet,SpreadsheetApp,getDataRange |
+| `getNews` | js/teacher.js:4977 | 1408 | getNews (3116) | NoticiasPortal | getOrCreateSheet,SpreadsheetApp,getDataRange |
+| `getScheduleChangeNotificationLogs` | js/secretary.js:1078 | 1452 | getScheduleChangeNotificationLogs (8897) | BandejaNotificaciones | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getStudentGuardianConsolidatedList` | js/secretary.js:1103 | 1427 | getStudentGuardianConsolidatedList (8811) | RelacionesFamiliares,RestriccionesCustodiaLegal | SpreadsheetApp,getOrCreateSheet,getDataRange |
+| `getStudentProcedureNotificationLogs` | js/secretary.js:975 | 1454 | getStudentProcedureNotificationLogs (4896) | helper/dinámica | SpreadsheetApp,getSheetByName,getDataRange |
+| `getStudentsByGradoSeccion` | js/teacher.js:3014<br>js/teacher.js:3232<br>js/teacher.js:4593<br>js/teacher.js:5501 | 1378 | getStudentsByGradoSeccion (2561) | Usuarios | getSheetOrThrow,SpreadsheetApp,getDataRange |
+| `getUserInfo` | js/student.js:1550 | 1379 | getUserInfo (2572) | Usuarios | getSheetOrThrow,SpreadsheetApp,getDataRange |
+| `registerLegalCustodyRestriction` | js/secretary.js:1145 | 1426 | registerLegalCustodyRestriction (8757) | RestriccionesCustodiaLegal,RelacionesFamiliares | SpreadsheetApp,getOrCreateSheet,appendRow,getDataRange,setValue |
+| `submitAdministrativeRequest` | js/student.js:987 | 1483 | submitAdministrativeRequest (5134) | SolicitudesTramites | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `submitAnnouncementReceiptConfirmation` | js/student.js:3092 | 1437 | submitAnnouncementReceiptConfirmation (3873) | ConfirmacionesLecturaComunicados | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `submitFamilyScholarshipApplication` | js/student.js:725 | 1434 | submitFamilyScholarshipApplication (3786) | BecasYDescuentosFamiliares | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `submitJointFamilyPayment` | js/student.js:635 | 1432 | submitJointFamilyPayment (3705) | ComprobantesPago,DistribucionPagosConjuntos | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `submitStudentAbsenceJustification` | js/student.js:963 | 1479 | submitStudentAbsenceJustification (5076) | SolicitudesTramites | SpreadsheetApp,getOrCreateSheet,appendRow |
+| `uploadNewsImage` | js/teacher.js:5020 | 1410 | uploadNewsImage (6642) | helper/dinámica | createFile,DriveApp |
+
