@@ -260,4 +260,4 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Ningún archivo textual de documentación, tareas, auditoría o checkpoint supera 20,000 caracteres.
 - Rama base `NG_beta_0.0.0.1` intacta; rama de trabajo 6,694 commits ahead, 0 behind.
 - PROC-IMA-001: CERRADA.
-- Próxima tarea funcional independiente: TASK-153 global, permanece abierta.
+- Siguiente tarea P0 de integridad: AUD-NG-393, iniciada en C3.074. TASK-153 global permanece abierta en una línea independiente.
