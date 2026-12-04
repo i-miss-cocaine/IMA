@@ -21127,6 +21127,7 @@ function requestFormCorrectionStep(payload) {
     if (!String(row[map.FormID] || "").trim()) throw new Error("FORM_CORRECTION_NOT_AVAILABLE");
     if (["Aprobada", "Rechazada", "Cancelada"].indexOf(state) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
     var current = getFormCorrectionSnapshot_(row, map);
+    assertFormCorrectionAuditSnapshot_(ss, solicitudId, access.actorId, current);
     if (current.observations.some(function(item) { return String(item.estado || "") !== "Validada"; })) throw new Error("CORRECTION_ALREADY_OPEN");
     var correctionIdempotencyKey = String(p.idempotencyKey || "").trim();
     if (!correctionIdempotencyKey || correctionIdempotencyKey.length > 180) throw new Error("CORRECTION_REQUEST_IDEMPOTENCY_REQUIRED");
@@ -21149,7 +21150,8 @@ function requestFormCorrectionStep(payload) {
     decisions.forEach(function(item) {
       if (String(item[4] || "").trim() === "APROBADO" && approvedStages.indexOf(String(item[2] || "").trim()) === -1) approvedStages.push(String(item[2] || "").trim());
     });
-    var observations = [], reactivated = current.stages.slice(), now = new Date(), nowISO = now.toISOString();
+    var observations = [], reactivated = current.stages.slice(), observedFields = Object.create(null), observedDocuments = Object.create(null), observedGeneral = false;
+    var now = new Date(), nowISO = now.toISOString(), currentStage = String(row[map.AsignadoA] || "Secretaría/Orientación");
     rawObservations.forEach(function(raw) {
       var type = String(raw.tipo || (raw.documentoId ? "DOCUMENTO" : (raw.seccionId ? "SECCION" : (raw.campoId ? "CAMPO" : "GENERAL")))).trim().toUpperCase();
       var fieldId = String(raw.campoId || "").trim(), sectionId = String(raw.seccionId || "").trim(), documentId = String(raw.documentoId || "").trim();
@@ -21169,8 +21171,19 @@ function requestFormCorrectionStep(payload) {
         var evidence = getEvidenceRecordsForRequest_(ss, solicitudId, true).filter(function(item) { return String(item.EvidenciaGrupoID || "") === documentId; });
         oldValue = evidence.map(function(item) { return { evidenciaId: item.EvidenciaID, version: item.VersionNumero, sha256: item.SHA256, nombre: item.NombreOriginal, mimeType: item.MimeType, sizeBytes: item.SizeBytes }; });
       } else if (type === "GENERAL") {
-        fieldId = ""; sectionId = ""; documentId = ""; oldValue = null;
+        if (observedGeneral) throw new Error("CORRECTION_GENERAL_OBSERVATION_DUPLICATE");
+        observedGeneral = true; fieldId = ""; sectionId = ""; documentId = ""; oldValue = null;
       } else throw new Error("CORRECTION_OBSERVATION_TYPE_INVALID");
+      if (type === "CAMPO" || type === "SECCION") {
+        fieldIds.forEach(function(id) {
+          if (observedFields[id]) throw new Error("CORRECTION_FIELD_OBSERVATION_DUPLICATE");
+          observedFields[id] = true;
+        });
+      }
+      if (type === "DOCUMENTO") {
+        if (observedDocuments[documentId]) throw new Error("CORRECTION_DOCUMENT_OBSERVATION_DUPLICATE");
+        observedDocuments[documentId] = true;
+      }
       var impact = String(raw.impactoAprobacion || (type === "GENERAL" ? "MENOR" : "SUSTANTIVO")).trim().toUpperCase();
       if (["MENOR", "SUSTANTIVO"].indexOf(impact) === -1) throw new Error("CORRECTION_IMPACT_INVALID");
       var affected = Array.isArray(raw.etapasAfectadas) ? raw.etapasAfectadas.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
@@ -21183,10 +21196,10 @@ function requestFormCorrectionStep(payload) {
       observations.push({ observacionId: "OBS-" + Utilities.getUuid(), tipo: type, campoId: fieldId,
         seccionId: sectionId, documentoId: documentId, campoIds: fieldIds, valorAnterior: oldValue,
         motivo: reason, instruccion: instruction, impactoAprobacion: impact, etapasAfectadas: affected,
-        revisorUserId: access.actorId, revisorRole: access.role, fechaSolicitud: nowISO,
+        revisorUserId: access.actorId, revisorRole: access.role, etapaSolicitante: currentStage, fechaSolicitud: nowISO,
         fechaLimite: deadline.toISOString(), estado: "Pendiente", versionBase: current.version });
     });
-    var updated = row.slice(), previousStage = String(row[map.AsignadoA] || row[map.EtapaRevisionAnterior] || "Secretaría/Orientación");
+    var updated = row.slice(), previousStage = currentStage;
     updated[map.ObservacionesCamposJSON] = JSON.stringify(observations);
     updated[map.EtapasReactivadasJSON] = JSON.stringify(reactivated);
     updated[map.EtapaRevisionAnterior] = previousStage;
@@ -21199,7 +21212,7 @@ function requestFormCorrectionStep(payload) {
     var snapshot = { versionRespuestas: current.version, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(current.responses)),
       historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(current.history)), observacionesCamposJSON: updated[map.ObservacionesCamposJSON] };
     var decisionId = "DEC-" + Utilities.getUuid(), correlationId = String(p.correlationId || ("CORR-" + Utilities.getUuid()));
-    var auditRow = [decisionId, solicitudId, "Subsanacion", access.actorId, "DEVUELTO_CORRECCION",
+    var auditRow = [decisionId, solicitudId, currentStage, access.actorId, "DEVUELTO_CORRECCION",
       JSON.stringify({ type: "CORRECTION_REQUEST", snapshot: snapshot, observacionesCampos: observations }),
       String(p.observacionesPublicas || observations.map(function(item) { return item.instruccion; }).join(" | ")).slice(0, 2000),
       nowISO, "", "", "", "", "", "2", access.role, correlationId, "APPS_SCRIPT"];
