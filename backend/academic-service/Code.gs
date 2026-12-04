@@ -15900,7 +15900,7 @@ function teacherJustificationAccessState_(value) {
 
 function validateTeacherJustificationSelectors_(request, actor, requestedJustificationId) {
   var p=request||{},actorId=String(actor&&actor.userId||"").trim();
-  var claimedIds=["userId","docenteUserId","teacherId"];
+  var claimedIds=["userId","docenteUserId","docenteId","teacherId","teacherUserId"];
   for(var i=0;i<claimedIds.length;i++){
     var claimed=String(p[claimedIds[i]]||"").trim();
     if(claimed && claimed!==actorId)return {authorized:false,code:"TEACHER_SCOPE_IDENTITY_MISMATCH"};
@@ -15925,6 +15925,7 @@ function teacherJustificationAssignmentAllowsDate_(row, map, dateKey) {
   var start = map.FechaInicio >= 0 ? absenceDateKey_(row[map.FechaInicio]) : "";
   var end = map.FechaFin >= 0 ? absenceDateKey_(row[map.FechaFin]) : "";
   if (!start) return false;
+  if (teacherJustificationHistoricalState_(state) && !end) return false;
   if (start && dateKey < start) return false;
   if (end && dateKey > end) return false;
   return true;
