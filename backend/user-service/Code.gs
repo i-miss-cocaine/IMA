@@ -10318,6 +10318,7 @@ function getAdministrativeRequests(payload) {
   }
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", data: [] };
+  ensurePhysicalRequestMetadataSchema_(sheet);
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
   let attachmentMap = {};
@@ -11475,6 +11476,7 @@ function updateRequestStatus(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesTramites");
     if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var correctionMap = ensurePhysicalRequestMetadataSchema_(sheet);
     const data = sheet.getDataRange().getValues();
     const matches = [];
     for (let i = 1; i < data.length; i++) {
@@ -11483,7 +11485,6 @@ function updateRequestStatus(payload) {
     if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     const found = matches[0], currentRow = found.row.slice();
     if (String(currentRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
-    var correctionMap = ensurePhysicalRequestMetadataSchema_(sheet);
     var correctionFormId = String(currentRow[correctionMap.FormID] || "").trim();
     var normalizedNewState = nuevoEstado.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (correctionFormId && ["REQUIEREINFORMACION", "REQUIERECORRECCION", "OBSERVADO"].indexOf(normalizedNewState) !== -1) {
@@ -21215,6 +21216,8 @@ function requestFormCorrectionStep(payload) {
     if (["Aprobada", "Rechazada", "Cancelada"].indexOf(state) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
     var current = getFormCorrectionSnapshot_(row, map);
     if (current.observations.some(function(item) { return String(item.estado || "") !== "Validada"; })) throw new Error("CORRECTION_ALREADY_OPEN");
+    var correctionIdempotencyKey = String(p.idempotencyKey || "").trim();
+    if (!correctionIdempotencyKey || correctionIdempotencyKey.length > 180) throw new Error("CORRECTION_REQUEST_IDEMPOTENCY_REQUIRED");
     var deadlineRaw = String(p.fechaLimiteSubsanacion || p.fechaLimite || "").trim();
     var deadline = deadlineRaw ? new Date(deadlineRaw) : null;
     if (!deadline || isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) throw new Error("CORRECTION_DEADLINE_REQUIRED");
@@ -21241,6 +21244,7 @@ function requestFormCorrectionStep(payload) {
       var reason = String(raw.motivo || "").trim().slice(0, 2000), instruction = String(raw.instruccion || "").trim().slice(0, 2000);
       if (!reason || !instruction) throw new Error("CORRECTION_REASON_AND_INSTRUCTION_REQUIRED");
       var fieldIds = [], oldValue = null;
+      if (type !== "GENERAL" && current.version < 1) throw new Error("FORM_CORRECTION_RESPONSE_SNAPSHOT_MISSING");
       if (type === "CAMPO") {
         if (!fieldId || !index.fields[fieldId]) throw new Error("CORRECTION_FIELD_NOT_FOUND");
         fieldIds = [fieldId]; oldValue = current.responses[fieldId];
@@ -21275,6 +21279,7 @@ function requestFormCorrectionStep(payload) {
     updated[map.EtapasReactivadasJSON] = JSON.stringify(reactivated);
     updated[map.EtapaRevisionAnterior] = previousStage;
     updated[map.FechaLimiteSubsanacion] = deadline.toISOString();
+    updated[map.UltimaSubsanacionIdempotencyKey] = correctionIdempotencyKey;
     updated[map.Estado] = "Requiere_Informacion";
     updated[map.AsignadoA] = String(row[map.UserId] || "");
     updated[map.ObservacionesAdmin] = String(p.observacionesPublicas || observations.map(function(item) { return item.instruccion; }).join(" | ")).slice(0, 2000);
@@ -21370,7 +21375,15 @@ function submitFormCorrectionRevision(payload) {
     lockedChanges.forEach(function(key) {
       if (!lockedDefinition.fields[key] || !allowedFields[key]) throw new Error("FORM_CORRECTION_FIELD_LOCKED");
     });
-    if (inputs.some(function(item) { return !allowedDocuments[String(item.evidenciaGrupoId || "")]; })) throw new Error("FORM_CORRECTION_DOCUMENT_LOCKED");
+    var lockedAllowedFields = Object.create(null), lockedAllowedDocuments = Object.create(null);
+    current.observations.forEach(function(item) {
+      if (["Pendiente", "No_Subsanada"].indexOf(String(item.estado || "")) === -1) return;
+      (item.campoIds || []).forEach(function(id) { lockedAllowedFields[String(id)] = true; });
+      if (item.tipo === "CAMPO" && item.campoId) lockedAllowedFields[item.campoId] = true;
+      if (item.tipo === "DOCUMENTO" && item.documentoId) lockedAllowedDocuments[item.documentoId] = true;
+    });
+    lockedChanges.forEach(function(key) { if (!lockedAllowedFields[key]) throw new Error("FORM_CORRECTION_FIELD_LOCKED"); });
+    if (inputs.some(function(item) { return !lockedAllowedDocuments[String(item.evidenciaGrupoId || "")]; })) throw new Error("FORM_CORRECTION_DOCUMENT_LOCKED");
     priorEvidence = getEvidenceRecordsForRequest_(ss, solicitudId, false);
     attachmentRecords.forEach(function(item) {
       newEvidence.push(registerDocumentEvidence_(ss, { solicitudId: solicitudId, evidenciaGrupoId: item.evidenciaGrupoId,
@@ -21478,7 +21491,9 @@ function submitFormCorrectionRevision(payload) {
 function reviewFormCorrectionObservation(payload) {
   var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
   var observationId = String(p.observacionId || "").trim(), decision = String(p.decision || "").trim().toUpperCase();
-  if (!solicitudId || !observationId || ["ACEPTAR", "RECHAZAR"].indexOf(decision) === -1) throw new Error("CORRECTION_REVIEW_INPUT_INVALID");
+  var reviewIdempotencyKey = String(p.idempotencyKey || "").trim();
+  if (!solicitudId || !observationId || !reviewIdempotencyKey || reviewIdempotencyKey.length > 180 ||
+      ["ACEPTAR", "RECHAZAR"].indexOf(decision) === -1) throw new Error("CORRECTION_REVIEW_INPUT_INVALID");
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error("FORM_CORRECTION_LOCKED");
   try {
@@ -21503,10 +21518,11 @@ function reviewFormCorrectionObservation(payload) {
     var state = hasStudentPending ? "Requiere_Informacion" : "En Revisión";
     var assigned = hasStudentPending ? String(row[map.UserId] || "") :
       (snapshot.stages.length ? snapshot.stages[0] : String(row[map.EtapaRevisionAnterior] || "Secretaría/Orientación"));
-    if (hasReviewerPending) { state = "En Revisión"; assigned = String(row[map.EtapaRevisionAnterior] || assigned); }
+    if (!hasStudentPending && hasReviewerPending) { state = "En Revisión"; assigned = String(row[map.EtapaRevisionAnterior] || assigned); }
     var updated = row.slice();
     updated[map.ObservacionesCamposJSON] = JSON.stringify(snapshot.observations);
     updated[map.Estado] = state; updated[map.AsignadoA] = assigned;
+    updated[map.UltimaSubsanacionIdempotencyKey] = reviewIdempotencyKey;
     updated[map.FechaResolucion] = "";
     var updatedSnapshot = { versionRespuestas: snapshot.version, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.responses)),
       historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.history)), observacionesCamposJSON: updated[map.ObservacionesCamposJSON] };
