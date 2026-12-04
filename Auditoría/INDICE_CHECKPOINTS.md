@@ -6,7 +6,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
-| C3.042 | IMA-ITER-20261204-035 | PROC-IMA-001 Fase A-3: registro de tareas y checkpoints 0001/0002 particionados con hashes exactos | Cerrado / Fase B en ejecución | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
 
 | C3.043 | IMA-ITER-20261204-036 | PROC-IMA-001 Fase B-1: Contexto personal histórico preservado en cinco partes legacy con índice y verificación | Cerrado / Fase B-2 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
 
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.050 | IMA-ITER-20261204-043 | PROC-IMA-001 Fase B-2.7: parte histórica 07 preservada en cuatro fragmentos exactos | Cerrado / revalidación del inventario | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 
 | C3.051 | IMA-ITER-20261204-044 | PROC-IMA-001 inventario textual revalidado; organigrama preservado en tres segmentos semánticos | Cerrado / PLAN-IMA-001 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
+| C3.052 | IMA-ITER-20261204-045 | PROC-IMA-001 Fase C-1: plan funcional UNI-U01…UNI-U24 preservado en tres segmentos | Cerrado / legacy completadas siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
