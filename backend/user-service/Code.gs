@@ -11391,7 +11391,8 @@ function registerPhysicalFormReception(payload) {
   if (!form || form.status !== "success") return { status: "error", code: form && form.code || "FORM_NOT_FOUND" };
   if (String(form.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
   if (!institutionalFormModeAllows_(form.modalidadesPermitidas, "FISICA")) return { status: "error", code: "PHYSICAL_MODALITY_DISABLED" };
-  var studentRef = String(p.estudianteId || p.studentId || "").trim();
+  var requestedStudentRef = String(p.estudianteId || p.studentId || "").trim();
+  var studentRef = requestedStudentRef;
   var studentScope = null;
   if (studentRef) {
     studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
@@ -11501,7 +11502,15 @@ function registerPhysicalFormReception(payload) {
     }
     if (existing) {
       var persistedStudentRef = String(latestMatches[0][requestMap.EstudianteID] || "").trim();
-      if (studentRef && persistedStudentRef && studentRef !== persistedStudentRef) throw new Error("REQUEST_STUDENT_MISMATCH");
+      if (requestedStudentRef && persistedStudentRef && requestedStudentRef !== persistedStudentRef) {
+        throw new Error("REQUEST_STUDENT_MISMATCH");
+      }
+      if (!requestedStudentRef && studentRef && !persistedStudentRef) {
+        throw new Error("REQUEST_STUDENT_MISMATCH");
+      }
+      if (!requestedStudentRef && studentRef && persistedStudentRef && studentRef !== persistedStudentRef) {
+        throw new Error("REQUEST_STUDENT_MISMATCH");
+      }
       if (!studentRef && persistedStudentRef) studentRef = persistedStudentRef;
     }
     if (studentRef) {
