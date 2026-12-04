@@ -2684,15 +2684,6 @@ function getAllTasks(payload) {
   };
 }
 
-function normalizeString(str) {
-  if (!str) return "";
-  return str
-    .toString()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-}
 
 function isInTeacherList(value, listString) {
   if (!listString || String(listString).trim() === "") return true;

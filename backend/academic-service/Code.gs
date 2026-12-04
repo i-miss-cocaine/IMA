@@ -7604,30 +7604,7 @@ function updateSubjectCatalogItem(payload) {
 }
 
 // [FASE2-T03] [Fase 2 - Contratos API y Compatibilidad] - Suite automatizada de pruebas de contratos y compatibilidad API entre cliente y microservicios.
-function validateApiContractsTestSuite() {
-  const success = buildApiResponseEnvelope_({ status: "success", data: [] }, "CONTRACT-SUCCESS-001", "SERVICE");
-  const empty = buildApiResponseEnvelope_({ status: "success", data: [] }, "CONTRACT-EMPTY-001", "SERVICE");
-  const failure = buildApiResponseEnvelope_({ status: "error", code: "INTERNAL_ERROR", message: "Sensitive stack path" }, "CONTRACT-ERROR-001", "SERVICE");
-  const cases = [
-    { action: "success envelope", pass: success.apiVersion === API_RESPONSE_VERSION && success.status === "success" && Array.isArray(success.data) && !!success.meta.correlationId },
-    { action: "legitimate empty collection", pass: empty.status === "success" && Array.isArray(empty.data) && empty.data.length === 0 },
-    { action: "structured error envelope", pass: failure.status === "error" && failure.error && failure.error.code === "INTERNAL_ERROR" && !Object.prototype.hasOwnProperty.call(failure, "data") },
-    { action: "safe public error message", pass: failure.error.message === "No fue posible completar la solicitud." && failure.error.message.indexOf("Sensitive") === -1 },
-    { action: "error is not counted as success", pass: failure.status !== "success" }
-  ];
-  const passed = cases.filter(function(item) { return item.pass; }).length;
-  return {
-    status: passed === cases.length ? "success" : "error",
-    service: "SERVICE",
-    apiVersion: API_RESPONSE_VERSION,
-    totalPruebas: cases.length,
-    pruebasExitosas: passed,
-    todasPruebasPasaron: passed === cases.length,
-    resultadosContratos: cases
-  };
-}
 
-// [TAREA-F6-003] [Fase 6: Expediente Institucional y Ciclo de Vida] - Suite automatizada de pruebas de regresión del ciclo de vida del estudiante
 function runStudentLifecycleRegressionSuite(payload) {
   const testResults = [];
   let passedCount = 0;
@@ -9057,81 +9034,6 @@ function extracurricularInstitutionalServiceIsActive_(ss, schoolYear) {
     (end && (!Number.isFinite(end.getTime()) || end < now)));
 }
 
-function saveExtracurricularActivity(payload) {
-  const role = extracurricularRoleKey_(payload && payload._verifiedRole);
-  if (["ADMINISTRADOR", "DIRECTOR", "SUBDIRECTOR"].indexOf(role) === -1) {
-    throw new Error("EXTRACURRICULAR_CONFIG_ROLE_NOT_ALLOWED");
-  }
-  const data = payload || {};
-  const name = String(data.nombre || "").trim(), category = String(data.categoria || "").trim();
-  if (!name || !category) throw new Error("EXTRACURRICULAR_NAME_AND_CATEGORY_REQUIRED");
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const sheet = ensureExtracurricularActivitySchema_(ss);
-    const rows = sheet.getDataRange().getValues();
-    const targetId = String(data.extracurricularId || ("EXTRA-" + Utilities.getUuid())).trim();
-    const existingIndex = rows.findIndex((row, index) => index > 0 && String(row[0] || "").trim() === targetId);
-    const previous = existingIndex > 0 ? rows[existingIndex] : [];
-    const capacity = data.cupoMaximo === undefined || data.cupoMaximo === null || data.cupoMaximo === ""
-      ? Number(previous[10] || 0) : Number(data.cupoMaximo);
-    const fee = data.tarifa === undefined || data.tarifa === null || data.tarifa === ""
-      ? Number(previous[11] || 0) : Number(data.tarifa);
-    if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("EXTRACURRICULAR_CAPACITY_INVALID");
-    if (!Number.isFinite(fee) || fee < 0) throw new Error("EXTRACURRICULAR_FEE_INVALID");
-    if (capacity > 0) {
-      const enrollSheet = ss.getSheetByName("ServiciosInscripciones");
-      const active = enrollSheet ? enrollSheet.getDataRange().getValues().slice(1).filter(row =>
-        String(row[1] || "").trim() === targetId &&
-        ["CONFIRMADA", "PENDIENTEPAGO"].indexOf(extracurricularRoleKey_(row[5])) !== -1).length : 0;
-      if (active > capacity) throw new Error("EXTRACURRICULAR_CAPACITY_BELOW_ENROLLED");
-    }
-    let transport = {};
-    try {
-      const transportInput = data.transporteExtraordinarioJSON === undefined ? previous[12] : data.transporteExtraordinarioJSON;
-      transport = typeof transportInput === "string" ? JSON.parse(transportInput || "{}") : (transportInput || {});
-    } catch (_) { throw new Error("EXTRACURRICULAR_TRANSPORT_JSON_INVALID"); }
-    if (transport && transport.requiereTransporte && !extracurricularTransportRouteIsActive_(ss, transport)) {
-      throw new Error("EXTRACURRICULAR_TRANSPORT_ROUTE_NOT_AVAILABLE");
-    }
-    const parseStructured = function(value, fallback, expectArray, errorCode) {
-      let parsed;
-      try {
-        const input = value === undefined || value === null || value === "" ? fallback : value;
-        parsed = typeof input === "string" ? JSON.parse(input || (expectArray ? "[]" : "{}")) : input;
-      } catch (_) { throw new Error(errorCode); }
-      if (!parsed || typeof parsed !== "object" || (expectArray ? !Array.isArray(parsed) : Array.isArray(parsed))) {
-        throw new Error(errorCode);
-      }
-      return parsed;
-    };
-    const schedule = parseStructured(data.horarioJSON, previous[4] || "{}", false, "EXTRACURRICULAR_SCHEDULE_JSON_INVALID");
-    const owners = parseStructured(data.encargadosJSON, previous[5] || "[]", true, "EXTRACURRICULAR_OWNERS_JSON_INVALID");
-    const supervisors = parseStructured(data.supervisoresJSON, previous[6] || "[]", true, "EXTRACURRICULAR_SUPERVISORS_JSON_INVALID");
-    if (!transport || typeof transport !== "object" || Array.isArray(transport)) throw new Error("EXTRACURRICULAR_TRANSPORT_JSON_INVALID");
-    const startDate = data.fechaInicio || previous[13] || "";
-    const endDate = data.fechaFin || previous[14] || "";
-    const parsedStart = startDate ? new Date(startDate) : null;
-    const parsedEnd = endDate ? new Date(endDate) : null;
-    if ((parsedStart && !Number.isFinite(parsedStart.getTime())) ||
-        (parsedEnd && !Number.isFinite(parsedEnd.getTime())) ||
-        (parsedStart && parsedEnd && parsedEnd < parsedStart)) throw new Error("EXTRACURRICULAR_DATE_RANGE_INVALID");
-    const values = [
-      targetId, data.anoId || previous[1] || "2026", name, category,
-      JSON.stringify(schedule), JSON.stringify(owners), JSON.stringify(supervisors),
-      data.estado || previous[7] || "Programada",
-      data.evidenciasDriveFolderId || previous[8] || "",
-      previous[9] || "[]", capacity, fee, JSON.stringify(transport), startDate, endDate
-    ];
-    if (existingIndex > 0) sheet.getRange(existingIndex + 1, 1, 1, values.length).setValues([values]);
-    else sheet.appendRow(values);
-    return { status: "success", extracurricularId: targetId, actualizado: existingIndex > 0,
-      cupoMaximo: capacity, tarifa: fee, message: "Actividad extracurricular guardada correctamente." };
-  } finally {
-    lock.releaseLock();
-  }
-}
 
 function getExtracurricularActivities(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -9355,73 +9257,101 @@ function cancelExtracurricularEnrollment(payload) {
 }
 
 function saveExtracurricularActivity(payload) {
-  const role = extracurricularRoleKey_(payload && payload._verifiedRole);
+  const data = payload || {};
+  const identity = getVerifiedAcademicIdentity_(data);
+  if (!identity || identity.authorized !== true) throw new Error(identity && identity.code || "VERIFIED_IDENTITY_REQUIRED");
+  const role = extracurricularRoleKey_(identity.role);
   if (["ADMINISTRADOR", "DIRECTOR", "SUBDIRECTOR", "COORDINADORACTIVIDADES"].indexOf(role) === -1) {
     throw new Error("EXTRACURRICULAR_CONFIG_ROLE_NOT_ALLOWED");
   }
-  const data = payload || {};
   const name = String(data.nombre || "").trim(), category = String(data.categoria || "").trim();
   if (!name || !category) throw new Error("EXTRACURRICULAR_NAME_AND_CATEGORY_REQUIRED");
-  const capacity = data.cupoMaximo === undefined || data.cupoMaximo === null || data.cupoMaximo === "" ? 0 : Number(data.cupoMaximo);
-  const fee = data.tarifa === undefined || data.tarifa === null || data.tarifa === "" ? 0 : Number(data.tarifa);
-  if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("EXTRACURRICULAR_CAPACITY_INVALID");
-  if (!Number.isFinite(fee) || fee < 0) throw new Error("EXTRACURRICULAR_FEE_INVALID");
-  let transport = {};
-  try {
-    transport = typeof data.transporteExtraordinarioJSON === "string"
-      ? JSON.parse(data.transporteExtraordinarioJSON || "{}")
-      : (data.transporteExtraordinarioJSON || {});
-  } catch (_) { throw new Error("EXTRACURRICULAR_TRANSPORT_JSON_INVALID"); }
-  if (transport && transport.requiereTransporte &&
-      (!String(transport.fechaEvento || "").trim() || !String(transport.destino || "").trim())) {
-    throw new Error("EXTRACURRICULAR_TRANSPORT_DETAILS_REQUIRED");
-  }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let scope = getVerifiedAcademicDepartmentScope_(data, ss, identity);
+  if (!scope || scope.authorized !== true || scope.institutionWide !== true) {
+    throw new Error("EXTRACURRICULAR_INSTITUTION_SCOPE_REQUIRED");
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    const lockedIdentity = getVerifiedAcademicIdentity_(data);
+    if (!lockedIdentity || lockedIdentity.authorized !== true ||
+        String(lockedIdentity.userId || "").trim() !== String(identity.userId || "").trim() ||
+        String(lockedIdentity.role || "").trim() !== String(identity.role || "").trim() ||
+        String(lockedIdentity.institutionId || "").trim() !== String(identity.institutionId || "").trim()) {
+      throw new Error("REQUEST_IDENTITY_SCOPE_CHANGED");
+    }
+    if (data && typeof data === "object") delete data._imaVerifiedDepartmentScope;
+    scope = getVerifiedAcademicDepartmentScope_(data, ss, lockedIdentity);
+    if (!scope || scope.authorized !== true || scope.institutionWide !== true) {
+      throw new Error("EXTRACURRICULAR_INSTITUTION_SCOPE_REQUIRED");
+    }
     const sheet = ensureExtracurricularActivitySchema_(ss);
     const rows = sheet.getDataRange().getValues();
     const targetId = String(data.extracurricularId || ("EXTRA-" + Utilities.getUuid())).trim();
     const existingIndex = rows.findIndex((row, index) => index > 0 && String(row[0] || "").trim() === targetId);
     const previous = existingIndex > 0 ? rows[existingIndex] : [];
+    const capacity = data.cupoMaximo === undefined || data.cupoMaximo === null || data.cupoMaximo === ""
+      ? Number(previous[10] || 0) : Number(data.cupoMaximo);
+    const fee = data.tarifa === undefined || data.tarifa === null || data.tarifa === ""
+      ? Number(previous[11] || 0) : Number(data.tarifa);
+    if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("EXTRACURRICULAR_CAPACITY_INVALID");
+    if (!Number.isFinite(fee) || fee < 0) throw new Error("EXTRACURRICULAR_FEE_INVALID");
+    if (capacity > 0) {
+      const enrollSheet = ss.getSheetByName("ServiciosInscripciones");
+      const active = enrollSheet ? enrollSheet.getDataRange().getValues().slice(1).filter(row =>
+        String(row[1] || "").trim() === targetId &&
+        ["CONFIRMADA", "PENDIENTEPAGO"].indexOf(extracurricularRoleKey_(row[5])) !== -1).length : 0;
+      if (active > capacity) throw new Error("EXTRACURRICULAR_CAPACITY_BELOW_ENROLLED");
+    }
+    let transport = {};
+    try {
+      const transportInput = data.transporteExtraordinarioJSON === undefined ? previous[12] : data.transporteExtraordinarioJSON;
+      transport = typeof transportInput === "string" ? JSON.parse(transportInput || "{}") : (transportInput || {});
+    } catch (_) { throw new Error("EXTRACURRICULAR_TRANSPORT_JSON_INVALID"); }
+    if (!transport || typeof transport !== "object" || Array.isArray(transport)) throw new Error("EXTRACURRICULAR_TRANSPORT_JSON_INVALID");
+    if (transport.requiereTransporte &&
+        (!String(transport.fechaEvento || "").trim() || !String(transport.destino || "").trim())) {
+      throw new Error("EXTRACURRICULAR_TRANSPORT_DETAILS_REQUIRED");
+    }
+    if (transport.requiereTransporte && !extracurricularTransportRouteIsActive_(ss, transport)) {
+      throw new Error("EXTRACURRICULAR_TRANSPORT_ROUTE_NOT_AVAILABLE");
+    }
+    const parseStructured = function(value, fallback, expectArray, errorCode) {
+      let parsed;
+      try {
+        const input = value === undefined || value === null || value === "" ? fallback : value;
+        parsed = typeof input === "string" ? JSON.parse(input || (expectArray ? "[]" : "{}")) : input;
+      } catch (_) { throw new Error(errorCode); }
+      if (!parsed || typeof parsed !== "object" || (expectArray ? !Array.isArray(parsed) : Array.isArray(parsed))) {
+        throw new Error(errorCode);
+      }
+      return parsed;
+    };
+    const schedule = parseStructured(data.horarioJSON, previous[4] || "{}", false, "EXTRACURRICULAR_SCHEDULE_JSON_INVALID");
+    const owners = parseStructured(data.encargadosJSON, previous[5] || "[]", true, "EXTRACURRICULAR_OWNERS_JSON_INVALID");
+    const supervisors = parseStructured(data.supervisoresJSON, previous[6] || "[]", true, "EXTRACURRICULAR_SUPERVISORS_JSON_INVALID");
+    const startDate = data.fechaInicio || previous[13] || "";
+    const endDate = data.fechaFin || previous[14] || "";
+    const parsedStart = startDate ? new Date(startDate) : null;
+    const parsedEnd = endDate ? new Date(endDate) : null;
+    if ((parsedStart && !Number.isFinite(parsedStart.getTime())) ||
+        (parsedEnd && !Number.isFinite(parsedEnd.getTime())) ||
+        (parsedStart && parsedEnd && parsedEnd < parsedStart)) throw new Error("EXTRACURRICULAR_DATE_RANGE_INVALID");
     const values = [
-      targetId, data.anoId || "2026", name, category,
-      typeof data.horarioJSON === "object" ? JSON.stringify(data.horarioJSON) : (data.horarioJSON || "{}"),
-      typeof data.encargadosJSON === "object" ? JSON.stringify(data.encargadosJSON) : (data.encargadosJSON || "[]"),
-      typeof data.supervisoresJSON === "object" ? JSON.stringify(data.supervisoresJSON) : (data.supervisoresJSON || "[]"),
-      data.estado || previous[7] || "Programada", data.evidenciasDriveFolderId || previous[8] || "",
-      previous[9] || "[]", capacity, fee, JSON.stringify(transport), data.fechaInicio || previous[13] || "",
-      data.fechaFin || previous[14] || ""
+      targetId, data.anoId || previous[1] || "2026", name, category,
+      JSON.stringify(schedule), JSON.stringify(owners), JSON.stringify(supervisors),
+      data.estado || previous[7] || "Programada",
+      data.evidenciasDriveFolderId || previous[8] || "",
+      previous[9] || "[]", capacity, fee, JSON.stringify(transport), startDate, endDate
     ];
     if (existingIndex > 0) sheet.getRange(existingIndex + 1, 1, 1, values.length).setValues([values]);
     else sheet.appendRow(values);
-    return { status: "success", extracurricularId: targetId, actualizado: existingIndex > 0,
-      cupoMaximo: capacity, tarifa: fee, message: "Actividad extracurricular guardada correctamente." };
+    return { status:"success", extracurricularId:targetId, actualizado:existingIndex > 0,
+      cupoMaximo:capacity, tarifa:fee, message:"Actividad extracurricular guardada correctamente." };
   } finally {
     lock.releaseLock();
   }
-}
-
-function getExtracurricularActivities(payload) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ensureExtracurricularActivitySchema_(ss);
-  const data = sheet.getDataRange().getValues();
-  const enrollmentSheet = ss.getSheetByName("ServiciosInscripciones");
-  const enrollments = enrollmentSheet ? enrollmentSheet.getDataRange().getValues().slice(1) : [];
-  const activities = data.slice(1).filter(row => String(row[0] || "").trim()).map(function(row) {
-    const capacity = Number(row[10] || 0);
-    const registered = enrollments.filter(item => String(item[1] || "").trim() === String(row[0]).trim() &&
-      ["Confirmada", "PendientePago"].indexOf(String(item[5] || "").trim()) !== -1).length;
-    return {
-      extracurricularId: row[0], anoId: row[1], nombre: row[2], categoria: row[3], horario: row[4],
-      encargados: row[5], supervisores: row[6], estado: row[7], evidenciasFolderId: row[8], evidencias: row[9],
-      cupoMaximo: capacity, inscritos: registered, cuposDisponibles: capacity > 0 ? Math.max(0, capacity - registered) : null,
-      tarifa: Number(row[11] || 0), transporteExtraordinarioJSON: row[12] || "{}",
-      fechaInicio: row[13] || "", fechaFin: row[14] || ""
-    };
-  });
-  return { status: "success", activities: activities };
 }
 
 function getUnifiedInstitutionalCalendar(payload) {
