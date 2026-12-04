@@ -1,0 +1,154 @@
+- Evidencia principal: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; tests/regression/academic-grading-suite.js SHA 3433b707edd4a2f35c68368a3172932adc2a3b32; ChangesLogs.txt SHA d57cf4bd861b5c3720e60cf83241ed804ff645d9.
+- Bloques inspeccionados:
+  - USER ROLE_PERMISSIONS 941-963; doPost/router 1351-1435; createPerson 1663-1687 (exclusión de PersonaID); generateInstitutionalId 1706-1746; registerUser 2393-2450.
+  - ACADEMIC doPost 655-695; generateInstitutionalId 2107-2150; convertAdmissionToStudent 2156-2390, especialmente lock exterior y generación de UserId 2238-2239.
+  - tests/regression/academic-grading-suite.js 1-220 y búsqueda dirigida de registerUser/generateInstitutionalId/USR-/TAREA-F4-P2-01.
+  - completadas.md 1767-1774; ChangesLogs.txt 1744-1748; Auditoria.txt FASE2-05/C1.33 aprox. 5257-5295 y TAREA-16 aprox. 4717-4735.
+- Hallazgos/resultados:
+  - registerUser elimina now.getTime()/Date.now() para UserId, llama generateInstitutionalId y falla de forma cerrada si no recibe generatedId.
+  - USER actualiza SecuenciasIDs bajo ScriptLock de su proyecto; la inicialización de hoja ocurre antes del lock y el contador no valida explícitamente entero finito/una fila por entidad.
+  - ACADEMIC mantiene generador duplicado y genera UserId dentro de convertAdmissionToStudent con skipLock:true bajo lock exterior local. Los ScriptLock de USER y ACADEMIC no se coordinan entre proyectos; existe riesgo estructural de carrera cruzada.
+  - ACADEMIC conserva fallback constante USR-000001 cuando falla el generador y no se proporciona userId; no es timestamp, pero puede duplicarse.
+  - createPerson genera PER-ID timestamp; es PersonaID y queda fuera del alcance.
+  - No hay pruebas específicas de registerUser/generateInstitutionalId en la suite revisada.
+  - Reconciliación: AUD-NG-161/TASK-118 ya cubren generadores duplicados, locks locales, bypass/fallback y pruebas conductuales. No crear AUD-NG/TASK nuevo. AUD-NG-225/226 no aplican.
+- Pruebas ejecutadas: inspección estática/manual, búsqueda dirigida de call sites y pruebas, comparación de SHA y reconciliación histórica.
+- Pruebas no ejecutadas: Apps Script runtime, HTTP, Sheets productivo, creación concurrente de SecuenciasIDs, concurrencia cruzada USER/ACADEMIC, pruebas de colisión, fallo del generador, recuperación ni suites automatizadas.
+- Progreso: 82/183 identificadores auditados; 101 pendientes.
+- Última tarea auditada: C1.85 / TAREA-F4-P2-01.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P2-02 - Implementar una gestión completa del ciclo de vida de cuentas y sesiones.
+- Próxima acción reproducible: abrir TAREA-F4-P2-02 en completadas.md y revisar ALLOWED_ACCOUNT_STATE_TRANSITIONS, manageAccountState, loginUser/logoutUser, revokeUserSession, sesiones y estados en USER, clientes js/auth.js/js/ui-common.js y tareas relacionadas; reconciliar AUD-NG-005/AUD-NG-006/AUD-NG-161/AUD-NG-219 antes de crear IDs.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P2-01.md.
+- Archivos preservados sin cambios: Pendientes.md (blob f8e6091a0db9d95751f46fc8fb2b65544270a9ca), completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README.md, código fuente, pruebas y AUDITORIA_COMPLETADAS_TAREA-F4-P1-09.md.
+- Bloqueos: ninguno.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final confirmado externamente tras publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.86 - TAREA-F4-P2-02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 0ccbc15d3337f79128eff3618b322782910c21dc.
+- Tree SHA de partida verificado: 84999959dce28e4f6ef720813f3c337760491893.
+- HEAD de la rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: rama de trabajo 148 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; estado: sesión abierta. Hora de inicio comunicada: 2026-11-06T16:44:04Z. Identificador operativo, no ID nativo de ChatGPT.
+- Último checkpoint anterior: C1.85 / TAREA-F4-P2-01.
+- Tarea auditada: TAREA-F4-P2-02 - Implementar una gestión completa del ciclo de vida de cuentas y sesiones.
+- Estado maestro histórico: [X] en completadas.md; severidad Medio; archivos USER, auth.js y ui-common.js. La entrada no conserva criterios de aceptación detallados.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada en el árbol de esta rama.
+- Dictamen C1.86: NO CUMPLE.
+- Evidencia:
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: PUBLIC_ACTIONS 922-925; generateSessionToken 1065-1080; verifySessionToken 1083-1140; revokeUserSession 2318-2330; ALLOWED_ACCOUNT_STATE_TRANSITIONS/manageAccountState 2332-2386; logoutUser 2456-2475; loginUser 2479-2547.
+  - auth.js SHA 8444dd085a3186106d2db7005b61ef934d3c22d8: login 138-160 omite el sessionToken al construir currentUser.
+  - api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9: fetchApi 40-57 solo agrega requesterUserId/requesterRole; no transmite sessionToken.
+  - ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67: handleLogout 225-235 limpia estado local y redirige; no solicita logout remoto.
+  - Tests: academic-grading-suite.js SHA 3433b707edd4a2f35c68368a3172932adc2a3b32 y modular-dashboard-suite.js SHA 0495e1d526a872c33310935a003a83d924d34683; búsqueda dirigida sin casos específicos de ciclo de vida de cuentas/sesiones.
+- Hallazgos:
+  - Se revalida AUD-NG-001: login emite token, auth.js lo descarta y api.js no lo transmite.
+  - Se amplía AUD-NG-005: token 24h frente a marcadores de revocación 6h; login acepta Pendiente/InvitacionEnviada mientras verifySessionToken exige Activa; manageAccountState persiste antes de llamar a dispatchSecurityEvent, sin definición local encontrada en el único Code.gs versionado.
+  - Se revalida AUD-NG-159: logoutUser continúa público y acepta IDs del payload; UI no invoca logout remoto.
+  - AUD-NG-160 permanece separado; AUD-NG-006 queda fuera de alcance. No se crean IDs nuevos.
+- Pruebas ejecutadas: inspección estática/manual, búsqueda de funciones/definiciones, cotejo de dos archivos de pruebas y reconciliación histórica.
+- Pruebas no ejecutadas: Apps Script runtime, HTTP, Sheets/CacheService productivos, expiración real de TTL, login/logout multiusuario, navegador/DOM, fallos parciales, concurrencia ni suites automatizadas.
+- Progreso: 83/183 identificadores auditados; 100 pendientes.
+- Última tarea auditada: C1.86 / TAREA-F4-P2-02.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P2-03 - Mejorar la experiencia administrativa de gestión de usuarios, permisos y delegaciones.
+- Próxima acción reproducible: abrir TAREA-F4-P2-03 en completadas.md; inspeccionar el modal administrativo de usuarios en js/ui-common.js y dashboard-direccion.html, sus endpoints USER, permisos, confirmaciones, acciones de estado/delegación, autorización de servidor, trazabilidad y pruebas; reconciliar AUD-NG-001/005/159/160/219/221 antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P2-02.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya existe en METODOLOGIA_DESARROLLO.md, sección 16, punto 9; no se duplicó.
+- Bloqueos: ninguno tras recuperar el tree SHA.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.87 - TAREA-F4-P2-03
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 21688b71856c5acaeddcdde713b72fff4a44ad5b.
+- Tree SHA de partida verificado: 68d914a4285b4270af88fa7d92d1599951786fdf.
+- HEAD de la rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 149 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; checkpoint intermedio C1.87; estado: sesión abierta. Identificador operativo, no ID nativo de ChatGPT.
+- Último checkpoint anterior: C1.86 / TAREA-F4-P2-02.
+- Tarea auditada: TAREA-F4-P2-03 - Mejorar la experiencia administrativa de gestión de usuarios, permisos y delegaciones.
+- Estado maestro histórico: [X] en completadas.md; severidad Medio; archivos js/ui-common.js y dashboards HTML; criterios detallados originales no disponibles.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada en el árbol.
+- Dictamen C1.87: NO CUMPLE.
+- Evidencia:
+  - ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67: renderDataFreshnessBadge 5438-5789; openUserManagementAdministrationModal 5468-5614; llamadas fetchApi 5555/5590; innerHTML 5568-5581; UX-04 1879-1885.
+  - api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9: firma fetchApi(service, action, payload) y lookup de URL 11-23.
+  - config.js SHA 49ef90807e5b9dfe1379f76d66efdb4ccd2b6cdc: SERVICE_URLS con claves USER/ACADEMIC/TASK/EXAM, 224-238.
+  - USER Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: getStudents 2556-2558; endpoints de delegación 1746-1859/2276-2314; ROLE_PERMISSIONS 940-968.
+  - dashboard-direccion.html SHA fefaa3bf7884288aef563cfb8aaf244e6cea8b7c: botón 39 y listener 185-190.
+  - dashboard-secretaria.html SHA fa0d8c23aace24a6acab2d4956398a7f5e1309b8: botón 35 y listener 327-332.
+  - Tests academic-grading-suite.js SHA 3433b707edd4a2f35c68368a3172932adc2a3b32 y modular-dashboard-suite.js SHA 0495e1d526a872c33310935a003a83d924d34683; sin casos específicos coincidentes.
+- Hallazgos:
+  - Se revalida TASK-480/AUD-NG-183: el modal sigue anidado dentro de renderDataFreshnessBadge; los dashboards no invocan el badge y los botones omiten la acción.
+  - Nuevo AUD-NG-228/TASK-508: llamadas fetchApi invierten service/action/payload y usan SERVICE_URLS.getStudents/manageAccountState inexistentes; getStudents ignora filtros y devuelve solo ID/nombre/numeroLista de estudiantes, sin email/rol/estado.
+  - Se revalida AUD-NG-219/TASK-498: no hay UI para crear/listar/revocar delegaciones.
+  - Se revalida AUD-NG-221/TASK-501: no hay UI de permisos efectivos ni matriz.
+  - Riesgo condicional de innerHTML con nombre no escapado incluido como criterio de salida segura; sin prueba XSS ejecutada.
+- Reconciliación: AUD-NG-001 mantiene falta de token cliente; TASK-480 mantiene anidamiento; AUD-NG-219 delegaciones; AUD-NG-221 permisos; nuevo AUD-NG-228 contrato del directorio. Sin duplicar.
+- Pruebas ejecutadas: inspección estática/manual, comparación de firma API y SERVICE_URLS, búsqueda dirigida de funciones y pruebas.
+- Pruebas no ejecutadas: navegador/DOM, Apps Script, HTTP, Sheets productivo, pruebas reales de roles, filtros, cambio de estado, delegaciones, matriz, XSS ni suites automatizadas.
+- Progreso: 84/183 identificadores auditados; 99 pendientes.
+- Última tarea auditada: C1.87 / TAREA-F4-P2-03.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P2-04 - Optimizar la concurrencia y la consistencia de las operaciones de identidad.
+- Próxima acción reproducible: revisar createSecurityDelegation, revokeSecurityDelegation, updateUserProfile y manageAccountState; verificar alcance real de LockService, lectura/modificación/escritura dentro del lock, liberación en finally, colisiones entre flujos, inicialización de hojas y pruebas concurrentes; reconciliar AUD-NG-161/TASK-118, AUD-NG-218/TASK-497, AUD-NG-219/TASK-498 y hallazgos relacionados antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P2-03.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.88 - TAREA-F4-P2-04
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 05987b81b1361d8605829b90dab0b3f5014f17e3.
+- Tree SHA de partida verificado: 427f03e570c6a0b2d0d778027442d286dbfb8a74.
+- HEAD de la rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 150 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87 y C1.88 intermedios; estado: sesión abierta.
+- Último checkpoint anterior: C1.87 / TAREA-F4-P2-03.
+- Tarea auditada: TAREA-F4-P2-04 - Optimizar la concurrencia y la consistencia de las operaciones de identidad.
+- Estado maestro histórico: [X] en completadas.md; severidad Medio; archivos backend/*/Code.gs; criterios detallados originales no disponibles.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md: no localizada.
+- Dictamen C1.88: NO CUMPLE.
+- Contraste del changelog:
+  - createSecurityDelegation: lock presente, 1761-1798.
+  - revokeSecurityDelegation: sin lock, 2276-2314.
+  - updateUserProfile: sin lock, 2654-2695.
+  - manageAccountState: lock presente, 2349-2386.
+  - La declaración de lock en las cuatro funciones no coincide con la implementación actual.
+- Hallazgos:
+  - Nuevo AUD-NG-229/TASK-509: updateUserProfile lee y reescribe la fila completa sin lock ni control de versión; concurrencia puede causar pérdida de cambios.
+  - AUD-NG-219/TASK-498: revokeSecurityDelegation no usa lock y getSecurityDelegations cambia estado a Expirada sin lock; posible carrera con create/revoke/expiry.
+  - TASK-118: generateInstitutionalId crea SecuenciasIDs antes de lock; createSecurityDelegation y manageAccountState llaman directa/indirectamente al generador mientras ya mantienen ScriptLock, con posible adquisición anidada; requiere prueba runtime.
+  - TASK-118 ya cubre check de email y append de registerUser fuera de una sección crítica única.
+  - AUD-NG-218 mantiene contador de intentos de login sin lock.
+  - AUD-NG-161 mantiene pruebas nominales/concurrencia no conductual; no se encontraron pruebas para las cuatro operaciones en tests/regression.
+- Pruebas ejecutadas: inspección estática/manual de cuatro funciones, generador, auditoría de cambios, locks y búsqueda dirigida en tests.
+- Pruebas no ejecutadas: Apps Script runtime, contención real, reentrada/timeout de LockService, fallos de Sheets, inicialización concurrente, carreras de delegación, actualizaciones paralelas de perfil ni suites automatizadas.
+- Progreso: 85/183 identificadores auditados; 98 pendientes.
+- Última tarea auditada: C1.88 / TAREA-F4-P2-04.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F4-P2-05 - Consolidar la documentación institucional de privacidad y tratamiento de datos.
