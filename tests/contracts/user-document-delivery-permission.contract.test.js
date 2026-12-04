@@ -26,6 +26,7 @@ function makeContext(permissionResults=[false]){
   },
   getUserContextScope:()=>{stats.scopeCalls++;return{status:"success",authorized:true,userId:"SENDER-1",role:"Director",institutionId:"INST-1",departmentIds:["DEP-1"],institutionWide:false};},
   SpreadsheetApp:{openById:()=>{stats.opens++;throw new Error("No debe abrir hojas");}},
+  assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   LockService:{getScriptLock:()=>({waitLock:()=>{stats.lockAttempts++;},releaseLock:()=>{stats.releases++;}})},
   getStats:()=>stats,
   getActions:()=>actions.slice()
