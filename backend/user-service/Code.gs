@@ -7743,11 +7743,13 @@ function getAdministrativeRequestAttachment(payload) {
       "Se rechazó una descarga sin relación o permiso institucional.",{solicitudId:solicitudId,actorId:actorId,role:role},role);
     return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   }
-  var attachmentPermission = assertUserDocumentOperationPermission_(payload,"DOWNLOAD_ORIGINAL",{
-    legacyAction:"getAdministrativeRequestAttachment", spreadsheet:ss,documentId:solicitudId,category:String(row[map.TipoTramite]||"SOLICITUD_TRAMITE"),
+  var attachmentOperation = payload && payload.verifyOnly === true ? "READ_HISTORY" : "DOWNLOAD_ORIGINAL";
+  var attachmentLegacyAction = payload && payload.verifyOnly === true ? "verifyDocumentEvidenceIntegrity" : "getAdministrativeRequestAttachment";
+  var attachmentPermission = assertUserDocumentOperationPermission_(payload,attachmentOperation,{
+    legacyAction:attachmentLegacyAction, spreadsheet:ss,documentId:solicitudId,category:String(row[map.TipoTramite]||"SOLICITUD_TRAMITE"),
     sensitivity:map.Sensibilidad===undefined?"*":String(row[map.Sensibilidad]||"*"),
     departmentId:map.DepartmentID===undefined?String(payload.departmentId||"*"):String(row[map.DepartmentID]||"*"),
-    relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT"),legacyAction:"getAdministrativeRequestAttachment"
+    relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT")
   });
   if(!attachmentPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",message:"Archivo no disponible.",permissionSource:attachmentPermission.decision.source};
   var evidenceRecord = null;
