@@ -21051,7 +21051,7 @@ function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     var permission = assertUserDocumentOperationPermission_(p, mode === "READ" ? "READ_HISTORY" : "APPROVE", {
       legacyAction: mode === "READ" ? "getFormCorrectionContext" : "requestFormCorrectionStep",
-      spreadsheet: ss, documentId: solicitudId, category: "FORMULARIO_INSTITUCIONAL",
+      spreadsheet: ss, documentId: solicitudId, category: String(requestRow[map.TipoTramite] || "TRAMITE"),
       sensitivity: "*", departmentId: String(scope.departmentId || scope.resourceDepartmentId || "*"),
       relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
     });
@@ -21066,7 +21066,7 @@ function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
   var relationship = ["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "SELF";
   var selfPermission = assertUserDocumentOperationPermission_(p, mode === "READ" ? "READ_METADATA" : "UPLOAD", {
     legacyAction: mode === "READ" ? "getFormCorrectionContext" : "submitFormCorrectionRevision",
-    spreadsheet: ss, documentId: solicitudId, category: "FORMULARIO_INSTITUCIONAL",
+    spreadsheet: ss, documentId: solicitudId, category: String(requestRow[map.TipoTramite] || "TRAMITE"),
     sensitivity: "*", departmentId: "*", relationship: relationship
   });
   if (!selfPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
