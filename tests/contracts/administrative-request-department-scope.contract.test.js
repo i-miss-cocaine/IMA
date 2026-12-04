@@ -54,6 +54,7 @@ function makeContext(options = {}) {
   };
   const sheets = Object.fromEntries(Object.entries(rows).map(([name, data]) => [name, makeSheet(data)]));
   const context = {
+    assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SPREADSHEET_ID: "SS-1",
     RESOURCE_OWNERSHIP_HEADERS_: ownershipHeaders,
     getUserVerifiedRole: payload => { payload._verifiedUserId = "STAFF-1"; return options.role || "Director"; },
