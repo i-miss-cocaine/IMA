@@ -218,6 +218,7 @@ function createWorkflowMockContext(options = {}) {
  };
  const lock = { tryLock: () => options.locked !== false, releaseLock() {} };
  const context = {
+  assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   SPREADSHEET_ID: "USER-DB",
   getUserVerifiedRole: payload => payload && payload._verifiedRole || "NO_ACCESS",
   resolveAdministrativeRequestScope_: () => ({ authorized: true, institutionId: "INST-1" }),
