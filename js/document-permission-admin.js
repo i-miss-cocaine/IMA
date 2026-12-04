@@ -297,5 +297,5 @@ document.addEventListener('DOMContentLoaded', function () {
         if (documentPermissionAdmin) loadDocumentPermissionMatrix();
     }
 
-    
+
 });
