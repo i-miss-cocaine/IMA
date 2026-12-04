@@ -1,0 +1,135 @@
+- HEAD de partida del árbol: cba663b5d9beb05398e7ec4eb09052731b50592e. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar el inventario de informes históricos de AUDITORIAS que aún carecen del bloque obligatorio. Seleccionar el siguiente informe por evidencia de ausencia del bloque, leerlo íntegramente y reconciliar IDs/estados antes de modificarlo; no repetir Fase 10, 11, 16 ni 17 salvo evidencia nueva.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.122 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 19
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: fc37106705c7b8c7858e528c096a986260353dd6.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (se conserva el identificador operativo de esta conversación; no es un ID nativo de ChatGPT).
+- Checkpoint anterior: C1.121 (Fase 17 normalizada).
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_FASE_19_INVENTARIO_ACTIVOS_MANTENIMIENTO.md.
+- SHA del informe antes de modificar: 41d6bd113f77202d88ebac59139dcd285ec85852.
+- SHA del contexto antes de modificar: b83ea41f25459edd86590ae024e5e674b36b3d5d.
+- Inspección documental: informe completo (24,493 caracteres; 289 líneas), secciones A-J, capacidades C.2.1..C.2.20, tablas D/E, pruebas PT-01..PT-05, brechas G y backlog H.
+- Fuentes cruzadas: Auditoria.txt (blob 284b7a94b51c8ed99dbfcf734694bc5361f9f111), registros TASK-019/F19-Task01, TASK-020/F19-Task02, TASK-021/F19-Task03, TASK-022/F19-Task20, AUD-NG-023 y AUD-NG-142; metodología §3.4 y AUDITORIAS/README.md.
+- Tareas originales preservadas: F19-Task01..F19-Task12 con prioridades P0/P1/P2/P3 del apartado H.
+- Reconciliación histórica: TASK-019/F19-Task01 consta como completada/verificada, pero queda pendiente de revalidación por AUD-NG-023 y AUD-NG-142; TASK-020/F19-Task02 solo contiene diagnóstico/plan; TASK-021/F19-Task03 tiene plan de acción sin evidencia final; TASK-022 vincula la suite a F19-Task20, mientras el informe usa F19-Task12. No se modifican los IDs históricos.
+- Tareas nuevas derivadas de AUD-NG-142: F19-Task13 (entrega de requisiciones), F19-Task14 (conciliación física atómica), F19-Task15 (consumo idempotente de repuestos), F19-Task16 (baja patrimonial idempotente) y F19-Task17 (historial de activos). Se conserva AUD-NG-142 como ID de hallazgo, sin crear IDs de hallazgo ficticios.
+- Reconciliación de calidad: AUD-NG-023 concluye que la suite F19 construye datos simulados y no ejecuta operaciones reales; la suite F19-Task12 queda pendiente de pruebas conductuales.
+- Campos añadidos por tarea: hallazgo/origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_19_INVENTARIO_ACTIVOS_MANTENIMIENTO.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, plan maestro y demás informes; rama base sin cambios.
+- Pruebas no ejecutadas: suites Fase 19, Apps Script runtime, Google Sheets productivo, transferencias reales, conciliaciones reales, mantenimiento y despliegues; no hubo cambios de código.
+- HEAD de partida del árbol: fc37106705c7b8c7858e528c096a986260353dd6. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar con AUDITORIA_FASE_20_BIBLIOTECA_RECURSOS_EDUCATIVOS.md; leer íntegramente el informe, revisar tareas históricas y hallazgos cruzados, reconciliar IDs/estados y añadir el bloque obligatorio sin duplicar trabajo.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.123 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 20
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 19f4b47017711d6fbf277c223d4db3843151aa40.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (se conserva el identificador operativo de esta conversación; no es un ID nativo de ChatGPT).
+- Checkpoint anterior: C1.122 (Fase 19 normalizada).
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_FASE_20_BIBLIOTECA_RECURSOS_EDUCATIVOS.md.
+- SHA del informe antes de modificar: 1a490dd9f7e01aa044521ddb76a12512e106d188.
+- SHA del contexto antes de modificar: 3d8b591972a55807198a932332047ed94b239bef.
+- Inspección documental: informe completo (25,063 caracteres; 203 líneas), secciones A-H, inventario de implementación, matriz F20-01..F20-60, defectos E, pruebas PT-20-01..PT-20-55 y plan de resolución G.
+- Fuentes cruzadas: Auditoria.txt (blob 284b7a94b51c8ed99dbfcf734694bc5361f9f111), registros TASK-023/TASK-024 para F20-Task01/02 y TASK-025..TASK-028 para F20-Task03/04/05/14; metodología §3.4 y AUDITORIAS/README.md.
+- Tareas originales preservadas: F20-Task01..F20-Task14 con prioridades P0/P1/P2/P0-Calidad del apartado G.
+- Estado histórico: TASK-023/TASK-024 registran implementación ejecutada sin estado de cierre inequívoco en el extracto; F20-Task01/02 quedan pendientes de revalidación. TASK-025..TASK-027 registran implementación y 188/188 + 23/23 pruebas reportadas; F20-Task03/04/05 conservan cierre histórico sin reejecución en esta iteración. TASK-028 registra suite F20-Task14 con PT20-01..PT20-14, pero el informe contiene matriz PT-20-01..PT-20-55; F20-Task14 queda pendiente de ampliar cobertura.
+- F20-Task06..F20-13: no se encontró evidencia de cierre en Auditoria.txt; permanecen pendientes.
+- Campos añadidos por tarea: hallazgo/origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_20_BIBLIOTECA_RECURSOS_EDUCATIVOS.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, plan maestro y demás informes; rama base sin cambios.
+- Pruebas no ejecutadas: suites de biblioteca, Apps Script runtime, Google Sheets productivo, reservas reales, correo/notificaciones, OPAC y despliegues; no hubo cambios de código.
+- HEAD de partida del árbol: 19f4b47017711d6fbf277c223d4db3843151aa40. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar con AUDITORIA_FASE_21_TRANSPORTE_SERVICIOS_COMPLEMENTARIOS.md; leer íntegramente el informe, revisar tareas históricas y hallazgos cruzados, reconciliar IDs/estados y añadir el bloque obligatorio sin duplicar trabajo.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.124 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 21
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: c9ecc7aa27d307d13c0f4cfb978abc0e91c2c74c.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (se conserva el identificador operativo de esta conversación; no es un ID nativo de ChatGPT).
+- Checkpoint anterior: C1.123 (Fase 20 normalizada).
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_FASE_21_TRANSPORTE_SERVICIOS_COMPLEMENTARIOS.md.
+- SHA del informe antes de modificar: de1a5aeb141fd27c2771cef82b97386ff5dc838a.
+- SHA del contexto antes de modificar: 844617ba93d83fb29e8483009f4eb32f203e3c9f.
+- Inspección documental: informe completo (29,895 caracteres; 312 líneas), secciones A-K, capacidades F21-01..F21-44, pruebas PT-21-01..PT-21-53, brechas G, backlog H y seguridad/privacidad I.
+- Fuentes cruzadas: Auditoria.txt (blob 284b7a94b51c8ed99dbfcf734694bc5361f9f111), registros TASK-029..TASK-037; metodología §3.4 y AUDITORIAS/README.md.
+- Tareas originales preservadas: F21-Task01..F21-Task14 y prioridades P0/P1/P2/P0 Calidad.
+- Reconciliación histórica: TASK-029..TASK-033 corresponden a F21-Task01..05; TASK-034 está etiquetada F21-Task06, pero implementa cierre de recorrido y barrido físico (alcance de F21-Task03); TASK-035 está etiquetada F21-Task07, pero implementa sincronización de mantenimiento/estado de vehículo (extensión de F21-Task05); TASK-036 está etiquetada F21-Task08, pero implementa auditoría/migración de datos, no GPS; TASK-037 usa etiqueta F21-Task34 para la suite, mientras el informe usa F21-Task14.
+- Tarea nueva derivada del registro TASK-036: F21-Task15, auditoría y migración de datos históricos de transporte. Se asigna nuevo ID de tarea para preservar el alcance real sin alterar el ID F21-Task08 (GPS) ni inventar IDs de hallazgo.
+- Discrepancia de cobertura: TASK-037 reporta PT21-01..PT21-12 y 214/214 + 23/23 pruebas; el informe enumera PT-21-01..PT-21-53. La suite Fase 21 queda pendiente de ampliar a 53 escenarios.
+- Campos añadidos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_21_TRANSPORTE_SERVICIOS_COMPLEMENTARIOS.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, plan maestro y demás informes; rama base sin cambios.
+- Pruebas no ejecutadas: suite Fase 21, Apps Script runtime, GPS real, correos/notificaciones, Google Sheets productivo, navegador/UI y despliegues; no hubo cambios de código.
+- HEAD de partida del árbol: c9ecc7aa27d307d13c0f4cfb978abc0e91c2c74c. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar con AUDITORIA_FASE_22_GESTION_DOCUMENTAL_FORMULARIOS_FIRMA_ELECTRONICA.md; leer íntegramente el informe, revisar tareas históricas y hallazgos cruzados, reconciliar IDs/estados y añadir el bloque obligatorio sin duplicar trabajo.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.125 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 22
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 62fd11e918ecf0760a16ea0b301fcdd61bdbc0cc.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (se conserva el identificador operativo de esta conversación; no es un ID nativo de ChatGPT).
+- Checkpoint anterior: C1.124 (Fase 21 normalizada).
+- Tarea documental en curso: TASK-DOC-C1.112-01, normalización progresiva de informes históricos.
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_FASE_22_GESTION_DOCUMENTAL_FORMULARIOS_FIRMA_ELECTRONICA.md.
+- SHA del informe antes de modificar: ece5b0680fbc84b87ac8f60ca2fe0d44b6a8eacc.
+- SHA del contexto antes de modificar: d9e62d91ea5198d3d72491bb9816ae1026f21544.
+- Inspección documental: informe completo (26,870 caracteres; 2320.182 líneas), secciones A-I, capacidades F22-01..F22-40, pruebas PT-22-01..PT-22-53, brechas G y plan H.
+- Fuentes cruzadas: Auditoria.txt (blob 284b7a94b51c8ed99dbfcf734694bc5361f9f111), TASK-038..TASK-042, AUD-NG-027, AUD-NG-055..AUD-NG-065, TASK-351, TASK-118 y AUD-NG-161; metodología §3.4 y AUDITORIAS/README.md.
+- Tareas originales preservadas: F22-Task01..F22-Task10 con prioridades P0/P1/P2/P0 Calidad.
+- Reconciliación histórica: TASK-038..TASK-041 corresponden a F22-Task01..04; TASK-042 etiqueta la suite como F22-Task13, mientras el informe la denomina F22-Task10. Se conservan los IDs originales y se documenta el alias sin renombrar.
+- Hallazgos posteriores: AUD-NG-055..058 amplían F22-Task01; AUD-NG-059/AUD-NG-060/AUD-NG-027 amplían F22-Task02; AUD-NG-061 amplía F22-Task03; AUD-NG-062/AUD-NG-063 amplían F22-Task04; AUD-NG-064/AUD-NG-065 amplían F22-Task10. Son 11 hallazgos vinculados a cinco tareas originales; no se crean IDs de hallazgo nuevos.
+- Contradicción de estados: encabezados [X] en Pendientes.md frente a Estado interno [ ] Pendiente para TASK-038..042; no se interpretó la marca externa como cierre.
+- Discrepancia de suite: informe exige 53 pruebas; TASK-042 documenta 12 casos; AUD-NG-064/065 detectan pruebas estructurales, fixture inconsistente y escrituras persistentes sin limpieza.
+- Campos añadidos por tarea: origen, severidad, objetivo, acción, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre.
+- Archivos modificados: AUDITORIAS/AUDITORIA_FASE_22_GESTION_DOCUMENTAL_FORMULARIOS_FIRMA_ELECTRONICA.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIAS/README.md, plan maestro y demás informes; rama base sin cambios.
+- Pruebas no ejecutadas: suite Fase 22, Apps Script runtime, Drive/Sheets productivos, cargas reales, PSC externo, navegador/UI y despliegues; no hubo cambios de código.
+- HEAD de partida del árbol: 62fd11e918ecf0760a16ea0b301fcdd61bdbc0cc. El único commit de cierre debe contener ambos archivos y este checkpoint.
+- Próxima acción concreta: continuar con AUDITORIA_FASE_23_MOTOR_INSTITUCIONAL_FLUJOS_TRABAJO.md; leer íntegramente el informe, revisar tareas históricas y hallazgos cruzados, reconciliar IDs/estados y añadir el bloque obligatorio sin duplicar trabajo.
+- Estado de TASK-DOC-C1.112-01: En curso; migración documental por lotes.
+================================================================
+
+================================================================
+CHECKPOINT C1.126 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME DE FASE 23
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 201a8c111129394f3e84b5f37458053bcfe73b20.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2011Z-F10 (se conserva el identificador operativo de esta conversación; no es un ID nativo de ChatGPT).
