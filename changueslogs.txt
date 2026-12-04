@@ -5713,3 +5713,14 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - BETA-FUNC-171 pendiente para validación E2E real. Commits de implementación/pruebas: 16c2a25276fb28e551fbb379bc971e7de32b2ee5; b8864136855c01d7ed86279945ccf23fd4d1cd39; 39f3b0d5e12f99572c457bd01a918adfa64a37d0; 352f87d30ed38328140d1e487954475e3f084ada; 415274e5d9fb9b371b2c1e41f8d1a015c9097d15; 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d.
 - HEAD funcional/CI: 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
 - Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; continuar desde T153-26/T153-27. Siguiente subalcance identificado: control de audiencia, autoría y confirmaciones de lectura de comunicados institucionales.
+
+
+[2026-12-04] C3.037 — TASK-153 / F41-08 — comunicados, notificaciones y búsqueda interdepartamental
+- Comunicados: handlers únicos; consulta por identidad/audiencia/rol/departamento/grado/sección; anónimos y Desarrollador solo reciben generales; audiencia ausente/vacía falla cerrado; publicación exige permiso y ámbito institucional; autoría verificada y preservada al editar; confirmaciones validan destinatario activo/audiencia, exigen motivo para actuación delegada, son idempotentes bajo lock y quedan auditadas; reporte de lectura requiere ámbito institucional.
+- Notificaciones: getUnifiedNotifications identifica esquema multicanal por estado de entrega, no por longitud de fila; se cubren filas históricas rectangulares.
+- Búsqueda: contrato negativo prueba que actor DEP-A no recibe expediente exacto de DEP-B.
+- Developer Service Registry run 47430972783 SUCCESS: 1,360/1,360 Node, 17/17 node --check y diff-check PASS. IMA Critical Data Operations run 47430621991 SUCCESS: 134/134 contratos, 13/13 node --check y diff-check PASS. Node.js 24.
+- Runner intermedio 47429494323: dos fallos de contrato; harness corregido y cobertura original restaurada antes de los workflows finales satisfactorios. Node CLI local NOT RUN; sin deployment Apps Script ni escrituras reales en Sheets/Drive. BETA-FUNC-172 pendiente.
+- Commits funcionales/pruebas: 62642428d11ad83e7bce3ffd97d6729b7813b98c; 97f2cbc16aabb9102c5edd9fd3a061804669620a; b920bf2a48d344a92cb8d9fe042a72172c14e4a4; c59115b928ec8b1aa5b30dc06cb88adf058dfc71; 7ff66860c6e5e944a749fe6673169d390e33037f; 7a2ca4665b700d3bbbe7cb04ca7bf70158b05785; cb793afcdbc7bc18c1a8a141a9bffcb64f1caf19; 4fccf27774e7a04a4176579783c816132e9c7774; ff82a8723ba3e5db92f6cd883f74b592820fe59b.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios. TASK-153 permanece En ejecución.
+- Siguiente subalcance: auditar getNews, getIdempotencyPayloadSignature y duplicados del flujo de justificaciones de ausencia, incluyendo revalidación de identidad/propiedad bajo lock.

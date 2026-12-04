@@ -804,3 +804,25 @@ BETA-FUNC-171 — TASK-141 / F40-12: autorización por expediente, departamento 
 - **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de ResourceOwnership/MatrizPermisosDocumentales; respuestas API comparadas para IDs inexistentes y ajenos; eventos de auditoría; permisos Drive; pruebas de concurrencia/revocación; capturas UI; IDs de deployment y fecha.
 - **Límites:** contratos Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, sesiones institucionales y navegador.
 ===============================================================================
+
+
+===============================================================================
+BETA-FUNC-172 — TASK-153 / F41-08: comunicados, notificaciones y búsqueda interdepartamental
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales. El código y contratos CI de estos subalcances están verificados en C3.037; no equivale a validación productiva.
+- **Objetivo:** validar aislamiento por audiencia/departamento, autoría y confirmaciones, compatibilidad de esquemas de notificaciones y búsquedas exactas entre departamentos usando Apps Script, Sheets, sesiones institucionales y navegador reales.
+- **Precondiciones:** deployment USER actualizado en entorno de prueba; hojas ComunicadosInstitucionales y ConfirmacionesLecturaComunicados; esquemas de notificaciones legado y multicanal; usuarios sintéticos de Dirección con ámbito institucional, personal con alcance departamental, estudiante/tutor y Desarrollador; departamentos DEP-A/DEP-B y expedientes sintéticos. No usar datos productivos.
+- **Pasos:**
+  1. Consultar getInstitutionalAnnouncements como anónimo y Desarrollador; comprobar que solo reciben comunicados generales, incluso con authRole/userId/departmentId manipulados.
+  2. Consultar como profesor DEP-A y usuario DEP-B; probar audiencia JSON array, target, roles, grado y sección. Confirmar que no se filtran títulos, contenido ni audiencia del departamento ajeno y que audiencia vacía/inválida no se trata como general.
+  3. Probar vigencia/estado Publicado, Programado, Borrador y Archivado; usuarios ordinarios solo reciben publicados y vigentes. El ámbito institucional amplio gestiona estados autorizados.
+  4. Crear y editar comunicado con Director autorizado; falsificar autorId/userId/role y comprobar que la autoría procede de sesión. Verificar que edición conserva autor original y fecha de creación; probar alcance departamental, permiso ausente, audiencia vacía y fechas inválidas sin mutación.
+  5. Registrar confirmación para usuario activo dentro de audiencia; probar usuario fuera de audiencia, inactivo, inexistente, motivo ausente al actuar por otra persona y motivo presente. Repetir y concurrir dos solicitudes; verificar una fila, mismo ID idempotente, lock liberado y auditoría con actor/destinatario/motivo.
+  6. Consultar getAnnouncementReadReport con Dirección autorizada, rol departamental, Desarrollador, comunicado inexistente y referencia ambigua; comprobar denegación genérica y ausencia de enumeración.
+  7. Consultar getUnifiedNotifications con filas históricas que tengan columnas rectangulares adicionales pero sin estado multicanal; comprobar que se leen como legado. Repetir con estados multicanal PENDIENTE_REINTENTO y ENTREGADO; comprobar el mapeo de canal, entrega y lectura.
+  8. Ejecutar búsqueda global por código exacto de expediente DEP-B desde actor DEP-A; confirmar que no devuelve título, fragmento, ID ni existencia del expediente ajeno. Repetir con usuario institucional autorizado y comprobar alcance previsto.
+  9. Revisar logs/auditoría y UI: actor real, usuario destinatario, comunicado, operación, resultado; no exponer audiencia interna, IDs ajenos, tokens ni URLs privadas.
+- **Resultado esperado:** aislamiento por audiencia/departamento; autoría no falsificable; confirmaciones válidas, idempotentes y auditadas; lectura correcta de esquemas legado/multicanal; búsqueda exacta sin IDOR ni enumeración.
+- **Evidencia requerida:** IDs de deployment; usuarios/departamentos sintéticos anonimizados; snapshots redactados de hojas; respuestas de endpoints directos; IDs de confirmación; logs; búsquedas negativas; capturas UI y fecha.
+- **Límites:** contratos Node y GitHub Actions no sustituyen validación real en Apps Script, Sheets, sesiones y navegador.
+===============================================================================
