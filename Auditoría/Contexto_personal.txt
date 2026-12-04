@@ -401,3 +401,11 @@ CONTINUIDAD TÉCNICA 2026-12-01 — TASK-153
 - BETA-FUNC-104 permanece pendiente para integración real; no se declara ejecutada ni bloquea el cierre de código/CI.
 - Siguiente tarea PM-06: TASK-102 / F33-01/F33-03, P0 sin dependencias obligatorias declaradas.
 - TASK-135 sigue sin elegibilidad en el alcance de unicidad central: falta el bloque fuente TASK-118/F35-ID-Task01 en la ruta indicada y USER/ACADEMIC mantienen generadores duplicados con ScriptLock independiente por proyecto.
+
+### Continuidad técnica C3.030 — TASK-102 finalizada; TASK-139 siguiente
+- HEAD funcional/pruebas: bdf757aa3af75cccec6c2debeb308107200f8cd3. Rama base de solo lectura: 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Corrección final: si el vínculo del estudiante se derivó de una fila existente, se rechaza su eliminación/sustitución concurrente durante la espera del lock. La asociación explícita a una solicitud sin estudiante previo sigue permitida.
+- Developer Service Registry run 47234478107: 1,224/1,224 PASS, 13/13 node --check, diff-check PASS. IMA Critical Data Operations run 47234457648: 109+14+11 PASS, 13/13 node --check, diff-check PASS. Node 24.22.3.
+- Node local 22.16.0: 5/5 pruebas focalizadas PASS sobre el código extraído; 19/19 contratos de modalidades en harness V8 separado.
+- BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, PDF real y papel.
+- Siguiente tarea del Plan Maestro: TASK-139 / PM-01 / F40-21 / P0 / orden 1. TASK-153 satisface el requisito concreto de propiedad departamental para esta tarea; sus límites globales permanecen pendientes. TASK-103 continúa PM-01 / orden 2.
