@@ -16,14 +16,14 @@ function extract(s,n){const i=s.indexOf("function "+n+"(");assert.notEqual(i,-1,
 function extractVar(s,n){const start=s.indexOf("var "+n+" =");assert.notEqual(start,-1,"missing "+n);const open=s.indexOf("{",start);let depth=0;for(let i=open;i<s.length;i++){if(s[i]==="{")depth++;else if(s[i]==="}"){depth--;if(depth===0){const end=s.indexOf(";",i);assert.notEqual(end,-1,"unterminated "+n);return s.slice(start,end+1);}}}throw new Error("unterminated "+n);}
 function sheet(v){return{getLastRow:()=>v.length,getLastColumn:()=>v.length?Math.max(...v.map(row=>row.length)):0,getRange:(r,c,n,w)=>({getValues:()=>v.slice(r-1,r-1+(n||1)).map(x=>x.slice(c-1,c-1+(w||1))),setValue:value=>{if(!v[r-1])v[r-1]=[];v[r-1][c-1]=value;},setValues:values=>values.forEach((row,i)=>{const target=v[r-1+i]||[];row.forEach((value,j)=>target[c-1+j]=value);v[r-1+i]=target;})}),getDataRange:()=>({getValues:()=>v}),appendRow:row=>v.push(row.slice()),rows:v};}
 function row(over={}){const o={RuleID:"R1",InstitutionID:"I1",Service:"ACADEMIC",Role:"Docente",UserID:"*",Operation:"READ_METADATA",Category:"*",Sensitivity:"*",DepartmentID:"*",Relationship:"*",DocumentID:"*",Effect:"ALLOW",RuleType:"STANDARD",AllowInheritance:false,InheritedOperationsJSON:"[]",StartsAt:"",ExpiresAt:"",Reason:"",Status:"ACTIVA",CreatedBy:"A",CreatedAt:"",UpdatedBy:"A",UpdatedAt:"",RevokedBy:"",RevokedAt:""};Object.assign(o,over);return RH.map(k=>o[k]);}
-function engine(s,configs,rules,configHeaders=CH){const src=source(s),names=["documentPermissionConfigSchema_","documentPermissionConfigStorageKey_","findDocumentPermissionConfigRow_","getDocumentPermissionConfigValue_","setDocumentPermissionConfigValue_","getDocumentPermissionPolicy_","getDocumentPermissionMigrationState_","normalizeDocumentPermissionValue_","parseDocumentPermissionInheritedOperations_","documentPermissionDimensionMatches_","documentPermissionRuleSpecificity_","evaluateDocumentPermission_","assertDocumentOperationPermission_"];const code=['var DOCUMENT_PERMISSION_RULE_HEADERS_='+JSON.stringify(RH)+';','var DOCUMENT_PERMISSION_CONFIG_HEADERS_='+JSON.stringify(CH)+';','var DOCUMENT_PERMISSION_OPERATIONS_='+JSON.stringify(OPS)+';','var DOCUMENT_PERMISSION_SERVICES_=["USER","ACADEMIC","ACCOUNTING"];','var DOCUMENT_PERMISSION_POLICY_KEY_="POLITICA_HERENCIA_PERMISOS_DOCUMENTALES";','var DOCUMENT_PERMISSION_POLICY_STRICT_="ESTRICTA_SIN_HERENCIA";','var DOCUMENT_PERMISSION_POLICY_EXPLICIT_="HERENCIA_JERARQUICA_EXPRESA";','var DOCUMENT_PERMISSION_MIGRATION_PREFIX_="MIGRACION_PERMISOS_DOCUMENTALES_";',extractVar(src,"DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_"),extractVar(src,"DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_"),...names.map(n=>extract(src,n))].join("\n");const c=sheet([configHeaders,...(configs||[])]),m=sheet([RH,...rules]),x={validateRolePermission:()=>({authorized:false})};x.ss={getSheetByName:n=>n==="ConfiguracionInstitucional"?c:n==="MatrizPermisosDocumentales"?m:null};vm.runInNewContext(code,x);return x;}
+function engine(s,configs,rules,configHeaders=CH){const src=source(s),names=["documentPermissionConfigSchema_","documentPermissionConfigStorageKey_","findDocumentPermissionConfigRow_","getDocumentPermissionConfigValue_","setDocumentPermissionConfigValue_","getDocumentPermissionPolicy_","getDocumentPermissionMigrationState_","normalizeDocumentPermissionValue_","parseDocumentPermissionInheritedOperations_","documentPermissionDimensionMatches_","documentPermissionRuleSpecificity_","documentPermissionRequiresSpecificRule_","logDocumentPermissionDenial_","evaluateDocumentPermission_","assertDocumentOperationPermission_"];const code=['var DOCUMENT_PERMISSION_RULE_HEADERS_='+JSON.stringify(RH)+';','var DOCUMENT_PERMISSION_CONFIG_HEADERS_='+JSON.stringify(CH)+';','var DOCUMENT_PERMISSION_OPERATIONS_='+JSON.stringify(OPS)+';','var DOCUMENT_PERMISSION_SERVICES_=["USER","ACADEMIC","ACCOUNTING"];','var DOCUMENT_PERMISSION_POLICY_KEY_="POLITICA_HERENCIA_PERMISOS_DOCUMENTALES";','var DOCUMENT_PERMISSION_POLICY_STRICT_="ESTRICTA_SIN_HERENCIA";','var DOCUMENT_PERMISSION_POLICY_EXPLICIT_="HERENCIA_JERARQUICA_EXPRESA";','var DOCUMENT_PERMISSION_MIGRATION_PREFIX_="MIGRACION_PERMISOS_DOCUMENTALES_";',extractVar(src,"DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_"),extractVar(src,"DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_"),...names.map(n=>extract(src,n))].join("\n");const c=sheet([configHeaders,...(configs||[])]),m=sheet([RH,...rules]),x={validateRolePermission:()=>({authorized:false}),__logs:[]};x.logStructuredEvent=(...args)=>x.__logs.push(args);x.ss={getSheetByName:n=>n==="ConfiguracionInstitucional"?c:n==="MatrizPermisosDocumentales"?m:null};vm.runInNewContext(code,x);return x;}
 const ctx={institutionId:"I1",service:"ACADEMIC",userId:"U1",role:"Docente",category:"MEDICA",sensitivity:"RESTRINGIDO",departmentId:"D1",relationship:"SELF",documentId:"DOC1"};
 test("TASK-139 mantiene 18 operaciones atómicas",()=>assert.equal(OPS.length,18));
-test("la política estricta no hereda descarga desde metadatos",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({AllowInheritance:true,InheritedOperationsJSON:'["DOWNLOAD_ORIGINAL"]'})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
-test("DENY explícito prevalece sobre ALLOW general",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({RuleID:"A"}),row({RuleID:"D",Effect:"DENY",Category:"MEDICA",Sensitivity:"RESTRINGIDO"})]);const d=x.evaluateDocumentPermission_(x.ss,ctx,"READ_METADATA");assert.equal(d.allowed,false);assert.equal(d.source,"EXPLICIT_DENY");});
-test("herencia solo con política expresa y operación declarada",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""],["I1","POLITICA_HERENCIA_PERMISOS_DOCUMENTALES","HERENCIA_JERARQUICA_EXPRESA","A",""]],[row({AllowInheritance:true,InheritedOperationsJSON:'["DOWNLOAD_ORIGINAL"]'})]);const d=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");assert.equal(d.allowed,true);assert.equal(d.inherited,true);});
-test("excepción temporal expirada deniega",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({Operation:"DOWNLOAD_ORIGINAL",RuleType:"TEMPORARY",ExpiresAt:"2000-01-01T00:00:00Z"})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
-test("revocación surte efecto en la siguiente evaluación",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({Operation:"DOWNLOAD_ORIGINAL"})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,true);x.ss.getSheetByName("MatrizPermisosDocumentales").getDataRange().getValues()[1][18]="REVOCADA";assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
+test("la política estricta no hereda descarga desde metadatos",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",AllowInheritance:true,InheritedOperationsJSON:'["DOWNLOAD_ORIGINAL"]'})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
+test("DENY explícito prevalece sobre ALLOW general",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({RuleID:"A",Category:"MEDICA",Sensitivity:"RESTRINGIDO"}),row({RuleID:"D",Effect:"DENY",Category:"MEDICA",Sensitivity:"RESTRINGIDO"})]);const d=x.evaluateDocumentPermission_(x.ss,ctx,"READ_METADATA");assert.equal(d.allowed,false);assert.equal(d.source,"EXPLICIT_DENY");});
+test("herencia solo con política expresa y operación declarada",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""],["I1","POLITICA_HERENCIA_PERMISOS_DOCUMENTALES","HERENCIA_JERARQUICA_EXPRESA","A",""]],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",AllowInheritance:true,InheritedOperationsJSON:'["DOWNLOAD_ORIGINAL"]'})]);const d=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");assert.equal(d.allowed,true);assert.equal(d.inherited,true);});
+test("excepción temporal expirada deniega",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"DOWNLOAD_ORIGINAL",RuleType:"TEMPORARY",ExpiresAt:"2000-01-01T00:00:00Z"})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
+test("revocación surte efecto en la siguiente evaluación",()=>{const x=engine("ACADEMIC",[["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","A",""]],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"DOWNLOAD_ORIGINAL"})]);assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,true);x.ss.getSheetByName("MatrizPermisosDocumentales").getDataRange().getValues()[1][18]="REVOCADA";assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,false);});
 for(const s of ["USER","ACADEMIC","ACCOUNTING"])test(s+" transición legacy requiere RBAC y no permite bypass",()=>{const x=engine(s,null,[]);x.evaluateDocumentPermission_=()=>({allowed:null,legacyFallback:true,source:"LEGACY_RBAC_TRANSITION"});if(s==="ACCOUNTING")x.validateRolePermission=(a,n,p)=>({authorized:!!a&&a.authorized&&n==="getEmployeeDocuments"&&p.ok});else x.validateRolePermission=(n,p)=>({authorized:n==="getStudentDocuments"&&p.ok});const base={institutionId:"I1",service:s,userId:"U1",role:"Docente"};assert.equal(x.assertDocumentOperationPermission_(x.ss,base,"READ_METADATA").authorized,false);assert.equal(x.assertDocumentOperationPermission_(x.ss,Object.assign({},base,{legacyAction:s==="ACCOUNTING"?"getEmployeeDocuments":"getStudentDocuments",payload:{ok:true},actor:{authorized:true}}),"READ_METADATA").authorized,true);});
 test("identidad académica incluye institución verificada y falla cerrada si falta",()=>{const fn=extract(source("ACADEMIC"),"getVerifiedAcademicIdentity_"),x={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente",institutionId:"I1"})};vm.runInNewContext(fn,x);assert.equal(x.getVerifiedAcademicIdentity_({}).institutionId,"I1");const y={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente"})};vm.runInNewContext(fn,y);assert.equal(y.getVerifiedAcademicIdentity_({}).authorized,false);const z={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente"}),getPermissionMatrixInstitutionId_:()=>"INST-CONFIG"};vm.runInNewContext(fn,z);const configured=z.getVerifiedAcademicIdentity_({});assert.equal(configured.authorized,true);assert.equal(configured.institutionId,"INST-CONFIG");});
 test("operaciones académicas y contables adjuntan acción legacy estática",()=>{const a=source("ACADEMIC"),c=source("ACCOUNTING");for(const [s,n] of [["ACADEMIC","getStudentDocuments"],["ACADEMIC","getStudentDocumentFile_"],["ACADEMIC","restoreDocumentVersion"],["ACADEMIC","updateDocumentStatus"],["ACADEMIC","uploadStudentDocument"],["ACCOUNTING","getEmployeeDocuments"],["ACCOUNTING","getEmployeeDocumentFile"],["ACCOUNTING","uploadEmployeeDocument"],["ACCOUNTING","uploadPaymentVoucher"],["ACCOUNTING","getPaymentVouchers"],["ACCOUNTING","getPaymentVoucherFile"],["ACCOUNTING","reviewPaymentVoucher"]]){const b=extract(s==="ACADEMIC"?a:c,n);assert.match(b,/assertDocumentOperationPermission_/);assert.match(b,/legacyAction\s*:/);}});
@@ -144,17 +144,17 @@ test("el diagnóstico Developer admite configuración institucional legado tenan
 
 test("consulta de metadatos no concede descarga del binario",()=>{
  const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
- const x=engine("ACADEMIC",[marker],[row({Operation:"READ_METADATA"})]);
+ const x=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"READ_METADATA"})]);
  assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"READ_METADATA").allowed,true);
  const download=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");
  assert.equal(download.allowed,false);assert.equal(download.source,"DEFAULT_DENY");
 });
 test("vista previa no concede reemplazo y descarga no concede edición",()=>{
  const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
- const preview=engine("ACADEMIC",[marker],[row({Operation:"PREVIEW_CONTENT"})]);
+ const preview=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"PREVIEW_CONTENT"})]);
  assert.equal(preview.evaluateDocumentPermission_(preview.ss,ctx,"PREVIEW_CONTENT").allowed,true);
  assert.equal(preview.evaluateDocumentPermission_(preview.ss,ctx,"REPLACE").allowed,false);
- const download=engine("ACADEMIC",[marker],[row({Operation:"DOWNLOAD_ORIGINAL"})]);
+ const download=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"DOWNLOAD_ORIGINAL"})]);
  assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,true);
  assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"EDIT_METADATA").allowed,false);
  assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"REPLACE").allowed,false);
@@ -162,14 +162,14 @@ test("vista previa no concede reemplazo y descarga no concede edición",()=>{
 test("una excepción temporal vigente requiere motivo y conserva procedencia",()=>{
  const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
  const expiry=new Date(Date.now()+60000).toISOString();
- const x=engine("ACADEMIC",[marker],[row({Operation:"DOWNLOAD_ORIGINAL",RuleType:"TEMPORARY",ExpiresAt:expiry,Reason:"Justificación aprobada"})]);
+ const x=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"DOWNLOAD_ORIGINAL",RuleType:"TEMPORARY",ExpiresAt:expiry,Reason:"Justificación aprobada"})]);
  const decision=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");
  assert.equal(decision.allowed,true);assert.equal(decision.source,"TEMPORARY_EXCEPTION");
  assert.equal(decision.ruleId,"R1");assert.equal(decision.expiresAt,expiry);
 });
 test("aprobar un documento no habilita la administración de la matriz",()=>{
  const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
- const x=engine("ACADEMIC",[marker],[row({Operation:"APPROVE"})]);
+ const x=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"APPROVE"})]);
  assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"APPROVE").allowed,true);
  x.getUserVerifiedRole=()=>"Docente";x.getPermissionMatrixInstitutionId_=()=>"I1";
  vm.runInNewContext(extract(source("USER"),"getPermissionMatrixAdminContext_")+"\n"+extract(source("USER"),"saveDocumentPermissionRule"),x);
@@ -178,7 +178,7 @@ test("aprobar un documento no habilita la administración de la matriz",()=>{
 });
 test("el backend deniega la descarga directa aunque el usuario tenga metadatos",()=>{
  const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
- const x=engine("ACADEMIC",[marker],[row({Operation:"READ_METADATA"})]);
+ const x=engine("ACADEMIC",[marker],[row({Category:"MEDICA",Sensitivity:"RESTRINGIDO",Operation:"READ_METADATA"})]);
  x.validateRolePermission=()=>({authorized:true});
  const decision=x.assertDocumentOperationPermission_(x.ss,Object.assign({},ctx,{legacyAction:"getStudentDocuments",payload:{},actor:{authorized:true}}),"DOWNLOAD_ORIGINAL");
  assert.equal(decision.authorized,false);assert.equal(decision.code,"DOCUMENT_PERMISSION_DENIED");
@@ -239,3 +239,55 @@ test("la matriz institucional vive en Dirección; Desarrollador conserva solo di
  const developerBlock=developerStart>=0?userSource.slice(developerStart,developerEnd+2):"";
  assert.doesNotMatch(developerBlock,/getDocumentPermissionMatrix|saveDocumentPermissionRule|revokeDocumentPermissionRule/);
 });
+
+
+for (const service of ["USER", "ACADEMIC", "ACCOUNTING"]) {
+  const marker = ["I1", "MIGRACION_PERMISOS_DOCUMENTALES_" + service + "_V1", "COMPLETADA", "ADMIN", ""];
+  const medicalContext = Object.assign({}, ctx, { service: service, category: "INCAPACIDAD_MEDICA", sensitivity: "RESTRINGIDO" });
+  test(service + " deniega permisos wildcard o MIGRATED_RBAC para documentos médicos", () => {
+    const migrated = engine(service, [marker], [row({ Service: service, RuleType: "MIGRATED_RBAC", Category: "*", Sensitivity: "*" })]);
+    const broad = engine(service, [marker], [row({ Service: service, RuleType: "STANDARD", Category: "*", Sensitivity: "*" })]);
+    assert.equal(migrated.evaluateDocumentPermission_(migrated.ss, medicalContext, "READ_METADATA").allowed, false);
+    assert.equal(broad.evaluateDocumentPermission_(broad.ss, medicalContext, "READ_METADATA").allowed, false);
+  });
+  test(service + " permite documentos sensibles solo con categoría y sensibilidad explícitas", () => {
+    const explicit = engine(service, [marker], [row({ Service: service, Category: "INCAPACIDAD_MEDICA", Sensitivity: "RESTRINGIDO" })]);
+    assert.equal(explicit.evaluateDocumentPermission_(explicit.ss, medicalContext, "READ_METADATA").allowed, true);
+    const missingSensitivity = engine(service, [marker], [row({ Service: service, Category: "INCAPACIDAD_MEDICA", Sensitivity: "*" })]);
+    assert.equal(missingSensitivity.evaluateDocumentPermission_(missingSensitivity.ss, medicalContext, "READ_METADATA").allowed, false);
+    const disciplinaryContext = Object.assign({}, medicalContext, { category: "MEDIDA_DISCIPLINARIA", sensitivity: "INTERNO" });
+    const disciplinary = engine(service, [marker], [row({ Service: service, Category: "MEDIDA_DISCIPLINARIA", Sensitivity: "INTERNO" })]);
+    assert.equal(disciplinary.evaluateDocumentPermission_(disciplinary.ss, disciplinaryContext, "READ_METADATA").allowed, true);
+  });
+  test(service + " bloquea fallback RBAC para documentos sensibles y audita la denegación", () => {
+    const x = engine(service, null, []);
+    x.validateRolePermission = service === "ACCOUNTING"
+      ? (actor, action, payload) => ({ authorized: true })
+      : (action, payload) => ({ authorized: true });
+    const actor = { authorized: true, userId: "U1", role: "Docente", institutionId: "I1" };
+    const result = x.assertDocumentOperationPermission_(x.ss, Object.assign({}, medicalContext, {
+      actor: actor,
+      legacyAction: service === "ACCOUNTING" ? "getEmployeeDocuments" : "getStudentDocuments",
+      payload: { documentId: "DOC-9" }
+    }), "DOWNLOAD_ORIGINAL");
+    assert.equal(result.authorized, false);
+    assert.equal(result.code, "SENSITIVE_DOCUMENT_EXPLICIT_PERMISSION_REQUIRED");
+    assert.equal(x.__logs.length, 1);
+    assert.equal(x.__logs[0][3], "DOCUMENT_ACCESS_DENIED");
+    assert.equal(JSON.stringify(x.__logs[0][5]).includes("fileName"), false);
+  });
+  test(service + " conserva fallback RBAC para documentos no sensibles", () => {
+    const x = engine(service, null, []);
+    x.validateRolePermission = service === "ACCOUNTING"
+      ? (actor, action, payload) => ({ authorized: true })
+      : (action, payload) => ({ authorized: true });
+    const actor = { authorized: true, userId: "U1", role: "Docente", institutionId: "I1" };
+    const result = x.assertDocumentOperationPermission_(x.ss, Object.assign({}, medicalContext, {
+      category: "CONTRATO", sensitivity: "INTERNO", actor: actor,
+      legacyAction: service === "ACCOUNTING" ? "getEmployeeDocuments" : "getStudentDocuments",
+      payload: { documentId: "DOC-10" }
+    }), "READ_METADATA");
+    assert.equal(result.authorized, true);
+    assert.equal(x.__logs.length, 0);
+  });
+}
