@@ -110,3 +110,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Organigrama institucional: CERRADO; 42,706 caracteres en tres partes semánticas y un índice de 890 caracteres.
 - Restan 21 archivos del inventario pendiente, sujetos a medición incremental.
 - Siguiente: `Auditoría/PLAN-IMA-001_UNIDADES_FUNCIONALES.md`.
+
+
+## 17. Avance de PROC-IMA-001 — C3.052
+- Fase C-1 Plan de unidades funcionales: CERRADA; original de 22,226 caracteres preservado en tres segmentos exactos y un índice de 722 caracteres.
+- Restan 20 archivos pendientes estimados.
+- Siguiente: `Auditoría/legacy/Completadas_legacy.md` (32,532 caracteres).
