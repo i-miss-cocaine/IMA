@@ -1,0 +1,149 @@
+- Sin despliegue ni datos reales. TASK-153 sigue En ejecución; AUD-NG-386 abierto por el resto de requisitos.
+- Commits: f198730c1d8a37cc35a44a30c531b26ca6a5caaf; 9b0a53bfec2f984ce665c5ea9d0d282b7f207700.
+
+
+[2026-11-10] C1.458 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: resolución segura de duplicados
+- `resolveAdmissionDuplicate` exige rol directivo verificado con normalización Unicode NFD, compatible con “Secretaría”, revalida ownership de la solicitud bajo ScriptLock y valida que el expediente destino pertenezca al mismo departamento.
+- Protege contra doble resolución y expediente ya vinculado incompatible; agrupa las escrituras relacionadas en una operación de rango contiguo.
+- El historial de cambios se anexa bajo lock; si falla, retorna `historyRecorded:false` y emite evento estructurado de error.
+- Contratos locales de las tres decisiones, autorización, aislamiento departamental, repetición, lock contention y error de historial PASS.
+- GitHub Actions run 42894133956 SUCCESS; contratos de seguridad y sintaxis de servicios/cliente PASS.
+- Sin despliegue ni datos reales. TASK-153 sigue En ejecución; AUD-NG-386 abierto.
+- Commits: cc60ed6e50cf411ac65490ef8cca6ca9542eafa0; 89ca3edfc6cff41105c03fccc2d6a83188b2026c; 25bea9e9ed69460c1b2bf21ab2bf951f4a837ba5; 07b22d3180461320052eda9958d677acf7355805; d2b818e2536f8fcad04317ba687b9e5392c44814; 7648d34076df4b10545b3c6ce4e2cc4229fff5f3; 94ec9a3294ff276bfce88941659a1c3f52a030e2.
+
+
+[2026-11-10] C1.459 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: reapertura de solicitudes
+- `reopenAdmissionRequest` valida rol gestor y ownership verificados, revalida la solicitud bajo ScriptLock y serializa lectura/mutación.
+- Restringe el estado destino a `Reabierta`; bloquea segunda reapertura y solicitudes convertidas/vinculadas; actualiza estado, canal y observación en un único rango.
+- Historial de cambios usa y valida el esquema canónico de nueve columnas; fallo explícito en `historyRecorded:false` y evento estructurado.
+- Contratos locales de autorización, ownership, concurrencia, estados, historial y regresión PASS; GitHub Actions run 42894133956 SUCCESS, incluida sintaxis de servicios/cliente.
+- Sin despliegue ni datos reales. TASK-153 sigue En ejecución; AUD-NG-386 abierto.
+- Commits: dfab2d1486dd7599e9ccadb890ff71003632c669; 5ae37e4a1aea2b779df2d14b42274719c9b2eccc; 94ec9a3294ff276bfce88941659a1c3f52a030e2.
+
+
+[2026-11-10] C1.460 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: alta segura a lista de espera
+- `addToWaitlist` serializa ownership, lectura, cálculo de posición, generación de ID y append con ScriptLock.
+- Reintentos reutilizan la entrada activa; solicitudes convertidas/vinculadas y duplicidades activas ambiguas fallan cerradamente.
+- Valida criterios booleanos y filtra posiciones por solicitudes autorizadas. Compensa el append si falla la actualización del estado de admisión; registra fallo si la compensación no puede completarse.
+- Contratos locales de idempotencia, lock contention, ownership, duplicidad, validación de criterios y compensación PASS; GitHub Actions run 42894855396 SUCCESS con sintaxis Apps Script/cliente.
+- Sin despliegue ni datos reales. TASK-153 sigue En ejecución.
+- Commits: 6009994e5df3fc45ddbadad9f782468dc65ba100; 314e07b4fa5cfeae005d69b1b417d66a44803851.
+
+
+[2026-11-10] C1.461 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: oferta de plaza de lista de espera
+- `offerWaitlistSlot` verifica identidad/ámbito antes de leer la lista; bajo ScriptLock resuelve claves mínimas, valida ownership y después consulta detalles.
+- Oferta vigente idempotente; oferta vencida renovable; otros estados/expiraciones inválidas rechazados. Estado, expiración y timestamp se actualizan en un rango contiguo.
+- Vigencia positiva entera segura, 72 horas por defecto; contratos locales de autorización, ownership, lock, idempotencia y estados PASS.
+- GitHub Actions run 42895517906 SUCCESS, incluida sintaxis Apps Script/cliente; sin despliegue ni datos reales.
+- TASK-153 sigue En ejecución; AUD-NG-386 abierto.
+- Commits: 7f3153e036d17ec6d070a67325b447f9c034422d; 239e360700728569e4a000ca542e837be77b1c25.
+
+[2026-11-10] C1.462 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: creación segura de solicitudes de firma avanzada
+- `createAdvancedSignatureRequest` exige RBAC/identidad verificada y ownership del documento vinculado a expediente, solicitud de admisión o recurso documental.
+- Comprueba la relación solicitud↔expediente, canonicaliza IDs de Drive, serializa validación y append con ScriptLock, y rechaza solicitudes pendientes duplicadas para documento/firmante.
+- Contrato local de ownership, denegación interdepartamental, RBAC, lock, solicitud discordante e idempotencia PASS.
+- GitHub Actions run 42895590817 SUCCESS; sin despliegue ni datos reales.
+- Quedan pendientes el callback/estado, registro de firma y certificado de auditoría. TASK-153 sigue En ejecución.
+- Commits: bbd2d1389234233f9d75c8ddd0fb9697e8c5a434; 58d2a03f1d7f0c83e52e88c47f821c8d39256871; 21fe586777cc6394effcdcbc639f8d5da1fa1374; ce08eabc4821f7856c40be16b1bd7620891c75ac.
+
+
+[2026-11-10] C1.462 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: reordenamiento de lista de espera
+- `reorderWaitlist` autentica antes de leer detalles; bajo ScriptLock resuelve claves mínimas, valida ownership y consulta metadatos solo de solicitudes autorizadas.
+- Reordena el grupo completo `En_Espera` del mismo año/grado; valida posición y compensa escrituras parciales. Filas de otros departamentos no se leen en detalle ni se modifican.
+- Contratos locales de orden, aislamiento, ownership, lock, estados, posiciones y rollback PASS; GitHub Actions run 42896093654 SUCCESS, incluida sintaxis.
+- Sin despliegue ni datos reales. TASK-153 sigue En ejecución.
+- Commits: 647c50e9a96c70d80809be56600716fac37b75f7; be34332567dd0b93e101d260c7def03cbb95ea52.
+
+
+[2026-11-10] C1.463 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: consulta de estado de firma avanzada
+- `checkAdvancedSignatureStatus` rechaza respuestas de proveedor enviadas por cliente; la consulta requiere identidad/permiso verificados y ownership documental.
+- ScriptLock protege la lectura; primero se resuelven claves mínimas, luego se verifica ownership y después se consultan detalles.
+- `Completada` no implica firma criptográficamente válida; se mantiene `esFirmadoValido:false` hasta integrar callback autenticado y validación criptográfica.
+- Contratos locales y sintaxis PASS; GitHub Actions run 42898171738 SUCCESS.
+- Sin despliegue ni proveedor real. TASK-153 sigue En ejecución.
+- Commits: 31cc21b9572c47e792d0b3188237aeaaccd480a6; e7e8588402d2e462b7a4e70161309f52d46ae70b; dafdbbb0526ee550d7d4ca462340e0351ee6742a; 4aa2a9a251e53ec0044956f66e7a32263ca86a98.
+
+[2026-11-10] C1.464 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: conformidad documental manual
+- Verificados controles existentes de identidad del firmante, ownership antes de leer, ID documental canónico, ScriptLock e idempotencia.
+- Contrato local cubre alta, reintento, hash/tipo discordante, duplicidad ambigua, suplantación, mecanismo avanzado, ownership y lock; GitHub Actions run 42898684084 SUCCESS.
+- `documentoHash` sigue siendo input no recalculado contra Drive y `signatureHash` es huella de metadatos, no firma criptográfica. No se atribuye validez avanzada.
+- TASK-153 continúa En ejecución; siguiente revisión: `generateSignatureAuditCertificate`.
+- Commit: 05f8498cb50efcffe9b6cf05b51633309a40865a.
+
+[2026-11-10] C1.469 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: identidad y ámbito del destinatario de firma avanzada
+- `createAdvancedSignatureRequest` valida al firmante contra una cuenta `Usuarios` única y activa; no confía en firmanteNombre/firmanteEmail del cliente y persiste nombre/correo canónicos.
+- Personal requiere asignación de ámbito activa/vigente al departamento propietario o ámbito institucional de la institución configurada. Estudiante requiere PersonaID del expediente; padre/madre/tutor/responsable requiere relación activa, acceso al portal y persona vinculada al expediente.
+- Rechazos ocurren antes de consultar transacciones o leer bytes de Drive. ScriptLock y validación de ownership documental se conservan.
+- Contrato USER y syntax-check PASS en Department Scope run 42902550008; Identity Mapping run 42902550038 y Task-Service security run 42902550046 — SUCCESS.
+- Sin PSC real, callback autenticado, verificación criptográfica, Drive/Apps Script real ni despliegue. TASK-153 permanece En ejecución.
+- Commit: 78836e55b007feac17577d9d7888165e63af4724.
+
+
+[2026-11-10] C1.470 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: conversión de admisión, ownership y rollback
+- Se añadió contrato conductual para `convertAdmissionToStudent`: éxito integral con ownership de solicitud/expediente, expediente, matrícula/cargo, movimiento y vínculo documental.
+- Fallo tardío de estado: rollback integral. Fallo del segundo ownership: compensa las escrituras previas. Fallo de compensación: devuelve ADMISSION_CONVERSION_COMPENSATION_REQUIRED y sigue ejecutando las demás reversiones.
+- Lock ocupado y reentrada durante conversión: no permiten lecturas adicionales mientras otra ejecución posee ScriptLock.
+- Contrato local aislado PASS (5 escenarios). Department Scope CI run 42903670806 SUCCESS, incluyendo contrato ACADEMIC y syntax-check.
+- Sin cambios productivos; sin Apps Script/Sheets real ni despliegue. TASK-153 sigue En ejecución; AUD-NG-386 abierto.
+- Commits: 88b3462e969ec427f5b31fbcb7894c1fbbc49dff; 08813b2dbcddbf2df23e2ed1d008052f425c252b.
+
+
+[2026-11-10] C1.471 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: aislamiento de evaluaciones y entrevistas
+- saveAdmissionEvaluation y scheduleAdmissionInterview revalidan ownership de solicitud bajo ScriptLock antes de leer/escribir; asignaciones de evaluador realizadas por gestores vuelven a comprobar identidad y ámbito departamental bajo lock.
+- Contratos para getAdmissionEvaluations y getAdmissionInterviews verifican exclusión de solicitudes ajenas y denegación antes de abrir hojas privadas. Se conservan pruebas de ownership previo a lectura detallada y autorización del actor al registrar resultados.
+- Verificación local V8 y parseo JavaScript PASS. Department Scope Contract run 42905094147 SUCCESS; todos los pasos PASS.
+- Sin Apps Script/Sheets real ni despliegue. TASK-153 continúa En ejecución; AUD-NG-386 abierto.
+- Commits de código/pruebas: 06d818ee81124622ab4e394d5d30d3fec463b931; 9d23739677c37732195528c961777bf20ff3df3a.
+
+
+[2026-11-10] C1.472 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: certificado de auditoría de conformidades
+- Se añade prevalidación de ownership de SOLICITUD_ADMISION bajo ScriptLock antes de consultar referencias de firma cuando la búsqueda parte de una solicitud; denegaciones no abren FirmasConformidades.
+- Referencias transactionId no autorizadas/inexistentes/ambiguas y denegaciones de documento responden RESOURCE_NOT_FOUND genérico. Se omite IPOrigen de la salida.
+- El certificado declara naturaleza RESUMEN_AUDITORIA_NO_PROBATORIO, verificación criptográfica NO_VERIFICADA, validación autenticada del proveedor pendiente y alcance no probatorio del SHA-256.
+- Contrato V8 local (8 escenarios), parseo y Department Scope CI run 42907619042 PASS. BETA-FUNC-025 ampliada, Pendiente beta; sin PSC/callback real ni despliegue.
+- Commits: 836154141d9098882ca1e7046e9b94b6f89c2498; 0ff23efa8170a502c4044cb03ed4072e91cba196.
+
+[2026-11-10] C1.472-R1 — corrección de solo lectura del certificado
+- `generateSignatureAuditCertificate` ya no usa `getOrCreateSheet`; consulta la hoja existente con `getSheetByName` y no crea almacenamiento al consultar. Si falta la hoja, valida ownership documental y devuelve `NO_SIGNATURES_FOUND` sin lectura completa.
+- Contrato local V8 de 9 escenarios y parseo PASS; Department Scope Contract run 42908073626 SUCCESS.
+- Commits: 2fa2c4068ebf296a2bc050c914165496ee9c1732; 811d7b54a1701e5dcb80828ba807c252228f508c.
+
+
+[2026-11-10] C1.473 — contrato genérico de callback autenticado de firma
+- USER recibe sobres de proveedor con HMAC-SHA256 por proveedor, timestamp limitado, destino/acción explícitos y payload mínimo.
+- La verificación HMAC precede a la reserva anti-replay; la reserva se serializa con ScriptLock.
+- El callback autenticado no modifica transacciones ni acredita firma criptográfica. Integración PSC y validación específica permanecen pendientes beta (BETA-FUNC-027).
+- Commit de código/pruebas: deda3ef0e2bff98b79f703fd6971940bce33df59. V8 aislado y parseo PASS; Department Scope Contract run 42909005349 SUCCESS; Task-Service security run 42909005375 SUCCESS.
+
+
+[2026-11-10] C1.474 — AUD-NG-063: protección de credenciales de proveedores de firma
+- USER guarda API_KEY y HMAC_SECRET en Script Properties por proveedor; el secreto HMAC coincide con la clave usada por el callback autenticado.
+- Migra apiKey legacy desde ConfiguracionFirmaAvanzada bajo ScriptLock, da prioridad a una propiedad ya rotada y limpia la celda tras persistirla. La salida solo indica presencia/máscara; se protege el log RBAC y se rechazan secretos dentro de JSON/URL.
+- La consulta de configuración es de solo lectura y no inventa un proveedor PSC por defecto. Endpoints legacy con credenciales se redaccionan.
+- V8 local 12 escenarios/17 aserciones PASS; parseo de servicio/test PASS. CI 42910740964, 42910740844 y 42910740991 SUCCESS.
+- BETA-FUNC-028 Pendiente beta; no se accedió a Script Properties reales. Commit de código/pruebas: 0053c0ecf8e99b0eaa60a594366eb91b3dc8d445.
+
+
+[2026-11-10] C1.474-R1 — prueba de redacción del log RBAC para credenciales
+- Se añade contrato conductual de doPost: una denegación RBAC de configureAdvancedSignatureProvider registra solo proveedor y banderas de presencia/eliminación, nunca apiKey/hmacSecret.
+- V8 local PASS; parseo PASS. El primer run 42911446883 falló por deepStrictEqual entre objetos VM; se corrigió el test con aserciones escalares. Repetición Department Scope 42911571605 SUCCESS, incluido USER signature ownership y syntax-check.
+- Commit de test: 740b681f2b78f714b0b268d0717841232726ba3e. Total C1.474: 13 escenarios/26 aserciones locales PASS.
+===============================================================================
+
+[2026-11-10] C1.475 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / USER: selección explícita de proveedor activo
+- createAdvancedSignatureRequest requiere proveedorId explícito y una única configuración con nombre y Estado Activo; se elimina PSC-HN-DEFAULT.
+- Los proveedores ausentes, malformados, desconocidos, inactivos o duplicados se rechazan antes de crear transacciones o leer Drive. La transacción guarda el ID validado.
+- Se amplía el contrato local con seis escenarios; suite USER V8 y parseo completo PASS. CI 42912889131, 42912889221 y 42912889181 SUCCESS.
+- BETA-FUNC-029 Pendiente beta. No se integró PSC ni se afirmó validez criptográfica.
+- Commit de implementación/pruebas: 40b89c239aa35f370003fc5b54af2182cefa7e59.
+===============================================================================
+===============================================================================
+
+[2026-11-10] C1.476 — IMA-EXEC-20261110-1825Z-02 — EXAM: serialización de mutaciones de entregas
+- gradeExamSubmission y deleteExamSubmission ahora resuelven autorización/ownership y mutan bajo un único ScriptLock; timeout fail-closed y liberación garantizada en finally.
+- Se amplían los contratos security y departmental-access. Contrato local enfocado y sintaxis PASS; CI 42914122834 SUCCESS.
+- CI inicial 42914044340 falló por expectativa estática obsoleta; corregida en f06fde4bbe29e80665f27a4e138509747efee3c5 y repetida PASS.
+- BETA-EXAM-030 Pendiente beta. Commit de implementación: 5ed0f69fea65eb11ddad0b8851b77f3eabb4e99b.
+===============================================================================
+
+[2026-11-10] C1.477 — IMA-EXEC-20261110-1825Z-02 — EXAM: serialización de submitExam

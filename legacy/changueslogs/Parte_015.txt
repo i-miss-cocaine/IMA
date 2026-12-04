@@ -1,0 +1,207 @@
+- Smoke local focalizado 2/2 PASS; parseo del contrato PASS; CI run 43139327739 SUCCESS, contrato 29/29 PASS en Node.js 22.
+- Backend productivo sin cambios. Apps Script/Sheets real NOT RUN; BETA-EXAM-103 Pendiente beta. C1.602 Completada.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.603 — cobertura de reentrada al inicializar CategoriasEvaluacion
+- Se añaden dos escenarios de reentrada al handler real durante insertSheet y appendRow de encabezados cuando falta CategoriasEvaluacion.
+- Las secundarias reciben EVALUATION_CATEGORY_MUTATION_LOCK_TIMEOUT; la exterior conserva una sola hoja, encabezados exactos, una categoría y un ownership activo asociado.
+- Harness local focalizado 2/2 PASS; contrato completo 22/22 PASS en runner aislado; parseo del contrato PASS.
+- El conector no expuso estados CI para el commit de pruebas (CI NOT VERIFIED). Backend productivo sin cambios. Apps Script/Sheets real NOT RUN; BETA-EXAM-104 Pendiente beta. C1.603 Completada con verificación local.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.604 — cobertura reentrante de reopenPeriodGradebook
+- Añadidas dos pruebas: reentrada durante setValue del estado Reabierto y durante appendRow de encabezados del historial vacío.
+- Ambas secundarias reciben GRADEBOOK_REOPEN_LOCK_TIMEOUT; la exterior conserva un único cambio de estado y un único evento de auditoría; lock liberado.
+- Contrato local 31/31 PASS; parseo de Code.gs y contrato PASS.
+- Backend productivo sin cambios. BETA-EXAM-055 actualizado; Apps Script/Sheets real NOT RUN. CI pendiente de resultado verificable.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.605 — cobertura reentrante de closePeriodGradebook
+- Añadidas dos pruebas: reentrada durante insertSheet y appendRow de encabezados iniciales de CierresPeriodos.
+- Ambas secundarias reciben GRADEBOOK_CLOSURE_LOCK_TIMEOUT; la exterior crea una sola hoja, encabezados y cierre; ScriptLock liberado.
+- Contrato local 24/24 PASS; parseo de Code.gs y contrato PASS.
+- Backend productivo sin cambios. BETA-EXAM-052 actualizado; Apps Script/Sheets real NOT RUN; CI pendiente de resultado verificable.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.606 — cobertura reentrante al inicializar CierresPeriodos en submitGradebookForReview
+- Se añaden dos escenarios: reentrada durante insertSheet y appendRow de encabezados cuando CierresPeriodos no existe.
+- Ambas secundarias reciben GRADEBOOK_SUBMISSION_LOCK_TIMEOUT; la exterior conserva una sola hoja, encabezados exactos y una solicitud PendienteRevision, con una apertura de Sheets y ScriptLock liberado.
+- Suite V8 aislada 30/30 PASS; parseo de Code.gs y contrato PASS. Backend productivo sin cambios.
+- BETA-EXAM-054 actualizado; Apps Script/Sheets real NOT RUN; CI pendiente de resultado verificable.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.606-R1 — corrección de aserciones cross-realm
+- CI run 43141646897 falló en una aserción deepEqual de encabezados creados dentro del VM, por diferencia de realm aunque los valores eran idénticos.
+- Se aplica Array.from antes de comparar ambos encabezados; sin cambios productivos. V8 aislado 30/30 PASS y parseo PASS; repetición CI pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.605-R1 / C1.606-R2 — normalización cross-realm en contratos de cierre/reapertura
+- La segunda ejecución CI confirmó submitGradebookForReview 30/30 PASS y detectó la misma incompatibilidad deepEqual en cobertura C1.605.
+- Se normalizan filas de encabezados en cierre y reapertura con Array.from. Sin cambios al backend; workflow completo pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.603-R1 — normalización cross-realm de encabezados de categorías
+- CI run 43141935472 pasó los contratos previos y detectó dos comparaciones deepEqual cross-realm en el contrato de CategoriasEvaluacion.
+- Se normalizan con Array.from ambas filas de encabezados. Sin cambios productivos; repetición CI pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.606-R2 — verificación CI satisfactoria
+- GitHub Actions run 43142063867, commit dbe2b29fb5b0774f1e13ffb27bb6afd3e8726999: workflow Exam-Service security local contracts SUCCESS en Node.js 22.23.4; todos los pasos PASS.
+- submitGradebookForReview 30/30; closePeriodGradebook 24/24; reopenPeriodGradebook 31/31; saveEvaluationCategory 22/22.
+- C1.606 completada local/CI; backend sin cambios. BETA-EXAM-054 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.607 — cobertura reentrante al inicializar historial de rectificaciones
+- Se añaden dos escenarios: reentrada durante insertSheet y appendRow de encabezados cuando HistorialRectificacionesNotas no existe.
+- Ambas secundarias reciben GRADE_RECTIFICATION_LOCK_TIMEOUT; la exterior conserva una hoja, encabezados y auditoría únicos, actualiza una sola calificación y libera ScriptLock.
+- Suite V8 aislada 34/34 PASS; parseo Code.gs y contrato PASS. Backend productivo sin cambios.
+- BETA-EXAM-056 actualizado; Apps Script/Sheets real NOT RUN; CI pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.607 — verificación CI satisfactoria
+- GitHub Actions run 43142345822, commit bc6ced1c1caf4be40bc47e22d18a69d17ea50079: workflow Exam-Service security local contracts SUCCESS en Node.js 22.
+- Contrato exam-service-student-grade-rectification-security 34/34 PASS; todos los pasos del job PASS.
+- C1.607 completada local/CI; backend sin cambios. BETA-EXAM-056 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.608 — cobertura reentrante de actualización de categorías
+- Se añaden dos escenarios: reentrada durante setValue del nombre y durante setValue del porcentaje en saveEvaluationCategory.
+- Las secundarias reciben EVALUATION_CATEGORY_MUTATION_LOCK_TIMEOUT; la exterior aplica solo los dos campos solicitados, no altera ownership y libera ScriptLock.
+- Suite V8 aislada 24/24 PASS; parseo Code.gs/contrato PASS. Backend productivo sin cambios.
+- BETA-EXAM-049 actualizado; Apps Script/Sheets real NOT RUN; CI pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.608 — verificación CI satisfactoria
+- GitHub Actions run 43142702283, commit 17956338ed04cb07b6612e0308ea83620173f0a7: workflow Exam-Service security local contracts SUCCESS en Node.js 22.
+- Contrato exam-service-evaluation-category-mutation-security 24/24 PASS; todos los pasos del job PASS.
+- C1.608 completada local/CI; backend sin cambios. BETA-EXAM-049 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.609 — cobertura reentrante de conformidad manual USER
+- Se añade reentrada durante appendRow de registerDocumentSignature; el fixture ahora simula lock compartido real y cuenta intentos.
+- La secundaria falla antes de abrir Sheets o consultar ownership; la exterior conserva una sola firma con documento canónico y actor verificado; retry idempotente existente permanece cubierto.
+- Harness V8 focalizado 1/1 PASS y parseo del contrato PASS. BETA-FUNC-030 añadida; backend productivo sin cambios; CI pendiente; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.609 — verificación CI de conformidad manual
+- GitHub Actions Department Scope Contract run 43143437010, commit e30c217311d81907ba82ab691a576fd3f81742bc: SUCCESS en Node.js 24.
+- Contrato USER signature ownership y todos los pasos del job PASS; harness local focalizado 1/1 PASS.
+- C1.609 completada local/CI; backend sin cambios. BETA-FUNC-030 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.610 — cobertura reentrante de solicitud de firma avanzada
+- Se añade reentrada durante appendRow de TransaccionesFirmaAvanzada; el fixture simula lock compartido y cuenta intentos.
+- La secundaria falla antes de abrir Sheets o leer Drive; la exterior conserva una sola transacción y libera ScriptLock.
+- BETA-FUNC-029 actualizado; backend sin cambios; CI pendiente; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.610 — verificación CI de solicitud de firma avanzada
+- GitHub Actions Department Scope Contract run 43143663056, commit 84c72def952552b17fe510cf7722a576ec6425b9: SUCCESS en Node.js 24.
+- Contrato USER signature ownership y todos los pasos del job PASS; harness local focalizado 1/1 PASS.
+- C1.610 completada local/CI; backend sin cambios. BETA-FUNC-029 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.611 — cobertura reentrante de configuración de proveedor de firma
+- Se añade reentrada durante setProperty de API key; el fixture simula lock compartido.
+- La secundaria recibe SIGNATURE_PROVIDER_CONFIGURATION_BUSY antes de abrir Sheets o escribir secretos; la exterior conserva una sola fila y credenciales.
+- BETA-FUNC-028 ampliada; backend sin cambios; CI pendiente; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.611-R1 — corrección del fixture de lock de proveedor
+- Se ajusta específicamente makeProviderConfigHarness para rechazar una segunda adquisición cuando el ScriptLock está retenido.
+- Harness V8 focalizado: 1/1 PASS; sin cambios productivos. CI de confirmación pendiente.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.611 — verificación CI de configuración de proveedor
+- GitHub Actions Department Scope Contract run 43144007883, commit 22be94e7ad058b4ab43a6c548f882a4b6746bb15: SUCCESS en Node.js 24.
+- Contrato USER signature ownership y todos los pasos del job PASS; harness local focalizado 1/1 PASS.
+- C1.611 completada local/CI; backend sin cambios. BETA-FUNC-028 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.612 — cobertura reentrante anti-replay de callback de firma
+- Se añade reentrada durante CacheService.put; el fixture simula ScriptLock compartido.
+- La secundaria recibe SIGNATURE_CALLBACK_SERVICE_BUSY antes de cache.get/cache.put; solo la exterior reserva requestId y registra el evento.
+- BETA-FUNC-027 ampliada; backend sin cambios; CI pendiente; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.612 — verificación CI de callback anti-replay
+- GitHub Actions Department Scope Contract run 43144355981, commit ec4a97029a208da0f3b2c1cc8a64937bec250acf: SUCCESS en Node.js 24.
+- Contrato USER signature ownership y todos los pasos del job PASS; harness local focalizado 1/1 PASS.
+- C1.612 completada local/CI; backend sin cambios. BETA-FUNC-027 Pendiente beta; proveedor PSC real y validación criptográfica real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.613 — serialización de entrega y versionado TASK
+- submitAssignment adquiere ScriptLock antes de abrir Sheets y revalida acceso del estudiante/ownership dentro del lock.
+- Reentrada rechazada con TASK_SUBMISSION_LOCK_TIMEOUT; evita filas de entrega/versiones duplicadas; retry posterior actualiza misma entrega y agrega nueva versión.
+- Harness local focalizado PASS; Task-Service security local contracts run 43145265418 SUCCESS y backup/restore run 43145265344 SUCCESS.
+- Apps Script/Sheets real NOT RUN; BETA-FUNC-021 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.614 — vigencia efectiva de asignaciones de roles/ámbitos
+- USER getInternalRoleAssignments excluye, en consultas vigentes, fechas de inicio futuras, fechas vencidas y fechas inválidas; conserva límites abiertos y el modo explícito no vigente.
+- Contrato Department Scope ampliado y ejecutado PASS; CI pendiente; sin cambios de esquema/datos productivos.
+- BETA-FUNC-031 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+[2026-11-12] C1.614 — addendum de integridad de publicación
+- La revisión compare detectó que el commit documental inicial no incluía los blobs de backend/test. Se prepara commit correctivo que incorpora ambos cambios reales.
+- CI no generado/verificable para la publicación documental inicial; no se declara PASS.
+
+
+===============================================================================
+[2026-11-12] C1.614 — cierre CI
+- Department Scope 43210592288, Identity Mapping 43210592306 y Task-Service security 43210592253: SUCCESS, todos los pasos PASS para commit e36337bcf3d57ce0210d7d372e70486c5d0a6159.
+- Vigencia efectiva de asignaciones validada localmente y en CI. BETA-FUNC-031 Pendiente beta; Apps Script/Sheets real NOT RUN.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.615 — contexto activo explícito por departamento
+- USER getUserContextScope acepta activeDepartmentId solo cuando pertenece a un ámbito departamental vigente del rol firmado; reduce departmentIds/scopes al departamento elegido y desactiva el grant institucional amplio para esa solicitud.

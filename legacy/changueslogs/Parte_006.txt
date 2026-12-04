@@ -1,0 +1,136 @@
+[2026-11-10] C1.433 — Renombre del archivo maestro de normas
+- El archivo único de normas operativas se renombra de `NORMAS_DESARROLLO_AGIL_SEGURO_CONTINUO.md` a `Normas_Desarollo.md`.
+- Se actualizan las referencias documentales, el índice y el checkpoint activo; se conserva el contenido normativo y el historial.
+- No se modifican archivos de código ni la rama base.
+
+
+[2026-11-10] C1.434 — IMA-EXEC-20261110-1621Z-01 — TASK-153: aislamiento de comentarios e historial en Task Service
+- Se corrige el acceso IDOR a comentarios y versiones de entregas; identidad/rol se derivan de la sesión firmada, la entrega se vincula con su tarea y el personal pasa por ResourceOwnership/ámbito.
+- Estudiantes quedan limitados a su propia entrega; tutores a relaciones familiares verificadas; los comentarios privados quedan ocultos para no staff y la autoría se deriva del token.
+- Se amplía tests/security/task-service-resource-ownership.test.js con contratos de aislamiento y anti-suplantación.
+- Commits de código y pruebas: 09d6ad571e8b6a7a965317239a48e27d97f2fd8e y 7270a0f24249a681ab5fd10f91a16a682ba542b0.
+- Pruebas locales no ejecutadas; CI no verificable en esta sesión. TASK-153 continúa En ejecución.
+
+
+[2026-11-10] C1.435 — IMA-GOV-20261110-1632Z-01 — NDASC v1.2: ejecución local obligatoria y separación de pruebas beta
+- `Normas_Desarollo.md` se actualiza a v1.2: toda prueba/verificación local aplicable debe ejecutarse; una tarea no puede marcarse Completada si alguna queda FAIL, BLOCKED o NOT RUN.
+- Se aclara que los casos que requieren deployment, URLs/servicios vivos, infraestructura o credenciales remotas se registran y ejecutan en fase beta, sin retrasar la implementación cuando las pruebas locales pasaron.
+- Se confirma `beta_test.txt` (raíz) como único registro beta activo; `docs/testing/PRUEBAS_FUNCIONALES_BETA.md` queda como histórico.
+- `METODOLOGIA_DESARROLLO.md` §21.1, §21.2 y §21.5 se alinean con la norma maestra.
+- Se añade BETA-FUNC-021 para validar en servicio desplegado la propiedad, privacidad y aislamiento del historial de entregas de TASK-153.
+- Validaciones documentales locales: PASS (versión, reglas de cierre, registro beta canónico, ID único y estado Pendiente beta). No se ejecutaron suites de producto; no hubo cambios de código de aplicación.
+
+[2026-11-10] C1.436 — IMA-EXEC-20261110-1658Z-01 — TASK-153 / AUD-NG-386: autenticación obligatoria en listados EXAM
+- Se retiran getAllExams y getStudentExams de PUBLIC_ACTIONS; ambos listados pasan a requerir sesión firmada y permiso de acción.
+- Se añade tests/security/exam-service-security-contract.test.js y workflow dedicado de Node 22.
+- Commit de implementación: b0e8842acb1d04cdaba175b524065b09fa9b8886.
+- Revisión del diff: PASS. Prueba local del contrato: NOT RUN; CI sin run observado al momento del checkpoint. No se declara PASS.
+- AUD-NG-386 queda mitigada parcialmente y abierta; TASK-153 continúa En ejecución. Próximo alcance: ResourceOwnership/ámbito y autorización de todas las operaciones EXAM.
+
+[Actualización C1.436] GitHub Actions run 42859343859 — Exam-Service security local contracts: PASS; job exam-security-contracts. El contrato ejecutó las aserciones de autenticación e identidad estudiantil en Node 22. Prueba local en entorno de desarrollo: NOT RUN; CI no sustituye esa ejecución. AUD-NG-386 permanece abierto y TASK-153 En ejecución.
+
+[2026-11-10] C1.437 — IMA-EXEC-20261110-1705Z-01 — EXAM: listado docente con identidad firmada
+- getAllExams exige identidad verificada y filtra para Profesor por el propietario derivado de claims firmados; se ignora payload.profesorId.
+- Se amplía el contrato de seguridad con casos de identidad ausente, manipulación del payload, propietario docente propio/ajeno y rol administrativo autorizado.
+- Commit: 8f1063028c6b4d53cdbb62038b100bb9d651d609. Revisión del diff PASS; prueba local NOT RUN; workflow CI run 42859943846 en curso al checkpoint.
+- AUD-NG-386 y TASK-153 permanecen abiertos/En ejecución por integración pendiente de ResourceOwnership, ámbitos y mutaciones.
+
+[Actualización C1.437] GitHub Actions run 42859943846 — Exam-Service security local contracts: PASS; el contrato confirmó autenticación, identidad firmada y filtro de propiedad docente. Prueba local en entorno de desarrollo: NOT RUN; CI no la sustituye. AUD-NG-386 sigue abierto; TASK-153 En ejecución.
+
+[2026-11-10] C1.438 — IMA-EXEC-20261110-1715Z-01 — TASK-153 / EXAM: ResourceOwnership en listados y actividad docente
+- EXAM incorpora contexto de identidad firmada, ámbito activo y adaptador ResourceOwnership. getAllExams y getTeacherExamActivity filtran por propietario docente y ámbito institucional/departamental; el payload no determina la identidad.
+- Se añade tests/security/exam-service-departmental-access.test.js y se actualiza el workflow para ejecutar ambos contratos EXAM.
+- Commits de implementación/pruebas: 185c1f2, f4adcb5, 00c24e9 y 0b23710c0b732fcf37f7c39bf2e6e82a2b608789.
+- GitHub Actions run 42863062888 PASS: contrato de autenticación y contrato de aislamiento departamental/tenant. Tres runs previos fallaron por fixtures/harness incompletos; corregidos antes del PASS final.
+- Prueba local NOT RUN; beta BETA-FUNC-022 permanece Pendiente beta. TASK-153 En ejecución; AUD-NG-386 abierto por endpoints restantes y ciclo de propiedad.
+
+[2026-11-10] C1.439 — IMA-EXEC-20261110-1740Z-01 — TASK-153 / EXAM: lecturas de estudiante/tutor con identidad y propiedad
+- Se protegen getStudentExams, getExamQuestions y getExamResult: perfil de estudiante derivado de Usuarios, asignación académica, ámbito departamental y ResourceOwnership. Tutor/Padre/Responsable limitado por vínculo verificado en RelacionesFamiliares y ámbito del estudiante.
+- Contratos sintéticos ampliados para identidad manipulada, grado/sección manipulados, acceso a pregunta/resultado ajeno, tutor vinculado/no vinculado.
+- Parseo y contrato de comportamiento local aislado: PASS. GitHub Actions runs 42866518036 y 42866358902: PASS. El run 42866518036 pasó en el HEAD exacto de limpieza ac9e65c18cdb7a33a9776d0c232d7429ec2ab978.
+- BETA-FUNC-022 sigue Pendiente beta. TASK-153 En ejecución; AUD-NG-386 abierto por submitExam, createExam/ownership y mutaciones.
+
+[2026-11-10] C1.440 — IMA-EXEC-20261110-1750Z-01 — TASK-153 / EXAM: submitExam con identidad y propiedad
+- submitExam deriva el UserID de claims firmados, valida estudiante/perfil, examen activo, asignación, ResourceOwnership, IDs de preguntas y límite de intentos.
+- Contrato local de envío/parseo PASS; GitHub Actions run 42867761346 PASS en los contratos de autenticación y aislamiento departamental.
+- Fallos intermedios de sintaxis/fixture corregidos antes del PASS final. BETA-FUNC-022 sigue Pendiente beta; createExam/ownership y mutaciones pendientes.
+
+
+[2026-11-10] C1.441 — IMA-EXEC-20261110-1756Z-01 — TASK-153 / EXAM: createExam con ownership y rollback
+- createExam exige identidad firmada y departamento dentro del ámbito verificado; registra ResourceOwnership antes del examen y preguntas, ignora profesorId enviado por cliente y compensa escrituras parciales ante errores capturables.
+- Contratos locales aislados y parseo PASS; GitHub Actions run 42870106305 PASS en ambos contratos EXAM. Run intermedio 42869895990 falló por fixture sin hoja de ámbitos; fixture corregido.
+- BETA-FUNC-022 Pendiente beta. TASK-153 En ejecución; AUD-NG-386 abierto por mutaciones restantes.
+
+[2026-11-10] C1.442 — IMA-EXEC-20261110-1808Z-01 — TASK-153 / AUD-NG-386: corrección de overrides en mutaciones EXAM
+- Se eliminan las declaraciones legacy duplicadas de gradeExamSubmission y deleteExamSubmission que prevalecían sobre los handlers protegidos.
+- El contrato de seguridad exige una única declaración y el guard de autorización correspondiente en updateExamStatus, updateExam, deleteExam, gradeExamSubmission y deleteExamSubmission.
+- Commits: c0bbf6bb26ad1459da40b7759b52b6f61f328b3f (código) y 798553ae147818659d176864b299c608808f9e5d (contrato).
+- Revisión estática y conteo de declaraciones: PASS. Pruebas locales: NOT RUN. CI: sin check visible; no se declara PASS.
+- AUD-NG-386 permanece abierto; TASK-153 En ejecución. BETA-FUNC-022 sigue Pendiente beta.
+
+
+[2026-11-10] C1.443 — IMA-EXEC-20261110-TASK153-01 — TASK-153 / TASK-Service ownership y aplicabilidad DEVELOPER
+- Se protege getStudentTasks por ResourceOwnership del estudiante/tutor y por intersección de ámbito cuando consulta personal.
+- Las lecturas directas de entregas verifican propiedad; getSubmissionDocumentPreviewUrl delega al guard compartido READ_CONTENT y rechaza enlaces ambiguos.
+- Task-Service CI run 42874101082 PASS; EXAM CI run 42872609050 PASS (corrección de evidencia C1.442). Pruebas locales en este entorno NOT RUN.
+- DEVELOPER no requiere ABAC departamental como plano de control; su fallback authRole permanece en AUD-NG-082/TASK-645, P0 Pendiente.
+- BETA-FUNC-021 ampliada y pendiente; TASK-153 sigue En ejecución.
+
+
+[2026-11-10] C1.444 — IMA-EXEC-20261110-1815Z-01 — TASK-153 / TASK Service: accesos directos
+- assertTaskServiceStudentCanAccessTask exige ámbito departamental y ResourceOwnership; getTaskServiceSubmissionAccess_ hereda la protección para entregas, comentarios y versiones.
+- getSubmissionDocumentPreviewUrl delega en el guard READ_CONTENT y rechaza vínculos ambiguos archivo-entrega.
+- Contrato sintético añadido y revisión estática de 10 condiciones PASS; ejecución Node local no reportada, sin declaración de PASS dinámico. No hay checks CI visibles para el commit final.
+- Beta/despliegue queda para la fase beta y no bloquea desarrollo. TASK-153 sigue En ejecución.
+
+
+[2026-11-10] C1.445 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / TASK Service: ownership de aulas y hardening de archivos legacy
+- Aulas `AULA_VIRTUAL` y mutaciones de publicaciones/materiales revisadas; administración también debe pasar guard de aula o alcance institucional de General.
+- `readLegacyDocument` valida sesión, metadatos activos/únicos, tarea padre única y propiedad/ámbito antes de leer Drive.
+- `getMultiPartFolderFiles` queda deshabilitado con `LEGACY_FOLDER_ENUMERATION_DISABLED`; no enumera carpetas por ID arbitrario.
+- Contratos añadidos para acceso permitido/denegado, metadatos/tareas ambiguos y bypass administrativo. 14 aserciones estáticas PASS; Node local NOT RUN; CI sin checks visibles.
+- BETA-FUNC-021 ampliada; Pendiente beta, no bloquea desarrollo.
+- Commits: e7d036abad8ef6cecc19252057b2f4888a29dbd2; 6024d318162fe1f758f194ac00c1f23fea803076; 176c5b08974a8a44f1314ea8e65f3ca371541e77; 742fe9576062108c857cfb3e00fd0de59b5ef4a4; 2d5526565a8332cbbed8e80c92ab5427b2deb7cb; f71bebc496ffb6487cdefc3701d1f24043649bd3; dee57ca34414c591f4d8bb6342c2567a9bdb8a33; 87dbe7ecf4b3eaab69fc473d7a06df966f86b24c.
+
+
+[2026-11-10] C1.446 — IMA-EXEC-20261110-C1.446-02 — TASK-153 / ACADEMIC expediente y relaciones de tutoría
+- Se exige ResourceOwnership/ámbito del estudiante para acceso propio y de tutores; cuenta activa única por PersonaID y relación vigente.
+- getStudentGuardians/saveStudentGuardian/unlinkStudentGuardian verifican expediente antes de leer PII o cambiar relaciones.
+- Department Scope Contract runs 42876302825 y 42876368270 PASS; Task-Service run 42876334741 PASS; backup/restore 42875483013 PASS. Pruebas locales NOT RUN.
+- BETA-FUNC-023 ampliada; Pendiente beta.
+
+
+[2026-11-10] C1.447 — IMA-EXEC-20261110-1825Z-02 — ACADEMIC: ownership en expedientes SELF/GUARDIAN, relaciones e informes
+- Acceso SELF/GUARDIAN ahora exige ResourceOwnership; tutores resuelven el ámbito de la cuenta activa del estudiante vinculado.
+- getStudentGuardians/saveStudentGuardian/unlinkStudentGuardian validan RBAC y expediente; se impide editar un responsable compartido sin acceso a todos sus expedientes activos.
+- Búsqueda de duplicados e informes PII filtran por ownership; se corrige PersonaID→UserID y fechaNacimiento.
+- Cola de admisiones y cambios de estado se filtran por propiedad; intake público no asignado queda reservado a scope institucional; documentos de solicitud usan la misma guarda.
+- Contratos sintéticos añadidos; 15 aserciones estáticas PASS; Node local NOT RUN; CI sin checks visibles. BETA-FUNC-023/024 Pendiente beta.
+- Pendiente: conversión de admisión a expediente con ownership atómico y restantes endpoints de admisión.
+- Commits: 3d3d0015cbdd67a715a9fe60385fd82664e2f34d; b113a6f88b338c63f04ecc3531cd9efa85b8b257; 42ca04bad4209760bb883a20b0286a59b8054df9; 5874fa64f615f1dd1d691f60aea3e0b9ee9417b6; ea178e9ff2b70da97573a32a47bac650ef415fa0; 19a64b518ec4eee24b6f0c25b775f43e0058b90f; c77088ad8abd721453ebd3b3b92700ff9575cc86; df644f9a87838450a74f168e310ca423992b2be8; 9b7e619252f8c3489ea05980b58e570d1942148c; 1df0394c1953e19a7e67a8331aa4eebae8c795d2; 2ae88b8fca460911ed2e8f555b3cca9bf6a4a6ce; 589873ae6659c735c4a9ce8fd7ca61aba5224e77.
+
+
+[2026-11-10] C1.455 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: aprobación local de conversión y concurrencia
+- Se corrigió una segunda TDZ en `registerStudentEnrollmentInternal_`: la rama de matrícula ordinaria ahora lee `_chargeReference` y no la variable `chargeReference` durante su propia inicialización.
+- Se amplió el contrato ACADEMIC para verificar el orden de adquisición del ScriptLock, la liberación en `finally` y el rechazo de solicitudes contenciosas antes de acceder a hojas.
+- GitHub Actions run 42889702855 SUCCESS: contratos de alcance departamental, expedientes/admisión ACADEMIC, ACCOUNTING y ResourceOwnership ABAC; pruebas cliente de voucher; sintaxis de servicios User/Academic/Accounting y `js/student.js` PASS.
+- El primer intento del contrato de lock (run 42889622852) detectó un escape incorrecto en el fixture; se corrigió y el run posterior completo terminó SUCCESS.
+- No se ejecutó despliegue ni se accedió a servicios/datos reales. Las pruebas de despliegue se reservan para beta.
+- TASK-153 sigue En ejecución y AUD-NG-386 abierto por el alcance departamental restante; este avance solo cierra la verificación local del subflujo de conversión ACADEMIC.
+- Commits: 3bb1d3b7dfc9c4d0259d6a124f353d46b0f38a13; 91c17ba2bddc7cf4e9d35316b877ae7034898907; ad44dde863065b2a2dc54580ee5a393f43d4570e.
+
+
+[2026-11-10] C1.456 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: seguridad de entrevistas y agenda
+- `scheduleAdmissionInterview` ahora protege con ScriptLock el chequeo de solapamiento y la inserción; solicitudes contenciosas fallan sin leer ni escribir la agenda.
+- `recordInterviewOutcome` verifica identidad/ámbito antes de resolver entrevista; comprueba ownership de la solicitud antes de leer detalles y permite mutación solo al evaluador asignado o manager autorizado, bajo lock.
+- Contrato local cubre solapamientos, intervalos adyacentes, lock ocupado, orden de autorización/lectura, denegación sin mutación y actualización autorizada.
+- GitHub Actions run 42890756763 SUCCESS: contratos ACADEMIC, Department Scope, ACCOUNTING y ResourceOwnership ABAC; sintaxis de servicios User/Academic/Accounting y cliente estudiantil PASS.
+- Sin despliegue ni datos reales; concurrencia simulada con lock/fixtures locales. TASK-153 permanece En ejecución y AUD-NG-386 abierto por el resto de requisitos.
+- Commits: eb0bc0f6d8dc44d07d9ba79778194fd3cf223ad2; 0901d2b0e4d129123461a6219cdbb138cbc9e7a2; dc993865cbb07266e138d4702bd1c9c638c379e4.
+
+
+[2026-11-10] C1.457 — IMA-EXEC-20261110-1825Z-02 — TASK-153 / ACADEMIC: evaluaciones de admisión
+- `saveAdmissionEvaluation` serializa generación de ID y append mediante ScriptLock, con liberación en finally.
+- El evaluador y el rol del evento EVALUATION_SAVED provienen de `ctx.actor` verificado; no se acepta `payload.authRole` para auditoría.
+- Contrato local cubre append bajo lock, identidad/rol verificados, liberación y rechazo de solicitudes contenciosas sin lectura/escritura.
+- GitHub Actions run 42891200883 SUCCESS: contratos ACADEMIC, Department Scope, ACCOUNTING, ResourceOwnership ABAC y voucher client; sintaxis User/Academic/Accounting y `js/student.js` PASS.

@@ -1,0 +1,135 @@
+===============================================================================
+
+
+===============================================================================
+C1.721 — IMA-ITER-20261130-021 — PERFILES DE MAPEO CON UNA SOLA AUTORIZACIÓN
+===============================================================================
+- importMappingProfileContext_ consolida identidad y permiso mediante una única acción USER authorizeAccountingImport; el flujo normal de importación reutiliza el contexto autorizado en el preflight.
+- Commit 3d7bc28a5d39f39ae8f428f67925a324d5f5771e; GitHub Actions run 46536406460 SUCCESS: 274/274 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución; no se crea checkpoint de cierre.
+===============================================================================
+
+
+===============================================================================
+C1.722 — IMA-ITER-20261130-022 — PERMISOS DE IMPORTACIÓN LOCALES
+===============================================================================
+- ACCOUNTING elimina la consulta remota authorizeAccountingImport. Los flujos de preview, escritura de migración y perfiles resuelven sesión una vez y verifican importDataWithColumnMapping en MatrizPermisosRoles local; el preflight reutiliza el actor ya autorizado.
+- Commit dd88eda74a26980dbeeaee53647ac129f02c6d7d; GitHub Actions run 46536896759 SUCCESS: 277/277 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución. La identidad de sesión se sigue resolviendo una vez; no se aceptan roles o IDs suministrados por el cliente.
+===============================================================================
+
+
+===============================================================================
+C1.723 — IMA-ITER-20261130-023 — IMPORTACIONES SIN AUTORIZACIÓN REMOTA
+===============================================================================
+- ACCOUNTING elimina las llamadas USER authorizeAccountingImport. Preview, escritura, perfiles y preflight resuelven una sesión una vez y usan MatrizPermisosRoles local para importDataWithColumnMapping.
+- Commit dd88eda74a26980dbeeaee53647ac129f02c6d7d; CI 46536896759 SUCCESS: 277/277 Node.js, nueve node --check y git diff --check.
+- Se conserva commit paralelo 3c83179d7a9e289bc3adc70c245598a1476992b6 (Academic merge preview con scope verificado), CI 46536621759 SUCCESS.
+- TASK-153 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+C1.724 — IMA-EXEC-20261130-015 — FAIL-CLOSED PARA REFERENCIAS SIN CONCESIÓN
+===============================================================================
+- ACADEMIC y ACCOUNTING ya no aprueban referencias cross-department basándose solo en allowlists de campos/documentos y ámbito local; ambos adaptadores deniegan cuando no pueden verificar una concesión vigente, revocación y auditoría durable.
+- Se preserva NDASC 1.6 §17.8: no se añade una autorización interservicio ni secretos personalizados. Se amplían los contratos para exigir denegación segura.
+- La función de referencias compartidas sigue incompleta: no existe ledger local consistente con revocación inmediata y auditoría por lectura en los servicios consumidores. TASK-153 permanece En ejecución; no se emite C3.018.
+- Node CLI local NOT RUN por fallo DNS al clonar github.com. CI pendiente para el nuevo commit.
+===============================================================================
+
+
+===============================================================================
+C1.725 — IMA-EXEC-20261130-015 — REFERENCIAS CONCESIONADAS EN USER
+===============================================================================
+- Se sustituye el bloqueo temporal C1.724 por evaluación explícita en USER solo en la rama cross-department de ACADEMIC/ACCOUNTING. Se reutiliza el sessionToken existente; no hay login adicional, HMAC ni secreto compartido.
+- USER comprueba ownership/tenant, política, concesión exacta, vigencia y revocación, y persiste la auditoría bajo el mismo ScriptLock que las mutaciones create/revoke. Consumidores validan grantId/auditEventId y listas exactas antes de devolver metadatos allowlisted.
+- La llamada directa no es un prompt ni un mecanismo que impida comunicación; implementa la autorización de datos requerida en el límite de USER según NDASC §17.8. TASK-153 permanece En ejecución.
+- Node CLI local NOT RUN por DNS. GitHub Actions run 46548825931 SUCCESS: 277/277 pruebas Node.js, nueve node --check y git diff --check PASS (Node.js 24.22.3).
+===============================================================================
+
+
+===============================================================================
+C1.726 — IMA-EXEC-20261130-015 — OWNERSHIP DE DOCUMENTOS ESCOLARES
+===============================================================================
+- generateSchoolDocument exige identidad autenticada y ownership activo/único del estudiante en el tenant/departamento. Documentos genéricos requieren ámbito institucional amplio. SolicitudID debe pertenecer al mismo expediente; SolicitanteUserId se fija al actor autenticado.
+- La comprobación de ownership se repite dentro del lock antes de crear el PDF. verifySchoolDocumentByCUV aplica el mismo alcance antes de Drive, oculta fuera de ámbito y minimiza la respuesta para no exponer DatosJSON, IDs personales, Drive IDs, tokens ni IPs; registra el evento de lectura.
+- Node CLI local NOT RUN por DNS; CI y BETA de Drive real pendientes.
+===============================================================================
+
+
+C1.726-A — GitHub Actions 46549847750: sintaxis (9) y diff-check PASS; Node 282/285. Tres fallos de fixture por SPREADSHEET_ID ausente en tests nuevos; se corrige el contexto de pruebas, sin modificar lógica de producción. Re-ejecutar CI.
+
+C1.726-A2: se completa SPREADSHEET_ID en el segundo fixture CUV; sin cambios de producción. CI pendiente.
+
+
+C1.726 — VERIFICACIÓN FINAL: GitHub Actions 46550155782 SUCCESS; 285/285 Node tests, 9 node --check y git diff --check PASS. Los fallos anteriores fueron fixtures sin SPREADSHEET_ID, ya corregidos. BETA de Drive real pendiente.
+
+
+=============================================================================
+C1.731 — IMA-ITER-20261201-015 — PERMISO EXPLÍCITO EN AUTOSERVICIO LABORAL
+=============================================================================
+- Hallazgo TASK-153: getEmployeeSelfServicePortal estaba expuesto como acción del servicio y aparecía en employeeScopeActions, pero su endpoint no invocaba validateRolePermission. El allowlist interno de roles no sustituye el permiso dinámico por operación.
+- Corrección: el endpoint exige validateRolePermission(actor, "getEmployeeSelfServicePortal", input) antes de leer hojas; para personal administrativo reutiliza el actor ya verificado al comprobar ownership departamental, evitando una segunda resolución innecesaria de identidad.
+- Pruebas contractuales: denegación antes de leer datos si falta permiso; usuario propio no puede sustituir targetUserId; personal solo accede al expediente dentro del ámbito; identidad verificada se reutiliza; IDs de usuario ambiguos fallan cerrados.
+- HEAD de entrada: 809f36f496caf02d81df92ee591aefe00db7049e. CI base 46658952609 SUCCESS: 501/501 pruebas Node.js, diez node --check y git diff --check PASS.
+
+C1.731-A — El run 46695155307 ejecutó 506 pruebas: 501 PASS y cinco fallos del nuevo contrato porque el extractor VM incluyó la inicialización global de Apps Script (PropertiesService), no por el comportamiento del endpoint. Se ajusta el límite del extractor para aislar solo la función bajo prueba; se conservan todos los escenarios.
+
+C1.731-A2 — El run 46695378016 ejecutó 506 pruebas: 502 PASS y cuatro fallos del fixture, porque al aislar la función no se definió SPREADSHEET_ID. Se agrega SS-1 sintético al contexto de pruebas; no cambia código de producción ni reduce cobertura. Run 46695555506 SUCCESS: 506/506 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.732 — IMA-ITER-20261201-015 — PERMISOS POR OPERACIÓN EN AUTOSERVICIO LABORAL
+=============================================================================
+- Hallazgo TASK-153: cinco acciones públicas de ACCOUNTING incluidas en employeeScopeActions no comprobaban el permiso dinámico en sus propios endpoints: getStaffAttendanceLogs, getEmployeeLoansAdvances, recordStaffCheckIn, getLeaveVacationRequests y getVacationRequests. getLoanAmortizationSchedule delegaba en la acción de listado y no exigía su permiso específico.
+- Corrección: los endpoints verifican validateRolePermission con su acción exacta antes de consultar datos; getLoanAmortizationSchedule propaga su nombre de acción al lector compartido. recordStaffCheckIn vuelve a verificar identidad, institución y permiso después del lock antes de escribir. Las consultas de asistencia/préstamos reutilizan el actor ya verificado al validar ownership.
+- Contrato ampliado: siete escenarios para denegación antes de lecturas, permiso específico de amortización y revocación bajo lock sin escritura.
+- HEAD de entrada: e15ae3dd1d262a55501c0917d3746f8c7479e85b. CI 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. Clone local NOT RUN por fallo DNS; runner GitHub Actions ejecutó Node.js 24.
+
+
+=============================================================================
+C1.733 — IMA-ITER-20261201-015 — PERMISO EN HISTORIAL LEGAL INTERDEPARTAMENTAL
+=============================================================================
+- Hallazgo TASK-153: getLegalDocumentAcceptances permite consulta de aceptación de otro usuario cuando el actor tiene ámbito institucional global y el usuario pertenece al tenant, pero no exigía el permiso dinámico de la acción catalogada getLegalDocumentAcceptances.
+- Corrección: las consultas cross-user requieren validateRolePermission("getLegalDocumentAcceptances", payload) antes de leer AceptacionesPoliticas. Se conserva el autoservicio del historial propio sin exigir un permiso institucional adicional; el control de tenant y ámbito global permanece intacto.
+- Pruebas nuevas: cross-user con permiso denegado no lee la hoja de aceptaciones; consulta propia sigue disponible incluso sin permiso cross-user.
+- HEAD de entrada: 9c09b19fb1ea20a9647496a80f4ea5c8ee1ea6f2. CI C1.732 run 46695868619 SUCCESS: 513/513 Node tests, diez node --check y git diff --check PASS. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.734 — IMA-ITER-20261201-015 — AUTORIZACIÓN DE DESPACHO DOCUMENTAL
+=============================================================================
+- Hallazgo TASK-153: los flujos de registro, reintento, revocación y consulta de bandeja documental dependían de identidad y ámbito departamental, pero no exigían el permiso dinámico de cada acción catalogada.
+- Corrección: getDocumentDeliverySenderContext_ acepta acción y valida permiso específico. registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, getDepartmentalOutbox/getMyDepartmentalOutbox y revokeDepartmentalDocumentDeliveryLink exigen su acción. Registro y revocación revalidan actor, permiso e institución bajo lock; el despacho vuelve a validar autorización antes de notificar y antes de persistir el resultado.
+- Registro revalida ownership y snapshot del documento dentro del lock para impedir crear entregas sobre una versión o ámbito que cambió desde la comprobación inicial.
+- Contrato nuevo tests/contracts/user-document-delivery-permission.contract.test.js: denegación de las cinco rutas antes de abrir hojas, revocación del permiso bajo lock sin lectura/escritura y rechazo de despacho antes de notificación si cambia la autorización.
+- HEAD de entrada: 972ebb1647c41fb74e19b336e6851c151d880930. CI C1.733 run 46696333214 SUCCESS: 515/515 Node tests, diez node --check y git diff --check PASS. CI de C1.734 pendiente tras commit.
+
+
+=============================================================================
+C1.735 — IMA-ITER-20261201-015 — REVALIDACIÓN DE SOLICITUDES LABORALES
+=============================================================================
+- Hallazgo: submitVacationRequestCore_ llamaba getVerifiedAccountingIdentity_ otra vez bajo lock, pero el helper reutilizaba __imaVerifiedAccountingIdentity ligado al sessionToken; por ello no garantizaba una revalidación real ni comparaba usuario/membresía/tenant con el actor que pasó el preflight.
+- Corrección: se invalida el caché de identidad al entrar al lock, se vuelve a verificar sesión y se comparan userId, rol, institutionId y membershipId antes de validar permiso y ownership otra vez. Un cambio de actor falla cerrado sin leer snapshot ni escribir solicitud.
+- Eficiencia/contexto: getEmployeeResourceAccessIndex_ pasa el actor ya verificado a assertEmployeeExpedienteScopeAccess_, evitando una verificación redundante por cada expediente.
+- Contratos añadidos a accounting-session-context-reuse.contract.test.js: reutilización del actor por cada ownership, rechazo de identidad cambiada bajo lock y revocación de permiso bajo lock sin escritura.
+- HEAD de entrada: 861981f702e97f4134aaf2bbd8fd42aaff3ff045. CI C1.734 run 46697332878 SUCCESS: 522/522 Node tests, diez node --check y git diff --check PASS. CI C1.735 pendiente tras commit.
+
+
+=============================================================================
+C1.736 — IMA-ITER-20261201-015 — PERMISOS EN IMPORTACIÓN DE CATÁLOGO Y ACTIVOS DE RECEPCIÓN
+=============================================================================
+- Hallazgo: importCatalogItems comprobaba allowlist de roles, pero no el permiso dinámico importCatalogItems ni la identidad/permiso frescos bajo lock. getPurchaseReceiptAssetCandidates delegaba en purchaseQuotationAccess_ (rol y ámbito) sin exigir el permiso específico catalogado.
+- Corrección: importCatalogItems exige validateRolePermission antes de abrir hojas, invalida la identidad cacheada bajo lock, compara userId/rol/institución/membresía y revalida permiso antes de preparar o escribir el catálogo. Usa el actor revalidado para construir registros. getPurchaseReceiptAssetCandidates exige permiso específico antes de consultar la recepción.
+- Contrato nuevo tests/contracts/accounting-catalog-import-permission.contract.test.js: permiso ausente sin abrir hojas/lock, revocación bajo lock sin preparación, identidad cambiada sin escritura y lectura de candidatos denegada antes de acceder a la recepción.
+- HEAD de entrada: c9309dba4ff9b795453a72c1c94f185d152c1fa0. CI C1.735 run 46697723613 SUCCESS: 525/525 Node tests, diez node --check y git diff --check PASS. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS.
+
+C1.736-A — El run 46698176063 ejecutó 529 pruebas: 527 PASS y dos fallos del fixture por no definir SPREADSHEET_ID. El código alcanzó la apertura de hoja tras permiso inicial concedido; se agrega el ID sintético SS-1 al harness. No cambia producción ni se reduce cobertura; repetir CI.
+
+
+=============================================================================
+C1.737 — IMA-ITER-20261201-015 — REVALIDACIÓN DE PERFILES DE MAPEO
+=============================================================================
+- Hallazgo: saveImportMappingProfile validaba permiso de importación antes de adquirir el lock, pero utilizaba el actor/contexto inicial al escribir sin refrescar sesión ni permiso bajo lock.
+- Corrección: al entrar al lock invalida __imaVerifiedAccountingIdentity, vuelve a resolver importMappingProfileContext_ y compara userId, rol, institución y membershipId. La escritura solo continúa con identidad y permiso vigentes.

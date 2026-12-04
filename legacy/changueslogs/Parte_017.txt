@@ -1,0 +1,198 @@
+- Contrato con getUserRoleMembershipState_ y resolveUserRoleMembership_ reales, reloj fijo y dos membresías: límites exactos inclusivos; inicio futuro, fin epoch 0 y fechas inválidas excluyen la membresía afectada sin invalidar la otra.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.631; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- C1.631 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.632 — unicidad y transiciones de membresías RBAC
+- Roles duplicados activos para un mismo usuario/tenant no producen membresías resolubles. Cambiar Director→Auditor invalida claim anterior y habilita solo el nuevo claim.
+- MembershipID duplicado globalmente se rechaza sin afectar otra membresía única; listado filtra usuario e institución.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.632; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- C1.632 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.633 — vinculación de sesión, institución y membresía
+- Contrato con verifySessionToken y getUserContextScope reales: sesión local válida; otra institución y claim con InstitutionID intercambiado denegados; revocación de membresía y cuenta inactiva invalidan sesión.
+- Contexto autenticado conserva únicamente DEP-A. HMAC/decodificación controlados por fixture; resolución de membresía y usuario productiva.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.633; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; beta HMAC/CacheService/Sheets real Pendiente.
+- C1.633 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.634 — revocación persistente y logout seguro
+- Hallazgo: CacheService (6 h máximo y no persistente garantizado) se usaba para revocar tokens de 24 h; switchActiveRole solicitaba TTL superior al límite. logoutUser confiaba en userId/sessionId del payload.
+- Corrección: ledger persistente SesionesRevocadas con retención 24 h + 60 s; verifySessionToken consulta el ledger y falla cerrado ante esquema inválido; CacheService solo acelera.
+- switchActiveRole revoca persistentemente la sesión anterior. logoutUser usa SessionID de claims firmados e ignora identificadores del cliente; logout de sesión actual no revoca otros dispositivos.
+- Contrato V8 aislado PASS, incluidos C1.621–C1.634; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets/CacheService/HMAC real Pendiente beta.
+- Migración: revocaciones históricas perdidas de caché no recuperables; validar tokens históricos en rollout.
+- C1.634 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.635 — autorización y compatibilidad del ledger de revocación
+- validateRolePermission deniega revokeUserSession a Director sin grant dinámico y permite Administrador por wildcard. logoutUser público deriva SessionID de claims y no acepta IDs falsificados.
+- Tokens legacy role-only sin MembershipID siguen compatibles y son revocables por el ledger. Registros expirados se purgan; fechas inválidas fallan cerradas.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.635; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- C1.635 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.636 — integridad del ledger persistente
+- ScriptProperties sentinel registra que SesionesRevocadas ya fue inicializado. Si falta la hoja después de inicialización, verifySessionToken falla cerrado.
+- Contrato simula ledger perdido/restaurado y confirma que no hay rutas cache-only en logout/cambio de rol.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.636; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets/PropertiesService real Pendiente beta.
+- C1.636 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.637 — migración controlada de sesiones históricas
+- Se define LEGACY_SESSION_CUTOFF como fila opcional de EstadoRevocacionSesiones: ausente preserva compatibilidad; epoch configurado invalida tokens iat anterior/igual; tokens posteriores se aceptan; valor inválido falla cerrado. C1.639 lo comparte con todos los consumidores.
+- El cutoff no se activa automáticamente; el responsable de rollout puede decidir reautenticación general. Revocaciones cache-only perdidas no son recuperables.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.637; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; ScriptProperties/rollout real Pendiente beta.
+- C1.637 completada; T153-S02 sigue En ejecución.
+===============================================================================
+
+ 
+===============================================================================
+[2026-11-12] C1.638 — autorización efectiva de ámbitos en servidor
+- Contrato productivo validateRoleScopeAccess/getUserContextScope: Director y Auditor aislados por membresía; activeDepartmentId reduce ámbito; asignación INSTITUCION permite alcance institucional explícito; selección activa lo restringe; revocación independiente.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.638; sintaxis backend/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- C1.638 completada; T153-S02 sigue En ejecución hasta matriz de trazabilidad.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.639 — revocación transversal de sesiones
+- Contrato local ejecutó verifySessionToken de ACADEMIC, ACCOUNTING, TASK y EXAM contra ledger compartido. Verificó revocación de SessionID, revocación user-wide, login posterior, cutoff de migración y ledger faltante fail-closed.
+- Fixtures aislados; revocación user-wide aplicada al usuario sintético dedicado U-CROSS-USER.
+- Contrato completo V8 aislado PASS, C1.621–C1.639; sintaxis de cinco servicios y contrato PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; validación real entre despliegues Pendiente beta.
+- C1.639 completada; T153-S02 sigue En ejecución a la espera de matriz de trazabilidad.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.639 — revocación persistente compartida entre servicios
+- Hallazgo: cachés de revocación de ACADEMIC/ACCOUNTING/TASK/EXAM eran independientes de USER; revocación USER no se propagaba.
+- USER persiste SesionesRevocadas y EstadoRevocacionSesiones; los cuatro consumidores verifican SessionID, user-wide cutoff, expiración y cutoff legacy compartido; ledger ausente después de inicialización falla cerrado.
+- C1.637: el cutoff global se traslada a fila LEGACY_SESSION_CUTOFF del estado compartido.
+- Contrato completo V8 aislado PASS, incluidos C1.621–C1.639; sintaxis cinco servicios/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real multi-proyecto Pendiente beta.
+- C1.639 completada; T153-S02 sigue En ejecución hasta revisión de trazabilidad y rollout.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.640 — cierre T153-S02 por trazabilidad
+- Se revisaron los requisitos originales y evidencias C1.614–C1.639.
+- Cobertura: relaciones usuario/roles/responsabilidades/ámbitos, vigencia/revocación, multirol/multidepartamento, contexto activo, capacidades/RBAC, selector multirol y revocación transversal.
+- T153-S02 se marca COMPLETADA para implementación/contratos aislados. Beta real multi-proyecto sigue Pendiente; TASK-153 global continúa En ejecución.
+- Siguiente unidad: T153-S01, inventario/reconciliación de catálogos. T153-S03/S04 esperan S01.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.641 — inventario técnico T153-S01
+- Revisión USER CatalogoDepartamentos, ACADEMIC DepartamentosAcademicos, consumidores ACADEMIC/ACCOUNTING, AsignacionesAmbitosRoles y ResourceOwnership.
+- No hay FK, clave estable compartida, jerarquía ni autoridad institucional única demostrada; los catálogos tienen semánticas/consumidores distintos.
+- No fusionar, renombrar ni migrar; no inferir propiedad por nombre/actor/grado/sección/rol.
+- T153-S02 completada en C1.640; T153-S01 inventario técnico completado pero mapeo/autoridad institucional pendiente. S03/S04 no elegibles.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.642 — vinculación exacta de ámbitos en ACADEMIC/ACCOUNTING/TASK/EXAM
+- Hallazgo: los helpers locales filtraban por usuario/rol sin comprobar MembershipID/InstitutionID firmados ni responsabilidad activa; no aplicaban activeDepartmentId.
+- Corrección: los cuatro servicios ahora validan identidad/claim, membresía/tenant/rol exactos, responsabilidad activa, AssignmentID único, fechas fail-closed y selección activa de departamento. Legacy sin membresía solo puede leer filas sin vínculo tenant/membresía.
+- Contrato V8 aislado PASS; sintaxis USER, ACADEMIC, ACCOUNTING, TASK, EXAM y test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- C1.642 completada local; T153-S02 reabierta En ejecución hasta inventariar lectores restantes.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.643 — contexto de ámbito y consulta de configuración
+- ACADEMIC contextual access ahora delega en el lector ligado a sesión/membresía; elimina el bypass por UserID/ScopeType/Estado.
+- USER getUserScopeConfig devuelve contexto efectivo para autconsulta y exige permiso + MembershipID explícita para consultas administrativas multirol.
+- Contrato C1.643 PASS; sintaxis de servicios/test PASS.
+===============================================================================
+
+===============================================================================
+[2026-11-12] C1.644 — firmante de firma avanzada ligado a membresía
+- El firmante staff se resuelve por membresía activa exacta; multirol requiere firmanteMembershipId y firmanteRoleId. La asignación debe coincidir en institución, rol, membresía, responsabilidad activa, ID único y vigencia.
+- Fallback legacy solo cuando no hay registros de membresía del usuario en ningún tenant y las filas carecen de vínculo institucional/membresía.
+- Contrato completo V8 aislado PASS, C1.621–C1.644; sintaxis USER/ACADEMIC/ACCOUNTING/TASK/EXAM/test PASS.
+- Node CLI independiente NOT RUN; CI no ejecutado; Apps Script/Sheets real Pendiente beta.
+- T153-S02 completada para implementación/contratos aislados; beta real pendiente.
+===============================================================================
+
+
+ 
+===============================================================================
+[2026-11-12] C1.645 — inventario técnico ampliado de catálogos
+- USER CatalogoDepartamentos + HistorialAdscripciones/CatalogoCargos; ACADEMIC DepartamentosAcademicos + AreasCurricularesExtensiones/CatalogoAsignaturas; ACCOUNTING normaliza por ID/nombre y conserva fallback textual; TASK/EXAM usan ResourceOwnership sin lookup de catálogo; DEVELOPER no referencia catálogos.
+- No se detectó caché/sync específica de catálogos en los seis entrypoints. UI admision.html sin referencias directas; árbol frontend completo y datos productivos no inspeccionados.
+- No se eligió autoridad, no se leyeron/mutaron filas productivas.
+- C1.645 amplía S01-1 sin cerrarlo. Siguiente: contrato neutral/configurable y pruebas sintéticas.
+===============================================================================
+
+
+
+===============================================================================
+[2026-11-12] C1.646 — contrato neutral de catálogo departamental
+- Módulo puro SOURCE/CROSSWALK con aprobación por institución/dominio, claves estables, estados/fechas, namespace, jerarquía y destino canónico validado.
+- Local: 21 aserciones + 4 IDs reservados + epoch cero PASS; sintaxis PASS. CI 43285818735: Department Scope e Internal Responsibility RBAC PASS; fallo preexistente en User Role Membership Contract (también falla en run 43283289566 anterior).
+- Sin callsites productivos, configuración real, lectura/mutación de Sheets, autoridad elegida ni migración. Política estricta y referencias compartidas siguen pendientes; TASK-153/T153-S01 en ejecución.
+- Siguiente: completar inventario estático frontend de S01-1.
+===============================================================================
+
+
+
+===============================================================================
+[2026-11-12] C1.647 — inventario estático frontend departamental
+- 46 archivos HTML/JS de aplicación revisados. Sin referencias directas a hojas de catálogo; se identifican listas estáticas DEPT-* y DEP-* no coincidentes, formulario de Secretaría sin handler, filtro de Coordinación sin listener localizado y varios campos de departamento como texto libre.
+- Se confirma assignDepartmentHead con alta de ID desconocido y Nombre=ID; no se modifica por falta de autoridad/crosswalk.
+- Sin cambios funcionales ni datos reales. S01-1/T153-S01 sigue En ejecución. Siguiente: contrato de POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL y grants read-only sintéticos.
+===============================================================================
+
+
+
+===============================================================================
+[2026-11-12] C1.648 — política de referencias interdepartamentales
+- Motor puro con default estricto y excepción de solo lectura mediante grant exacto, identidad/ownership verificados, allowlists de campos/documentos, vigencia, revocación y auditEvent.
+- Local: 56 aserciones de política + 25 de catálogo + 4 IDs reservados; sintaxis PASS. CI 43287675970: C1.646/C1.648 PASS; User Role Membership falla en línea 119, fallo preexistente confirmado en run 43283289566.
+- Sin callsites, hojas reales, persistencia de auditoría ni acceso activado. TASK-153 en ejecución.
+===============================================================================
+
+
+
+===============================================================================
+[2026-11-12] C1.649 — contrato de identidad y ciclo de vida departamental
+- Motor puro y parametrizable: ID estable, rename, código+namespace, jerarquía, estados/transiciones aprobados, cierre/reactivación, merge/split, historial before/after e idempotencia.

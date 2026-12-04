@@ -1,0 +1,113 @@
+- Department Scope 44154540443 sigue fallando en Phase22 por configureSchoolDocumentTemplate ausente en ACCOUNTING; las pruebas de los subalcances se ejecutaron en workflows independientes.
+- AUD-NG-158 y F34-TASK03 revisión completada en código/CI; BETA-FUNC-102, BETA-FUNC-110 y BETA-FUNC-118 pendientes beta. TASK-142/TASK-153 siguen abiertos.
+- Siguiente C1.814: comentarios/notas, versiones, devoluciones y calificaciones.
+
+
+
+[2026-11-17] C1.814 — comentarios, versiones y mutaciones de entrega
+- El wrapper de mutaciones reutiliza la identidad verificada, acepta operación específica y mantiene ScriptLock; returnSubmissionForRevision ahora registra nota privada con actor real y rollback; deleteSubmission ejecuta Drive/Sheets con compensación.
+- getSubmissionVersions no devuelve URL cruda; getSubmissionDocumentPreviewUrl reutiliza identidad del dispatcher sin una segunda verificación de sesión; comentarios privados se filtran por rol.
+- Task-Service security local contracts 44158016729 SUCCESS; Node 22.23.4; todos los contratos, incluidos 12 de submission mutation, y node --check js/teacher.js PASS.
+- Department Scope 44156994349 sigue fallando en Phase22 por configureSchoolDocumentTemplate ausente en ACCOUNTING; no relacionado con Task-Service.
+- Residual: deleteSubmission elimina físicamente la fila y el archivo, pero no elimina/archiva en cascada versiones y comentarios. Política pendiente en C1.815. BETA-FUNC-122 pendiente beta.
+
+
+
+[2026-11-17] C1.815 — AUD-NG-165 privacidad y trazabilidad de entregas
+- Comentarios/versiones: acceso contextual por identidad y relación; notas privadas solo para personal autorizado; autor/rol desde sesión; logs de denegación con operación/rol/motivo, sin contenido privado.
+- Preview: acepta archivos de versiones históricas solo si EntregasVersiones enlaza el archivo a una entrega única y el actor puede acceder a esa entrega; URLs crudas no salen en getSubmissionVersions.
+- Escrituras: comentarios serializados; devolución bajo lock con nota privada y rollback; deleteSubmission pasa a baja lógica idempotente conservando fila/Drive/versiones/comentarios; reentrega reactiva el mismo ID y crea versión nueva limpiando calificación y metadata de eliminación.
+- Task-Service security local contracts 44171548172 SUCCESS (Node 22.23.4; 13 mutación, 30 acceso, resubmit, ownership, grade history 14/14, deadline, upload, single-auth, node --check js/teacher.js). Backup/restore 44171274487 SUCCESS.
+- BETA-FUNC-122 Pendiente beta. Department Scope 44171274513 FAIL independiente en Phase22 por función configureSchoolDocumentTemplate ausente en ACCOUNTING.
+
+
+[2026-11-18] NDASC 1.5: se formaliza el alcance de seguridad proporcional y optimización del flujo académico; se aclara la revocación de sesión/caché y la estrategia para diagnosticar fallos de pruebas sin reducir cobertura. AUD-NG-166 permanece pendiente y recibe nota de alineación normativa.
+
+[2026-11-18] AUD-NG-166 en progreso: autoría de nueve modalidades y controles de respuesta, normalización curricular, resultados estructurados y contrato Node para nueve esquemas; Exam-Service Actions 44221208623 SUCCESS. Pendiente la carga real de adjuntos y validación funcional en navegador/despliegue.
+
+
+[2026-11-18] C1.823 — AUD-NG-167: se recuperaron y revisaron 51 commits posteriores a C1.822. Ponderaciones contextuales, resumen servidor, recuperación contextual y ciclo de revisión/publicación/cierre cuentan con contratos específicos PASS. La tarea sigue en progreso: faltan UI de rúbricas/competencias y boletín oficial desde el libro consolidado. Actions 44317483258: suite Exam-Service específica PASS; suite general 3 fallos externos (dos ACCOUNTING y USER/valid en session-token-expiry). Sin package.json/CLI declarada; no se ejecutó beta desplegada.
+
+
+[2026-11-19] C1.824 — AUD-NG-167: boletín contextual desde EXAM con aislamiento por ContextKey, ponderaciones y recuperaciones; oficial solo tras cierre y cálculo completo. UI estudiante/docente integrada con protección frente a respuestas asíncronas obsoletas. Se retiró el generador heredado de Academic-Service. Exam-Service específico y Academic-Service SUCCESS; suite general 3 fallos externos (dos ACCOUNTING y USER/valid). Sin CLI ni beta desplegada. Pendiente catálogo curricular verificable y evidencia SACE; tarea continúa en progreso.
+
+
+[2026-11-19] C1.825 — AUD-NG-167: catálogo institucional configurable de competencias/indicadores con ContextKey de institución, departamento, año, grado, sección, asignatura, programa, competencia e indicador. Lectura filtrada por ámbito y estado; altas/actualizaciones por clave; evaluaciones vinculadas a referencia activa exacta; UI docente con selección departamental y soporte global. BETA-EXAM-105 añadido; pendiente beta real y evidencia SACE. Exam-Service específico PASS (24 contratos de catálogo y mutación de evaluación); suite general mantiene tres fallos externos en ACCOUNTING x2 y USER/valid.
+
+
+[2026-11-19] C1.826 — Mapeo preliminar SACE documentado con manuales oficiales Docente (2019/2025), Director y normativa 1178-SE-2015 / CNE-002-2021. Se identificaron campos disponibles y faltantes del archivo Excel de calificaciones y salidas de Director. Se añadió BETA-EXAM-106 para validar una plantilla real descargada desde SACE; no se afirma compatibilidad ni se crea un XLSX desde cero sin plantilla autorizada.
+
+
+[2026-11-19] C1.827 — AUD-NG-167: parcheador BIFF8 candidato para tres XLS SACE; mapeo por identidad verificada, normalización correcta de tildes/separadores y preservación de valores vacíos; contratos SACE PASS. Contratos Exam-Service y UI de competencias PASS; suite general Node.js conserva tres fallos externos. No se declara compatibilidad SACE oficial; BETA-EXAM-105/106 pendientes.
+
+[2026-11-19] C1.828 — AUD-NG-167: validación estricta del marcador DOCUMENTO al emparejar roster SACE; pruebas negativas para origen/plantilla sin tipo documental. Actions 44533390963 SUCCESS. Manual docente oficial SACE revisado JUNIO 2025 confirma descarga/carga por clase; plantillas XLS del repositorio siguen candidatas, sin certificación/carga real.
+
+[2026-11-19] C1.829 — AUD-NG-167: inspección de metadatos y roster de plantilla SACE; emparejamiento por identidad/documento en orden invertido y parcheo binario integrado en contrato Node. Actions 44533727250 SUCCESS. Sin integración backend ni carga SACE real.
+
+[2026-11-19] C1.830 — AUD-NG-167: ensamblador candidato prepareCandidateExport; inspección + mapeo contextual + parcheo binario en una sola ruta probada con datos sintéticos. Actions 44533933243 SUCCESS. Sin integración de producción ni carga SACE real.
+
+[2026-11-19] C1.831 — AUD-NG-167: módulo candidato js/sace-data-provider.js para transformar dos libros contextuales cerrados y asistencia de sesiones en sourceStudents; pruebas sintéticas y workflow ampliados. Bloquea datos incompletos, duplicados, periodos no cerrados, notas no calculadas y recuperaciones no mapeadas. Hallazgo: getBatchAttendanceRecords filtra FechaRegistro, no fecha de sesión; hace falta snapshot server-side unido a SesionesAsistencia. Actions pendiente; no producción ni afirmación de compatibilidad SACE.
+
+[2026-11-19] C1.832 — AUD-NG-167: el contrato del proveedor ahora verifica su salida directamente con mapRowsToTemplate, incluyendo matching por identidad y tipo documental. Actions 44536180884 y 44536395133 SUCCESS. HEAD 3cb6eb8b0eb5253506bf525b200f4ab02df9aa19; base intacta. Continúan pendientes snapshot backend autenticado, BETA-EXAM-105/106 y reglas oficiales SACE.
+
+[2026-11-19] C1.833 — AUD-NG-167: endpoint candidato getSaceAttendanceSnapshot en Academic-Service para extraer asistencia por sesiones con contexto docente e institucional verificado, matrícula e identidad desde Personas. Join SesionesAsistencia + RegistrosAsistencia. No infiere tipo documental ausente; exportación continúa bloqueada hasta resolver dato y reglas SACE. Contrato sintético agregado al workflow; BETA-EXAM-107 registrado.
+
+[2026-11-19] C1.834 — AUD-NG-167: contrato local del snapshot server-side getSaceAttendanceSnapshot PASS; Actions 44538593734 y 44538593785 SUCCESS. Se verifican sesión docente, institución, periodos cerrados, matrícula, identidad y join de sesiones/registros. No se habilita producción: falta tipo documental institucional y confirmación de reglas SACE; BETA-EXAM-107 pendiente.
+
+[2026-11-19] C1.835 — AUD-NG-167: wrapper buildCandidateStudentsFromSnapshot enlaza el snapshot autenticado y los libros de notas por contrato; el mapeo de periodos es explícito y el tipo documental vacío bloquea el armado. Actions 44539068963 SUCCESS. No se habilita UI/producción ni se afirma integración remota.
+
+[2026-11-19] C1.836 — AUD-NG-167: campo canónico opcional Personas.TipoIdentificacion y soporte de migración; endpoint SACE devuelve documentType sin confundirlo con documentMarker; proveedor preserva el tipo y bloquea marcador no confirmado. Actions USER/Academic/SACE PASS. Fallo separado de Phase 22 document-management suite (función configureSchoolDocumentTemplate ausente en el código actual) queda registrado, sin relación con esta modificación.
+
+[2026-11-19] C1.837 — AUD-NG-167: documentTypeMappings explícitos en buildCandidateStudentsFromSnapshot; sin valores por defecto, con rechazo fail-closed ante mapeos faltantes, desconocidos, duplicados o contradictorios. Contrato SACE PASS en Actions 44541913464. Equivalencias de pruebas sintéticas; pendiente plantilla oficial, carga y aprobación.
+
+[2026-11-19] C1.838 — AUD-NG-167: orquestador snapshot→plantilla→XLS candidato en memoria, verificado sobre tres plantillas versionadas y datos sintéticos; D/E/F/G/H e integridad OLE PASS. Actions 44542962606 SUCCESS. Recuperación permanece vacía; no hay exportación productiva ni carga SACE real.
+
+[2026-11-19] C1.839 — AUD-NG-167: conexión local del directorio de identidad Academic→USER usando el envelope HMAC institucional existente, validación de sesión Profesor e institución y DTO mínimo. Action 44545611035 SUCCESS; BETA-EXAM-110 pendiente de despliegue. No se habilita producción.
+
+[2026-11-19] C1.840 — AUD-NG-167: snapshots de calificaciones integrados por contrato entre Academic-Service y Exam-Service; mapeo de parciales explícito y cierre vinculado a año/periodo; DTO minimizado. Contratos específicos PASS; suite general mantiene tres fallos ajenos registrados en checkpoint. BETA-EXAM-111 pendiente de despliegues reales.
+
+[2026-11-19] C1.841 — AUD-NG-167: orquestador conectado al array gradebookSnapshots del snapshot Academic; matching de parciales explícito, sin inferencia ni sustitución por gradebooks externos. Tres plantillas y 22 filas por plantilla verificadas; Action 44549715550 SUCCESS. Sigue interno/CANDIDATE.
+
+[2026-11-19] C1.842 — AUD-NG-167: política de ausencias justificadas ahora es parámetro explícito COUNT/EXCLUDE; sin política, modo inválido o justificado no booleano, el proveedor falla cerrado. Ambos modos cubiertos con fixtures sintéticos. Action 44550379659 SUCCESS. Confirmación SACE oficial pendiente BETA-EXAM-112.
+
+[2026-11-19] C1.843 — AUD-NG-167: validación de justificación contra registro canónico y estado de sincronización; booleano bruto no basta. Contratos de Academic, provider y orchestrator PASS (Actions 44552470318 y 44551873276). Validación real pendiente BETA-EXAM-113.
+
+[2026-11-19] C1.844 — AUD-NG-167: getSaceAttendanceSnapshot serializa la lectura de sesiones, registros y justificaciones con el ScriptLock compartido y lo libera antes de las llamadas Exam. Contrato de timeout/cleanup y suite Academic-Service 12/12 PASS en Actions 44561762541. Verificación beta real pendiente BETA-EXAM-107/113.
+
+[2026-11-19] C1.845 — AUD-NG-167: proveedor SACE exige sesión cerrada y timestamp válido antes de contar inasistencias; casos negativos de sesión abierta/cierre ausente. SACE template structure compatibility contract 44562739416 SUCCESS.
+
+[2026-11-19] C1.846 — AUD-NG-167: integración de getSaceAttendanceSnapshot real con proveedor; orquestador valida mapeo académico↔plantilla explícito, rechaza contradicciones y conserva limitación si falta. Academic Actions 44563404725 y SACE Actions 44564429486 SUCCESS. Mapeos oficiales y beta real pendientes.
+
+[2026-11-19] C1.847 — AUD-NG-167: generación candidata sin mutar el XLS fuente; proveedor exige mismo AnoID y periodos parciales no solapados. SACE Actions 44564738163/44564960798 y Academic Actions 44564960766 SUCCESS.
+
+[2026-11-19] C1.848 — AUD-NG-167: snapshot bloquea todas las fuentes locales y los escritores de matrícula comparten ScriptLock; BETA-EXAM-107/113 actualizados con pruebas de concurrencia real pendientes. Academic Actions 44566020450 PASS; Department Scope falla por función preexistente ausente.
+
+[2026-11-19] C1.849 — AUD-NG-167: mapeo académico SACE exige anoId coincidente con snapshot; prueba negativa de año divergente. SACE Action 44567642763 SUCCESS.
+
+[2026-11-19] C1.850 — AUD-NG-167: contrato de aislamiento confirma SACE solo lectura en backend, sin integración UI ni carga/descarga; orquestador CANDIDATE en memoria. Actions 44568433648/44568552763 SUCCESS.
+
+[2026-11-19] C1.851 — AUD-NG-167: documentados en limitaciones del candidato los faltantes de código SACE de centro y jornada; mapeo documental explícito y recuperación no verificada sigue bloqueada. Action 44568907040 SUCCESS.
+
+[2026-11-19] C1.852 — AUD-NG-167: regresión binaria confirma rechazo de plantilla con encabezado PARCIAL II alterado; Action 44569480900 SUCCESS.
+
+[2026-11-19] C1.853 — AUD-NG-167: limitación explícita de procedencia/vigencia/año de plantilla en cada candidato; Action 44569733548 SUCCESS.
+
+[2026-11-19] C1.854 — AUD-NG-167: correspondencia de PeriodoID/parcial/columna verificada localmente; Action 44570312787 SUCCESS.
+
+[2026-11-19] C1.855 — AUD-NG-167: coherencia integrada de año/PeriodoID/rangos verificada con pruebas negativas; Action 44570594868 SUCCESS.
+
+[2026-11-19] C1.856 — AUD-NG-167: pruebas de no mutación y determinismo byte a byte del XLS candidato; Action 44570887832 SUCCESS.
+
+[2026-11-19] C1.857 — AUD-NG-167: proveedor no omite el estado JUSTIFICADA ni acepta justificación no verificada; estados desconocidos fallan cerrado. SACE y Academic Actions 44571350626/44571350546 SUCCESS.
+
+[2026-11-19] C1.858 — AUD-NG-167: tardanza justificada no se cuenta como inasistencia; prueba COUNT/EXCLUDE PASS en Action 44571606411.
+
+[2026-11-19] C1.859 — AUD-NG-167: fuente canónica de justificaciones obligatoria en el snapshot; prueba source=null rechazada. Academic Action 44572085957 SUCCESS.
+
+[2026-11-19] C1.860 — AUD-NG-167: recuperación no verificada bloquea candidato integrado; sin relleno arbitrario de H. SACE Action 44572519619 SUCCESS.
+
+
+[2026-11-19] C1.861 — AUD-NG-167: HEAD de trabajo 475d7b86473fb2f3cdc5318ccdca64851048899c verificado; un commit documental después de C1.860, sin divergencia. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59. Action 44572519619 inspeccionada SUCCESS. Matriz BETA-EXAM-105..113 y dependencias oficiales/despliegue reconciliadas; AUD-NG-167 permanece en progreso y el candidato no se habilita en producción.
+
+[2026-11-19] AUD-NG-254 registrada como última tarea PM-09 del Plan Maestro. Auditoría de cierre para verificar conformidad de módulos con NDASC 1.5 (configuración institucional de roles/responsabilidades/ámbitos, autorización en punto de entrada, reutilización eficiente del contexto de sesión y seguridad proporcional), identificar módulos heredados que requieran ajustes y crear tareas correctivas trazables. Pendiente de ejecución hasta el cierre del resto del plan; no bloquea tareas anteriores.
+

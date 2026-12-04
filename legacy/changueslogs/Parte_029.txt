@@ -1,0 +1,78 @@
+[2026-11-19] C1.863 — AUD-NG-167: pipeline SACE optimizado para inspeccionar y mapear una vez; se conserva verificación binaria de salida. Orquestador, proveedor, parcheo binario e aislamiento PASS en harness V8 compatible; no es CI Node/Actions. XLS continúa CANDIDATE. Commits d84797e5e7e89a012393bc14a6715694285e03b0, 6e7e655bb251ef561d64d4b0e59a59e1eac3681c, 24a810bcf1d5d212077d9c6caff80e8d4dbf9515.
+
+[2026-11-19] C1.864 — AUD-NG-167: sesiones y registros de asistencia de ambos parciales se indexan en una sola pasada; pruebas V8 compatibles de proveedor, orquestador e aislamiento PASS. No es CI Node/Actions; XLS sigue CANDIDATE. Commits b7bf4459a3030538a528b1a4484b37fdd48e030f, f84b6e0a9ead7abbcd682d18d5d6a47d339dad1e, c096563037abd4b9a4f90d8b777e0324ccb1c549, 3556f5d788d8c54aa1575d9f586962f21a488456.
+
+[2026-11-19] C1.865 — AUD-NG-167: sesiones fuera de los dos periodos o del contexto solicitado ya no bloquean el candidato; validación de cierre se aplica a sesiones seleccionadas. Contratos proveedor/orquestador PASS en V8 compatible; no es CI Node/Actions. Commit 509a666790d588e89d04710dfe9ebdfefc7a1234.
+
+[2026-11-19] C1.864 — AUD-NG-167: proveedor valida estado/cierre solo tras filtrar período y contexto; errores identifican partial1/partial2; regresiones para sesiones abiertas, timestamp ausente y sesiones irrelevantes. Actions 44626673467 y 44626673436 SUCCESS. Commit 509a666790d588e89d04710dfe9ebdfefc7a1234.
+[2026-11-19] C1.866 — AUD-NG-167: corrección de numeración del registro de validación de sesiones; la evidencia del commit 509a666790d588e89d04710dfe9ebdfefc7a1234 y Actions 44626673467/44626673436 SUCCESS queda asignada a C1.866. No se elimina el registro histórico duplicado; se agrega aclaración append-only.
+
+[2026-11-19] C1.867 — AUD-NG-167: nuevo endpoint getSaceGradebookSnapshots lee ambos parciales bajo una sola autorización/ScriptLock; Academic usa un único transporte autenticado y valida contexto/roster. Academic Action 44628383775 SUCCESS; Exam SACE contract PASS, pero workflow global bloqueado por Phase22 configureSchoolDocumentTemplate ausente (ajeno al cambio y preexistente en work). Commits d616449b4e7f29d0c07bdca6d76711045e07cf80 y 8461857a96b95b3a1413428766c56e8ffed5b113.
+
+[2026-11-19] C1.868 — USER/Academic SACE identity contract: reject normalized-empty document identifiers, validate unique/nonempty roster IDs and exact response identity set. Identity Action 44629634197 PASS; Academic Action 44629633982 PASS. Commits 2537af3b2429424691bcf706f006c8c951de7962, 531d98b6759dc859c404b7c8886195e5d7c02d18. Next: interservice error propagation audit.
+
+[2026-11-19] C1.869 — SACE interservice error propagation hardened for USER/Exam; safe machine-readable codes retained, free-form exception text hidden; Identity and Academic workflows PASS, Exam all-repository aggregate blocked by pre-existing Phase22 contract. Commits a439f9ca724545ba33efaacdd5fedd0970174a5d, 7ddb482be778da9b3864bc56c3c521c015257286.
+
+[2026-11-19] C1.870 — AUD-NG-167: Exam y Academic validan el DTO de gradebook: roster exacto, claves/estados de resumen, rangos numéricos y recuperaciones con ID estable. Contrato Exam y suite específica PASS; Academic batch transport PASS; aislamiento de candidato actualizado para el endpoint batch read-only. El agregado Node global conserva fallos ajenos preexistentes en Phase22, Accounting school document binary integrity y session-token-expiry. Commits 7b3e222133fb66200577abaa30c0a11f6e129999, c83a87d0bf45ce1219c903585c26f18b2ac3b9bb, 33b30505db3a164e581d4a9e4b5badb05189a5c2, 004fa941fe1819169c66a749fec6e5e934b45d6f, ace5a719a3a819e3d92cc7adb2e48c24f5dbf254 y 0193b1a08682896e8f69a252a911e30f14f1f540.
+
+[2026-11-19] C1.871 — AUD-NG-167: el proveedor SACE exige recuperaciones explícitas en ambos snapshots y falla cerrado si falta el arreglo; cualquier recuperación existente sigue bloqueada mientras no se confirme la regla oficial de exportación. Notas pendientes/provisionales siguen rechazadas en ambos parciales y recovery/H permanecen nulos. SACE template compatibility 44632958950 y Academic-Service 44632958918 SUCCESS. Commit fbbd653518c94484ccbd055666d8c179b7c07fa0.
+
+[2026-11-19] C1.872 — AUD-NG-167: proveedor exige unión exacta entre roster e identityRecords, rechaza registros extra, identidad no normalizable y documentos duplicados normalizados. Se añadió prueba de independencia del orden de identityRecords, sesiones y asistencia; el mapeo al template conserva su orden por identidad documental. SACE template compatibility 44633503483 y Academic-Service 44633412787 SUCCESS. Commits 3c9c60a2d650db4334fffc6da6a110bedbb796b6, b5212d30cf8974d3c64f12ed4b856d3ec257750d y b13fd7e1c83ad661ed77568883bfc9d69af5d3da.
+
+[2026-11-19] C1.873 — AUD-NG-167: se alineó la normalización de identidad documental entre USER, Academic, proveedor SACE y template (solo A–Z/0–9, uppercase). Pruebas cubren separadores alternativos y colisiones por puntuación. SACE template compatibility 44633789679 SUCCESS; Academic-Service 44633412787 SUCCESS. Commit 9127122fe8191dc9cc0b7c26f86b9cc9e717e5ce.
+
+[2026-11-19] C1.874 — AUD-NG-167: auditoría de identidad documental y marcador SACE. USER/Academic conservan TipoIdentificacion separado del marcador; el proveedor exige mapping explícito y el template verifica el marcador. No existe diccionario oficial en manifest ni en evidencia local; no se inventan equivalencias y se mantiene CANDIDATE. Sin cambios de código.
+
+[2026-11-19] C1.875 — AUD-NG-167: parcheador exige escala min/max y precision explícitas; solo admite precisión 0 o 2, rechaza valores que no se representen exactamente y aplica el mismo control a recuperación. Sin redondeo silencioso ni escala oficial predeterminada. SACE template compatibility 44634449646 SUCCESS. Commit 8a95ebc2ca31fe5d0acaedee50a017a04d12e750.
+
+[2026-11-19] C1.876 — AUD-NG-167: ampliados los contratos para límites de notas 0/100, rechazo de -0.01/100.01 y conteos de inasistencia no superiores a las sesiones seleccionadas. SACE template compatibility 44634708300 SUCCESS. No se modificó lógica productiva. Commit 60e6f6f7dcc6de1c4296767e9ba2447a1897b739.
+
+[2026-11-19] C1.877 — AUD-NG-167: Academic rechaza cierres de asistencia anteriores a la fecha local de sesión o posteriores al instante del snapshot; se prueban límites inclusivos de periodo y sesiones fuera del rango. Academic-Service 44635526817 SUCCESS; SACE provider boundary contract 44635261490 SUCCESS. Commit 4e4cddc6ea50feaad4d8bd1d667e3bf719fd23ae.
+
+[2026-11-19] C1.878 — AUD-NG-167: auditada atomicidad por servicio y ventana de consistencia cruzada matrícula/USER/Exam; no existe versión ni lock distribuido y no se extienden locks a llamadas interservicio. Identity mapping Action 44637713408 SUCCESS tras corregir fixture VM. Próximo: diseñar revalidación optimista. Commit de auditoría pendiente.
+
+
+[2026-11-19] C1.879 — AUD-NG-167: evaluada la revalidación optimista entre Academic/USER/Exam. La comparación canónica puede detectar cambios entre lecturas, pero requiere duplicar consultas y no garantiza snapshot distribuido/linealizable; ABA y escrituras no versionadas siguen siendo límites. Se decide no añadir locks interservicio ni publicar una falsa garantía de atomicidad. Modelo de comparación V8 aislado: 6 escenarios PASS. Sin cambios productivos; queda pendiente auditar cobertura completa de escritores y la viabilidad de revisiones monotónicas antes de implementar.
+
+[2026-11-19] C1.880 — AUD-NG-167: inventario estático de escritores Academic/USER/Exam. Se detectaron rutas Academic sin ScriptLock en configureSchoolYear y manageAcademicPeriod que alteran directamente fuentes del snapshot; otros escritores de catálogo/año requieren revisar alcance/unicidad. USER protege los campos de identidad relevantes y Exam usa wrappers con lock para las mutaciones principales. publishGradebookForContext permanece helper sin caller activo encontrado. No se modifica código: primero cerrar y probar los escritores Academic sin lock y confirmar cobertura completa antes de introducir revisiones.
+
+
+[2026-11-19] C1.881 — AUD-NG-167: configureSchoolYear y manageAcademicPeriod ahora adquieren el ScriptLock antes de leer/modificar AnosLectivos/PeriodosAcademicos y lo liberan en finally; timeout falla cerrado. Añadido tests/security/academic-sace-source-writer-locks.test.js (7 contratos) y conectado al workflow Academic-Service. Node local 7/7 PASS; Academic-Service Action 44640383695 SUCCESS y reference consumers 44640383676 SUCCESS. Actions ajenas Task-Service 44640383411 y Department Scope 44640383442 fallaron en contratos fuera del cambio. Se aclara que manageAcademicPeriod solo actualiza Nombre/Estado en filas existentes; las fechas se escriben al crear periodos. Sin revalidación optimista todavía.
+
+
+[2026-11-19] C1.882 — AUD-NG-167: revisión de escritores secundarios concluye que los append de nuevos años/asignaturas, el cambio de estado del año y la apertura de sesiones no alteran el registro ya seleccionado por el snapshot; sesiones Abierta quedan excluidas hasta cierre serializado. Duplicados de IDs fallan cerrados. publishGradebookForContext no tiene caller ni ruta en el router backend. No se amplían locks sin impacto material en el snapshot. Sin cambios de código.
+
+
+[2026-11-19] C1.883 — AUD-NG-167: diseñado contrato epoch:counter por servicio. Incrementar antes de mutar bajo ScriptLock; si falla persistencia, no escribir; una escritura fallida posterior invalida snapshots conservadoramente. Snapshot devuelve sourceRevision y revalidación usa revisionOnly en acciones existentes USER/Exam más lectura local Academic. Secuencia doble colecta con revisión, coste 2 llamadas remotas pequeñas + 1 lectura local, sin doble escaneo. Modelo V8 8/8 PASS. No se implementa todavía; faltan instrumentación exhaustiva y contratos de integración.
+
+
+[2026-11-20] C1.884 — Implementación de sourceRevision epoch:counter en Academic/USER/Exam, revalidación cruzada del snapshot SACE, endpoints revisionOnly, incremento fail-closed pre-write y pruebas de carreras/persistencia. Suites específicas de SACE, Academic, Identity y Exam pasan; la suite Node global conserva dos fallos ajenos (Phase22 y Accounting school-document). BETA-EXAM-114 pendiente de despliegue. XLS continúa CANDIDATE.
+
+
+[2026-11-20] C1.885 — El orquestador SACE conserva sourceRevisions reportados en metadatos del candidato XLS, sin escribirlos en el binario; rechaza tokens inválidos y marca snapshots legacy sin atestación. Auditoría del catálogo público confirma que no ofrece plantilla de notas .xls genérica; los tres libros del repo siguen CANDIDATE. BETA-EXAM-115 pendiente de comparación con archivo generado desde SACE Notas.
+
+
+[2026-11-20] C1.886 — AUD-NG-167: validación UUID estricta para sourceRevision en Academic/USER/Exam y orquestador; contratos agregan epoch malformado, fixtures UUID y casos de formato. V8 parser y matriz de regex PASS. Estado CI parcialmente observable: Department Reference Consumers SUCCESS, Department Scope FAILURE sin logs disponibles; no se afirma PASS de Actions SACE. XLS sigue CANDIDATE y BETA-EXAM-114/115 pendientes.
+
+
+[2026-11-20] Evidencia complementaria C1.886 — harness V8 ejecutó los helpers reales extraídos de Academic/USER/Exam: UUID initialization, monotonic increments, invalid epoch, overflow y fallo de persistencia PASS en los tres servicios; el token no avanzó cuando setProperty falló. Normalizador del orquestador PASS para UUID válido, inválido y legacy ausente. No sustituye Node.js/Actions ni beta real.
+
+
+[2026-11-20] C1.887 — AUD-NG-167: se incorpora evidencia del manual docente SACE actualizado en agosto de 2023. Su muestra ubica NIVELACIÓN en F, inasistencias P-II en G, nota P-II en H y RECUPERACIÓN en I, en discrepancia con la plantilla candidata (recuperación H). Se corrige la fuente documental anterior con enlace 404, se actualizan manifest/mapa y BETA-EXAM-115, y se agrega contrato para conservar la discrepancia explícita. SACE template compatibility Action 44654877695 SUCCESS; no se promueve plantilla.
+
+
+[2026-11-20] C1.888 — AUD-NG-158 completada. Se centraliza ABAC de aula para crear/eliminar materiales, se restringe General a ámbito institucional, se exige asignación vigente al eliminar y se alinea departamento del aula/tarea. Se reutilizan actor/scope/Spreadsheet en las mutaciones para evitar verificaciones duplicadas. Task-Service security contracts y backup/restore PASS.
+
+
+[2026-11-20] C1.889 — AUD-NG-164: corrección de esquema PlanesEstudio, compatibilidad heredada, vigencia, duplicados e ID UUID. Se añade contrato Academic-Service y CI PASS.
+
+[2026-11-20] C1.890 — AUD-NG-164: se añade ciclo de vida versionado de PlanAsignaturas con validación referencial, unicidad activa, preservación histórica y ScriptLock; se serializan las altas de planes/asignaturas. createAcademicOffer valida año, período, plan, asignatura y relación curricular; PeriodoID queda agregado de forma compatible y la caché se invalida por revisión. Se corrige detección de JSON inválido en herramientas de áreas. Academic-Service single authorization context run 44662036645 SUCCESS, con node --check y contratos curriculares/ofertas PASS. Department Scope conserva fallo ajeno en Phase22 por configureSchoolDocumentTemplate ausente. AUD-NG-164 continúa En progreso: faltan prerrequisitos, reconciliación de departamentos, sincronización cliente/backend y propagación a formularios/reportes.
+
+[2026-11-20] C1.891 — AUD-NG-164: CatalogoAsignaturas incorpora PrerrequisitosJSON compatible con hojas heredadas; alta valida referencias existentes/activas, IDs duplicados y JSON; lectura expone prerrequisitos y falla cerrado ante esquema corrupto sin borrar historial. Academic-Service single authorization context run 44662412795 SUCCESS; Node syntax y contratos institucionales/curriculares PASS. AUD-NG-164 permanece En progreso: falta integrar consumidores cliente, formularios/reportes, revisar prerequisitos en edición y reconciliar AUD-NG-175/AUD-NG-226.
+
+[2026-11-20] C1.892 — AUD-NG-164: el cliente docente ahora resuelve horarios y sustituciones contra ofertas persistidas activas; selecciona explícitamente cuando hay más de una y falla sin crear referencias sintéticas ante ausencia/error. Nuevo contrato Node 7 escenarios PASS; Department Reference Consumers Local Contract run 44706288674 SUCCESS y node --check js/teacher.js PASS. Exam-Service global conserva fallo ajeno por ensureSchoolDocumentIssuedSchema_ ausente; Department Scope Phase22 por configureSchoolDocumentTemplate ausente. AUD-NG-164 continúa En progreso: falta administración curricular, integración completa de formularios/reportes, sincronización y reconciliación departamental.
+
+[2026-11-20] C1.893 — AUD-NG-164: admisiones consulta ofertas por el año lectivo seleccionado, filtra ofertas activas con ID persistido, falla cerrado ante error/sin ofertas, actualiza al cambiar año y descarta respuestas tardías; restaura borrador antes de refrescar y crea opciones con textContent. Node contract 4 escenarios PASS; Department Reference Consumers Local Contract run 44706711095 SUCCESS. AUD-NG-164 sigue En progreso: falta consumidor administrativo curricular, integración de reportes/formularios y reconciliación con tareas propietarias.
+
+[2026-11-20] C1.894 — AUD-NG-164: se corrige doPost para despachar getStudyPlanSubjects, createStudyPlanSubject y setStudyPlanSubjectStatus, que ya estaban permitidos por RBAC pero faltaban en switch. Academic-Service single authorization context run 44707015092 SUCCESS; contrato de despacho y permisos Director PASS.
+

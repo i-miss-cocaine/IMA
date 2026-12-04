@@ -1,0 +1,139 @@
+- Sin cambios funcionales, sin reauditoría y sin pruebas de producto. TASK-153/T153-S01 y triage F29 conservan sus estados.
+- Checkpoint C1.409: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt, líneas 113–126; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.409.
+
+
+[2026-11-10] C1.410 — IMA-EXEC-20261110-1140Z-01 — investigación comparativa y plan T153-S01
+- Se amplía el subplan T153-S01 existente en Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md §10.81 con fuentes oficiales Ed-Fi, Canvas, Moodle, OneRoster, NIST, OWASP y referencias hondureñas SACE/USINIEH.
+- Se incorpora matriz de alternativas sin seleccionar fuente canónica; la decisión depende de autoridad institucional documentada. Se separan unidades académicas/administrativas, membresía, ownership/custodia y compartición.
+- Se reutilizan expedientes y tareas existentes; no se crea informe, hallazgo ni ID duplicado.
+- TASK-153/T153-S01 permanece Bloqueada; TASK-696 sigue Bloqueada; ciclo F29-TASK05↔F29-TASK17 no se resuelve con esta investigación.
+- Sin cambios de código, datos, esquemas, permisos ni backlogs fuente; sin pruebas de producto.
+- Checkpoint C1.410: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt, líneas 130–180; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.410.
+
+
+[2026-11-10] C1.411 — IMA-EXEC-20261110-1150Z-01 — autoridad y responsabilidad configurables por rol
+- Se incorpora N-23 en Auditoría/ORGANIGRAMA_Y_NORMATIVA_INSTITUCIONAL_PROPUESTA.md: IMA debe configurar roles, capacidades, ámbitos, responsables funcionales, custodios, aprobadores, firmantes, suplencias y delegaciones desde la plataforma; no se usan nombres personales como titulares estáticos.
+- Se distingue la asignación funcional por rol de la identidad autenticada del actor que debe permanecer en auditoría protegida para trazabilidad.
+- Se amplía Plan Maestro §10.82 con requisitos funcionales, controles y pruebas requeridas; no se ejecutaron pruebas.
+- No se crean usuarios, roles o asignaciones reales ni se modifican código, datos, esquemas, permisos o backlogs fuente. T153-S01 conserva su bloqueo.
+- Checkpoint C1.411: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt, líneas 181–193; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.411.
+
+[2026-11-10] C1.412 — IMA-EXEC-20261110-1202Z-01 — matriz configurable de roles y autoridad institucional superior
+- Nueva especificación Auditoría/ESPECIFICACION_MATRIZ_ROLES_RESPONSABILIDADES.md: roles, responsabilidades, tipos documentales, operaciones, ámbitos, propuesta de responsable por autor, reglas de acceso y pruebas futuras.
+- N-24 incorpora Titular Institucional / Representante Legal (TIRL) por encima de Dirección, separado del desarrollador; puede asumir Dirección en funciones con vigencia y auditoría. La representación legal exige instrumento válido y no desplaza órganos estatutarios.
+- Límites: representantes y alumnos excluidos de autoridad interna; Docencia restringida a sus asignaturas asignadas; Contaduría al dominio financiero; asistentes solo por delegación; otros empleados sin rol habilitado denegados por defecto.
+- Plan Maestro §10.83. Propuesta pendiente de ratificación y asesoría legal. Sin cambios de código, esquemas, datos o permisos reales; pruebas no ejecutadas; T153-S01 sigue Bloqueada.
+
+[2026-11-10] C1.413 — IMA-EXEC-20261110-1237Z-01 — precisión normativa sobre autonomía institucional y protección de rama
+- METODOLOGIA_DESARROLLO.md: GitHub protected=false en la rama base no es bloqueo; la protección corresponde al propietario/administrador. Se mantiene el trabajo exclusivo en NG_beta_0.0.0.1_work y la prohibición de escribir en otras ramas.
+- METODOLOGIA_DESARROLLO.md: ausencia de organigrama o documentos institucionales no bloquea requisitos ni capacidades genéricas configurables de IMA.
+- Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md §§10.81.7 y 10.82.5: aprobación institucional limitada a datos reales, fuentes canónicas, asignaciones productivas y actos institucionales; desarrollo genérico con datos sintéticos permitido.
+- §10.83: roles/jerarquías de ejemplo, incluido TIRL, son plantillas opcionales; se elimina la matriz universal obligatoria.
+- T153-S01 conserva alcance bloqueado solo para decisión/fuente canónica y conciliación de datos institucionales reales; no bloquea el motor genérico. No se alteran dependencias explícitas.
+- Solo cambios documentales. Sin cambios de código, esquemas, datos, permisos ni configuración de ramas. Pruebas de producto no aplican/no ejecutadas.
+- Checkpoint C1.413 en Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice actualizado.
+
+[2026-11-10] C1.414 — IMA-EXEC-20261110-1245Z-02 — triage PM-00 y orden topológico de idempotencia
+- AUD-NG-071 y AUD-NG-069 se reclasifican a PM-03; orden de implementación AUD-NG-071 (reserva atómica server-side) antes de AUD-NG-069 (propagación de claves/reintentos del cliente).
+- AUD-NG-006 permanece en PM-08 como verificación transversal integrada; no se duplican las implementaciones.
+- Evidencia reutilizada: backend/user-service/Code.gs SHA 85d12dad06826fdc37660f47d92e6976ff28bfe7; js/api.js SHA c54d23ad1fc84add9e204a0233d824a2bfcc8ed3; requisitos completos en backlog Otros blob SHA 24347c3776521c930391f89e0430910554bf233b.
+- Estados de tareas sin cambios (Pendientes). Solo cambios documentales; sin código, datos, esquemas, permisos ni pruebas de producto.
+- Checkpoint C1.414: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+[2026-11-10] C1.415 — IMA-EXEC-20261110-1245Z-03 — clasificación PM-00 de TASK-641
+- TASK-641 se reclasifica a PM-08 por su alcance de precache/ciclo de vida Service Worker y pruebas offline.
+- Se reutiliza AUD-NG-285 en Auditoría/AUDITORIA_COMPLETADAS_F8-TASK03.md; SHA actual de sw.js, css/style.css y manifest.json coincide con evidencia previa.
+- La referencia ./css/styles.css sigue distinta de css/style.css. TASK-641 permanece Pendiente; no se modifica código ni se ejecutan pruebas de navegador/offline.
+- Checkpoint C1.415 en Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice actualizado.
+
+[2026-11-10] C1.416 — IMA-EXEC-20261110-1245Z-04 — clasificación PM-00 de AUD-NG-007
+- AUD-NG-007 se reclasifica a PM-03 como capacidad transversal de timeout/abort de fetchApi; se preserva su precedencia sobre TASK-429 PM-05.
+- Evidencia actual js/api.js SHA c54d23ad1fc84add9e204a0233d824a2bfcc8ed3: options.timeout se ignora, timeout fijo 60000 ms y timer sin limpiar en catch/reintento.
+- Estado permanece Pendiente; no se modificó código ni se ejecutaron pruebas.
+- Checkpoint C1.416 en Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice actualizado.
+
+[2026-11-10] C1.417 — IMA-EXEC-20261110-1312Z-05 — resolución documental AUD-NG-096
+- Se confirmó la contradicción histórica de TASK-050 en commit 40c9e15f85224f716d0ddfa597b72e1142ed0191 ([X] encabezado; [ ] Pendiente interno).
+- El backlog canónico previo a C1.417 ya presentaba [ ] / Pendiente y ocho criterios abiertos; TASK-050 permanece Pendiente.
+- Se añadió nota aditiva en TASK-050; AUD-NG-091 a AUD-NG-096 siguen vinculadas.
+- AUD-NG-096 queda Completada únicamente por su rectificación documental. Sin código ni pruebas de producto.
+- Checkpoint C1.417: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+[2026-11-10] C1.418 — IMA-EXEC-20261110-1312Z-06 — reconciliación del inventario TASK-637
+- Tree HEAD de partida 9ad4b2ed33ea07fa0f63e5fe90f1d01cee8d9be1, no truncado: 1.051 blobs.
+- Inventario previo: 1024 filas; 27 rutas omitidas y 31 metadatos SHA/tamaño desactualizados.
+- Inventario reconciliado: 1.051 rutas únicas, cero omitidas/extras, tamaños/SHA exactos para 1.050 archivos externos y SELF con tamaño UTF-8 exacto; resumen por área actualizado.
+- index.html conserva SHA cd742047cdc4948259dd721119429b04f78330ca. Autoauditoría y Code Review documental aprobados; no se modificó código ni se ejecutaron pruebas productivas.
+- TASK-637 Completada; checkpoint C1.418 en Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt; índice actualizado.
+
+[2026-11-10] C1.419 — IMA-EXEC-20261110-1340Z-07 — triage PM-00
+- TASK-279 → PM-03 con dependencia AUD-NG-128 PM-01; TASK-680 → PM-04 con F8-TASK19/20 PM-02 y F8-TASK22 PM-04; TASK-681 permanece PM-03.
+- TAREA-10/13 son agregados; 22 IDs sin requisitos se excluyen de cola conforme §6.1 sin cierre ficticio.
+- PM §10.89 y MapaDependencias C1.419 registran salida PM-00 y habilitación PM-01. Regla de motor genérico configurable preservada.
+
+[2026-11-10] C1.420 — IMA-EXEC-20261110-1340Z-08 — selección e implementación parcial AUD-NG-128
+- PM-01 selecciona AUD-NG-128 por severidad Crítica, ausencia de prerrequisitos declarados y bypass central confirmado en validateRolePermission.
+- Política de tickets autenticados/propios y reglas de automatización administrativas se centraliza con TICKET_ADMIN_ROLES_. Handlers ya tenían controles parciales de identidad/propiedad.
+- Se añade prueba contractual Node; pendiente ejecución/CI y Code Review. AUD-NG-128 permanece En ejecución, no completada.
+[2026-11-10] C1.421 — IMA-EXEC-20261110-1340Z-09 — cierre AUD-NG-128
+- Pruebas de autorización central y handlers de tickets ejecutadas en entorno JS aislado con shim compatible; todas las aserciones pasaron.
+- Se validaron identidad verificada, userId falsificado, listado propio, notas internas, respuesta cruzada, respuesta titular/administrador y acceso administrativo a reglas.
+- Code Review interno aprobado. GitHub no reportó checks CI; no se ejecutó Apps Script productivo. AUD-NG-128 Completada en alcance local/contractual.
+[2026-11-10] C1.422 — IMA-EXEC-20261110-1340Z-10 — selección e implementación parcial AUD-NG-001
+- Confirmado que login guarda sessionToken, pero fetchApi permitía que tokens/requester* del payload bloquearan o alteraran la identidad persistida.
+- fetchApi ahora fuerza sessionToken y requester* desde currentUser en acciones no-bootstrap; sin sesión elimina credenciales aportadas por payload. resetPassword conserva su token de recuperación.
+- Se añade test dinámico; pendiente ejecución y revisión antes de cierre.
+[2026-11-10] C1.423 — IMA-EXEC-20261110-1340Z-11 — cierre AUD-NG-001
+- fetchApi ya no permite que credenciales/requester* del payload reemplacen la sesión persistida; sin sesión elimina identidad aportada por el consumidor.
+- Pruebas dinámicas de transporte y doPost USER: token persistido prevalece; token ausente/inválido denegado; identidad derivada de claims; resetPassword preserva token de recuperación.
+- Test contractual pasó en entorno JS aislado con shim; CI sin checks; sin Apps Script productivo. AUD-NG-001 Completada en alcance local/contractual.
+[2026-11-10] C1.424 — IMA-EXEC-20261110-1340Z-12 — AUD-NG-003 cerrada tras 50 escenarios de expiración y pruebas de generación de tokens en cinco servicios.
+[2026-11-10] C1.425 — IMA-EXEC-20261110-1340Z-13 — corrección de integridad documental: restaurados backlog, plan, mapa, changelog y checkpoint desde blobs del padre C1.423; C1.424 reaplicado en rutas correctas. No se modificó código.
+[2026-11-10] C1.426 — IMA-EXEC-20261110-1340Z-14 — cierre AUD-NG-004
+- Los cinco servicios leen AUTH_TOKEN_SECRET desde Script Properties y fallan cerrados si falta, no puede leerse o tiene menos de 32 caracteres; no usan SPREADSHEET_ID.
+- 25 aserciones de configuración/rotación en cinco servicios y prueba de generación USER pasaron en entorno JS aislado con shim.
+- Runbook de rotación coordinada agregado. No se verificaron propiedades productivas ni CI.
+- AUD-NG-004 Completada en alcance de código/documentación/pruebas locales.
+[2026-11-10] C1.427 — IMA-EXEC-20261110-1340Z-15 — TASK-153: motor genérico de propiedad departamental
+- Se separa T153-S01 (configuración de datos institucionales reales) del motor genérico, que no queda bloqueado.
+- USER añade ResourceOwnership, registerResourceOwnership con permiso dinámico por institución y assertRecordOwnership fail-closed.
+- Pruebas sintéticas de aislamiento y manipulación de payload pasaron en entorno JS aislado.
+- TASK-153 permanece En ejecución; falta integración transversal y referencias compartidas.
+
+[2026-11-10] C1.428 — IMA-EXEC-20261110-1430Z-16 — TASK-153: integración parcial ResourceOwnership ACADEMIC/ACCOUNTING
+- USER rechaza propiedad activa con DepartmentID vacío, incluso bajo alcance institucional global.
+- ACADEMIC y ACCOUNTING aplican ResourceOwnership a expedientes estudiantiles, documentos/solicitudes vinculadas, expedientes laborales y comprobantes; se preserva autoservicio verificado.
+- ACADEMIC protege restoreDocumentVersion contra IDOR, falta de identidad y restauración sin ámbito; se valida que la versión corresponda al documento.
+- 16 escenarios sintéticos aislados pasaron. Contratos Node y CI aún pendientes al checkpoint.
+- TASK-153 permanece En ejecución; TASK/EXAM, DEVELOPER (aplicabilidad), referencias compartidas y E2E siguen pendientes.
+
+[2026-11-10] C1.429 — IMA-EXEC-20261110-1500Z-17 — TASK-153: corrección de contrato CI
+- Department Scope Contract e Identity mapping and transport security pasaron.
+- Task-Service security local contracts reveló una aserción estática obsoleta sobre getAutomationRules; el fallo se reproduce en commits previos a C1.428.
+- Se actualiza el test para validar getUserVerifiedRole(payload) y TICKET_ADMIN_ROLES_ centralizado; no se cambia código de producción.
+- Rerun CI pendiente. TASK-153 sigue En ejecución; próximo tramo: ResourceOwnership en TASK.
+
+[2026-11-10] C1.430 — IMA-AUDIT-20261110-1430Z — TASK-153: checkpoint de continuidad y confirmación CI
+- Se verifica HEAD d0d01c8d y la corrección institutionWide en Task-Service: la asignación puede seleccionar un departamento de la misma institución sin omitir DepartmentID ni la autorización dinámica.
+- Task-Service security local contracts: SUCCESS (42846982461); Task-Service backup and restore contract: SUCCESS (42846982439).
+- TASK-153 permanece En ejecución; no se declara completada ni se afirma E2E/Apps Script real.
+- Checkpoint C1.430 consolidado en la rama exclusiva NG_beta_0.0.0.1_work.
+
+
+[2026-11-10] C1.431 — IMA-GOV-20261110-1553Z-01 — Adopción de NDASC v1.0
+- Se crea Normas_Desarollo.md como fuente normativa operativa única para IMA.
+- Instrucciones.txt y METODOLOGIA_DESARROLLO.md quedan alineados con su precedencia; las reglas genéricas se conservan para otros proyectos y para IMA cuando sean compatibles.
+- El Plan Maestro pasa a versión 1.2: PM-00 y la secuencia PM-00→PM-09 dejan de ser bloqueos universales; solo bloquean prerrequisitos técnicos demostrables.
+- Se sustituyen auditorías exhaustivas y reinicios administrativos por inspección proporcional, pruebas basadas en riesgo y correcciones focalizadas. Se mantienen seguridad, integridad, compatibilidad, revisión del diff, trazabilidad y recuperación.
+- Commits por unidades coherentes; checkpoints en hitos, pausas, transferencias y antes de operaciones de riesgo. Git sigue siendo respaldo principal verificable.
+- No se modifica código de producto, ramas ajenas ni configuración de protección. Pruebas de software: no aplican por tratarse de documentación normativa; no se ejecutaron workflows.
+- Checkpoint C1.431: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt, sección C1.431; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.431.
+
+
+[2026-11-10] C1.432 — IMA-GOV-20261110-1605Z-01 — Consolidación de normativa en fuente única
+- NDASC se actualiza a v1.1 y establece lectura obligatoria antes de modificar cualquier archivo de IMA.
+- Instrucciones.txt queda como referencia directa; metodología y Plan Maestro remiten al maestro y conservan sus especificaciones técnicas/funcionales y planificación.
+- Auditoria.txt y changueslogs.txt reciben encabezados de referencia sin alterar entradas históricas.
+- Checkpoint C1.432 e índice actualizados. Cambio documental; sin cambios de código ni pruebas de producto.
+
+

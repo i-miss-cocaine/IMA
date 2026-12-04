@@ -1,0 +1,151 @@
+[2026-11-11] C1.495 — IMA-EXEC-20261110-1825Z-02 — EXAM: saveEvaluationCategory
+- La mutación ahora requiere RBAC, identidad firmada y scope institucional/departamental, y se serializa bajo ScriptLock.
+- Las altas registran ownership por institución/departamento en ResourceOwnership; las ediciones requieren ownership activo, único y dentro del ámbito. Categorías heredadas sin ownership no se pueden modificar.
+- La lectura asociada filtra categorías con ownership fuera del ámbito y excluye referencias ambiguas; conserva las categorías legadas compartidas y defaults en memoria.
+- Validación de nombre/porcentaje, esquema e IDs; rollback de ambas escrituras ante fallo de alta.
+- Parseo V8 PASS; pruebas aisladas: mutación 17 escenarios y lectura 17 escenarios PASS; read-endpoints y security-contract PASS. Node nativo/CI/Apps Script real NOT RUN. BETA-EXAM-049 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.496 — IMA-EXEC-20261110-1825Z-02 — Reparación del harness de saveRubric
+- Se estabilizó el mock ScriptLock para que todas las llamadas compartan el mismo lock y la prueba de reentrada valide el bloqueo real.
+- Se corrigió el número de filas esperado tras rollback (3 rúbricas/encabezado iniciales y 2 ownership) y el separador VM a salto de línea real.
+- La regresión específica ejecutada en GitHub Actions 42946376368 pasó 17/17 escenarios; exam-service-security-contract también PASS.
+- El workflow general quedó FAIL por ReferenceError: withAuthorizedExamRead_ is not defined en exam-service-departmental-access.test.js; el mismo fallo ya estaba presente en run 42941521575, anterior a este cambio. No se alteró ese contrato en esta iteración.
+- TASK-153 permanece En ejecución; siguiente operación candidata: saveCompetencyEvaluation.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.497 — IMA-EXEC-20261110-1825Z-02 — Protección de saveCompetencyEvaluation
+- La escritura quedó protegida por RBAC, identidad firmada, scope institucional y ScriptLock.
+- Profesor debe demostrar asignación exacta del estudiante por grado/sección/asignatura/periodo; roles institucionales requieren scope institutionWide; roles no permitidos se deniegan.
+- Se valida perfil de estudiante único, esquema, rúbrica existente/compatible y ownership activo cuando existe; la hoja solo se inicializa tras autorización.
+- Pruebas V8 aisladas: mutación 21/21, lectura de competencias 17/17 y mutación de categorías 17/17 PASS.
+- Actions run 42949284319: saveRubric 17/17, saveCompetencyEvaluation 21/21 y security-contract PASS; suite global FAIL por ReferenceError preexistente withAuthorizedExamRead_ en departmental-access (también presente en runs anteriores). BETA-EXAM-050 Pendiente beta.
+- TASK-153 continúa En ejecución; siguiente operación: saveStudentRecovery.
+===============================================================================
+
+ 
+===============================================================================
+[2026-11-11] C1.498 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de saveStudentRecovery
+- Escritura protegida por RBAC, identidad firmada, scope institucional y ScriptLock; target estudiante único y asignación docente exacta por grado/sección/asignatura/período.
+- Cierre cerrado o ambiguo bloquea. Nota original y autor se derivan en backend; se preserva el efecto de recuperaciones anteriores válidas; método/nota/esquemas/historial/ID se validan.
+- UI transmite contexto académico y normaliza método. Parseo V8 PASS; regresión aislada local 14/14 PASS; Actions 42958671205 14/14 PASS y security-contract PASS.
+- Workflow global FAIL por ReferenceError preexistente withAuthorizedExamRead_ en departmental-access. BETA-EXAM-051 Pendiente beta.
+===============================================================================
+
+ 
+===============================================================================
+[2026-11-11] C1.499 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de closePeriodGradebook
+- Cierre protegido por RBAC, identidad firmada, scope y ScriptLock; Profesor requiere asignación exacta y roles institucionales scope amplio.
+- Rechaza contexto ambiguo (varias asignaturas/períodos), roster/perfiles duplicados, notas incompletas/no publicadas, esquemas inválidos y cierres duplicados.
+- Se elimina la publicación masiva desde el cierre; solo registra cierre si CAT-1..CAT-4 ya están publicadas; no muta filas de calificaciones. UI actualizada.
+- Parseo V8 PASS; harness local 16/16 PASS, incluida reentrada concurrente y no-mutación. CI NOT CONFIRMED; Apps Script/Sheets NOT RUN; BETA-EXAM-052 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.500 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de reviewPeriodGradebook
+- Revisión protegida por RBAC, identidad firmada, allowlist institucional, scope institutionWide y ScriptLock; se excluye Profesor y se habilita Director solo para esta acción.
+- Se valida fila única PendienteRevision, esquema, contexto académico y asignación del ProfesorID en ConfiguracionAcademica; revisadoPor se deriva del actor autenticado.
+- Aprobado/Observado actualizan estado y fecha en una sola escritura. Publicado falla cerrado y ya no ejecuta publishGradebookForContext; se evita publicación masiva por período/asignatura no identificable.
+- Parseo V8 PASS; harness local 23/23 PASS; regresión closePeriodGradebook 16/16 PASS; security-contract PASS. CI NOT CONFIRMED; Apps Script/Sheets NOT RUN; BETA-EXAM-053 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.501 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de submitGradebookForReview
+- El envío a revisión ahora exige RBAC, identidad firmada de Profesor, scope departamental activo y asignación exacta; el ProfesorID se deriva del actor autenticado.
+- Se ignoran los campos de cliente profesorId, anoId y notasPendientesCount; AnoID conserva el sentinel legado ANO-CURRENT.
+- ScriptLock serializa la creación; se valida el esquema, se bloquean envíos activos/aprobados/cerrados duplicados y se permite reenvío después de Observado; ID REV-UUID con control de colisión.
+- Harness local aislado 23/23 PASS; CI pendiente de verificación; Apps Script/Sheets NOT RUN; BETA-EXAM-054 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.502 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de reopenPeriodGradebook
+- La reapertura exige RBAC, identidad firmada, allowlist institucional y scope institutionWide; Profesor queda excluido y Director obtiene permiso específico.
+- Solo se reabre un registro CierresPeriodos único, íntegro y Cerrado; se valida el esquema y no se crea la hoja de cierres.
+- Motivo obligatorio; HistorialRectificacionesNotas registra UUID, cierre, actor autenticado, transición y fecha. Fallo de auditoría intenta rollback de estado y fila parcial.
+- Harness V8 aislado 22/22 PASS; CI dedicado y security-contract PASS (run 43009948936); workflow global FAIL en departmental-access; Apps Script/Sheets NOT RUN; BETA-EXAM-055 Pendiente beta.
+===============================================================================
+
+
+==========================================================================
+[2026-11-11] C1.503 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de rectifyStudentGrade
+- La rectificación exige RBAC, identidad firmada, allowlist institucional y scope institutionWide; Profesor queda excluido y Director recibe permiso explícito.
+- Solo se modifica una calificación única con esquema válido y alumno canónico único; nota decimal estricta 0–100, motivo obligatorio.
+- Auditoría con UUID y actor autenticado se escribe antes de mutar; fallo de actualización intenta restaurar fila y retirar evento parcial.
+- Prueba dedicada 27/27 PASS y parseo Code.gs PASS (CI run 43011012718); security-contract PASS. Workflow global FAIL en departmental-access por ReferenceError withAuthorizedExamRead_ no definido; fallo ajeno al subalcance y ya presente en run 43009948936.
+==========================================================================
+
+
+==========================================================================
+[2026-11-11] C1.504 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de saveGradebookGrades
+- Endpoint ahora valida RBAC, identidad firmada, scope institucional, asignación docente, roster, categoría/ownership, período abierto, esquema y lote de notas; ScriptLock serializa escrituras.
+- teacher.js transmite grado/sección/asignatura/parcial activos para que el backend compruebe el contexto.
+- Parseo Code.gs y harness V8 sobre funciones reales: 10/10 PASS. Suite dedicada 23 escenarios incorporada a CI; resultado CI pendiente.
+==========================================================================
+
+===============================================================================
+[2026-11-11] C1.505 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de bulkApplyGradebookGrades
+- La aplicación masiva reutiliza el guard contextual del libro con permiso RBAC específico, identidad firmada, scope, asignación docente, roster, categoría/ownership, cierre y ScriptLock.
+- Se limita el lote a 500; se rechazan IDs vacíos/duplicados, estudiantes fuera del roster, registros ambiguos y notas fuera de formato/rango; no se crean hojas implícitamente.
+- Se preserva la semántica de omitir notas positivas existentes salvo sobrescritura explícita; respuesta histórica con conteos aplicados/omitidos y estado borrador/no publicado.
+- Suite dedicada 24/24 PASS y parseo Code.gs PASS (Actions run 43015764891); security-contract PASS. Workflow global FAIL por ReferenceError preexistente en departmental-access; ejecución directa local NOT RUN.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.506 — IMA-EXEC-20261110-1825Z-02 — EXAM: protección de copyEvaluationSetupBetweenGroups
+- Se agrega ScriptLock, permiso específico, identidad firmada de Profesor, scope activo y comprobación de asignaciones exactas y únicas para ambos grupos.
+- La copia exige ownership activo único de cada categoría fuente; registra ownership para cada categoría clonada y genera IDs UUID, sin usar Math.random.
+- Las escrituras se consolidan por lote y se compensan si falla la segunda escritura; no se crea la hoja implícitamente.
+- Se rechaza el esquema canónico de seis columnas porque el endpoint histórico requiere ocho columnas de configuración por grupo; no se fuerza una migración ni se corrompe el catálogo canónico.
+- Harness local aislado 22 escenarios PASS; parseo Code.gs y contrato PASS. BETA-EXAM-059 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.507 — IMA-EXEC-20261110-1825Z-02 — EXAM: autorización RBAC de createExam
+- createExam ahora valida validateRolePermission("createExam", payload) dentro del endpoint antes de abrir el spreadsheet o tomar el lock; evita depender exclusivamente del control externo de doPost.
+- Se conserva la validación de identidad firmada, scope departamental, ownership y compensación de escrituras parciales.
+- Se añade contrato local de seguridad y se integra al workflow dedicado; contrato aislado local 10/10 PASS (Node 22); parseo completo/estado CI de push no verificados; BETA-EXAM-060 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.508 — IMA-EXEC-20261110-1825Z-02 — EXAM: autorización y revocación de sesiones en purgeSecurityCaches
+- purgeSecurityCaches ahora verifica RBAC efectivo e identidad firmada dentro de la función antes de acceder a CacheService; no depende únicamente del dispatcher doPost.
+- SESSION_REVOKED ahora escribe revoked_session_<id> con TTL de 86400, en coherencia con verifySessionToken, que rechaza tokens con ese marcador. GENERIC_PURGE conserva la eliminación explícita.
+- Se añade contrato local dedicado de 7 escenarios y se integra al workflow de seguridad EXAM.
+- Contrato local aislado 7/7 PASS; sintaxis de función extraída PASS. Parseo completo/CI aún no observado; BETA-EXAM-061 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.509 — IMA-EXEC-20261110-1825Z-02 — EXAM: validación de calificación manual
+- gradeExamSubmission conserva su wrapper de lock/RBAC/identidad/ownership y ahora valida nota finita 0–100 con hasta dos decimales; normaliza a dos decimales.
+- Estado, comentario, tema y asignatura deben ser strings dentro de límites definidos; payload inválido se rechaza antes de escribir.
+- Parseo completo Code.gs PASS; contrato aislado V8 17/17 PASS; test Node dedicado añadido al workflow; CI aún no observado. BETA-EXAM-062 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.510 — IMA-EXEC-20261110-1825Z-02 — EXAM: eliminación trazable de entregas
+- deleteExamSubmission conserva su wrapper ScriptLock/RBAC/identidad/ownership y ahora exige motivo documentado.
+- Se crea/valida HistorialEliminacionesEntregasExamen; registra UUID, IDs, actor/rol verificados, motivo, fecha y estado, sin copiar respuestas de estudiantes.
+- El evento se escribe antes del borrado; se marca DELETED o DELETE_FAILED. Si falla la finalización posterior al borrado, queda DELETE_REQUESTED para reconciliación.
+- Parseo completo Code.gs PASS; contrato aislado local 17/17 PASS; test Node parsea y workflow integrado; CI no observado. BETA-EXAM-063 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.511 — IMA-EXEC-20261110-1825Z-02 — EXAM: RBAC interno de submitExam
+- submitExam ahora valida validateRolePermission("submitExam", payload) dentro de su propia entrada, antes de adquirir ScriptLock; mantiene la verificación posterior de identidad firmada, rol estudiante, asignación, scope y ownership.
+- El contrato departmental-access incorpora un intento directo con Tutor sin permiso y verifica que la denegación no adquiere el lock; el caso positivo Estudiante conserva el envío y las pruebas existentes de aislamiento/concurrencia.
+- Harness local focalizado: 6 aserciones PASS. Suite completa departmental-access/CI aún no observada; Apps Script/Sheets real NOT RUN. BETA-EXAM-064 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.512 — IMA-EXEC-20261110-1825Z-02 — EXAM: reparación de contratos de seguridad y fixtures de integración
+- Se alineó exam-service-security-contract.test.js con el RBAC interno de createExam: el fixture ahora carga validateContextualAccess/validateRolePermission y comprueba denegación de Tutor antes de abrir Sheets o adquirir lock.

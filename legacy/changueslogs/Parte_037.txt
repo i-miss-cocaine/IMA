@@ -1,0 +1,88 @@
+- Commit de producción: `d7a2051c52cf1c5f02f0af0021637798d88536d8`; fixtures corregidos en `6968281a1380ce70da566902c1a833ae35972e5a`, `0ffbca7f7e03a093d33d2ca67582f29ab71b7fbb` y `c1ce4b4491cd631e021ad8e5c2f22c65a86b1382`.
+- Los primeros intentos CI `46764252753` (645/647) y su corrección de fixtures fueron seguidos por CI final `46764614371`: SUCCESS, 647/647 pruebas Node, 11 archivos `node --check` y `git diff --check` PASS.
+
+### Estado de continuidad tras C1.753
+- Rama de trabajo: `NG_beta_0.0.0.1_work`. HEAD de código verificado antes de registrar esta nota: `c1ce4b4491cd631e021ad8e5c2f22c65a86b1382`.
+- Rama base `NG_beta_0.0.0.1`: `44d9891132332e692dbe2ba8602b41f50a508a59`, sin modificaciones.
+- TASK-153 continúa En ejecución. El último checkpoint formal sigue siendo C3.017; no se crea C3.018 porque no se ha demostrado el cierre integral de la tarea.
+- Siguiente revisión elegible: referencias compartidas entre ACADEMIC/ACCOUNTING/USER, consultas/búsquedas y exportaciones aún no cubiertas, y verificación de que el enrutamiento entre servicios respete el registro maestro y §17.8 de Normas_Desarollo.md.
+- No se ejecutó despliegue beta real ni pruebas contra hojas/archivos reales de Google Apps Script; la evidencia actual es la suite Node y las comprobaciones de GitHub Actions.
+
+
+=============================================================================
+C1.752–C1.753 — IMA-ITER-20261201-019 — TASK-153: ACTIVIDAD DOCENTE Y ANALÍTICA EXAM
+=============================================================================
+
+### Continuidad C1.752–C1.753 — TASK-153 / AUD-NG-386: lecturas de actividad y analítica EXAM (2026-12-01)
+- Rama exclusiva: NG_beta_0.0.0.1_work. HEAD previo a este bloque: e9779e3577c88c41cf821982140bd4b81f4554e5. HEAD funcional de C1.753: fda85ed27e68b55514e00e15db7c5c373f20ddd5. Rama base NG_beta_0.0.0.1 sin cambios; último SHA conocido: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- C1.752: getTeacherExamActivityUnlocked_ exige perfil único del estudiante y lo incluye solo si getExamGradebookAuthorizedStudentRoster_ confirma ownership activo del mismo tenant/departamento y coincidencia con grado/sección del examen. Conserva la validación de propiedad/assignment del examen. IDs de entrega duplicados, usuario ausente/duplicado y estudiantes fuera del ámbito se excluyen. Commit funcional 85f40d62f11716601bc88cff773bb7017ae47188; el primer runner 46764886272 detectó únicamente comparaciones de arrays entre realms en el nuevo contrato (647 PASS/2 FAIL); fixture corregido en 9ab42b9bbbdc086779cf99594e21e509e7057b54. CI 46765026062 SUCCESS: 649/649 pruebas, 11 node --check y git diff --check PASS.
+- C1.753: getExamGradeDistributionAnalyticsUnlocked_ calcula roster autorizado desde ownership del expediente, tenant, departamento y grado/sección del examen; tanto métricas de notas/pendientes como calculateExamPsychometricAnalytics_ excluyen entregas fuera de roster. La unicidad global de deliveryId se conserva antes de analizar. Commit fda85ed27e68b55514e00e15db7c5c373f20ddd5. CI 46765221813 SUCCESS: 651/651 pruebas, 11 node --check y git diff --check PASS.
+- Contratos nuevos: tests/contracts/exam-teacher-activity-student-ownership.contract.test.js y tests/contracts/exam-grade-distribution-student-ownership.contract.test.js. Los tests cubren estudiante de otro departamento, grado no coincidente, usuario inexistente/duplicado, entrega duplicada y acceso institucional amplio positivo.
+- Beta: BETA-FUNC-058 extendida con pasos 8–10 para actividad docente y analítica/psicometría departamental e institucional; continúa Pendiente beta y no bloquea implementación.
+- Ejecución local Node CLI: NOT RUN; intento de checkout con git clone falló por DNS (Could not resolve host github.com). Runner GitHub Actions ejecutó la suite completa y las comprobaciones de sintaxis/diff; se registra como CI, no como ejecución local. Apps Script/Sheets real y dos departamentos permanecen Pendiente beta.
+- TASK-153 sigue En ejecución; no se declara cierre global. Siguiente subalcance elegible: revisar snapshots SACE/gradebook y lecturas académicas restantes de EXAM para confirmar roster/ownership antes de continuar el inventario transversal de ACADEMIC/ACCOUNTING/TASK.
+
+
+=============================================================================
+C1.754–C1.756 — IMA-ITER-20261201-019 — TASK-153: METADATOS Y COMPETENCIAS EXAM
+=============================================================================
+
+### Continuidad C1.754–C1.756 — TASK-153 / EXAM: metadatos y evaluaciones por competencias (2026-12-01)
+- C1.754: getRubricsUnlocked_ ya no expone rúbricas sin ResourceOwnership a usuarios con ámbito departamental. Las rúbricas legacy sin ownership solo son visibles para scope.institutionWide; ownership duplicado, revocado, de otro tenant o fuera del departamento se excluye. Commit cc f1d67624e503fbd8763a10b45a4072a1ce74ef. CI 46765781041 SUCCESS: 654/654 pruebas, 11 node --check y git diff --check PASS.
+- C1.755: getEvaluationCategoriesUnlocked_ conserva categorías legacy departamentales solo cuando Ambito es explícitamente Global; las categorías legacy no globales requieren ámbito institucional amplio. Registros con ownership activo/único siguen sujetos al tenant/departamento; duplicados, revocados y externos quedan excluidos. Commit 25b04fbb16b8f2ce80f89b6bf219d8cbcdf0b8f5. CI 46765924900 SUCCESS: 657/657 pruebas, 11 node --check y git diff --check PASS.
+- C1.756: getCompetencyEvaluationsUnlocked_ deriva el departamento del estudiante desde el scope verificado (activeDepartmentId/departmentIds) y lo aplica a cada fila; el payload departmentId no puede ampliar el ámbito. Los roles institucionales con scope.institutionWide mantienen la consulta transversal dentro del tenant. Commit 8422267b67f792a250e4474f3410a81058d8a880. CI 46766100785 SUCCESS: 660/660 pruebas, 11 node --check y git diff --check PASS.
+- Contratos nuevos: tests/contracts/exam-rubric-read-ownership-scope.contract.test.js, tests/contracts/exam-evaluation-category-read-ownership-scope.contract.test.js y tests/contracts/exam-competency-evaluation-student-department-scope.contract.test.js.
+- Beta: BETA-FUNC-059 cubre rúbricas/categorías, legacy, ownership duplicado/revocado/tenant y ámbito institucional; BETA-FUNC-060 cubre evaluaciones por competencias del estudiante y spoofing de departmentId/userId. Ambos pendientes de deployment beta, no bloqueantes para CI.
+- TASK-153 sigue En ejecución. No se cierra ni se emite checkpoint global de finalización; aún falta auditoría de USER/ACADEMIC/ACCOUNTING/TASK, recursos documentales compartidos, import/export/búsqueda y beta real.
+
+
+=============================================================================
+C1.757–C1.758 — IMA-ITER-20261201-019 — TASK-153: ANALÍTICA CURRICULAR Y CAPACIDAD ACADEMIC
+=============================================================================
+
+### Continuidad C1.757–C1.758 — TASK-153 / ACADEMIC: integridad de analítica y capacidad (2026-12-01)
+- C1.757: getCurricularAnalyticsReport valida que cada fila de CalificacionesEstudiantes tenga ID único, ContextKey único/no vacío y ContextKey calculado desde InstitutionID/AnoID/PeriodoID/Grado/Seccion/Asignatura/EvaluacionID/UserID; excluye IDs/contextos duplicados e inconsistentes y expone duplicateRowsExcluded e invalidContextRowsExcluded. Commit 4deb88d53c26e074d9990dda31fd53dcd027cf30. CI 46766824566 SUCCESS: 673/673 pruebas, 11 node --check y git diff --check PASS.
+- C1.758: getAcademicScopedStudentIdentityIndex_ conserva mapa de departamento por UserID/PersonaID/ExpedienteID; getSectionCapacityAnalyticsReport agrupa matrícula, ofertas y aulas por departamento+grado+sección para no mezclar secciones homónimas. También exige MatriculaID único y omite IDs ambiguos; mantiene deduplicación de matrícula por estudiante/contexto. Commits d62d5f8e7e84bee1a998f2afafe0103bd6cf3c15 y ae000bb252a7f7c1d1cff041103bac26964fce72. CI 46767130857 SUCCESS: 674/674; CI 46767342559 SUCCESS: 674/674; ambos con 11 node --check y git diff --check PASS.
+- Continuidad ACADEMIC concurrente: 1bbbb84bf1aef679b2b8d2f51ecc3a85af8902c9 añadió índice de identidad/ownership y scope a informes curriculares, capacidad, asistencia y almacenamiento, además de validar getStudentFile antes de leer; CI 46766185200 SUCCESS 666/666. 29cdfb03d04ee2fbe45330c78ab8d523a65f04c7 añadió fail-closed en hojas y deduplicación de matrículas; CI 46766500297 FAILURE 671 PASS/1 FAIL por fixture de prueba sin SPREADSHEET_ID en test de asistencia, no por producción. Fixture completado en fd385e01b79f875462bb815aec3a5cf77d895e28; CI 46766684087 SUCCESS 672/672.
+- Beta: BETA-FUNC-061 añadida para analítica curricular, ContextKey/IDs duplicados, separación de capacidad por departamento y MatriculaID duplicado. Pendiente deployment beta.
+- Ejecución local Node CLI no disponible por fallo DNS de git clone; no se declara como ejecutada. CI remoto valida suite Node, node --check y diff check. Apps Script real y escenarios de dos departamentos continúan Pendiente beta.
+- TASK-153 permanece En ejecución. Siguiente subalcance elegible: continuar el inventario de endpoints ACADEMIC/USER y recursos documentales, verificando lecturas, escrituras, importaciones/exportaciones y operaciones de búsqueda bajo ownership.
+
+
+[2026-12-01] TASK-153 — continuidad USER/ACADEMIC: autorización única en escrituras
+- USER: `saveFormativeEvaluation` y `saveSupportPlan` conservan RBAC en la entrada y reutilizan el actor verificado bajo ScriptLock; se retiran la segunda autorización y la comprobación redundante de identidad. Se conservan ownership, ámbito, unicidad y registro de autor.
+- ACADEMIC: `registerSpreadsheetSource` valida el permiso antes de validar el destino/adquirir lock; `registerSpreadsheetSource` y `manageReusableResource` reutilizan identidad, permiso y ámbito ya verificados durante la escritura bloqueada. Se mantienen locks e integridad funcional.
+- Contratos actualizados para verificar autorización única, denegación temprana y reutilización del contexto. Commits: `a38b7fc6`, `066bf181`, `e96984d8`, `77de6e97`, `50fde6f1`.
+- Node CLI local NOT RUN: git clone falló por DNS. GitHub Actions/status checks para el HEAD actual no verificables; no se declara PASS. Apps Script real y beta no ejecutados. TASK-153 sigue En ejecución; no emitir C3.018.
+
+
+=============================================================================
+PROCESO DE DESARROLLO — DESBLOQUEO DE PRUEBAS Y EJECUCIÓN ALTERNATIVA (2026-12-02)
+=============================================================================
+
+- **Tarea:** TASK-153, cambios USER/ACADEMIC; rama exclusiva `NG_beta_0.0.0.1_work`.
+- **Bloqueo:** el checkout local por `git clone` falló con `Could not resolve host: github.com`; Node CLI local quedó sin ejecución. La consulta especializada de workflows por commit tampoco mostraba los runs push.
+- **Diagnóstico y estrategia alternativa:** se consultó el repositorio mediante la API GitHub para verificar archivos, commits y workflow. Se inspeccionó `.github/workflows/developer-service-registry.yml` y se comprobó que ya ejecutaba Node 24, once `node --check`, `git diff --check` y toda la suite `node --test tests/contracts/*.test.js`. Se consultó directamente REST `/actions/runs?branch=NG_beta_0.0.0.1_work`, filtrando por SHA, y se recuperaron jobs/logs.
+- **Primer resultado:** run `46790721054`, SHA `77de6e9728c2ad6af7ab2730d53797bf4789709d`: 701 pruebas, 698 PASS y 3 FAIL. Los tres fallos correspondían a expectativas obsoletas que todavía exigían revalidar permiso/ámbito dentro del lock, mientras el cambio debía garantizar una única autorización al entrar. Se revisaron los stack traces y se corrigieron los contratos para comprobar la autorización única y la reutilización del contexto, sin retirar casos ni debilitar aserciones.
+- **Resultado corregido:** commit `50fde6f197a53541192228cdc50610ea1e806ef4`; run `46790767684` (311), mismo SHA: **701/701 pruebas PASS, 0 FAIL; 11/11 node --check PASS; git diff --check PASS; job contract SUCCESS**.
+- **Método de desbloqueo:** CI remoto existente, activado por push a la rama autorizada; consulta directa de ejecuciones REST y lectura de jobs/logs. No fue necesario clonar el repositorio ni introducir un workflow adicional.
+- **Clasificación de evidencia:** CI/REMOTO PASS. Node CLI local: NOT RUN. Pruebas beta con Apps Script, Sheets y Drive reales: Pendiente beta. La ejecución cubre el SHA funcional `50fde6f...`; no se atribuye automáticamente a commits documentales posteriores.
+- **Normativa:** registrado en `Normas_Desarollo.md` §17.9 (versión 1.7), con pasos reutilizables y el caso documentado.
+- **Continuidad:** TASK-153 sigue En ejecución; este registro no constituye cierre global ni crea C3.018.
+
+
+
+[2026-12-02] TASK-153 — continuidad USER/ACADEMIC: auditorías, documentos, importaciones y reportes
+- Auditoría de planificación y auditoría académica: actor autenticado y alcance institucional según el esquema; las bitácoras departamentales solo muestran acciones del actor y redactan identificadores/datos anteriores/nuevos. USER: reportes globales de auditoría y privilegios requieren ámbito institucional; conciliación de identidades serializa autoFix y revalida ámbito.
+- Documentos ACADEMIC: auditoría de identificadores limitada a ámbito institucional; conciliación de Drive y avisos de vencimiento filtran ownership; notificaciones usan userId real. Exenciones, actualización de estado y restauración de versiones tienen preflight, lock y revalidación, evitan duplicados y verifican hash/versionado.
+- Horarios: exportación filtra por año lectivo; importación valida identidad/ámbito antes del lock, revalida bajo lock y valida año y límites horarios. Reportes de migración requieren ámbito institucional, métricas válidas y append serializado.
+- Catálogos USER/ACADEMIC usan rol de sesión. La ruta heredada USER.generateInstitutionalReport queda fail-closed por fuentes cross-service sin ownership, esquema académico obsoleto y datos ficticios; devuelve las acciones propietarias ACADEMIC.getCurricularAnalyticsReport y ACCOUNTING.getPaymentVouchers. Integración de interfaz pendiente.
+- Pruebas añadidas/extendidas en 10 contratos de auditoría, documentos, horarios, migración y reportes. Runs iniciales: 46795734846 (706/708), 46796573230 (725/727), 46798049638 (760/761); fallos diagnosticados y corregidos sin retirar escenarios. CI final 46798190723, SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063: 761/761 Node PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS (Node 24).
+- Node CLI local NOT RUN por DNS de github.com. CI/REMOTO PASS; Apps Script/Sheets/Drive real Pendiente beta. TASK-153 sigue En ejecución; C3.017 último checkpoint formal.
+
+=============================================================================
+PROCESO DE DESARROLLO — CORRECCIÓN DE CONTRATOS Y VERIFICACIÓN DE SEGURIDAD (2026-12-02)
+=============================================================================
+- **Causa raíz y resolución:** los fallos de pruebas no se silenciaron ni se eliminaron. Se inspeccionaron logs de Actions y código exacto; se corrigieron el esquema/fixture de auditoría, el escape y captura del patrón horario y la verificación explícita de roles permitidos en reportes. Se añadieron pruebas de límites y aislamiento para conservar evidencia.
+- **Estrategia de ejecución:** al no poder clonar por DNS, se usó la API GitHub para preparar commits en la rama autorizada y el workflow existente para ejecutar Node 24. Las ejecuciones se correlacionaron por SHA; se consultaron jobs, pasos y logs antes de declarar PASS.
+- **Resultado reproducible:** run 46798190723 sobre SHA 8cef1fcdaae7e7b079fa3d1b3977159968257063, 761/761 pruebas, 11 node --check y git diff --check PASS. El resultado es CI/REMOTO, no Node CLI local ni prueba BETA de servicios Google.

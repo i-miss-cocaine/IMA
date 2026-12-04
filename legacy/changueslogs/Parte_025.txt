@@ -1,0 +1,143 @@
+- Node local NOT RUN por DNS de github.com; sin despliegue Apps Script/Sheets/Drive. BETA-FUNC-102 pendiente. Siguiente P0: F34-Task04 (SHA-256 de adjuntos/evidencias).
+
+
+[2026-11-15] F34-Task04 — C1.753, integridad SHA-256 de adjuntos y evidencias
+- Verificación de implementación USER/ACADEMIC: hash de bytes reales, read-back, metadatos SHA-256/version/tamaño/MIME/fecha, almacenamiento privado y detección de sustitución al descargar/consultar evidencia.
+- Legacy sin hash identificado como LEGACY_UNVERIFIED; no se representa como evidencia verificada.
+- Se amplió el contrato Node para probar bytes alterados durante read-back y rollback de archivo. Department Scope run 43740294235 SUCCESS; Node 24 y sintaxis Apps Script/JS PASS.
+- Beta Drive/Sheets pendiente. TASK-106 continúa pendiente por versionado múltiple, inmutabilidad de evidencias y vínculo de decisiones con hashes.
+
+[2026-11-15] TASK-105 — C1.754, ciclo canónico de justificaciones de asistencia
+- Se unificó USER→ACADEMIC y se añadió soporte para rangos de fechas, sesiones exactas, aprobación parcial, políticas configurables, conformidad docente verificada por hash, reintentos y revocación reversible.
+- Se integró bandeja de Secretaría con revisión total/parcial/rechazo y apertura de evidencia privada verificada; el docente visualiza todas las fechas afectadas.
+- Department Scope run 43742077374 SUCCESS; Identity Mapping run 43742077382 SUCCESS. BETA-FUNC-103 pendiente.
+- Siguiente P0: TASK-106 (integridad criptográfica, versionado e inmutabilidad de evidencias).
+
+[2026-11-15] TASK-106 — C1.755, integridad criptográfica y versionado de evidencias
+- USER: SHA-256 sobre bytes reales, read-back, metadatos independientes por adjunto, almacenamiento privado, verificación al consultar/descargar, versionado y subsanación transaccional. Las versiones históricas conservan hash y fecha originales; una evidencia aprobada no puede sustituirse.
+- ACADEMIC: las decisiones de aprobación quedan vinculadas al snapshot/hash y a los IDs de evidencia revisados; solo se acepta un conjunto corregido cuando la solicitud está en RequiereInformacion. Se añadió cobertura para múltiples archivos y concurrencia de revisión/subsanación.
+- ACCOUNTING: comprobantes privados con SHA-256, nombre original, solicitud/evidencia/Drive IDs, MIME, tamaño, recepción, versión y hash de decisión. La revisión se serializa; Observado admite una nueva versión, Aprobado/Confirmado/Rechazado no admite sustitución; descargas históricas se verifican y nunca exponen URLs directas.
+- Contratos Node/CI PASS: Department Scope 43746597438; Identity Mapping 43746563028; Department Reference Consumers 43746563035. Incluye contratos de justificación canónica, múltiples evidencias, histórico, privacidad, pagos, versionado, rollback y sintaxis Apps Script.
+- Node local NOT RUN; CLI independiente no aplicable (sin package.json/entrypoint CLI). No se desplegó Apps Script ni se modificó producción. BETA-FUNC-104 preparada; prueba real Drive/Sheets pendiente.
+- Legacy sin SHA permanece LEGACY_UNVERIFIED: no se considera evidencia verificada ni se permite aprobarla como nueva evidencia sin reingreso verificable.
+- HEAD de implementación verificado: 2db32093801846f2d74be81be54d4b6bb4dbdd57. Siguiente: revisar dependencias de TASK-108 y F34-Task06 antes de elegir la próxima tarea.
+
+
+[2026-11-15] F34-TASK06 — C1.756 — Notificaciones reactivas de trámites
+- `processWorkflowDecision` despacha avisos después de persistir la decisión y liberar el ScriptLock para `Requiere Corrección`, `Aprobada` y `Rechazada`.
+- Notificación dirigida al solicitante original; solo incluye observaciones públicas, fecha límite si existe y enlace HTTPS al portal. Correo únicamente con consentimiento explícito; sin consentimiento permanece en la bandeja interna.
+- Deduplicación atómica bajo ScriptLock, estado `Pendiente_Reintento` ante fallo/cuota MailApp, escape HTML y compatibilidad con consumidores existentes que usan email como `userId`.
+- Node local v22 (harness aislado) PASS; Department Scope Contract / Node 24 GitHub Actions SUCCESS. BETA-FUNC-105 pendiente de validación Apps Script/MailApp reales. No se declara WhatsApp ni entrega formal documental.
+
+
+[2026-11-15] TASK-108 — C1.757 — Extensión de bandeja de salida y entregas
+- Añadida bandeja personal del emisor, alias sendInstitutionalDispatch y despacho por lote con estados e idempotencia independientes por documento/destinatario.
+- Añadidos canales de plataforma/correo con consentimiento explícito, modalidad institucional de acuse (explícito o automático por lectura con advertencia) y sincronización del estado de correo tras reintentos.
+- Reintentos de notificación serializados con ScriptLock y HTML escapado; historial de intentos documentales preservado.
+- Parseo USER/test PASS; GitHub Actions ima/department-scope-contract SUCCESS (Node 24). Cierre integral pendiente: IP cliente confiable, accounting-service vacío, proveedor push, múltiples adjuntos y BETA-FUNC-106.
+
+
+[2026-11-15] TASK-130 — C1.758 — Ayudas permanentes y errores inline
+- Mejorada la capa UI común: marcador visible para campos obligatorios y helpers de validación inline accesibles, preservando aria-describedby y la ayuda permanente.
+- Añadida ayuda de calificaciones 0–100 con step 0.01 en el dashboard docente, alineada con el auditor backend.
+- Añadida prueba DOM simulada para fallback, idempotencia, marcador required, ARIA, errores inline y cancelación de operaciones sensibles. Ejecución Node CLI/CI aún pendiente; no se atribuye PASS.
+
+
+[2026-11-15] TASK-130 — C1.759 — Corrección de ayuda para búsqueda de identidad
+- Separada la ayuda de búsqueda de DNI/RNE/otros identificadores de la ayuda de matrícula DNI 13 dígitos, evitando contradicción en Secretaría.
+- Actualizada clave remota y fallback; añadidas aserciones de contrato para impedir regresión.
+
+
+[2026-11-15] TASK-130 — C1.760 — Validación nativa inline y CI
+- Eventos invalid/input/change conectados a mensajes de validación junto al campo, con limpieza al corregir y preservación de la ayuda/ARIA.
+- Añadida prueba DOM para evento invalid en captura y recuperación.
+- Workflow UI Accessibility ampliado para ejecutar el nuevo test y cubrir cambios en formularios/scripts.
+- Ejecución real del workflow no verificable desde el conector; no se declara éxito.
+
+
+[2026-11-15] TASK-130 — C1.761 — Pruebas Node de ayuda permanente
+- Añadido el test DOM de validación inline a los workflows UI Accessibility y Department Scope.
+- GitHub Actions ima/department-scope-contract SUCCESS en c92724908578f5acf02867e3d51ce24518800876.
+- Ampliado el contrato de formularios para verificar los rangos de calificación 0–100.
+
+
+[2026-11-15] TASK-132 — C1.762 — Inventario documental legado
+- Añadidas las acciones USER registerLegacyDocumentInventory/getLegacyDocumentInventory con esquema de inventario e historial, clasificación y estados, subcategorías por departamento y clave de origen estable.
+- Aislamiento por institución/departamento, permisos RBAC, deduplicación institucional, filtros, paginación y exportación CSV protegida contra fórmulas.
+- ScriptLock y rollback compensatorio si falla el historial; test de contrato Node agregado al workflow Department Scope.
+- Implementación en USER porque accounting-service/Code.gs está vacío; interfaz y beta real siguen pendientes.
+
+
+[2026-11-15] TASK-133 — C1.763 — Validación multinivel de archivos/documentos
+- Endurecida validateFileBinaryIntegrity en Academic, Accounting y User: límites de ZIP, detección de cifrado, rutas/entradas duplicadas, tamaño expandido y ratio de compresión, consistencia de cabeceras locales/centrales.
+- Añadida inspección XML OpenXML en DOCX/XLSX mediante Utilities.unzip y XmlService: párrafos, tablas, controles de contenido, campos de formulario, workbook y worksheets.
+- Incorporada vista de solo lectura en teacher-dashboard para inspección Excel de múltiples hojas, encabezados desplazados/duplicados/repetidos, fórmulas, filas vacías, tipos y muestra de datos con números de fila originales.
+- Preflight Accounting valida identidad, fechas, calificaciones 0–100, referencias, tenant/departamento y sobrescrituras locales; importación parcial explícita y rollback ante errores de escritura; advertencias persistidas en AuditoriaMigraciones.
+- CI Node 24 SUCCESS para contratos semánticos, OpenXML, PDF y Excel en e9013de331cd0b49e7d5b9e9372be4a3d8548b19. Cambios posteriores de detección de sobrescritura/advertencias pendientes de la siguiente ejecución CI.
+- TASK-133 permanece abierto: UI de mapeo/confirmación en Secretaría/Contabilidad, consulta de destinos USER/ACADEMIC, OCR y beta real pendientes.
+
+
+[2026-11-15] TASK-130 — C1.763 — Ayudas permanentes de importación y Secretaría
+- Se añadió metadata/fallback importacion.xlsx con máximo verificado de 10 MiB y validación .xlsx/MIME/firma ZIP.
+- Se vinculó excel-file-input y se añadieron ayudas de calendario a tres campos de Secretaría.
+- Se ampliaron contratos de catálogo y formulario; cuatro suites de contrato aisladas PASS y sintaxis V8 de seis scripts PASS.
+- Node CLI nativo y estado final de GitHub Actions no confirmados; TASK-130 permanece abierto.
+
+
+[2026-11-15] TASK-133 — C1.764 — ACCOUNTING semantic preflight and departmental controls
+- Implementado preflight semántico con correspondencia de identidad tenant-scoped, resolución de referencias, fechas/notas, detección de duplicados y sobrescrituras, hash de snapshot y confirmación explícita para importación parcial.
+- Añadidos controles de alcance departamental e institucional, snapshots verificados por fila, ownership de expedientes laborales en USER y compensación de escrituras.
+- Añadida lectura referencial de documentos laborales entre departamentos mediante HMAC, autorización del servicio USER y campos/documentos permitidos; no se exponen URLs ni observaciones privadas.
+- Contratos V8 aislados PASS: semantic preflight, scope (40 escenarios), reference consumer (29 escenarios), academic binary validation y teacher Excel preflight.
+- Node CLI nativo no ejecutado; ima/department-scope-contract permanece FAIL por APIs de RR. HH./nómina/recibos ausentes en el servicio ACCOUNTING de línea base; ima/department-reference-consumers SUCCESS en el HEAD previo. TASK-133 abierto por UI, destino remoto, OCR y beta.
+
+[2026-11-15] TASK-133 — C1.765 — Prueba de idempotencia de reintentos
+- Se amplió accounting-import-semantic-preflight.test.js para repetir un lote parcial confirmado y verificar que cada fila conserva el mismo idempotencyKey entre reintentos.
+- El contrato pasó en harness V8 aislado; no se declara Node CLI ni GitHub Actions SUCCESS para el HEAD actual.
+
+[2026-11-15] TASK-133 — C1.766 — Hallazgo de integración ACCOUNTING
+- Se verificó que backend/accounting-service/Code.gs no contiene doPost/textResponse ni router para exponer los métodos de preflight; faltan adaptadores locales de verificación de sesión, envelope interservicio y control de ownership. La UI fetchApi no puede conectarse de forma segura todavía.
+- TASK-133 sigue abierto; no se añadió un router parcial que pudiera interceptar o romper acciones contables existentes.
+
+[2026-11-15] TASK-134 / F39 — C1.767 — Contradicción en el grafo de dependencias
+- Se contrastó Plan Maestro y auditoría Fase 39: TASK-134 depende de F39-Task03, mientras F39-Task03 depende de F39-Task02, que contiene la capacidad SHA-256/deduplicación de TASK-134.
+- Se registró el ciclo en backlog/auditoría sin modificar la fuente normativa ni alterar el orden de ejecución.
+
+[2026-11-15] TASK-134 / F39 — C1.768 — Resolución del ciclo SHA-256
+- Se corrigió la dependencia de TASK-134 en Plan Maestro y backlog: F39-Task01 (inventario) es prerrequisito; TASK-134 implementa F39-Task02 (SHA-256) y habilita F39-Task03 (custodia protegida).
+- Se conserva el requisito de F39-Task03 de depender de F39-Task02. La secuencia queda acíclica y TASK-134 es elegible.
+
+[2026-11-15] TASK-134 / F39-Task02 — C1.769 — SHA-256 y deduplicación exacta
+- Academic: HashSHA256, ImportBatchID y DocumentoReferenciaID; cálculo sobre bytes antes de Drive.createFile; detección bajo ScriptLock; política configurable RECHAZAR_DUPLICADO_EXACTO/CREAR_ENLACE_REFERENCIA_SIN_DUPLICAR_ARCHIVO; referencias reutilizan DriveFileId.
+- Academic: verifyDocumentIntegritySha256 expuesto por dispatcher; consulta/descarga verifican SHA-256 y las versiones restauradas conservan el hash.
+- User: InventarioDocumentalLegado añade HashSHA256 con migración aditiva; el hash se calcula en servidor desde fileData; duplicados exactos institucionales se bloquean sin revelar IDs de otros departamentos.
+- Pruebas V8 aisladas PASS: academic-student-document-private-storage y user-service-legacy-document-inventory. Node CLI nativo y Actions actuales no confirmados; ACCOUNTING/DocumentosEscolaresEmitidos y beta real pendientes.
+
+[2026-11-15] F40 — C1.770 — Alineación de dependencias de almacenamiento e integridad
+- TASK-143 se alinea con prerrequisitos F40-Task01 (ACL/ABAC/HMAC/inventario), no con F40-Task04 de firmas.
+- TASK-144 se alinea con F40-Task02 (SHA-256): F34-Task04, F39-Task02, F29-Task11/15 y F27-Task03; se elimina dependencia circular con F40-Task04.
+- Auditoría Fase 40 actualizada: F40-Task02 parcial con evidencia Academic/User C1.769 y brechas en Accounting, recibos, documentos escolares y backups.
+
+
+[2026-11-15] TASK-133 — C1.774 — Escrituras protegidas, snapshots y accesibilidad
+- ACCOUNTING: escritor propietario con autorización institucional, allowlist, journal aislado, ScriptLock, idempotencia, snapshots before/after, neutralización de fórmulas y compensación; el snapshot/hash del destino se revalida dentro del lock.
+- ACADEMIC: inserciones de expedientes estudiantiles requieren snapshot verificado; se rechazan destinos no verificables antes de escribir.
+- Docente: diálogo de revisión Excel con foco inicial/retorno, trampa Tab/Shift+Tab, Escape y metadatos accesibles.
+- Accounting Import Preflight Contract 43771840519 SUCCESS con Node 24.22.2; contratos y sintaxis de servicios/controladores PASS. UI Accessibility and Metadata Contract 43771708165 SUCCESS.
+- Pendientes de TASK-133: PDF NO_ANALIZADA/streams comprimidos, OCR real/Drive Advanced Service v2, beta Apps Script/Drive/Sheets, datos anonimizados y accesibilidad real. Node CLI local no ejecutado por ausencia de checkout; TASK-133 sigue En ejecución.
+
+
+[2026-11-15] TASK-134 / F39-Task02 — C1.775 — Límite de entrada y contratos independientes SHA-256
+- USER: computeLegacyInventoryHashSHA256_ limita a 10 MiB, rechaza Base64 malformado/longitudes no canónicas antes de decodificar y comprueba el tamaño binario resultante antes del digest SHA-256.
+- USER inventory test amplía cobertura de entradas malformadas y excesivas; se añadió el test USER y el test Academic de documentos privados al workflow Accounting Import Preflight para ejecutarlos sin depender del contrato transversal de RR. HH.
+- Accounting Import Preflight Contract run 43772074993 SUCCESS: USER legacy inventory PASS, Academic private document storage PASS, XLSX SHA-256 preview binding PASS y resto de contratos de importación/sintaxis PASS.
+- TASK-134 sigue parcial: beta Drive/Sheets real y habilitación segura de la escritura ACCOUNTING después de TASK-133 pendientes. No se inventa un repositorio documental contable.
+
+
+[2026-11-15] TASK-134 / ACCOUNTING — C1.776 — Serialización de auditoría SHA-256
+- Se detectó y corrigió una carrera en la inicialización de AuditoriaMigracionesArchivos: getOrCreateSheet, lectura y validación de encabezados ahora se ejecutan bajo ScriptLock antes de insertar el registro.
+- Nuevo accounting-import-file-audit.test.js comprueba hash independiente del nombre, binding institucional/preview, encabezado único, lock release y timeout sin acceso a la hoja.
+- Accounting Import Preflight Contract run 43772273147 SUCCESS; Accounting migration file audit PASS.
+- TASK-134 continúa abierto: falta beta real y persistencia real al habilitar el commit de importación después de TASK-133.
+
+

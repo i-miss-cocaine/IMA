@@ -1,0 +1,112 @@
+- Se añade js/hr-payroll-pdf.js: validación Base64/firma PDF, Blob application/pdf, nombre seguro, descarga temporal y revocación de URL. Contrato ACCOUNTING CI PASS; helper local PASS.
+- CI run 43359254980: contratos de ámbito/RBAC/import/ownership y ACCOUNTING PASS; workflow global falla posteriormente en User Role Membership línea 119 (incidencia heredada). BETA-FUNC-050 Pendiente beta.
+
+
+- **C1.672-R1 — trazabilidad de intentos CI:** run 43359108272 falló en una primera aserción estática de permisos, corregida en d97b993; run 43359194452 detectó otra expectativa antigua, corregida en d740e259. No se cuentan como fallos funcionales. El contrato ACCOUNTING quedó PASS en run 43359254980; el workflow global falla después en User Role Membership línea 119 por la incidencia heredada.
+
+
+
+### C1.673 — TASK-153 / AUD-NG-140 — historial de asistencia en autoservicio (sesión IMA-EXEC-20261112-1754Z-03)
+- **Base de continuidad:** C1.672-R1; HEAD inicial c149f321ee41e567cbf54f99617ff97a11df0884; rama NG_beta_0.0.0.1_work. La rama base permanece en 44d9891132332e692dbe2ba8602b41f50a508a59.
+- **Alcance único:** integrar la consulta existente getStaffAttendanceLogs en la pestaña de autoservicio del empleado. No se modificó backend ni se amplió el alcance de registro/corrección de asistencia.
+- **Implementación:** pestaña “Mi Asistencia”, carga al seleccionar la pestaña y botón Actualizar. El cliente consulta primero getEmployeeSelfServicePortal, toma data.effectiveUserId devuelto por el servicio con identidad firmada y lo pasa como empleadoId a getStaffAttendanceLogs; así RR. HH. queda limitado al expediente del autoservicio y no solicita el conjunto de asistencia de todo su departamento. Renderiza fecha, entrada, salida, estado, tardanza y observaciones usando nodos DOM/textContent.
+- **Seguridad y estados UI:** no se envían tokens ni identidad desde controles del cliente; el ID objetivo se deriva de la respuesta autenticada del backend. Se cubren respuesta exitosa, colección vacía, error de autorización y texto no confiable que debe permanecer inerte.
+- **Archivos de implementación/prueba:** dashboard-recursos-humanos.html, tests/security/accounting-departmental-resource-access.test.js, beta_test.txt (BETA-FUNC-051).
+- **Commits:** f54fb20748b5e2074442dca4f0b9447447337e39 (UI/contrato beta/pruebas); c149f321ee41e567cbf54f99617ff97a11df0884 (corrección de alcance a identidad verificada).
+- **Verificaciones:** función cliente extraída del HEAD y ejecutada en harness aislado V8: parseo PASS; identidad efectiva enviada al endpoint PASS; renderizado PASS; estado vacío PASS; error PASS; observaciones XSS tratadas como texto PASS. Archivo de contrato parsea PASS. Se reutiliza la evidencia vigente del backend getStaffAttendanceLogs: ACCOUNTING resource access contract PASS en CI run 43353897445 (C1.669); el backend no cambió en esta iteración. Workflow CI para los commits de esta iteración: NOT RUN (no se generó workflow run ni status check por el mecanismo de actualización de ref); suite completa Node del repositorio NOT RUN. Navegador real y Apps Script/Sheets desplegados NOT RUN; BETA-FUNC-051 Pendiente beta.
+- **Revisión:** diff limitado a los tres archivos indicados; sin cambios de rama base. No se declara PASS para la suite completa ni para beta.
+- **Estado:** C1.673 completada para el subalcance de integración cliente con verificaciones aisladas; TASK-153/AUD-NG-140 continúa En ejecución por requisitos restantes.
+- **Siguiente tarea elegible:** revisar el siguiente callsite/requisito independiente pendiente de TASK-153/AUD-NG-140 en Plan Maestro y backlog; no iniciar en este checkpoint.
+
+
+[2026-11-12 UTC] [IMA-EXEC-20261112-1754Z-03] C1.674 — corrección del fixture User Role Membership
+- Se añadió al harness PropertiesService.getScriptProperties().getProperty() con resultado null para representar el ledger de revocación no inicializado. El fallo heredado en la línea 119 provenía de la ausencia de este mock, no de una denegación funcional de membresías.
+- Commit: ab5ce7b84b1c8ed9a1c36e6ceaaa16dc8880e69d. Solo se modificó tests/security/user-role-membership-contract.test.js.
+- Verificación de ejecución pendiente: checkout/Node local NOT RUN por DNS github.com; CI y status checks NOT RUN (sin workflow run/status asociado al commit). No declarar el contrato PASS hasta ejecutarlo.
+
+ 
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.675 — verificación del contrato User Role Membership
+- Se completó el harness para simular revocación de sesión y se incluyó el helper de revocación compartida en los cuatro microservicios.
+- Se reordenó el workflow para ejecutar el contrato User Role Membership antes del contrato ACCOUNTING que falla de forma independiente.
+- Node.js 24.22.2 / GitHub Actions run 43362842576: User Role Membership contract PASS.
+- El workflow global termina FAILURE en accounting-departmental-resource-access.test.js:706 (verifyAttendanceClientRendering); el paso objetivo ya había pasado. No se declara PASS global ni se modificó código productivo.
+- Commits de código/prueba/workflow: a8db480d67a4d7ee2732ab98f9717c57b3564f07, 49dde5e534fa6943ccf19d8a72772762cb1adcf6, 6a224861ad00df4fd01878e0c4bd70431f006870, 8d370ba1b0cd989bc55d018b899a8ff3a852e12b.
+
+ 
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.676 — contratos de alcance departamental y acceso Tutor delegado
+- ACADEMIC: se corrige el ámbito de acceso de tutores para validar la sesión del tutor y resolver el scope desde el estudiante vinculado/membresía institucional activa. Se exige relación y AccesoPortal activos, mapping ResponsableID único y ResourceOwnership único/activo con departamento.
+- Se endurecen los casos negativos de membresía revocada/ambigua, institución no coincidente, mapping Tutor duplicado, ownership ajeno/inactivo/duplicado y departamento no resuelto.
+- ACCOUNTING: se corrigen comparaciones cross-realm en el contrato de renderizado de Mi Asistencia y se conserva el error capturado para diagnóstico.
+- USER/TASK/ACADEMIC: se completan harnesses con helper de ámbito compartido, mocks de revocación/PropertiesService y encabezados canónicos.
+- CI Department Scope run 43364730161 PASS (Node 24.22.2); CI Task-Service run 43364715823 PASS (Node 22.23.4).
+- Prueba local aislada de scope delegado PASS (Node 22.16.0); checkout local completo NOT RUN por DNS/red.
+- BETA-FUNC-052 agregado; Pendiente beta. Sin despliegue ni datos reales.
+
+
+ 
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.677 — cierre de AUD-NG-140
+- Se registra el cierre de implementación de autoservicio, asistencia y boletas de nómina basado en identidad firmada, ownership/ámbito y PDF privado.
+- Department Scope CI 43364730161: Node.js 24.22.2, 19 pasos SUCCESS. Task-Service CI 43364715823: Node.js 22.23.4, dos contratos SUCCESS.
+- Node local 22.16.0: harness delegado y node --check PASS; suite completa local NOT RUN por DNS github.com.
+- BETA-FUNC-050/051 permanecen Pendiente beta; TASK-153 sigue En ejecución.
+
+
+ 
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.678 — protección de getStudentEnrollments
+- Se reemplaza la lectura basada en userId de cliente por identidad firmada, relación tutor-estudiante y ownership/ámbito de expediente.
+- Se exigen mappings y expediente únicos; MatriculaID duplicados se excluyen; esquema se valida; las lecturas no crean hojas.
+- Department Scope CI 43366522801 (Node 24.22.2) y Task-Service CI 43366522824: SUCCESS. Nuevo contrato ACADEMIC de matrículas PASS.
+- Suite completa en CLI local NOT RUN por DNS github.com; beta BETA-FUNC-053 Pendiente. Sin despliegue/datos reales.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.679 — protección de getStudentEnrollmentHistory
+- ACADEMIC reemplaza la lectura histórica basada en userId del cliente por identidad firmada, validación de cuenta/mapping, expediente único y ResourceOwnership/ámbito.
+- Tutor: relación/AccesoPortal activos; cargos solo cuando EsResponsableFinanciero está habilitado. IDs duplicados excluidos, esquemas validados y hojas ausentes no se crean.
+- Se añade contrato Node con escenarios positivos/negativos, columnas opcionales compatibles, IDs duplicados y 25 invocaciones repetidas sin mutación; se integra al workflow Department Scope.
+- Department Scope run 43367811579 PASS (Node 24.22.2; 20 pasos, contrato ajustado y sintaxis ACADEMIC); Task-Service run 43367602453 PASS (Node 22.23.4; dos contratos).
+- CLI local NOT RUN por DNS hacia github.com; el runner aislado de CI ejecutó las pruebas locales del código. Revisión manual del diff PASS; detector automatizado de clones NOT RUN/no configurado.
+- BETA-FUNC-054 agregado, Pendiente beta. T153-S04 Completada; TASK-153 sigue En ejecución.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.680 — protección de mutaciones de matrícula ACADEMIC
+- createStudentEnrollment, renewStudentEnrollment y registerStudentEnrollment exigen actor firmado de personal, estudiante activo/único, expediente único y ResourceOwnership UPDATE; se rechaza actor estudiante/tutor y target ambiguo/inactivo.
+- LockService obligatorio y no omitible desde payload; registro con journal de compensación; creación con rollback de matrícula y reactivación del expediente; renovación conserva token/departamento y usa actor verificado.
+- Se exige permiso dinámico explícito para override de cupo. Contrato nuevo cubre identidad, ownership, duplicados, inactividad, contención del lock, bypass skipLock, renovación y rollback.
+- Department Scope CI 43368812280 PASS (Node 24.22.2; 21 pasos, contrato nuevo y sintaxis de seis servicios Apps Script).
+- CLI local NOT RUN por DNS github.com; detector automatizado de clones NOT RUN/no configurado. BETA-FUNC-055 Pendiente beta.
+- TASK-153 continúa En ejecución por otros subalcances. AUD-NG-129 permanece Pendiente: no se implementó en esta iteración la unificación de cargos/tarifas por periodo.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-0951Z-01] AUD-NG-129 — configuración institucional de política de cargos de matrícula
+- ACCOUNTING agrega getEnrollmentBillingConfiguration y saveEnrollmentBillingConfiguration con sesión verificada, InstitutionID desde Script Properties, RBAC de Director/Subdirector/Contador, lock de escritura y detección de duplicados/esquemas incompatibles.
+- Política por institución + año lectivo + grado: MANUAL; MATRICULA_ONLY (una tarifa activa única); ALL_ACTIVE_TARIFFS (tarifas activas válidas). Sin registro, config=null y la interfaz propone MANUAL.
+- Contabilidad > Cargos de Matrícula permite consultar tarifas activas, elegir modo/concepto y guardar. La UI aclara que guardar no activa ni genera cargos hasta completar la integración del motor.
+- Contrato accounting-enrollment-billing-config.test.js y sintaxis de seis servicios PASS en Department Scope CI 43405537798 (Node 24.22.2; 25 pasos).
+- CLI local NOT RUN: Node 22.16.0 disponible, pero github.com no resuelve por DNS y no se obtuvo checkout. CI no se presenta como prueba local.
+- BETA-FUNC-056 agregado, Pendiente beta. AUD-NG-129 sigue En ejecución: falta consumir la política desde matrícula/rematrícula, aplicar descuentos/becas vigentes y completar idempotencia/recuperación.
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-0951Z-01] AUD-NG-129 — integración de política de cargos con matrícula y rematrícula (C1.682)
+- ACADEMIC consume ConfiguracionCargosMatricula: MANUAL no añade cargos automáticos; MATRICULA_ONLY genera el concepto seleccionado; ALL_ACTIVE_TARIFFS genera los conceptos con tarifa activa del año/grado.
+- Matrícula inicial, registro y renovación comparten la generación por periodo; la repetición de una matrícula existente reconcilia cargos faltantes. Clave persistida ENROLLMENT|student|period|concept; los cargos manuales también incorporan esta clave para permitir el mismo concepto en periodos diferentes.
+- Descuentos/becas aprobados se aplican por concepto y criterios de vigencia, con porcentaje/importe máximo; el descuento se limita al monto base y un saldo cero queda Exonerado.
+- Journal de compensación elimina los cargos insertados si falla la operación académica. La conversión de admisión evita el cargo fijo duplicado cuando la política automática está activa y conserva la referencia de origen, incluso si el esquema tiene Observaciones/ClaveUnicaDedupe; se amplía la resolución de referencia para esquemas mixtos.
+- createStudentEnrollment devuelve CargoID/modo/cantidad y reconcilia cargos también en el reintento de matrícula existente; el historial de matrícula expone el periodo derivado de la clave de cargo.
+- Contrato nuevo tests/security/academic-enrollment-billing-integration.test.js cubre MANUAL, MATRICULA_ONLY, ALL_ACTIVE_TARIFFS, filtro año/grado, dedupe/reintento, compensación, beca con rango/tope, tarifa ausente y referencia de admisión.
+- Regresiones: academic-student-expediente-ownership, academic-student-enrollment-history-ownership, academic-student-enrollment-write-ownership, accounting-enrollment-billing-config y academic-admission ownership; sintaxis de servicios Apps Script.
+- Department Scope CI 43417167222 SUCCESS (Node.js 24.22.2; contratos ACADEMIC/ACCOUNTING y sintaxis PASS). Mock local Node.js 22.16.0 PASS en los escenarios aislables. Task-Service CI 43417063202 SUCCESS; sin cambios de Task-Service.
+- BETA-FUNC-057 agregado, Pendiente beta. Limitación conocida: TarifasPlanPago sigue sin InstitutionID; no se declara aislamiento multiinstitucional del catálogo de tarifas.
+- AUD-NG-129 Completada en código/CI. Siguiente tarea elegible: AUD-NG-132 (motor de cargos mensuales), sujeta a dependencias del Plan Maestro.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1138Z-01] AUD-NG-132 — motor de cargos mensuales y deduplicación por periodo (C1.683)
+- `previewBatchMonthlyCharges` mapea Matriculas por encabezados canónicos y filtra por año, grado, sección y estado; la tarifa se resuelve por año/grado/concepto y se calcula por cuotas, sin monto fijo de respaldo.
+- La clave `MONTHLY|userId|conceptId|month|year` permite conceptos distintos en el mismo mes y el mismo concepto en meses/años diferentes, bloqueando solo la repetición exacta. La respuesta informa `omitidos` correctamente.
+- Contrato local Node ejecutado por GitHub Actions: 12 escenarios focales; incluye tarifas ausentes, dedupe temporal, compatibilidad de claves legacy, esquema, lock ocupado, reentrada concurrente, duplicidad de matrícula y liberación/reintento tras fallo de escritura.
+- CI final Department Scope run 43419664412 SUCCESS (Node.js 24.22.2; 24 pasos, incluidos los contratos de ACCOUNTING/ACADEMIC/USER y sintaxis de servicios/clientes). El primer run 43418670517 falló por una aserción cross-realm del harness; corregida y repetida con éxito en runs 43419266874 y 43419374826; la cobertura de año lectivo se amplió y volvió a pasar en 43419664412.
+- CLI local: Node.js 22.16.0 disponible; checkout/pruebas NOT RUN por fallo DNS al resolver github.com. No se equipara CI con ejecución local.
+- BETA-FUNC-058 agregado, Pendiente beta. AUD-NG-132 Completada en código/CI.
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1153Z-01] TASK-153 — evaluador puro de referencias interdepartamentales (C1.684)
+- Se añadió `evaluateDepartmentReferenceAccess_` en USER. El helper valida identidad/membresía/rol/institución verificados, ResourceOwnership autorizado, configuración del tenant, política estricta por defecto y alcance institucional explícito.
+- El cruce interdepartamental solo admite `READ_REFERENCE` con concesión exacta, única, activa, no revocada y vigente; valida campos/documentos allowlisted sin wildcard y devuelve auditEvent tanto para allow como deny. Toda autorización positiva requiere que el consumidor ejecute RBAC/permiso estándar adicional.
+- Contrato `tests/security/department-reference-policy.test.js`: 28 escenarios PASS. Department Scope CI run 43420632732 SUCCESS (Node.js 24.22.2), 28 pasos; contrato de referencias, ResourceOwnership ABAC y sintaxis de servicios/clientes PASS.

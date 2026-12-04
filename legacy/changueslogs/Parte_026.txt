@@ -1,0 +1,130 @@
+[2026-11-16] IMA-EXEC-20261116-0128Z-IMA-01 — Continuidad C1.777
+- Revisión de seguridad documental TASK-142 y RBAC Auditor; se conserva estado parcial y se registran explícitamente los pendientes de preview/streaming y beta real.
+- Corrección de harness de accounting-auditor-migration-audit.test.js: incluye accountingHasRolePermission_ y ROLE_PERMISSIONS; commit 8bac38c827a842ae5f1b8c430c1fb00b50984ad9.
+- Accounting Import Preflight Contract run 43786496322 SUCCESS (39 pasos); no se declara PASS global de workflows transversales.
+
+
+[2026-11-16] TASK-133 / ACCOUNTING — C1.778 — Confirmación estricta de importación
+- importDataWithColumnMapping ahora exige previewConfirmed === true; cadenas, números, objetos y arreglos no se aceptan como confirmación.
+- accounting-import-semantic-preflight.test.js cubre valores no booleanos y confirma que no se producen escrituras; auditor-readonly-role.test.js exige el guard estricto.
+- Commits: a23d5644cc12f05b08bddbec765c3afde76d8adc y 298c13ff8b62fe149b89ca1ec5a484dbc53b5d52.
+- Accounting Import Preflight Contract run 43786954331 SUCCESS (39 pasos, Node 24). TASK-133 permanece abierto por PDF/OCR/beta.
+
+
+[2026-11-16] C1.779 — Seguridad de carga documental SHA-256
+- uploadStudentDocument revalida identidad/rol y ámbito después de adquirir ScriptLock para cerrar la ventana TOCTOU previa a las escrituras; prueba revocación de scope e identidad sin creación de archivo ni persistencia.
+- Commit 294092b43bc7bb4442b5eb27b72803bef0addc09. Accounting Import Preflight Contract run 43787956996 SUCCESS (39/39, Node 24). Department Scope run 43787956927 conserva FAIL independiente por resolveEmployeeDepartmentId_ ausente en ACCOUNTING.
+
+
+[2026-11-16] C1.780 — TASK-142, streaming documental por operación
+- Separación de PREVIEW y DOWNLOAD con permisos RBAC, claims HMAC efímeras por operación y eventos de auditoría diferenciados; UI Secretaría con botones Ver/Descargar.
+- getEmployeeDocuments deja de exponer archivoUrl; devuelve solo tieneArchivo y mantiene comprobación de privacidad Drive.
+- CI Accounting Import Preflight run 43788968649 SUCCESS; Department Reference Consumers run 43789068286 SUCCESS; Department Scope run 43789068303 FAILURE independiente por resolveEmployeeDepartmentId_ ausente en ACCOUNTING.
+- TASK-142 sigue parcial por falta de propietario/funciones de carga y proxy binario Accounting, además de beta real pendiente. BETA-FUNC-110 documenta las pruebas aisladas.
+
+
+[2026-11-16] C1.781 — AUD-NG-158 completada
+- Escrituras de tareas y materiales docentes derivan identidad de sesión verificada; updateTask aplica ScriptLock, verifica propiedad/ámbito y registra historial append-only de cambios de fecha límite con actor, timestamp y motivo obligatorio.
+- UI docente solicita motivo al cambiar la fecha; pruebas de ownership, manipulación de identidad, cambios múltiples, contención de lock y rollback.
+- Task-Service security local contracts run 43789958601 SUCCESS (11/11, Node 22.23.4); Task-Service backup/restore, UI Accessibility y Accounting Import Preflight también SUCCESS.
+
+
+[2026-11-16] C1.782 — TASK-142 PREVIEW/DOWNLOAD autenticados
+- Academic token HMAC de un uso ahora incluye operación PREVIEW o DOWNLOAD, requiere permisos RBAC separados y audita DOCUMENT_PREVIEWED/DOCUMENT_DOWNLOADED; UI Secretaría separa Ver/Descargar. Pruebas cubren denegación, operación inválida, replay y no-escalamiento de token.
+- Se corrigieron fixture de saltos de línea PDF y expectativa de códigos de rechazo de macros OpenXML. Accounting Import Preflight run 43791013454 SUCCESS (Node 24.22.2); Department Scope run 43791013489 continúa FAIL por resolveEmployeeDepartmentId_ ausente en ACCOUNTING.
+
+
+[2026-11-16] C1.783 — TASK-296 XSS de migración curricular
+- El panel curricular ya no inserta equivalencias, resultados ni mensajes de migración mediante innerHTML; helper textContent probado con payloads XSS. Catálogo reusable conserva renderizado DOM seguro y allowlist Drive.
+- Accounting Import Preflight run 43791459608 SUCCESS (40/40, Node 24.22.2). TASK-296 permanece parcial; TASK-143/144 no se declaran elegibles por dependencias incompletas y falta de beta Drive real.
+
+
+[2026-11-16] C1.784 — TASK-296 neutralización de fórmula injection
+- manageReusableResource aplica sanitizeReusableResourceSheetCell_ a todos los campos textuales de recursos/proyectos antes de appendRow; las expresiones con =, +, @ y - se persisten como texto literal. Pruebas integradas al contrato reusable-resource XSS/URL.
+- Accounting Import Preflight run 43791680550 SUCCESS (40/40, Node 24.22.2); Department Reference Consumers 43791680506 y Task-Service Security 43791680523 SUCCESS. Department Scope 43791680491 continúa FAIL porque el módulo laboral/vacaciones esperado no existe en ACCOUNTING.
+
+
+[2026-11-16] C1.785 — Revisión de continuidad del módulo laboral ACCOUNTING
+- Fase 16 identifica ACCOUNTING como propietario de vacaciones, permisos e incapacidades, pero las funciones requeridas no están en el servicio de trabajo ni en los otros servicios; el árbol base conserva el código heredado. El test de ownership falla y requiere adaptarse a la autenticación central vigente, sin reintroducir verifySessionToken local.
+- Sin cambios de código. Accounting Import Preflight 43791680550 SUCCESS (40/40, Node 24.22.2); Department Reference Consumers 43791680506 SUCCESS (15/15); Task-Service Security 43791680523 SUCCESS (11/11); Department Scope 43791680491 FAILURE. Node CLI local y beta NOT RUN.
+
+
+[2026-11-16] C1.786 — Implementación incremental de ACCOUNTING HR
+- Se incorporan contratos de ownership para vacaciones/incapacidades, incidencias/medidas disciplinarias, capacitación, planes de desarrollo, analítica, asistencia y portal de autoservicio. Los siete contratos Node 24 pasan en el run Department Scope antes de alcanzar el siguiente test.
+- Pendiente: correcciones de asistencia (falta resolveAttendanceCorrectionEmployeeAccess_). Identity/transport contract falla al abrir backend/transport-service/Code.gs, ruta inexistente en el árbol actual. Accounting Import Preflight y Department Reference Consumers pasan.
+
+
+[2026-11-16] C1.795 — F26-TASK01, motor central de configuración jerárquica
+- USER resuelve GLOBAL → INSTITUCIONAL → DEPARTAMENTAL → PERSONAL según la política y ámbitos permitidos; los overrides departamentales se aíslan por institución/departamento, los personales por usuario y las capas sensibles no autorizadas se redactan.
+- Se corrigieron lectura/decodificación y tipo de valores departamentales, autorización del reset, cambio de políticas compartidas, contexto institucional requerido, políticas inválidas, conflictos, versión por ámbito, reset/reactivación y migración segura/idempotente del esquema legacy.
+- DEVELOPER valida el acceso real a Spreadsheet/Drive; no marca activación lista cuando los recursos requeridos no son accesibles.
+- Hierarchical Configuration Contract run 44019419989 SUCCESS (Node 24.22.2; sintaxis USER/DEVELOPER/contrato y contrato de precedencia, seguridad, persistencia, migración, conflictos, reset, concurrencia y permisos). Pruebas locales aisladas sobre el código fuente: 8/8 PASS.
+- Department Scope run 44019171555 falla únicamente en Phase22 document management; el mismo paso ya fallaba en el run previo 44012050276. Los pasos anteriores del workflow pasan; no se tocó Phase22.
+- BETA-FUNC-115 pendiente de validación desplegada. TASK-060 queda como siguiente integración: consumidores ACADEMIC/ACCOUNTING y UI.
+
+
+[2026-11-17] C1.796 — TASK-060, integración jerárquica de extremo a extremo
+- ACADEMIC y ACCOUNTING incorporan wrappers de solo lectura hacia USER para catálogo y resolución; verifican sesión firmada, reenvían solo token y parámetros permitidos, rechazan acciones de escritura y validan el endpoint confiable.
+- Se endurece ACADEMIC para aceptar solo endpoints oficiales Apps Script USER; el contrato agrega prueba negativa contra un host HTTPS arbitrario.
+- La UI de Opciones incorpora edición por ámbitos autorizados, valor efectivo/origen/estado de herencia, selector de departamento, restablecimiento de herencia y renderizado seguro con textContent; el backend conserva la decisión de autorización.
+- Las configuraciones especializadas de ACADEMIC/ACCOUNTING continúan en sus estructuras de dominio para evitar duplicación de fuentes de verdad.
+- Hierarchical Configuration Contract 44078085385 SUCCESS (Node 24: sintaxis de cuatro servicios/UI/contratos, motor USER, UI y consumidores ACADEMIC/ACCOUNTING). Department Reference Consumers 44078085217 SUCCESS; UI Accessibility and Metadata 44077873551 SUCCESS.
+- Department Scope 44078085205 falla en Phase22 document management; el mismo paso ya falla en 44077873593. No se alteró Phase22.
+- BETA-FUNC-116 pendiente de validación real de despliegues, endpoint IMA_USER_SERVICE_URL, Apps Script/Sheets, roles, membresías, departamentos y concurrencia.
+
+
+[2026-11-17] C1.797 — TASK-027, concurrencia e idempotencia de circulación bibliotecaria
+- Se implementó ScriptLock en processLibraryLoan y reserveLibraryBook antes de la lectura/decisión de disponibilidad; la lectura se realiza dentro de la sección crítica.
+- Se verifica identidad/rol del operador y se limita la operación a roles autorizados.
+- Se agregó ledger de idempotencia con ámbito institución + operación + ejemplar + prestatario + fecha; se rechazan claves reutilizadas para otra operación/entidad.
+- Las escrituras de préstamo/devolución y ledger usan compensación ante fallos; locks liberados en finally. Esquemas requeridos validados y ejemplares duplicados/ambiguos rechazados.
+- Contrato Node.js 24 run 44080687260 SUCCESS: sintaxis ACCOUNTING/test PASS y contrato PASS; incluye reintentos, préstamo/devolución/reserva, conflictos de clave, rol/sesión, schema mismatch, lock timeout, contención reentrante y solicitudes programadas.
+- Limitación explícita: el mock local verifica exclusión/contención y ordenamiento determinista, no el comportamiento real de LockService/Sheets desplegados. BETA-FUNC-117 pendiente.
+- Commits de implementación y pruebas: a5774ef2f16008579a48055a943d734d4c32ef37, bfa405b863386ca114c2e24a043919662aab9c8e, 034567c4f698d622de7d74f0fac27b3c00cc227b, ee53929533621905f1889ccd63dad2a3bf896230.
+- Siguiente revisión elegible PM-02: evaluar TASK-694/695/696 y F29-TASK17 contra dependencias originales; TASK-696 no elegible mientras TASK-153/T153-S01 y F29-TASK17/F37-TASK10 sigan pendientes/bloqueadas.
+
+
+[2026-11-17] C1.798 — AUD-NG-078, metadatos y permisos del registro central DEVELOPER
+- El catálogo ya no devuelve servicios ficticios por defecto; lectura fail-closed ante errores, esquemas incompatibles, IDs duplicados, permisos inválidos y metadatos placeholder.
+- El alta exige cuenta propietaria y SpreadsheetID explícitos, rechaza valores de ejemplo y evita reutilizar la hoja central del plano de control.
+- Se normalizan permisos; se rechazan entradas duplicadas y comodines tanto en alta como en lectura. La migración legacy exige que todas las filas sean válidas y rechaza cabeceras malformadas sin mutarlas.
+- Contrato Node.js 24 run 44083437083 SUCCESS: sintaxis de DEVELOPER/test y ejecución completa del contrato.
+- Department Scope run 44083424646 FAILURE en Phase22 document management; los pasos previos (1–79) PASS. No se alteró el módulo ajeno.
+- CLI local NOT RUN por fallo DNS al obtener checkout; Actions sí ejecutó Node.js 24. Apps Script/Sheets/Drive real pendiente; BETA-FUNC-118.
+- Commits de código: ce07cb0..ec74039 (16 commits de implementación/corrección). Siguiente: AUD-NG-080, historial con actor verificado y concurrencia.
+
+ 
+[2026-11-17] C1.799 — AUD-NG-080, historial de servicios y actor verificado
+- doPost descarta el actor enviado por cliente y utiliza únicamente el userId de claims de sesión firmada para los escritores privados de registro y cambio de estado.
+- Alta y cambio de estado usan ScriptLock, escriben HistorialServiciosDistribuidos con actor verificado y compensan fallos coordinados; wrappers públicos rechazan actor falsificado.
+- Developer Service Registry Contract run 44084385150 SUCCESS con Node.js 24.22.2: sintaxis DEVELOPER/test y contrato PASS; incluye actor falsificado, lock timeout, contención reentrante, rollback y esquema de historial inválido.
+- Hierarchical Configuration Contract run 44084206282 SUCCESS. Department Scope run 44084206213 FAILURE en Phase22 document management después de 82 pasos PASS; 17 pasos posteriores SKIPPED. No se modificó Phase22.
+- CLI local NOT RUN por DNS al obtener checkout; Actions sí ejecutó Node 24. BETA-FUNC-119 pendiente de LockService/Sheets reales.
+- Siguiente tarea elegible: AUD-NG-082 — eliminar fallback de authRole y exigir sesión autenticada en todo el plano de control.
+
+ 
+[2026-11-17] C1.800 — AUD-NG-082, autenticación estricta del plano de control DEVELOPER
+- Se eliminó el fallback payload.authRole. Toda acción no-ping exige token firmado; rol/actor provienen solo de claims verificados.
+- Códigos estables: AUTHENTICATION_REQUIRED, INVALID_SESSION_TOKEN, INVALID_SESSION_CLAIMS y PERMISSION_DENIED. El ping de salud permanece público.
+- Developer Service Registry Contract run 44084689689 SUCCESS con Node.js 24.22.2. Hierarchical Configuration Contract run 44084661329 SUCCESS.
+- Department Scope run 44084661252 FAILURE en Phase22 document management tras 82 pasos PASS; 17 pasos SKIPPED. Sin cambios en Phase22.
+- CLI local NOT RUN por fallo DNS de checkout; Actions sí ejecutó Node 24. BETA-FUNC-120 pendiente de validación de deployment/Script Properties.
+- Siguiente: AUD-NG-084 — gestión segura de secretos por servicio, rotación y revocación.
+
+
+[2026-11-17] Requisito transversal de sesión y avance AUD-NG-084
+- Se registra en PLAN-IMA-001 el requisito obligatorio de validar contraseña al iniciar sesión y reutilizar el contexto confiable durante la sesión, evitando verificaciones completas/consultas redundantes por operación; PM-01 lo referencia para toda tarea futura de seguridad.
+- AUD-NG-084 en progreso: clave HMAC interservicio exige tipo explícito dedicado; verificación HMAC precede a reserva anti-replay bajo ScriptLock; pruebas nuevas y fixtures adaptados.
+- CI de commits previos mostró fallos en fixtures de Identity Mapping, Accounting Import Preflight y Department Scope; ajustes en 392738ad pendientes de ejecución Actions. No declarar PASS todavía.
+- Checkpoint C1.801; HEAD de rama autorizada 392738ad6e39398685cb8113652ada3e6658bb83.
+
+
+[2026-11-17] C1.802 — AUD-NG-084, cobertura CI del registro HMAC
+- Se incorpora `tests/security/migration-hmac-credential-registry.test.js` al workflow Accounting Import Preflight para ejecutar con Node.js 24 la validación de catálogo, versión activa, rotación, revocación, secreto dedicado, firma HMAC y protección anti-replay.
+- Commit de configuración: 70fc694a24ed4c858211a992e43fd76a60c42f64. La referencia de rama se verificó en `NG_beta_0.0.0.1_work`; comparación con rama base: 3854 ahead, 0 behind; base HEAD 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Resultado CI para el nuevo commit: sin estados publicados al momento del registro; ejecución del workflow aún no observada. Node CLI local NOT RUN. AUD-NG-084 permanece En ejecución; no se declara PASS ni cierre.
+
+
+[2026-11-17] C1.803 — estrategia de pruebas iterativa AUD-NG-084
+- Se aplicó ejecución iterativa sin rebajar pruebas: se consultaron logs de Actions, se corrigieron fixtures para representar el contrato real y se volvió a ejecutar el workflow.
+- Hallazgos corregidos en pruebas: el fixture HMAC no cargaba la clave VERIFY específica de USER al probar revocación; el harness no extraía computeHmacSignature; el test de snapshot asumía un tercer argumento tipado también para ACADEMIC cuando ese consumidor pasa el secreto explícito; el harness de sesión omitía los controles de revocación/membresía reales y no cubría el verificador DEVELOPER.

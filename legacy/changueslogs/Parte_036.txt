@@ -1,0 +1,108 @@
+- Contrato nuevo tests/contracts/accounting-import-mapping-profile-permission.contract.test.js: permiso ausente antes del lock, revocación bajo lock sin abrir hojas y cambio de usuario bajo lock sin escritura.
+- HEAD de entrada: 386250e329315345ccad77bab4964ab7fb905664. CI C1.736 run 46698389327 SUCCESS: 529/529 Node tests, diez node --check y git diff --check PASS. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.738 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN DOCUMENTOS Y COMPROBANTES
+=============================================================================
+- Hallazgo: varias rutas protegidas con lock volvían a llamar getVerifiedAccountingIdentity_, pero el payload conservaba __imaVerifiedAccountingIdentity, por lo que la supuesta revalidación podía devolver el actor cacheado. Se detectó en descargas/subidas de documentos laborales y en operaciones de comprobantes de pago.
+- Corrección: helper común revalidateAccountingIdentityAfterLock_ invalida el caché, vuelve a verificar sesión y compara userId, rol, institutionId y membershipId. Integrado en getEmployeeDocumentFile, uploadEmployeeDocument, uploadPaymentVoucher, getPaymentVouchers, revokeLegacyPaymentVoucherPublicLinks, getPaymentVoucherFile y reviewPaymentVoucher. La subida laboral reutiliza el actor fresco al validar ownership.
+- Contrato nuevo tests/contracts/accounting-document-session-revalidation.contract.test.js: 11 escenarios de invalidación de caché, cambio de identidad, sesión revocada e integración después de lock en las siete operaciones.
+- HEAD de entrada: 111ae9383b0f3415c0a0281c4f8d240c40b0743c. CI C1.737 run 46698832016 SUCCESS: 532/532 Node tests, diez node --check y git diff --check PASS. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+
+C1.738-A — El run 46699295765 tuvo 535 PASS/8 FAIL porque dos contratos históricos no cargaban el nuevo helper revalidateAccountingIdentityAfterLock_ en sus contextos VM. Se añadieron los extractores del helper a ambos harnesses; run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.739 — IMA-ITER-20261201-015 — PERMISOS EN CAMBIOS DE PLANILLA Y ADJUDICACIÓN
+=============================================================================
+- Hallazgo: updatePayrollPeriodStatus aceptaba una ruta SYSTEM_PAYROLL cuando la identidad no estaba autorizada y no exigía permiso dinámico. recordPayrollJournalAdjustment tenía allowlist de rol sin permiso por acción. submitPurchaseQuotation y adjudicatePurchaseQuotations validaban rol/ámbito pero omitían permisos dinámicos específicos.
+- Corrección: las cuatro operaciones exigen identidad verificada y permiso exacto antes de abrir datos; las operaciones mutantes revalidan identidad fresca y permiso bajo lock antes de leer/escribir. updatePayrollPeriodStatus elimina la confianza en authRole del cliente y registra actor.role verificado; se elimina el fallback no autenticado SYSTEM_PAYROLL.
+- Contrato nuevo tests/contracts/accounting-financial-mutation-permissions.contract.test.js: 10 escenarios de denegación previa, permiso revocado bajo lock, identidad cambiada y revalidación de compras.
+- HEAD de entrada: 68fba17229af32adb1e935f10d2eae45002cf745. CI C1.738 run 46699830737 SUCCESS: 543/543 Node tests, diez node --check y git diff --check PASS. CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS.
+
+
+=============================================================================
+C1.740 — IMA-ITER-20261201-015 — IDENTIDAD FRESCA EN MUTACIONES DE RR. HH., ACTIVOS Y CONTABILIDAD
+=============================================================================
+- Hallazgo: varias mutaciones con lock reconsultaban getVerifiedAccountingIdentity_ pero conservaban __imaVerifiedAccountingIdentity, por lo que el actor podía seguir cacheado y no detectar cambios de usuario/rol/institución/membresía.
+- Corrección: se integra revalidateAccountingIdentityAfterLock_ en reviewVacationRequest, recordMedicalLeave, submitAttendanceCorrection, reviewAttendanceCorrection, requestEmployeeLoanAdvance, approveEmployeeLoanAdvance, manageEmployeeLoanAdvance, manageAssetItem, assignAssetCustody, returnAssetCustody y recordAccountingJournalEntry. Cada operación invalida caché y compara actor fresco antes de continuar.
+- Contratos ampliados en accounting-document-session-revalidation.contract.test.js con 11 comprobaciones estáticas de integración post-lock.
+- HEAD de entrada: cdb14b743a077e87af214de6425cedff07435d28. CI C1.739 run 46700057770 SUCCESS: 553/553 Node tests, diez node --check y git diff --check PASS. CI C1.740 pendiente tras commit.
+
+
+=============================================================================
+C1.741 — IMA-ITER-20261201-016 — IDENTIDAD FRESCA EN ANALÍTICA DE TRANSPORTE
+=============================================================================
+- Hallazgo: getTransportEfficiencyMetrics podía reutilizar identidad cacheada después de esperar el lock global.
+- Corrección: revalidateAccountingIdentityAfterLock_ invalida caché y compara userId, rol, institución y membershipId; permisos y ámbito se revalidan con el actor fresco.
+- Contrato post-lock añadido a accounting-document-session-revalidation.contract.test.js.
+- HEAD de entrada: 5bb2abc32096df3d9181429147a28148efd92e71. CI C1.740 run 46700425714 SUCCESS; verificación C1.741 pendiente tras commit.
+- TASK-153 permanece En ejecución; no se crea checkpoint formal ni se marca la tarea completada.
+
+
+=============================================================================
+C1.742–C1.745 — IMA-ITER-20261201-017 — TASK SERVICE: UNICIDAD, CONCURRENCIA Y ATOMICIDAD DE ENTREGAS
+=============================================================================
+
+### Continuidad C1.742–C1.745 — TASK-153: integridad de entregas y comentarios en TASK service (2026-12-01)
+- Rama exclusiva: NG_beta_0.0.0.1_work. HEAD de entrada C1.742: 1f68aed412915572e2ab6dd1483aae6f0cac79cc. HEAD final de esta secuencia: 45ef900b9713932480511787fdca20ce9cbb4e30.
+- C1.742: submitAssignment ahora exige un único registro de tarea para el ID solicitado; los IDs ambiguos se deniegan antes de validar/registrar la entrega. Contratos de regresión para ID duplicado y único. Commit e04a823d51e19daf33072bec6476357d557b2f11; CI run 46762248731 SUCCESS, 581/581 Node tests, diez node --check y git diff --check PASS.
+- C1.743: addSubmissionComment resuelve entrega/tarea/ownership dentro del mismo ScriptLock que protege la escritura; reutiliza la identidad verificada de la petición y la pasa al guard de personal para evitar resolverla de nuevo. Contratos para acceso revocado mientras se espera el lock, no escritura y autor firmado. Commit 0da15b478fcf45e6f6be146cbbb9e629f6cc2b4e; CI run 46762430435 SUCCESS, 583/583 Node tests, diez node --check y git diff --check PASS.
+- C1.744: submitAssignment rechaza más de una entrega existente para la misma tarea y estudiante, en vez de actualizar arbitrariamente la primera. Contrato verifica que ninguna fila ni versión se modifique. Commit 74f21354d18070b278be0f300ac6287543f3133f; CI run 46762540417 SUCCESS, 584/584 Node tests, diez node --check y git diff --check PASS.
+- C1.745: submitAssignment compensa la fila de entrega si falla la persistencia de EntregasVersiones; restaura la fila previa al actualizar o elimina la fila recién agregada al crear. Contratos cubren ambos caminos. Commit 45ef900b9713932480511787fdca20ce9cbb4e30; CI run 46762807618 SUCCESS, 608/608 Node tests, cero fallos, diez node --check y git diff --check PASS.
+- Revisión de diff: los cambios de C1.742–C1.745 se limitaron a backend/task-service/Code.gs y tests/contracts/task-service-submission-ambiguous-task-id.contract.test.js. Sin eliminaciones ni cambios no relacionados en estos commits.
+- Continuidad concurrente observada en la rama y preservada mediante actualizaciones fast-forward: e63b5f6/1f68aed (permisos de consultas de compras/capacitación y corrección de fixtures), f90cfa0 (permisos de acciones de proveedores) y 5c1c9e7 (permisos de conceptos de planilla). Sus commits no se atribuyen a C1.742–C1.745. CI de la corrección de fixtures 46761738811 SUCCESS 571/571; CI del commit de conceptos 46762587704 SUCCESS 606/606.
+- CI intermedio e63b5f6 run 46761546803 FAILURE por harnesses VM incompletos y comparación de objetos cross-realm; se corrigieron fixtures/aserciones sin reducir cobertura en 1f68aed y se repitió la suite completa con PASS.
+- Rama base NG_beta_0.0.0.1 verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- TASK-153 permanece En ejecución. No se crea C3.018 ni se marca la tarea global como completada; siguen pendientes superficies de aislamiento/ownership y permisos en servicios y endpoints restantes, además de revisión integral de referencias compartidas, exportaciones, búsquedas y beta real separada.
+
+
+=============================================================================
+C1.746–C1.747 — IMA-ITER-20261201-018 — TASK SERVICE: CICLO DE VIDA Y ACCESO A TAREAS
+=============================================================================
+
+### Continuidad C1.746–C1.747 — TASK-153: ciclo de vida y acceso de tareas (2026-12-01)
+- HEAD de entrada C1.746: e006bc8b5af5de68abfe49a00a423f0ba4d2d670. HEAD verificado tras C1.747 y corrección del harness: bee606b7240f019e667c5c143139e2f26d52c502.
+- C1.746: deleteTask ahora adquiere ScriptLock antes de leer tareas/entregas y de decidir eliminación física o inactivación; serializa con submitAssignment para evitar que una entrega se cree mientras se elimina la tarea. uploadFile y initiateResumableUploadUnlocked_ exigen una única coincidencia del ID de tarea antes de validar acceso o crear archivos/sesiones. Commit 13bc9be449197604b3f8c3a3da4cda6b46311bc6.
+- C1.747: se distingue el estado Inactiva de la desactivación que bloquea la lectura histórica. El estudiante conserva visibilidad y acceso a su historial; un helper dedicado bloquea nuevas entregas, archivos y sesiones reanudables para tareas Inactiva/Desactivada. Contratos cubren listado histórico, lectura, denegación de nuevas entregas y unicidad en cargas. Commit e083df92ccbd4e81d4d9701c77d7301c851d9332; harness corregido en bee606b7240f019e667c5c143139e2f26d52c502.
+- Pruebas de ciclo de vida añadidas en tests/contracts/task-service-task-mutation-integrity.contract.test.js y ampliadas en tests/contracts/task-service-submission-ambiguous-task-id.contract.test.js.
+- CI C1.746: run 46763307309 SUCCESS, 620/620 Node tests, diez node --check y git diff --check PASS. CI de continuidad concurrente b61ca8b run 46763628876 SUCCESS, 626/626.
+- CI C1.747: run 46763765029 FAILURE de harness (623 PASS/5 FAIL) porque el VM de submitAssignment no exponía normalizeString; se añadió la dependencia explícita al fixture sin cambiar lógica de producción. Run 46763898039 SUCCESS: 628/628 Node tests, cero fallos, diez node --check y git diff --check PASS.
+- Incidencias de harness anteriores: run 46763211903 (619 PASS/1 FAIL) correspondió a test concurrente de permisos de transporte con rol de fixture no permitido; se corrigió en 427a661. Run 46763438849 (622 PASS/1 FAIL) por falta de isInTeacherList en el VM del contrato; fixture corregido en fe1a63e. La suite volvió a ejecutarse en los commits posteriores.
+- Cambios propios de C1.746–C1.747 limitados a backend/task-service/Code.gs y los dos contratos indicados. No se alteraron líneas ajenas a estos alcances.
+- Rama base NG_beta_0.0.0.1 confirmada en 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios en ella. TASK-153 permanece En ejecución; no procede crear C3.018 ni declarar cierre global.
+
+### C1.748 — permisos dinámicos en consultas de compras y analítica (2026-12-01)
+- En ACCOUNTING, `getPurchaseQuotations`, `getPurchaseQuotationMatrix` y `getTrainingAnalyticsReport` exigen el permiso exacto de acción antes de abrir datos. `purchaseQuotationAccess_` reutiliza el actor verificado para evitar resolver identidad de nuevo.
+- Se añadieron contratos de denegación temprana, permiso concedido y preservación de ámbito/ownership.
+- Commit de implementación y contrato final: `1f68aed412915572e2ab6dd1483aae6f0cac79cc`. CI run `46761738811`: SUCCESS, 571/571 pruebas Node.
+- Intento anterior `46761546803`: 568/571; los tres fallos fueron fixtures del VM (dependencia `validateRolePermission` ausente en un contrato previo y comparación de objeto entre realms). Se corrigieron los fixtures, sin cambiar lógica de producción.
+
+### C1.749 — permisos por acción en perfiles de proveedores
+- `getSuppliers`, `registerSupplier`, `manageSupplierContact`, `manageSupplierAddress`, `manageSupplierCommercialTerms`, `manageSupplierBankAccount` y `getSupplierBankAccount` ahora validan el permiso dinámico exacto antes de abrir hojas.
+- El actor autorizado se pasa al control de ámbito para evitar una segunda resolución de identidad.
+- Commit: `f90cfa00fe600e1392c701981e644ba2865f5eed`. CI run `46761987500`: SUCCESS, 579/579 pruebas.
+
+### C1.750 — permisos granulares y revalidación de nómina
+- `requirePayrollConceptManager_` recibe y valida el nombre exacto de acción para catálogo, conceptos, estados, asignaciones, configuraciones, previsualización y cálculo de planillas.
+- Los wrappers `generatePayrollPeriod` y `recalculatePayrollEmployees` preservan su acción al delegar.
+- Las siete mutaciones de conceptos/configuración/cálculo revalidan identidad y permiso después del lock y antes de abrir hojas o escribir.
+- Commit: `5c1c9e706ee7ac296190e7c6b1cf9aaad4359bc1`. CI run `46762587704`: SUCCESS, 606/606 pruebas.
+
+### C1.751 — consultas operativas y dashboard con ámbito
+- `getAdvancedDashboardAnalytics` requiere identidad y permiso, valida el esquema de `ResourceOwnership`, excluye expedientes con identificadores duplicados y limita personal activo, permisos pendientes, asistencia y contratos a empleados con ownership único del ámbito.
+- La ausencia de `ResourceOwnership` falla cerrada.
+- `getMaterialRequisitions`, `getInventoryReplenishmentSuggestions`, `getEnrollmentBillingConfiguration`, `getAssetDepreciationSchedule` y `getServiceTariffs` incorporan permiso dinámico específico antes de leer datos o adquirir lock.
+- Commit de producción: `d8af0a3d3950a48d72b5f01ebe63fbfce9d7c3e0`; fixture corregido en `427a661e2093556b8108103dff0d2a0a2d7179d2`. El primer CI `46763157578` quedó en 615/616 por rol de fixture no permitido; CI corregido `46763307309`: SUCCESS, 620/620 pruebas.
+
+### C1.752 — revalidación de lecturas bloqueadas
+- Las lecturas de reposición de inventario, calendario de depreciación y tarifas de servicio vuelven a comprobar identidad y permiso dinámico después de adquirir lock y antes de abrir datos.
+- Se añadieron contratos para revocación del permiso durante la espera y liberación del lock.
+- Commit: `b61ca8b4d28f9d55060aff45b1994baecd100445`. CI run `46763628876`: SUCCESS, 626/626 pruebas.
+
+### C1.753 — ámbito y permisos del módulo de depreciación de activos
+- `assetDeprActor_` ahora exige permiso dinámico por acción en política, perfil, cálculo, mejora capitalizable, calendario, reversión y baja de activo.
+- Las operaciones sobre un activo validan `DepartamentoID` contra el ámbito vigente después del lock; la falta de esa columna o del ámbito falla cerrada.
+- La política global y el calendario institucional completo exigen ámbito institucional explícito. Los usuarios con ámbito departamental no reciben un agregado de toda la institución; queda pendiente diseñar una conciliación contable filtrable por departamento antes de habilitar esa vista.
+- Se añadió revalidación de identidad y permiso después del lock para las operaciones mutables y el calendario.

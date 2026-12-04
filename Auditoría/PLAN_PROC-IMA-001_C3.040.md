@@ -171,3 +171,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Estados de pruebas beta y limitaciones de acceso/deployment se conservan; no se declara ejecución beta.
 - Restan 12 archivos pendientes estimados.
 - Siguiente: `changueslogs.txt`.
+
+
+## 26. Avance de PROC-IMA-001 — C3.061
+- Fase C-10 changueslogs.txt: CERRADA; 662,492 caracteres preservados en 42 segmentos exactos, máximo 15,995.
+- Restan 11 archivos pendientes estimados.
+- Siguiente: `docs/architecture/Plantillas/SACE/Mapa_Compatibilidad_SACE.md`.

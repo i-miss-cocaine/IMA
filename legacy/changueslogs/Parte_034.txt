@@ -1,0 +1,152 @@
+===============================================================================
+
+===============================================================================
+C3.009 — IMA-ITER-20261124-007
+===============================================================================
+- AUD-NG-086 completada: ruta central por rol/puesto y dominio, permisos explícitos por acción, relaciones revocables y validación de versión v8.4.0 en resolver y cinco receptores.
+- Evidencia CI: Developer Service Registry Contract run 45326602592 SUCCESS; 23/23 pruebas Node.js PASS; siete comprobaciones node --check y git diff --check PASS.
+- No se implementan HMAC/secretos interservicio; la identidad es la sesión del usuario verificada, conforme a NDASC §17.8. La prueba real entre cuentas/proyectos sigue pendiente en TASK-047/AUD-NG-090.
+- Rama: NG_beta_0.0.0.1_work. HEAD de evidencia: 05d0d729249c2d905fdf600b571babdf3f06bf38.
+===============================================================================
+
+===============================================================================
+C3.010 — IMA-ITER-20261124-008
+===============================================================================
+- AUD-NG-087 completada: Se verifica la cadena completa en orden global, no solo la solicitud filtrada; cada hashPrevio debe enlazar con el hashActual anterior desde el génesis. Hash ausente, enlace roto, ID duplicado, alteración o truncamiento final se detectan. El último ID/hash/total se compara con checkpoint interno persistido; las escrituras quedan bloqueadas si la integridad falla. El primer baseline se inicializa solo tras verificar el historial existente.
+- Evidencia CI: run 45327820272 SUCCESS; 43/43 pruebas Node.js PASS; siete node --check y git diff --check PASS.
+- AUD-NG-090 continúa pendiente por la prueba real entre proyectos Apps Script aislados; los ensayos HMAC interservicio quedan supersedidos por NDASC §17.8.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: f87852dcb8938242e6a7be849be3e0fd4aba2976.
+===============================================================================
+
+===============================================================================
+C3.011 — IMA-ITER-20261124-009
+===============================================================================
+- AUD-NG-088 completada: hash canónico v2 SHA-256 con actor/rol, observaciones, fuente, corrección y correlationId; limitación legacy documentada.
+- Evidencia CI: run 45327820272 SUCCESS; 43/43 pruebas Node.js PASS; siete node --check y git diff --check PASS.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: 4aaf6cd92ed92e0a985c1566f1f70fcbbd9505db.
+===============================================================================
+
+===============================================================================
+C3.012 — IMA-ITER-20261124-010
+===============================================================================
+- AUD-NG-089 completada: actor verificado, original vinculado, corrección inmutable, duplicados bloqueados, LockService y compensación.
+- Evidencia CI: run 45327820272 SUCCESS; 43/43 pruebas Node.js PASS; siete node --check y git diff --check PASS.
+- AUD-NG-090 sigue pendiente por la prueba real entre proyectos aislados; HMAC/anti-replay interservicio queda supersedido por NDASC §17.8.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: c28bfde9b355cd5173db21e31f87569102407794.
+===============================================================================
+
+===============================================================================
+C3.013 — IMA-ITER-20261124-011
+===============================================================================
+- TASK-047 / PM-00A completada en alcance local/contractual: resolución central por rol/puesto, servicios individuales/compartidos, enrutamiento automático, permisos/estado/versión de contrato y prueba de contención/liberación de LockService.
+- GitHub Actions run 45382256118 SUCCESS; 49/49 pruebas Node.js PASS; ocho node --check y git diff --check PASS.
+- La comunicación real entre dos cuentas/proyectos Apps Script y las restricciones de dominio/recursos permanecen Pendiente beta en beta_test.txt; no se inventa evidencia de despliegue.
+- Siguiente tarea: TASK-004 (PM-00A).
+- HEAD de entrada: 3ae320de74f4e44be510cd667ff5bbefea3ee2c0.
+===============================================================================
+
+===============================================================================
+C3.014 — IMA-ITER-20261124-012
+===============================================================================
+- Tarea actual: TASK-004 / F16-TASK01, En ejecución; no se declara completada hasta ejecutar pruebas locales pertinentes.
+- Cambios revisados en la secuencia posterior a C3.013: catálogo RR. HH., asignación a varios empleados, vigencia predeterminada, suplencias, historial de revocación, motivos en auditoría, compatibilidad con roles heredados y formato de fechas sin desplazamiento UTC.
+- Corrección lógica: vigencia predeterminada ahora limita el día al último día del mes destino; prueba específica para 2028-01-31 → 2028-02-29.
+- Cobertura añadida: contención y liberación de LockService en catálogo/asignación, matriz ROLE_PERMISSIONS sin cambios y compensación de escritura ante fallo de auditoría.
+- CI final: GitHub Actions run 45387732320 — SUCCESS; 68/68 pruebas Node.js PASS; ocho node --check PASS; git diff --check PASS.
+- Ejecución local: NOT RUN. Node.js v22.16.0 disponible, checkout local ausente y clonación bloqueada por DNS. No se declara PASS local.
+- Incidencia de integridad: una creación de árbol incompleta produjo temporalmente un árbol de dos archivos; se detectó por inspección del árbol raíz y se restauró sin force-push. El commit 8c49d5e reconstruye el árbol completo (58 entradas raíz, 882 entradas recursivas); comparación contra b99bf8f muestra solo dos archivos funcionales modificados: backend/user-service/Code.gs y tests/contracts/internal-role-catalog.contract.test.js. No quedan eliminaciones ajenas a la tarea en el árbol final.
+- CI intermedio 45387545951 falló en git diff --check por espacios finales preexistentes del documento histórico reintroducido durante la restauración; Node/tests se omitieron. El commit de integración 8c49d5e usa como primer padre el árbol íntegro b99bf8f y la ejecución final 45387732320 pasó todos los pasos.
+- Rama base: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Beta: integración real del panel con USER Apps Script y persistencia en Sheets registrada en beta_test.txt; Pendiente beta.
+- Siguiente acción: obtener checkout local, ejecutar node --test tests/contracts/internal-role-catalog.contract.test.js y regresiones pertinentes; después cerrar TASK-004 y recuperar el bloque original completo de TASK-505.
+===============================================================================
+
+===============================================================================
+C3.015 — IMA-ITER-20261124-012 — CIERRE TASK-004 / INICIO TASK-505
+===============================================================================
+- Normativa reforzada: Normas_Desarollo.md §17.6 incorpora continuidad obligatoria hasta cierre y recuperación de fallos de herramientas en la misma iteración, sin debilitar pruebas.
+- TASK-004 cerrada en alcance local/código; F16-TASK01 queda cerrada como trazabilidad de origen, no como implementación paralela.
+- Pruebas adicionales: alta de responsabilidad libera LockService; fallo de auditoría revierte el alta y libera LockService.
+- GitHub Actions run 45389871296 — SUCCESS: 70/70 pruebas Node.js PASS, ocho node --check PASS, git diff --check PASS.
+- Ejecución: runner aislado con checkout del commit 5fc3862a; el entorno de trabajo no pudo clonar desde máquina local por DNS; no se afirma ejecución local en esa máquina.
+- Revisión: no se debilitaron aserciones ni se eliminaron escenarios; las nuevas pruebas verifican rollback y liberación del lock.
+- TASK-004 mantiene la integración real USER Apps Script/Sheets como Pendiente beta, separada del cierre de código.
+- TASK-505 recuperada desde Auditoría/legacy/Pendientes.md: TAREA-F4-P1-07; AUD-NG-225 recuperado íntegro. Estado En ejecución; siguiente trabajo es auditar criterios y completar faltantes, sin duplicar TASK-004.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================
+
+===============================================================================
+C3.016 — IMA-ITER-20261125-013 — CIERRE TASK-505 / INICIO TASK-068
+===============================================================================
+- TASK-505 / AUD-NG-225 / TAREA-F4-P1-07 completada en alcance de código/CI; se reutilizó la implementación posterior a C3.015 sin duplicar TASK-004.
+- Revisión de criterios: FK activa, unicidad, actualizaciones parciales no destructivas, vigencias y consultas, suplencias, historial/revocación, IDs/códigos, consola HR, rol de dashboard, rutas reales y separación RBAC.
+- Se añadieron dos contratos de concurrencia serializada por LockService para evitar duplicados y colisiones de IDs/códigos.
+- GitHub Actions run 45746285013 — SUCCESS; 96/96 pruebas Node.js PASS; nueve node --check PASS; git diff --check PASS; Node.js 24.22.3.
+- Run intermedio 45746207831 falló únicamente por línea vacía final en el contrato; corregido en b4def610da72ffa4b04f0a03b515ac036c8963c7 y reejecutado con PASS.
+- Verificación en runner GitHub Actions con checkout; no se afirma ejecución local.
+- Beta USER Apps Script/Sheets y dashboard dinámico desplegado Pendiente beta, no bloquea el cierre local.
+- Siguiente tarea elegible: TASK-068 / PM-01 / P0 / orden 1; revalidar código y evidencia histórica antes de cambios.
+- Rama base: 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+===============================================================================
+
+===============================================================================
+C1.714 — IMA-ITER-20261130-015 — CORRECCIÓN DE REGRESIÓN EXAM
+===============================================================================
+- Se restauró `getExamStudentResourceScope_` y `getExamReadContext_` desde el commit previo a la regresión, junto con cuatro pruebas conductuales eliminadas por `313cc15b`.
+- Se restauró BETA-FUNC-058, eliminado en el mismo cambio documental.
+- Commit código/pruebas: `0301b5f385f631366d9b0072e32836af9591bab2`; commit beta: `baafae4122e759d9a47f6b42313a7eab758d7b34`.
+- GitHub Actions run 46531820525 — SUCCESS: 264/264 Node.js PASS, nueve node --check PASS, git diff --check PASS; Node.js 24.22.3.
+- HEAD de trabajo previo al registro: `baafae4122e759d9a47f6b42313a7eab758d7b34`; rama base intacta: `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- TASK-153 permanece En ejecución. Siguiente foco: autorización local de referencias metadata en ACCOUNTING/ACADEMIC, conforme a NDASC §17.8.
+===============================================================================
+
+
+===============================================================================
+C1.715 — IMA-ITER-20261130-016 — REDUCCIÓN DE LATENCIA INTERSERVICIO
+===============================================================================
+- ACCOUNTING y ACADEMIC ya no ejecutan POST a USER para autorizar cada referencia documental; se usa allowlist local de campos/documentos en el flujo de metadatos y se conserva el permiso/ámbito ya aplicado en la entrada de la acción.
+- Commit: ff4f46716d5b4e904dae6670fb8dd16c262343b9.
+- GitHub Actions run 46533600234 SUCCESS: 263/263 pruebas Node.js, nueve node --check y git diff --check PASS.
+- No se devuelve grantId/auditEventId ficticio. La consulta y revocación de concesiones individuales ya no está conectada a estas rutas; la revocación inmediata y auditoría por lectura quedan pendientes. TASK-153 continúa En ejecución.
+- HEAD antes de esta nota: ff4f46716d5b4e904dae6670fb8dd16c262343b9; base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================
+
+
+===============================================================================
+C1.716–C1.717 — IMA-ITER-20261130-017 — AUDITOR SOLO LECTURA Y MENOS POST
+===============================================================================
+- ACCOUNTING ahora aplica la allowlist estática Auditor antes de la matriz dinámica, bloqueando mutaciones aunque una concesión dinámica las habilite. Commit 2463d3549e00eaa17b9057350e5965bfcf86e759; CI 46534059037 PASS, 264/264.
+- getAccountingMigrationFileAudit deja de realizar la segunda llamada POST a USER para autorizar la lectura; conserva una resolución de identidad y el permiso local, usando el payload original. Commit 37ca475b43f1aa093659e9c529c1eb38da12266b; CI 46534261299 PASS, 265/265.
+- Ajuste de comentario: 74ecd2dd70f2989183dbb6f2155a376c72b409b6; CI 46534417638 PASS, 265/265, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución. No se crea checkpoint de cierre. Rama base sin cambios: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================
+
+
+===============================================================================
+C1.718 — IMA-ITER-20261130-018 — ALCANCE AUDITOR Y REFERENCIAS
+===============================================================================
+- ACCOUNTING exige ámbito institucional amplio en getAccountingMigrationFileAudit usando la verificación local getVerifiedAccountingDepartmentScope_; se elimina la dependencia del segundo POST a USER. El registro no tiene DepartmentID, por lo que el Auditor departamental sin alcance institucional amplio queda denegado.
+- ACADEMIC elimina para Auditor las acciones de descarga y vista previa y bloquea su uso del camino de referencias interdepartamentales; conserva metadatos y listados permitidos.
+- Commit e44927003378f8d1e7e72fc99085381d8348bc17; GitHub Actions run 46534770047 SUCCESS: 267/267 Node.js, nueve node --check y git diff --check.
+- TASK-153 sigue En ejecución; no se crea checkpoint de cierre.
+===============================================================================
+
+
+===============================================================================
+C1.719 — IMA-ITER-20261130-019 — CONSOLIDACIÓN DE AUTORIZACIÓN DE IMPORTACIÓN
+===============================================================================
+- applyTrustedAccountingMigrationWrite_ ahora usa una sola llamada USER authorizeAccountingImport para obtener identidad y permiso, en lugar de verifyAccountingSession + authorizeAccountingImport.
+- buildImportPreview_ también autoriza una vez y entrega el actor/permiso al preflight local; se evita repetir verificación de identidad y permiso en el mismo flujo.
+- Código: 3d9251f9eb2d2dcfc6538e1f8842ee66e2325861; seguimiento de pruebas/limpieza: a0e438b17611a35e67d13ab9759854c7c0424c29.
+- GitHub Actions run 46535647815 SUCCESS: 271/271 pruebas Node.js, nueve node --check y git diff --check PASS.
+- TASK-153 continúa En ejecución. Rama base intacta: 44d9891132332e692dbe2ba8602b41f50a508a59.
+===============================================================================
+
+
+===============================================================================
+C1.720 — IMA-ITER-20261130-020 — AUDITORÍA DE MIGRACIÓN POR DEPARTAMENTO
+===============================================================================
+- AuditoriaMigracionesArchivos incorpora DepartmentIDs; el escritor migra el esquema legado y registra el alcance del preflight.
+- getAccountingMigrationFileAudit filtra para Auditor departamental por pertenencia completa de los departamentos de cada fila. Las filas mixtas no se revelan parcialmente; las históricas sin DepartmentIDs quedan solo para ámbito institucional amplio.
+- Commit 6be502aa53890cf04c3af10c945fb726293f149d; CI run 46536087928 SUCCESS: 273/273 Node.js, nueve node --check y git diff --check.
+- TASK-153 continúa En ejecución; no se crea checkpoint de cierre.

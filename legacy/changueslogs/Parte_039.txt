@@ -1,0 +1,106 @@
+- `getAdmissionInterviews`, `getAdmissionEvaluations` y `getWaitlist` dejaron de usar `getOrCreateSheet` para leer. Consultan las hojas existentes y tratan las ausentes como conjuntos vacíos; `getWaitlist` ya no crea ni la lista ni las solicitudes asociadas durante lectura.
+- Se conserva la autorización de la solicitud, filtro por evaluador, mapeo de registros y orden de prelación. No se modificaron las rutas de mutación.
+- Contrato nuevo `academic-admission-read-no-side-effects.contract.test.js`: 4 escenarios para hojas ausentes, cero llamadas de creación y preservación de resultados cuando los datos existen.
+- GitHub Actions run 46896431978, SHA exacto 756bc7d77679cf1e86658d4db9b9820bc5556fb8: SUCCESS, 905/905 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por DNS al resolver github.com; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-08: lectura del expediente estudiantil y unión de identidad
+- `getStudentFile` ya no crea `ExpedientesEstudiantes`, `Matriculas`, `RelacionesEstudianteTutor`, `ResponsablesTutores`, `DocumentosEstudiante` ni `MovimientosEstudiante` durante lectura; hojas auxiliares ausentes se representan como colecciones vacías y la hoja propietaria ausente devuelve RESOURCE_NOT_FOUND.
+- Los selectores de expediente se resuelven sin confundir UserID y PersonaID: el estudiante autenticado deriva su PersonaID de la sesión; el personal puede resolver studentId/UserId mediante la relación institucional; se rechazan selectores contradictorios. Matrículas se vinculan al UserId canónico obtenido desde PersonaID.
+- La UI docente desempaqueta el objeto studentFile del envelope del servicio y valida el identificador antes de abrir el modal.
+- Contrato nuevo `academic-student-file-read-scope.contract.test.js`: 6 escenarios para selector, identidad autenticada, vínculo de matrícula, denegación de ownership, hojas ausentes y envelope UI.
+- GitHub Actions run 46896731225, SHA exacto 51f78530fa6a1f9ba8a1012ef157cd4a11847f62: SUCCESS, 911/911 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 queda pendiente para validación real de Apps Script/Sheets y UI. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-09: consultas públicas de borrador y estado de admisión
+- `getAdmissionDraft` y `getPublicAdmissionStatus` consultan solo hojas y columnas de token ya existentes; no crean hojas ni añaden encabezados durante lectura. Si falta hoja o columna, responden de forma no reveladora como no encontrado.
+- La validación y hash del token opaco se mantienen. Los hashes duplicados fallan cerrados para evitar selección arbitraria; `ensureAdmissionTokenColumn` sigue reservado a los flujos que escriben/migran.
+- Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hojas ausentes, encabezados ausentes, lectura válida y tokens duplicados, con verificación de cero escrituras.
+- GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 queda pendiente para validación real de tokens y hojas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-09: alineación de la UI docente con los contratos de expediente ACADEMIC
+- La revisión de la ficha docente encontró que el modal recibía `data.studentFile` pero intentaba renderizar el envelope completo; además enviaba `studentId`, `guardianId`, `fileDataBase64` y nombres de campos que los endpoints ACADEMIC no aceptan.
+- Se alinearon las llamadas de actualización, tutores, documentos, carga documental, timeline y fusión con sus contratos: expedienteId, relacionId, nombres/apellidos, tipoParentesco y fileData como data URI. La UI ahora consume `data.guardians`, `data.documents` y `data.timeline`, y renderiza los campos de timeline devueltos por el servicio.
+- Contrato `academic-student-file-read-scope.contract.test.js` ampliado con verificaciones estáticas de payloads UI; cobertura total del archivo: 7 escenarios.
+- CI run 46897406716, SHA exacto 722f70007d6c41133a40265aea61f0f2d71374e0: SUCCESS, 916/916 Node PASS, 11/11 node --check PASS (incluido js/teacher.js), git diff --check PASS. Run previo 46897164592: 915/916; falló la aserción de UI porque el commit intermedio solo había actualizado el unwrap del modal. Se aplicó el bloque completo de payloads y el run final quedó verde, sin eliminar pruebas.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 sigue Pendiente para prueba integrada real de Apps Script/Sheets/UI. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-10: lectura de responsables estudiantiles sin efectos laterales
+- \`getStudentGuardians\` conserva autorización, identidad y ownership, pero consulta \`RelacionesEstudianteTutor\` y \`ResponsablesTutores\` mediante \`getSheetByName\`; hojas ausentes producen colección vacía sin crear estructura.
+- Se preserva el mapeo de relaciones activas y se excluyen responsables inexistentes o ambiguos; no se alteran rutas de escritura.
+- Contrato \`academic-student-guardians-read-no-side-effects.contract.test.js\`: 4 escenarios de datos existentes, hojas ausentes, denegaciones y selector inválido.
+- GitHub Actions run 46897868342, SHA exacto 8326040e733a2c1d644e000fe75263c60cda84d0: SUCCESS, 920/920 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-11: consultas públicas de admisión sin mutación de esquema
+- `getAdmissionDraft` y `getPublicAdmissionStatus` consultan solo hojas y encabezados de token existentes; una hoja o columna ausente produce respuesta no reveladora de no encontrado sin crear hojas ni modificar encabezados.
+- La validación y el hash de token opaco se mantienen. Los hashes duplicados fallan cerrados; `ensureAdmissionTokenColumn` queda reservado a flujos de escritura/migración.
+- Contrato `academic-public-admission-read-no-side-effects.contract.test.js`: 4 escenarios de hoja ausente, encabezado ausente, lectura válida y hash duplicado; cero escrituras comprobadas.
+- GitHub Actions run 46897103119, SHA exacto a7006962022e44da910f5e51310b0fd0fce36e3c: SUCCESS, 915/915 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-145 permanece pendiente para validación real. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-12: timeline y descarga documental sin efectos laterales
+- `getStudentTimeline` consulta `HistorialCambiosEntidad` y `FusionesExpedientes` mediante `getSheetByName`; hojas de auditoría/fusión ausentes se tratan como vacías y no se crean durante lectura.
+- La UI docente muestra la fecha recibida por el API y descarga documentos mediante `getStudentDocumentFile`, enviando `documentoId` y `expedienteId`; deja de exponer URLs de Drive en enlaces directos y valida la respuesta binaria antes de descargar.
+- Contrato nuevo `academic-student-timeline-read-no-side-effects.contract.test.js`: 2 escenarios de hojas ausentes e identidad denegada. `academic-student-file-read-scope.contract.test.js` amplía cobertura para descarga segura.
+- GitHub Actions run 46898279978, SHA exacto 99f1552df318ef0b95e8d7692dc1f33fa35c94dc: SUCCESS, 923/923 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. La validación integrada de Drive/Apps Script permanece pendiente en BETA-FUNC-144. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-13: lecturas de documentos y exenciones sin migraciones laterales
+- \`getStudentDocuments\` deja de invocar \`ensureDocumentVersionHistorySchema_\` durante lectura. Valida encabezados requeridos y opcionales sin escribir; historial ausente/vacío se trata como colección vacía y un esquema ambiguo falla cerrado.
+- \`getPendingDocumentsReport\` consulta \`ExencionesDocumentales\` mediante \`getSheetByName\`; la hoja ausente no se crea y las exenciones existentes conservan su mapeo.
+- Las migraciones de esquema permanecen en los flujos de escritura/restauración que las requieren; no se alteran las operaciones de mutación.
+- Contrato nuevo \`academic-student-document-read-no-side-effects.contract.test.js\`: 5 escenarios de historial válido, ausente, vacío, esquema ambiguo y exenciones presentes/ausentes.
+- GitHub Actions run 46898767754, SHA exacto 906f7c7f5467120a280107669ac598c047dc7991: SUCCESS, 928/928 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-14: analítica de admisiones sin creación de hojas durante lectura
+- \`getAdmissionAnalyticsReport\` consulta \`SolicitudesAdmision\` mediante \`getSheetByName\`; si la hoja no existe, conserva el contrato de reporte vacío sin crear estructura.
+- Se preserva el filtro por IDs de solicitudes autorizadas y el rechazo temprano cuando el contexto de alcance no está autorizado.
+- Contrato nuevo \`academic-admission-analytics-read-no-side-effects.contract.test.js\`: 3 escenarios de hoja ausente, aislamiento por IDs autorizados y denegación de alcance.
+- GitHub Actions run 46899191291, SHA exacto cf7feaf8d762ef62f5ccb5f187a72c6afb46924d: SUCCESS, 932/932 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+- BETA-FUNC-146 queda pendiente para verificar alcance real y ausencia de creación de hojas en el despliegue ACADEMIC.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-15: identidad canónica y ambigüedad de UserID
+- `getStudentFile` resuelve el perfil desde la fila única de Usuarios que corresponde al UserID derivado del PersonaID del expediente; separa `userId` (UserID) de `personaId` (PersonaID).
+- Si un UserID aparece duplicado en Usuarios, el endpoint falla cerrado para los datos dependientes de esa identidad: no devuelve un perfil arbitrario ni vincula matrículas a una identidad ambigua.
+- El contrato `academic-student-file-read-scope.contract.test.js` agrega un escenario de UserID duplicado y verifica que el perfil/matrículas no se vinculen, manteniendo el expediente autorizado y sin crear hojas.
+- GitHub Actions run 46899023798, SHA exacto 5314a750cc5902055512ec0094d42b3fafa74308: SUCCESS, 929/929 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-144 pendiente para comprobar datos reales de Usuarios y matrículas. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-16: historial académico paginado con alcance institucional verificado
+- \`getPaginatedAcademicHistory\` valida identidad y alcance institucional verificado antes de leer. El esquema legado no contiene un ID estable del estudiante ni DepartmentID; los actores con alcance solo departamental fallan cerrados para evitar una búsqueda transversal no atribuible.
+- La consulta usa \`getSheetByName\`; si \`HistorialAcademico\` no existe devuelve página vacía sin crear estructura. Se conservan búsqueda, ordenación y paginación para el alcance institucional autorizado.
+- Contrato nuevo \`academic-paginated-history-institution-scope.contract.test.js\`: 3 escenarios de hoja ausente, consulta institucional y denegación por ámbito/identidad.
+- GitHub Actions run 46899731961, SHA exacto 55f10b7ff137d37fdb85dad846f0cd2c19cbe21b: SUCCESS, 935/935 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. TASK-153 continúa En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-17: resumen de asistencia y alertas tempranas sin creación de hojas
+- `getStudentAttendanceSummary` consulta `RegistrosAsistencia` mediante `getSheetByName`; la hoja ausente conserva el resumen vacío y no crea estructura. Se mantienen validación de permiso, identidad, resolución PersonaID→UserID y ownership del expediente.
+- `getEarlyWarningAlerts` consulta `AlertasTempranas` sin crearla cuando falta; conserva autorización por rol y filtros por estudiante, grado, sección, período, riesgo y estado.
+- Contrato `academic-student-attendance-read-no-side-effects.contract.test.js`: 6 escenarios de hoja ausente, datos mezclados de dos estudiantes, identidad autenticada que ignora el UserID del payload, denegación de permiso/ownership, filtros de alertas y rol no autorizado.
+- GitHub Actions run 46900002139, SHA exacto a79c14eceb7a23c5bb937cb4d0c593d3b5586a2f: SUCCESS, 941/941 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-148 pendiente para datos reales de asistencia y alertas. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-147 — implementación parcial ACADEMIC: rol Auditor limitado a metadatos documentales
+- `getStudentFile` mantiene ownership/ámbito y devuelve a Auditor solo IDs institucionales, estado/fechas y metadatos de matrícula/documento/movimiento; omite identidad personal, contacto, domicilio, fotografía, tutores, nombres de archivo, becas, observaciones y motivos.
+- `getStudentDocuments` limita a Auditor a metadatos allowlist; omite nombres, uploader/validador, observaciones, razones de archivo, hashes y referencias internas. Se conserva la denegación de referencias interdepartamentales para Auditor.
+- `getPendingDocumentsReport` mantiene estado/categoría/fecha de exenciones y omite motivo y usuario otorgante para Auditor.
+- El primer run 46900605247 falló en el contrato de referencias porque el fixture inyecta el rol verificado durante assertStudentRequestScopeAccess_; la detección de Auditor se mueve después de resolver ese contexto. El código ahora deriva el rol del contexto verificado, no de un valor no validado antes de la autorización.
+- TASK-147 sigue Pendiente en alcance global: falta revisar los otros servicios, registrar consultas/exportaciones y verificar auditoría y mutaciones. Esta implementación es solo el segmento ACADEMIC.
+- GitHub Actions run 46900903488, SHA exacto 0d4028577f0d5f0d5cf74bf377a5755115019406: SUCCESS, 947/947 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS. Node CLI local NOT RUN por fallo DNS al resolver github.com. El segmento ACADEMIC queda implementado; falta validación beta real y auditoría de otros servicios.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-18: serialización de autorización y revocación de referencias
+- `authorizeAcademicDepartmentReferenceRead_` y `authorizeAccountingDepartmentReferenceRead_` adquieren el mismo ScriptLock que usan la creación, revocación y cambio de política antes de leer ownership/policy/grants y registrar la decisión.
+- Si el lock no se obtiene en 10 segundos, la autorización falla cerrada con `DEPARTMENT_REFERENCE_GRANT_LOCK_TIMEOUT`; todas las salidas posteriores liberan el lock.

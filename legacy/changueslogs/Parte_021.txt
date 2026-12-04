@@ -1,0 +1,108 @@
+- No hay callsites productivos, tabla real, configuración real ni persistencia de auditoría. El helper permanece aislado y no habilita acceso compartido hasta que cada consumidor integre y persista el evento antes de exponer contenido.
+- CLI local NOT RUN por DNS de github.com; la ejecución CI sí se realizó y está registrada.
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1158Z-01] TASK-153 — configuración tenant-scoped de política de referencias (C1.685)
+- Se añadió `ConfiguracionInstitucional` con encabezados estrictos InstitutionID/ConfigKey/ConfigValue/UpdatedBy/UpdatedAt. Lectura `getDepartmentReferencePolicy_` no crea hojas; falta de clave/hoja => default estricto; esquema, duplicados o valor desconocido => error fail-closed.
+- Se añadieron endpoints USER `getDepartmentReferencePolicy` y `setDepartmentReferencePolicy` en `doPost`. Ambos requieren identidad y scope verificados y permisos dinámicos explícitos; el setter exige alcance institucional, deriva InstitutionID del contexto servidor, usa ScriptLock, no permite valores arbitrarios y puede reparar un valor previamente desconocido.
+- Contrato `tests/security/department-reference-policy-storage.test.js`: 20 escenarios PASS. Department Scope CI run 43421342354 SUCCESS (Node.js 24.22.2); 20 escenarios de storage, 28 escenarios del evaluador, ResourceOwnership ABAC y syntax-check PASS.
+- No se ha creado hoja real ni cambiado datos de producción; el test usa un spreadsheet mock. No hay UI ni CRUD de concesiones aún.
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1205Z-01] TASK-153 — administración de concesiones de referencias (C1.686)
+- Se añadió `DepartmentReferenceGrants` con esquema estricto y endpoints USER create/list/revoke conectados a `doPost`.
+- Create/revoke exigen sesión verificada, permiso dinámico y scope institucional del servidor; tenant derivado del contexto, ownership único ACTIVE y departamento destino activo dentro de la misma institución. `ScriptLock` serializa las mutaciones.
+- Auditoría de autorización antes de persistir: si el log falla, no se muta la concesión. Revocación idempotente; historial append-only; regrant crea nuevo GrantID; duplicados activos no expirados bloqueados.
+- Contrato `tests/security/department-reference-grant-admin.test.js`: 26 escenarios PASS. Department Scope CI run 43423152036 SUCCESS (Node.js 24.22.2); policy evaluator 28, policy storage 20, ABAC y sintaxis Apps Script/clientes PASS.
+- No se inicializó hoja productiva. UI, integración de consumidores y auditEvent de lecturas antes de entregar contenido siguen pendientes.
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1205Z-01] TASK-153 — auditoría durable y autorización de lectura (C1.687)
+- Se corrigió la auditoría de concesiones: `logStructuredEvent` absorbe excepciones y no sirve como garantía de persistencia. Se creó `appendDepartmentReferenceAuditEvent_`, con esquema estricto, ID único y verificación por ID; create/revoke abortan si no se persiste el evento previo.
+- Se añadió `authorizeDepartmentReferenceRead` al dispatcher USER: contexto de sesión/tenant/departamento autenticado, permiso dinámico, ResourceOwnership, política institucional y concesión vigente; registra ALLOW/DENY durable antes de responder; no entrega contenido; exige RBAC estándar adicional.
+- Contrato `tests/security/department-reference-read-authorization.test.js`: 23 escenarios PASS. Department Scope CI run 43423969896 SUCCESS (Node.js 24.22.2), junto con grant admin 26, policy storage 20, evaluator 28, ABAC y sintaxis.
+- Sin integración en callsites consumidores ni UI. No se ha habilitado acceso compartido productivo.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261113-1205Z-01] TASK-153 / T153-S05 — consumidor ACADEMIC de referencias documentales auditadas (C1.688)
+- ACADEMIC getStudentDocuments consulta USER mediante sobre HMAC-SHA256 solo cuando ownership deniega exclusivamente por RESOURCE_SCOPE_DENIED y el solicitante pide un expediente/documentos explícitos.
+- La respuesta de referencia contiene únicamente DocumentoID y metadatos aprobados por la allowlist; se excluyen expediente completo, DriveFileId/DriveUrl, historial, observaciones y contenido. La consulta ordinaria del mismo departamento conserva su contrato.
+- Se agregó tests/security/academic-department-reference-consumer.test.js (17 escenarios) y se integró al workflow Department Scope.
+- Commits: a0e902a (implementación), 7c4fe20 (contrato), 73feaac (workflow). Node local NOT RUN por DNS; combined status y lookup de runs sin evidencia visible al consultar; no se declara PASS de CI. BETA-FUNC-063 Pendiente beta.
+- TASK-153 permanece En ejecución; no se activaron secretos ni configuración real.
+
+
+[2026-11-13 12:30 UTC] TASK-153 / T153-S05 — actualización de verificación C1.688
+- HEAD rama autorizada: c04813a74d7a5435692542cf3ca671c834ece10b.
+- Se revisó el test de solicitudId y se mantuvo el resultado vacío correcto cuando el fixture no contiene documentos; commits aecf33a y c04813a.
+- CI reportó `ima/department-scope-contract = failure` en 2d25eef0087b49f3ad9c86dd459c26ffb9e05988. No hay detalle de job/log disponible en las acciones accesibles; no se inventa causa. Para HEAD c04813a no hay estado visible aún.
+- Node local NOT RUN: fallo DNS al resolver github.com durante el intento de checkout. TASK-153/T153-S05 permanece En ejecución, con aprobación local pendiente. BETA-FUNC-063 Pendiente beta.
+
+
+[2026-11-13 12:32 UTC] Corrección de estado: `ima/department-scope-contract = failure` confirmado también para c04813a74d7a5435692542cf3ca671c834ece10b. Sin logs/URL de ejecución accesibles; causa no determinada. Node local NOT RUN por DNS. T153-S05 permanece En ejecución.
+
+
+[2026-11-13 12:50 UTC] TASK-153 / T153-S05 — consumidor ACADEMIC: corrección de contexto y verificación local
+- Se corrigió el contrato de prueba: el expediente se normaliza a minúsculas antes de construir el sobre, por lo que la expectativa HMAC correcta es `exp-1`, no `EXP-1`. El test anterior fallaba por una expectativa inconsistente, no por el resultado del consumidor.
+- Se detectó que ACADEMIC no transmitía `activeDepartmentId`; USER lo requiere cuando el actor tiene varios departamentos y valida que pertenezca a sus asignaciones vigentes. ACADEMIC ahora lo incluye opcionalmente dentro del payload firmado HMAC; USER mantiene la validación de pertenencia y deniega contextos inválidos.
+- El contrato pasó de 17 a 20 escenarios: forwarding de DEP-A/DEP-B, omisión opcional y unicidad de requestId con UUIDs distintos.
+- **Node local:** v22.16.0. Resultado: `ACADEMIC department reference consumer contract: 20 scenarios PASS`. `node --check` pasó sobre las funciones productivas extraídas (helper y getStudentDocuments) y sobre el test. No se obtuvo checkout completo; la sintaxis del Code.gs completo no se declara verificada localmente.
+- **CI:** sin estado/check observable para los commits nuevos mediante las acciones disponibles; no se declara PASS de Actions. Se añadió workflow aislado para ejecución Node 24 al siguiente evento push elegible. La ejecución local cubre el contrato modificado.
+- **Commits:** helper activeDepartmentId 7e168853; expectativa normalizada b77196d; pruebas de contexto 618a86e; escenario de requestId 8822fd9/55d6b6b; workflow aislado c964cb8/9f76747; beta a8ba3db.
+- **Beta:** BETA-FUNC-063 sigue Pendiente beta e incorpora validación de usuarios multi-departamento y contexto activo.
+- **Estado:** incremento ACADEMIC completado y verificado localmente. TASK-153/T153-S05 global permanece En ejecución hasta integrar el siguiente consumidor y superficie administrativa/configurable; no se activa configuración ni secretos productivos.
+
+
+[2026-11-13 12:55 UTC] Corrección C1.689 — identificador canónico de expediente
+- Se rectifica el diagnóstico provisional anterior: la expectativa del test en mayúsculas era correcta. USER compara ResourceOwnership.ResourceID exactamente; el consumidor estaba enviando el ID en minúsculas porque reutilizaba cleanExpId para la autorización.
+- ACADEMIC conserva cleanExpId solo para búsquedas/comparaciones insensibles a mayúsculas y ahora envía a USER el ExpedienteID canónico de la única fila coincidente de ExpedientesEstudiantes. Si no existe o hay más de una fila, ya deniega antes de llamar al servicio.
+- El test ahora solicita con expedienteId exp-1 y comprueba que el payload HMAC dirigido a USER contiene EXP-1, además de verificar activeDepartmentId. Resultado local repetido: 20 escenarios PASS con Node.js v22.16.0; hash del test local coincide con el blob de la rama.
+- Commits de corrección: 196d48659db13011a8547836e533fa0ce6352f04 y 559e85906ea1253e802a8d1dc2d94405214ee571.
+- Se mantiene la limitación: checkout completo y CI no observables; no se declara parseo del servicio completo ni PASS de Actions. El parseo de las funciones modificadas y del test sí pasó localmente.
+
+
+[2026-11-13 13:05 UTC] TASK-153 / T153-S05 — consumidor ACCOUNTING de referencias documentales laborales
+- Se integró getEmployeeDocuments con la autorización central USER para EXPEDIENTE_LABORAL. El fallback solo opera con expediente explícito y cuando la autorización ordinaria devuelve RESOURCE_SCOPE_DENIED; requiere expediente único y documentos/IDs únicos.
+- Se excluyen roles de autoservicio Empleado/Trabajador/Personal del fallback interdepartamental. Se mantiene el comportamiento normal de mismo departamento y autoservicio.
+- Campos permitidos: categoriaDoc, fechaCarga, estadoVisibilidad; documentoId como identificador. No se devuelven título, ArchivoUrl, CargadoPor, Observaciones, expedienteId ni contenido.
+- El transporte ACCOUNTING→USER usa HMAC-SHA256, URL HTTPS, secreto >=32, activeDepartmentId opcional firmado, requestId/correlationId y validación estricta de respuesta; USER conserva validación de sesión, permiso, tenant, ownership, política, grant y auditoría durable.
+- tests/security/accounting-department-reference-consumer.test.js: 29 escenarios PASS local con Node.js v22.16.0. Se ejecutó node --check sobre helper/consumidor extraídos y test. SHA local del test coincide con el blob de la rama. El test en CI parsea el Code.gs completo antes de aislar funciones.
+- Workflow general y aislado actualizados para ejecutar ACADEMIC (20) y ACCOUNTING (29) y parsear ambos servicios con Node 24. No se observa estado CI para los commits nuevos; no se declara CI PASS.
+- BETA-FUNC-064 Pendiente beta; sin despliegue, secretos productivos ni cambios en hojas.
+- Commits: 8008463, 819b2ed, 527f363, 984a8ad, bdf31af, be2d27e, a0c5097, ebdd7ef.
+
+[2026-11-13 13:10 UTC] C1.691 — TASK-153 / T153-S05 — preservar denegación ordinaria ACADEMIC
+- Se corrigió getStudentDocuments: el fallback de referencias solo se activa si el request contiene referenceRequestedFields o referenceDocumentIds. Una consulta individual denegada sin intención explícita conserva RESOURCE_SCOPE_DENIED; una intención presente pero inválida continúa fallando como DEPARTMENT_REFERENCE_REQUEST_INVALID.
+- Se incorporó tests/security/departmental-resource-access.test.js al workflow aislado. Node 24.22.2: run 43429425878 SUCCESS con consumidores ACADEMIC/ACCOUNTING, regresión y sintaxis; Department Scope run 43429426602 SUCCESS en todos los pasos ejecutables.
+- El checkout local no se pudo conectar por DNS; CI ejecutó el código desde checkout de la rama autorizada en runner aislado, sin despliegue.
+- Archivos de código/workflow: backend/academic-service/Code.gs y .github/workflows/academic-reference-consumer.yml. BETA-FUNC-063 sigue Pendiente beta.
+- Estado: corrección completada; TASK-153/T153-S05 continúa En ejecución por la superficie administrativa/configurable. Commit de código bed3dd0ca3d72e805f4df08a8c62c5db0c55aaf7.
+
+
+[2026-11-13 13:15 UTC] C1.692 — TASK-153 / T153-S05 — superficie administrativa configurable
+- Se incorporó en dashboard-direccion.html la UI institucional para consultar/actualizar la política y listar/crear/revocar concesiones mediante USER. El navegador no envía InstitutionID ni OwnerDepartmentID; el servidor deriva ambos y verifica permisos dinámicos/alcance institucional.
+- La política predeterminada permanece BLOQUEO_TOTAL_CROSS_DEPARTAMENTO. La opción permisiva solo admite READ_REFERENCE con concesiones exactas. El formulario valida allowlists explícitas, IDs, comodines, duplicados y vigencia. La revocación es append-only.
+- js/department-reference-admin.js renderiza datos con textContent, protege respuestas obsoletas con secuencia de carga y evita doble revocación. Se añadió contrato de UI de 17 aserciones.
+- CI Node 24.22.2: run 43430108023 SUCCESS (ACADEMIC, ACCOUNTING, regresión de acceso, UI, syntax-check y parseo Apps Script). General Department Scope 43429426602 SUCCESS.
+- Se registra BETA-FUNC-065 para prueba integrada con Apps Script/Sheets y datos sintéticos; Pendiente beta. No se desplegó ni se modificaron hojas productivas.
+- T153-S05 completada en código. TASK-153 global sigue En ejecución por otras superficies AUD-NG-386. Commits de código: 66a9c0e y 8dc10cf.
+
+[2026-11-13 13:33 UTC] C1.693 — AUD-NG-124 — propiedad docente e historial append-only de rectificaciones
+- TASK: gradeSubmission/gradeSubmissionWithRubric quedan bajo RBAC, identidad verificada, propiedad de tarea/entrega y ScriptLock; cada cambio real de nota exige motivo y agrega evento append-only en HistorialRectificacionesEntregas. Fallos de auditoría disparan rollback de la fila de nota.
+- EXAM: gradeExamSubmission valida esquema canónico de EntregasExamen, conserva ownership/RBAC/lock y agrega HistorialRectificacionesEntregasExamen con nota anterior/nueva, actor, rol, fecha y motivo. El modal de teacher-dashboard solicita motivo para TASK y EXAM.
+- Consultas getTeacherActivity/getTeacherExamActivity revisadas: usan identidad y ámbito verificados, aulas/ownership; no se amplía acceso desde payload.
+- Node CI: Task-Service 43433109124 SUCCESS (14/14 historial, node --check js/teacher.js); Exam-Service 43434677764 SUCCESS (9/9 historial y contratos de regresión); Department Scope 43433715842 SUCCESS. No hubo despliegue ni acceso a datos reales.
+- Se corrigieron fixtures de pruebas preexistentes para incluir el scope verificado y el esquema canónico; no se relajó la autorización productiva. Checkout local CLI NOT RUN por fallo DNS a github.com; GitHub Actions ejecutó los comandos Node en runners aislados.
+- BETA-FUNC-066 Pendiente beta. AUD-NG-124 completada en código. Siguiente: TASK-153/AUD-NG-386, siguiente ruta departamental pendiente.
+- HEAD funcional verificado: d2f92091f5af62fad1a7afe8fbe62716f95747da.
+
+
+[2026-11-13 14:50 UTC] C1.694 — TASK-153 / AUD-NG-386 — ACCOUNTING vacaciones e incapacidades
+- Se endurecieron solicitudes/revisión de vacaciones, consulta de saldos y registro de incapacidades con identidad firmada, expediente único, scope departamental/institucional y ResourceOwnership.
+- Las mutaciones revalidan acceso bajo ScriptLock; timeout fail-closed, validación de esquema/fechas/días/IDs y anti-enumeración. Lecturas no crean hojas.
+- Se añadió contrato Node de 40 aserciones y se integró al workflow; se corrigió la expectativa de autoservicio preexistente y se probó reentrada concurrente.
+- Department Scope CI 43446574257 SUCCESS (Node 24.22.2), todos los pasos PASS, incluidos contratos ACCOUNTING/ACADEMIC/USER/ABAC y sintaxis de servicios Apps Script.
+- BETA-FUNC-067 Pendiente beta; no hubo despliegue ni datos reales. TASK-153/AUD-NG-386 permanece En ejecución.
+- Commits: 987bad6, 68472b0, 3b0aa3a, c6a6e41.
+
+
+[2026-11-13 15:05 UTC] C1.695 — TASK-153 / AUD-NG-386 — ACCOUNTING incidencias y medidas disciplinarias
+- manageLaborIncident y manageDisciplinaryMeasure ahora exigen sesión firmada, rol autorizado, expediente único, scope y ResourceOwnership WRITE.
+- Se incorporan ScriptLock, revalidación de ownership, UUID, colisión/duplicado fail-closed, vínculo de medida a incidencia del mismo empleado, validación de datos, auditoría del actor y compensación de actualización.

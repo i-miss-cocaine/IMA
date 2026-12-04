@@ -1,0 +1,124 @@
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-31: búsqueda global sin selección arbitraria de registros
+- `searchGlobalOmnibox` excluye ExpedienteID y UserID ambiguos; no devuelve expedientes ni datos personales al encontrar registros duplicados. Las matrículas se seleccionan solo si hay una única coincidencia para el año solicitado; sin año único, se usa el contexto del expediente.
+- Contrato nuevo con 4 escenarios: expediente duplicado, usuario duplicado, matrícula única por año y fallback ante varios años.
+- Commit de código efaf7006b2bf8d23cfef4051630b143411fe9072; commit de prueba f95e6429ba61fcf3eb2df7626487db26274c3e91.
+- CI run 47039687089, SHA exacto f95e6429ba61fcf3eb2df7626487db26274c3e91: SUCCESS, 1073/1073 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-32: revalidación del escritor de migraciones bajo lock
+- `applyTrustedAccountingMigrationWrite_` invalida la identidad cacheada y vuelve a verificar actor, institución, membresía y permiso dinámico después de adquirir ScriptLock, antes de abrir hojas o escribir.
+- Contrato nuevo para revocación de permiso bajo lock, cambio de identidad bajo lock y denegación inicial sin lock ni acceso a Sheets.
+- Commit de código 3b17622d14a8fe2555cb126c3846a093f2199d21; commit de prueba 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11.
+- CI run 47040108904, SHA exacto 4fc8eb1ef20cc9f05da694e6fbae7c304723ab11: SUCCESS, 1076/1076 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 continúa En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-33: revalidación del ámbito de importación bajo lock
+- El writer de expedientes laborales vuelve a consultar el ámbito departamental después de ScriptLock. Los usuarios departamentales deben conservar el departamento activo; los roles institucionales deben conservar un snapshot verificado por lote/fila/institución/dominio/departamento.
+- `importDataWithColumnMapping` pasa activeDepartmentId, importBatchId, departmentId, departmentSnapshotId y departmentSnapshotRowId al writer.
+- Contratos para revocación/cambio de departamento, snapshot alterado y fila aún autorizada. El primer intento de tests falló porque el fixture omitía SPREADSHEET_ID; se corrigió sin cambiar el código probado.
+- Commits de código: feda8acd9cb459b113ba9d37f7c9c2ecfc5b5ec1 y 0aa628b856c129588723211b02a27c9e94ece70e. Commits de prueba: 0b84eb0c7164d369c092fa09a1ceb12c49b7603d y f366c348966c3433585763c8e8d0f124dd3309c4.
+- CI final run 47041430611, SHA exacto f366c348966c3433585763c8e8d0f124dd3309c4: SUCCESS, 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por DNS de github.com. TASK-153 sigue en ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] C3.018 — TASK-153 / F41-Task03 cerrada en código/CI; TASK-154 / F41-Task02 seleccionada como siguiente tarea P0. CI final run 47041430611: 1079/1079 Node PASS, 11/11 node --check PASS, git diff --check PASS. Rama base sin cambios; beta Apps Script/Sheets/Drive pendiente y no bloqueante. El índice conserva los diez checkpoints más recientes.
+
+
+[2026-12-03] C3.019 — TASK-154 / F41-Task02 completada en código/CI; TASK-155 seleccionada.
+- Reanudación idempotente por lotes, ledger persistente por fila, leases, backoff limitado, progreso UI y exportación CSV de errores; revisión del lock de SecuenciasIDs y de los callsites internos.
+- GitHub Actions run 47087644648 SUCCESS: 14/14 contratos específicos PASS, sintaxis ACCOUNTING/UI y diff check PASS.
+- GitHub Actions run 47087644865 SUCCESS: 1100/1100 contratos Node PASS, 11/11 node --check PASS, git diff --check PASS (Node 24.22.3).
+- BETA-FUNC-158 queda Pendiente beta para Apps Script/Sheets y escenario real de interrupción 249/500; no bloquea el cierre de código.
+- HEAD funcional verificado: 2da2d39860fe339037e41b0217c9bc513655d24b; rama base intacta en 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Siguiente: TASK-155 / F41-Task01, reversión selectiva segura de importaciones masivas.
+
+
+[2026-12-03] TASK-155 / F41-Task01 — motor de reversión selectiva segura
+- Se implementó rollback por snapshots de fila, con reversión INSERT/UPDATE selectiva, detección de dependencias y escrituras posteriores, preview no destructivo, autorización Admin/Director, motivo/confirmación y evento de auditoría independiente.
+- Code review corrigió el compensador USER para soportar previewOnly sin mutaciones; los compensadores USER/ACADEMIC/ACCOUNTING ahora rechazan IDs destino ambiguos y fallan cerrados ante JSON candidato malformado. Se permitió rollback institucional Admin/Director sin debilitar la propiedad exigida para reanudación normal.
+- Contratos de rollback ampliados para preview USER seguro y bloqueado, permisos institucionales, duplicidad de ID y análisis de dependencias. Workflow amplió node --check a los tres servicios propietarios.
+- CI run 47099831691, SHA exacto 76e6fced340462eb185beabd1d0159213994b75e: SUCCESS; 32/32 Node PASS, 4/4 node --check PASS, git diff --check PASS, Node.js 24.
+- Node CLI local NOT RUN por DNS al clonar github.com; la ejecución remota CI sí probó el SHA exacto. Apps Script/Sheets/Drive real queda Pendiente beta.
+- Checkpoint C3.020; siguiente tarea elegible TASK-087 / F30-Task05.
+
+
+
+[2026-12-03] TASK-132 — C3.022 — Inventario documental institucional
+- Interfaz: `inventario-documental.html` y `js/legacy-document-inventory.js`; registro/edición de documentos físicos, digitales y mixtos sin carga obligatoria a Drive; filtros por departamento/categoría/formato/responsable/período/estado; paginación y exportación CSV.
+- Backend: catálogo de departamentos activos limitado al scope verificado; vista consolidada para Dirección con rol y scope institucional; ID estable, deduplicación por ClaveOrigen, historial y rollback compensatorio.
+- Contratos y CI: run 47109311934, SHA 04403a3ab29a0e281c97292f253f515d194f9c7a SUCCESS; 1142/1142 Node PASS, 12/12 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al clonar github.com; evidencia CI/REMOTO. Beta Apps Script/Sheets pendiente en BETA-FUNC-161.
+
+
+[2026-12-03] TASK-133 / C3.023 — Motor de validación multinivel de archivos y documentos
+- Implementación de código/CI (cierre de dependencia pendiente de TASK-134): validación binaria y OpenXML, clasificación PDF por página, análisis Excel, preflight semántico/relacional, referencias huérfanas, advertencias de sobrescritura y vista previa sin persistencia.
+- Se corrigió la inicialización temprana de diagnósticos, la clasificación UI de PDF vectorial frente a página vacía y el rechazo fail-closed de DOCX/XLSX en los tres servicios propietarios cuando no puede verificarse XML.
+- GitHub Actions Node.js 24: 1,156/1,156 contratos PASS; contrato TASK-133 14/14 PASS; sintaxis 12/12 y diff-check PASS.
+- BETA-FUNC-162 permanece pendiente para Apps Script/Drive/Sheets reales, OCR operativo y accesibilidad manual.
+
+
+[2026-12-03] C3.024 — TASK-134 / F39-Task02 completada en código/CI; TASK-133 / F39-Task03 cerrada al satisfacerse su dependencia.
+- Academic: SHA-256 antes de crear archivo, deduplicación actual/histórica, política institucional de rechazo o referencia sin copia física, verificación antes de descarga/restauración y conciliación periódica corregida para usar DriveFileId.
+- USER: inventario legado con hash SHA-256 y deduplicación institucional; ACCOUNTING: hash de importación XLSX ligado a previewHash y auditoría por ejecución, sin repositorio físico inventado.
+- GitHub Actions run 47142136515 SUCCESS: 1,167/1,167 Node PASS, 12/12 node --check y diff-check PASS (Node 24.22.2). Run 47141897181 SUCCESS: 49/49 contratos críticos.
+- Node CLI local NOT RUN; Apps Script/Drive/Sheets real Pendiente beta en BETA-FUNC-163. TASK-133 beta BETA-FUNC-162 sigue pendiente.
+- HEAD funcional/CI: 0a0de227ffcb4da7d8d173270a04f2560821cf38; rama base intacta. Siguiente subflujo: TASK-144/F40-02 para documentos laborales y escolares; backups/migración se aíslan hasta satisfacer F27/F29.
+
+[2026-12-03] C3.025 — TASK-144 / F40-02 cerrada en código/CI; cierre consolidado tras auditoría de despacho y permisos.
+- SHA-256 independiente por versión en documentos laborales y escolares; verificación del binario real en descarga laboral y consulta/descarga CUV; migración histórica explícita RETROSPECTIVO.
+- Se revalidan identidad y permisos bajo ScriptLock en configuración de plantillas, emisión, verificación CUV/descarga y migración. El despacho real de los endpoints se registra y el catálogo central USER incluye las acciones.
+- Incidencia corregida: el primer despacho no estaba completo en catálogo central; se agregaron cinco acciones ACCOUNTING y tres acciones/permiso ACADEMIC. Los fixtures de scope fueron actualizados para simular el autorizador.
+- CI final: run 47217862386 SUCCESS (109/109 contratos, 10/10 node --check, diff-check PASS); run 47217862379 SUCCESS (1,189/1,189 Node, 12/12 node --check, diff-check PASS), Node.js 24.22.3.
+- Node CLI local NOT RUN; ejecución remota en runners GitHub Actions. BETA-FUNC-164 queda Pendiente beta para Apps Script/Drive/Sheets reales.
+- Commits funcionales y de contratos: 8a1eaf40cd99810f7ae4672e37c446a38ac101e8; 4b049b10325b3ec8f0707d2080bfa1f2c599a9db; 3edd0715f273dec9844903d843c27bf51ba10bdd; e7bc390c7a35f23ce95be71a68e8f51690adf827; 11e33219ea600b28576b800c09272f39e5c94905.
+- HEAD funcional/CI: 11e33219ea600b28576b800c09272f39e5c94905. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente subflujo: TASK-142 / F40-01; acceso Auditor pendiente del prerrequisito de rol/alcance.
+
+C3.026 — TASK-142 / F40-01 cerrada en código/CI.
+- Proxy documental ACADEMIC con tokens HMAC de 60 s, un solo uso y binding a usuario/rol/sesión/documento/expediente/versión/archivo/hash/operación; consume token bajo ScriptLock, revalida permiso/ámbito y verifica SHA-256 antes del binario.
+- getStudentDocumentFile directo queda deshabilitado; ACCOUNTING ya no devuelve archivoUrl/driveFileId en la carga laboral; UIs Secretaría/Docentes consumen el proxy y aceptan API envelope versionado o legacy.
+- CI: IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas, 13/13 node --check); Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node, 12/12 node --check); diff-check PASS.
+- Node CLI local NOT RUN; BETA-FUNC-165 pendiente para Apps Script/Drive/Sheets reales. No se concedió acceso Auditor.
+- Commits: c9e6882d022363e009ddf277d12099781ec30b74; cb69971d8c0ca8dc98324c441a10dc588e52cbec; c0129d305a33d14f5d181f2425fc0731790648b9. HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9.
+- Siguiente: TASK-106 reconciliación por evidencia vigente; después TASK-102. TASK-135 queda pendiente de resolver la referencia ausente TASK-118/F35-ID-Task01 y la centralización real del generador de IDs.
+
+C3.027 — TASK-106 reconciliada como completada en código/CI.
+- No se repitió implementación: los criterios ya estaban marcados [x] y la evidencia de USER/ACADEMIC/ACCOUNTING permanece vigente.
+- CI actual: Developer Service Registry run 47219687845 SUCCESS (1,205/1,205 Node; 12/12 node --check); IMA Critical run 47219687848 SUCCESS (134/134 pruebas agrupadas; 13/13 node --check); diff-check PASS.
+- BETA-FUNC-104 pendiente para integración real; no bloquea el cierre de código/CI.
+- Siguiente: TASK-102 / F33-01/F33-03, PM-06, P0, sin dependencias obligatorias declaradas.
+- HEAD funcional: c0129d305a33d14f5d181f2425fc0731790648b9. TASK-135 sigue bloqueada por la referencia técnica ausente TASK-118/F35-ID-Task01 y la duplicidad de generadores USER/ACADEMIC.
+
+[2026-12-03] C3.028 — TASK-102 / F33-01/F33-03 cerrada en código/CI.
+- Modalidades SOLO_ONLINE, SOLO_FISICA e HIBRIDA_ONLINE_Y_FISICA; PDF vacío A4 con campos para escritura, casillas, firmas, saltos, numeración, estilo monocromático, logotipo PNG opcional con fallback y advertencia legal configurable/versionada.
+- UI de estudiante y Secretaría; recepción física vinculada a solicitud/estudiante con anexos privados, SHA-256, evidencias, fecha/hora, funcionario, versión exacta, idempotencia, revalidación bajo lock y rollback.
+- Snapshots versionados SHA-256 incluyen definición, modalidad, instrucciones, requisitos, identidad, firma, plantilla y advertencia legal; lectura falla cerrada ante alteración.
+- Developer Service Registry 47233583103 SUCCESS: 1,221/1,221 Node, 13/13 node --check, diff-check PASS, Node 24.22.3.
+- IMA Critical Data Operations 47233530412 SUCCESS: 109/109 + 14/14 + 11/11 contratos, 13/13 node --check, diff-check PASS.
+- Node CLI local NOT RUN por DNS/checkout; los runners GitHub Actions ejecutaron la suite. BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, logo y papel real.
+- HEAD funcional: 9ce31cdd2b4a5fd06963080874cd3c46f5c40339. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente tarea: TASK-103 / F33-04, P0, orden 2.
+
+[2026-12-03] C3.029 — endurecimiento final TASK-102 y selección PM-01.
+- Se revalidan publicación, versión, modalidad física y ownership del estudiante bajo ScriptLock; la recepción existente conserva el vínculo correcto y rechaza cambios de estudiante.
+- Developer Service Registry 47234161980 SUCCESS: 1,223/1,223 Node, 13/13 node --check, diff-check PASS; IMA Critical Data Operations 47234162061 SUCCESS: 109/109 + 14/14 + 11/11 contratos, 13/13 node --check, diff-check PASS (Node 24.22.3).
+- BETA-FUNC-166 sigue pendiente para Apps Script/Drive/Sheets e impresión real. Node CLI local NOT RUN por DNS/checkout.
+- Selección del Plan Maestro corregida: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda orden 2. La dependencia concreta de propiedad de TASK-153 está satisfecha; TASK-153 mantiene límites globales pendientes.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+
+[2026-12-03] C3.030 — TASK-102: verificación final de concurrencia y selección TASK-139.
+- Se distingue el estudiante enviado explícitamente del vínculo derivado de la fila inicial; si este último desaparece/cambia durante la espera de ScriptLock, la recepción falla cerrada. Se conserva el vínculo explícito válido a solicitudes sin estudiante previo.
+- Developer Service Registry 47234478107 SUCCESS: 1,224/1,224 Node; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations 47234457648 SUCCESS: 109+14+11 contratos; 13/13 node --check; git diff --check PASS. Node 24.22.3.
+- Node local 22.16.0: 5/5 pruebas focalizadas PASS sobre el código fuente extraído. Contrato de modalidades 19/19 en harness V8 separado.
+- BETA-FUNC-166 permanece pendiente para integración Apps Script/Drive/Sheets/PDF e impresión física.
+- Siguiente tarea elegible: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda en orden 2. TASK-153 satisface el requisito concreto de propiedad departamental; no se cierra su alcance global.
+- HEAD funcional/pruebas bdf757aa3af75cccec6c2debeb308107200f8cd3; rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+
+[2026-12-04] C3.031 — TASK-139 / F40-21 cerrada en código/CI
+- Se revisó la implementación documental existente en USER, ACADEMIC, ACCOUNTING, Developer y la matriz UI; se completó la compatibilidad con ConfiguracionInstitucional canónica y legado sin sobrescribir datos/encabezados.
+- Se cubrieron 18 operaciones atómicas, dimensiones ABAC, excepciones temporales, DENY prevalente, herencia estricta por defecto, bitácora, revocación sin borrado de historial, invalidación de seguridad y simulación efectiva con procedencia. Se corrigió actorRole indefinido en recepción física y se completaron fixtures.

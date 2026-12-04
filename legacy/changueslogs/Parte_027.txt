@@ -1,0 +1,109 @@
+- Se añadió cobertura CI para tests/security/hmac-secret-config.test.js, además de tests/security/migration-hmac-credential-registry.test.js. El filtro paths incluye ambos tests para que sus cambios disparen el workflow.
+- GitHub Actions run 44090439362, Node.js 24.22.2, commit de código probado 5bd31249bc13294659f2b2474415ed7827419fd9: SUCCESS. 42 pasos completados, 0 fallidos y 0 omitidos; incluyen sintaxis de servicios, rotación de secretos de sesión en USER/DEVELOPER/ACADEMIC/TASK/EXAM, catálogo HMAC/rotación/revocación/anti-replay y los contratos de Accounting Import Preflight.
+- El HEAD posterior 52ff472b1254a7bb9efcfdbd713a74483b072d69 difiere del commit probado únicamente por un comentario documental en el workflow; no cambió código ni pruebas. El run exitoso cubre los mismos archivos ejecutables.
+- CLI local: NOT RUN. Node 22.16.0 está instalado, pero el checkout alternativo falló por DNS (github.com no resuelve). Alternativa aplicada: ejecución real de los comandos Node CLI en runner GitHub Actions con Node 24.22.2; no se simuló la ejecución.
+- Revisión de compatibilidad: AUTH_TOKEN_SECRET permanece separado como secreto de sesión; no se eliminó getAuthTokenSecret de los servicios que verifican tokens. El contrato hmac-secret-config cubre USER, DEVELOPER, ACADEMIC, TASK y EXAM; ACCOUNTING no tiene getAuthTokenSecret/verifySessionToken. Queda por completar la revisión de la configuración de secretos de migración entre ACCOUNTING y ACADEMIC, que aún usan IMA_MIGRATION_HMAC_SECRET/customSecret explícito, frente al catálogo/versionado ya aplicado en USER. No declarar AUD-NG-084 cerrada.
+- No se modificó código funcional en esta iteración de diagnóstico/fixtures; los cambios fueron pruebas y workflow. No se redujo cobertura ni se silenciaron fallos.
+- HEAD de rama verificado antes del registro: 52ff472b1254a7bb9efcfdbd713a74483b072d69. Rama base NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59; comparación: 3874 ahead, 0 behind.
+- Estado: AUD-NG-084 continúa En ejecución. Siguiente acción: resolver, con pruebas de contrato y compatibilidad, la gestión de secretos por servicio para tráfico de migración ACCOUNTING↔ACADEMIC y confirmar configuración desplegada solo con evidencia autorizada.
+
+
+[2026-11-17] C1.804 — AUD-NG-084: ACADEMIC replay guard y ejecución iterativa
+- Se corrigió `backend/academic-service/Code.gs`: la firma HMAC se valida antes de reservar requestId; el check-and-reserve anti-replay ahora está protegido por ScriptLock, falla cerrado ante lock contention y libera el lock en finally.
+- Se agregó `tests/security/academic-interservice-replay-guard.test.js` y se incorporó al filtro de paths y ejecución de `.github/workflows/accounting-import-preflight-contract.yml`.
+- GitHub Actions Accounting Import Preflight run 44094505790, commit probado `0cefb7d23b10dfc01f9df40283f4d926bcdfee85`: Node.js 24.22.2, 43/43 pasos SUCCESS, incluido el nuevo contrato de firma inválida, requestId no consumido, replay y lock contention.
+- Hallazgo CI independiente: Department Scope run 44094414143 falla en Phase 22 por ausencia de `configureSchoolDocumentTemplate` en ACCOUNTING; la misma falla está documentada en el run anterior 44087396968 (commit 392738ad), por lo que no se atribuye a este cambio. Se conserva como incidencia separada.
+- Persisten pendientes de AUD-NG-084: ACCOUNTING y ACADEMIC aún usan `IMA_MIGRATION_HMAC_SECRET` explícito sin evidencia de catálogo/versionado/revocación coordinada; falta inspeccionar Script Properties y deployments con acceso autorizado.
+- Node CLI local NOT RUN; Node CLI sí fue ejecutado en GitHub Actions. No se redujeron pruebas ni se alteró lógica para forzar aprobación.
+- HEAD de código/CI: `0cefb7d23b10dfc01f9df40283f4d926bcdfee85`; HEAD documental de este registro será verificado al terminar. Rama base `NG_beta_0.0.0.1`: `44d9891132332e692dbe2ba8602b41f50a508a59`; comparación previa: 3881 ahead, 0 behind.
+- Estado: AUD-NG-084 continúa En ejecución. Siguiente acción: diseñar y probar rotación/revocación versionada ACCOUNTING↔ACADEMIC sin degradar la validación HMAC ni el anti-replay; después obtener evidencia autorizada de despliegues.
+
+[2026-11-17] C1.805 — AUD-NG-084: rotación solapada USER/ACADEMIC/DEVELOPER y credencial tipada ACCOUNTING
+- ACADEMIC corrige su identidad local de servicio a `ACADEMIC`; USER y ACADEMIC verifican sobres contra el conjunto de claves ACTIVE y VERIFY_ONLY del emisor, con propiedades versionadas `IMA_MIGRATION_HMAC_SECRET_<SERVICE>_V_<VERSION>`. La revocación excluye la versión antigua sin invalidar la clave activa.
+- ACCOUNTING valida su clave de firma contra su registro local versionado; DEVELOPER deja de aceptar `customSecret`/fallback de `AUTH_TOKEN_SECRET` para HMAC interservicio y adopta el registro dedicado. `AUTH_TOKEN_SECRET` permanece reservado para tokens de sesión.
+- Se amplían los contratos Node.js para probar transición solapada, revocación selectiva, firma inválida sin reserva de requestId y replay. GitHub Actions Accounting Import Preflight run 44099188130: Node.js 24.22.2, 44/44 pasos SUCCESS, incluido el nuevo contrato DEVELOPER. Identity Mapping run 44098993823 SUCCESS; Developer Service Registry run 44099042479 SUCCESS.
+- Se corrigieron fixtures que no modelaban el nuevo resolvedor de credenciales y una aserción estática que aún esperaba el contrato antiguo. No se eliminaron pruebas ni se redujeron aserciones.
+- Incidencia independiente: Department Scope run 44099125486 conserva el fallo histórico Phase22 por ausencia de `configureSchoolDocumentTemplate` en ACCOUNTING; no corresponde a AUD-NG-084 ni se modificó ese módulo.
+- Node CLI local: NOT RUN por falta de checkout local; los comandos Node se ejecutaron realmente en runners GitHub Actions. No se declara prueba local inexistente.
+- Pendiente: automatización/procedimiento de provisioning coordinado, auditoría de uso de credenciales y verificación autorizada de Script Properties/deployments reales. AUD-NG-084 continúa En ejecución.
+- HEAD de código/CI: 3a3a07146cf92ee738814f1a872de0e54ca58a0c; rama base NG_beta_0.0.0.1 HEAD 44d9891132332e692dbe2ba8602b41f50a508a59, comparación 3926 ahead / 0 behind.
+
+
+[2026-11-17] C1.806 — AUD-NG-084: auditoría de uso HMAC consultable
+- Se agregó registro INBOUND/OUTBOUND de uso de credenciales HMAC en USER, ACADEMIC, ACCOUNTING y DEVELOPER, sin guardar secretos ni huellas en la bitácora.
+- DEVELOPER ahora expone consulta filtrada, paginada y de solo lectura de AuditoriaUsoCredenciales mediante la acción auditInterServiceCalls; se validan esquema y límites.
+- Se alinearon los fixtures de los consumidores y se añadieron pruebas de auditoría de llamadas y acceso autenticado.
+- Accounting Import Preflight run 44106514914: Node 24.22.2, 46/46 pasos SUCCESS. Developer Service Registry run 44106961914: 9/9 pasos SUCCESS.
+- AUD-NG-084 sigue En ejecución: falta provisioning coordinado de Script Properties/catálogos. BETA-FUNC-121 queda Pendiente beta para validar configuración real, rotación y revocación.
+- HEAD de código/CI: 67b6962fc5261ce35855f4cbfda51cb2c527a4a4. Rama base: 44d9891132332e692dbe2ba8602b41f50a508a59; 3941 ahead / 0 behind.
+
+
+[2026-11-17] C1.807 — AUD-NG-084: provisioning de credenciales HMAC por servicio
+- Se completó el provisioning privado/editor-only en USER, ACADEMIC, ACCOUNTING y DEVELOPER, con catálogo por servicio/versión, estados PENDING/ACTIVE/VERIFY_ONLY/REVOKED, idempotencia, rotación solapada, rollback y revocación fail-closed.
+- Se amplió el contrato Node para la matriz 4×4 de emisores/receptores, además de conflictos, idempotencia, recuperación, validación y lock/reentrada.
+- Accounting Import Preflight run 44116081329, HEAD 927384b088af1a60fb1e155000a1a1ed2ef614fc, Node.js 24: SUCCESS; sintaxis de los cuatro servicios y contrato de provisioning PASS.
+- CLI local NOT RUN por fallo DNS de github.com; no se declara ejecución local. El runner Actions ejecutó los comandos Node reales.
+- AUD-NG-084 completada en código/CI. BETA-FUNC-121 permanece Pendiente beta para validar Script Properties y deployments reales con acceso autorizado.
+- Siguiente tarea elegible: AUD-NG-086, autorización por emisor/receptor/acción/versión.
+
+
+
+[2026-11-17] C1.808 — Mandato obligatorio de simplificación de flujos académicos
+- Se actualizó el Plan Maestro para priorizar rapidez, fluidez y reducción de llamadas API/Apps Script en registros, notas, aportes y adjuntos.
+- Se establece una sola comprobación de sesión/rol en el punto de entrada por acción; se prohíben llamadas de adquisición/liberación de autorización y llamadas encadenadas cuyo único propósito sea revalidar la misma acción.
+- Los archivos, imágenes y videos se asocian al registro junto con fecha y usuario responsable; no se multiplican validaciones/autorizaciones por adjunto. Se permiten llamadas necesarias para transferir/almacenar contenido.
+- Se conservan contraseña con hash vigente, RBAC por acción, cierre remoto/limpieza de caché, invalidación de sesión al borrar cuenta y bloqueo temporal tras varios intentos fallidos. Tutoriales fuera del flujo.
+- AUD-NG-086 descartada para flujos académicos ordinarios. AUD-NG-084 se mantiene como histórico integrado, sin extender su complejidad a CRUD académico; retirar código existente requiere rastrear consumidores.
+- Siguiente tarea: inventario y medición de flujos de registros, notas y adjuntos.
+
+
+[2026-11-17] C1.809 — reapertura de tareas afectadas por simplificación académica
+- Se reabren para revisión las subcapacidades históricas de TASK-153/AUD-NG-386 que vuelven a validar RBAC/identidad/ámbito dentro de la misma operación, junto con las rutas de evidencia/adjuntos, uploadStudentDocument, PREVIEW/DOWNLOAD y materiales docentes identificadas en C1.752–C1.755 y C1.779–C1.782.
+- En pendientes/Docente/Pendientes.md, F34-TASK03 y AUD-NG-158 pasan a [ ] / Revisión requerida por C1.809; se conserva la evidencia histórica sin aceptar que cumpla el nuevo criterio.
+- Los locks de concurrencia e integridad se conservan cuando evitan duplicados o escrituras parciales. AUD-NG-084/C1.804 se mantiene limitado a sobres de migración; AUD-NG-086 no se implementa para CRUD académico.
+- Cambio documental y de estado; sin cambio de código runtime. Siguiente: inventario de callsites, baseline de llamadas/latencia y refactorización focalizada.
+
+
+[2026-11-17] C1.810 — primera implementación runtime del mandato de autorización única
+- TASK: el dispatcher mantiene una sola validación de rol/sesión por acción; las mutaciones de calificación ya no reautorizan bajo ScriptLock y reutilizan el actor verificado. updateTask reutiliza initialIdentity bajo lock.
+- ACADEMIC: uploadStudentDocument ya no revalida identidad ni ámbito después del lock y reutiliza el handle de Spreadsheet abierto para la comprobación inicial.
+- Se conservaron locks de integridad, pertenencia de entrega/tarea, historial de rectificación y rollback.
+- Task-Service security local contracts run 44144320345 SUCCESS; Academic-Service single authorization context run 44144146101 SUCCESS. CLI local NOT RUN; Apps Script/Sheets/Drive real NOT RUN.
+- Department Scope y Accounting Import Preflight mantienen fallos transversales ajenos: Phase22 pide configureSchoolDocumentTemplate ausente en ACCOUNTING; auditor-readonly-role espera formato de declaración que no coincide con el código compacto.
+- Las tareas reabiertas por C1.809 siguen en Revisión requerida; C1.810 es parcial y no cierra TASK-153/TASK-134/TASK-142/AUD-NG-158.
+
+
+[2026-11-17] C1.811 — consulta documental con autorización única y retirada de permiso interservicio ACADEMIC
+- getStudentDocuments valida el expediente/solicitud una sola vez por consulta; el número de adjuntos ya no multiplica comprobaciones de ámbito.
+- Se retiró de ACADEMIC el helper authorizeDepartmentReferenceReadViaUser_ y la llamada HMAC/UrlFetchApp para pedir permisos adicionales a USER. Las denegaciones locales ya no desencadenan una autorización remota.
+- T153-S05/C1.688–C1.692 se reabre como Revisión requerida; no se acepta su cierre histórico bajo el mandato C1.808. El código USER de concesiones queda en revisión, sin extenderlo al CRUD académico.
+- Secretary utiliza getStudentDocumentFile directo; el contrato mantiene ausencia de token/stream de un solo uso.
+- Department Reference Consumers run 44148585899 SUCCESS; Accounting Import Preflight 44148585966 SUCCESS; Department Scope 44148585716 FAILURE solo Phase22 histórico (configureSchoolDocumentTemplate ausente en ACCOUNTING); Academic single-auth 44147882353 SUCCESS.
+- CLI local, Apps Script/Sheets/Drive reales y despliegue beta NOT RUN. HEAD de código: db2dcbbcfaab05770b587853fdec0e0f727c30db.
+- Siguiente: simplificar cargas de documentos/materiales/imágenes/videos y retirar validaciones por adjunto no imprescindibles.
+
+[2026-11-17] C1.812 — simplificación de carga documental académica
+- uploadStudentDocument deja de calcular SHA-256 y deduplicar binarios; conserva límite de 50 MiB, decodificación, MIME, almacenamiento privado, actor/fecha/versión, ScriptLock, historial y rollback.
+- Se habilita video y se añade rechazo mínimo de nombres con rutas/caracteres de control y extensiones ejecutables/doble extensión.
+- Se retira verifyDocumentIntegritySha256 de la implementación, dispatcher y RBAC. La lectura/restauración no exige hash; se conserva el historial legacy.
+- Academic-Service single-auth run 44152560639 SUCCESS; Accounting Import Preflight 44152855886 SUCCESS (46/46 pasos); Department Reference Consumers 44152616978 SUCCESS. Department Scope 44152616945 falla en Phase22 por configureSchoolDocumentTemplate ausente en ACCOUNTING.
+- CLI local NOT RUN; Apps Script/Sheets/Drive real y beta NOT RUN. TASK-142 continúa Revisión requerida.
+- Siguiente: revisar autorización/ABAC redundante en createTask, updateTask, createStudyMaterial, deleteStudyMaterial y flujos de notas/materiales docentes.
+
+[2026-11-17] C1.813 — simplificación Task-Service de cargas y materiales docentes
+- uploadFile deja de usar allowlist cerrada y validación binaria avanzada; acepta documentos, imágenes, videos y tipos genéricos con Base64 y límite operativo de 50 MiB.
+- Se conserva la relación funcional estudiante↔tarea o docente↔tarea; la validación se realiza una vez por carga, no por adjunto. Se mantienen nombre seguro mínimo y metadatos asociados.
+- createStudyMaterial guarda campos, autor y fecha; conserva asignación activa de aula y restricción administrativa de material general, sin volver a consultar Drive al registrar el archivo.
+- deleteStudyMaterial mantiene titularidad y eliminación lógica; getStudyMaterials conserva audiencia y aula.
+- Se elimina el permiso dinámico redundante registerResourceOwnership; la creación de tareas todavía conserva ámbito departamental y ownership, por revisar.
+- Task-Service security 44155426842 SUCCESS; backup/restore 44154540342 SUCCESS. Department Scope 44154540443 FAIL solo Phase22 por configureSchoolDocumentTemplate ausente en ACCOUNTING.
+- TASK-142, AUD-NG-158 y TASK-153 permanecen Revisión requerida; no se marcan completadas.
+- Siguiente: C1.814 createTask/updateTask y flujos de notas/calificaciones.
+
+
+
+
+[2026-11-17] C1.813 — revisión complementaria de autorización docente y contratos
+- createTask/updateTask revisados: actor verificado, asignación, ámbito, ownership, lock e historial de fecha límite preservados; permiso dinámico registerResourceOwnership redundante retirado.
+- Task-Service upload/materiales: ownership de tarea/aula/autoría conservado; carga genérica con límite 50 MiB y nombre mínimo seguro; materiales por aula, General administrativo, filtros de aula y soft-delete de autor.
+- Task-Service security local contracts 44155426842 SUCCESS; Academic-Service single authorization context 44155827504 SUCCESS (incluye justificaciones docentes y canónicas); Task-Service backup/restore 44154540342 SUCCESS.

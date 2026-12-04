@@ -1,0 +1,106 @@
+- La ruta de lectura usa getSheetByName, no crea DocumentosLaborales y valida sus nueve encabezados exactos. Se excluyen filas sin DocumentoID/ExpedienteID y todos los registros con DocumentoID duplicado; autorización cacheada por expediente durante la consulta. categoriaDoc solo filtra resultados.
+- Se amplía accounting-departmental-resource-access.test.js con ámbito DEP-A/DEP-B, autoservicio, institutionWide, spoof de identidad, sesión inválida, anti-enumeración, categoría, IDs duplicados, encabezados incorrectos y hoja ausente sin escritura.
+- Verificación local: 8 escenarios V8 aislados PASS; parseo completo Code.gs y test PASS. Node CLI NOT RUN. CI Department Scope run 43341736674: Department Scope, Internal Responsibility RBAC, ACCOUNTING departmental import, USER migrated ownership y ACCOUNTING departmental resource access PASS; el workflow falla después en user-role-membership-contract.test.js:119 porque verifySessionToken(foreignLegacy) devuelve null y el test lee .role (fallo conocido y previo a C1.661). Identity mapping run 43341736657 SUCCESS. Apps Script/Sheets real Pendiente beta en BETA-FUNC-039.
+- Commit de implementación/pruebas: e7b9853e219734a9a5c8f6273c3c424ec0712c6a. TASK-153 continúa En ejecución.
+===============================================================================
+
+===============================================================================
+[2026-11-13] C1.662 — IMA-EXEC-20261112-1754Z-03 — aislamiento de consulta de contratos laborales (ACCOUNTING)
+- getEmployeeContracts exige identidad firmada, comprueba ownership/ámbito por expediente, oculta recursos ajenos con RESOURCE_NOT_FOUND y filtra listados generales por permisos.
+- Se integra en resourceScopeActions y conserva autoservicio Empleado limitado a su identidad firmada. La lectura usa getSheetByName, valida esquemas, excluye ContractID duplicados y ExpedienteID ambiguos/huérfanos y mapeos UserID→ExpedienteID ambiguos y no crea hojas.
+- Contrato ACCOUNTING ampliado con DEP-A/DEP-B, institutionWide, self-service, spoof, sesión inválida, anti-enumeración, duplicados, esquema y hoja ausente sin escrituras.
+- Verificación local: 12 escenarios V8 aislados PASS; parseo completo Code.gs/test PASS. CI final: Department Scope run 43342801024 ejecuta y aprueba el paso ACCOUNTING departmental resource access (incluye C1.662), además de Department Scope, Internal Responsibility RBAC, ACCOUNTING departmental import y USER migrated resource ownership. El workflow global termina FAIL después en user-role-membership-contract.test.js:119: verifySessionToken(foreignLegacy) devuelve null y el test accede a .role; mismo fallo ya observado antes de C1.662, no atribuible al cambio. Por el fallo posterior, pasos siguientes —incluido syntax-check global— quedan SKIPPED. Identity mapping run 43342801000 SUCCESS. Apps Script/Sheets real Pendiente beta BETA-FUNC-040.
+- TASK-153 continúa En ejecución; sesión IMA-EXEC-20261112-1754Z-03.
+===============================================================================
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] TASK-153 / C1.663 — ACCOUNTING getEmployeeContractAlerts
+- Se exige identidad firmada y ownership/ámbito por expediente; se filtran listados y resúmenes por recursos autorizados.
+- Se limita autoservicio al empleado autenticado, se ocultan consultas ajenas con RESOURCE_NOT_FOUND y se rechazan esquemas inválidos, IDs duplicados y expedientes ambiguos.
+- La lectura deja de crear hojas. Contrato V8 focalizado y parseo sintáctico PASS; contrato integrado ampliado pendiente CI. BETA-FUNC-041 Pendiente beta.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.663 — verificación CI
+- Department Scope Contract run 43344297344: contrato ACCOUNTING departmental resource access PASS, incluidos los escenarios getEmployeeContractAlerts.
+- El workflow global falla después en User Role Membership contract por el caso foreignLegacy (verifySessionToken devuelve null y el test accede a .role), fallo previo y ajeno a esta modificación. Syntax-check global SKIPPED.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.664 — ACCOUNTING getEmployeeTrainingHistory
+- Protegido el historial de capacitación, certificados y planes de desarrollo mediante identidad firmada y ownership por expediente/ámbito departamental.
+- Autoservicio limitado al empleado autenticado; anti-enumeración, exclusión de IDs duplicados y relaciones ambiguas, validación de esquemas y lectura sin crear hojas.
+- Parseo sintáctico PASS y contrato ACCOUNTING departmental resource access PASS (Department Scope run 43345686480). El workflow global falla después en User Role Membership (foreignLegacy nulo en línea 119), fallo ajeno al cambio y ya observado previamente. BETA-FUNC-042 Pendiente beta; sin despliegue real.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.665 — ACCOUNTING getLaborIncidentsHistory
+- El historial de incidencias laborales y medidas disciplinarias exige identidad/rol de sesión firmada, rol autorizado y ownership único por expediente y departamento.
+- Excluye mappings/IDs ambiguos y medidas huérfanas; oculta consultas ajenas con RESOURCE_NOT_FOUND; valida encabezados y lee sin crear hojas; conserva filtros y data.incidencias/medidasDisciplinarias.
+- Parseo y contrato local aislado completo PASS. Department Scope Contract run 43346646478: contrato ACCOUNTING PASS; workflow global FAIL posterior en User Role Membership contract (línea 119, foreignLegacy nulo), pasos posteriores SKIPPED. Apps Script/Sheets real no desplegado. BETA-FUNC-043 Pendiente beta.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.666 — ACCOUNTING getWorkShiftsAndSubstitutionsHistory
+- El historial de turnos, sustituciones y horas extras exige identidad firmada, rol permitido, relación UserID↔ExpedienteID única y ResourceOwnership por empleado; las sustituciones validan ambos participantes.
+- Filtros de cliente no conceden acceso; IDs duplicados/mappings ambiguos excluidos; esquemas validados; lecturas sin crear hojas; contrato de respuesta preservado. Verificación local/CI pendiente; BETA-FUNC-044 Pendiente beta.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.666-R1 — corrección del contrato local ACCOUNTING
+- CI Department Scope run 43349115076 confirmó que los cuatro contratos previos pasaron; el contrato ACCOUNTING no llegó a ejecutar assertions del nuevo alcance por SyntaxError de test: redeclaración de identificador `creations` ya usado en el bloque de incidencias laborales.
+- Se renombró el contador local del fixture de historial de turnos para eliminar la colisión léxica. Sin cambios a la lógica productiva.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.666-R2 — normalización de aserción cross-realm
+- Department Scope run 43349284072 ejecutó las pruebas añadidas de identidad, roles, ámbitos, ambos participantes de sustituciones, overtime, duplicados y mappings ambiguos sin fallos hasta el escenario de hojas ausentes. Ese último escenario comparó directamente un objeto creado en VM con un objeto host mediante deepStrictEqual; Node detectó prototipos de realms distintos pese a la estructura idéntica.
+- Se normaliza la respuesta con JSON.parse(JSON.stringify(...)) antes de deepEqual. Sin cambios al código productivo ni al resultado esperado. Repetición CI pendiente.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.666 — verificación final del historial de turnos ACCOUNTING
+- Department Scope Contract run 43349369496, commit 04e66f9682fe78c12b75b6a41df9cfa8e8437120: Accounting departmental resource and payment voucher access contracts **PASS**, incluyendo los nuevos escenarios de turnos, sustituciones y horas extras; Department Scope, Internal Responsibility RBAC, Accounting Import Scope y User Migrated Resource Ownership también PASS.
+- El workflow global falló después en User Role Membership contract línea 119: verifySessionToken(foreignLegacy) devolvió null y el test accedió a .role; el fallo heredado ya estaba presente antes de C1.666. Los pasos posteriores (incluido syntax-check global) quedaron SKIPPED. El subcontrato ACCOUNTING pasó íntegramente.
+- Ejecución del contrato en runner aislado Node.js 24, sin despliegue; checkout local en el entorno de trabajo no disponible por fallo DNS al resolver github.com. Apps Script/Sheets real NOT RUN; BETA-FUNC-044 Pendiente beta.
+- **Estado:** subalcance C1.666 completado con contrato focalizado PASS; TASK-153 / AUD-NG-386 continúa En ejecución por otros callsites.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.667 — ACCOUNTING getStaffPayrollReceipt
+- getStaffPayrollReceipt ahora deriva identidad de sesión firmada. Profesor y alias de autoservicio se limitan al expediente UserID único; roles de gestión consultan solo expedientes con ResourceOwnership/ámbito verificado. Filtros por empleado, periodo y BoletaID no amplían permisos.
+- BoletaID se valida contra PlanillaID, EmpleadoId y PeriodoMes; consultas específicas ajenas responden RESOURCE_NOT_FOUND. Esquemas exactos; planillas/boletas duplicadas y mappings ambiguos excluidos; hojas ausentes no se crean; contrato status/boletas preservado.
+- Department Scope Contract run 43350422517: contrato ACCOUNTING departmental resource access PASS, incluido C1.667. Los contratos anteriores de ámbito, RBAC, importación y ownership migrado también PASS. Workflow global FAIL posterior en User Role Membership (línea 119, foreignLegacy null), fallo heredado ya observado antes de este cambio; pasos posteriores SKIPPED.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.668 — ACCOUNTING getEmployeeLoansAdvances / getLoanAmortizationSchedule
+- getEmployeeLoansAdvances ahora exige identidad firmada y limita Empleado a sus propias solicitudes; RecursosHumanos consulta expedientes autorizados por ResourceOwnership/ámbito; Administrador conserva ámbito institucional. Los filtros por empleado, estado y PrestamoID no amplían permisos.
+- getLoanAmortizationSchedule reutiliza el lector protegido con el payload firmado y exige una coincidencia única. IDs duplicados y relaciones UserID↔ExpedienteID ambiguas se excluyen; consultas específicas ajenas RESOURCE_NOT_FOUND.
+- Lecturas con encabezados exactos y getSheetByName; hojas ausentes no se crean. Se conserva el contrato status/solicitudes y los campos de amortización.
+- Department Scope Contract run 43351706517: ACCOUNTING departmental resource access PASS; Department Scope, Internal Responsibility RBAC, ACCOUNTING import y USER migrated ownership PASS. Workflow global FAIL posterior en User Role Membership contract línea 119 (foreignLegacy null), fallo heredado; pasos posteriores SKIPPED. Parseo V8 de Code.gs y test PASS. BETA-FUNC-046 Pendiente beta.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.669 — ACCOUNTING getStaffAttendanceLogs
+- La consulta de asistencia ahora exige identidad firmada; el autoservicio deriva el UserID de la sesión y no permite consultar a terceros. RecursosHumanos y roles de gestión permitidos quedan sujetos a mapeo único UserID↔ExpedienteID, ResourceOwnership y ámbito verificado.
+- Los filtros por empleado y fechas no amplían permisos; se rechazan consultas ajenas, rangos invertidos y esquemas inválidos; se excluyen IDs/mappings ambiguos; las hojas ausentes devuelven lista vacía sin crearla.
+- Se amplió tests/security/accounting-departmental-resource-access.test.js con escenarios de aislamiento DEP-A/DEP-B/institución, autoservicio, suplantación, sesión inválida, rol no permitido, filtros, duplicados, mapping ambiguo, esquema y ausencia de hoja.
+- Commits de implementación/pruebas: ef320645c76f70fe7272f152daa612dc5d3e1a78; 2af7112011cf4a50834c34fc798002342705da23; b759debc0c650575a2b883e0f5882a39fa15af46; 5e37f9bd449fc6739fcf781e8a1658dd73185d43.
+- Department Scope Contract run 43353897445: ACCOUNTING departmental resource access **PASS**; contratos previos de ámbito, RBAC, importación y ownership migrado PASS. Workflow global FAIL posterior en User Role Membership línea 119 (foreignLegacy nulo), fallo heredado. Apps Script/Sheets real NOT RUN; BETA-FUNC-047 Pendiente beta.
+
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.670 — ACCOUNTING recordStaffCheckIn
+- Se protege el registro de asistencia con identidad de sesión firmada: autoservicio solo para el UserID autenticado; RR. HH./Director/Administrador/Subdirector requieren ámbito y ResourceOwnership WRITE del expediente destino.
+- Se ignoran empleadoId ajeno y horaEntradaEsperada del cliente; se valida tipo de marcaje, mapping único, esquema y duplicidad; la hora esperada procede del turno activo o fallback 07:30.
+- LockService serializa lectura y escritura; la contención devuelve CONCURRENT_UPDATE_RETRY. Se conserva el contrato de DeduccionesAsistencia y se limita/neutraliza observaciones.
+- Prueba focalizada run 43355125476 (Node.js 24): Accounting departmental resource and payment voucher access contracts **PASS**, con autoservicio, suplantación, RBAC, ownership, turnos, duplicados y concurrencia. Department Scope, Internal Responsibility RBAC, import y USER migrated ownership PASS.
+- Workflow global falla después en User Role Membership contract línea 119 (foreignLegacy nulo); pasos posteriores SKIPPED. Apps Script/Sheets reales NOT RUN; BETA-FUNC-048 Pendiente beta.
+
+[2026-11-13 UTC] [IMA-EXEC-20261112-1754Z-03] C1.670 — nota de verificación: los runs intermedios 43354589494, 43354700146, 43354813770, 43354889738, 43354978745 y 43355055912 fallaron durante el ajuste de aserciones/fixtures y concurrencia; no se contabilizan como PASS. Tras corregirlos, el contrato focalizado ACCOUNTING quedó PASS en 43355125476. El fallo posterior de User Role Membership permanece separado y heredado.
+
+
+## C1.671 — TASK-153 / AUD-NG-391 — generación y entrega privada de PDF de nómina
+- `generatePayrollReceiptPDF` exige sesión firmada y propiedad/ámbito; genera PDF real y lo guarda privado. `getPayrollReceiptPDFFile` vuelve a autorizar cada recuperación y devuelve Base64 sin URL pública.
+- Se amplía el contrato aislado ACCOUNTING con autoservicio, HR departamental, administrador, IDOR, sesión/rol inválidos, privacidad, reintentos, compatibilidad de esquema y concurrencia.
+- Verificación CI pendiente tras publicación. BETA-FUNC-049 Pendiente beta.
+
+- **C1.671 / CI run 43356975075:** los contratos Department Scope, Internal Responsibility RBAC, ACCOUNTING import y USER migrated ownership PASS; ACCOUNTING se detuvo en la aserción estática del listado de autoservicio de empleados, que aún esperaba la lista anterior a los dos endpoints PDF. No se alcanzaron los escenarios PDF; aserción corregida en el commit siguiente, sin cambio de lógica productiva.
+
+- C1.671 — verificación final: run 43357208066: contrato ACCOUNTING departmental resource access PASS (incluye el nuevo contrato de PDF y parseo completo Code.gs); Department Scope, Internal Responsibility RBAC, ACCOUNTING import y USER migrated resource ownership PASS. Workflow global FAIL posterior en User Role Membership contract línea 119 (foreignLegacy nulo y acceso a .role), fallo heredado previo y ajeno a C1.671; pasos siguientes SKIPPED. Apps Script/Drive real NOT RUN; BETA-FUNC-049 Pendiente beta.
+- Trazabilidad de intentos: run 43356975075 falló por aserción estática desactualizada del listado self-service; corregida en f291c830cb4e87daf0b8f571b2b3d36ada4842f0. Run 43357085322 pasó el contrato focal, pero el workflow global volvió a fallar en User Role Membership. Run 43357208066 es la verificación focal final válida.
+
+
+## C1.672 — TASK-153 / AUD-NG-140 — boletas PDF en autoservicio de RR. HH.
+- Se añade pestaña de boletas al autoservicio, consulta de periodos y acciones para recuperar PDFs privados existentes o generar/recuperar el documento cuando falta.
+- El backend incorpora getStaffPayrollReceipt en permisos aplicables y conserva verificación de sesión, ownership y ámbito; el cliente usa getPayrollReceiptPDFFile/generatePayrollReceiptPDF sin enlaces públicos.

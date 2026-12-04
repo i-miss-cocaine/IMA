@@ -1,0 +1,70 @@
+- Commits de la continuación: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b.
+- Developer Service Registry run 47290256873 SUCCESS: 1,254/1,254 Node PASS; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 109+14+11 contratos PASS; 13/13 node --check; diff-check PASS. Node CLI local NOT RUN por DNS; evidencia CI/REMOTO Node.js 24.
+- BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales y usuarios sintéticos. TASK-103 / F33-04 queda como siguiente tarea elegible PM-01/P0/orden 2.
+
+[2026-12-04] C3.032 — corrección de acceso UI y cierre definitivo TASK-139
+- Revisión de roles detectó que la matriz de gestión documental estaba embebida en developer-dashboard.html, inaccesible para Director/Administrador y no autorizada para Desarrollador. Se reabrió TASK-139 antes de declararla cerrada.
+- Editor/simulador trasladado a dashboard-direccion.html; nuevo js/document-permission-admin.js con gate de sesión y roles Director/Administrador. Developer conserva diagnóstico de solo lectura vía servicio DEVELOPER. No se otorgó acceso institucional a Desarrollador.
+- Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS, 14/14 node --check PASS y git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS, 13/13 node --check PASS y diff-check PASS. Node local NOT RUN por DNS.
+- BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales. Siguiente tarea elegible: TASK-103 / F33-04, PM-01/P0/orden 2.
+
+[2026-12-04] C3.033 — TASK-103 / F33-04: persistencia de borradores multidispositivo
+- USER incorpora cuatro endpoints de borradores con verificación de identidad, rol, scope de estudiante y propiedad; persistencia versionada en BorradoresTramites.
+- Guardado compare-and-swap, replay idempotente, una sola fila activa por propietario/formulario/versión y exclusión del caché genérico para el endpoint de borrador.
+- Estado Enviando/Convertido con reconciliación y compensación; evita solicitudes duplicadas en reintentos y concurrencia.
+- Adjuntos temporales privados en Drive con SHA-256/MIME/tamaño; conversión verificada a evidencia formal y limpieza por descarte/expiración/conversión.
+- UI: autoguardado serializado debounce, protección de cambios durante subida, estado/guardado manual, LocalStorage e IndexedDB offline, recuperación remota y resolución de conflictos; modal limpia listeners y temporizadores.
+- Contratos TASK-103: 22/22 PASS. Developer Service Registry run 47330860525: 1,277/1,277 Node PASS, 14/14 node --check y diff-check PASS. IMA Critical Data Operations run 47330860505: 134/134 contratos PASS.
+- Mantenimiento CI: fixture de simulación backup/restauración usa expiración relativa a Date.now para que no falle por calendario; sin cambios en lógica productiva.
+- Commits: f2216574bc9cc7d7e67c2b136f3378dc475d0ced; 91a987f619363383bc8b13b5d3499ccefa1dc139; 1c9bdc466931b19c1055b4ad06df0a4cc440e0ef; f607f4870774ea35597a2d574f02ca4ece172760; cd9c2103ecbb2e3665e3e4739740cd8547c03fce; 9dd0fc9e46597a5d973e539e91d0c2a2c3fb0a85; 8f96bb7f4028051e8b74e41201f9910a11497fe5. BETA-FUNC-168 pendiente para Apps Script/Sheets/Drive reales.
+
+
+[2026-12-04] C3.034 — TASK-104 / F33-10/F33-11: subsanación granular y congelamiento de campos validados
+- USER persiste snapshots de respuestas, versiones y requisitos documentales; las observaciones se vinculan a campo/sección/documento/general, con motivo, instrucción, revisor, fecha y plazo.
+- Estudiante: solo campos/documentos observados quedan editables; el backend vuelve a validar IDs y permisos bajo lock, compara versionRespuestas y rechaza campos no observados, documentos ajenos o versiones obsoletas.
+- Secretaría: solicitud de subsanación, comparación visual anterior/nuevo, validación o rechazo individual; hash-chain protege snapshots de respuestas, historial y observaciones.
+- Cambios MENOR conservan aprobaciones; cambios SUSTANTIVO reactivan únicamente etapas aprobadas seleccionadas y retornan a la etapa pendiente original. Se elimina la definición duplicada/sombreada del helper de corrección de evidencias.
+- Contrato TASK-104: 16/16 PASS. Developer Service Registry run 47335555210 SUCCESS: 1,293/1,293 Node PASS; 16/16 node --check; git diff --check PASS. IMA Critical Data Operations run 47335555201 SUCCESS: 109+14+11 contratos PASS; 13/13 node --check; diff-check PASS. Node.js 24.
+- BETA-FUNC-169 pendiente para deployments USER Apps Script/Sheets/Drive reales; no se afirma validación productiva. Node CLI local NOT RUN; ejecución remota de Node/CLI por GitHub Actions.
+- Reconciliación sin reimplementación: TASK-105 y F34-TASK01 completadas en código/CI según C1.754; BETA-FUNC-103 y BETA-FUNC-100 siguen pendientes. TASK-106 ya estaba cerrada en C3.027; BETA-FUNC-104 sigue pendiente.
+- Siguiente tarea elegible: TASK-107 / F34-Task03, PM-01/P0/orden 3, previa comprobación de asignaciones docentes/matrícula y alcance ABAC.
+- Commits de implementación y pruebas: 8206eda3691d0a67efc53fcd90c8f3f98c217e49; 6d10fde6da46bab460679bd7eaefa53645596ea7; d99f1452f7e08fc4c656032b61ff09436333575f; d6bccd338567e60be921b185c68a77ad83040e52; 78da03a651745e080fd0e69ea960a28859f2ab78; e352e14aa518a50cd6e13de7aaecd578a7b2023c; b7a857fff80e3ee1dc61fb7013cfdf6c79b5ba13; 29150284bdf7ce3b633ca451e313cb1ff866a750; be614db46987484c1202c470e999c91784889757; 02996345cef3af373e43a688cb430139516f685a; d034b89bcc32728178e1bb2e6bcd414b130ef155; 4918677aae972e07f581710f1ba391876a69b284.
+
+
+## C3.035 — TASK-107 / F34-Task03 — 2026-12-04
+- Cierre de código/CI de la consulta contextual de justificaciones de asistencia para docentes. Se reutilizó y endureció la implementación existente; no se reinició el trabajo de F34-TASK03.
+- ABAC por identidad verificada, asignaciones docentes, oferta, período, matrícula, sesión y asistencia; selectores manipulados rechazados; historial limitado por fechas efectivas; asignaciones históricas sin fecha final explícita denegadas.
+- DTO mínimo y política configurable de evidencias; acceso privado con verificación de integridad; constancias docentes idempotentes bajo ScriptLock con revalidación del ámbito y auditoría de denegaciones.
+- UI integrada en el dashboard docente. Contratos runtime y estáticos agregados para scope, historial, multi-fecha, privacidad, identidad, matrícula, idempotencia y revocación durante lock.
+- Developer Service Registry run 47338373069 SUCCESS: 1,316/1,316 Node; 16/16 node --check; git diff --check PASS. IMA Critical Data Operations run 47337942878 SUCCESS: 134/134 contratos; 13/13 node --check; git diff --check PASS. Node.js 24; Node CLI local NOT RUN.
+- BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive y validación manual con usuarios sintéticos. No se desplegó ni se realizaron escrituras productivas.
+- HEAD: e109467091219ad8e287d91710fe2da45d89c4a2. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones. Siguiente: TASK-141 / F40-12, PM-01/P0/orden 3.
+
+
+## C3.036 — TASK-141 / F40-12 — 2026-12-04
+- Se completó el endurecimiento de autorización por expediente/departamento/ámbito institucional en ACADEMIC, ACCOUNTING y USER. Las referencias interdepartamentales se evalúan por documento/categoría/sensibilidad y no devuelven resultados parciales; bandejas con permiso de metadatos no exponen URLs.
+- Las denegaciones públicas de archivo, restauración, aprobación, adjuntos y vistas previas se normalizan a RESOURCE_NOT_FOUND sin permissionSource; la auditoría interna conserva la decisión detallada. ACADEMIC rechaza expedientes, asignaturas y áreas ambiguas.
+- Developer Service Registry run 47427945194 SUCCESS: 1,342/1,342 Node PASS, 16/16 node --check y git diff --check PASS. IMA Critical Data Operations run 47427801326 SUCCESS: 134/134 contratos PASS, 13/13 node --check y git diff --check PASS. Node.js 24.
+- El runner intermedio 415274e5 detectó dos defectos de fixture (SPREADSHEET_ID ausente en contextos VM); se corrigieron en 7fe2d2f4 y la suite final pasó 1,342/1,342. No se ocultaron los fallos intermedios.
+- Node CLI local NOT RUN por ausencia de checkout/red; la ejecución reproducible se realizó en GitHub Actions. No se desplegó Apps Script ni se realizaron escrituras reales en Sheets/Drive.
+- BETA-FUNC-171 pendiente para validación E2E real. Commits de implementación/pruebas: 16c2a25276fb28e551fbb379bc971e7de32b2ee5; b8864136855c01d7ed86279945ccf23fd4d1cd39; 39f3b0d5e12f99572c457bd01a918adfa64a37d0; 352f87d30ed38328140d1e487954475e3f084ada; 415274e5d9fb9b371b2c1e41f8d1a015c9097d15; 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d.
+- HEAD funcional/CI: 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+- Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; continuar desde T153-26/T153-27. Siguiente subalcance identificado: control de audiencia, autoría y confirmaciones de lectura de comunicados institucionales.
+
+
+[2026-12-04] C3.037 — TASK-153 / F41-08 — comunicados, notificaciones y búsqueda interdepartamental
+- Comunicados: handlers únicos; consulta por identidad/audiencia/rol/departamento/grado/sección; anónimos y Desarrollador solo reciben generales; audiencia ausente/vacía falla cerrado; publicación exige permiso y ámbito institucional; autoría verificada y preservada al editar; confirmaciones validan destinatario activo/audiencia, exigen motivo para actuación delegada, son idempotentes bajo lock y quedan auditadas; reporte de lectura requiere ámbito institucional.
+- Notificaciones: getUnifiedNotifications identifica esquema multicanal por estado de entrega, no por longitud de fila; se cubren filas históricas rectangulares.
+- Búsqueda: contrato negativo prueba que actor DEP-A no recibe expediente exacto de DEP-B.
+- Developer Service Registry run 47430972783 SUCCESS: 1,360/1,360 Node, 17/17 node --check y diff-check PASS. IMA Critical Data Operations run 47430621991 SUCCESS: 134/134 contratos, 13/13 node --check y diff-check PASS. Node.js 24.
+- Runner intermedio 47429494323: dos fallos de contrato; harness corregido y cobertura original restaurada antes de los workflows finales satisfactorios. Node CLI local NOT RUN; sin deployment Apps Script ni escrituras reales en Sheets/Drive. BETA-FUNC-172 pendiente.
+- Commits funcionales/pruebas: 62642428d11ad83e7bce3ffd97d6729b7813b98c; 97f2cbc16aabb9102c5edd9fd3a061804669620a; b920bf2a48d344a92cb8d9fe042a72172c14e4a4; c59115b928ec8b1aa5b30dc06cb88adf058dfc71; 7ff66860c6e5e944a749fe6673169d390e33037f; 7a2ca4665b700d3bbbe7cb04ca7bf70158b05785; cb793afcdbc7bc18c1a8a141a9bffcb64f1caf19; 4fccf27774e7a04a4176579783c816132e9c7774; ff82a8723ba3e5db92f6cd883f74b592820fe59b.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios. TASK-153 permanece En ejecución.
+- Siguiente subalcance: auditar getNews, getIdempotencyPayloadSignature y duplicados del flujo de justificaciones de ausencia, incluyendo revalidación de identidad/propiedad bajo lock.
+
+[2026-12-04] TASK-153 / F41-08 — C3.038
+- Consolidación de noticias, idempotencia y handlers de ausencia; pruebas de audiencia, actor/rol y carrera bajo lock.
+- Permisos granulares SIGN/READ_HISTORY en firma avanzada, ownership-derived department/accessType y corrección de orden del certificado de auditoría.
+- Auditoría DEVELOPER reporta NOT_VERIFIED cuando no inspecciona código desplegado ni ACLs efectivas.
+- Consolidación de actividades extracurriculares con validación de cupo, tarifa, transporte y alcance institucional; duplicados removidos en ACADEMIC/TASK.
+- CI final: 1402/1402 Node.js, 17/17 node --check, diff-check y Critical Data Operations PASS.

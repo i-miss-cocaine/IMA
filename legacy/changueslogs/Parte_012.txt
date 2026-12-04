@@ -1,0 +1,201 @@
+- El escenario exige RESOURCE_NOT_AVAILABLE, dos verificaciones, liberación de lock, cero aperturas de Sheets y categorías/ownership intactos.
+- Se corrigió el extractor de funciones de la suite; parseo V8 y suite completa 18/18 PASS en aislamiento V8.
+- BETA-EXAM-049 ampliado; Pendiente beta. Node22/CI y Apps Script/Sheets real NOT RUN.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta para mutaciones EXAM restantes.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.547 — TASK-153 / rectifyStudentGrade: revalidación de identidad bajo lock
+- Añadida prueba con identidad válida en preflight y userId en blanco en revalidación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos verificaciones, liberación del lock, cero aperturas de Sheets y calificación/historial intactos.
+- Parseo V8 y suite completa 29/29 PASS en aislamiento V8 con shims.
+- BETA-EXAM-067 actualizado. Node22/CI de la versión actual y Apps Script/Sheets real NOT RUN. El 28/28 de workflow 43053113842 es evidencia de la suite anterior.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.548 — TASK-153 / saveRubric: revalidación de identidad bajo lock
+- Añadida prueba con identidad válida en preflight y userId de espacios en la revalidación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos verificaciones, liberación del lock, cero aperturas de Sheets y rúbricas/ownership intactos.
+- Parseo V8 y suite completa 20/20 PASS en aislamiento V8 con shims.
+- BETA-EXAM-077 creado y Pendiente beta. Node22/CI de la versión actual y Apps Script/Sheets real NOT RUN.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.549 — TASK-153 / saveStudentRecovery: revalidación de identidad bajo lock
+- Añadida prueba con identidad válida en preflight y userId de espacios en la revalidación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos verificaciones, liberación del lock, cero aperturas de Sheets y snapshots de todas las hojas intactos.
+- Parseo V8 y suite completa 17/17 PASS en aislamiento V8 con shims.
+- BETA-EXAM-068 ampliado y Pendiente beta. Node22/CI de la versión actual y Apps Script/Sheets real NOT RUN.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.550 — TASK-153 / saveCompetencyEvaluation: revalidación de identidad bajo lock
+- Añadida prueba con identidad válida en preflight y userId de espacios en la revalidación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos verificaciones, liberación del lock, cero aperturas de Sheets y evaluación/ownership intactos.
+- Parseo V8 y suite completa 25/25 PASS en aislamiento V8 con shims.
+- BETA-EXAM-050 ampliado y Pendiente beta. Node22/CI de la versión actual y Apps Script/Sheets real NOT RUN.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.551 — TASK-153 / submitGradebookForReview: revalidación de identidad bajo lock
+- Añadida regresión con identidad válida en preflight y userId de espacios en la segunda validación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos verificaciones, lock liberado, cero aperturas de Sheets y CierresPeriodos intacto.
+- Parseo V8 y suite completa 26/26 PASS en aislamiento V8 con shims.
+- BETA-EXAM-054 ampliado y Pendiente beta. Node22/CI actual y Apps Script/Sheets real NOT RUN.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.552 — TASK-153 / copyEvaluationSetupBetweenGroups: revalidación de identidad bajo lock
+- Añadida regresión con identidad válida en preflight y userId de espacios en la segunda validación bajo ScriptLock.
+- Verifica RESOURCE_NOT_AVAILABLE, dos comprobaciones, lock liberado, cero aperturas de Sheets y categorías/ownership intactos.
+- Parseo V8 y suite completa 28 escenarios PASS en aislamiento V8 con shims.
+- BETA-EXAM-059 ampliado y Pendiente beta. Node22/CI actual y Apps Script/Sheets real NOT RUN; el workflow 43045163554 corresponde a revisión anterior.
+- Sin cambios productivos. TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.560 — TASK-153 / submitGradebookForReview: cobertura de revocación RBAC bajo lock
+- El mock RBAC del test ahora permite una secuencia determinista de resultados.
+- Añadido escenario concedido→revocado entre preflight y contexto bajo ScriptLock; comprueba RESOURCE_NOT_AVAILABLE, lock liberado, cero aperturas de Sheets y CierresPeriodos intacto.
+- Harness V8 focalizado PASS. Suite completa actual 27 escenarios y parseo Node 22 NOT RUN; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-054 actualizado y Pendiente beta. Sin cambios productivos; TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.568 — TASK-153 / reviewPeriodGradebook: cobertura de revocación RBAC bajo lock
+- El fixture RBAC de la suite dedicada ahora acepta resultados secuenciales.
+- Añadido escenario concedido→revocado entre preflight y contexto bajo ScriptLock; verifica RESOURCE_NOT_AVAILABLE, lock liberado, cero aperturas de Sheets y CierresPeriodos intacto.
+- Parseo sintáctico PASS; suite focalizada de 29 escenarios pendiente ejecución local. CI y Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-053 actualizado y Pendiente beta. Sin cambios productivos; TASK-153 / AUD-NG-386 continúa abierta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.568 — evidencia CI posterior
+- Run 43102931371: paso específico de reviewPeriodGradebook PASS (29/29), Node.js 22.23.4.
+- Workflow global FAIL en security-contract por ReferenceError withAuthorizedExamCreation_ is not defined; mismo fallo confirmado en run previo 43101929348, por lo que no es regresión de C1.568.
+- Suite local pendiente; BETA-EXAM-053 permanece Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.569 — reviewPeriodGradebook: ejecución local informada
+- Usuario reporta PASS 28/28.
+- CI específico 43102931371 reporta PASS 29/29; el archivo inspeccionado contiene 29 invocaciones test() y salida configurada /29.
+- Discrepancia registrada sin inflar evidencia: confirmar HEAD/archivo local antes de cerrar C1.568. TASK-153 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.570 — TASK-153 / gradeExamSubmission: revocación RBAC anidada
+- Añadida cobertura del handler real con secuencia RBAC [true, true, false] entre preflight, contexto de entrega y contexto anidado del examen.
+- Se exige RESOURCE_NOT_AVAILABLE antes de segunda apertura de Sheets y escritura, con lock liberado.
+- Parseo sintáctico PASS; suite local y CI pendientes. Sin cambios productivos. BETA-EXAM-073 ampliado.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.570 — evidencia CI para revocación RBAC anidada
+- Run 43104257279: suite exam-service-delete-submission-audit PASS 29/29, Node.js 22.23.4.
+- Workflow global FAIL posterior en security-contract por ReferenceError withAuthorizedExamCreation_ is not defined, fallo preexistente.
+- Ejecución local obligatoria pendiente; C1.570 sigue En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.570 — cierre de verificación local gradeExamSubmission
+- El usuario sincronizó Codespaces con NG_beta_0.0.0.1_work; tras la actualización confirmó 29/29 PASS en exam-service-delete-submission-audit.test.js.
+- La captura anterior evidenció un hash local diferente del blob remoto; el fast-forward corrigió la discrepancia. La evidencia local ahora coincide con el CI focalizado 43104257279 (29/29, Node.js 22.23.4).
+- C1.570 Completada en ámbito local. Apps Script/Sheets real permanece Pendiente beta (BETA-EXAM-073). El fallo global posterior withAuthorizedExamCreation_ is not defined es preexistente y no atribuible a este cambio.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.571 — TASK-153 / deleteExamSubmission: revocación RBAC anidada
+- Añadido escenario del handler real con secuencia RBAC [true, true, false] en la tercera validación del contexto anidado del examen.
+- Debe rechazar con RESOURCE_NOT_AVAILABLE, liberar ScriptLock y evitar segunda apertura Sheets, eliminación y acceso/creación del historial de auditoría.
+- La suite focalizada pasa de 29 a 30 escenarios. Ejecución local y CI pendientes; BETA-EXAM-073 ampliado.
+- Sin cambios backend productivos, roles, permisos, scope, ownership ni persistencia.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.571 — cierre de verificación deleteExamSubmission
+- El usuario confirmó ejecución local en Codespaces sincronizado: 30/30 PASS.
+- GitHub Actions run 43105983033: suite focalizada 30/30 PASS, Node.js 22.23.4.
+- El workflow global falla después por ReferenceError preexistente withAuthorizedExamCreation_ is not defined en exam-service-security-contract.test.js; no atribuible a C1.571.
+- C1.571 Completada en ámbito local/CI. Apps Script/Sheets desplegado permanece Pendiente beta (BETA-EXAM-073).
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.572 — TASK-153 / updateExam: revocación RBAC bajo ScriptLock
+- Añadido escenario del handler real con secuencia RBAC [true, false] en la revalidación contextual bajo lock.
+- Debe rechazar con RESOURCE_NOT_AVAILABLE, liberar ScriptLock y preservar íntegra la fila de Examenes sin abrir Sheets ni escribir.
+- Suite focalizada ampliada de 16 a 17 escenarios. Ejecución local y CI pendientes; BETA-EXAM-076 ampliado.
+- Sin cambios backend productivos, roles, permisos, scope, ownership ni persistencia.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.572 — cierre de verificación local updateExam
+- El usuario confirma ejecución en Codespaces: `node tests/security/exam-service-exam-mutation-security.test.js` — 17/17 PASS.
+- El escenario RBAC [true,false] rechaza durante revalidación bajo ScriptLock, libera lock, evita aperturas/escrituras de Sheets y conserva intacta la fila del examen.
+- El contador de salida de la suite fue sincronizado a /17 en el commit 77ebffd0c55b7d64daf579f04eebddb987607f1c.
+- CI: NOT RUN en esta iteración. Apps Script/Sheets real: NOT RUN; BETA-EXAM-076 permanece Pendiente beta.
+- C1.572 Completada en verificación local; TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.573 — cobertura de revocación RBAC en deleteExam
+- Se amplió `tests/security/exam-service-exam-mutation-security.test.js` con el handler real `deleteExam` y secuencia RBAC `[true, false]` durante la revalidación bajo ScriptLock.
+- La prueba exige RESOURCE_NOT_AVAILABLE, lock liberado, cero apertura/escritura/baja y snapshots completos de Examenes y ResourceOwnership intactos.
+- Suite V8 aislada con shims: 18/18 PASS; parseo Code.gs y test PASS. Node 22/Codespaces y CI pendientes; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-074 extendida; permanece Pendiente beta. C1.573 En ejecución hasta confirmar Node 22/Codespaces y CI.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.573 — cierre de verificación local/CI focalizado deleteExam
+- Suite V8 aislada con shims: 18/18 PASS.
+- GitHub Actions run 43107771200, commit f00eb98817d8557cb9d39d0fbbcd9fb3367c56aa: paso focalizado `Run exam mutation security regression` SUCCESS en Node.js 22.23.4.
+- Workflow global falla después en `exam-service-security-contract.test.js:449` por `ReferenceError: withAuthorizedExamCreation_ is not defined`; el mismo error se reproduce en run anterior 43106785251, por lo que es preexistente.
+- C1.573 Completada en cobertura local/CI focalizado. Apps Script/Sheets real NOT RUN; BETA-EXAM-074 sigue Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.574 — TASK-153 / manageQuestionBank: revocación RBAC bajo ScriptLock
+- Añadido escenario del handler real con secuencia RBAC [true, false] entre el preflight y getAuthorizedQuestionBankMutationContext_.
+- Debe rechazar con RESOURCE_NOT_AVAILABLE, liberar ScriptLock, evitar aperturas de Sheets y preservar snapshots completos de BancoPreguntas y ResourceOwnership.
+- La suite focalizada de question bank incorpora el caso; ejecución Node 22/CI pendiente. BETA-EXAM-079 ampliada.
+- Sin cambios backend productivos, roles, permisos, scope, ownership ni persistencia.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.574 — cierre de verificación manageQuestionBank
+- GitHub Actions run 43108253372, Node.js 22.23.4: paso focalizado `Run question bank mutation security regression` SUCCESS; se ejecutaron las aserciones de revocación RBAC, lock, ausencia de apertura Sheets y snapshots intactos.
+- El workflow global falla después en `exam-service-security-contract.test.js` por ReferenceError preexistente `withAuthorizedExamCreation_ is not defined`; no atribuible a C1.574.
+- C1.574 Completada en cobertura local/CI focalizado. Apps Script/Sheets real NOT RUN; BETA-EXAM-079 permanece Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.575 — verificación local saveStudentRecovery
+- Parseo del backend y de la suite: PASS.
+- Suite focalizada ejecutada en V8 aislado con shims compatibles: 17/17 PASS.
+- Revocación RBAC [true,false] rechaza antes de Sheets, libera ScriptLock y preserva todas las hojas sintéticas.

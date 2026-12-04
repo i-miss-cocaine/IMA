@@ -1,0 +1,106 @@
+- Se amplía `department-reference-local-authorization.contract.test.js` con pruebas por servicio de serialización, liberación y timeout sin auditoría parcial.
+- GitHub Actions run 46901644855, SHA exacto f4758463e6a0d68c1884daf95880e46763373f7f: SUCCESS; 952/952 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-150 para prueba concurrente en deployment.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-20: alertas tempranas limitadas por ownership departamental verificado
+- `getEarlyWarningAlerts` deriva el rol de la identidad verificada y resuelve el índice de estudiantes autorizados por ámbito departamental; no trata `authRole` ni un UserID del cliente como autorización.
+- Cada fila se filtra por UserID del índice de ownership. Un UserID solicitado fuera del ámbito devuelve colección vacía no reveladora; identidad, alcance o índice inválidos fallan cerrados antes de leer AlertasTempranas.
+- Se conservan filtros por grado, sección, período, nivel de riesgo y estado; la lectura no crea hojas.
+- Contrato `academic-student-attendance-read-no-side-effects.contract.test.js` ampliado con ownership cruzado, UserID fuera de ámbito, rol de cliente falsificado e identidad/alcance inválidos.
+- GitHub Actions run 46901569553, SHA exacto 11bc9fb52eb2343c5bc70be962133acb9b878317: SUCCESS, 948/948 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-151 pendiente para validación real por departamento. TASK-153 sigue En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-19: sesiones docentes limitadas por identidad y oferta académica
+- `getPendingSessionRecoveries` y `getTeachingHoursSummary` dejan de confiar en `docenteUserId`/`ofertaId` enviados por el cliente. Profesor/Docente queda limitado a su identidad verificada; los roles de gestión quedan filtrados por las ofertas cuyo departamento pertenece al alcance verificado, o por alcance institucional global.
+- El mapeo oferta→departamento usa `getAcademicOfferDepartmentIndex_`; ofertas ambiguas o fuera de ámbito no se devuelven. La hoja de sesiones ausente produce respuesta vacía sin crear estructura.
+- Helper `getVerifiedTeachingSessionReadScope_` centraliza identidad, scope y conjunto permitido de ofertas.
+- Contrato nuevo `academic-teaching-session-read-scope.contract.test.js`: 6 escenarios de identidad propia, ID ajeno, oferta fuera de ámbito, alcance departamental, alcance institucional, hoja ausente y actor no verificado.
+- GitHub Actions run 46902550338, SHA exacto ee73c50a3b8deea530dedb5805b0eaf1b790d927: SUCCESS; 958/958 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-151 para validar roles/ámbitos reales.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-22: consultas de asignaciones docentes limitadas por área/departamento
+- Se incorpora `getVerifiedAcademicAreaReadScope_`: Coordinador obtiene solo áreas de su scope verificado; otros roles requieren scope departamental/institucional verificado y el mapeo área→departamento vigente.
+- `getTeachersByAcademicArea` y `getAcademicAreasByTeacher` ya no crean `DocentesAreasAcademicas` al leer y filtran filas por área autorizada; áreas fuera de alcance responden NOT_FOUND.
+- Contrato nuevo `academic-teacher-area-read-scope.contract.test.js`: 6 escenarios de coordinador, departamento, institución, área fuera de alcance, hoja ausente e identidad inválida.
+- GitHub Actions run 46903317861, SHA exacto 41966a57d650e97bb3300e19f5393b52c1e91ead: SUCCESS; 969/969 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; verificación ejecutada en runner GitHub Actions con Node.js 24. Se registra BETA-FUNC-152 para validar asignaciones por área en deployment.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-21: evaluación de alertas con alcance verificado e idempotencia concurrente
+- `evaluateAndDispatchEarlyWarningAlerts` deriva rol e identidad de sesión verificada, valida ámbito departamental y limita la evaluación al índice de UserIDs con ownership activo; un UserID explícito fuera de alcance se deniega antes de leer o escribir.
+- La evaluación se serializa con ScriptLock (timeout 10 s, liberación en finally); el chequeo de claves activas y la inserción quedan dentro de la sección crítica para evitar alertas duplicadas por invocaciones concurrentes.
+- `RegistrosAsistencia` y `Matriculas` se consultan sin crear hojas. `AlertasTempranas` se crea únicamente si existe una alerta nueva que insertar; una ejecución vacía no modifica estructura.
+- Contrato nuevo `academic-early-warning-evaluation-scope.contract.test.js`: 5 escenarios de filtrado por ownership, ejecución vacía, idempotencia de segunda ejecución, rol/target fuera de alcance y timeout de lock.
+- GitHub Actions run 46903113450, SHA exacto 19a75be6afbb2e6cce812be6436ab1e1eac31b47: SUCCESS, 963/963 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-153 pendiente para validar dos invocaciones concurrentes en deployment. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-23: informe curricular sin mutaciones y con ownership estudiantil
+- `getCurricularAnalyticsReport` consulta `CalificacionesEstudiantes` sin crearla; hoja ausente produce métricas vacías.
+- Los joins de área/asignatura solo se ejecutan cuando ambos catálogos existen; filtros que requieren catálogos ausentes excluyen filas no verificables sin crear hojas ni confiar en joins incompletos.
+- Se mantiene la identidad firmada, el scope institucional/departamental y el filtro por UserIDs del índice de ownership; las notas fuera de alcance se excluyen.
+- Contrato nuevo `academic-curricular-analytics-read-no-side-effects.contract.test.js`: 4 escenarios de libro ausente, aislamiento por ownership, catálogos ausentes y fallo cerrado de identidad/scope.
+- GitHub Actions run 46904095881, SHA exacto 9dd62f0d1b03e9a92cb52fad96d5214630cd9b78: SUCCESS, 973/973 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-155 pendiente para validar datos reales de calificaciones y filtros. TASK-153 sigue En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-24: planificación pedagógica con alcance departamental y corrección de referencias
+- `getPedagogicalPlannings` elimina la referencia a `targetRow` inexistente que provocaba errores en consultas de Profesor; el ownership se valida contra asignaciones docentes activas y ofertas únicas.
+- Se aplica scope departamental verificado para Director/Subdirector y filtros adicionales por áreas asignadas a Coordinador; ofertas ambiguas, no activas o fuera de scope se excluyen.
+- `getPlanningReviewHistory` obtiene `callerId` del contexto de sesión verificado, exige plan único y aplica el mismo scope antes de revelar revisiones.
+- Ambas consultas usan `getSheetByName`; no crean hojas de planificación ni revisiones durante lecturas.
+- Contrato `academic-pedagogical-planning-read-scope.contract.test.js`: 5 escenarios de self-scope docente, scope departamental, scope de coordinador, catálogos ausentes y ausencia de hojas.
+- GitHub Actions run 46905469167, SHA exacto da7cc6982deaba16d166fca1e77e077fa1b1dc22: SUCCESS, 981/981 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-156 pendiente para validar asignaciones y revisiones reales. TASK-153 continúa En ejecución; C3.017 permanece como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-25: lecturas de supervisión y planes de mejora con ownership
+- Se incorpora `getAcademicSupervisionReadContext_`: Profesor queda limitado a sus propias supervisiones; Dirección/Subdirección/Secretaría requieren scope departamental verificado y una asignación docente activa, única y mapeable a una oferta dentro del departamento.
+- `getTeacherSupervisions`, `getSupervisionObservation` y `getTeacherImprovementPlans` aplican ese contexto; los IDs fuera de alcance devuelven vacío/NOT_FOUND y observaciones duplicadas se tratan como ambiguas.
+- Las consultas usan `getSheetByName` y no crean hojas. La asociación docente/oferta ambigua entre departamentos falla cerrada.
+- Contrato nuevo `academic-supervision-read-scope.contract.test.js`: 4 escenarios de self-scope, aislamiento por departamento, acceso a observaciones/planes y ausencia de hojas/catálogos.
+- GitHub Actions run 46905992341, SHA exacto b9a2fb6b960d6bb07d66bfd7f8ddad5a3c2371b7: SUCCESS, 985/985 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN por fallo DNS al resolver github.com; evidencia CI/REMOTO. BETA-FUNC-157 pendiente para validar expedientes docentes reales y ownership. TASK-153 sigue En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+[2026-12-02] TASK-153 — C1.750-T153-26: revalidación de permisos dinámicos en la administración local de referencias
+- ACCOUNTING y ACADEMIC ahora conservan la acción autorizada en el contexto de administración y vuelven a consultar el permiso dinámico exacto después de adquirir ScriptLock, antes de leer o mutar política/concesiones. La revalidación usa el actor recién verificado; una revocación del permiso durante la espera produce AUTH_PERMISSION_DENIED y no crea ni modifica concesiones o configuración.
+- Contrato `department-reference-local-management.contract.test.js` ampliado con cuatro escenarios por servicio: política, listado, creación y revocación con permiso concedido inicialmente y revocado al revalidar. Se comprueba ausencia de escrituras y liberación del lock.
+- El primer CI 47012194666 detectó un error sintáctico en el mock de permiso del contrato; se corrigió sin cambiar producción. CI final 47012299382, SHA `0af308f04dab88168c008d573a9313519f0441a0`: SUCCESS, 996/996 Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. TASK-153 permanece En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+[2026-12-02] TASK-153 — C1.750-T153-27: ámbito departamental y consistencia transaccional de rúbricas de supervisión
+- `getSupervisionRubrics` usa `getVerifiedAcademicAreaReadScope_` para Coordinador, Dirección/Subdirección/Profesor con ámbito departamental y administradores con alcance institucional. Los listados filtran áreas fuera del ámbito; hoja ausente devuelve vacío sin crearla.
+- `saveSupervisionRubric` exige identidad firmada, permiso dinámico exacto después de ScriptLock y ámbito de área verificado. Solo el alcance institucional puede gestionar el área General. Se rechazan IDs inexistentes/duplicados y actualizaciones de rúbricas fuera del área autorizada antes de escribir o crear hojas.
+- Las actualizaciones usan snapshot de fila, escritura de fila completa, lectura de confirmación y compensación; las altas usan UUID y reconciliación de append con ACK perdido. Los errores ambiguos no se declaran éxito y el resultado informa si no se confirmó el registro de auditoría posterior.
+- Contratos: `academic-supervision-rubrics-read-no-side-effects.contract.test.js` (5 escenarios) y `academic-supervision-rubric-write-scope.contract.test.js` (12 escenarios de ámbito, identidad, permiso, lock, ID ambiguo/inexistente, ACK perdido, compensación y auditoría).
+- CI inicial 47012957620 falló únicamente por una línea vacía al final del contrato; corregida en el commit de formato. CI final 47013032010, SHA `17c83ed99bb2f6f0ae497a8ae2396a19c2ef0ed5`: SUCCESS, 1010/1010 Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. BETA-FUNC-157 extendida para validar en Apps Script/Sheets reales. TASK-153 permanece En ejecución; no se crea C3.018.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-28: resolver de asignaciones para planificación y supervisión
+- Se restauró `isAcademicPlanningAssignmentInScope_`, requerido por las lecturas de supervisión/planificación y por `savePedagogicalPlanning`. Verifica asignación activa, oferta única, materia, grado, sección, periodo opcional y ámbito departamental; cachea la consulta por docente y falla cerrado ante ambigüedad o falta de evidencia.
+- El fixture `academic-pedagogical-planning-read-scope.contract.test.js` usaba encabezados de esquema legado; se alineó al encabezado canónico vigente sin retirar escenarios ni cambiar expectativas.
+- Commits: `3ccf2bf13fa4e3194871c09bb6d6ad7a35fd779c` (helper) y `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74` (fixture).
+- CI inicial run 47016432773 falló por helper ausente; run 47038046064 expuso 3 fallos de fixture obsoleto. CI final run 47038197717, SHA exacto `62eb12c3b4ec97ccd0e662c0cfdc53512a6d1f74`: SUCCESS, 1064/1064 pruebas Node PASS, 11/11 node --check PASS y git diff --check PASS.
+- Node CLI local NOT RUN por fallo DNS del checkout (`Could not resolve host: github.com`); evidencia CI/REMOTO. Apps Script/Sheets real y beta Pendiente beta (BETA-FUNC-156/157). TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-29: integridad de observaciones y esquema de supervisión
+- Las actualizaciones parciales de observaciones por supervisores conservan las respuestas de rúbrica omitidas; se rechaza ObservacionID vacío o duplicado antes de escribir. Las lecturas de supervisión validan encabezados canónicos y fallan cerradas ante esquema incompatible o error de lectura.
+- Contratos añadidos para actualización parcial, ID duplicado y esquema inválido; se mantiene cobertura de ownership, ámbito, lock, compensación, ACK perdido y auditoría.
+- Commits de código: 5654b2460db455d330077f794a19438451a643ab, 36c25b406eb36d1ad13771fd3af3ac80171ebd08, 7dc82e69bdfa537eef75376036781ff77caaa9cb. Commits de prueba: 79beff09fbe79c68055fc936c094023df71cafb3, 8ec93cb2a6447c1df1b9d3514b4e31630dc15290, eea3a9c69a23f5c06c811400b2b43e529d2ded84.
+- CI final run 47038918018, SHA exacto eea3a9c69a23f5c06c811400b2b43e529d2ded84: SUCCESS, 1067/1067 Node PASS, 11/11 node --check PASS, git diff --check PASS. Un fallo intermedio run 47038621880 fue por sintaxis del fixture de prueba; corregido antes del CI final.
+- Node CLI local NOT RUN por DNS de github.com. Apps Script/Sheets real Pendiente beta (BETA-FUNC-157). TASK-153 permanece En ejecución; C3.017 sigue como último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-30: búsqueda de duplicados con identidades ambiguas
+- `findDuplicateStudents` ahora falla de forma selectiva y segura ante UserID duplicados y SolicitudID duplicados; no selecciona filas personales o solicitudes arbitrarias. Los índices de unicidad usan objetos sin prototipo.
+- Contratos nuevos para ambos escenarios; se conserva el aislamiento por ownership y departamento.
+- Commit de código e0b54395256ce5d6f1fbfdf8c844d614f11192ef; commit de pruebas d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219.
+- CI run 47039303416, SHA exacto d19de8e4c396e0c6e9d37640f5fa44d4d3c9c219: SUCCESS, 1069/1069 Node PASS, 11/11 node --check PASS, git diff --check PASS.

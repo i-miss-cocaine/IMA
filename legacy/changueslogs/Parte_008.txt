@@ -1,0 +1,143 @@
+- submitExam ahora mantiene ScriptLock durante autenticación/ownership, validación de respuestas, comprobación de IntentosPermitidos y appendRow. Timeout fail-closed y liberación en finally.
+- Se añade simulación local de envío reentrante durante la persistencia; solo una entrega se registra. Contratos departmental-access y security-contract PASS en harness V8 aislado; parseo PASS.
+- Sin CI visible ni Apps Script/Sheets real. BETA-EXAM-031 Pendiente beta.
+- Commits de implementación y pruebas: 6e410c7db8a135d7ffc7772167bd99998409f4f3; d9846a877facead35d4321955d3a0c408755271c; 843f6673a5eb12f732b70adc7162fdff266d9dc4; f118ce5e4f54dad255dc13f9621efb3e9e9e4261.
+===============================================================================
+
+[2026-11-10] C1.478 — IMA-EXEC-20261110-1825Z-02 — EXAM: serialización de actualización y baja lógica
+- updateExam, updateExamStatus y deleteExam delegan en workers ejecutados bajo withAuthorizedExamMutation_; ScriptLock de 5 s, revalidación de identidad/permisos/ownership y liberación en finally.
+- Se prueba localmente el desplazamiento de fila por eliminación concurrente y timeout; no se modifica un examen distinto. Parseo V8, departmental-access y security-contract PASS.
+- Runner Node nativo/CI NOT RUN; Apps Script/Sheets real NOT RUN. BETA-EXAM-032 Pendiente beta.
+- Commits: 07e32f50b8b104bbdbc94c52b726b7b23168774f; 9ac430c38f350ff2305dbd103d36e9fa80f3b3ac.
+===============================================================================
+
+[2026-11-10] C1.479 — IMA-EXEC-20261110-1825Z-02 — EXAM: seguridad de manageQuestionBank
+- Alta/edición/baja ahora revalidan permiso RBAC, identidad firmada, scope y ownership BANCO_PREGUNTA bajo ScriptLock de 5 s.
+- Alta registra ownership departamental; edición/baja rechazan filas legacy sin ownership único o de otro ámbito. Baja lógica sincroniza estado de pregunta y ownership; compensación ante errores.
+- Tests locales V8 question-bank-security, security-contract y departmental-access PASS; parseo PASS. CI/runner Node nativo NOT RUN; Apps Script real NOT RUN; BETA-EXAM-033 Pendiente beta.
+- Commits: a995fc574bd5730e1986a3af28250d7128b240d9; 6a4a9ab1922140cb0d09bc96a3d0b12ad0acebda; 1056e5ec7a330dfa7365c0adc5fe4c54b52074e4; 1ca0e5813a896116d4e8445dcfcbc8a97ad4bd55.
+[2026-11-10] C1.480 — IMA-EXEC-20261110-1825Z-02 — EXAM: aislamiento de lectura del banco de preguntas
+- getQuestionBank ahora valida permiso, identidad firmada y scope dentro del mismo ScriptLock que las mutaciones.
+- Solo devuelve preguntas activas con ownership BANCO_PREGUNTA único de la institución/departamento; omite registros legacy/ambiguos/IDs duplicados y recursos ajenos.
+- respuestaCorrecta solo se devuelve con permiso manageQuestionBank; roles de solo lectura reciben preguntas sin clave. Se conservan filtros de contenido.
+- Parseo V8 y pruebas locales question-bank-read-security, question-bank-security, security-contract y departmental-access PASS. CI/runner Node nativo NOT RUN; Apps Script real NOT RUN; BETA-EXAM-034 Pendiente beta.
+- Commits: a62a3dbd976093da997ffe08698be3811fc52d09; 6ddff072cff57d00787edcd3fbe67e5d33e37002; 67c7640d125c3facda2811f90791e64038055d17; 33b64970c7870a3129c7d8669cef9477a784aa42; 04916bf7ae74c7d6b21c5568813b37640479d10b; 37ffd27c404a8262b0dd620e2c2ddb2bacb9249e; 6346195479eaa434fdfa5392409d46be65733d5c.
+
+[2026-11-10] C1.481 — IMA-EXEC-20261110-1825Z-02 — EXAM: lectura segura de resultados
+- getExamResult ahora exige permiso explícito y deriva el estudiante objetivo desde la entrega después de adquirir ScriptLock; la relectura y el cálculo del resultado se serializan con calificación/eliminación.
+- Estudiante/tutor solo acceden a su entrega/vínculo y después de que deje Pendiente; profesor solo a sus exámenes; personal requiere ownership/scope.
+- Parseo V8 y prueba local aislada exam-service-exam-result-security PASS. Node nativo/CI/Apps Script real NOT RUN; BETA-EXAM-035 Pendiente beta.
+===============================================================================
+
+[2026-11-10] C1.482 — IMA-EXEC-20261110-1825Z-02 — EXAM: lecturas de exámenes y preguntas
+- getStudentExams/getExamQuestions ahora validan permiso RBAC específico y leen bajo ScriptLock compartido con mutaciones EXAM.
+- Se excluyen IDs de examen/pregunta duplicados y entregas múltiples ambiguas; se mantiene el aislamiento de estudiante/tutor/profesor y no se expone respuestaCorrecta.
+- Parseo V8 y seis pruebas locales PASS en harness aislado. CI/Node nativo/Apps Script real NOT RUN; BETA-EXAM-036 Pendiente beta.
+===============================================================================
+[2026-11-10] C1.483 — IMA-EXEC-20261110-1825Z-02 — EXAM: getAllExams/getTeacherExamActivity
+- Ambas lecturas exigen permiso RBAC específico y comparten el ScriptLock con mutaciones EXAM; identidad y ámbito se revalidan después de adquirir el lock.
+- Se excluyen IDs de examen/entrega ambiguos y perfiles de usuario duplicados; getAllExams mantiene propiedad docente y ResourceOwnership.
+- Harness V8 aislado de RBAC, ownership, lock/timeout, duplicados y lectura posterior al lock: PASS. Suites del repositorio NOT RUN por ausencia de checkout local; CI y Apps Script/Sheets real no ejecutados.
+- BETA-EXAM-037 Pendiente beta. AUD-NG-386 abierto por otras lecturas; TASK-153 En ejecución.
+===============================================================================
+[2026-11-10] C1.484 — IMA-EXEC-20261110-1825Z-02 — EXAM: analítica de distribución
+- getExamGradeDistributionAnalytics ahora revalida RBAC/identidad/ámbito y ownership de examen único bajo ScriptLock compartido.
+- Se excluyen IDs de entrega vacíos/duplicados y notas no finitas; se preserva el conteo de pendientes sin calificación.
+- Parseo V8 y harness aislado (8 escenarios: permiso, ownership, duplicados, profesor ajeno, timeout, lock/snapshot y agregados) PASS. Suite Node, CI y Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-038 Pendiente beta; TASK-153 En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-10] C1.485 — IMA-EXEC-20261110-1825Z-02 — EXAM: checkExamSchedulingConflict
+- Se serializa con el ScriptLock compartido y revalida permiso RBAC específico, identidad firmada y ámbito.
+- Solo cuenta exámenes con ID único, fecha válida, estado distinto de Inactivo/Cancelado, propiedad docente cuando aplica y ResourceOwnership autorizado; se excluyen examen objetivo, duplicados y recursos ajenos.
+- Fecha calendario validada y límite entero 1–100 (default 2); contrato de respuesta de conflicto preservado.
+- Pruebas locales aisladas: parseo V8 y escenarios de RBAC, ownership, profesor ajeno, IDs duplicados, estados, exclusión, umbral, fecha/límite inválidos y lock/timeout. Node nativo, CI y Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-039 Pendiente beta; TASK-153 En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.486 — IMA-EXEC-20261110-1825Z-02 — EXAM: simulateExamReschedule
+- La simulación exige permiso RBAC específico, identidad firmada, scope y ownership del examen bajo ScriptLock compartido.
+- Se rechazan IDs ambiguos/duplicados y profesores no propietarios; el cálculo de conflicto reutiliza checkExamSchedulingConflictUnlocked_ con el mismo contexto/lock, sin doble adquisición.
+- La auditoría toma el rol del actor verificado, no de authRole suministrado por el cliente; el endpoint no escribe datos.
+- Harness V8 local de read-endpoints PASS: autorización, ownership, profesor ajeno, duplicados, conflicto, fecha inválida, timeout, lock único y cambio de propiedad pre-lock. Contrato estático y sintaxis PASS.
+- Node nativo, CI y Apps Script/Sheets real NOT RUN. BETA-EXAM-040 Pendiente beta; TASK-153 En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.487 — IMA-EXEC-20261110-1825Z-02 — EXAM: getGradingPerformanceAndPersistenceMetrics
+- El diagnóstico global se restringió a Administrador/Desarrollador con scope institucional activo.
+- Se retiró el permiso de Profesor; Dirección, Secretaría y otros roles amplios también fallan en el worker si no están en la allowlist.
+- La lectura pasa por withAuthorizedExamRead_ y usa un solo ScriptLock; timeout fail-closed y conteos post-lock.
+- La salida conserva contrato y umbrales, pero solo incluye nombre/existencia/conteo/estado; nunca devuelve valores de celdas.
+- Harness V8 de read-endpoints PASS: RBAC/roles, scope, timeout, intercalación, umbrales, hoja ausente y no exposición. Contrato estático PASS.
+- Node nativo/CI/Apps Script real NOT RUN. BETA-EXAM-041 Pendiente beta; TASK-153 En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.488 — IMA-EXEC-20261110-1825Z-02 — EXAM: getGradebookData
+- getGradebookData ahora valida RBAC, identidad y scope dentro del lock compartido.
+- Profesor solo accede al grado/sección/asignatura/parcial asignados a su identidad verificada en ConfiguracionAcademica; se rechaza profesorId ajeno y asignación ambigua.
+- Administrador, Desarrollador, Dirección, Director y Secretaría requieren scope institucional; otros roles no acceden.
+- Se excluyen userId vacíos/duplicados y se evita crear hojas al consultar categorías/recuperaciones/cierres.
+- Harness V8 de exam-service-gradebook-read-security PASS; contrato estático PASS.
+- Node nativo/CI/Apps Script real NOT RUN. BETA-EXAM-042 Pendiente beta; TASK-153 sigue En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.489 — IMA-EXEC-20261110-1825Z-02 — EXAM: getCompetencyEvaluations
+- La lectura ahora exige permiso RBAC específico, identidad verificada y ámbito autorizado bajo el ScriptLock compartido.
+- Estudiante/Alumno solo obtiene evaluaciones propias; Profesor requiere estudiante único y asignación exacta de grado/sección/asignatura/periodo en ConfiguracionAcademica; asignación ambigua se deniega.
+- Roles administrativos requieren ámbito institucional; roles no permitidos fallan cerrado.
+- La consulta no crea hojas ni escribe; se excluyen IDs de evaluación vacíos/duplicados y fechas inválidas no interrumpen la respuesta.
+- Harness V8 aislado de 16 escenarios PASS; suite dedicada de 17 escenarios ejecutada mediante shim V8: PASS; runner Node nativo/CI NOT RUN.
+- BETA-EXAM-043 Pendiente beta; TASK-153 En ejecución y AUD-NG-386 abierto.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.490 — IMA-EXEC-20261110-1825Z-02 — EXAM: getStudentRecoveries
+- Se añadió aislamiento por identidad verificada para Estudiante/Alumno y por relación familiar verificada para Tutor/Padre/Responsable.
+- Roles institucionales requieren scope institucional y userId explícito; IDs de perfil ambiguos se deniegan.
+- Se retiró el acceso docente directo; las recuperaciones de clase se consultan mediante getGradebookData con asignación y roster validados. El worker deniega roles no permitidos aun ante permisos dinámicos.
+- Lectura sin creación de hojas/escrituras; esquema validado, IDs ambiguos/vacíos excluidos, notas/fechas inválidas normalizadas a null.
+- Parseo V8 y suite aislada de 26 escenarios PASS. Node nativo/CI y Apps Script real NOT RUN. BETA-EXAM-044 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.491 — IMA-EXEC-20261110-1825Z-02 — EXAM: getGradeRectificationHistory
+- Lectura protegida con RBAC, identidad y ámbito bajo ScriptLock compartido.
+- Estudiante/Alumno aislado a su identidad; Tutor/Padre/Responsable limitado al vínculo verificado; roles institucionales requieren scope institucional y estudiante explícito/único.
+- Profesor denegado en la ruta directa; permiso RBAC explícito para estudiante/tutor; se conserva la consulta docente a través de gradebook con asignación/roster validados.
+- Lectura sin creación de hojas/escrituras; esquema validado, IDs ambiguos/vacíos excluidos y valores/fechas inválidos normalizados a null.
+- Parseo V8 y suite aislada de 23 escenarios PASS. Node nativo/CI y Apps Script real NOT RUN. BETA-EXAM-045 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.492 — IMA-EXEC-20261110-1825Z-02 — EXAM: getStudentAcademicReport
+- Informe académico consolidado protegido con RBAC, identidad y ámbito bajo ScriptLock.
+- Estudiante/Alumno aislado a su identidad; Tutor/Padre/Responsable limitado a vínculo verificado; roles institucionales requieren scope institucional y estudiante explícito/único.
+- Profesor denegado en lectura consolidada directa; mantiene acceso académico a través de getGradebookData con asignación/roster validados.
+- Se eliminaron escrituras indirectas de getOrCreateSheet/getEvaluationCategories; hojas opcionales no se crean. Se validan esquemas, IDs únicos y visibilidad de borradores.
+- Parseo V8 y suite aislada de 27 escenarios PASS. Node nativo/CI y Apps Script real NOT RUN. BETA-EXAM-046 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.493 — IMA-EXEC-20261110-1825Z-02 — EXAM: getEvaluationCategories
+- Se retiró getEvaluationCategories de PUBLIC_ACTIONS; la lectura ahora exige permiso RBAC, identidad firmada, rol permitido y scope institucional/departamental.
+- Se añadió lectura protegida bajo ScriptLock, con denegación cerrada ante identidad, rol, permiso o ámbito inválido y timeout.
+- La hoja CategoriasEvaluacion se consulta sin getOrCreateSheet ni escrituras. Si falta o solo contiene encabezados, se conservan las cuatro categorías predeterminadas en memoria y el contrato status/data.
+- Se valida el esquema de seis columnas cuando existen registros; el esquema incompatible falla cerrado.
+- Parseo V8 y suite aislada de 12 escenarios PASS. Node nativo/CI y Apps Script real NOT RUN. BETA-EXAM-047 Pendiente beta.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.494 — IMA-EXEC-20261110-1825Z-02 — EXAM: getRubrics
+- Se retiró getRubrics de PUBLIC_ACTIONS y se añadió autorización RBAC, identidad firmada, rol permitido y scope bajo ScriptLock.
+- Se eliminó getOrCreateSheet del endpoint; hoja ausente/vacía devuelve lista vacía sin persistencia.
+- Se valida esquema, se excluyen IDs vacíos/duplicados y rúbricas eliminadas, y se maneja JSON de criterios con fallo cerrado, conservando el contrato status/data y filtro por asignatura.
+- Límite: el modelo RubricasEvaluacion carece de InstitutionID/DepartmentID y saveRubric no persiste ownership; se mantiene como catálogo compartido legado, pendiente de eventual evolución de modelo.
+- Parseo V8 PASS; suite local aislada 17 escenarios PASS; regresiones C1.493 12, C1.492 27, read-endpoints y security-contract PASS. Node nativo/CI/Apps Script real NOT RUN. BETA-EXAM-048 Pendiente beta.
+===============================================================================
+
+===============================================================================

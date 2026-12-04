@@ -1,0 +1,201 @@
+- CI focalizado pendiente; BETA-EXAM-080 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.575 — cierre local saveStudentRecovery
+- Parseo de backend y suite: PASS.
+- Suite focalizada ejecutada en V8 aislado con shims compatibles: 18/18 PASS.
+- Revocación RBAC [true,false] rechaza antes de Sheets, libera ScriptLock y preserva todas las hojas sintéticas.
+- CI NOT RUN/no se generó run atribuible al commit; Apps Script/Sheets NOT RUN, BETA-EXAM-080 Pendiente beta.
+- C1.575 Completada en verificación local. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.575 — resultado CI focalizado
+- GitHub Actions run 43109446831: `Run student recovery mutation security regression` SUCCESS (Node.js 22).
+- El workflow global falla después en `exam-service-security-contract.test.js:449` por `ReferenceError: withAuthorizedExamCreation_ is not defined`; defecto preexistente fuera del alcance de C1.575.
+- C1.575 Completada en verificación local y CI focalizado; BETA-EXAM-080 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.576 — cierre local copyEvaluationSetupBetweenGroups
+- Parseo de backend y suite: PASS.
+- Suite focalizada ejecutada en V8 aislado con shims compatibles: 29/213 escenarios PASS.
+- Revocación RBAC [true,false] rechaza bajo lock, libera ScriptLock, no abre Sheets y preserva categorías/ownership.
+- CI focalizado pendiente; Apps Script/Sheets NOT RUN, BETA-EXAM-081 Pendiente beta.
+- C1.576 Completada en verificación local. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.577 — cierre local saveRubric
+- Parseo de backend y suite: PASS.
+- Suite focalizada ejecutada en V8 aislado con shims compatibles: 21/21 PASS.
+- Revocación RBAC [true,false] rechaza dentro del lock, lo libera, evita abrir Sheets y preserva rúbricas/ownership; cero escrituras.
+- CI focalizado NOT RUN; Apps Script/Sheets NOT RUN, BETA-EXAM-082 Pendiente beta.
+- C1.577 Completada en verificación local. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.577 — resultado CI focalizado
+- GitHub Actions run 43110460170: `Run rubric mutation security regression` SUCCESS; los demás pasos de regresión focalizada del job también pasaron.
+- El workflow global falla después en `exam-service-security-contract.test.js:449` por `ReferenceError: withAuthorizedExamCreation_ is not defined`, fallo preexistente ajeno a C1.577.
+- C1.577 Completada en verificación local y CI focalizado; BETA-EXAM-082 Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.578 — reparación del fixture createExam en contrato general EXAM
+- Se añadieron withAuthorizedExamCreation_ y createExamUnlocked_ a las funciones extraídas por makeCreationRuntime; el fixture ahora ejecuta el wrapper y worker reales.
+- Antes del cambio, el contrato fallaba al invocar createExam directamente por dependencias ausentes en el runtime de prueba. Tras el cambio, parseo de Code.gs y ejecución completa del contrato en V8 aislado con shims compatibles: PASS.
+- Solo cambia la suite de seguridad y registros; backend productivo, RBAC, roles, scope, ownership y persistencia sin cambios. CI posterior al commit pendiente; beta no aplica.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.578 — resultado CI del contrato general EXAM
+- GitHub Actions run 43111399591, commit aaf068438b2cd3cd24bcb2bafbc50105139c1054: workflow completo SUCCESS en Node.js 22.
+- Pasaron todos los pasos del job exam-security-contracts, incluido exam-service-security-contract.test.js, departmental-access y read-endpoints-security.
+- El ReferenceError withAuthorizedExamCreation_ is not defined quedó resuelto; no se reprodujo el fallo global anterior.
+- C1.578 Completada en verificación local y CI. TASK-153 / AUD-NG-386 sigue En ejecución para el inventario EXAM restante.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.579 — cobertura de revocación RBAC en saveGradebookGrades
+- El fixture del contrato de seguridad ahora permite secuenciar permisos y cubre [true,false] entre preflight y revalidación bajo ScriptLock.
+- La prueba comprueba RESOURCE_NOT_AVAILABLE, lock liberado, una sola identidad, cero apertura de Sheets y snapshot íntegro de CalificacionesEstudiantes.
+- Contrato local aislado: 29/29 PASS; parseo Code.gs y contrato PASS. CI pendiente; BETA-EXAM-083 Pendiente beta.
+- Solo cambia tests/security/exam-service-gradebook-save-security.test.js y registros; backend productivo sin cambios.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.579 — resultado CI de revocación RBAC en saveGradebookGrades
+- GitHub Actions run 43112000769, commit 6ac57d1f0dd1d401aac225bb41cce53cb280c90e: workflow completo SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run gradebook save security regression: SUCCESS; también pasaron contrato general, acceso departamental y endpoints de lectura.
+- C1.579 Completada en verificación local y CI. BETA-EXAM-083 continúa Pendiente beta.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.580 — concurrencia reentrante en bulkApplyGradebookGrades
+- Se amplía el fixture con hook en setValues para intentar una segunda aplicación masiva mientras la primera conserva ScriptLock.
+- La segunda solicitud falla GRADEBOOK_SAVE_LOCK_TIMEOUT; la exterior realiza una sola escritura, no abre Sheets por segunda vez y libera el lock.
+- Suite V8 aislada 31/31 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI pendiente; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-057 actualizado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.581 — concurrencia de reapertura durante append de auditoría
+- Se agregó hook sintético en appendRow y una segunda llamada a reopenPeriodGradebook mientras la solicitud exterior conserva ScriptLock.
+- La segunda solicitud recibe GRADEBOOK_REOPEN_LOCK_TIMEOUT; el cierre queda Reabierto una sola vez, se registra una sola fila de auditoría y se libera el lock exterior.
+- Suite V8 aislada 29/29 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI Node.js 22: run 43113608977 SUCCESS; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-055 actualizado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.581 — resultado CI
+- GitHub Actions run 43113608977, commit decee670a4aee56207986c8e3a29ab6772c1f102: workflow completo SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run period gradebook reopen security regression: SUCCESS; cero pasos fallidos.
+- C1.581 Completada en cobertura local/CI. BETA-EXAM-055 sigue Pendiente beta para Apps Script/Sheets real.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.582 — concurrencia reentrante en saveStudentRecovery
+- Se amplía fixture con hook en appendRow de RecuperacionesEstudiante y se invoca una segunda solicitud desde la escritura exterior.
+- La solicitud anidada falla STUDENT_RECOVERY_MUTATION_LOCK_TIMEOUT; la exterior registra una sola recuperación y libera ScriptLock.
+- Suite V8 aislada 19/19 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI pendiente; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-068 actualizado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.582 — resultado CI
+- GitHub Actions run 43114100704, commit e99a72450d7fe4522ab881579f099dbb2dad702e: workflow completo SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run student recovery mutation security regression: SUCCESS; cero pasos fallidos.
+- C1.582 Completada en cobertura local/CI. BETA-EXAM-068 sigue Pendiente beta para Apps Script/Sheets real.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.583 — contención reentrante de updateExamStatus
+- Se amplía exam-service-exam-mutation-security.test.js con reentrada al handler real durante setValue del estado.
+- La solicitud anidada falla EXAM_MUTATION_LOCK_TIMEOUT; la exterior conserva una sola transición, una apertura de Sheets y libera ScriptLock.
+- Suite V8 aislada 19/19 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI pendiente; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-084 actualizado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.583 — resultado CI
+- GitHub Actions run 43114753785, commit 0f515eeac717ec22d51cb98df1cf18c6c7256957: workflow completo SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run exam mutation security regression: SUCCESS; todos los pasos del workflow finalizaron correctamente.
+- C1.583 Completada en cobertura local/CI. BETA-EXAM-084 sigue Pendiente beta para Apps Script/Sheets desplegado.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.584 — contención reentrante de updateExam
+- Se amplía exam-service-exam-mutation-security.test.js con reentrada al handler real durante setValues de la fila del examen.
+- La solicitud secundaria falla EXAM_MUTATION_LOCK_TIMEOUT; la exterior conserva sus campos, ejecuta una sola escritura, no reabre Sheets y libera ScriptLock.
+- Suite V8 aislada 20/20 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI pendiente; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-085 actualizado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.584 — resultado CI
+- GitHub Actions run 43115333376, commit 230656e62f3d40d5d3e3588044608d2c274d8c5e: workflow completo SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run exam mutation security regression: SUCCESS; 28/28 pasos completados sin fallos.
+- C1.584 Completada en verificación local y CI. BETA-EXAM-085 sigue Pendiente beta para Apps Script/Sheets desplegado.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.585 — contención reentrante de deleteExam en ambas escrituras de baja lógica
+- Se amplía exam-service-exam-mutation-security.test.js con reentrada al handler real durante setValue de ResourceOwnership.Status y Examenes.Estado.
+- Las dos solicitudes anidadas fallan EXAM_MUTATION_LOCK_TIMEOUT; la exterior desactiva ownership y marca el examen Eliminado con exactamente dos escrituras, una apertura de Sheets y lock liberado.
+- Suite V8 aislada 21/21 PASS; parseo Code.gs/test PASS. Backend productivo sin cambios. CI Node.js 22: run 43116003454 SUCCESS; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-086 agregado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.586 — contención reentrante de submitExam durante persistencia de entrega
+- Se amplía exam-service-submit-mutation-security.test.js con una ejecución del handler y worker reales, usando contexto/Sheets sintéticos y reentrada durante appendRow.
+- La segunda entrega falla EXAM_SUBMISSION_LOCK_TIMEOUT; la exterior registra exactamente una entrega, abre el contexto una vez y libera ScriptLock.
+- Contrato V8 aislado 12/12 PASS; sintaxis backend/test PASS. Backend productivo sin cambios. CI Node.js 22: run 43116458048 SUCCESS; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-087 agregado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.587 — contención reentrante de deleteExamSubmission en sus tres escrituras
+- Se amplía exam-service-delete-submission-audit.test.js con reentrada al handler real durante appendRow de DELETE_REQUESTED, deleteRow de EntregasExamen y setValue de DELETED.
+- En los tres escenarios la solicitud secundaria falla EXAM_SUBMISSION_LOCK_TIMEOUT; la exterior conserva un solo evento de auditoría, un borrado, estado DELETED, un contexto y lock liberado.
+- Harness V8 aislado 3/3 escenarios PASS; sintaxis backend/test PASS. Backend productivo sin cambios. CI Node.js 22 pendiente; Apps Script/Sheets real NOT RUN.
+- BETA-EXAM-088 agregado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-11] C1.587 — resultado CI
+- GitHub Actions run 43117909903, commit 6e85cccfe0b19ea72f5ff5f2497acdc505929352: workflow Exam-Service security local contracts SUCCESS en Node.js 22.
+- Job exam-security-contracts y paso Run exam submission deletion audit regression: SUCCESS (33/33); todos los pasos del workflow terminaron correctamente.
+- C1.587 Completada en cobertura local/CI. BETA-EXAM-088 sigue Pendiente beta para Apps Script/Sheets desplegado.
+===============================================================================
+
+===============================================================================
+[2026-11-11] C1.588 — cobertura de reentrada en closePeriodGradebook durante appendRow
+- Se amplía exam-service-period-gradebook-closure-security.test.js para invocar el handler real de forma anidada durante la escritura del cierre.
+- La solicitud secundaria debe recibir GRADEBOOK_CLOSURE_LOCK_TIMEOUT; la exterior conserva un único cierre, una apertura de Sheets y lock liberado.
+- Backend productivo sin cambios. Caso añadido; ejecución local NOT RUN en este entorno y CI pendiente de observación.
+- BETA-EXAM-089 agregado. TASK-153 / AUD-NG-386 continúa En ejecución.
+===============================================================================
+
+

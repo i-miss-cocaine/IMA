@@ -1,0 +1,99 @@
+- Local: 68 lifecycle + 56 policy + 25 catálogo + 4 IDs reservados; sintaxis PASS. CI 43289049534: C1.646/C1.648/C1.649 PASS; User Role Membership línea 119 falla igual que en run previo 43283289566.
+- Sin escrituras ni migración real. TASK-153 en ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.650 — preflight de reconciliación departamental
+- Se añadió reporte dry-run puro para comparar catálogo fuente/canónico con autoridad y snapshots verificados, mappings aprobados/vigentes/no revocados, clasificaciones exactas y relaciones 1:N/N:1, conflictos, huérfanos y cobertura inversa.
+- CI run 43290539079: 40 aserciones C1.650 PASS. Workflow general falla después en User Role Membership línea 119, fallo ya presente antes de C1.646. Prueba local C1.650 NOT RUN.
+- Sin datos reales, escrituras, migraciones ni autoridad seleccionada. TASK-153 en ejecución.
+===============================================================================
+
+===============================================================================
+[2026-11-12] C1.651 — contratos de consulta/listado e importación departamental
+- Helpers puros: filtro por ResourceOwnership verificado para listados/búsquedas y prevalidación de lotes con membresía/destino verificados, denegación de mezcla para alcance departamental y asignaciones por RowID verificadas para alcance institucional.
+- Local focalizado Node v22.16.0: syntax-check y 8 aserciones PASS; suite completa local NOT RUN. CI run 43293372396: C1.650 40 y C1.651 28 assertions PASS; workflow global FAIL en User Role Membership línea 119, reproducido en runs previos.
+- Sin callsites productivos ni datos reales. TASK-153 continúa En ejecución; siguiente: integración segura en endpoints de consulta e importación.
+===============================================================================
+
+===============================================================================
+[2026-11-12] C1.652 — integración del filtro departamental en consulta de admisiones
+- getAdmissionRequests aplica filterDepartmentScopedRecords_ para sesiones con membresía RBAC verificada; mantiene compatibilidad con sesiones heredadas sin MembershipID.
+- El adaptador deriva titularidad desde ResourceOwnership del servidor, preserva la unión de departamentos autorizados y reduce el alcance cuando existe activeDepartmentId. Los registros fuera del alcance se excluyen y auditan.
+- Auditoría append-only en AuditoriaAccesoDepartamental; no se devuelven solicitudes ante titularidad ausente/ambigua o fallo de persistencia de auditoría.
+- Pruebas focalizadas agregadas al contrato de seguridad departamental: unión, reducción de alcance, exclusión auditada, titularidad ausente/ambigua y fallo de auditoría.
+- Sin importación, datos reales ni despliegue; TASK-153 continúa En ejecución.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.655 — prevalidación departamental en importación ACCOUNTING
+- validateImportPreview e importDataWithColumnMapping comparten buildAccountingDepartmentalImportPreflight_; el actor y la membresía se derivan de sesión firmada y asignaciones vigentes del servidor.
+- Para empleado, el destino debe ser el activeDepartmentId explícito y validado dentro de la membresía; el lote completo se mapea y valida antes de crear AuditoriaMigraciones o llamar a cualquier writer. Los departamentos libres o diferentes se rechazan; valores vacíos reciben únicamente el DepartmentID activo verificado.
+- Se conserva el writer propietario, fingerprint/idempotencia y compensación. Los imports de curso no reciben una restricción departamental artificial. Los roles institucionales amplios quedan fail-closed porque las filas nuevas aún no tienen RowID/ownership verificable por fila.
+- Pruebas aisladas V8: 9 escenarios PASS, incluyendo token/membresía real del código, preview, destino no autorizado, mezcla/texto libre, rol institucional amplio, membresía ausente, cero auditoría/escrituras ante fallo y escritura con DepartmentID normalizado. Parseo de Code.gs PASS.
+- Node CLI y suite completa NOT RUN; CI pendiente del push; Apps Script/Sheets real Pendiente beta. No se consultaron ni modificaron datos reales.
+- TASK-153 permanece En ejecución; el soporte de importación institucional multi-departamento requiere snapshot server-side de ownership por fila.
+===============================================================================
+
+
+- **C1.655 — ajuste de compatibilidad del harness TASK-068:** identity-mapping-contract.test.js ahora extrae buildAccountingDepartmentalImportPreflight_ junto con el importador, de modo que el fixture de entidades no departamentales puede ejercitar el flujo sin ReferenceError. El test de importación departamental dedicado ya pasa antes del fallo legado de User Role Membership.
+
+
+===============================================================================
+[2026-11-12] C1.656 — IMA-EXEC-20261112-1754Z-03 — ownership de expedientes laborales en saga ACCOUNTING→USER
+- **HEAD inicial:** f3237b4696e7956a8c19be1c5f019897cc973870; rama NG_beta_0.0.0.1_work. Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- **USER:** nuevo contrato HMAC-only desde ACCOUNTING para registrar/compensar ownership de EXPEDIENTE_LABORAL. USER vuelve a validar token firmado, identidad, membresía/ámbito activo, institución y permiso dinámico registerResourceOwnership; no confía en InstitutionID/DepartmentID del request para autorizar. Solo admite el departamento activo verificado; alcance institucional amplio multi-departamento sigue fail-closed.
+- **Persistencia:** ResourceOwnership se crea sin reasignar filas existentes; clave idempotente ligada a institución/recurso/departamento; journal MigracionOwnershipAccounting detecta colisiones/reintentos. La compensación revoca la fila creada y marca el journal COMPENSATED; no elimina historial ni modifica titularidades anteriores.
+- **ACCOUNTING:** tras el writer propietario, solicita a USER el registro de ownership por HMAC usando IMA_USER_SERVICE_URL. La intención de compensación se registra antes de la llamada para cubrir respuestas de red ambiguas. Rollback inverso revoca ownership antes de compensar el expediente. Respuestas idempotentes preexistentes no se agregan como escrituras nuevas a compensar; si falla el ownership de un expediente cuyo writer ya era idempotente, se informa RESOURCE_OWNERSHIP_REPAIR_REQUIRED y no se borra el expediente previo.
+- **Pruebas locales aisladas V8:** USER 18 escenarios PASS (identidad, permiso dinámico, scope/tenant, duplicados, idempotencia, fallo de journal, compensación, lock/reentrada y dispatch HMAC); ACCOUNTING 26 escenarios PASS (preflight, escritura, registro USER, ruta HTTPS/HMAC, fallo parcial, rollback inverso e idempotencia segura). Parseo de ambos servicios PASS.
+- **Límites:** Node CLI del repositorio y GitHub Actions aún no ejecutados en esta iteración; harnesses ejecutados en runtime V8 con fixtures sintéticos y código exacto de los blobs. Apps Script/Sheets real, HMAC entre despliegues y recuperación de red quedan Pendiente beta. Sin datos reales ni despliegue.
+- **Archivos:** backend/user-service/Code.gs; backend/accounting-service/Code.gs; tests/security/accounting-departmental-import-scope.test.js; tests/security/user-migrated-resource-ownership-contract.test.js (nuevo); .github/workflows/department-scope-contract.yml; changueslogs.txt; beta_test.txt; pendientes/Dirección/Pendientes.md; checkpoint e índice.
+- **Estado:** subalcance de nuevas altas con departamento activo integrado; TASK-153 sigue En ejecución. No se habilita importación institucional multi-departamento ni se declara cerrada la tarea.
+===============================================================================
+
+
+===============================================================================
+### C1.657 — IMA-EXEC-20261112-1754Z-03 — verificación CI posterior a C1.656
+- **HEAD verificado:** c6608ffc2bc154c26043cd2334b65cc92f67bf85. Rama base NG_beta_0.0.0.1 verificada: 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios.
+- **GitHub Actions 43325626370 — Department Scope Contract:** PASS en Department Scope, Internal Responsibility RBAC, ACCOUNTING departmental import scope y nuevo USER migrated resource ownership contract. Falla después en user-role-membership-contract.test.js:119: verifySessionToken(foreignLegacy) devuelve null y el test intenta leer .role; las etapas posteriores se omiten. Es el mismo fallo/línea ya registrado antes de C1.656 (run 43321919328 / C1.655); no hay evidencia de causalidad con los archivos de esta unidad.
+- **GitHub Actions 43325626382 — Identity mapping and transport security contracts:** SUCCESS.
+- **Resultado:** las dos suites nuevas/modificadas de esta unidad aprobaron también en Node 24 CI. El fallo global preexistente queda separado y no se corrige aquí sin trazabilidad causal. No se modifica código en este addendum.
+- **Estado:** C1.656 mantiene su alcance. TASK-153 sigue En ejecución; próximo subalcance: resolver snapshot server-side por RowID para la variante institucional multi-departamento o continuar con otra superficie de consulta/descarga aún no integrada.
+===============================================================================
+
+
+===============================================================================
+[2026-11-12] C1.658 — IMA-EXEC-20261112-1754Z-03 — aislamiento departamental del listado de expedientes laborales
+- ACCOUNTING getEmployeeRecords ahora exige identidad de sesión verificada y valida cada expediente mediante assertEmployeeExpedienteScopeAccess_ / ResourceOwnership antes de exponerlo. Los filtros userId/expedienteId solo restringen resultados; no conceden acceso.
+- Las consultas masivas omiten registros fuera del ámbito y con ExpedienteID vacío/duplicado; una consulta por ID no disponible o fuera del ámbito devuelve RESOURCE_NOT_FOUND para no revelar existencia. Se elimina el sembrado automático de empleados ficticios en una operación de lectura.
+- Se amplía accounting-departmental-resource-access.test.js con escenarios de departamentos A/B, alcance institucional, autoservicio, filtro de usuario manipulable, ID específico ajeno, IDs duplicados, identidad inválida y hoja vacía sin escrituras.
+- Verificación local V8 aislada y parseo: PASS. Apps Script/Sheets desplegado: Pendiente beta.
+===============================================================================
+
+- **Verificación CI C1.658:** Department Scope run **43327018525** ejecutó PASS en Department Scope Contract, Internal Responsibility RBAC, ACCOUNTING departmental import scope, USER migrated resource ownership y ACCOUNTING departmental resource access. El workflow global terminó FAIL posteriormente en `user-role-membership-contract.test.js:119` (`foreignLegacy` null al leer `.role`), fallo ya observado antes de C1.656; los pasos posteriores quedaron omitidos. Identity mapping run **43326962372**: SUCCESS. La prueba focalizada nueva sí se ejecutó en Node 24 y aprobó.
+
+
+[2026-11-12] C1.659 — IMA-EXEC-20261112-1754Z-03 — snapshot server-side por RowID para importación institucional ACCOUNTING
+- ACCOUNTING resuelve ImportBatchID/RowID exclusivamente contra AsignacionesImportacionDepartamental, exige esquema exacto, snapshot/versión uniforme, RowID únicos y cobertura exacta, InstitutionID/Domain, DepartmentID, estado VERIFIED y verificador/fecha. El payload del cliente no aporta asignaciones; preflight deriva el destino por fila.
+- El contrato compartido valida correspondencia 1:1 RowID→departamento para actores institutionWide. USER admite ownership institucional solo con permiso dinámico y metadata SnapshotID/RowID procedente del envelope HMAC; conserva la ruta departamental previa y registra procedencia en el journal.
+- Contratos ACCOUNTING y USER ampliados y ejecutados en CI Node 24: ACCOUNTING departmental import PASS (40 escenarios), USER migrated ownership PASS (22 escenarios), Internal Responsibility RBAC PASS y ACCOUNTING resource access PASS. Los fixtures institutionWide se ajustaron para exigir snapshotId explícito.
+- CI Department Scope run 43328823853 termina FAIL después de esas pruebas por el fallo conocido en user-role-membership-contract.test.js:119 (foreignLegacy null al leer .role). Identity mapping run 43328519268 SUCCESS. Task-Service run 43328519401 falla en task-service-security-contract.test.js:452 al validar claims de sesión USER; no se ha establecido causalidad con el cambio de ownership y requiere análisis separado.
+
+- **Auditoría CI C1.659:** implementación a7ca22805dffb74f5263d5764d2695ac8181d35e; ajustes de fixtures 17a15ec9eb9df5c9a4dbc22d2a85b3c09445a0ea, e9912c6ba49018ffbc7ef08038caa47e4727b77d y 0257c5a1c8fe97687a2c669242898e03ee3e706b. Department Scope run 43328823853: Department Scope, Internal Responsibility RBAC, ACCOUNTING departmental import (40 escenarios), USER migrated ownership (22 escenarios) y ACCOUNTING resource access PASS; falla posterior en User Role Membership línea 119 (foreignLegacy null). Identity mapping run 43328519268 SUCCESS. Task-Service run 43328519401 FAIL en task-service-security-contract.test.js:452 ("USER accepts complete unexpired session claims"); se mantiene como hallazgo separado, sin causalidad demostrada con el bloque modificado. Parseo local de los cinco artefactos modificados PASS. Apps Script/Sheets real y configuración de snapshot permanecen Pendiente beta.
+
+
+===============================================================================
+[2026-11-12] C1.660 — IMA-EXEC-20261112-1754Z-03 — aislamiento del portal de autoservicio laboral (ACCOUNTING)
+- getEmployeeSelfServicePortal deja de confiar en authRole/authUserId/targetUserId para las identidades de autoservicio. Deriva actor de sesión firmada; el empleado solo consulta su propio expediente. El personal autorizado puede consultar un empleado objetivo únicamente tras validación de ámbito y ResourceOwnership del expediente.
+- Se exige mapeo único UserID→ExpedienteID y ExpedienteID único; recursos ajenos/ambiguos responden RESOURCE_NOT_FOUND. El endpoint se integra a resourceScopeActions para exigir scope a personal no autoservicio.
+- La lectura deja de crear hojas; verifica encabezados y filtra contratos/vacaciones por ExpedienteID y anticipos/turnos/capacitaciones por UserID verificado, usando AnticiposPrestamosEmpleado y sus índices reales. Se corrigen los campos del expediente y del contrato conforme a los encabezados existentes.
+- Pruebas añadidas al contrato accounting-departmental-resource-access: self-service, spoof de identidad/target, staff mismo/otro departamento, institutionWide, identidad inválida, mapping duplicado y ausencia de hojas sin escritura.
+- CI Department Scope run 43329951229: Department Scope, Internal Responsibility RBAC, ACCOUNTING departmental import, USER migrated ownership y ACCOUNTING departmental resource access PASS; falla después en User Role Membership test línea 119 por foreignLegacy null al leer role (mismo fallo ya registrado). Identity mapping run 43329951362 SUCCESS.
+- Parseo V8 local de Code.gs y contrato de pruebas PASS. Apps Script/Sheets real y prueba de integración permanecen Pendiente beta en BETA-FUNC-038.
+===============================================================================
+
+===============================================================================
+[2026-11-12] C1.661 — IMA-EXEC-20261112-1754Z-03 — aislamiento de consulta de documentos laborales (ACCOUNTING)
+- getEmployeeDocuments ahora exige identidad verificada desde sesión firmada. Las consultas por ExpedienteID validan ownership/ámbito antes de enumerar y responden RESOURCE_NOT_FOUND para recursos ajenos, evitando revelar existencia.

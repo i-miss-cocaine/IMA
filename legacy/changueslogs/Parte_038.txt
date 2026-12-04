@@ -1,0 +1,101 @@
+- **Limitación abierta:** la ruta USER.generateInstitutionalReport no se reactivará con datos sintéticos ni sin ownership. La interfaz debe dirigir las consultas al servicio propietario. Permanecen pendientes la revisión de checkEnrollmentCapacity, merge/unmerge y BETA real.
+
+[2026-12-02] TASK-153 — aislamiento departamental de mutaciones de asignación docente
+- ACADEMIC protege asignaciones por oferta, asignaciones de maestro guía por sección y suplencias con identidad firmada, ámbito departamental, ownership activo, lock y revalidación dentro de la sección crítica. Se deriva AutorizadoPor del actor de sesión; los identificadores usan UUID y se validan rangos de fechas.
+- Las secciones solo pueden asignarse si existe al menos una oferta activa del año/grado/sección con ownership verificable y todas las ofertas coinciden con el ámbito autorizado. Las suplencias consultan horarios por columnas validadas y usan el año de la oferta.
+- Contrato nuevo academic-teacher-assignment-mutations-scope.contract.test.js: 13 escenarios negativos/positivos, incluyendo cross-department, lock, revocación de ámbito, suplantación de auditor y conflicto de horario.
+- Commit e75cbc07856bc428aed163a220c1ec6f79a23dbf; GitHub Actions run 46877727428, mismo SHA: 806/806 Node PASS, 11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Evidencia CI/REMOTO. Node CLI local NOT RUN. Beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; no se crea C3.018.
+
+[2026-12-02] TASK-153 — lecturas docentes, calendario y reportes por servicio propietario
+- ACADEMIC.getTeacherSubstitutions filtra suplencias por identidad, rol y ownership departamental; los profesores no pueden consultar otro docente y los registros sin oferta propietaria verificable fallan cerrados.
+- ACADEMIC.getAcademicCalendar ignora visibilidad enviada por el cliente, aplica rol verificado y no crea hojas en una lectura.
+- USER/UI enruta REP-ACAD-01 al servicio académico y REP-CONT-01 a comprobantes ACCOUNTING; se bloquean informes sin fuente implementada y se escapa HTML en el visor. El catálogo deja de ofrecer el informe de comprobantes a Contador porque ACCOUNTING no autoriza ese rol para getPaymentVouchers, y se cambia el título/descrición para no presentarlo como estado de resultados.
+- Contratos añadidos: 6 de historial de suplencias, 5 de enrutamiento UI, 2 de catálogo y 5 de visibilidad del calendario.
+- CI final run 46879931440, SHA 519606186c782dedbe0f0576ec9b0f093c542df6: 824/824 PASS, 11 node --check PASS, git diff --check PASS, job contract SUCCESS. Incidentes intermedios (fixture de comillas y comparaciones cross-realm) diagnosticados y corregidos; ver Normas_Desarollo.md §17.9.
+- CI/REMOTO PASS. Node CLI local NOT RUN; beta Apps Script/Sheets real Pendiente. TASK-153 permanece En ejecución; C3.017 último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.745: autorización de cupos y rollback de fusiones
+- `updateAdmissionStatus` ya no acepta `skipLock` del cliente: toda transición toma ScriptLock. El override de capacidad exige booleano estricto `true` y permiso dinámico `overrideEnrollmentCapacity`; un payload no autorizado no puede admitir solicitudes con cupo lleno.
+- `mergeStudentFiles` escribe primero un ledger `PREPARING` con el inventario de IDs antes de transferir filas. `unmergeStudentFiles` valida el esquema del ledger. Ambos registran `ROLLBACK_REQUIRED` y propagan un error explícito cuando no pueden completar la compensación; no declaran cancelada/activa una operación con rollback incompleto.
+- Contratos añadidos/extendidos: `academic-admission-capacity-override-scope.contract.test.js` (4 escenarios) y `academic-student-file-merge-reversal.contract.test.js` (2 escenarios nuevos). El contrato de capacidad existente conserva sus 7 escenarios.
+- Verificación CI pendiente para el commit C1.745; Node CLI local NOT RUN. BETA-FUNC-062 Pendiente beta. TASK-153 continúa En ejecución; no se crea C3.018.
+
+
+[2026-12-02] C1.745 — verificación final y corrección de CI
+- Run inicial 46886144078 (SHA 3a53660e808a06300b9470fea1eb766f394069fc): 825/830 Node PASS; 11 node --check y diff-check PASS. Cuatro fallos eran fixture de transiciones incompleto; uno detectó el límite de compensación del append del ledger. Se corrigieron sin retirar pruebas.
+- Run final 46886361389 (SHA a0272d6f21626116571ba038a22e68c4c82f0fdc): SUCCESS, 830/830 Node PASS, 11/11 node --check PASS, git diff --check PASS y job contract SUCCESS.
+- Commits: 3a53660e808a06300b9470fea1eb766f394069fc y a0272d6f21626116571ba038a22e68c4c82f0fdc. Node CLI local NOT RUN; CI remoto PASS. Apps Script/Sheets real Pendiente beta (BETA-FUNC-062). TASK-153 sigue En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.746: rollback y reconciliación de versiones de comprobantes
+- `uploadPaymentVoucher` conserva snapshots de versiones previas y las restaura si el nuevo append no quedó persistido. Los errores de compensación producen `PAYMENT_VOUCHER_ROLLBACK_INCOMPLETE`.
+- Si `appendRow` pierde la respuesta pero la fila quedó persistida, se reconcilia por ID, grupo, DriveFileID y SHA-256 y se conserva el archivo asociado; estados ambiguos fallan cerrados como `PAYMENT_VOUCHER_COMMIT_STATE_UNCERTAIN`.
+- Contrato nuevo `accounting-payment-voucher-rollback.contract.test.js`: 4 escenarios. GitHub Actions run 46886897281, SHA 3a6bd454c70abf3e2e47da32f1a5eb67548342cc: SUCCESS, 834/834 Node PASS, 11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN. BETA-FUNC-063 Pendiente beta para Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.747: rollback y reconciliación de documentos estudiantiles
+- `uploadStudentDocument` ahora restaura la fila previa y retira el VersionID del historial si una sustitución no se persistió; los estados ambiguos o rollback incompletos fallan cerrados y conservan evidencia.
+- Se valida el contenido esperado por DocumentoID tras un error de escritura; una respuesta perdida con fila íntegra se reconoce como éxito sin eliminar el archivo. Las altas nuevas también se reconcilian por ID antes de compensar.
+- Contrato nuevo `academic-student-document-upload-rollback.contract.test.js`: 6 escenarios. CI run 46887713413, SHA 37b3d4ebb9fabbe5c967dc948c226972ed98f816: SUCCESS, 840/840 Node PASS, 11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN. BETA-FUNC-064 Pendiente para Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.748: rollback y reconciliación de restauración documental
+- `restoreDocumentVersion` conserva snapshot de la fila actual, reconcilia escrituras con ACK perdido y elimina el VersionID del historial si la restauración no se aplicó. Fallos de reconciliación/compensación se reportan explícitamente sin destruir evidencia.
+- Contrato nuevo `academic-document-restore-rollback.contract.test.js`: 5 escenarios. CI run 46888249930, SHA ad9369d0c19ceec8868d67005522659fb7aec196: SUCCESS, 845/845 Node PASS, 11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN. BETA-FUNC-065 Pendiente para Apps Script/Sheets/Drive real. TASK-153 continúa En ejecución; no C3.018.
+
+
+[2026-12-02] TASK-153 — C1.749: autorización local de referencias interdepartamentales
+- ACCOUNTING y ACADEMIC ya no consultan USER para decidir una referencia. Cada servicio evalúa ownership único, política institucional local, concesión local, allowlist de campos/documentos y auditoría local; default estricto y fail-closed.
+- Contrato nuevo `department-reference-local-authorization.contract.test.js` (16 escenarios combinados) y actualización de contratos heredados para eliminar la expectativa de POST remoto.
+- CI final run 46890372737, SHA 8ecd771520214f740d75a933b2e690cbf2c3ab37: SUCCESS, 861/861 Node PASS, 11 node --check PASS, git diff --check PASS. El run inicial falló por formato y dos tests obsoletos, corregidos y documentados.
+- Node CLI local NOT RUN. C1.750 aún debe añadir gestión local de grants/policy; BETA-FUNC-066 Pendiente. TASK-153 sigue En ejecución.
+
+
+[2026-12-02] TASK-153 — C1.750-T153: administración local de políticas y concesiones interdepartamentales
+- ACCOUNTING y ACADEMIC incorporan endpoints locales para consultar/actualizar la política estricta, listar concesiones y crear/revocar concesiones con ID único, ownership activo y único, departamento destino activo, allowlists exactas, vigencia, permiso dinámico, ámbito institucional, ScriptLock, revalidación de identidad/ámbito y auditoría local. La revocación es idempotente y conserva historial.
+- Se alineó el esquema de ConfiguracionInstitucional con los encabezados reales Clave/Parametro/Nombre, Valor, Estado y metadatos; los endpoints no dependen de una consulta de autorización a USER.
+- La consola de Dirección ahora selecciona ACCOUNTING o ACADEMIC y enruta cada consulta/mutación al servicio propietario. EXPEDIENTE_LABORAL se dirige a ACCOUNTING; EXPEDIENTE_ESTUDIANTE y SOLICITUD_ADMISION a ACADEMIC; se rechazan combinaciones de servicio/recurso incompatibles. No se envían InstitutionID ni OwnerDepartmentID desde el navegador.
+- Contratos: department-reference-local-management (cobertura de política, grants, permisos, ownership, departamento destino, lock, revalidación, allowlists y revocación); department-reference-local-authorization conserva pruebas de denegación inmediata de grants revocados; nuevo department-reference-admin-routing (4 escenarios de enrutamiento y UI).
+- CI final run 46893511183, SHA exacto d6aa46d5297bef477d6448aaf9e9e849361f2053: SUCCESS, 885/885 Node PASS, 11/11 node --check PASS, git diff --check PASS. Un run previo 46892665920 detectó dos expectativas de fixture incompatibles con el contrato fail-closed histórico (DEPARTMENT_REFERENCE_GRANT_INVALID); se alineó la aserción sin retirar pruebas ni cambiar la denegación de producción. Run de confirmación 46893086923: 881/881 PASS.
+- Node CLI local NOT RUN; la verificación fue CI/REMOTO según la alternativa documentada en Normas_Desarollo.md §17.9. Apps Script/Sheets reales y roles institucionales siguen Pendiente beta en BETA-FUNC-066. TASK-153 permanece En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-02: integridad y compensación de importación masiva de horarios
+- La auditoría de `importBulkClassSchedules` encontró que un error después de escribir una parte del lote dejaba cambios parciales. Además, las actualizaciones contiguas y los append posicionales no respetaban el mapa cuando las columnas de HorariosClase estaban reordenadas o existían columnas adicionales.
+- La escritura ahora construye filas completas por índice de encabezado, preserva columnas no gestionadas y crea un plan con snapshots previos/filas esperadas. Ante error, reconcilia ACK perdido; si el lote completo quedó persistido devuelve éxito; de lo contrario compensa en orden inverso. Los estados ambiguos o rollback incompleto producen errores explícitos y conservan evidencia. La auditoría posterior fallida se informa mediante auditCompletionRecorded sin convertir una importación persistida en falso fallo.
+- Contrato academic-schedule-mutation-scope ampliado con 4 escenarios: rollback de escritura parcial, append con ACK perdido, encabezados reordenados/columnas extra y rollback incompleto.
+- CI run 46894151273, SHA exacto c4cd22438218fcda870250c37fba43610dfc15c3: SUCCESS, 889/889 Node PASS, 11/11 node --check PASS, git diff --check PASS. Node CLI local NOT RUN; evidencia CI/REMOTO. BETA-FUNC-067 Pendiente beta para Apps Script/Sheets reales.
+- TASK-153 permanece En ejecución; C3.017 continúa como último checkpoint formal. Siguiente alcance elegible: continuar la auditoría de búsquedas e importaciones/exportaciones restantes por ownership y evitar efectos laterales de lectura.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-03: búsquedas de duplicados sin efectos laterales
+- `findDuplicateStudents` ya no usa `getOrCreateSheet` para leer SolicitudesAdmision y ExpedientesEstudiantes. Las hojas ausentes se tratan como conjuntos vacíos; una búsqueda no crea ni modifica hojas.
+- Se mantiene la validación de permiso/identidad/ámbito y el filtrado de candidatos por ownership único activo de expedientes y solicitudes. Los contratos verifican aislamiento DEP-A/DEP-B, payload de departamento ignorado, DNI enmascarado, identidad/permiso/scope denegados y ausencia de creación de hojas.
+- Contrato nuevo `academic-duplicate-student-search-scope.contract.test.js`: 4 escenarios. El primer CI run 46894547467 tuvo 892/893 PASS por una aserción deepStrictEqual entre realms VM; se normalizó la colección del fixture sin cambiar la lógica ni retirar cobertura.
+- CI final run 46894696795, SHA exacto 1ffe830602fb794bfe8ef2b5f671aa0d4bfe695a: SUCCESS, 893/893 Node PASS, 11/11 node --check PASS, git diff --check PASS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. No requiere prueba beta adicional para el comportamiento de lectura aislado. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-05: corrección de reportes administrativos de expedientes estudiantiles
+- La revisión del esquema real encontró que `Matriculas.UserId` (columna 3) se comparaba con `ExpedientesEstudiantes.PersonaID`; eso podía omitir matrículas válidas y no vinculaba el reporte al usuario estudiantil verificado. El lookup de estado y el filtro de matrículas ahora usan `student.userId` derivado desde la relación PersonaID→Usuarios.
+- Se detectan PersonaID asociados a más de un expediente; esos casos se excluyen para evitar ambigüedad departamental. Se conserva el ownership único/activo del expediente para autorizar el usuario y sus reportes. Las hojas de expedientes, matrículas, movimientos y documentos se consultan con getSheetByName; si faltan, se tratan como vacías sin crear hojas durante lectura.
+- Contrato nuevo `academic-student-file-admin-report-scope.contract.test.js`: 7 escenarios para estado, matrículas, documentos, movimientos, hojas ausentes, permiso/identidad/scope denegados y PersonaID duplicado.
+- CI run 46895596471, SHA exacto 01c8e23d18b6c799196a7d3e030857d7f9391295: SUCCESS, 900/900 Node PASS, 11/11 node --check PASS, git diff --check PASS. Node CLI local NOT RUN; evidencia CI/REMOTO.
+- BETA-FUNC-143 pendiente para verificación con Apps Script/Sheets reales. TASK-153 sigue En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-06: lecturas de solicitudes de admisión sin efectos laterales
+- `getAdmissionRequests` y `getAuthorizedAdmissionRequestIds_` consultan `SolicitudesAdmision` mediante `getSheetByName`; si la hoja no existe, la lectura trata el conjunto como vacío y no crea ni modifica estructura institucional.
+- Se conserva el filtrado por identidad, ámbito, ownership, IDs únicos, auditoría de denegaciones y paginación; no se modificaron rutas de escritura.
+- Contrato `academic-admission-list-scope.contract.test.js` ampliado con escenario dinámico que verifica ambos lectores ante hoja ausente, resultado vacío y cero llamadas a `insertSheet`.
+- Run inicial 46895895373 sobre SHA 44508cf1fd90d28d084a63a42e3639b56b5afcd5: 899/900 PASS; el fallo fue un fixture previo de reportes administrativos cuyo encabezado de matrícula decía PersonaID aunque el esquema real usa UserId. Se corrigió el fixture sin cambiar lógica productiva ni retirar cobertura.
+- Verificación final GitHub Actions run 46896131212, SHA exacto 54adb76113c7502f40650eaaa180111d6497d9c2: SUCCESS, 901/901 Node PASS, 11/11 node --check PASS, git diff --check PASS; job contract SUCCESS.
+- Node CLI local NOT RUN; evidencia CI/REMOTO. No se probó Apps Script/Sheets real. TASK-153 continúa En ejecución; C3.017 sigue siendo el último checkpoint formal.
+
+
+[2026-12-02] TASK-153 — C1.750-T153-07: consultas de entrevistas, evaluaciones y lista de espera sin efectos laterales

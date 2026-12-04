@@ -1,0 +1,183 @@
+- Regla de respaldo alternativo Git histórico verificable (§3.14.1, FASE 3, §19.4 A.3); SHAs y comandos de recuperación registrados en checkpoint.
+- Implementación parcial de correspondencias centralizadas, bitácora append-only, lock, resolvers bidireccionales, revisión humana y RBAC.
+- Accounting-Service incorpora resolver y bloquea importación sin escritor destino explícito.
+- Se añaden test estático de sintaxis/contrato y workflow CI Node 24.
+- AUD-NG-377/379 parcialmente atendidos; AUD-NG-378 abierto. TASK-068 no se marca completada.
+
+
+[2026-11-09] C1.320 — TASK-068: IndexedDB v5 identity_mapping_cache (solo mapeos confirmados), seis wrappers cliente y test estático ampliado. Runtime pendiente; importación destino sigue fail-closed; tarea en ejecución.
+
+
+[2026-11-09] C1.321 — TASK-068: separación de lectura/escritura de hojas de identidad, validación fail-closed de destino persona/usuario, sanitización de motivo de bitácora y hash calculado en servidor. Runtime y escritor de importación pendientes.
+
+
+[2026-11-09] C1.322 — TASK-068: validador de destino ampliado a siete tipos con esquemas versionados; empleado/curso sin contrato canónico siguen bloqueados. Runtime y persistencia de importación pendientes.
+
+
+[2026-11-09] C1.323 — TASK-068: auditoría estática de contratos destino; sin writer genérico verificable ni transporte interservicio activo en ACCOUNTING. Se conserva bloqueo seguro de importación; se requiere contrato por entidad.
+
+
+[2026-11-09] IMA-EXEC-20261109-1802Z-01 — TASK-068 / PM-01 / C1.324
+- Se corrige AUD-NG-380: identityTargetExists_ valida el encabezado completo de los siete esquemas destino verificados; aliases usuario/user/cuenta comparten el esquema Usuarios.
+- Se amplía el contrato Node con casos aislados de esquemas válidos/incompatibles, hoja ausente, ID vacío y tipo no soportado; CI queda pendiente de resultado tras publicación.
+- No se habilita writer ni escritura destino; AUD-NG-378 permanece abierto y el importador sigue DESTINATION_WRITER_NOT_CONFIGURED.
+- TASK-068 continúa En ejecución. Checkpoint C1.324; ubicación Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt — sección C1.324; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.324.
+
+
+[2026-11-09] IMA-EXEC-20261109-1802Z-01 — TASK-068 / PM-01 / C1.325
+- Se corrige el harness del contrato de identidad: regex de extracción y separador de línea VM quedan con escapes válidos; el código de producción de C1.324 no cambia.
+- AUD-NG-381 MEDIO/P2 queda registrado y vinculado a TASK-068 existente, sin tarea duplicada. Run C1.324 42672140762 estaba queued; CI C1.325 pendiente.
+- TASK-068 En ejecución; AUD-NG-378 abierto; importador sigue DESTINATION_WRITER_NOT_CONFIGURED.
+- Checkpoint C1.325; Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt — sección C1.325; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.325.
+
+
+[2026-11-09] IMA-EXEC-20261109-1802Z-01 — TASK-068 / PM-01 / C1.326
+- Runs 42672140762 y 42672511038 fallaron por SyntaxError en el extractor regex del harness, antes de ejecutar los casos. Se reemplaza regex por indexOf/slice y separador VM por String.fromCharCode(10); producción sin cambios.
+- AUD-NG-381 permanece abierto hasta CI satisfactorio; AUD-NG-378 abierto; importador sigue DESTINATION_WRITER_NOT_CONFIGURED.
+- Checkpoint C1.326; Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt — sección C1.326; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.326.
+
+
+[2026-11-09] IMA-EXEC-20261109-1802Z-01 — TASK-068 / PM-01 / C1.327
+- CI identity mapping contract run 42672774951, job 129349656231, Node 24, completed/success; AUD-NG-381 resuelto. C1.324/C1.325 fallidos quedan en historial.
+- AUD-NG-378 sigue abierto: ACCOUNTING no tiene transporte saliente ni USER_SERVICE_URL; USER no verifica envelopes interservicio; se requiere secreto dedicado en Script Properties, deployment aislado y writer por servicio propietario.
+- No se escribe en hojas compartidas ni se inventa configuración. TASK-068 En ejecución; importador mantiene DESTINATION_WRITER_NOT_CONFIGURED.
+- Checkpoint C1.327; Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt — sección C1.327; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.327.
+
+[2026-11-09] IMA-EXEC-20261109-1909Z-01 — TASK-068 / PM-01 / C1.328
+- Continuidad: HEAD 431fdff7c695f0507a96e533b391cb69ff9fdb62 coincide con C1.327; base 44d9891132332e692dbe2ba8602b41f50a508a59 intacta; rama de trabajo ahead 404 / behind 0.
+- CI previo Identity mapping contract run 42672774951/job 129349656231 completed/success; AUD-NG-381 resuelto.
+- AUD-NG-378 continúa abierto por prerequisitos externos no acreditados; TASK-068 pasa a Bloqueada. Sin cambios de código ni pruebas nuevas.
+- No se selecciona tarea alternativa porque los requisitos P0 de Otros deben recuperarse y leerse íntegramente desde el historial Git antes de aplicar §6.1.
+- Checkpoint C1.328; Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+
+[2026-11-09] IMA-GOV-20261109-2154Z-01 — C1.329 / recuperación de backlog y normativa beta
+- Recuperado pendientes/Otros/Pendientes.md desde blob 35cbd51f1e0b2f91f18b46c94d38223338d5ccdf: 1.629.561 caracteres, 16.492 líneas, 366 IDs TASK únicos, máximo TASK-682.
+- Último commit modificador acreditado: C1.316 / 31262d5ccbfc46a5f87a5d0fc9c363b177283d9a. La anotación SHA de C1.317 no coincide con el blob que resuelve el HEAD; discrepancia registrada sin reescribir historia.
+- METODOLOGIA_DESARROLLO.md §21.5 separa pruebas locales obligatorias de pruebas remotas diferidas a beta; beta_test.txt es el registro maestro.
+- Commit de normativa: ad1e0a86f1bbd9da89bdaf10e43ae82aab90bd53. Checkpoint C1.329 en Parte_0003.
+
+
+[2026-11-09] IMA-GOV-20261109-2201Z-01 — C1.330 / pruebas beta específicas
+- beta_test.txt incorpora BETA-FUNC-007 (TASK-636: backup/restore/recuperación aislada) y BETA-FUNC-008 (TASK-068: interservicio/importación idempotente/compensación).
+- Ambos casos quedan Pendiente beta; no se ejecutaron ni se declaran PASS y no bloquean implementación por ausencia de deployment.
+- Checkpoint C1.330: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+
+[2026-11-09] C1.331 — Corrección de rumbo y reauditoría TASK-636
+- C1.316 se establece como último checkpoint válido lógico; C1.317–C1.330 se preservan físicamente, sin usarse como evidencia o estado operativo.
+- TASK-636 continúa En ejecución por alcances de seguridad locales pendientes de revalidación; AUD-NG-369 se traslada a BETA-FUNC-007 como prueba de integración no bloqueante.
+- Se amplía el contrato local Node con parseo de Code.gs y pruebas de SHA-256/snapshot. CI pendiente de observación.
+- Siguiente tarea elegida: TASK-068, PM-01/P0, orden local 1, sin dependencias declaradas.
+- Sesión IMA-GOV-20261109-2201Z-01; checkpoint Parte_0003 C1.331; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+
+[2026-11-09] C1.332 — corrección del harness local TASK-636; se reemplazan escapes literales por String.fromCharCode(10), sin cambios de producto. CI pendiente. Checkpoint Parte_0003 C1.332.
+
+
+[2026-11-09] C1.333 — CI 42708635543 falló al extraer helper en el harness TASK-636; extractor sustituido por conteo balanceado de llaves. Código de producto sin cambios; nuevo CI pendiente. Checkpoint Parte_0003 C1.333.
+
+
+[2026-11-09] C1.334 — CI 42708759124 superó extractor y parseo; falló fixture Date por frontera entre contextos VM. Fecha de prueba creada dentro del VM; producción sin cambios; nuevo CI pendiente. Checkpoint Parte_0003 C1.334.
+
+
+[2026-11-09] C1.335 — CI 42708904660 alcanzó snapshot y falló por Date creado en otro contexto VM; fixture corregido pasando snapshotContext explícitamente. Sin cambios de producto; nuevo CI pendiente. Checkpoint Parte_0003 C1.335.
+
+
+
+[2026-11-09] C1.336 — TASK-068: clasificación conservadora de candidatos por identificación/código, email, fecha, responsable e historial de matrícula; sin fusión automática. findPersonMatches restringida a Secretaría/Administrador verificados. Pruebas locales añadidas, CI pendiente. AUD-NG-378 sigue abierto por writer/transportes faltantes. Checkpoint Parte_0003 C1.336.
+
+
+
+[2026-11-09] C1.337 — TASK-636 CI run 42709000536 completed/success (parseo Node, SHA-256, snapshots locales); BETA-FUNC-007 sigue Pendiente beta. TASK-068 CI run 42709559046 detectó mismatch de formato en assertion; se ajusta fusionAutomaticaPermitida: false, nuevo CI pendiente. Checkpoint Parte_0003 C1.337.
+
+
+
+[2026-11-09] C1.338 — CI TASK-636 run 42709000536 completed/success (Node parse, SHA-256, snapshot fixtures); BETA-FUNC-007 Pendiente beta. CI TASK-068 run 42709680737 completed/success (identity mapping contract + TASK-030 transport scope). TASK-068 sigue En ejecución porque importDataWithColumnMapping no dispone de writer destino; AUD-NG-378 es brecha local de implementación. Checkpoint Parte_0003 C1.338.
+
+
+[2026-11-09] C1.339 — TASK-068: writers locales idempotentes por servicio propietario (USER/persona; ACADEMIC/estudiante, responsable, asignatura, matrícula y documento), journal durable y compensación. Pruebas Node locales añadidas; CI pendiente. Transporte autenticado y orquestación siguen pendientes. Checkpoint Parte_0003 C1.339.
+
+
+[2026-11-09] C1.340 — CI 42712140456 detectó doble encabezado en el mock de hoja nueva del contrato TASK-068; se corrige insertSheet para devolver hoja vacía. Sin cambios de producción; nuevo CI pendiente. Checkpoint Parte_0003 C1.340.
+
+
+[2026-11-09] C1.341 — TASK-068: transporte ACCOUNTING→USER/ACADEMIC con HMAC-SHA256, secreto obligatorio en Script Properties, URLs HTTPS, expiración/anti-replay y orquestación de importDataWithColumnMapping con compensación inversa. Pruebas Node locales agregadas; CI pendiente. Sin HTTP real ni beta. Checkpoint Parte_0003 C1.341.
+
+
+[2026-11-09] C1.342 — CI 42712755670 se detuvo en aserción estática heredada que exigía DESTINATION_WRITER_NOT_CONFIGURED; se actualiza para verificar la nueva ruta de transporte/rollback y la eliminación del bloqueo anterior. Sin cambios de producción; nuevo CI pendiente. Checkpoint Parte_0003 C1.342.
+
+
+[2026-11-09] C1.343 — CI 42712911846 superó fixtures de writer y HMAC (firma, origen, tamper y anti-replay), pero falló en aserciones literales de URL; se ajustan a route.urlProperty. Sin cambios de producción; nuevo CI pendiente. Checkpoint Parte_0003 C1.343.
+
+
+[2026-11-09] C1.344 — CI 42713049025 success para identity mapping y TASK-030 transport. Se corrige conservación de Date en snapshots de compensación y el harness pasa a extraer writers reales de USER/ACADEMIC; pruebas amplían UPDATE/restore Date. Nuevo CI pendiente. Checkpoint Parte_0003 C1.344.
+
+
+[2026-11-09] C1.345 — se corrigen llamadas del harness para ejecutar helpers reales USER/ACADEMIC en vez de copias serializadas. Pruebas de insert/idempotencia/conflicto/compensación/update/Date. Sin cambios de producción; CI pendiente. Checkpoint Parte_0003 C1.345.
+
+
+[2026-11-09] C1.346 — CI 42713422124 detectó que los helpers migrationEncodeSnapshot_/migrationDecodeSnapshot_ no se habían insertado por mismatch de firma; se añaden en USER/ACADEMIC. Sin cambio de lógica de escritura/transporte; CI nuevo pendiente. Checkpoint Parte_0003 C1.346.
+
+
+[2026-11-09] C1.347 — CI 42713587990 detectó que el harness tomaba referencia de hoja destino antes de que el writer la creara. Se captura después de primera inserción; sin cambios de producción; CI pendiente. Checkpoint Parte_0003 C1.347.
+
+
+[2026-11-09] C1.348 — CI 42713722818 success. Se agregan mocks locales de importDataWithColumnMapping para dos fuentes hacia un mismo ID, retry idempotente, rollback inverso, compensación fallida y rechazo de mapeo pendiente/destino incorrecto. CI pendiente. Checkpoint Parte_0003 C1.348.
+
+
+[2026-11-09] C1.349 — TASK-068: veto de coincidencias con identificadores fuertes contradictorios; pruebas locales de homónimos añadidas; CI pendiente. Estado En ejecución. Checkpoint Parte_0003 C1.349.
+
+
+[2026-11-09] C1.363 — TASK-068 completada tras validación local de los ocho criterios y CI 42717289902 success. BETA-FUNC-008/AUD-NG-378 permanece Pendiente beta y no bloquea por §21.5. Próxima continuidad: TASK-636.
+
+
+[2026-11-09] C1.364 — TASK-636/AUD-NG-370: reconciliación segura de metadatos históricos desde Entregas/EntregasVersiones con dry-run, admin verificado, vínculo único y auditoría; ambiguos/no vinculados permanecen fail-closed. BETA-FUNC-009 Pendiente beta.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.366 / TASK-636 / AUD-NG-369
+- Se separa el archivo de progreso y el idMap de la recuperación compensatoria del utilizado por la restauración objetivo; el journal persiste ambos estados y los reintentos reutilizan el estado de rollback.
+- Se agrega fixture Node local y aserciones de contrato para impedir fallback al idMap original.
+- CI pendiente; BETA-FUNC-010 registra interrupciones reales en Apps Script/Sheets/Drive aislados como Pendiente beta.
+- TASK-636 En ejecución; AUD-NG-369 abierto; closeAcademicYear BACKUP_REQUIRED.
+- Baseline lógico C1.316. Checkpoint C1.366: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.366.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.367 / TASK-636 / AUD-NG-370
+- deleteFile ahora bloquea archivos referenciados tanto por FileID como por ArchivoUrl en EntregasVersiones.
+- Se compensa el borrado Drive si falla la actualización de Estado; fallo de rollback queda explícito.
+- Se agregan fixtures Node para URL-only, FileID-only, éxito y rollback. CI C1.367 pendiente.
+- BETA-FUNC-011 registra el escenario real aislado; Pendiente beta.
+- Checkpoint C1.367: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.367.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.368 / TASK-636 / AUD-NG-365
+- getNews deriva grado/sección del perfil verificado; anónimos solo reciben noticias generales activas y vigentes; includeInactive solo para rol privilegiado.
+- getInstitutionalAnnouncements deriva audiencia de claims, restringe estados/fechas y minimiza respuesta anónima.
+- Se amplía contrato Node y filtro de workflow para USER-Service. CI C1.368 pendiente.
+- BETA-FUNC-012 registra validación de servicios aislados; Pendiente beta.
+- Checkpoint C1.368: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.368.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.369 / TASK-636 / AUD-NG-002
+- getPosts normaliza EsBorrador boolean/string y evita que borradores marcados como texto "true" se expongan a estudiantes.
+- Se agrega fixture Node de spoof de authRole, includeDrafts, aulas y fechas.
+- CI C1.369 pendiente; BETA-FUNC-013 registra validación real en Sheets aislados.
+- Checkpoint C1.369: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.369.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.370 / TASK-636 / AUD-NG-002
+- Code Review ajusta el fixture de getPosts para permitir al Profesor autorizado revisar publicaciones programadas de su aula.
+- Estudiante sigue bloqueado para borradores y publicaciones futuras. Sin cambio de código productivo.
+- CI C1.370 pendiente. Checkpoint C1.370: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.370.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.371 / TASK-636 / AUD-NG-002
+- deleteProject exige propietario e identificadores coherentes, elimina el matching por substring vacío y deja de absorber errores.
+- Se implementa compensación Drive/Sheets ante fallo y se añaden fixtures locales.
+- CI C1.371 pendiente; BETA-FUNC-014 registra escenario real aislado.
+- Checkpoint C1.371: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.371.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.372 / TASK-636 / AUD-NG-371
+- Se exige asignación docente activa en consultas de tareas, actividad y preview; el creador de la tarea no conserva acceso después de expirar su oferta.

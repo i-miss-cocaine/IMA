@@ -1,0 +1,175 @@
+REFERENCIA NORMATIVA OBLIGATORIA
+Antes de agregar o modificar una entrada de este changelog o cualquier otro archivo del repositorio, leer `Normas_Desarollo.md`. Este archivo es exclusivamente un historial de cambios; no establece normas operativas ni sustituye al archivo maestro. Las entradas históricas se conservan.
+
+===============================================================================
+
+REGISTRO DE CAMBIOS DEL NUEVO PLAN DE IMPLEMENTACIÓN
+
+Este archivo es el registro oficial de cambios del nuevo plan de implementación. Es un documento permanente: no debe borrarse, editarse ni sobrescribirse ninguna entrada ya registrada. Cada nueva entrada debe agregarse exclusivamente al final del documento, conservando íntegro el historial anterior.
+
+
+[2026-11-09] PLAN-IMA-003 — Actualización de normas para tareas derivadas de auditoría
+- METODOLOGIA_DESARROLLO.md establece tareas_auditoria.txt (raíz) como registro maestro acumulativo de tareas ejecutables derivadas de hallazgos.
+- Los informes conservan evidencia y referencias cruzadas por ID; no son el registro maestro de las tareas ni de su estado.
+- Se alinean las rutas de auditoría con Auditoría/ y los nombres de bitácora vigentes.
+- Rama: NG_beta_0.0.0.1_work. HEAD de partida: 560c940d64b7a46191a2ad2605035d9334008db7.
+
+
+[2026-11-09] PLAN-IMA-004 — Orden explícito del plan y recuperación de interrupciones
+- Se amplía la tabla de 1.346 tareas con orden PM y ruta exacta del backlog fuente por ID; se agrupan filas por fase.
+- Se formaliza selección topológica por dependencias y criterios de desempate.
+- METODOLOGIA_DESARROLLO.md incorpora sección 19: verificación de checkpoint, auditoría de tarea anterior y objetivo, registro de tareas derivadas y recuperación segura ante archivos corruptos/interrupciones.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: 2522203e4bac9984bbfa68100497065f9d42edcc.
+
+
+[2026-11-09] PLAN-IMA-004 — Orden explícito del plan y recuperación de interrupciones
+- Se amplía la tabla de 1.346 tareas con orden PM y ruta exacta del backlog fuente por ID; se agrupan filas por fase.
+- Se formaliza selección topológica por dependencias y criterios de desempate.
+- METODOLOGIA_DESARROLLO.md incorpora sección 19: verificación de checkpoint, auditoría de tarea anterior y objetivo, registro de tareas derivadas y recuperación segura ante archivos corruptos/interrupciones.
+- Se elimina la excepción de corrección durante auditoría y se distingue el backlog de producto del registro de tareas derivadas de auditoría.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: 2522203e4bac9984bbfa68100497065f9d42edcc.
+
+
+[2026-11-09] IMA-EXEC-20261109-0217Z-01 — Cierre de auditoría y ejecución de TASK-637
+- Auditoría de PLAN-IMA-004: AUD-NG-343 identifica duplicación de entrada; TASK-683 queda pendiente, sin editar entradas históricas.
+- TASK-637: inventario actualizado a 999 blobs versionados desde el Git tree completo; 999 rutas únicas, tamaños y SHA; áreas, propósitos y condiciones de uso documentados.
+- Inventario: docs/architecture/repository-inventory.md; blob SHA 41f8e122eb7171c9f59a0552c9ad13ac4c90f9b0.
+- Backlog Contabilidad y Plan Maestro actualizados con estado Completada y evidencia.
+- Auditoria.txt y tareas_auditoria.txt actualizados; informes individuales PLAN-IMA-004 y TASK-637 añadidos.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: 39c3d62136a23f58b284d2fee2291698fd114a42; rama base NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59 no modificada.
+
+
+[2026-11-09] IMA-EXEC-20261109-0217Z-02 — Reauditoría y ampliación del inventario TASK-637
+- La auditoría posterior C1.282 detectó que el inventario de 999 archivos no incluía dos informes creados en el mismo commit; AUD-NG-347.
+- Se amplía TASK-637 conservando su ID y se actualiza el snapshot a 1.002 rutas, incluyendo el informe C1.283.
+- Se preservan los registros y checkpoints anteriores; no se elimina ni sobrescribe historial.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: c3a8e40f2341d9831984799ac0563e17ceefd96e; base NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+
+[2026-11-09] PLAN-IMA-005 — Excepción controlada de dos commits por hallazgo en auditoría de tarea anterior
+- METODOLOGIA_DESARROLLO.md: se actualizan las reglas superiores de commit único y se añade algoritmo 19.2.1.
+- Se autoriza exactamente commit A (corrección aislada de la tarea anterior + checkpoint A) y commit B (tarea actual + checkpoint B), solo cuando la auditoría de la tarea anterior encuentre un hallazgo accionable que requiera corrección antes de continuar.
+- Se prohíben terceros commits, mezcla de alcances y uso de la excepción para eludir límites técnicos o dividir tareas.
+- Auditoría/Contexto_personal.txt: se anexa checkpoint C1.284; se conserva el historial íntegro.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: 9f2f4f1c4da7cd9f896d56e5d20e1cce5ff6f90e; rama base protegida: NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+[2026-11-09] IMA-GOV-20261109-0322Z-01 — Reinicio global de estados y recuperación legible del contexto
+- Se establece que las 1.346 tareas del Plan Maestro inician en estado Pendiente; ninguna se considera completada al inicio de esta ejecución.
+- Se retira la marca [X] y el estado operativo de cierre de TASK-637; el requisito debe auditarse e implementarse nuevamente antes de habilitar TASK-638.
+- Se alinean los siete backlogs departamentales y la sección 10.1 del Plan Maestro. Las menciones históricas en auditorías, checkpoints y entradas previas se preservan como antecedentes, no como estado vigente.
+- Se recupera el contexto personal desde el blob íntegro y se divide su historial en partes consecutivas para permitir lectura sin perder contenido; el archivo principal queda como punto de entrada legible.
+- Rama: NG_beta_0.0.0.1_work; HEAD de partida: d3e00ce665e980e7766b2e84dca077f124899194; rama base protegida: NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+
+[2026-11-09] IMA-GOV-20261109-0339Z-01 — C1.286: control de crecimiento y trazabilidad de checkpoints
+- Regla: máximo 180.000 caracteres por archivo activo; rotación preventiva sin alterar partes históricas.
+- Cada nueva parte replica íntegramente el bloque normativo A–G del contexto personal; el historial permanece en su archivo original.
+- Índice central: Auditoría/INDICE_CHECKPOINTS.md; cada checkpoint y cada registro incluye ubicación y referencia cruzada.
+- Checkpoint: C1.286; ubicación: Auditoría/Contexto_personal.txt — sección C1.286, líneas 1547–1587; índice: Auditoría/INDICE_CHECKPOINTS.md, fila C1.286.
+- Sesión: IMA-GOV-20261109-0339Z-01. Rama: NG_beta_0.0.0.1_work. HEAD de partida: 4cda8611c4d3c4aece4c7d80922cc4c14c920f5a.
+
+
+[2026-11-09] IMA-EXEC-20261109-0343Z-01 — PM-00 / TASK-637 — Inventario integral y trazabilidad C1.287
+- Auditoría: AUD-NG-348 detecta 9 rutas omitidas y 12 metadatos SHA/tamaño desactualizados; TASK-637 se amplía conservando su ID.
+- Inventario reconciliado con el Git tree de partida bdce474c52cfc4d85614dcdf6960189748f85ccc (1.010 blobs, no truncado) e incluye el informe C1.287; snapshot final: 1.011 rutas.
+- AUD-NG-349: se corrige el estado de publicación de C1.286; TASK-684 resuelta.
+- Sin modificaciones de código fuente ni de index.html; TASK-637 queda en revisión del usuario.
+- Checkpoint: C1.287; sesión: IMA-EXEC-20261109-0343Z-01; ubicación: Auditoría/Contexto_personal.txt — sección C1.287; índice: Auditoría/INDICE_CHECKPOINTS.md — fila C1.287.
+- HEAD de partida: a77e9a6dc373a66e243d6287743139cea67e4c26; commit único de cierre: este commit; SHA confirmado tras publicación.
+
+
+[2026-11-09] IMA-GOV-20261109-0355Z-01 — Gobierno de estado de tareas y plan de pruebas beta
+- Se armoniza METODOLOGIA_DESARROLLO.md: Completada significa implementación cerrada con QA interno y Code Review; aprobación del usuario y certificación beta no son requisitos de cierre.
+- Se añade sección 21 y docs/testing/PRUEBAS_FUNCIONALES_BETA.md para la campaña funcional futura.
+- Se actualiza el Plan Maestro y el contexto IMA (regla H).
+- TASK-637 pasa a [X]/Completada con evidencia C1.287; la fase beta permanece no iniciada.
+- Inventario reconciliado con el tree final de este commit.
+- Checkpoint C1.288; sesión IMA-GOV-20261109-0355Z-01; ubicación Auditoría/Contexto_personal.txt — sección C1.288; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.288.
+
+
+[2026-11-09] IMA-EXEC-20261109-0407Z-01 — C1.289 / TASK-638 (PM-00)
+- Se verifica HEAD 0afe7fd3a9b9df974afc557063d40b787a7e1c30 y rama base sin cambios.
+- Auditoría parcial: tree 1.013 blobs, coincidente con el inventario; traza directa de index.html, dynamic-dashboard.html, módulos frontend comunes y fronteras iniciales de servicios.
+- AUD-NG-350: el mapa no acredita cobertura canónica verificable por archivo; se amplía TASK-678 y se referencian tareas existentes sin duplicar IDs.
+- TASK-638 queda En ejecución. Sin cambios de código, rutas ni contratos; sin pruebas runtime.
+- Archivos: informe C1.289, MapaDependencias.md, Auditoria.txt, tareas_auditoria.txt, backlog Contabilidad, contexto, índice, Plan Maestro y este changelog.
+- Checkpoint C1.289; ubicación Auditoría/Contexto_personal.txt — sección C1.289, líneas 1676–1736; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.289.
+
+
+[2026-11-09] IMA-EXEC-20261109-0413Z-01 — C1.290 / TASK-638 (PM-00)
+- Verificado HEAD inicial 57643c473df081aa57cdd8e5def542281f500000.
+- Inspección estática de 26 páginas HTML/HTM y cadenas de auth, dashboards, políticas, exámenes, resultados y juegos.
+- AUD-NG-351 MEDIO/P2: developer-dashboard.html referencia css/custom.css inexistente; ampliar TASK-674/TASK-678.
+- Rutas de fragmentos de juegos evaluadas en su contexto de inyección; falsos positivos descartados.
+- TASK-638 sigue En ejecución, cobertura 26/101 páginas; no cambios de código/rutas/contratos ni pruebas runtime.
+- Archivos: informe C1.290, mapa, Auditoria.txt, tareas_auditoria.txt, contexto, índice, Plan Maestro y changelog.
+- Checkpoint C1.290 en Auditoría/Contexto_personal.txt — sección C1.290, líneas 1738–1788; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.290.
+
+
+[2026-11-09] IMA-EXEC-20261109-0420Z-01 — C1.291 / TASK-638 (PM-00)
+- Cobertura estática completada 101/101 HTML/HTM (100 HTML, 1 HTM); referencias locales contrastadas contra tree.
+- AUD-NG-351: css/custom.css ausente en developer-dashboard.html.
+- AUD-NG-352: hojas_calculo.html referencia .png; recurso versionado solo como .PNG.
+- AUD-NG-353: pseudocode.html referencia IMA-Logo.png inexistente para favicon/apple-touch-icon.
+- TASK-674/TASK-678 ampliadas; no se crean IDs duplicados. TASK-638 sigue En ejecución; quedan capas JS/CSS/GS/JSON, recursos y contratos API.
+- Sin modificaciones de código/rutas ni pruebas runtime/E2E.
+- Checkpoint C1.291: Auditoría/Contexto_personal.txt, sección C1.291, líneas 1790–1840; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.291.
+
+
+[2026-11-09] IMA-EXEC-20261109-0430Z-01 — C1.292 / TASK-638 (PM-00)
+- Inventario estático 24/24 JS; no import/export, globals/window; se trazan fetchApi, PersistenceManager, banco JSON QuizPro y Service Worker.
+- AUD-NG-354: sw.js referencia css/styles.css inexistente en ASSETS; cache.addAll afecta instalación.
+- AUD-NG-355: api.js health check solicita 6000 ms, fetchApi aplica 60000 ms.
+- Se corrige la dirección histórica de PresentationEngine/ui-common en el mapa.
+- TASK-638 sigue En ejecución; pendientes CSS/GS/JSON y recorrido API → dispatcher → handler → permisos → persistencia. Sin pruebas runtime.
+- Checkpoint C1.292 en Auditoría/Contexto_personal.txt, sección C1.292, líneas 1842–1892; índice Auditoría/INDICE_CHECKPOINTS.md, fila C1.292.
+
+
+[2026-11-09] IMA-EXEC-20261109-1108Z-01 — C1.293 / TASK-638 (PM-00)
+- Inspección estructural CSS 6/6, Apps Script 6/6 y JSON 27/27; 211 llamadas fetchApi literales de cinco servicios cruzadas con dispatchers.
+- AUD-NG-356: EXAM expone getStudentExams/getAllExams en PUBLIC_ACTIONS; el handler admite userId del payload y devuelve notas/comentarios.
+- AUD-NG-357: ACADEMIC expone lectura/escritura de borradores por email/identificación sin sesión.
+- AUD-NG-358/359: cuatro rutas activas del panel de desarrollador no tienen dispatcher; seis casos invocan handlers inexistentes y manageAccountState puede fallar después de persistir.
+- AUD-NG-360: siete bancos QuizPro vacíos y 791 preguntas sin ID estable.
+- AUD-NG-361: recuperación de contraseña usa fallback SECRET_KEY conocido si falta Script Property.
+- Se amplían AUD-NG-002, AUD-NG-082 y AUD-NG-084; se derivan TASK-685..690.
+- TASK-638 sigue En ejecución; sin cambios de código ni pruebas runtime.
+- Checkpoint C1.293 en Auditoría/Contexto_personal.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+
+[2026-11-09] IMA-AUDIT-20261109-1140Z — C1.294 / TASK-637 reauditoría y bloqueo de TASK-638
+- HEAD fd73830144a9822369e4402076685928171908d6; base NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; tree b8ab033fddd985c9397ab67e7d6c4bf48933385d.
+- AUD-NG-362 MEDIO/P2: 1.013 rutas frente a 1.018 blobs; cinco informes omitidos y once filas desactualizadas.
+- TASK-637 reabierta; TASK-638 bloqueada hasta corregir/verificar inventario.
+- BETA-FUNC-001..006 registradas Pendientes para TASK-685..690; sin pruebas beta ejecutadas.
+- Sin cambios de código ni modificación del inventario en esta auditoría.
+- Checkpoint C1.294: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt — sección C1.294; índice fila C1.294.
+
+
+[2026-11-09] IMA-AUDIT-20261109-1152Z — C1.295 / corrección commit A TASK-637
+- HEAD de partida 00ffac159929fd65f1fc3a65e72509838df0cbde; rama NG_beta_0.0.0.1_work; base NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59.
+- AUD-NG-362 ampliado: 1.020 blobs vs 1.013 rutas; siete omitidas y doce filas con SHA/tamaño desactualizados.
+- Inventario regenerado y reconciliado a 1.021/1.021 rutas únicas; cero omisiones/obsoletos/duplicados/desajustes; `index.html` intacto.
+- TASK-637 Completada tras autoauditoría y Code Review documental. TASK-638 congelada hasta verificación del commit A.
+- Informe `Auditoría/AUDITORIA_TASK-637_C1.295.md`; checkpoint C1.295, `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt`; índice fila C1.295.
+
+
+[2026-11-09] IMA-AUDIT-20261109-1152Z — C1.296 / TASK-638 continuación de auditoría
+- HEAD de partida B 0edce6ae2721b1d839ef259dad7ea77962fe8ab3; commit A C1.295 verificado 0edce6ae2721b1d839ef259dad7ea77962fe8ab3; base 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Revisión estática: 262 callsites en 24 JS (21 bajo js/ y 3 auxiliares sin llamadas) y 25 llamadas inline en dashboard-recursos-humanos.html; al menos 287.
+- Se verifican 6 dispatchers/handlers ausentes, 4 wrappers sin dispatcher, PUBLIC_ACTIONS, rutas y persistencia; hallazgos existentes AUD-NG-356..361 y AUD-NG-002/082..086/174/323 conservados.
+- AUD-NG-363 MEDIO/P2; TASK-678 ampliada sin duplicar ID. TASK-638 continúa En ejecución; no se modificó código.
+- Informe `Auditoría/AUDITORIA_TASK-638_C1.296.md`; checkpoint C1.296, `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt`; índice fila C1.296.
+
+
+[2026-11-09] IMA-AUDIT-20261109-1152Z — C1.297 / TASK-638 auditoría USER y ACADEMIC
+- HEAD de partida `5bf51a6b0c12fd62edc42385c55976789d00a423`; rama `NG_beta_0.0.0.1_work`; base `NG_beta_0.0.0.1` @ `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- Auditoría previa TASK-637 confirmada; no se reabre.
+- AUD-NG-001 ampliado: auth.js no conserva sessionToken y api.js no lo transmite.
+- AUD-NG-364 ALTO/P1: controles fail-open/impersonación en tickets USER.
+- AUD-NG-365 MEDIO/P2: filtros públicos de audiencia/vigencia manipulables en USER.
+- TASK-636 y TASK-678 ampliadas sin crear IDs de tarea duplicados; TASK-638 sigue En ejecución; no se modificó código.
+- Informe `Auditoría/AUDITORIA_TASK-638_C1.297.md`; checkpoint C1.297, sesión IMA-AUDIT-20261109-1152Z, `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0002.txt`; índice fila C1.297.
+
+
+[2026-11-09] IMA-AUDIT-20261109-1222Z-01 — C1.298 / TASK-638 — traza TASK/EXAM y persistencia

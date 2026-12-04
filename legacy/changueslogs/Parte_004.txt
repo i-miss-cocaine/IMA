@@ -1,0 +1,199 @@
+- Se agrega helper común y fixtures de aulas/ofertas vigentes, vencidas e inactivas.
+- CI C1.372 pendiente; BETA-FUNC-015 registra prueba real aislada.
+- Checkpoint C1.372: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.372.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.373 / TASK-636 / AUD-NG-002
+- getStudyMaterials filtra FechaPublicacion futura y exige estado Activo/Publicado para estudiantes/familia.
+- getPosts/getStudyMaterials normalizan estados y excluyen Eliminado para todos.
+- Se agregan fixtures locales; CI C1.373 pendiente; BETA-FUNC-016 Pendiente beta.
+- Checkpoint C1.373: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.373.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.374 / TASK-636 / AUD-NG-002
+- Se corrige el harness de getPosts para incluir normalizeString real; sin cambios productivos.
+- CI C1.374 pendiente. Checkpoint C1.374: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.374.
+
+
+[2026-11-09] IMA-EXEC-20261109-1739Z-01 — C1.375 / TASK-636 / AUD-NG-002
+- Se corrige el orden esperado del fixture getStudyMaterials; no cambia producción.
+- CI C1.375 pendiente. Checkpoint C1.375: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.375.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.376 / TASK-636 / AUD-NG-001/002
+- Se endurece verifySessionToken en USER, ACADEMIC y TASK: claims completos obligatorios, exp estricta, iat no futuro y TTL máximo 24h.
+- Se agrega contrato VM transversal para escenarios positivos/negativos.
+- CI pendiente; BETA-FUNC-017 registra pruebas reales de ciclo de sesión.
+- Checkpoint C1.376: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice fila C1.376.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.377 / TASK-636 / AUD-NG-001/002
+- Eliminado fallback HMAC determinista basado en SPREADSHEET_ID en seis servicios.
+- AUTH_TOKEN_SECRET debe estar provisionado como Script Property privada de al menos 32 caracteres.
+- Contrato local añadido; CI pendiente; BETA-FUNC-018 para validar configuración cruzada.
+- Checkpoint C1.377: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.378 / TASK-636
+- Contratos de frontera pública ACADEMIC, minimización de estado de admisión, métricas globales y cierre académico fail-closed.
+- CI C1.378 pendiente; C1.377 security/backup success, identity mapping pendiente de corrección TASK-030.
+- Checkpoint C1.378: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.379 / seguimiento TASK-030
+- Fixture temporal del contrato de ámbito transporte estabilizado con fechas 2020/2099.
+- Sin cambios productivos; CI pendiente.
+- Checkpoint C1.379: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.380 / TASK-636
+- Claims estrictos aplicados a seis verificadores; cinco servicios validan rol/estado vigente desde Usuarios.
+- Se agrega prueba de rol obsoleto y campos incompletos.
+- CI pendiente; BETA-FUNC-020 para revocación efectiva de rol.
+- Checkpoint C1.380: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.381 / TASK-636
+- Corrección del harness VM: inyectar Utilities.MacAlgorithm.HMAC_SHA_256.
+- Sin cambios productivos ni relajación de HMAC.
+- CI pendiente; checkpoint C1.381.
+
+
+[2026-11-10] IMA-EXEC-20261109-1739Z-01 — C1.382 / TASK-636
+- Se invalida acct_role_ junto con user_role_/acct_state_ y se agregan invalidaciones a manageAccountState/registerUser(forceUpdate).
+- CI pendiente; C1.381 security success.
+- Checkpoint C1.382: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt.
+
+
+## C1.383 — IMA-EXEC-20261110-0042Z-01
+- Se revalida la iteración C1.316 de TASK-636; la tarea global permanece En ejecución y las pruebas de integración remota continúan en beta.
+- TASK-068: los resolvers USER y ACCOUNTING fallan cerrados ante correspondencias confirmadas incompletas.
+- TASK-068: la búsqueda expone COINCIDENCIA_INSUFICIENTE cuando no existen candidatos y Secretaría muestra el estado.
+- Se amplía el contrato local para probar directamente el resolver ACCOUNTING sobre la hoja compartida y los casos de institución, duplicidad, configuración y datos incompletos.
+- CI del commit C1.383 pendiente de verificación.
+
+
+## C1.384 — IMA-EXEC-20261110-0042Z-01
+- TASK-068 cerrado localmente después de CI exitoso (42732686635 y 42732686509); BETA-FUNC-008 permanece pendiente no bloqueante.
+- Se corrige la ubicación del registro de revalidación en el backlog de Dirección.
+- PM-00: la fila TASK-682 se clasifica como artefacto sintético sin requisito original y se excluye de la cola ejecutable.
+- Siguiente tarea elegida: TASK-153 / PM-01 / P0 / orden local 1, con requisito histórico RECUPERACION/Pendientes_RECUPERADO.md líneas 6506–6548 y auditoría FASE 41 existente.
+
+
+## C1.385 — IMA-EXEC-20261110-0042Z-01
+- TASK-153: auditoría única revalida F41-08/E2E-41-09; no se crea informe duplicado.
+- USER: nuevo getUserContextScope desde sesión firmada, asignaciones activas por rol y vigencia, alcance institucional explícito.
+- USER: validateRoleScopeAccess utiliza el contexto autenticado; assignRoleScope exige actor verificado y rol de destino.
+- Se agrega tests/security/department-scope-contract.test.js y workflow dedicado limitado a la rama autorizada.
+- TASK-153 permanece En ejecución; integración en Academic/Accounting y controles de recursos pendientes.
+
+## C1.386–C1.388 — IMA-EXEC-20261110-0122Z-01
+- TASK-153: integración parcial de identidad firmada y ámbitos departamentales en Academic/Accounting.
+- Academic: control de propiedad de expedientes/documentos, estudiante propio y tutor vinculado; validación académica con ámbitos y asignación docente.
+- Accounting: documentos laborales filtrados por departamento; nuevas cargas privadas; validación de ámbito para acciones de documentos.
+- CI final: identity mapping 42737873813 success; department scope 42737873883 success; task-service 42737665503 success. La primera ejecución C1.386 falló por sintaxis y fue corregida en C1.387.
+- TASK-153 continúa En ejecución: falta propiedad departamental en expedientes/documentos estudiantiles, estructuras institucionales/firmas, referencias compartidas, operaciones granulares y filtros/importaciones.
+
+## C1.390–C1.391 — IMA-EXEC-20261110-0153Z-01
+- Accounting: comprobantes de pago ahora verifican identidad firmada y propietario (estudiante, tutor vinculado o personal con ámbito autorizado).
+- getPaymentVouchers filtra por propietario/ámbito; reviewPaymentVoucher exige permiso del propietario y actor firmado.
+- Se elimina el enlace público para nuevas cargas; los archivos quedan privados.
+- CI: identity mapping 42738762937 success; department scope 42738862173 success. La primera ejecución de la suite de ámbito falló por argumento extra en el test y se corrigió antes del run aprobado.
+- TASK-153 sigue En ejecución; quedan propiedad departamental de expedientes estudiantiles, preview seguro de archivos privados, limpieza de archivos históricos, referencias compartidas y operaciones granulares.
+
+
+
+## C1.393 — IMA-EXEC-20261110-0158Z-01
+- ACCOUNTING incorpora getPaymentVoucherFile para recuperar comprobantes privados tras verificar identidad firmada y propietario/relación/ámbito.
+- El file ID se deriva de ComprobantesPago y no se acepta desde el cliente; se valida existencia, papelera, tamaño y MIME/extensión.
+- La respuesta entrega Base64 para preview/descarga autenticada; integración de UI todavía pendiente.
+- Contrato Accounting ampliado con casos IDOR, tutor, ámbito departamental/institucional, sesión inválida y referencia inyectada.
+- CI: 42739904392 y 42739904420 — success. Sin integración real Apps Script/Drive; los permisos públicos históricos siguen pendientes de revocación.
+- TASK-153 permanece En ejecución.
+
+
+## C1.395 — IMA-EXEC-20261110-0158Z-01
+- Portal estudiantil: pestaña Matrícula y Finanzas muestra comprobantes autenticados.
+- Vista/descarga utiliza getPaymentVoucherFile y Blob URL local; no abre enlaces legacy de Drive y revoca el object URL al cerrar.
+- Se agrega contrato cliente y verificación sintáctica Node para js/student.js.
+- CI Department Scope 42740584865 — success, incluidos contratos de ámbito, Academic, Accounting y cliente.
+- Sin prueba browser ni integración Apps Script/Drive real; TASK-153 sigue En ejecución.
+
+
+## C1.397–C1.398 — IMA-EXEC-20261110-0158Z-01
+- getPaymentVouchers ya no entrega URL de Drive; el cliente recibe tieneComprobante y consulta el archivo por endpoint autenticado.
+- getPaymentVoucherFile oculta existencia de recursos fuera de ámbito devolviendo RESOURCE_NOT_FOUND.
+- Se prueban IDOR, archivos en papelera, vacíos y MIME/extensión inválidos.
+- CI final 42741228237 — success. Runs 42741028029 y 42741142611 fallaron por fixtures/expectativas corregidas antes del PASS final.
+- No se revocaron permisos de archivos históricos ni se ejecutó integración real Drive/Apps Script. TASK-153 sigue En ejecución.
+
+
+[2026-11-10] C1.400 — Corrección de clasificación PM-00 y auditoría previa TASK-153
+- Se rectifica la exclusión de TASK-682: el backlog canónico de Otros en C1.316 sí contenía el requisito completo (blob 35cbd51f1e0b2f91f18b46c94d38223338d5ccdf, líneas 8891–8902). El blob ef47d232db3ed46317dc14f22b1cdf8f938e8405 corresponde a RECUPERACION/Pendientes_RECUPERADO.md, no al backlog canónico.
+- TASK-682 se reclasifica PM-01/P1 y permanece Pendiente. No se duplica su ID ni se implementa en esta iteración.
+- Auditoría de continuidad TASK-153 C1.397–C1.398: sin defecto accionable; CI 42741228237 success. No se activa §19.2.1.
+- Auditoría preimplementación: no hay fuente autoritativa de DepartamentoID en ExpedientesEstudiantes, DocumentosEstudiante, SolicitudesAdmision o Matriculas; se mantiene el fail-closed. No se modificó código ni datos.
+- Hallazgo documental AUD-NG-382. Informe principal FASE 41 actualizado; checkpoint C1.400 en Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+[2026-11-10] C1.401 — Continuidad TASK-153 y dependencias derivadas PM-01
+- Se confirma que TASK-153 sigue siendo la tarea activa heredada de C1.400 y que su siguiente acción continúa bloqueada por la ausencia de una fuente institucional autoritativa de departamento propietario.
+- Se agregan dependencias derivadas TASK-153 → TASK-139 (dimensión departamental de permisos documentales) y TASK-153 → TASK-123 (propietario departamental del destino). Los requisitos originales permanecen intactos.
+- Se registra AUD-NG-383, vinculado a F11-TASK01 existente, por bypass de authRole y ausencia de autorización por expediente/ámbito en bienestar. Se reutiliza el informe FASE 11 con adenda; no se crea tarea duplicada.
+- No se modificó código, datos ni configuración. No se ejecutaron pruebas de producto. Checkpoint documental C1.401.
+
+
+
+[2026-11-10] C1.402 — Descomposición TASK-153 / PM-01
+- Especificación de asignación de responsabilidad y control de acceso departamental incorporada al plan maestro.
+- Ocho subtareas locales T153-S01…S08 registradas con criterios de aceptación y dependencias.
+- Siguiente tarea: T153-S01 — autoridad del catálogo departamental. TASK-153 permanece En ejecución.
+- Solo documentación; sin cambios de código/datos ni pruebas de producto.
+
+
+[2026-11-10] C1.403 — T153-S01 / PM-01
+- Auditoría focalizada de CatalogoDepartamentos y DepartamentosAcademicos: no se acredita fuente única, relación formal ni jerarquía; no se accedió a filas productivas.
+- Se reutilizan AUD-NG-226/TASK-506 y FASE2-T04; no se crea tarea ni informe duplicado.
+- T153-S01 queda bloqueada para implementación de datos; TASK-153 sigue En ejecución. Sin cambios de código/datos ni pruebas nuevas.
+- Checkpoint C1.403: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.403.
+
+
+[2026-11-10] C1.404 — TASK-694 / Arquitectura universal multiinstitucional
+- Se incorpora investigación de plataformas educativas y estándares P-20W.
+- Se registra subplan de arquitectura/configuración con diez unidades UNI-S01…UNI-S10.
+- Se registra TASK-694 en pendientes/Dirección/Pendientes.md y Plan Maestro; se reutilizan tareas existentes.
+- Sin cambios de código, datos, esquemas productivos, configuración ni pruebas de producto.
+- Checkpoint C1.404: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md.
+
+
+[2026-11-10] C1.405 — TASK-695 / PLAN-IMA-001
+- Se registra descomposición universal en 24 paquetes UNI-U01…UNI-U24 con requisitos, aceptación, dependencias y tareas relacionadas.
+- Se contrastan backlogs Dirección, Docente, Secretaría, Estudiante, Padre y Contabilidad; no se duplica trabajo existente.
+- Se documentan señales cualitativas de usuarios y estrategias para reducir fricción, errores, carga administrativa y riesgos de migración.
+- U01/U04/U07/U10/U22 quedan como brechas candidatas a auditoría técnica; no se generan IDs nuevos sin confirmar ausencia.
+- Sin cambios de código/datos ni pruebas de producto. TASK-153 conserva su bloqueo.
+- Checkpoint C1.405.
+
+
+
+[2026-11-10] C1.406 — AUD-NG-384 / TASK-696 / UNI-U01
+- Auditoría técnica focalizada confirma brecha de frontera runtime multi-tenant: sesión sin tenant verificable, contexto institucional global, ausencia de guard tenant transversal en entrypoints revisados y resolver de fuentes con fallback global.
+- Se reutilizan F29-TASK17 y F37-TASK10 sin duplicarlos; ambos siguen pendientes y no sustituyen registro/aislamiento runtime. TASK-153/T153-S01 conserva bloqueo institucional.
+- Se registra AUD-NG-384 y TASK-696 (PM-02/P0) en tareas_auditoria, backlog Dirección y Plan Maestro. TASK-696 queda Bloqueada por dependencias PM-01.
+- Informe principal único: Auditoría/AUDITORIA_UNI-U01_TENANT_RUNTIME_C1.406.md. Sin cambios de código/datos ni pruebas dinámicas; no se afirma fuga real.
+- Checkpoint C1.406: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0003.txt; índice Auditoría/INDICE_CHECKPOINTS.md — fila C1.406.
+
+
+[2026-11-10 11:22Z] C1.407 — Continuidad de TASK-153/T153-S01 en la sesión IMA-EXEC-20261110-1108Z-01. Se verifica HEAD y que los blobs de código de C1.406 siguen vigentes. No aparece decisión institucional aprobada; T153-S01 permanece Bloqueada. Sin cambios de código/datos ni pruebas de producto. Checkpoint C1.407 e índice actualizados; rama base intacta.
+
+
+[2026-11-10] C1.408 — IMA-EXEC-20261110-1132Z-01 — continuidad, recuperación documental y triage PM-00
+- HEAD de partida ced7d9b6fe3a2249efe564473d0f93dce0bddbd2; rama base 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios en código ni datos.
+- Se recuperó desde el blob actual del HEAD `pendientes/Otros/Pendientes.md` (blob 24347c3776521c930391f89e0430910554bf233b) tras una lectura convencional de 0 caracteres. Validación: 1.636.155 caracteres, 16.510 líneas, 674 IDs únicos, 0 duplicados, 674 pendientes y 0 completados. El backlog no se modificó.
+- Se confirmó el ciclo de dependencias F29-TASK05↔F29-TASK17 y se registró triage PM-00 en Plan Maestro §10.80 y MapaDependencias; requisitos originales intactos.
+- TASK-153/T153-S01 sigue Bloqueada por decisión institucional pendiente; TASK-696 permanece Bloqueada. No se selecciona tarea sustituta hasta resolver el ciclo y reejecutar §6.1.
+- La parte 0003 alcanzó 180.000 caracteres y queda cerrada; se inicia Parte_0004 con bloque normativo A–I íntegro.
+- Checkpoint C1.408: `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt`, líneas 58–108; índice `Auditoría/INDICE_CHECKPOINTS.md`, fila C1.408.
+
+
+[2026-11-10] C1.409 — IMA-EXEC-20261110-1136Z-01 — corrección documental focalizada
+- Se rectifica la ubicación exacta de C1.408 en el índice: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt, líneas 58–109.

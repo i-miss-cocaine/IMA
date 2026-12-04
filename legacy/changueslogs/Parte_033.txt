@@ -1,0 +1,171 @@
+[2026-11-23 | F11-TASK01 / C1.962] F11-TASK01/AUD-NG-383 completada en código/CI sobre la rama NG_beta_0.0.0.1_work. Se exige identidad firmada, rol verificado y ámbito académico del estudiante; ResponsableID no prueba asignación; citas requieren OrientadorUserId y ámbito; estudiante/tutor valida relación académica y recibe notas confidenciales redactadas. Acciones JSON fail-closed, ScriptLock, UUID, auditoría sin contenido privado, reportes sin conteos excluidos y snapshots reutilizados. Node.js 24 específico 26/26 PASS; suite Node.js completa 26/26 PASS; sintaxis Apps Script/JS, git diff --check y guardia de archivos PASS. Actions: Academic Wellbeing 45297719527, Exam-Service security 45297719507, Department Scope 45297719510, Academic-Service auth 45297719505, SACE 45297719500, Task-Service 45297719498, Hierarchical Config 45297719514, Department Reference Consumers 45297719595 y Accounting Import Preflight 45297719620 SUCCESS. RegistrosOrientacion no existe; fuentes reales CasosSeguimiento y CitasOrientacion. BETA-FUNC-133 pendiente; no hubo despliegue ni pruebas con hojas reales. Siguiente P0 a revisar: TASK-030.
+
+
+[2026-11-23 | TASK-030 / C1.963] TASK-030/F21-Task02 revalidada sin duplicar código. ACCOUNTING Transport Local Contracts run 45298723761 SUCCESS; 12 scripts Node.js 24 PASS, incluidos TASK-030 transport-access-scope, permisos de lectura, scope/ownership, asignación/concurrencia, rutas, métricas y guardian ABAC (24 aserciones). Academic Wellbeing run 45298723699 SUCCESS. No se reejecutó la suite histórica Fase 21 207/207; no hubo despliegue ni pruebas contra hojas reales. BETA-FUNC-134 pendiente. Siguiente P0 a revisar: TASK-032/F21-Task04.
+
+===============================================================================
+C1.964 — IMA-EXEC-20261123-CYCLE2-RESET-01
+===============================================================================
+- Se registra IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01 como requisito transversal del ciclo 2 y se referencia desde cada bloque de tarea disponible en los siete backlogs.
+- Se retiran las marcas de completado de las tareas existentes; los estados históricos y evidencias se conservan.
+- Se reorganiza el Plan Maestro para iniciar por PM-00A (base del portal y registro de servicios por rol); el triage anterior pasa a PM-00T.
+- Se amplían TASK-004 y TASK-047 con requisitos de puestos y servicios personales/compartidos; Desarrollador queda separado de Administrador.
+- Se detectan 672 IDs ausentes en los backlogs y se crea AUD-NG-393 para recuperarlos sin inventar requisitos.
+- Se conservan auditorías legacy, checkpoints anteriores y pruebas automatizadas; no se borran archivos históricos.
+- No se modificó código ni se ejecutaron pruebas Node.js/CLI/Actions en esta iteración documental.
+- Rama: NG_beta_0.0.0.1_work; HEAD inicial 429abcbdd15027e73ed7e60f8704a0e15b795bad; commit de cierre verificado tras publicación.
+===============================================================================
+
+===============================================================================
+C1.965 — IMA-EXEC-20261123-CI-DIFF-GUARD-FIX
+===============================================================================
+- C1.964 commit confirmado: ceb7a730cb02c2aa991266c3d58903243b8dd8ab.
+- Academic Wellbeing Confidentiality Contract run 45317208341 falló en git diff --check por espacios finales del Plan Maestro; los pasos Node.js y contrato no se ejecutaron.
+- Se amplió la allowlist/path filter del workflow para los archivos de backlogs y checkpoint incluidos en el reinicio C1.964; no se debilitaron aserciones.
+- Se corrigieron los espacios finales. Nueva ejecución pendiente de verificación.
+===============================================================================
+
+===============================================================================
+C1.966 — IMA-EXEC-20261123-CYCLE2-DOCS-CI-PASS
+===============================================================================
+- Academic Wellbeing Confidentiality Contract run 45317426906 SUCCESS.
+- Diff guard, Node.js 24, syntax check Apps Script, syntax check contract y ejecución del contrato PASS.
+- El run 45317208341 fallido por espacios finales queda conservado como antecedente; sus pasos Node.js/contrato fueron NOT RUN.
+- Siguiente tarea: TASK-047, PM-00A.
+===============================================================================
+===============================================================================
+C1.967 — IMA-EXEC-20261123-CI-WHITESPACE-FIX
+===============================================================================
+- Run 45317652052 falló en git diff --check por línea vacía adicional al final del Plan Maestro.
+- Se elimina la línea vacía final; no se modifican tests ni código.
+- Node.js/contrato quedaron NOT RUN; nueva ejecución requerida.
+===============================================================================
+===============================================================================
+C1.969 — IMA-EXEC-20261123-TASK047-REGISTRY-01
+===============================================================================
+- TASK-047 pasa a En ejecución en PM-00A.
+- Se prepara registro maestro UI de servicios por rol y extensión v2 del catálogo con roles, puesto, modalidad, proyecto Apps Script, carpeta Drive y acceso institucional.
+- Se mantiene migración append-only v1→v2 y se restringe el servicio DEVELOPER para que Administrador no herede wildcard.
+- Se añade BETA-FUNC-141; pruebas CI pendientes.
+- La validación silenciosa del token en DEVELOPER se conserva; no hay prompts interactivos adicionales. La eliminación de validación por función y la comunicación interservicio sin secretos quedan pendientes de una arquitectura compatible con AUD-NG-082/083/084.
+===============================================================================
+
+===============================================================================
+C1.970 — IMA-EXEC-20261124-TASK047-ROLE-BOUNDARY-02
+===============================================================================
+- La consola técnica requiere sesión de login presente y rol Desarrollador.
+- Administrador, Dirección y demás roles no heredan acceso al plano técnico.
+- Se añade prueba Node.js dinámica y se amplía el workflow Developer Service Registry Contract.
+- CI pendiente de ejecutar en el commit de esta unidad.
+===============================================================================
+
+===============================================================================
+C1.971 — IMA-EXEC-20261124-CI-ALLOWLIST-ROLE-TEST
+===============================================================================
+- Developer Service Registry Contract y contrato UI de límite de rol: PASS.
+- Regional Formatting y Department Scope: PASS.
+- Academic Wellbeing falló únicamente en diff guard por allowlist sin el nuevo test; Node.js/contrato académico no se ejecutaron.
+- Se amplió path filter/allowlist sin debilitar aserciones; nueva ejecución pendiente.
+===============================================================================
+
+===============================================================================
+C1.972 — IMA-EXEC-20261124-CI-ROLE-BOUNDARY-PASS
+===============================================================================
+- Developer Service Registry Contract run 45320034556 SUCCESS, incluidos los contratos UI y de registro.
+- Academic Wellbeing run 45320213291 SUCCESS tras corregir allowlist; el fallo anterior 45320034509 queda como histórico.
+- Regional Formatting run 45320034406 y Department Scope run 45320034461 SUCCESS.
+- Rama base intacta. TASK-047 sigue En ejecución.
+===============================================================================
+===============================================================================
+C1.968 — IMA-EXEC-20261123-CI-WHITESPACE-RECHECK-PASS (backfill)
+===============================================================================
+- Academic Wellbeing run 45317870853 SUCCESS; diff-check y contrato PASS tras corrección EOF C1.967.
+===============================================================================
+C1.969 — IMA-EXEC-20261123-TASK047-REGISTRY-01 (backfill)
+===============================================================================
+- Registro de servicios por rol, metadatos v2 y migración append-only del catálogo v1; Developer Service Registry run 45319976509 SUCCESS.
+- TASK-047 sigue En ejecución; orquestación interservicio y pruebas multi-cuenta pendientes.
+===============================================================================
+===============================================================================
+C1.973 — IMA-EXEC-20261124-TASK047-SERVICE-LIFECYCLE-UI
+===============================================================================
+- Consola de Desarrollador: selector para registrado/activo/degradado/desconectado/suspendido/retirado.
+- updateServiceStatus reutiliza el backend con historial de actor/motivo y compensación.
+- Developer Service Registry 45321021206, Regional Formatting 45321021158 y Department Scope 45321021104 SUCCESS.
+- Router central y bloqueo real de endpoints suspendidos/retirados siguen pendientes; BETA-FUNC-142 añadida.
+===============================================================================
+
+===============================================================================
+C3.001 — IMA-RESET-20261124-001
+===============================================================================
+- Reinicio extraordinario del ciclo 3 en NG_beta_0.0.0.1_work.
+- Retirados del árbol de trabajo: 243 registros de auditoría, 23 archivos/índices de checkpoints, 255 archivos de pruebas/beta y 17 workflows GitHub Actions.
+- Conservados los siete backlogs, sus tareas y requisitos técnicos, el Plan Maestro y el código funcional.
+- Reabiertos como Pendiente los estados de tareas completadas o en ejecución.
+- Actualizada la política normativa de checkpoints: máximo diez en el árbol de trabajo/índice operativo.
+- Próximo trabajo: PM-00A / TASK-047.
+===============================================================================
+
+===============================================================================
+C3.002 — IMA-RESET-20261124-001
+===============================================================================
+- Consolidada la reapertura de 69 estados de tarea en los backlogs y 245 estados en el Plan Maestro.
+- Se conservan los estados de bloqueo técnico que siguen teniendo dependencia pendiente.
+- IDs, requisitos, criterios de aceptación y dependencias permanecen intactos.
+- TASK-047 / PM-00A es el siguiente trabajo elegible.
+===============================================================================
+
+===============================================================================
+C3.003 — IMA-ITER-20261124-001
+===============================================================================
+- Se cierra la preparación documental del ciclo 3; C3.001/C3.002 quedan identificados como antecedentes históricos concluidos, no como una fase de reinicio pendiente.
+- La próxima iteración comienza directamente con PM-00A / TASK-047, primera tarea de implementación.
+- Normas_Desarollo.md §17.8 define el despliegue sencillo de Apps Script, servicios individuales por empleado/puesto y excepciones compartidas para padres/estudiantes y utilidades.
+- Se aclara el registro maestro por URL, el alta desde el panel Desarrollador, la reutilización de sesión desde el login y la prohibición de propiedades de comandos, secretos o tokens personalizados interservicio.
+- Se preservan las reglas de visibilidad de información académica por rol y ámbito.
+- Plan Maestro actualizado a versión 1.5 (2026-11-24): estado general preparado para implementación, checkpoint de planificación C3.003, §1.1 rotulado ciclo 3, §10.95 marcado como antecedente histórico cerrado y 244 etiquetas de estado `Pendiente (reinicio del ciclo)` normalizadas a `Pendiente`.
+- Los siete backlogs quedan normalizados al ciclo 3; se retiran las etiquetas operativas de reinicio/reapertura sin eliminar antecedentes históricos ni requisitos.
+- No se modificó código ni se ejecutaron pruebas locales en esta unidad documental.
+- Rama: NG_beta_0.0.0.1_work. HEAD de partida documentado: 5ba407df1679e2d44d634407e84eaaf8fa47db88.
+===============================================================================
+
+===============================================================================
+C3.004 — IMA-ITER-20261124-002
+===============================================================================
+- Normas_Desarollo.md actualizada a versión 1.6 (2026-11-24).
+- Se incorpora §2.1: toda tarea parcialmente implementada debe completarse sobre la evidencia vigente; al terminar, actualizar estado, checkpoint y commit; después continuar inmediatamente con la siguiente tarea elegible.
+- No se alteró código de producto ni se ejecutaron pruebas de código; cambio exclusivamente normativo.
+- Rama: NG_beta_0.0.0.1_work. Commit normativo: 48c716d0dffff0c5c1282d0163b1d5ac649db981.
+===============================================================================
+
+===============================================================================
+C3.005 — IMA-ITER-20261124-003
+===============================================================================
+- AUD-NG-082 completada: el plano de control normaliza el sobre del cliente, exige token de sesión firmado, deriva rol/actor de claims verificados y rechaza authRole falsificado.
+- Evidencia CI: Developer Service Registry Contract run 45325449960 SUCCESS; Node.js 24.22.3; 15/15 pruebas PASS y comprobaciones de sintaxis de Code.gs/js/api.js/js/developer.js.
+- TASK-047 sigue Pendiente: falta prueba autorizada entre dos cuentas Google y deployments Apps Script reales. No se declara satisfecha por pruebas locales/mocks.
+- Rama: NG_beta_0.0.0.1_work. HEAD de evidencia: 948410f71759986842169a7380d4c5be781f83f4.
+===============================================================================
+
+===============================================================================
+C3.006 — IMA-ITER-20261124-004
+===============================================================================
+- AUD-NG-083 resuelta por supersesión normativa: no se implementarán sobres HMAC, secretos personalizados ni anti-replay HMAC interservicio, por incompatibilidad con Normas_Desarollo.md §17.8.
+- Los requisitos originales se conservan como antecedentes; no se declara aprobada ninguna prueba HMAC ni se afirman propiedades/deployments reales.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: f166162387914d3b62aa9eafeedc3bab15cf12b3.
+===============================================================================
+
+===============================================================================
+C3.007 — IMA-ITER-20261124-005
+===============================================================================
+- AUD-NG-084 resuelta por supersesión normativa: no se implementarán secretos HMAC personalizados ni rotación interservicio, por incompatibilidad con Normas_Desarollo.md §17.8.
+- Los requisitos originales se conservan como antecedentes; no se declara aprobada ninguna prueba HMAC ni se afirman propiedades/deployments reales.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: 605c543f596acedb50d45def98ac9c968ab5845f.
+===============================================================================
+
+===============================================================================
+C3.008 — IMA-ITER-20261124-006
+===============================================================================
+- AUD-NG-085 resuelta por supersesión normativa: anti-replay de sobres HMAC no aplica al protocolo autorizado por Normas_Desarollo.md §17.8.
+- No se implementan tokens/nonce personalizados ni secretos interservicio; el hallazgo original permanece como antecedente.
+- Rama: NG_beta_0.0.0.1_work. HEAD de entrada: e478be209583a850488f2c547fc8de40eba4cc7d.
