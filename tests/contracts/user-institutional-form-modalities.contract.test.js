@@ -90,6 +90,44 @@ test("timeout del lock revierte archivo creado y no registra evidencia ni solici
  assert.equal(result.code,"PHYSICAL_RECEPTION_LOCK_TIMEOUT");assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rowWrites,0);
 });
 
+test("la recepción revalida publicación y modalidad física bajo el lock después de cargar adjuntos",()=>{
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i])), rows=[headers];
+ const sheet={getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),getLastColumn:()=>headers.length,getLastRow:()=>rows.length,appendRow:r=>rows.push(r.slice())};
+ let snapshots=0,rollbacks=0,evidenceWrites=0,releases=0;
+ const c=context(["registerPhysicalFormReception"],{
+  getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>{snapshots++;return {status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",titulo:"Solicitud",definicionJSON:"[]",modalidadesPermitidas:snapshots===1?"SOLO_FISICA":"SOLO_ONLINE"};},
+  institutionalFormModeAllows_:mode=>mode==="SOLO_FISICA",getOrCreateSheet:()=>sheet,
+  ensureRequestAttachmentIntegritySchema_:()=>map,ensurePhysicalRequestMetadataSchema_:()=>map,
+  createPrivateRequestAttachmentWithIntegrity_:()=>({file:{getId:()=>"FILE-1"},fileId:"FILE-1",sha256:"a".repeat(64),sizeBytes:4,mimeType:"application/pdf"}),
+  rollbackPrivateAttachment_:()=>rollbacks++,registerDocumentEvidence_:()=>evidenceWrites++,
+  LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>releases++})},Utilities:{getUuid:()=>"UUID-1"}
+ });
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",personaPresenta:"Persona",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.code,"PHYSICAL_MODALITY_DISABLED");assert.equal(snapshots,2);
+ assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rows.length,1);assert.equal(releases,1);
+});
+
+test("la recepción revalida ownership del estudiante bajo el lock antes de registrar evidencia",()=>{
+ const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
+ const map=Object.fromEntries(headers.map((h,i)=>[h,i])), rows=[headers];
+ const sheet={getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),getLastColumn:()=>headers.length,getLastRow:()=>rows.length,appendRow:r=>rows.push(r.slice())};
+ let scopeChecks=0,rollbacks=0,evidenceWrites=0,releases=0;
+ const c=context(["registerPhysicalFormReception"],{
+  getUserVerifiedRole:()=>"Secretaría",SPREADSHEET_ID:"SS",SpreadsheetApp:{openById:()=>({})},
+  getInstitutionalFormSnapshot_:()=>({status:"success",estado:"publicado",formId:"FORM-1",version:"1.0",titulo:"Solicitud",definicionJSON:"[]",modalidadesPermitidas:"SOLO_FISICA"}),
+  institutionalFormModeAllows_:()=>true,resolveAuthorizationRequestStudentScope_:()=>{scopeChecks++;return scopeChecks===1?{authorized:true,studentUserId:"STU-1",expedienteId:"EXP-1"}:{authorized:false,code:"RESOURCE_SCOPE_DENIED"};},
+  getOrCreateSheet:()=>sheet,ensureRequestAttachmentIntegritySchema_:()=>map,ensurePhysicalRequestMetadataSchema_:()=>map,
+  createPrivateRequestAttachmentWithIntegrity_:()=>({file:{getId:()=>"FILE-1"},fileId:"FILE-1",sha256:"a".repeat(64),sizeBytes:4,mimeType:"application/pdf"}),
+  rollbackPrivateAttachment_:()=>rollbacks++,registerDocumentEvidence_:()=>evidenceWrites++,
+  LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>releases++})},Utilities:{getUuid:()=>"UUID-1"}
+ });
+ const result=c.registerPhysicalFormReception({_verifiedUserId:"SEC-1",_verifiedRole:"Secretaría",formId:"FORM-1",estudianteId:"STU-1",personaPresenta:"Persona",adjuntos:[{nombre:"scan.pdf",data:"data:application/pdf;base64,AA=="}]});
+ assert.equal(result.code,"RESOURCE_SCOPE_DENIED");assert.equal(scopeChecks,2);
+ assert.equal(rollbacks,1);assert.equal(evidenceWrites,0);assert.equal(rows.length,1);assert.equal(releases,1);
+});
+
 test("la repetición de una recepción física devuelve el mismo trámite sin volver a cargar archivos",()=>{
  const headers=["SolicitudID","UserId","EstudianteID","TipoTramite","Descripcion","AdjuntoUrl","Estado","AsignadoA","ObservacionesAdmin","FechaSolicitud","FechaResolucion","FormID","VersionFormulario","DefinicionFormularioJSON","ModalidadPresentacion","PersonaPresenta","FuncionarioReceptor","FechaRecepcionFisica","DocumentosEntregadosJSON","ObservacionesIniciales","IdempotencyKey","IdempotencyKeysJSON"];
  const prior=["SOL-FIS-1","","","Solicitud","Recepción","FILE-1","Enviada","Secretaría","","2026-12-03T10:00:00Z","","FORM-1","1.0","[]","FISICA","Persona","SEC-1","2026-12-03T10:00:00Z",'[{"evidenciaId":"EVD-1"}]',"","KEY-1",'["KEY-1"]'];
