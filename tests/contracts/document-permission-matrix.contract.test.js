@@ -2,6 +2,8 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.join(__dirname,"../..");
 const paths={USER:"backend/user-service/Code.gs",ACADEMIC:"backend/academic-service/Code.gs",ACCOUNTING:"backend/accounting-service/Code.gs"};
+const dashboardHtml=fs.readFileSync(path.join(root,"developer-dashboard.html"),"utf8");
+const dashboardJs=fs.readFileSync(path.join(root,"js/developer.js"),"utf8");
 const RH=["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
 const CH=["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
 const OPS=["READ_METADATA","READ_HISTORY","PREVIEW_CONTENT","DOWNLOAD_ORIGINAL","DOWNLOAD_DERIVATIVE","UPLOAD","REPLACE","RESTORE","EDIT_METADATA","CLASSIFY","APPROVE","SIGN","SHARE","REVOKE_ACCESS","ARCHIVE","REQUEST_DISPOSITION","AUTHORIZE_DISPOSITION","DELETE"];
@@ -21,3 +23,13 @@ for(const s of ["USER","ACADEMIC","ACCOUNTING"])test(s+" transición legacy requ
 test("identidad académica incluye institución verificada y falla cerrada si falta",()=>{const fn=extract(source("ACADEMIC"),"getVerifiedAcademicIdentity_"),x={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente",institutionId:"I1"})};vm.runInNewContext(fn,x);assert.equal(x.getVerifiedAcademicIdentity_({}).institutionId,"I1");const y={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente"})};vm.runInNewContext(fn,y);assert.equal(y.getVerifiedAcademicIdentity_({}).authorized,false);const z={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U",role:"Docente"}),getPermissionMatrixInstitutionId_:()=>"INST-CONFIG"};vm.runInNewContext(fn,z);const configured=z.getVerifiedAcademicIdentity_({});assert.equal(configured.authorized,true);assert.equal(configured.institutionId,"INST-CONFIG");});
 test("operaciones académicas y contables adjuntan acción legacy estática",()=>{const a=source("ACADEMIC"),c=source("ACCOUNTING");for(const [s,n] of [["ACADEMIC","getStudentDocuments"],["ACADEMIC","getStudentDocumentFile_"],["ACADEMIC","restoreDocumentVersion"],["ACADEMIC","updateDocumentStatus"],["ACADEMIC","uploadStudentDocument"],["ACCOUNTING","getEmployeeDocuments"],["ACCOUNTING","getEmployeeDocumentFile"],["ACCOUNTING","uploadEmployeeDocument"],["ACCOUNTING","uploadPaymentVoucher"],["ACCOUNTING","getPaymentVouchers"],["ACCOUNTING","getPaymentVoucherFile"],["ACCOUNTING","reviewPaymentVoucher"]]){const b=extract(s==="ACADEMIC"?a:c,n);assert.match(b,/assertDocumentOperationPermission_/);assert.match(b,/legacyAction\s*:/);}});
 test("USER transmite acción legacy al motor y aplica permisos a operaciones documentales",()=>{const u=source("USER");assert.match(u,/legacyAction:String\(r\.legacyAction\|\|""\)\.trim\(\)/);for(const [n,act] of [["getAdministrativeRequestAttachment","getAdministrativeRequestAttachment"],["registerDepartmentalDocumentDelivery","registerDepartmentalDocumentDelivery"],["getMyDocumentDeliveries","getMyDocumentDeliveries"],["openDepartmentalDocumentDelivery","openDepartmentalDocumentDelivery"],["revokeDepartmentalDocumentDeliveryLink","revokeDepartmentalDocumentDeliveryLink"],["getAdministrativeRequests","getAdministrativeRequests"],["updateRequestStatus","updateRequestStatus"],["registerPhysicalFormReception","registerPhysicalFormReception"],["processWorkflowDecision","processWorkflowDecision"],["registerDocumentSignature","registerDocumentSignature"],["getLegacyDocumentInventory","getLegacyDocumentInventory"],["registerLegacyDocumentInventory","registerLegacyDocumentInventory"]])assert.match(extract(u,n),new RegExp('legacyAction:"'+act+'"'));});
+
+
+test("la interfaz administrativa expone matriz por rol, simulación y edición segura de reglas",()=>{
+ assert.match(dashboardHtml,/id="document-permission-summary-head"/);
+ assert.match(dashboardHtml,/id="document-permission-rule-id"/);
+ assert.match(dashboardJs,/renderDocumentPermissionSummary\(services,roles,operations,response\.rules\)/);
+ assert.match(dashboardJs,/edit\.addEventListener\('click'/);
+ assert.match(dashboardJs,/ruleId:docPermValue\('document-permission-rule-id'\)/);
+ assert.match(dashboardJs,/fetchApi\('USER','saveDocumentPermissionRule',rule\)/);
+});
