@@ -4785,6 +4785,16 @@ function assertStudentExpedienteScopeAccess_(payload, ss, expSheet, expRow, guar
   const role = String(actor.role || "").toUpperCase().replace(/[ÁÀÄ]/g, "A").replace(/[ÉÈË]/g, "E").replace(/[ÍÌÏ]/g, "I").replace(/[ÓÒÖ]/g, "O").replace(/[ÚÙÜ]/g, "U").replace(/Ñ/g, "N").replace(/[^A-Z0-9]/g, "");
   const expedienteId = String(expRow[0] || "").trim();
   const personId = String(expRow[1] || "").trim();
+  const expedienteRows = expSheet.getDataRange().getValues().slice(1);
+  const expedienteMatches = expedienteRows.filter(function(row) {
+    return String(row[0] || "").trim() === expedienteId;
+  });
+  if (expedienteMatches.length !== 1) {
+    return { authorized: false, code: expedienteMatches.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED" };
+  }
+  if (String(expedienteMatches[0][1] || "").trim() !== personId) {
+    return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+  }
   const actorPersonId = getStudentPersonIdForUser_(ss, actor.userId);
   const isStudent = role === "ESTUDIANTE" || role === "ALUMNO";
   const isGuardian = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"].indexOf(role) !== -1;
@@ -4940,8 +4950,11 @@ function resolveAcademicRequestDepartment_(ss, asignaturaId) {
   const subjectIdIndex = subjectHeaders.indexOf("ASIGNATURAID") >= 0 ? subjectHeaders.indexOf("ASIGNATURAID") : 0;
   const areaIndex = subjectHeaders.indexOf("AREAACADEMICA");
   const directDepartmentIndex = subjectHeaders.indexOf("DEPARTAMENTOID");
-  const subject = subjectData.slice(1).find(function(r) { return String(r[subjectIdIndex] || "").trim() === String(asignaturaId).trim(); });
-  if (!subject) return "";
+  const subjectMatches = subjectData.slice(1).filter(function(r) {
+    return String(r[subjectIdIndex] || "").trim() === String(asignaturaId).trim();
+  });
+  if (subjectMatches.length !== 1) return "";
+  const subject = subjectMatches[0];
   if (directDepartmentIndex >= 0 && String(subject[directDepartmentIndex] || "").trim()) return String(subject[directDepartmentIndex]).trim();
   if (areaIndex < 0 || !String(subject[areaIndex] || "").trim()) return "";
   const areaValue = String(subject[areaIndex]).trim();
@@ -4955,11 +4968,12 @@ function resolveAcademicRequestDepartment_(ss, asignaturaId) {
   const areaNameIndex = areaHeaders.indexOf("NOMBREAREA");
   const departmentIndex = areaHeaders.indexOf("DEPARTAMENTOID");
   if (departmentIndex < 0) return "";
-  const area = areaData.slice(1).find(function(r) {
+  const areaMatches = areaData.slice(1).filter(function(r) {
     const candidates = [r[areaIdIndex], areaCodeIndex >= 0 ? r[areaCodeIndex] : "", areaNameIndex >= 0 ? r[areaNameIndex] : ""];
     return candidates.some(function(v) { return String(v || "").trim().toUpperCase() === areaValue.toUpperCase(); });
   });
-  return area ? String(area[departmentIndex] || "").trim() : "";
+  if (areaMatches.length !== 1) return "";
+  return String(areaMatches[0][departmentIndex] || "").trim();
 }
 
 function hasActiveTeacherAssignment_(ss, userId, asignaturaId, grado, seccion, periodoId) {
@@ -23247,11 +23261,16 @@ function validateAcademicResponsibilityAndScopeAccess(payload) {
     const personId = getStudentPersonIdForUser_(ss, identity.userId);
     const requestedId = String(estudianteId || "").trim();
     const resolvedPersonId = requestedId ? (getStudentPersonIdForUser_(ss, requestedId) || requestedId) : personId;
-    const exp = expRows.find(function(r) {
+    const matchingExpedientes = expRows.filter(function(r) {
       return (requestedId && [r[0], r[1], r[2]].some(function(v) { return String(v || "").trim() === requestedId; })) ||
         (resolvedPersonId && String(r[1] || "").trim() === resolvedPersonId);
     });
-    if (!exp) return { status: "success", authorized: false, code: "RESOURCE_OWNER_UNRESOLVED", message: "Acceso denegado." };
+    if (matchingExpedientes.length !== 1) {
+      return { status: "success", authorized: false,
+        code: matchingExpedientes.length ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED",
+        message: "Acceso denegado." };
+    }
+    const exp = matchingExpedientes[0];
     const access = assertStudentExpedienteScopeAccess_(payload, ss, expSheet, exp);
     return { status: "success", authorized: !!access.authorized, code: access.code || "", role: identity.role, message: access.authorized ? "Acceso autorizado para el expediente vinculado." : "Acceso denegado." };
   }
@@ -23262,11 +23281,16 @@ function validateAcademicResponsibilityAndScopeAccess(payload) {
     const expRows = expSheet.getDataRange().getValues().slice(1);
     const requestedStudent = String(estudianteId).trim();
     const mappedPersonId = getStudentPersonIdForUser_(ss, requestedStudent);
-    const exp = expRows.find(function(r) {
+    const matchingExpedientes = expRows.filter(function(r) {
       return [r[0], r[1], r[2]].some(function(v) { return String(v || "").trim() === requestedStudent; }) ||
         (mappedPersonId && String(r[1] || "").trim() === mappedPersonId);
     });
-    if (!exp) return { status: "success", authorized: false, code: "RESOURCE_OWNER_UNRESOLVED", message: "Acceso denegado." };
+    if (matchingExpedientes.length !== 1) {
+      return { status: "success", authorized: false,
+        code: matchingExpedientes.length ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_OWNER_UNRESOLVED",
+        message: "Acceso denegado." };
+    }
+    const exp = matchingExpedientes[0];
     const studentAccess = assertStudentExpedienteScopeAccess_(payload, ss, expSheet, exp);
     if (!studentAccess.authorized) return { status: "success", authorized: false, code: studentAccess.code || "RESOURCE_SCOPE_DENIED", message: "Acceso denegado." };
   }
