@@ -15684,10 +15684,10 @@ function withInventoryValuationReadAccess_(payload, action, callback) {
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
  inventoryAssertInstitutionWideScope_(p,ss,actor,"INVENTORY_VALUATION_INSTITUTION_SCOPE_REQUIRED");
- return callback(p,actor);
+ return callback(p,actor,ss);
 }
-function getValuatedInventoryReportLocked_(p, actor) {
- const ss=SpreadsheetApp.openById(SPREADSHEET_ID),rows=inventoryValuationReportRows_(ss,p),
+function getValuatedInventoryReportLocked_(p, actor, ss) {
+ const rows=inventoryValuationReportRows_(ss,p),
   totalCantidad=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.cantidad,0)),
   totalValor=inventoryValuationMoney_(rows.reduce((n,x)=>n+x.valor,0)),incompleto=rows.some(x=>x.valorIncompleto),
   ledger=inventoryValuationLedgerBalance_(ss,p.fechaCorte?new Date(String(p.fechaCorte)+"T23:59:59.999"):null);
@@ -15700,14 +15700,14 @@ function getValuatedInventoryReportLocked_(p, actor) {
 }
 
 function getValuatedInventoryReport(p) {
- return withInventoryValuationReadAccess_(p,"getValuatedInventoryReport",function(input,actor){
-  return getValuatedInventoryReportLocked_(input,actor);
+ return withInventoryValuationReadAccess_(p,"getValuatedInventoryReport",function(input,actor,ss){
+  return getValuatedInventoryReportLocked_(input,actor,ss);
  });
 }
 
 function exportValuatedInventoryReportCSV(p) {
- return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportCSV",function(input,actor){
-  const r=getValuatedInventoryReportLocked_(input,actor),
+ return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportCSV",function(input,actor,ss){
+  const r=getValuatedInventoryReportLocked_(input,actor,ss),
    head=["Código","Artículo","Categoría","Ubicación","Cantidad","Costo unitario","Valor total","Método","Costo pendiente"],
    rows=r.detalle.map(x=>[x.itemCodigo,x.itemNombre,x.categoria,x.ubicacion,x.cantidad,x.costoUnitario,x.valor,x.metodo,x.valorIncompleto?"Sí":"No"]),
    csv=[head,...rows].map(row=>row.map(v=>'"'+String(v===undefined||v===null?"":v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
@@ -15716,8 +15716,8 @@ function exportValuatedInventoryReportCSV(p) {
 }
 
 function exportValuatedInventoryReportPDF(p) {
- return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportPDF",function(input,actor){
-  const r=getValuatedInventoryReportLocked_(input,actor),
+ return withInventoryValuationReadAccess_(p,"exportValuatedInventoryReportPDF",function(input,actor,ss){
+  const r=getValuatedInventoryReportLocked_(input,actor,ss),
    esc=v=>String(v===undefined||v===null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),
    rows=r.detalle.map(x=>"<tr><td>"+esc(x.itemCodigo)+"</td><td>"+esc(x.itemNombre)+"</td><td>"+esc(x.ubicacion)+"</td><td>"+esc(x.cantidad)+"</td><td>"+esc(x.costoUnitario)+"</td><td>"+esc(x.valor)+"</td></tr>").join(""),
    html="<html><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9px}h1{font-size:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px;text-align:left}th{background:#eee}.total{font-weight:bold}</style></head><body><h1>Inventario valorizado</h1><p>Fecha de corte: "+esc(r.fechaCorte)+"</p><table><thead><tr><th>Código</th><th>Artículo</th><th>Ubicación</th><th>Cantidad</th><th>Costo unitario</th><th>Valor</th></tr></thead><tbody>"+rows+"</tbody></table><p class='total'>Cantidad: "+esc(r.resumen.cantidad)+" | Valor: "+esc(r.resumen.valor)+"</p><p>Conciliación: "+esc(r.conciliacion.conciliado?"Conciliado":"Pendiente / diferencia")+"</p></body></html>";

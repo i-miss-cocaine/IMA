@@ -69,7 +69,7 @@ test("las sugerencias de reposición son una lectura institucional sin lock ni �
  const fn=extract("getInventoryReplenishmentSuggestions");
  const scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_"),readAt=fn.indexOf("getInventoryReplenishmentSuggestionsLocked_");
  assert.ok(scopeAt>=0&&scopeAt<readAt);
- assert.doesNotMatch(fn,/LockService|waitLock\\(|inventoryAssertDepartmentScope_/);
+ assert.doesNotMatch(fn,/LockService|waitLock\(|inventoryAssertDepartmentScope_/);
 });
 test("la reposición no infiere departamento desde el parámetro departamento",()=>{
  const policy=extract("manageInventoryReplenishmentPolicy");

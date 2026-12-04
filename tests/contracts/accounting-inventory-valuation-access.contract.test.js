@@ -14,20 +14,21 @@ function extractFunction(name){
 const report={status:"success",fechaCorte:"2026-11-30",detalle:[{itemCodigo:"IT-1",itemNombre:"Artículo",categoria:"General",ubicacion:"Bodega A",cantidad:2,costoUnitario:5,valor:10,metodo:"PEPS",valorIncompleto:false}],resumen:{articulos:1,cantidad:2,valor:10,valorIncompleto:false},conciliacion:{cuentasInventario:{"1301":10},saldoContable:10,diferencia:0,conciliado:true}};
 function context(options={}){
  const actor=options.actor||{userId:"STORE-1",role:"Almacenista",institutionId:"INST-1"};
- const stats={actorCalls:0,permissionCalls:[],scopeCalls:[],lockAttempts:0,releases:0,reportCalls:0,createFileCalls:0,sharingCalls:0,trashed:false};
+ const stats={actorCalls:0,permissionCalls:[],scopeCalls:[],spreadsheetOpens:0,reportSpreadsheet:null,lockAttempts:0,releases:0,reportCalls:0,createFileCalls:0,sharingCalls:0,trashed:false};
  let sharing="INHERITED";
  const file={
   setSharing:()=>{stats.sharingCalls++;if(options.sharingFails)throw new Error("sharing failed");sharing="PRIVATE";},
   getSharingAccess:()=>options.sharingUnconfirmed?"INHERITED":sharing,
   setTrashed:()=>{stats.trashed=true;},getId:()=>"FILE-REPORT-1",getUrl:()=>"https://drive.google.com/file/d/FILE-REPORT-1/view",getName:()=>"inventario-valorizado.pdf"
  };
+ const ss={};
  const ctx={
   catalogActor_:()=>{const i=stats.actorCalls++,seq=options.actorSequence||[actor,actor];return seq[Math.min(i,seq.length-1)];},
   validateRolePermission:(a,action)=>{stats.permissionCalls.push(action);const seq=options.permissionSequence;return{authorized:seq?!!seq[Math.min(stats.permissionCalls.length-1,seq.length-1)]:options.permission!==false};},
-  SpreadsheetApp:{openById:()=>({})},SPREADSHEET_ID:"SS-1",
+  SpreadsheetApp:{openById:()=>{stats.spreadsheetOpens++;return ss;}},SPREADSHEET_ID:"SS-1",
   getVerifiedAccountingDepartmentScope_:(p,ss,a)=>{stats.scopeCalls.push({activeDepartmentId:p.activeDepartmentId,actor:a.userId});const seq=options.scopeSequence;const allowed=seq?!!seq[Math.min(stats.scopeCalls.length-1,seq.length-1)]:options.institutionWide!==false;return{valid:allowed,authorized:allowed,institutionWide:allowed};},
   LockService:{getScriptLock:()=>({tryLock:()=>{stats.lockAttempts++;return options.locked!==false;},releaseLock:()=>{stats.releases++;}})},
-  getValuatedInventoryReportLocked_:()=>{stats.reportCalls++;return report;},
+  getValuatedInventoryReportLocked_:(payload,verifiedActor,spreadsheet)=>{stats.reportCalls++;stats.reportSpreadsheet=spreadsheet;return report;},
   HtmlService:{createHtmlOutput:()=>({getAs:()=>({setName:()=>({})})})},
   MimeType:{PDF:"application/pdf"},
   getParentDriveFolder:()=>({createFile:()=>{stats.createFileCalls++;return file;}}),
@@ -55,6 +56,9 @@ test("el reporte reutiliza una sola identidad y autorización en el límite de a
  assert.equal(c.stats.lockAttempts,0);
  assert.equal(c.stats.releases,0);
  assert.equal(c.stats.reportCalls,1);
+
+ assert.equal(c.stats.spreadsheetOpens,1);
+ assert.equal(c.stats.reportSpreadsheet!==null,true);
 });
 test("el reporte y las exportaciones requieren alcance institucional y omiten el departamento activo",()=>{
  const c=context({institutionWide:false});
@@ -81,6 +85,8 @@ test("la exportación CSV valida una vez su acción y devuelve el contenido auto
  assert.equal(c.stats.scopeCalls.length,1);
  assert.equal(c.stats.reportCalls,1);
  assert.equal(c.stats.lockAttempts,0);
+
+ assert.equal(c.stats.spreadsheetOpens,1);
 });
 test("la exportación PDF fuerza privacidad antes de exponer el enlace",()=>{
  const c=context();
@@ -90,6 +96,8 @@ test("la exportación PDF fuerza privacidad antes de exponer el enlace",()=>{
  assert.equal(c.stats.sharingCalls,1);
  assert.equal(result.fileId,"FILE-REPORT-1");
  assert.equal(c.stats.lockAttempts,0);
+
+ assert.equal(c.stats.spreadsheetOpens,1);
 });
 test("la exportación PDF elimina el archivo si no puede garantizar privacidad",()=>{
  const c=context({sharingFails:true});
@@ -97,6 +105,8 @@ test("la exportación PDF elimina el archivo si no puede garantizar privacidad",
  assert.equal(result.code,"INVENTORY_PDF_PRIVACY_ENFORCEMENT_FAILED");
  assert.equal(c.stats.trashed,true);
  assert.equal(c.stats.lockAttempts,0);
+
+ assert.equal(c.stats.spreadsheetOpens,1);
 });
 test("un rol institucional puede consultar aunque tenga un departamento activo seleccionado",()=>{
  const c=context();
@@ -105,4 +115,6 @@ test("un rol institucional puede consultar aunque tenga un departamento activo s
  assert.equal(c.stats.scopeCalls.length,1);
  assert.ok(c.stats.scopeCalls.every(call=>call.activeDepartmentId===undefined));
  assert.equal(c.stats.reportCalls,1);
+
+ assert.equal(c.stats.spreadsheetOpens,1);
 });
