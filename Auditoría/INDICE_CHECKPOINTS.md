@@ -15,7 +15,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 
 
-| C3.060 | IMA-ITER-20261204-053 | PROC-IMA-001 Fase C-9: beta_test.txt preservado en ocho segmentos exactos; estados beta sin alterar | Cerrado / changueslogs.txt siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.061 | IMA-ITER-20261204-054 | PROC-IMA-001 Fase C-10: changueslogs.txt preservado en 42 segmentos exactos | Cerrado / mapa SACE siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.062 | IMA-ITER-20261204-055 | PROC-IMA-001 Fase C-11: mapa IMA↔SACE preservado en cinco segmentos semánticos; compatibilidad sigue no certificada | Cerrado / repository-inventory siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.063 | IMA-ITER-20261204-056 | PROC-IMA-001 Fase C-12: repository-inventory.md preservado en segmentos exactos | Cerrado / Instrucciones siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.067 | IMA-ITER-20261204-060 | PROC-IMA-001 Fase C-16: backlog de Dirección preservado en 36 segmentos; rollover a checkpoint Parte_0006 | Cerrado / Docente siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.068 | IMA-ITER-20261204-061 | PROC-IMA-001 Fase C-17: backlog de Docente preservado en 23 segmentos exactos | Cerrado / Estudiante siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.069 | IMA-ITER-20261204-062 | PROC-IMA-001 Fase C-18: backlog de Estudiante preservado en segmentos exactos | Cerrado / Padre siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
+| C3.070 | IMA-ITER-20261204-063 | PROC-IMA-001 Fase C-19: backlog Padre/Familia preservado en segmentos exactos | Cerrado / Secretaria siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |

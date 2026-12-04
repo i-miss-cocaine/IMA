@@ -62,3 +62,25 @@ PROC-IMA-001 — Fase C-18: migración de `pendientes/Estudiante/Pendientes.md`.
 
 ## 3. Estado y continuidad
 Fase C-18 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 3 archivos pendientes. Siguiente: `pendientes/Padre/Pendientes.md`.
+
+
+# Checkpoint C3.070 — IMA-ITER-20261204-063
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `5453afa564fb0cfbfd09a967c5cb17bf606f3c6c`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-19: migración de `pendientes/Padre/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_PADRE_C3.070.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_PADRE_C3.070.md`.
+
+## 2. Implementación y pruebas
+- Original: 48,465 caracteres Unicode.
+- Segmentos: 4; longitudes 15,929, 15,685, 15,863, 988; máximo 15,929.
+- Índice en la ruta original: 644 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- Estados, IDs, prioridades y criterios conservados.
+- NOT RUN: validación funcional, Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-19 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 2 archivos pendientes. Siguiente: `pendientes/Secretaria/Pendientes.md`.

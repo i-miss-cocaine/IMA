@@ -233,3 +233,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Estados, IDs, prioridades y criterios conservados.
 - Restan 3 archivos pendientes estimados.
 - Siguiente: `pendientes/Padre/Pendientes.md`.
+
+
+## 35. Avance de PROC-IMA-001 — C3.070
+- Fase C-19 Pendientes de Padre/Familia: CERRADA; 48,465 caracteres preservados en 4 segmentos exactos, máximo 15,929.
+- Estados, IDs, prioridades y criterios conservados.
+- Restan 2 archivos pendientes estimados.
+- Siguiente: `pendientes/Secretaria/Pendientes.md`.
