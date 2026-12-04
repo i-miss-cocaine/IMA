@@ -1,41 +1,36 @@
 # Plan de implementación — TASK-153 / F41-08 — Inventario institucional
 
-**Registro:** C3.039 · 2026-12-04  
-**Auditoría previa:** `Auditoría/AUDITORIA_TASK-153_INVENTARIO_C3.039.md`  
+**Registro:** C3.039 · 2026-12-04
+**Auditoría:** `Auditoría/AUDITORIA_TASK-153_INVENTARIO_C3.039.md`
 **Rama exclusiva:** `NG_beta_0.0.0.1_work`
+**Estado:** Subalcance cerrado en código/CI; TASK-153 global continúa abierta.
 
 ## Objetivo
-Cerrar el subalcance de inventario con el modelo institucional ya sustentado, reparar únicamente defectos de pruebas y evitar una apertura duplicada del Spreadsheet, sin inventar DepartamentoID ni reducir requisitos.
 
-## Secuencia
-1. Mantener `inventoryAssertInstitutionWideScope_` en los puntos de entrada y conservar permiso específico por acción.
-2. Corregir la expresión regular inválida en `tests/contracts/accounting-inventory-institution-scope.contract.test.js`; comprobar que el contrato verifica ausencia de lock/ámbito departamental en la consulta de reposición.
-3. Alinear el stub de identidad de `getInventoryReplenishmentSuggestions` con el accessor vigente (`catalogActor_`) y mantener una sola autorización, una validación de ámbito institucional, cero locks en lectura.
-4. Eliminar la apertura redundante de Spreadsheet en valoración: pasar el objeto abierto y validado desde `withInventoryValuationReadAccess_` a `getValuatedInventoryReportLocked_` y sus consumidores CSV/PDF. No volver a abrir el servicio ni revalidar sesión.
-5. Ampliar/ajustar contratos para demostrar una sola apertura, una sola autorización y una sola comprobación de ámbito; preservar la privacidad de exportación PDF y la compatibilidad legacy.
-6. Ejecutar contratos focalizados y workflow Developer Service Registry; ejecutar IMA Critical Data Operations si el diff alcanza contratos compartidos. Corregir y repetir los fallos afectados.
-7. Revisar diff, registrar resultados reales, checkpoint menor de 20.000 caracteres y commit por la tarea.
+Cerrar el subalcance de inventario conforme al modelo institucional existente, sin inventar ownership departamental, manteniendo autorización por acción, lecturas no mutantes y locks únicamente donde la mutación requiere serialización.
 
-## Archivos previstos
+## Ejecución y resultado
+
+1. **Modelo y alcance — completado.** Se verificó que `AlmacenesUbicaciones` no contiene `DepartamentoID` ni ownership departamental canónico. Se conserva ámbito institucional verificado; no se deriva desde `SedeCod` ni desde el cliente.
+2. **Ubicaciones, Kardex y conteos — completado.** Las rutas aplicables validan permiso y ámbito institucional; las lecturas conservan filas legacy y no crean/migran hojas.
+3. **Movimientos, transferencias y recepción — completado.** Se mantiene el lock de las mutaciones; la autorización y el ámbito se comprueban en el límite, sin repetir actor/permiso dentro del lock.
+4. **Reposición — completado.** La consulta es una lectura institucional sin lock; la política de reposición es una mutación con lock y permiso específico.
+5. **Valorización y exportaciones — completado.** `withInventoryValuationReadAccess_` pasa el mismo Spreadsheet validado a `getValuatedInventoryReportLocked_` y a los exportadores CSV/PDF. Contrato de una sola apertura. La privacidad PDF sigue siendo obligatoria.
+6. **Lecturas operativas relacionadas — completado.** Las consultas de depreciación de activos y tarifas no adquieren lock ni crean hojas durante la lectura.
+7. **Contratos — completado.** Se alinearon los contratos de ámbito institucional, transferencias, permisos de escritura, valoración, lecturas operativas y depreciación.
+8. **Verificación — PASS en código/Node.** Developer Service Registry `47438815736`: `1421/1421` contratos Node PASS, `node --check` PASS y `git diff --check` PASS. La ejecución IMA Critical anterior ejecutó `109/109` contratos PASS, pero falló únicamente en el chequeo final de whitespace de estos documentos; el re-run después de su limpieza debe confirmar el cierre crítico.
+9. **Registro — completado.** Auditoría, plan e índice de checkpoints actualizados. No se declara completada TASK-153 global.
+
+## Archivos principales
+
 - `backend/accounting-service/Code.gs`
 - `tests/contracts/accounting-inventory-institution-scope.contract.test.js`
-- `tests/contracts/accounting-operational-read-scope.contract.test.js`
+- `tests/contracts/accounting-inventory-transfer-scope.contract.test.js`
+- `tests/contracts/accounting-inventory-write-permissions.contract.test.js`
 - `tests/contracts/accounting-inventory-valuation-access.contract.test.js`
-- Registro de auditoría y checkpoint.
+- `tests/contracts/accounting-operational-read-scope.contract.test.js`
+- `tests/contracts/accounting-asset-depreciation-scope-permissions.contract.test.js`
 
-## Criterios de aceptación
-- Las rutas institucionales mantienen autorización por acción y scope verificado antes de leer/escribir.
-- Ninguna ruta deriva departamento desde `SedeCod` o un selector cliente.
-- Lecturas sin lock; mutaciones con lock donde corresponda, sin revalidaciones internas redundantes.
-- Valoración y exportaciones abren Spreadsheet una sola vez por operación.
-- Lecturas legacy no migran ni escriben.
-- Contratos focalizados y workflows pertinentes terminan PASS; diff sin errores.
-- No se marca TASK-153 global como completada: este cierre cubre solo el subalcance inventario.
+## Siguiente tarea elegible
 
-
-## 7. Resultado de ejecución
-**Estado del subalcance:** CERRADO en código y contratos. El código reutiliza el Spreadsheet ya validado; las lecturas no bloquean ni migran hojas; se conserva el ámbito institucional y permisos por acción.
-
-**Evidencia:** workflow Developer Service Registry Contract `47438815736`, HEAD `95f14a9c80d31da6b61b75054a39d4e1c5f02ce2`, PASS: 1,421/1,421; runtime focalizado PASS para reporte, CSV y reposición; ver auditoría C3.039 §5.
-
-**Límite:** solo se cierra el subalcance inventario. TASK-153 / F41-08 permanece abierta para recursos institucionales restantes y aceptación beta.
+Continuar TASK-153 / F41-08 con `getNews`, `getIdempotencyPayloadSignature` y la prevención de duplicados del flujo de justificaciones de ausencia. No reabrir los subalcances cerrados en C3.037 y C3.039.

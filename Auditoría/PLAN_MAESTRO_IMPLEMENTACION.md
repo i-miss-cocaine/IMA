@@ -5,13 +5,13 @@
 
 **Versión:** 1.7 — ciclo 3 y arquitectura de servicios por rol
 **Fecha:** 2026-12-04
-**Repositorio:** `i-miss-cocaine/IMA`  
-**Rama de trabajo:** `NG_beta_0.0.0.1_work`  
-**Estado:** Implementación continua; TASK-104 / F33-10/F33-11 cerrada en código/contratos CI (C3.034); BETA-FUNC-169 pendiente para deployments reales. TASK-103 conserva BETA-FUNC-168 pendiente; TASK-102 conserva BETA-FUNC-166 pendiente; TASK-139 cerrada en C3.032. TASK-105/F34-TASK01 y TASK-106/F34-Task04 completadas en código/CI (BETA-FUNC-103/100/104 pendientes). TASK-107 / F34-Task03 completada en código/CI en C3.035; BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive reales. TASK-141 / F40-12 cerrada en código/CI en C3.036; BETA-FUNC-171 pendiente para Apps Script/Sheets/Drive reales. TASK-153 / F41-08 (P0, PM-01, orden 1) continúa en ejecución; los subalcances de comunicados, notificaciones unificadas y búsqueda interdepartamental quedaron verificados en código/CI (C3.037), con BETA-FUNC-172 pendiente. Próximo subalcance: auditar getNews, getIdempotencyPayloadSignature y duplicados del flujo de justificaciones de ausencia. El rol Auditor permanece sin acceso hasta completar su prerrequisito.
-**Línea base operativa Ciclo 3:** todas las tareas conservadas en los siete backlogs y en el Plan Maestro inician en `Pendiente`; no se elimina, resume ni sustituye ningún requisito técnico, criterio, dependencia ni identificador de tarea.  
-**Checkpoint de origen:** C3.001 (base histórica del ciclo 3).  
-**Checkpoint de planificación:** C3.037.
-**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. TASK-153 / F41-Task03 cerrada en C3.018 en alcance de código/CI; TASK-154 / F41-Task02 cerrada en C3.019 en alcance de código/CI; la validación real Apps Script/Sheets de TASK-154 queda Pendiente beta. TASK-155 / F41-Task01 cerrada en C3.020 en alcance de código/CI; su validación real Apps Script/Sheets queda Pendiente beta. TASK-087 / F30-Task05 queda cerrada en C3.021 en alcance de código/CI; beta Apps Script/Sheets/Drive pendiente. TASK-132 / F39-Task01 queda cerrada en C3.022 en alcance de código/CI; beta Apps Script/Sheets pendiente. TASK-133 / F39-Task03 y TASK-134 / F39-Task02 cerradas en código/CI en C3.024; BETA-FUNC-162 y BETA-FUNC-163 permanecen pendientes. TASK-144 / F40-02 cerrada en C3.025 en alcance de código/CI para documentos laborales y escolares; despacho, catálogo central y permisos por operación verificados hasta HEAD 11e33219; BETA-FUNC-164 permanece pendiente. TASK-142 / F40-01 cerrada en C3.026 en código/CI hasta HEAD c0129d30; BETA-FUNC-165 permanece pendiente para Apps Script/Drive/Sheets reales. TASK-106 reconciliada y cerrada en C3.027 con criterios [x] y evidencia vigente; BETA-FUNC-104 sigue pendiente. TASK-102 / F33-01/F33-03 cerrada en C3.028 en alcance de código/CI: modalidades, PDF vacío, logotipo/fallback, advertencia legal versionada, controles de rol y recepción física con integridad, lock e idempotencia; BETA-FUNC-166 pendiente de Apps Script/Drive/Sheets e impresión real. TASK-102 / F33-01/F33-03 cerrada en C3.028 y endurecida bajo lock en C3.029-C3.030; BETA-FUNC-166 pendiente. TASK-139 / F40-21 queda cerrada definitivamente en C3.032, tras trasladar la matriz institucional a dashboard-direccion.html y mantener la consola Desarrollador en diagnóstico de solo lectura; BETA-FUNC-167 permanece pendiente para Apps Script/Sheets/Drive reales. La dimensión departamental se resolvió con ResourceOwnership/assertRecordOwnership en USER y sus consumidores ACADEMIC/ACCOUNTING; TASK-153 conserva sus límites globales pendientes sin bloquear este alcance. TASK-103 / F33-04 queda cerrada en código/contratos CI en C3.033; BETA-FUNC-168 sigue pendiente para Apps Script/Sheets/Drive reales y aceptación con dos dispositivos/sesiones. TASK-104 / F33-10/F33-11 queda cerrada en código/CI en C3.034; BETA-FUNC-169 permanece pendiente. TASK-105/F34-TASK01 y TASK-106/F34-Task04 están completadas en código/CI; sus BETA-FUNC-103/100/104 siguen pendientes. TASK-107 / F34-Task03 cerrada en código/CI en C3.035; BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive reales. TASK-141 / F40-12 cerrada en C3.036 en código/CI; BETA-FUNC-171 pendiente. Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; continuar desde T153-26/T153-27 y auditar los endpoints de comunicados/confirmaciones sin reiniciar subalcances cerrados. TASK-135 permanece bloqueada en el alcance que exige TASK-118/F35-ID-Task01: no existe el bloque fuente en la ruta indicada y USER/ACADEMIC mantienen generadores duplicados con dominios ScriptLock distintos; F39-Task04 se clasifica condicional al flujo de importación. Auditor sigue sin acceso hasta completar su tarea independiente de rol/alcance. Backups/restauración integral siguen en TASK-151/152; migración/bitácora en F29-Task11/15; vinculación criptográfica de firmas en TASK-148. El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
+**Repositorio:** `i-miss-cocaine/IMA`
+**Rama de trabajo:** `NG_beta_0.0.0.1_work`
+**Estado:** Implementación continua; TASK-104 / F33-10/F33-11 cerrada en código/contratos CI (C3.034); BETA-FUNC-169 pendiente para deployments reales. TASK-103 conserva BETA-FUNC-168 pendiente; TASK-102 conserva BETA-FUNC-166 pendiente; TASK-139 cerrada en C3.032. TASK-105/F34-TASK01 y TASK-106/F34-Task04 completadas en código/CI (BETA-FUNC-103/100/104 pendientes). TASK-107 / F34-Task03 completada en código/CI en C3.035; BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive reales. TASK-141 / F40-12 cerrada en código/CI en C3.036; BETA-FUNC-171 pendiente para Apps Script/Sheets/Drive reales. TASK-153 / F41-08 (P0, PM-01, orden 1) continúa en ejecución; los subalcances de comunicados, notificaciones unificadas y búsqueda interdepartamental quedaron verificados en código/CI (C3.037); el inventario institucional (ubicaciones, Kardex, valoración, conteos, movimientos, transferencias y reposición) quedó cerrado en código/CI (C3.039). BETA-FUNC-172 sigue pendiente para validación real de comunicados/noticias, sin bloquear el cierre de código/CI del inventario. Próximo subalcance: auditar getNews, getIdempotencyPayloadSignature y duplicados del flujo de justificaciones de ausencia. El rol Auditor permanece sin acceso hasta completar su prerrequisito.
+**Línea base operativa Ciclo 3:** todas las tareas conservadas en los siete backlogs y en el Plan Maestro inician en `Pendiente`; no se elimina, resume ni sustituye ningún requisito técnico, criterio, dependencia ni identificador de tarea.
+**Checkpoint de origen:** C3.001 (base histórica del ciclo 3).
+**Checkpoint de planificación:** C3.039.
+**Ciclo operativo vigente:** 3 — implementación continua; TASK-047 cerrada en alcance local/contractual (C3.013); TASK-004 cerrada en C3.015 con verificación de código aprobada en runner aislado; integración USER Apps Script/Sheets Pendiente beta. TASK-505 completada en C3.016 en alcance de código/CI tras recuperar y satisfacer AUD-NG-225/TAREA-F4-P1-07. Su integración USER Apps Script/Sheets y dashboard desplegado queda Pendiente beta. F16-TASK01 conserva trazabilidad de origen y no se ejecuta en paralelo. TASK-068 cerrada en C3.017 en alcance de código/CI; el transporte entre deployments, la importación con fuentes reales y la persistencia en Sheets quedan Pendiente beta. TASK-153 / F41-Task03 cerrada en C3.018 en alcance de código/CI; TASK-154 / F41-Task02 cerrada en C3.019 en alcance de código/CI; la validación real Apps Script/Sheets de TASK-154 queda Pendiente beta. TASK-155 / F41-Task01 cerrada en C3.020 en alcance de código/CI; su validación real Apps Script/Sheets queda Pendiente beta. TASK-087 / F30-Task05 queda cerrada en C3.021 en alcance de código/CI; beta Apps Script/Sheets/Drive pendiente. TASK-132 / F39-Task01 queda cerrada en C3.022 en alcance de código/CI; beta Apps Script/Sheets pendiente. TASK-133 / F39-Task03 y TASK-134 / F39-Task02 cerradas en código/CI en C3.024; BETA-FUNC-162 y BETA-FUNC-163 permanecen pendientes. TASK-144 / F40-02 cerrada en C3.025 en alcance de código/CI para documentos laborales y escolares; despacho, catálogo central y permisos por operación verificados hasta HEAD 11e33219; BETA-FUNC-164 permanece pendiente. TASK-142 / F40-01 cerrada en C3.026 en código/CI hasta HEAD c0129d30; BETA-FUNC-165 permanece pendiente para Apps Script/Drive/Sheets reales. TASK-106 reconciliada y cerrada en C3.027 con criterios [x] y evidencia vigente; BETA-FUNC-104 sigue pendiente. TASK-102 / F33-01/F33-03 cerrada en C3.028 en alcance de código/CI: modalidades, PDF vacío, logotipo/fallback, advertencia legal versionada, controles de rol y recepción física con integridad, lock e idempotencia; BETA-FUNC-166 pendiente de Apps Script/Drive/Sheets e impresión real. TASK-102 / F33-01/F33-03 cerrada en C3.028 y endurecida bajo lock en C3.029-C3.030; BETA-FUNC-166 pendiente. TASK-139 / F40-21 queda cerrada definitivamente en C3.032, tras trasladar la matriz institucional a dashboard-direccion.html y mantener la consola Desarrollador en diagnóstico de solo lectura; BETA-FUNC-167 permanece pendiente para Apps Script/Sheets/Drive reales. La dimensión departamental se resolvió con ResourceOwnership/assertRecordOwnership en USER y sus consumidores ACADEMIC/ACCOUNTING; TASK-153 conserva sus límites globales pendientes sin bloquear este alcance. TASK-103 / F33-04 queda cerrada en código/contratos CI en C3.033; BETA-FUNC-168 sigue pendiente para Apps Script/Sheets/Drive reales y aceptación con dos dispositivos/sesiones. TASK-104 / F33-10/F33-11 queda cerrada en código/CI en C3.034; BETA-FUNC-169 permanece pendiente. TASK-105/F34-TASK01 y TASK-106/F34-Task04 están completadas en código/CI; sus BETA-FUNC-103/100/104 siguen pendientes. TASK-107 / F34-Task03 cerrada en código/CI en C3.035; BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive reales. TASK-141 / F40-12 cerrada en C3.036 en código/CI; BETA-FUNC-171 pendiente. Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; continuar con getNews, getIdempotencyPayloadSignature y la ausencia de duplicados del flujo de justificaciones, sin reabrir los subalcances C3.037/C3.039. TASK-135 permanece bloqueada en el alcance que exige TASK-118/F35-ID-Task01: no existe el bloque fuente en la ruta indicada y USER/ACADEMIC mantienen generadores duplicados con dominios ScriptLock distintos; F39-Task04 se clasifica condicional al flujo de importación. Auditor sigue sin acceso hasta completar su tarea independiente de rol/alcance. Backups/restauración integral siguen en TASK-151/152; migración/bitácora en F29-Task11/15; vinculación criptográfica de firmas en TASK-148. El reinicio extraordinario de §10.95 es un antecedente histórico concluido.
 
 ---
 
@@ -2560,8 +2560,8 @@ Cada fila conserva el ID original, la fase/orden PM y la **ruta exacta donde se 
 
 ## 10.77 — TASK-153: descomposición funcional de propiedad departamental y autorización contextual
 
-**Sesión:** IMA-EXEC-20261110-0436Z-01  
-**Checkpoint anterior:** C1.401. **HEAD de partida:** e7c7b57f9b7ddb865e61f59afc317b65d9d126d6.  
+**Sesión:** IMA-EXEC-20261110-0436Z-01
+**Checkpoint anterior:** C1.401. **HEAD de partida:** e7c7b57f9b7ddb865e61f59afc317b65d9d126d6.
 **Tarea madre:** TASK-153 / PM-01 / P0 / En ejecución. Esta descomposición es un plan de ejecución subordinado; no crea ni sustituye IDs del backlog departamental.
 
 ### Decisión de arquitectura y alcance
@@ -3610,7 +3610,7 @@ C1.424 introdujo un error en el mapeo de rutas al construir el árbol Git: el co
 - **Estado:** Pendiente.
 - **Siguiente:** auditar individualmente saveStudentRecovery, incluyendo autorización y persistencia.
 
- 
+
 ### 10.150 TASK-153 / AUD-NG-386 — autorización, integridad y persistencia de saveStudentRecovery (C1.498)
 
 - **Hallazgo:** saveStudentRecovery aceptaba target, evaluación, notas y autor del cliente; no validaba RBAC, identidad, scope, asignación ni cierre de período y permitía escrituras concurrentes. La UI no transmitía el contexto académico requerido.
@@ -3622,7 +3622,7 @@ C1.424 introdujo un error en el mapeo de rutas al construir el árbol Git: el co
 - **Estado:** Pendiente.
 - **Siguiente:** auditar individualmente closePeriodGradebook y sus efectos sobre CierresPeriodos/publicación de calificaciones.
 
- 
+
 ### 10.151 TASK-153 / AUD-NG-386 — seguridad y efectos de closePeriodGradebook (C1.499)
 
 - **Hallazgo:** el cierre escribía CierresPeriodos sin RBAC/identidad/scope/asignación y después llamaba un publicador que podía cambiar borradores de todos los períodos/asignaturas de los estudiantes del grupo. CalificacionesEstudiantes no almacena PeriodoID ni Asignatura, por lo que no es posible atribuir cada CAT-1..CAT-4 a un cierre concreto.
@@ -4901,7 +4901,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - Terminal local independiente NOT RUN. La suite se ejecutó en runner aislado CI, sin depender de servicios desplegados. Apps Script/Sheets real y concurrencia entre solicitudes desplegadas quedan Pendiente beta en BETA-FUNC-033.
 - **Estado:** Pendiente.
 
- 
+
 **Addendum C1.623 — coherencia entre listados y ámbitos efectivos; IDs ambiguos fail-closed**
 - Se detectó una divergencia del esquema intermedio (InstitutionID/MembershipID, sin ResponsibilityID): el listado administrativo podía mostrar filas que getUserContextScope no podía convertir en ámbitos efectivos. El lector de asignaciones ahora devuelve lista vacía para ese esquema transicional; las filas históricas permanecen almacenadas y no se eliminan.
 - getInternalRoleAssignments y getUserContextScope cuentan los AssignmentID del conjunto y excluyen IDs vacíos o repetidos. Un identificador ambiguo no produce entradas duplicadas ni contexto efectivo; el resto de asignaciones únicas y vigentes se conserva.
@@ -4910,14 +4910,14 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - Apps Script/Sheets real y concurrencia multi-solicitud desplegada siguen siendo pruebas beta, no bloqueos de implementación conforme NDASC.
 - **Estado:** Pendiente.
 
- 
+
 **Cierre de verificación C1.623**
 - Department Scope Contract run **43257600097 SUCCESS**: contratos de ámbitos, responsabilidad/RBAC, membresías, ownership académico/contable, contratos de firma y sintaxis de servicios/clientes, todos los pasos PASS (Node 24).
 - Task-Service security local contracts run **43257599864 SUCCESS**; Identity mapping and transport security contracts run **43257599910 SUCCESS**. Los tres runs corresponden al HEAD funcional C1.623.
 - El contrato de responsabilidad/RBAC y las regresiones C1.623 se ejecutaron en runner aislado CI, sin servicios desplegados. Terminal independiente de esta sesión NOT RUN; Apps Script/Sheets real NOT RUN.
 - **Estado:** Pendiente.
 
- 
+
 **Addendum C1.624 — integridad del catálogo de responsabilidades/capacidades y separación RBAC**
 - El catálogo de responsabilidades ya no aplica first-row-wins ante ResponsibilityID duplicado: cuenta IDs sobre el conjunto completo y solo expone registros únicos. El resolvedor de responsabilidad exige listas JSON de identificadores string, no vacíos y únicos tras trim; datos mal formados no producen vínculo efectivo.
 - `saveInstitutionalResponsibility` normaliza espacios externos y rechaza módulos/capacidades vacíos, de tipo incorrecto o duplicados tras normalización, sin escritura parcial. `getInternalRoleCatalog` excluye RolInternoID vacío o duplicado, alineándose con el resolvedor que ya exige unicidad.
@@ -4925,7 +4925,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - Cobertura añadida: ResponsibilityID duplicado; capacidades no-string; duplicidad tras trim; rechazo de escritura sin mutación; RolInternoID duplicado; no elevación RBAC por capacidad.
 - Apps Script/Sheets real sigue siendo prueba beta; ejecución local aislada y CI se registrarán por separado. T153-S02 continúa En ejecución: este incremento endurece la integridad de catálogos, pero no completa todavía toda la relación usuario↔roles↔responsabilidades↔ámbitos ni sus criterios multirol.
 
- 
+
 **Cierre de verificación C1.624**
 - Ejecución de todo `internal-responsibility-rbac-contract.test.js` con sus fixtures en harness V8 aislado: **PASS**; parseo sintáctico del backend y del contrato: **PASS**. Este harness permitió ejecutar el código completo del contrato sin checkout local, pero no se presenta como ejecución de Node CLI.
 - GitHub Actions Department Scope Contract run **43268942510 SUCCESS**, Node.js 24: contratos Department Scope, Internal Responsibility RBAC, User Role Membership, ownership académico/contable, sintaxis de seis servicios Apps Script y clientes configurados, todos los pasos PASS.
@@ -4934,7 +4934,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Estado:** Pendiente.
 
 
- 
+
 **Addendum C1.625 — aislamiento exacto del rol firmado en contextos multirol**
 - Hallazgo: `getUserContextScope` normalizaba RoleID incluso para asignaciones con MembershipID. Un RoleID distinto pero equivalente tras eliminar puntuación podía añadir ámbitos al contexto firmado de otra membresía.
 - Corrección: las asignaciones membership-bound exigen coincidencia exacta entre el RoleID de la fila y el RoleID firmado. La normalización se conserva únicamente para el esquema legacy sin MembershipID.
@@ -4945,7 +4945,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** completar pruebas multirol de selección/cambio de departamento por membresía, revocación/expiración independiente y consistencia de permisos RBAC explícitos.
 
 
- 
+
 **Addendum C1.626 — selección de departamento y ciclo de vida independiente de membresías multirol**
 - Contrato ampliado para un usuario con membresías Director y Auditor: Director dispone de DEP-A/DEP-A2; la selección `activeDepartmentId=DEP-A2` reduce el contexto a DEP-A2; intentar seleccionar DEP-B desde la sesión Director devuelve `ACTIVE_SCOPE_NOT_ASSIGNED`.
 - Revocar o expirar MEM-LIFE invalida únicamente la sesión y asignaciones Director; la sesión Auditor continúa activa, conserva DEP-B y su asignación sigue visible. Se comprueba tanto el contexto efectivo como el lector administrativo.
@@ -4955,7 +4955,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** verificar alineación entre responsabilidad/ámbito efectivo y permisos RBAC explícitos por membresía, cubriendo concesiones, denegaciones y ausencia de herencia entre roles.
 
 
- 
+
 **Addendum C1.627 — autorización RBAC explícita por rol/membresía**
 - Se amplía el contrato para ejecutar las funciones reales `getDynamicPermissionsForRole` y `validateRolePermission` contra una matriz institucional sintética. Director recibe `approveFinancialRecords` y deniega `viewAuditLogs`; Auditor deniega aprobación y recibe consulta de auditoría.
 - Cada sesión se valida contra su membresía activa. No existe herencia de grants entre los roles del mismo usuario. Una capacidad `CAP_ADMINISTRAR` incluida en metadatos de responsabilidad/payload no eleva el permiso explícitamente denegado por la matriz.
@@ -4965,7 +4965,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** contrastar vínculos de responsabilidad/ámbito del contexto efectivo con el listado administrativo y probar vínculos conflictivos o duplicados.
 
 
- 
+
 **Addendum C1.628 — consistencia de responsabilidad y ámbito entre lectores**
 - Se contrasta el conjunto de ResponsibilityID que entrega el contexto efectivo con el listado administrativo para la misma membresía; ambos resuelven la misma responsabilidad institucional.
 - Duplicados de ResponsibilityID, duplicados de RolInternoID y vínculos a ResponsibilityID inexistentes hacen que tanto el contexto como el listado administrativo fallen cerrados, sin exponer ámbitos efectivos.
@@ -4974,7 +4974,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** probar concurrencia determinista de assignRoleScope bajo ScriptLock, sin duplicados ni escrituras parciales.
 
 
- 
+
 **Addendum C1.629 — concurrencia determinista de assignRoleScope**
 - Se simula una intercalación reproducible: la primera solicitud adquiere ScriptLock y una segunda entra antes de que la primera escriba. La segunda obtiene `WRITE_LOCK_BUSY`, no escribe ni libera el lock de la primera.
 - La primera solicitud crea una sola asignación; tras liberar el lock, el reintento reutiliza el mismo AssignmentID y no crea duplicados. Se verifican adquisición/liberación y ausencia de mutación concurrente.
@@ -4983,7 +4983,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** verificar equivalencia temporal entre contexto efectivo y listado administrativo para fechas de inicio/fin, inválidas y límites exactos.
 
 
- 
+
 **Addendum C1.630 — paridad temporal entre contexto efectivo y listado administrativo**
 - Se detectó una diferencia en el tratamiento de valores falsy: el contexto interpretaba FechaFin numérica 0 como fecha epoch vencida, mientras el listado la trataba como campo vacío y mantenía visible la asignación.
 - `getInternalRoleAssignments` ahora distingue explícitamente vacío (`""`, `null`, `undefined`) de otros valores; los convierte y valida como fechas, igual que el contexto.
@@ -4993,7 +4993,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** revisar coherencia temporal en las rutas de autorización restantes pertinentes al subflujo, sin ampliar a servicios no afectados.
 
 
- 
+
 **Addendum C1.631 — vigencia temporal de membresías RBAC**
 - Se ejecutan `getUserRoleMembershipState_` y `resolveUserRoleMembership_` reales con reloj fijo. Inicio/fin exactamente en el instante actual se aceptan; inicio futuro, fin pasado (incluido epoch numérico 0) y fechas inválidas excluyen solo la membresía afectada.
 - La membresía restante permanece disponible y la resolución del rol expirado devuelve null.
@@ -5002,7 +5002,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** verificar transiciones de rol/membresía en lectores administrativos y su correspondencia con sesión firmada, incluidos roles duplicados.
 
 
- 
+
 **Addendum C1.632 — unicidad y transiciones de membresías RBAC**
 - Dos membresías activas del mismo usuario/institución para el mismo RoleID se excluyen ambas como ambiguas; ninguna se puede resolver para sesión.
 - El cambio de rol de una MembershipID invalida el claim/token del rol anterior; el claim con el nuevo rol puede resolverse. `getUserRoleMemberships` filtra por usuario e institución y presenta las membresías activas restantes.
@@ -5012,7 +5012,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** contrastar lecturas de membresías/roles, contexto activo y permisos de sesión para estados inactivos, duplicados y tenant mismatch.
 
 
- 
+
 **Addendum C1.633 — vínculo de sesión firmada, institución y membresía**
 - Se ejecuta `verifySessionToken` real con HMAC/decodificación de payload controlados por fixtures y con la resolución real de membresía/estado de usuario.
 - La sesión local válida resuelve su MembershipID exacta y el contexto entrega DEP-A. Una membresía válida en otra institución no autentica contra la institución activa; intercambiar InstitutionID sin cambiar MembershipID tampoco autentica.
@@ -5022,7 +5022,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** revisar revocación/caché de sesión, invalidación inmediata, expiración de token y aislamiento entre usuario, membresía y sesión.
 
 
- 
+
 **Addendum C1.634 — revocación persistente de sesiones**
 - Hallazgo: tokens emitidos por 24 h dependían de CacheService (máximo 21,600 s/6 h y entradas no garantizadas hasta su vencimiento); switchActiveRole solicitaba 86,400 s. La acción pública logoutUser también confiaba en IDs de usuario/sesión enviados por cliente.
 - Corrección: ledger `SesionesRevocadas` persistente con SessionID/UserID/RevokedAt/ExpiresAt; verificación de token consulta el ledger y falla cerrada ante esquema inválido. Retención 86,460 s (24 h + tolerancia iat de 60 s). Caché solo acelera.
@@ -5034,7 +5034,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** auditar autorización de revokeUserSession, acceso al ledger y compatibilidad de sesiones históricas.
 
 
- 
+
 **Addendum C1.635 — límites de autorización y compatibilidad de revocación**
 - `revokeUserSession` no es acción pública ni bypass de identidad; la matriz/roles autorizados son el único camino de autorización. Director sin grant dinámico es denegado; Administrador con wildcard explícito es autorizado. `logoutUser` es público pero usa solo SessionID de claims firmados.
 - Tokens legacy role-only sin MembershipID conservan compatibilidad mientras su rol actual coincide; el ledger persistente puede revocar su SessionID.
@@ -5044,7 +5044,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** auditar todas las rutas de marcadores de revocación y definir el tratamiento de tokens/revocaciones previas a C1.634.
 
 
- 
+
 **Addendum C1.636 — integridad del ledger persistente de revocaciones**
 - Se incorpora el sentinel ScriptProperties `SESSION_REVOCATION_LEDGER_INITIALIZED=1`, escrito antes de crear/escribir `SesionesRevocadas`.
 - Si el ledger fue inicializado y la hoja desaparece, la verificación de sesión falla cerrada. La ausencia inicial antes de la primera revocación sigue siendo compatible.
@@ -5054,7 +5054,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** definir el tratamiento de tokens/revocaciones históricas anteriores a C1.634; una invalidación global de sesiones debe ser un paso explícito de rollout.
 
 
- 
+
 **Addendum C1.637 — migración controlada de sesiones históricas**
 - `verifySessionToken` soporta la fila compartida `LEGACY_SESSION_CUTOFF` de `EstadoRevocacionSesiones`. Ausente: compatibilidad normal. Configurada con epoch válido en el estado compartido: rechaza tokens cuyo iat sea menor o igual al cutoff. Token posterior: elegible. Valor inválido: fail-closed.
 - El cutoff no se activa automáticamente para evitar una desconexión masiva no autorizada. El responsable de rollout puede agregar esa fila al estado compartido si decide invalidar todas las sesiones anteriores y solicitar reautenticación general.
@@ -5063,7 +5063,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Estado:** Pendiente.
 - **Siguiente acción:** revisar los requisitos originales de T153-S02 y verificar matriz de evidencia/dependencias antes de decidir cierre o siguiente subfase.
 
- 
+
 **Addendum C1.638 — validación efectiva de ámbitos en servidor**
 - Se ejecuta `validateRoleScopeAccess` productivo sobre contextos Director/Auditor del mismo usuario. Director solo accede a DEP-A/DEP-A2; Auditor solo a DEP-B.
 - `activeDepartmentId` reduce el contexto al departamento elegido. Una asignación explícita de tipo INSTITUCION permite acceso departamental institucional; al seleccionar un departamento activo, el acceso vuelve a limitarse al seleccionado.
@@ -5073,7 +5073,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** revisar cada criterio original de T153-S02 y asociarlo a evidencia vigente o pendiente, sin repetir verificaciones.
 
 
- 
+
 **Addendum C1.639 — verificación transversal del ledger de revocación**
 - El contrato ejecuta `verifySessionToken` de ACADEMIC, ACCOUNTING, TASK y EXAM contra un ledger compartido con cachés locales vacías.
 - Revocación de sesión y revocación user-wide hechas desde USER se aplican en todos los consumidores; sesiones posteriores al corte se aceptan; el cutoff de migración se comparte y un ledger inicializado ausente falla cerrado.
@@ -5083,7 +5083,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Siguiente acción:** trazar cada criterio de T153-S02 a código y evidencia vigente; ejecutar únicamente pruebas faltantes y determinar cierre.
 
 
- 
+
 **Addendum C1.639 — revocación persistente compartida entre proyectos Apps Script**
 - Se detectó que ACADEMIC, ACCOUNTING, TASK y EXAM mantenían cachés locales de revocación; las marcas escritas en USER no se propagaban entre proyectos independientes.
 - USER persiste las revocaciones en `SesionesRevocadas` y el marcador `LEDGER_INITIALIZED=1` en `EstadoRevocacionSesiones`. Los cuatro consumidores consultan esos registros compartidos antes de aceptar cualquier sesión.
@@ -5095,7 +5095,7 @@ Addendum C1.617 — verificación CI de C1.616 y reparación de contratos
 - **Estado:** Pendiente.
 
 
- 
+
 **Cierre C1.640 — T153-S02 completada (implementación y contratos)**
 La revisión de requisitos originales confirma cobertura de:
 - Relación usuario↔roles↔responsabilidades↔ámbitos, vigencia y revocación (C1.614, C1.616–C1.617, C1.624, C1.631–C1.637).
@@ -5108,7 +5108,7 @@ La revisión de requisitos originales confirma cobertura de:
 **Siguiente unidad por orden:** T153-S01, inventario/reconciliación técnica de catálogos departamentales. T153-S03 y T153-S04 dependen de S01; T153-S05/S06 mantienen sus dependencias declaradas.
 
 
- 
+
 **C1.641 — T153-S01: inventario técnico actualizado de catálogos**
 - USER `CatalogoDepartamentos`: `deptId/nombre/jefaturaUserId/estado/fechaCreacion`; acepta ID recibido o generado; no InstitutionID, jerarquía ni FK a ACADEMIC; no se encontró consumidor productivo como fuente canónica.
 - ACADEMIC `DepartamentosAcademicos`: `DepartamentoID/Nombre/JefeUserId/Estado/FechaActualizacion/AutorizadoPor`; alta no valida contra USER y puede copiar el ID como nombre; no InstitutionID ni jerarquía.
@@ -5119,7 +5119,7 @@ La revisión de requisitos originales confirma cobertura de:
 - **Siguiente paso:** disponer de una fuente aprobada o crosswalk institucional verificable; luego ejecutar S03/S04.
 
 
- 
+
 **Addendum C1.642 — reapertura correctiva de T153-S02**
 - La revisión posterior al cierre C1.640 encontró que los lectores locales de ámbitos en ACADEMIC, ACCOUNTING, TASK y EXAM no aplicaban el vínculo firmado MembershipID/InstitutionID ni validaban ResponsibilityID activo. El contexto seguro de USER no se propagaba automáticamente a los helpers locales de cada proyecto.
 - Se corrigieron los cuatro lectores para exigir el vínculo exacto de sesión/membresía/tenant/rol, responsabilidad interna/institucional activa, AssignmentID único, vigencia fail-closed y reducción por activeDepartmentId. La compatibilidad legacy solo admite filas sin vínculo de membresía/tenant.
@@ -5128,12 +5128,12 @@ La revisión de requisitos originales confirma cobertura de:
 - **Siguiente acción:** localizar todos los lectores restantes de `AsignacionesAmbitosRoles` y verificar que usan el contexto ligado a membresía o una excepción legacy fail-closed.
 
 
- 
+
 **Addendum C1.643 — lectores contextuales USER/ACADEMIC**
 - ACADEMIC `validateContextualAccess` deja de leer AsignacionesAmbitosRoles por UserID/ScopeType/Estado; delega en `getVerifiedAcademicDepartmentScope_`, que comprueba sesión, rol, membresía, tenant, responsabilidad y vigencia.
 - USER `getUserScopeConfig` devuelve el contexto efectivo para autconsulta. La lectura administrativa de otro usuario requiere permiso y, cuando hay varias membresías, una MembershipID exacta; no une roles de forma implícita ni usa legacy fallback si el usuario tiene membresías en otro tenant.
 - Contrato C1.643 PASS. T153-S02 sigue En ejecución hasta completar la revisión del firmante de firma avanzada.
- 
+
 **Addendum C1.644 — aislamiento de firmantes y cierre de T153-S02**
 - `assertAdvancedSignatureSignerScope_` valida el ámbito de firma por membresía exacta, rol, institución y responsabilidad activa. Si existen varias membresías se requiere `firmanteMembershipId` + `firmanteRoleId`; no se hereda el ámbito de otro rol.
 - El fallback legacy solo opera si no existen registros de membresía del usuario en ningún tenant y la fila de ámbito carece de InstitutionID/MembershipID.
@@ -5143,7 +5143,7 @@ La revisión de requisitos originales confirma cobertura de:
 - **Siguiente unidad:** revisar dependencias y trabajo elegible tras T153-S01. Su inventario técnico está hecho, pero la autoridad/crosswalk departamental sigue sin evidencia; no fusionar catálogos ni migrar datos.
 
 
- 
+
 **Addendum C1.645 — ampliación de S01-1: inventario técnico de catálogos**
 - La revisión estática de USER/ACADEMIC/ACCOUNTING/TASK/EXAM/DEVELOPER confirma dos catálogos no enlazados: `CatalogoDepartamentos` (USER) y `DepartamentosAcademicos` (ACADEMIC). Se documentan además las relaciones `HistorialAdscripciones`, `CatalogoCargos`, `AreasCurricularesExtensiones`, `CatalogoAsignaturas`, `ExpedientesLaborales` y `ResourceOwnership`.
 - Los IDs no están armonizados: USER genera `DEP-` pero permite override; ACADEMIC recibe `DepartamentoID` externo; las áreas curriculares siembran `DEPT-*` sin validación; ACCOUNTING compara DepartamentoID o nombre y conserva fallback textual; TASK/EXAM validan ownership contra ámbito pero no contra catálogo.
@@ -5350,7 +5350,7 @@ La revisión de requisitos originales confirma cobertura de:
 - Ejecución local y CI: NOT RUN; checkout bloqueado por DNS y el commit no presenta workflow run/status checks. No se declara PASS.
 - Estado: corrección publicada pendiente de ejecución del contrato. Siguiente acción: ejecutar el test focalizado en Node.js 24 y corregir fallos reproducibles.
 
- 
+
 ### C1.675 — TASK-153 / T153-S02 — verificación focalizada User Role Membership
 - Contrato tests/security/user-role-membership-contract.test.js ejecutado en GitHub Actions con Node.js 24.22.2: PASS (run 43362842576).
 - El harness se completó con el mock de revocación de sesión para switchActiveRole y con el helper/constantes isSessionRevokedInSharedLedger_ para validar tokens en los cuatro microservicios. No hubo cambios de lógica productiva.
@@ -5359,7 +5359,7 @@ La revisión de requisitos originales confirma cobertura de:
 - T153-S02 queda verificada en el alcance del contrato automatizado. Suite global, navegador real y Apps Script/Sheets desplegados no quedan certificados por este resultado.
 - Siguiente tarea: seleccionar el siguiente requisito independiente pendiente de TASK-153/AUD-NG-140; tratar el fallo de ACCOUNTING en una iteración separada.
 
- 
+
 ### C1.676 — TASK-153 / AUD-NG-140 — cierre de contratos ACCOUNTING, ACADEMIC, USER y TASK
 - Se corrigió el contrato de renderizado de Mi Asistencia: las aserciones de payload ya no comparan directamente objetos de distintos VM realms; se serializan de forma determinista. Se captura el error real del cliente para que una excepción del harness no se oculte como fallo genérico de UI.
 - Se corrigió un defecto real de autorización de tutores en ACADEMIC: el ámbito del estudiante vinculado se resolvía usando claims del tutor, lo que provocaba mismatch de identidad. Ahora se verifica la sesión del tutor de forma independiente, se exige relación/AccesoPortal activos y mapping ResponsableID→PersonaID único, y se deriva el scope desde la identidad/membresía activa del estudiante. Se valida también la institución del tutor cuando su sesión lleva membresía.
@@ -5374,7 +5374,7 @@ La revisión de requisitos originales confirma cobertura de:
 - **Siguiente tarea:** continuar con el siguiente requisito independiente pendiente de TASK-153/AUD-NG-140.
 
 
- 
+
 ### C1.677 — AUD-NG-140 / REQ-EXP-014 — cierre de implementación y verificación
 - Se concilia el alcance de identidad verificada, autoservicio, asistencia y recibos de nómina con las implementaciones C1.669–C1.673 y la corrección/validación C1.676.
 - Department Scope run 43364730161 SUCCESS en Node.js 24.22.2 (19 pasos completos), incluido el contrato ACCOUNTING de autoservicio, historial de asistencia, generación/recuperación PDF y cliente; Task-Service run 43364715823 SUCCESS en Node.js 22.23.4.
@@ -5383,7 +5383,7 @@ La revisión de requisitos originales confirma cobertura de:
 - **Estado:** Pendiente.
 
 
- 
+
 ### C1.678 — TASK-153 / T153-S03 — aislamiento de getStudentEnrollments
 - **Defecto:** la puerta general de sesión/rol no bastaba; el handler confiaba en payload.userId y leía Matriculas sin validar la relación del actor con el expediente.
 - **Implementación:** actor firmado; estudiante limitado a actor.userId; tutor condicionado a estudiante activo y relación/AccesoPortal; personal condicionado a ámbito y ownership del expediente. Resolución única de UserID/PersonaID, estudiante y expediente; esquema canónico; exclusión de MatriculaID duplicado; lectura sin crear hojas; errores de denegación anti-enumeración.
@@ -5607,7 +5607,7 @@ Consulta posterior confirma `ima/department-scope-contract = failure` también e
 - **Estado:** Pendiente.
 - **Siguiente tarea elegible:** TASK-186 — catálogo maestro institucional de artículos/materiales. La dependencia técnica F19-Task01 está implementada en recordInventoryMovement y getInventoryKardex con separación por ubicación; F19-TASK05 representa el mismo alcance de catálogo y se resolverá mediante TASK-186. TASK-188 queda después de ese catálogo.
 
- 
+
 ## Registro de ejecución C1.717 — TASK-186 / F19-TASK05
 - Catálogo maestro institucional independiente de Kardex, categorías/unidades configurables, conversiones, normalización y prevención de duplicados.
 - Integración obligatoria en movimientos, transferencias, recepciones y solicitudes; conservación y reconciliación de históricos.
@@ -5731,13 +5731,13 @@ Consulta posterior confirma `ima/department-scope-contract = failure` también e
 - **CI transversal:** Department Scope run 44083424646 falla en Phase22 document management después de 79 pasos PASS; el fallo no pertenece a AUD-NG-078 y no se modificó ese módulo.
 - **Siguiente subalcance elegible:** AUD-NG-080 — historial de cambios de servicios con actor verificado y persistencia consistente; revisar el dispatcher, el contexto de sesión y la serialización bajo LockService.
 
- 
+
 ## Seguimiento operativo — C1.799
 - **AUD-NG-080:** historial de altas/cambios DEVELOPER implementado con actor de sesión firmada, escritores privados, LockService y compensación; contrato Node.js 24 run 44084385150 SUCCESS. BETA-FUNC-119 pendiente de concurrencia y persistencia reales.
 - **CI transversal:** Department Scope run 44084206213 falla en Phase22 document management; 82 pasos anteriores PASS. No se modificó el módulo ajeno.
 - **Siguiente tarea P0 elegible:** AUD-NG-082 — el fallback payload.authRole permite declarar un rol desde el cliente; exigir sesión firmada y derivar rol exclusivamente de claims verificados.
 
- 
+
 ## Seguimiento operativo — C1.800
 - **AUD-NG-082:** autenticación estricta de doPost implementada; todas las acciones no-ping requieren sesión firmada y los roles provienen únicamente de claims verificados. Node 24 run 44084689689 SUCCESS. BETA-FUNC-120 pendiente de deployment real.
 - **CI transversal:** Department Scope run 44084661252 falla en Phase22 document management; 82 pasos anteriores PASS. No se modificó el módulo ajeno.
@@ -5777,7 +5777,7 @@ Consulta posterior confirma `ima/department-scope-contract = failure` también e
 
 # Mandato obligatorio de producto — simplicidad y rendimiento académico (C1.808)
 
-**Vigencia:** 2026-11-17  
+**Vigencia:** 2026-11-17
 **Aplicación:** plataforma de gestión académica, especialmente creación/edición de registros, aportes, notas, materiales y adjuntos (archivos, imágenes y videos). Este mandato actualiza prioridades funcionales y de rendimiento; no modifica `Normas_Desarollo.md`, que continúa siendo la única norma operativa.
 
 ## Objetivo
@@ -5904,9 +5904,9 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 
 # Addendum de ejecución — C1.812 / simplificación de carga documental académica
 
-**Identificador:** IMA-EXEC-20261117-ACADEMIC-UPLOAD-SIMPLIFICATION-01  
-**Checkpoint anterior:** C1.811.  
-**HEAD de partida recuperado:** c992e9c99886820c705027390c785db5e23ecca8; se preservó el avance concurrente de 15c4a91f60a4c5b803ed711602e4c6da678e.  
+**Identificador:** IMA-EXEC-20261117-ACADEMIC-UPLOAD-SIMPLIFICATION-01
+**Checkpoint anterior:** C1.811.
+**HEAD de partida recuperado:** c992e9c99886820c705027390c785db5e23ecca8; se preservó el avance concurrente de 15c4a91f60a4c5b803ed711602e4c6da678e.
 **HEAD final de implementación/contratos:** a4c05140078902ebcf57d8665e4c1718b24f229e.
 
 - uploadStudentDocument deja de calcular/verificar SHA-256 y de deduplicar por contenido en el flujo ordinario. Mantiene límite de 50 MiB, decodificación Base64, inferencia MIME, almacenamiento privado, asociación al expediente/solicitud, actor/fecha/versión, ScriptLock, historial y rollback.
@@ -5920,9 +5920,9 @@ Cada subcapacidad solo volverá a Completada cuando el servicio valide sesión/r
 
 # Addendum de ejecución — C1.813 / simplificación Task-Service de cargas y materiales docentes
 
-**Identificador:** IMA-EXEC-20261117-TASK-MATERIAL-UPLOAD-SIMPLIFICATION-01  
-**Checkpoint anterior:** C1.812.  
-**HEAD inicial:** a4c05140078902ebcf57d8665e4c1718b24f229e.  
+**Identificador:** IMA-EXEC-20261117-TASK-MATERIAL-UPLOAD-SIMPLIFICATION-01
+**Checkpoint anterior:** C1.812.
+**HEAD inicial:** a4c05140078902ebcf57d8665e4c1718b24f229e.
 **HEAD final de implementación y contratos:** 28e8b744482910ebe49a0b55f2cc962cc8c2702c.
 
 **Explicación y relación con C1.812:** C1.812 cerró el subflujo de documentos del expediente, pero dejó pendientes los materiales docentes y las cargas generales de Task-Service. C1.813 continúa el mismo mandato C1.808 sobre esos caminos. No se amplía la autorización interservicio ni se añade una validación de contenido por cada archivo.
