@@ -365,3 +365,25 @@ PROC-IMA-001 — Fase C-14: migración de `js/Banco_Preguntas/NORMAS_Y_DISEÑO_R
 
 ## 3. Estado y continuidad
 Fase C-14 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 7 archivos pendientes. Siguiente: `pendientes/Contabilidad/Pendientes.md`.
+
+
+# Checkpoint C3.066 — IMA-ITER-20261204-059
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `70b1d7e476ef68e8cd020ad52c93f9b8458e2929`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-15: migración de `pendientes/Contabilidad/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_CONTABILIDAD_C3.066.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_CONTABILIDAD_C3.066.md`.
+
+## 2. Implementación y pruebas
+- Original: 477,638 caracteres Unicode.
+- Segmentos: 30; mínimo 15,633; máximo 15,999.
+- Índice en la ruta original: 2,053 caracteres.
+- PASS: concatenación local exacta; todos los segmentos e índice bajo 20,000 caracteres.
+- Estados, IDs, prioridades y criterios del backlog conservados.
+- NOT RUN: validación funcional, Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-15 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 6 archivos pendientes. Siguiente: `pendientes/Dirección/Pendientes.md`.
