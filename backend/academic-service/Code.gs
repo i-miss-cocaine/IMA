@@ -4462,7 +4462,8 @@ function getVerifiedAcademicIdentity_(payload) {
   if(cached&&cached.token===token&&cached.actor)return Object.assign({},cached.actor);
   const claims=getVerifiedRequestSessionClaims_(payload);
   if(!claims||!claims.userId||!claims.role)return {authorized:false,code:"VERIFIED_IDENTITY_REQUIRED"};
-  const institutionId=String(claims.institutionId||claims.institutionID||"").trim();
+  var institutionId=String(claims.institutionId||claims.institutionID||"").trim();
+  if(!institutionId){try{if(typeof getIdentityInstitutionId_==="function")institutionId=String(getIdentityInstitutionId_()||"").trim();}catch(_){}}
   if(!institutionId)return {authorized:false,code:"IDENTITY_CONFIGURATION_REQUIRED"};
   const actor={authorized:true,userId:String(claims.userId).trim(),role:String(claims.role).trim(),institutionId:institutionId};
   if(payload&&typeof payload==="object"){payload._verifiedUserId=actor.userId;payload._verifiedRole=actor.role;payload._imaVerifiedAcademicIdentity={token:token,actor:actor};}
