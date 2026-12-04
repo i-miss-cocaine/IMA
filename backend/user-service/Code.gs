@@ -2205,8 +2205,15 @@ function validateRolePermission(action, payload) {
   if (["getInstitutionalForms", "getFormBlankTemplatePdf"].indexOf(action) !== -1) {
     return { authorized: !!formActorId && formReadRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
   }
-  if (action === "submitInstitutionalFormRequest") {
+  if (action === "submitInstitutionalFormRequest" || action === "submitFormCorrectionRevision") {
     return { authorized: !!formActorId && formSubmitRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
+  if (action === "getFormCorrectionContext") {
+    return { authorized: !!formActorId && formReadRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
+  }
+  if (["requestFormCorrectionStep", "reviewFormCorrectionObservation"].indexOf(action) !== -1) {
+    var correctionStaffRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria"];
+    return { authorized: !!formActorId && correctionStaffRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
   }
   if (["saveFormDraftSubmission", "getFormDraftSubmission", "discardFormDraft", "resolveDraftConcurrencyConflict"].indexOf(action) !== -1) {
     return { authorized: !!formActorId && formSubmitRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
@@ -3159,6 +3166,10 @@ function doPost(e) {
       case "getFormBlankTemplatePdf": result = getFormBlankTemplatePdf(payload); break;
       case "registerPhysicalFormReception": result = registerPhysicalFormReception(payload); break;
       case "submitInstitutionalFormRequest": result = submitInstitutionalFormRequest(payload); break;
+      case "requestFormCorrectionStep": result = requestFormCorrectionStep(payload); break;
+      case "submitFormCorrectionRevision": result = submitFormCorrectionRevision(payload); break;
+      case "reviewFormCorrectionObservation": result = reviewFormCorrectionObservation(payload); break;
+      case "getFormCorrectionContext": result = getFormCorrectionContext(payload); break;
       case "saveFormDraftSubmission": result = saveFormDraftSubmission(payload); break;
       case "getFormDraftSubmission": result = getFormDraftSubmission(payload); break;
       case "discardFormDraft": result = discardFormDraft(payload); break;
@@ -10358,7 +10369,12 @@ function getAdministrativeRequests(payload) {
       evidenciaIds:evidenceIds, evidenciaCount:evidenceIds.length,
       estado:row[6]||"Enviada", asignadoA:row[7]||"Secretaría",
       observacionesAdmin:row[8]||"", fechaSolicitud:row[9]?new Date(row[9]).toISOString():null,
-      fechaResolucion:row[10]?new Date(row[10]).toISOString():null };
+      fechaResolucion:row[10]?new Date(row[10]).toISOString():null,
+      formId:attachmentMap.FormID === undefined ? "" : String(row[attachmentMap.FormID] || ""),
+      versionFormulario:attachmentMap.VersionFormulario === undefined ? "" : String(row[attachmentMap.VersionFormulario] || ""),
+      versionRespuestas:attachmentMap.VersionRespuestas === undefined ? 0 : Number(row[attachmentMap.VersionRespuestas] || 0),
+      observacionesCampos:(function(){try{var v=JSON.parse(String(attachmentMap.ObservacionesCamposJSON === undefined ? "[]" : row[attachmentMap.ObservacionesCamposJSON] || "[]"));return Array.isArray(v)?v:[];}catch(_){return [];}})(),
+      tieneSubsanacion:attachmentMap.ObservacionesCamposJSON !== undefined && String(row[attachmentMap.ObservacionesCamposJSON] || "[]") !== "[]" };
   });
   var requestRowsById = Object.create(null);
   data.slice(1).forEach(function(row) { requestRowsById[String(row[0] || "").trim()] = row; });
@@ -11467,6 +11483,12 @@ function updateRequestStatus(payload) {
     if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     const found = matches[0], currentRow = found.row.slice();
     if (String(currentRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
+    var correctionMap = ensurePhysicalRequestMetadataSchema_(sheet);
+    var correctionFormId = String(currentRow[correctionMap.FormID] || "").trim();
+    var normalizedNewState = nuevoEstado.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (correctionFormId && ["REQUIEREINFORMACION", "REQUIERECORRECCION", "OBSERVADO"].indexOf(normalizedNewState) !== -1) {
+      throw new Error("FORM_CORRECTION_REQUIRES_CANONICAL_ENDPOINT");
+    }
     const scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, currentRow, "UPDATE");
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     const approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
@@ -11825,7 +11847,10 @@ function ensurePhysicalRequestMetadataSchema_(sheet) {
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
   ["FormID", "VersionFormulario", "DefinicionFormularioJSON", "ModalidadPresentacion", "PersonaPresenta",
-    "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON"].forEach(function(name) {
+    "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON",
+    "RequisitosDocumentalesJSON", "RespuestasFormularioJSON", "VersionRespuestas", "HistorialRespuestasJSON",
+    "ObservacionesCamposJSON", "EtapasReactivadasJSON", "EtapaRevisionAnterior", "FechaLimiteSubsanacion",
+    "UltimaSubsanacionIdempotencyKey"].forEach(function(name) {
       if (headers.indexOf(name) === -1) {
         sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
         headers.push(name);
@@ -13069,8 +13094,22 @@ function submitInstitutionalFormRequest(payload) {
     row[map.TipoTramite] = tipoTramite; row[map.Descripcion] = description; row[map.AdjuntoUrl] = fileId;
     row[map.Estado] = "Enviada"; row[map.AsignadoA] = "Secretaría/Orientación"; row[map.ObservacionesAdmin] = "";
     row[map.FechaSolicitud] = now.toISOString(); row[map.FechaResolucion] = "";
-    if (formSnapshot) { row[physicalMap.FormID] = formSnapshot.formId; row[physicalMap.VersionFormulario] = formSnapshot.version;
-      row[physicalMap.DefinicionFormularioJSON] = formSnapshot.definicionJSON; row[physicalMap.ModalidadPresentacion] = "ONLINE"; }
+    if (formSnapshot) {
+      var initialResponses = p.respuestasFormularioJSON !== undefined ? p.respuestasFormularioJSON : (respuestasFormularioJSON || {});
+      if (typeof initialResponses === "string") { try { initialResponses = JSON.parse(initialResponses || "{}"); } catch (_) { throw new Error("FORM_RESPONSE_SNAPSHOT_INVALID"); } }
+      if (!initialResponses || typeof initialResponses !== "object" || Array.isArray(initialResponses)) throw new Error("FORM_RESPONSE_SNAPSHOT_INVALID");
+      row[physicalMap.FormID] = formSnapshot.formId; row[physicalMap.VersionFormulario] = formSnapshot.version;
+      row[physicalMap.DefinicionFormularioJSON] = formSnapshot.definicionJSON; row[physicalMap.ModalidadPresentacion] = "ONLINE";
+      row[physicalMap.RequisitosDocumentalesJSON] = formSnapshot.requisitosDocumentalesJSON || "[]";
+      row[physicalMap.RespuestasFormularioJSON] = JSON.stringify(initialResponses);
+      row[physicalMap.VersionRespuestas] = 1;
+      row[physicalMap.HistorialRespuestasJSON] = JSON.stringify([{ version: 1, fecha: now.toISOString(), actorUserId: submitter.userId, respuestasJSON: initialResponses }]);
+      row[physicalMap.ObservacionesCamposJSON] = "[]";
+      row[physicalMap.EtapasReactivadasJSON] = "[]";
+      row[physicalMap.EtapaRevisionAnterior] = "";
+      row[physicalMap.FechaLimiteSubsanacion] = "";
+      row[physicalMap.UltimaSubsanacionIdempotencyKey] = "";
+    }
     setRequestAttachmentIntegrity_(row, map, primary);
     if (draftContext) {
       var sendingRow = draftContext.sheet.getRange(draftContext.rowIndex + 1, 1, 1, draftContext.sheet.getLastColumn()).getValues()[0];
@@ -14689,6 +14728,20 @@ function processWorkflowDecision(payload) {
   if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
   if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
   if (["APROBADO", "RECHAZADO", "DEVUELTO_CORRECCION", "DERIVADO"].indexOf(accionDecision) === -1) throw new Error("WORKFLOW_DECISION_ACTION_INVALID");
+  if (accionDecision === "DEVUELTO_CORRECCION") {
+    var correctionPreflightSs = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var correctionPreflightSheet = correctionPreflightSs.getSheetByName("SolicitudesTramites");
+    if (correctionPreflightSheet) {
+      var correctionPreflightMap = ensurePhysicalRequestMetadataSchema_(correctionPreflightSheet);
+      var correctionPreflightRows = correctionPreflightSheet.getDataRange().getValues();
+      var correctionPreflightMatches = correctionPreflightRows.slice(1).filter(function(row) {
+        return String(row[correctionPreflightMap.SolicitudID] || "").trim() === solicitudId;
+      });
+      if (correctionPreflightMatches.length === 1 && String(correctionPreflightMatches[0][correctionPreflightMap.FormID] || "").trim()) {
+        return requestFormCorrectionStep(payload);
+      }
+    }
+  }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error("WORKFLOW_CONCURRENCY_LOCKED");
   var workflowResponse = null, workflowNotificationContext = null;
@@ -14696,6 +14749,7 @@ function processWorkflowDecision(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var solSheet = ss.getSheetByName("SolicitudesTramites");
     if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var correctionWorkflowMap = ensurePhysicalRequestMetadataSchema_(solSheet);
     var solData = solSheet.getDataRange().getValues();
     var matches = [];
     for (var i = 1; i < solData.length; i++) {
@@ -14720,13 +14774,38 @@ function processWorkflowDecision(payload) {
     var decData = decSheet.getDataRange().getValues();
     // La etapa efectiva procede del registro del servidor; no se acepta una etapa elegida por el cliente.
     var targetEtapa = asignadoAActual || "Revisión General";
+    var reactivatedStages = [];
+    try { reactivatedStages = JSON.parse(String(solRow[correctionWorkflowMap.EtapasReactivadasJSON] || "[]")); } catch (_) {}
+    if (!Array.isArray(reactivatedStages)) reactivatedStages = [];
+    var correctionObservations = [];
+    try { correctionObservations = JSON.parse(String(solRow[correctionWorkflowMap.ObservacionesCamposJSON] || "[]")); } catch (_) {}
+    if (!Array.isArray(correctionObservations)) correctionObservations = [];
+    if (accionDecision === "APROBADO" && correctionObservations.some(function(item) { return String(item.estado || "") !== "Validada"; })) {
+      throw new Error("CORRECTION_OBSERVATIONS_PENDING");
+    }
+    var stageIsReactivated = reactivatedStages.indexOf(targetEtapa) !== -1;
     var etapaYaResuelta = decData.slice(1).find(function(row) {
       return String(row[1] || "").trim() === solicitudId && String(row[2] || "").trim().toLowerCase() === targetEtapa.toLowerCase() &&
         ["APROBADO", "RECHAZADO"].indexOf(String(row[4] || "").trim()) !== -1;
     });
-    if (etapaYaResuelta) throw new Error("STAGE_ALREADY_RESOLVED_CONFLICT");
+    if (etapaYaResuelta && !stageIsReactivated) throw new Error("STAGE_ALREADY_RESOLVED_CONFLICT");
+    if (reactivatedStages.length && accionDecision === "APROBADO" && !stageIsReactivated) throw new Error("WORKFLOW_REACTIVATED_STAGE_MISMATCH");
     var estadoFinalCalculado = "En Revisión", siguienteAsignadoCalculado = asignadoAActual;
-    if (accionDecision === "APROBADO") { estadoFinalCalculado = "Aprobada"; siguienteAsignadoCalculado = "Finalizado/Aprobado"; }
+    if (accionDecision === "APROBADO") {
+      if (stageIsReactivated) {
+        reactivatedStages = reactivatedStages.filter(function(stage) { return stage !== targetEtapa; });
+        if (reactivatedStages.length) {
+          estadoFinalCalculado = "En Revisión"; siguienteAsignadoCalculado = reactivatedStages[0];
+        } else {
+          var returnStage = String(solRow[correctionWorkflowMap.EtapaRevisionAnterior] || "").trim();
+          if (returnStage && returnStage !== targetEtapa) {
+            estadoFinalCalculado = "En Revisión"; siguienteAsignadoCalculado = returnStage;
+          } else {
+            estadoFinalCalculado = "Aprobada"; siguienteAsignadoCalculado = "Finalizado/Aprobado";
+          }
+        }
+      } else { estadoFinalCalculado = "Aprobada"; siguienteAsignadoCalculado = "Finalizado/Aprobado"; }
+    }
     else if (accionDecision === "RECHAZADO") { estadoFinalCalculado = "Rechazada"; siguienteAsignadoCalculado = "Finalizado/Rechazado"; }
     else if (accionDecision === "DEVUELTO_CORRECCION") { estadoFinalCalculado = "Requiere Corrección"; siguienteAsignadoCalculado = solRow[1] || "Solicitante"; }
     else if (accionDecision === "DERIVADO") { estadoFinalCalculado = "Derivada"; siguienteAsignadoCalculado = "Dirección/Comité"; }
@@ -14737,11 +14816,17 @@ function processWorkflowDecision(payload) {
       observacionesPublicas, nowISO, "", "", "", "", "", "2", callerRole, correlationId, "APPS_SCRIPT"];
     var appended = appendWorkflowDecisionAuditEvent_(decSheet, auditRow, callerId);
     var requestRowNumber = idx + 1;
+    var updatedSolRow = solRow.slice();
+    updatedSolRow[6] = estadoFinalCalculado;
+    updatedSolRow[7] = siguienteAsignadoCalculado;
+    if (observacionesPublicas) updatedSolRow[8] = observacionesPublicas;
+    updatedSolRow[10] = now;
+    updatedSolRow[correctionWorkflowMap.EtapasReactivadasJSON] = JSON.stringify(accionDecision === "RECHAZADO" ? [] : reactivatedStages);
+    if (!reactivatedStages.length && accionDecision === "APROBADO" && estadoFinalCalculado === "Aprobada") {
+      updatedSolRow[correctionWorkflowMap.EtapaRevisionAnterior] = "";
+    }
     try {
-      solSheet.getRange(requestRowNumber, 7).setValue(estadoFinalCalculado);
-      solSheet.getRange(requestRowNumber, 8).setValue(siguienteAsignadoCalculado);
-      if (observacionesPublicas) solSheet.getRange(requestRowNumber, 9).setValue(observacionesPublicas);
-      solSheet.getRange(requestRowNumber, 11).setValue(now);
+      solSheet.getRange(requestRowNumber, 1, 1, updatedSolRow.length).setValues([updatedSolRow]);
       if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
     } catch (stateError) {
       try { if (decSheet.getLastRow() >= appended.rowNumber) decSheet.deleteRow(appended.rowNumber); } catch (deleteError) { throw new Error("WORKFLOW_DECISION_COMPENSATION_FAILED"); }
@@ -20935,4 +21020,514 @@ function getInternalRoleAssignments(payload) {
   } catch (error) {
     return { status: "error", code: error.message || "INTERNAL_ROLE_ASSIGNMENTS_FAILED", message: error.message };
   }
+}
+
+
+
+function stableSerializeFormCorrection_(value) {
+  if (value === null || value === undefined) return "null";
+  if (Array.isArray(value)) return "[" + value.map(stableSerializeFormCorrection_).join(",") + "]";
+  if (typeof value === "object") return "{" + Object.keys(value).sort().map(function(key) {
+    return JSON.stringify(key) + ":" + stableSerializeFormCorrection_(value[key]);
+  }).join(",") + "}";
+  return JSON.stringify(value);
+}
+
+function parseFormCorrectionJsonArray_(value, errorCode) {
+  try {
+    var parsed = JSON.parse(String(value || "[]"));
+    if (!Array.isArray(parsed)) throw new Error(errorCode || "FORM_CORRECTION_JSON_INVALID");
+    return parsed;
+  } catch (_) { throw new Error(errorCode || "FORM_CORRECTION_JSON_INVALID"); }
+}
+
+function parseFormCorrectionJsonObject_(value, errorCode) {
+  try {
+    var parsed = typeof value === "string" ? JSON.parse(value || "{}") : value;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(errorCode || "FORM_CORRECTION_JSON_INVALID");
+    return parsed;
+  } catch (_) { throw new Error(errorCode || "FORM_CORRECTION_JSON_INVALID"); }
+}
+
+function buildFormCorrectionDefinitionIndex_(definitionJSON, requirementsJSON) {
+  var definition = parseInstitutionalFormDefinition_(definitionJSON || "{}");
+  var sections = Array.isArray(definition.secciones) ? definition.secciones :
+    (Array.isArray(definition.sections) ? definition.sections : []);
+  var fields = Object.create(null), sectionFields = Object.create(null), documents = Object.create(null);
+  sections.forEach(function(section) {
+    var sectionId = String(section.id || section.seccionId || section.codigo || "").trim();
+    var sectionFieldList = Array.isArray(section.campos) ? section.campos : (Array.isArray(section.fields) ? section.fields : []);
+    var ids = [];
+    sectionFieldList.forEach(function(field) {
+      var id = String(field.id || field.campoId || "").trim();
+      if (!id) throw new Error("FORM_CORRECTION_FIELD_ID_REQUIRED");
+      if (fields[id]) throw new Error("FORM_CORRECTION_FIELD_ID_DUPLICATE");
+      fields[id] = { id: id, label: String(field.label || field.etiqueta || field.nombre || id), type: String(field.type || field.tipo || "text"), sectionId: sectionId };
+      ids.push(id);
+    });
+    if (sectionId) {
+      if (sectionFields[sectionId]) throw new Error("FORM_CORRECTION_SECTION_ID_DUPLICATE");
+      sectionFields[sectionId] = ids;
+    }
+  });
+  if (Array.isArray(definition.campos)) definition.campos.forEach(function(field) {
+    var id = String(field.id || field.campoId || "").trim();
+    if (!id) throw new Error("FORM_CORRECTION_FIELD_ID_REQUIRED");
+    if (fields[id]) throw new Error("FORM_CORRECTION_FIELD_ID_DUPLICATE");
+    fields[id] = { id: id, label: String(field.label || field.etiqueta || id), type: String(field.type || field.tipo || "text"), sectionId: "" };
+  });
+  var requirements = [];
+  try { requirements = JSON.parse(String(requirementsJSON || "[]")); } catch (_) { throw new Error("FORM_CORRECTION_DOCUMENT_SCHEMA_INVALID"); }
+  if (!Array.isArray(requirements)) throw new Error("FORM_CORRECTION_DOCUMENT_SCHEMA_INVALID");
+  requirements.forEach(function(item) {
+    var id = String(item.documentoId || item.id || item.codigo || "").trim();
+    if (!id) throw new Error("FORM_CORRECTION_DOCUMENT_ID_REQUIRED");
+    if (documents[id]) throw new Error("FORM_CORRECTION_DOCUMENT_ID_DUPLICATE");
+    documents[id] = { id: id, label: String(item.nombre || item.label || item.titulo || id), mimeTypes: item.mimeTypes || item.tiposPermitidos || [] };
+  });
+  return { definition: definition, fields: fields, sections: sectionFields, documents: documents };
+}
+
+function getFormCorrectionSnapshot_(row, map) {
+  var responses = parseFormCorrectionJsonObject_(row[map.RespuestasFormularioJSON], "FORM_CORRECTION_RESPONSE_SNAPSHOT_INVALID");
+  var observations = parseFormCorrectionJsonArray_(row[map.ObservacionesCamposJSON], "FORM_CORRECTION_OBSERVATIONS_INVALID");
+  var history = parseFormCorrectionJsonArray_(row[map.HistorialRespuestasJSON], "FORM_CORRECTION_HISTORY_INVALID");
+  var stages = parseFormCorrectionJsonArray_(row[map.EtapasReactivadasJSON], "FORM_CORRECTION_STAGES_INVALID");
+  return { responses: responses, observations: observations, history: history, stages: stages,
+    version: Number(row[map.VersionRespuestas]) || 0 };
+}
+
+function getFormCorrectionAuditSnapshot_(ss, solicitudId, actorId) {
+  var sheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
+  var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: actorId }, true);
+  if (!integrity || integrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
+  var rows = sheet.getDataRange().getValues().slice(1).filter(function(row) {
+    return String(row[1] || "").trim() === solicitudId &&
+      ["DEVUELTO_CORRECCION", "SUBSANACION_ENVIADA", "SUBSANACION_CAMPO_VALIDADA", "SUBSANACION_CAMPO_NO_SUBSANADA"].indexOf(String(row[4] || "").trim()) !== -1;
+  });
+  if (!rows.length) return null;
+  var latest = rows[rows.length - 1], parsed;
+  try { parsed = JSON.parse(String(latest[5] || "{}")); } catch (_) { throw new Error("CORRECTION_AUDIT_SNAPSHOT_INVALID"); }
+  return parsed && parsed.snapshot ? parsed.snapshot : null;
+}
+
+function assertFormCorrectionAuditSnapshot_(ss, solicitudId, actorId, snapshot) {
+  var audited = getFormCorrectionAuditSnapshot_(ss, solicitudId, actorId);
+  if (!audited) {
+    if (snapshot.observations.length) throw new Error("CORRECTION_AUDIT_SNAPSHOT_MISSING");
+    return;
+  }
+  if (Number(audited.versionRespuestas) !== snapshot.version ||
+      String(audited.respuestasHash || "") !== computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.responses)) ||
+      String(audited.historialHash || "") !== computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.history)) ||
+      String(audited.observacionesCamposJSON || "") !== JSON.stringify(snapshot.observations)) {
+    throw new Error("CORRECTION_AUDIT_SNAPSHOT_MISMATCH");
+  }
+}
+
+function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
+  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var solicitudId = String(requestRow[map.SolicitudID] || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  var selfRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "TUTOR", "RESPONSABLE"];
+  if (mode === "REVIEW" || (mode === "READ" && selfRoles.indexOf(normalizedRole) === -1)) {
+    if (selfRoles.indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
+    var scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, requestRow, mode === "READ" ? "READ" : "UPDATE");
+    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    var permission = assertUserDocumentOperationPermission_(p, mode === "READ" ? "READ_HISTORY" : "APPROVE", {
+      legacyAction: mode === "READ" ? "getFormCorrectionContext" : "requestFormCorrectionStep",
+      spreadsheet: ss, documentId: solicitudId, category: "FORMULARIO_INSTITUCIONAL",
+      sensitivity: "*", departmentId: String(scope.departmentId || scope.resourceDepartmentId || "*"),
+      relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
+    });
+    if (!permission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+    return { actorId: actorId, role: role, scope: scope, accessType: "DEPARTMENT" };
+  }
+  if (selfRoles.indexOf(normalizedRole) === -1) throw new Error("AUTH_PERMISSION_DENIED");
+  var studentId = String(requestRow[map.EstudianteID] || "").trim();
+  var submitter = resolveVerifiedRequestSubmitter_(p, studentId, true, "permisoDocumental");
+  if (String(requestRow[map.UserId] || "").trim() !== submitter.userId ||
+      String(requestRow[map.EstudianteID] || "").trim() !== submitter.estudianteId) throw new Error("RESOURCE_NOT_FOUND");
+  var relationship = ["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "SELF";
+  var selfPermission = assertUserDocumentOperationPermission_(p, mode === "READ" ? "READ_METADATA" : "UPLOAD", {
+    legacyAction: mode === "READ" ? "getFormCorrectionContext" : "submitFormCorrectionRevision",
+    spreadsheet: ss, documentId: solicitudId, category: "FORMULARIO_INSTITUCIONAL",
+    sensitivity: "*", departmentId: "*", relationship: relationship
+  });
+  if (!selfPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+  return { actorId: actorId, role: role, submitter: submitter, accessType: relationship };
+}
+
+function findFormCorrectionRequest_(sheet, map, solicitudId) {
+  var rows = sheet.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId) matches.push({ row: rows[i], index: i });
+  }
+  if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUA" : "SOLICITUD_NOT_FOUND");
+  return matches[0];
+}
+
+function getFormCorrectionContext(payload) {
+  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  if (!solicitudId) throw new Error("SOLICITUD_ID_REQUIRED");
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("FORM_CORRECTION_LOCKED");
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("SolicitudesTramites");
+    if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var map = ensurePhysicalRequestMetadataSchema_(sheet), found = findFormCorrectionRequest_(sheet, map, solicitudId);
+    validateSubsanacionPermissions(p, ss, found.row, map, "READ");
+    if (!String(found.row[map.FormID] || "").trim()) throw new Error("FORM_CORRECTION_NOT_AVAILABLE");
+    var snapshot = getFormCorrectionSnapshot_(found.row, map);
+    assertFormCorrectionAuditSnapshot_(ss, solicitudId, String(p._verifiedUserId || "").trim(), snapshot);
+    var decisionSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
+    var decisions = decisionSheet.getDataRange().getValues().slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; });
+    var approvedStages = [];
+    decisions.forEach(function(row) {
+      if (String(row[4] || "").trim() === "APROBADO" && approvedStages.indexOf(String(row[2] || "").trim()) === -1) approvedStages.push(String(row[2] || "").trim());
+    });
+    return { status: "success", solicitudId: solicitudId, estado: String(found.row[map.Estado] || ""),
+      formId: String(found.row[map.FormID] || ""), versionFormulario: String(found.row[map.VersionFormulario] || ""),
+      versionRespuestas: snapshot.version, definicionJSON: String(found.row[map.DefinicionFormularioJSON] || "{}"),
+      requisitosDocumentalesJSON: String(found.row[map.RequisitosDocumentalesJSON] || "[]"),
+      respuestasFormularioJSON: snapshot.responses, observacionesCampos: snapshot.observations,
+      historialRespuestas: snapshot.history, etapasAprobadas: approvedStages, etapasReactivadas: snapshot.stages,
+      fechaLimiteSubsanacion: found.row[map.FechaLimiteSubsanacion] || "",
+      etapaRevisionAnterior: String(found.row[map.EtapaRevisionAnterior] || "") };
+  } finally { lock.releaseLock(); }
+}
+
+function requestFormCorrectionStep(payload) {
+  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  if (!solicitudId) throw new Error("SOLICITUD_ID_REQUIRED");
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error("FORM_CORRECTION_LOCKED");
+  var response = null, notification = null;
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("SolicitudesTramites");
+    if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var map = ensurePhysicalRequestMetadataSchema_(sheet), found = findFormCorrectionRequest_(sheet, map, solicitudId);
+    var access = validateSubsanacionPermissions(p, ss, found.row, map, "REVIEW");
+    var row = found.row.slice(), state = String(row[map.Estado] || "").trim();
+    if (!String(row[map.FormID] || "").trim()) throw new Error("FORM_CORRECTION_NOT_AVAILABLE");
+    if (["Aprobada", "Rechazada", "Cancelada"].indexOf(state) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
+    var current = getFormCorrectionSnapshot_(row, map);
+    if (current.observations.some(function(item) { return String(item.estado || "") !== "Validada"; })) throw new Error("CORRECTION_ALREADY_OPEN");
+    var deadlineRaw = String(p.fechaLimiteSubsanacion || p.fechaLimite || "").trim();
+    var deadline = deadlineRaw ? new Date(deadlineRaw) : null;
+    if (!deadline || isNaN(deadline.getTime()) || deadline.getTime() <= Date.now()) throw new Error("CORRECTION_DEADLINE_REQUIRED");
+    var index = buildFormCorrectionDefinitionIndex_(row[map.DefinicionFormularioJSON], row[map.RequisitosDocumentalesJSON]);
+    var rawObservations = Array.isArray(p.observacionesCampos) ? p.observacionesCampos.slice() : [];
+    if (!rawObservations.length) {
+      var generalText = String(p.observacionesPublicas || p.observacionesInternas || p.motivo || "").trim();
+      if (!generalText) throw new Error("CORRECTION_OBSERVATION_REQUIRED");
+      rawObservations.push({ tipo: "GENERAL", motivo: generalText, instruccion: String(p.instruccion || generalText) });
+    }
+    if (rawObservations.length > 30) throw new Error("CORRECTION_OBSERVATION_LIMIT");
+    var decisionsSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
+    var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: access.actorId }, true);
+    if (!integrity || integrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
+    var decisions = decisionsSheet.getDataRange().getValues().slice(1).filter(function(item) { return String(item[1] || "").trim() === solicitudId; });
+    var approvedStages = [];
+    decisions.forEach(function(item) {
+      if (String(item[4] || "").trim() === "APROBADO" && approvedStages.indexOf(String(item[2] || "").trim()) === -1) approvedStages.push(String(item[2] || "").trim());
+    });
+    var observations = [], reactivated = current.stages.slice(), now = new Date(), nowISO = now.toISOString();
+    rawObservations.forEach(function(raw) {
+      var type = String(raw.tipo || (raw.documentoId ? "DOCUMENTO" : (raw.seccionId ? "SECCION" : (raw.campoId ? "CAMPO" : "GENERAL")))).trim().toUpperCase();
+      var fieldId = String(raw.campoId || "").trim(), sectionId = String(raw.seccionId || "").trim(), documentId = String(raw.documentoId || "").trim();
+      var reason = String(raw.motivo || "").trim().slice(0, 2000), instruction = String(raw.instruccion || "").trim().slice(0, 2000);
+      if (!reason || !instruction) throw new Error("CORRECTION_REASON_AND_INSTRUCTION_REQUIRED");
+      var fieldIds = [], oldValue = null;
+      if (type === "CAMPO") {
+        if (!fieldId || !index.fields[fieldId]) throw new Error("CORRECTION_FIELD_NOT_FOUND");
+        fieldIds = [fieldId]; oldValue = current.responses[fieldId];
+      } else if (type === "SECCION") {
+        if (!sectionId || !index.sections[sectionId] || !index.sections[sectionId].length) throw new Error("CORRECTION_SECTION_NOT_FOUND");
+        fieldIds = index.sections[sectionId].slice();
+        oldValue = {}; fieldIds.forEach(function(id) { oldValue[id] = current.responses[id]; });
+      } else if (type === "DOCUMENTO") {
+        if (!documentId || !index.documents[documentId]) throw new Error("CORRECTION_DOCUMENT_NOT_FOUND");
+        var evidence = getEvidenceRecordsForRequest_(ss, solicitudId, true).filter(function(item) { return String(item.EvidenciaGrupoID || "") === documentId; });
+        oldValue = evidence.map(function(item) { return { evidenciaId: item.EvidenciaID, version: item.VersionNumero, sha256: item.SHA256, nombre: item.NombreOriginal, mimeType: item.MimeType, sizeBytes: item.SizeBytes }; });
+      } else if (type === "GENERAL") {
+        fieldId = ""; sectionId = ""; documentId = ""; oldValue = null;
+      } else throw new Error("CORRECTION_OBSERVATION_TYPE_INVALID");
+      var impact = String(raw.impactoAprobacion || (type === "GENERAL" ? "MENOR" : "SUSTANTIVO")).trim().toUpperCase();
+      if (["MENOR", "SUSTANTIVO"].indexOf(impact) === -1) throw new Error("CORRECTION_IMPACT_INVALID");
+      var affected = Array.isArray(raw.etapasAfectadas) ? raw.etapasAfectadas.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
+      if (impact === "MENOR" || type === "GENERAL") affected = [];
+      else if (approvedStages.length) {
+        if (!affected.length) throw new Error("CORRECTION_AFFECTED_STAGES_REQUIRED");
+        if (affected.some(function(stage) { return approvedStages.indexOf(stage) === -1; })) throw new Error("CORRECTION_AFFECTED_STAGE_INVALID");
+      } else affected = [];
+      affected.forEach(function(stage) { if (reactivated.indexOf(stage) === -1) reactivated.push(stage); });
+      observations.push({ observacionId: "OBS-" + Utilities.getUuid(), tipo: type, campoId: fieldId,
+        seccionId: sectionId, documentoId: documentId, campoIds: fieldIds, valorAnterior: oldValue,
+        motivo: reason, instruccion: instruction, impactoAprobacion: impact, etapasAfectadas: affected,
+        revisorUserId: access.actorId, revisorRole: access.role, fechaSolicitud: nowISO,
+        fechaLimite: deadline.toISOString(), estado: "Pendiente", versionBase: current.version });
+    });
+    var updated = row.slice(), previousStage = String(row[map.EtapaRevisionAnterior] || row[map.AsignadoA] || "Secretaría/Orientación");
+    updated[map.ObservacionesCamposJSON] = JSON.stringify(observations);
+    updated[map.EtapasReactivadasJSON] = JSON.stringify(reactivated);
+    updated[map.EtapaRevisionAnterior] = previousStage;
+    updated[map.FechaLimiteSubsanacion] = deadline.toISOString();
+    updated[map.Estado] = "Requiere_Informacion";
+    updated[map.AsignadoA] = String(row[map.UserId] || "");
+    updated[map.ObservacionesAdmin] = String(p.observacionesPublicas || observations.map(function(item) { return item.instruccion; }).join(" | ")).slice(0, 2000);
+    updated[map.FechaResolucion] = "";
+    var snapshot = { versionRespuestas: current.version, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(current.responses)),
+      historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(current.history)), observacionesCamposJSON: updated[map.ObservacionesCamposJSON] };
+    var decisionId = "DEC-" + Utilities.getUuid(), correlationId = String(p.correlationId || ("CORR-" + Utilities.getUuid()));
+    var auditRow = [decisionId, solicitudId, "Subsanacion", access.actorId, "DEVUELTO_CORRECCION",
+      JSON.stringify({ type: "CORRECTION_REQUEST", snapshot: snapshot, observacionesCampos: observations }),
+      String(p.observacionesPublicas || observations.map(function(item) { return item.instruccion; }).join(" | ")).slice(0, 2000),
+      nowISO, "", "", "", "", "", "2", access.role, correlationId, "APPS_SCRIPT"];
+    var appended = appendWorkflowDecisionAuditEvent_(decisionsSheet, auditRow, access.actorId);
+    try {
+      sheet.getRange(found.index + 1, 1, 1, updated.length).setValues([updated]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    } catch (writeError) {
+      try { decisionsSheet.deleteRow(appended.rowNumber); } catch (_) { throw new Error("CORRECTION_AUDIT_COMPENSATION_FAILED"); }
+      try { saveWorkflowDecisionAuditCheckpoint_(verifyWorkflowDecisionAuditRows_(decisionsSheet.getDataRange().getValues().slice(1)), appended.checkpointBefore.updatedBy || access.actorId); } catch (_) { throw new Error("CORRECTION_AUDIT_CHECKPOINT_COMPENSATION_FAILED"); }
+      throw writeError;
+    }
+    response = { status: "success", solicitudId: solicitudId, decisionId: decisionId,
+      estado: "Requiere_Informacion", fechaLimiteSubsanacion: deadline.toISOString(), observacionesCampos: observations,
+      etapasReactivadas: reactivated, message: "Subsanación solicitada; solo los campos observados podrán modificarse." };
+    notification = { solicitudId: solicitudId, decisionId: decisionId, destinatarioUserId: String(row[map.UserId] || ""),
+      estado: "Requiere_Informacion", observacionesPublicas: String(p.observacionesPublicas || observations.map(function(item) { return item.instruccion; }).join(" | ")).slice(0, 2000),
+      fechaLimite: deadline.toISOString() };
+  } finally { lock.releaseLock(); }
+  if (notification) {
+    try { response.notificacion = dispatchWorkflowStatusNotification_(notification); }
+    catch (error) { response.notificacion = { status: "error", code: "WORKFLOW_NOTIFICATION_FAILED" }; }
+  }
+  return response;
+}
+
+function submitFormCorrectionRevision(payload) {
+  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  var idempotencyKey = String(p.idempotencyKey || "").trim();
+  if (!solicitudId || !idempotencyKey || idempotencyKey.length > 180) throw new Error("CORRECTION_SUBMISSION_IDENTITY_REQUIRED");
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), requestSheet = ss.getSheetByName("SolicitudesTramites");
+  if (!requestSheet) throw new Error("SOLICITUD_NOT_FOUND");
+  var map = ensurePhysicalRequestMetadataSchema_(requestSheet), preflight = findFormCorrectionRequest_(requestSheet, map, solicitudId);
+  var preflightAccess = validateSubsanacionPermissions(p, ss, preflight.row, map, "SUBMIT");
+  var preflightSnapshot = getFormCorrectionSnapshot_(preflight.row, map);
+  var definitionIndex = buildFormCorrectionDefinitionIndex_(preflight.row[map.DefinicionFormularioJSON], preflight.row[map.RequisitosDocumentalesJSON]);
+  var newResponses = parseFormCorrectionJsonObject_(p.respuestasFormularioJSON || preflightSnapshot.responses, "FORM_CORRECTION_RESPONSE_SNAPSHOT_INVALID");
+  var allowedFields = Object.create(null), allowedDocuments = Object.create(null);
+  preflightSnapshot.observations.forEach(function(item) {
+    if (["Pendiente", "No_Subsanada"].indexOf(String(item.estado || "")) === -1) return;
+    (item.campoIds || []).forEach(function(id) { allowedFields[String(id)] = true; });
+    if (item.tipo === "CAMPO" && item.campoId) allowedFields[item.campoId] = true;
+    if (item.tipo === "DOCUMENTO" && item.documentoId) allowedDocuments[item.documentoId] = true;
+  });
+  var keys = Object.keys(preflightSnapshot.responses).concat(Object.keys(newResponses)).filter(function(key, index, all) { return all.indexOf(key) === index; });
+  var changedFields = keys.filter(function(key) {
+    return stableSerializeFormCorrection_(preflightSnapshot.responses[key]) !== stableSerializeFormCorrection_(newResponses[key]);
+  });
+  changedFields.forEach(function(key) {
+    if (!definitionIndex.fields[key]) throw new Error("FORM_CORRECTION_FIELD_NOT_FOUND");
+    if (!allowedFields[key]) throw new Error("FORM_CORRECTION_FIELD_LOCKED");
+  });
+  var inputs = Array.isArray(p.adjuntos) ? p.adjuntos : [];
+  if (inputs.some(function(item) { return !item || !allowedDocuments[String(item.evidenciaGrupoId || "")]; })) throw new Error("FORM_CORRECTION_DOCUMENT_LOCKED");
+  if (!changedFields.length && !inputs.length && !String(p.respuestaGeneral || "").trim()) throw new Error("CORRECTION_NO_CHANGES");
+  var attachmentRecords = [];
+  try {
+    inputs.forEach(function(item) {
+      var groupId = String(item.evidenciaGrupoId || "").trim();
+      if (!item.data || !groupId) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
+      var attachment = createPrivateRequestAttachmentWithIntegrity_(item.data, item.nombre || item.fileName, "Tramites_Adjuntos_Privados_v1");
+      if (!attachment) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
+      attachmentRecords.push({ evidenciaGrupoId: groupId, attachment: attachment });
+    });
+    if (new Set(attachmentRecords.map(function(item) { return item.evidenciaGrupoId; })).size !== attachmentRecords.length) throw new Error("EVIDENCE_ATTACHMENT_GROUP_DUPLICATE");
+  } catch (uploadError) {
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "formCorrectionUploadRollback"); });
+    throw uploadError;
+  }
+  var lock = LockService.getScriptLock(), newEvidence = [], priorEvidence = [], appended = null, committed = false, response = null, notification = null;
+  if (!lock.tryLock(15000)) {
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "formCorrectionLockTimeout"); });
+    throw new Error("FORM_CORRECTION_LOCKED");
+  }
+  try {
+    var lockedMap = ensurePhysicalRequestMetadataSchema_(requestSheet), locked = findFormCorrectionRequest_(requestSheet, lockedMap, solicitudId);
+    var access = validateSubsanacionPermissions(p, ss, locked.row, lockedMap, "SUBMIT");
+    var row = locked.row.slice(), current = getFormCorrectionSnapshot_(row, lockedMap);
+    if (Number(p.versionRespuestas) !== current.version) throw new Error("CORRECTION_VERSION_CONFLICT");
+    if (["Requiere_Informacion", "Requiere Corrección", "Requiere Correccion"].indexOf(String(row[lockedMap.Estado] || "")) === -1) throw new Error("CORRECTION_NOT_REQUESTED");
+    assertFormCorrectionAuditSnapshot_(ss, solicitudId, access.actorId, current);
+    var lockedDefinition = buildFormCorrectionDefinitionIndex_(row[lockedMap.DefinicionFormularioJSON], row[lockedMap.RequisitosDocumentalesJSON]);
+    var lockedKeys = Object.keys(current.responses).concat(Object.keys(newResponses)).filter(function(key, index, all) { return all.indexOf(key) === index; });
+    var lockedChanges = lockedKeys.filter(function(key) { return stableSerializeFormCorrection_(current.responses[key]) !== stableSerializeFormCorrection_(newResponses[key]); });
+    lockedChanges.forEach(function(key) {
+      if (!lockedDefinition.fields[key] || !allowedFields[key]) throw new Error("FORM_CORRECTION_FIELD_LOCKED");
+    });
+    if (inputs.some(function(item) { return !allowedDocuments[String(item.evidenciaGrupoId || "")]; })) throw new Error("FORM_CORRECTION_DOCUMENT_LOCKED");
+    priorEvidence = getEvidenceRecordsForRequest_(ss, solicitudId, false);
+    attachmentRecords.forEach(function(item) {
+      newEvidence.push(registerDocumentEvidence_(ss, { solicitudId: solicitudId, evidenciaGrupoId: item.evidenciaGrupoId,
+        userId: String(row[lockedMap.UserId] || ""), attachment: item.attachment,
+        nombreOriginal: item.attachment.file.getName(), tipoEvidencia: String(row[lockedMap.TipoTramite] || "FORMULARIO_INSTITUCIONAL"),
+        correlationId: String(p.correlationId || idempotencyKey) }));
+    });
+    var now = new Date(), nowISO = now.toISOString(), newVersion = current.version + 1;
+    var history = current.history.slice();
+    if (!history.some(function(item) { return Number(item.version) === current.version; })) {
+      history.push({ version: current.version, fecha: nowISO, actorUserId: access.actorId, respuestasJSON: current.responses });
+    }
+    history.push({ version: newVersion, fecha: nowISO, actorUserId: access.actorId, respuestasJSON: newResponses });
+    var observations = current.observations.map(function(item) {
+      var copy = JSON.parse(JSON.stringify(item));
+      var itemFields = copy.campoIds || (copy.campoId ? [copy.campoId] : []);
+      var changedForItem = itemFields.filter(function(id) { return lockedChanges.indexOf(id) !== -1; });
+      var newEvidenceForItem = newEvidence.filter(function(record) { return String(record.EvidenciaGrupoID || "") === String(copy.documentoId || ""); });
+      if (changedForItem.length || newEvidenceForItem.length || (copy.tipo === "GENERAL" && String(p.respuestaGeneral || "").trim())) {
+        copy.estado = "Corregida"; copy.fechaCorreccion = nowISO; copy.actorCorreccion = access.actorId; copy.versionCorreccion = newVersion;
+        if (changedForItem.length) { copy.campoIdsCorregidos = changedForItem; copy.valorNuevo = {}; changedForItem.forEach(function(id) { copy.valorNuevo[id] = newResponses[id]; }); }
+        if (newEvidenceForItem.length) copy.evidenciaNueva = newEvidenceForItem.map(function(item) { return { evidenciaId: item.EvidenciaID, version: item.VersionNumero, sha256: item.SHA256 }; });
+        if (copy.tipo === "GENERAL") copy.respuestaSolicitante = String(p.respuestaGeneral || "").trim().slice(0, 2000);
+      }
+      return copy;
+    });
+    var hasStudentPending = observations.some(function(item) { return ["Pendiente", "No_Subsanada"].indexOf(String(item.estado || "")) !== -1; });
+    var state = hasStudentPending ? "Requiere_Informacion" : "En Revisión";
+    var stages = current.stages.slice();
+    var assigned = hasStudentPending ? String(row[lockedMap.UserId] || "") :
+      (stages.length ? stages[0] : String(row[lockedMap.EtapaRevisionAnterior] || "Secretaría/Orientación"));
+    var updated = row.slice();
+    updated[lockedMap.RespuestasFormularioJSON] = JSON.stringify(newResponses);
+    updated[lockedMap.VersionRespuestas] = newVersion;
+    updated[lockedMap.HistorialRespuestasJSON] = JSON.stringify(history);
+    updated[lockedMap.ObservacionesCamposJSON] = JSON.stringify(observations);
+    updated[lockedMap.Estado] = state; updated[lockedMap.AsignadoA] = assigned;
+    updated[lockedMap.FechaResolucion] = ""; updated[lockedMap.UltimaSubsanacionIdempotencyKey] = idempotencyKey;
+    var currentEvidence = getEvidenceRecordsForRequest_(ss, solicitudId, true);
+    if (newEvidence.length) {
+      currentEvidence.sort(function(a, b) { return String(a.EvidenciaGrupoID || "").localeCompare(String(b.EvidenciaGrupoID || "")); });
+      var primary = currentEvidence.find(function(item) { return String(item.EvidenciaGrupoID || "") === "ADJUNTO-1"; }) || currentEvidence[0];
+      updated[lockedMap.EvidenciaIDsJSON] = JSON.stringify(currentEvidence.map(function(item) { return String(item.EvidenciaID); }));
+      updated[lockedMap.AdjuntoUrl] = String(primary.DriveFileID || "");
+      updated[lockedMap.AdjuntoSHA256] = String(primary.SHA256 || "");
+      updated[lockedMap.AdjuntoVersion] = Number(primary.VersionNumero || 0);
+      updated[lockedMap.AdjuntoSizeBytes] = Number(primary.SizeBytes || 0);
+      updated[lockedMap.AdjuntoMimeType] = String(primary.MimeType || "");
+      updated[lockedMap.AdjuntoFechaRecepcion] = String(primary.FechaRecepcionISO || "");
+      updated[lockedMap.AdjuntoIntegridadEstado] = "VERIFICADO";
+    }
+    var snapshot = { versionRespuestas: newVersion, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(newResponses)),
+      historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(history)), observacionesCamposJSON: updated[lockedMap.ObservacionesCamposJSON] };
+    var decisionSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
+    var auditIntegrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: access.actorId }, true);
+    if (!auditIntegrity || auditIntegrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
+    var decisionId = "DEC-" + Utilities.getUuid(), correlationId = String(p.correlationId || ("CORR-" + Utilities.getUuid()));
+    var auditRow = [decisionId, solicitudId, "Subsanacion", access.actorId, "SUBSANACION_ENVIADA",
+      JSON.stringify({ type: "CORRECTION_SUBMISSION", snapshot: snapshot, versionAnterior: current.version,
+        respuestasAnteriores: current.responses, respuestasNuevas: newResponses, camposModificados: lockedChanges,
+        respuestaGeneral: String(p.respuestaGeneral || "").slice(0, 2000), evidenciaNueva: newEvidence.map(function(item) { return item.EvidenciaID; }) }),
+      "Subsanación enviada por el solicitante.", nowISO, "", "", "", "", "", "2", access.role, correlationId, "APPS_SCRIPT"];
+    appended = appendWorkflowDecisionAuditEvent_(decisionSheet, auditRow, access.actorId);
+    try {
+      requestSheet.getRange(locked.index + 1, 1, 1, updated.length).setValues([updated]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    } catch (writeError) {
+      try { decisionSheet.deleteRow(appended.rowNumber); } catch (_) { throw new Error("CORRECTION_AUDIT_COMPENSATION_FAILED"); }
+      try { saveWorkflowDecisionAuditCheckpoint_(verifyWorkflowDecisionAuditRows_(decisionSheet.getDataRange().getValues().slice(1)), appended.checkpointBefore.updatedBy || access.actorId); } catch (_) { throw new Error("CORRECTION_AUDIT_CHECKPOINT_COMPENSATION_FAILED"); }
+      throw writeError;
+    }
+    committed = true;
+    response = { status: "success", solicitudId: solicitudId, versionRespuestas: newVersion,
+      estado: state, observacionesCampos: observations, evidenciaIds: newEvidence.map(function(item) { return item.EvidenciaID; }),
+      message: "Subsanación registrada en la solicitud original; se conservó el historial de versiones." };
+    notification = { solicitudId: solicitudId, decisionId: decisionId, destinatarioUserId: String(row[lockedMap.AsignadoA] || row[lockedMap.UserId] || ""),
+      estado: state, observacionesPublicas: "Se recibió una nueva versión de subsanación.", fechaLimite: String(row[lockedMap.FechaLimiteSubsanacion] || "") };
+  } catch (error) {
+    if (appended && !committed) {
+      try { var decisionSheetRollback = ss.getSheetByName("RevisionesDecisionesTramite"); decisionSheetRollback.deleteRow(appended.rowNumber); saveWorkflowDecisionAuditCheckpoint_(verifyWorkflowDecisionAuditRows_(decisionSheetRollback.getDataRange().getValues().slice(1)), appended.checkpointBefore.updatedBy || String(p._verifiedUserId || "")); } catch (_) {}
+    }
+    newEvidence.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "FORM_CORRECTION_ROLLBACK"); });
+    priorEvidence.forEach(function(item) {
+      try {
+        var evidenceSchema = ensureEvidenceDocumentSchema_(ss);
+        var evidenceRows = evidenceSchema.sheet.getDataRange().getValues();
+        for (var i = 1; i < evidenceRows.length; i++) {
+          if (String(evidenceRows[i][evidenceSchema.map.EvidenciaID] || "") === String(item.EvidenciaID || "")) {
+            evidenceSchema.sheet.getRange(i + 1, evidenceSchema.map.Estado + 1).setValue(item.Estado);
+            evidenceSchema.sheet.getRange(i + 1, evidenceSchema.map.EsVersionActual + 1).setValue(item.EsVersionActual);
+          }
+        }
+      } catch (_) {}
+    });
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "FORM_CORRECTION_ROLLBACK"); });
+    throw error;
+  } finally { lock.releaseLock(); }
+  if (notification) {
+    try { response.notificacion = dispatchWorkflowStatusNotification_(notification); }
+    catch (_) { response.notificacion = { status: "error", code: "WORKFLOW_NOTIFICATION_FAILED" }; }
+  }
+  return response;
+}
+
+function reviewFormCorrectionObservation(payload) {
+  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  var observationId = String(p.observacionId || "").trim(), decision = String(p.decision || "").trim().toUpperCase();
+  if (!solicitudId || !observationId || ["ACEPTAR", "RECHAZAR"].indexOf(decision) === -1) throw new Error("CORRECTION_REVIEW_INPUT_INVALID");
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error("FORM_CORRECTION_LOCKED");
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("SolicitudesTramites");
+    if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var map = ensurePhysicalRequestMetadataSchema_(sheet), found = findFormCorrectionRequest_(sheet, map, solicitudId);
+    var access = validateSubsanacionPermissions(p, ss, found.row, map, "REVIEW");
+    var row = found.row.slice(), snapshot = getFormCorrectionSnapshot_(row, map);
+    assertFormCorrectionAuditSnapshot_(ss, solicitudId, access.actorId, snapshot);
+    var index = snapshot.observations.findIndex(function(item) { return String(item.observacionId || "") === observationId; });
+    if (index < 0) throw new Error("CORRECTION_OBSERVATION_NOT_FOUND");
+    var observation = snapshot.observations[index];
+    if (String(observation.estado || "") !== "Corregida") throw new Error("CORRECTION_OBSERVATION_NOT_READY_FOR_REVIEW");
+    var now = new Date(), nowISO = now.toISOString();
+    observation.estado = decision === "ACEPTAR" ? "Validada" : "No_Subsanada";
+    observation.fechaRevision = nowISO; observation.revisorValidacionId = access.actorId;
+    observation.revisorValidacionRole = access.role;
+    observation.observacionRevision = String(p.observacionRevision || "").trim().slice(0, 2000);
+    var hasStudentPending = snapshot.observations.some(function(item) { return ["Pendiente", "No_Subsanada"].indexOf(String(item.estado || "")) !== -1; });
+    var hasReviewerPending = snapshot.observations.some(function(item) { return String(item.estado || "") === "Corregida"; });
+    var allValidated = snapshot.observations.length > 0 && snapshot.observations.every(function(item) { return String(item.estado || "") === "Validada"; });
+    var state = hasStudentPending ? "Requiere_Informacion" : "En Revisión";
+    var assigned = hasStudentPending ? String(row[map.UserId] || "") :
+      (snapshot.stages.length ? snapshot.stages[0] : String(row[map.EtapaRevisionAnterior] || "Secretaría/Orientación"));
+    if (hasReviewerPending) { state = "En Revisión"; assigned = String(row[map.EtapaRevisionAnterior] || assigned); }
+    var updated = row.slice();
+    updated[map.ObservacionesCamposJSON] = JSON.stringify(snapshot.observations);
+    updated[map.Estado] = state; updated[map.AsignadoA] = assigned;
+    updated[map.FechaResolucion] = "";
+    var updatedSnapshot = { versionRespuestas: snapshot.version, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.responses)),
+      historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(snapshot.history)), observacionesCamposJSON: updated[map.ObservacionesCamposJSON] };
+    var decisionsSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
+    var decisionId = "DEC-" + Utilities.getUuid(), correlationId = String(p.correlationId || ("CORR-" + Utilities.getUuid()));
+    var action = decision === "ACEPTAR" ? "SUBSANACION_CAMPO_VALIDADA" : "SUBSANACION_CAMPO_NO_SUBSANADA";
+    var auditRow = [decisionId, solicitudId, "Subsanacion", access.actorId, action,
+      JSON.stringify({ type: "CORRECTION_REVIEW", snapshot: updatedSnapshot, observacionId: observationId,
+        estadoObservacion: observation.estado, observacionRevision: observation.observacionRevision }),
+      observation.observacionRevision, nowISO, "", "", "", "", "", "2", access.role, correlationId, "APPS_SCRIPT"];
+    var appended = appendWorkflowDecisionAuditEvent_(decisionsSheet, auditRow, access.actorId);
+    try {
+      sheet.getRange(found.index + 1, 1, 1, updated.length).setValues([updated]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    } catch (writeError) {
+      try { decisionsSheet.deleteRow(appended.rowNumber); } catch (_) { throw new Error("CORRECTION_AUDIT_COMPENSATION_FAILED"); }
+      try { saveWorkflowDecisionAuditCheckpoint_(verifyWorkflowDecisionAuditRows_(decisionsSheet.getDataRange().getValues().slice(1)), appended.checkpointBefore.updatedBy || access.actorId); } catch (_) { throw new Error("CORRECTION_AUDIT_CHECKPOINT_COMPENSATION_FAILED"); }
+      throw writeError;
+    }
+    return { status: "success", solicitudId: solicitudId, observacionId: observationId, estadoObservacion: observation.estado,
+      estadoSolicitud: state, asignadoA: assigned, todasValidadas: allValidated,
+      message: decision === "ACEPTAR" ? "Observación validada." : "Observación no subsanada; se reabrió únicamente el elemento observado." };
+  } finally { lock.releaseLock(); }
 }
