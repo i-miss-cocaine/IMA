@@ -11454,7 +11454,7 @@ function registerPhysicalFormReception(payload) {
     created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-lock"); });
     return { status: "error", code: "PHYSICAL_RECEPTION_LOCK_TIMEOUT", retryable: true };
   }
-  var appendedRequest = false, originalMetadata = null, appendedDocCount = 0;
+  var appendedRequest = false, originalMetadata = null;
   try {
     var latest = requestSheet.getDataRange().getValues();
     if (idempotencyKey) {
@@ -11506,9 +11506,8 @@ function registerPhysicalFormReception(payload) {
       };
       var row = new Array(docs.sheet.getLastColumn()).fill("");
       Object.keys(record).forEach(function(key) { row[docs.map[key]] = record[key]; });
+      documentRows.push({ sheet: docs.sheet, documentId: record.DocumentoID, idColumn: docs.map.DocumentoID });
       docs.sheet.appendRow(row);
-      documentRows.push({ sheet: docs.sheet, row: docs.sheet.getLastRow() });
-      appendedDocCount++;
     });
     var documentManifest = created.map(function(item, index) {
       return { nombre: item.name, fileId: item.attachment.fileId, evidenciaId: evidence[index].EvidenciaID,
@@ -11551,12 +11550,19 @@ function registerPhysicalFormReception(payload) {
       row[requestMap.FechaSolicitud] = receivedAt;
       row[requestMap.FechaResolucion] = "";
       Object.keys(values).forEach(function(key) { row[requestMap[key]] = values[key]; });
-      requestSheet.appendRow(row);
       appendedRequest = true;
+      requestSheet.appendRow(row);
     }
   } catch (error) {
     evidence.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "PHYSICAL_RECEPTION_ROLLBACK"); });
-    documentRows.sort(function(a, b) { return b.row - a.row; }).forEach(function(item) { try { item.sheet.deleteRow(item.row); } catch (_) {} });
+    documentRows.forEach(function(item) {
+      try {
+        var documentValues = item.sheet.getDataRange().getValues();
+        for (var di = documentValues.length - 1; di >= 1; di--) {
+          if (String(documentValues[di][item.idColumn] || "").trim() === item.documentId) { item.sheet.deleteRow(di + 1); break; }
+        }
+      } catch (_) {}
+    });
     if (existing && originalMetadata) {
       Object.keys(originalMetadata).forEach(function(key) {
         try { requestSheet.getRange(targetRequestRow || existing.index, requestMap[key] + 1).setValue(originalMetadata[key]); } catch (_) {}
