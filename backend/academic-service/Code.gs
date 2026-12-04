@@ -19220,7 +19220,7 @@ function getStudentDocuments(payload) {
     const referencePermission = assertDocumentOperationPermission_(ss, {
       institutionId:referenceActor.institutionId, service:"ACADEMIC", userId:referenceActor.userId, role:referenceActor.role, legacyAction:"getStudentDocuments", payload:request, actor:referenceActor,
       documentId:"*", category:"*", sensitivity:"*", departmentId:String(referenceAccess.departmentId || request._verifiedDepartmentId || "*"),
-      relationship:"DEPARTMENT_REFERENCE", legacyAction:"getStudentDocuments", payload:request
+      relationship:"DEPARTMENT_REFERENCE"
     }, "READ_METADATA");
     if (!referencePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:referencePermission.decision.source };
     return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documents: referenceDocuments };
@@ -19287,7 +19287,7 @@ function getStudentDocuments(payload) {
       institutionId:listActor.institutionId, service:"ACADEMIC", userId:listActor.userId, role:listActor.role, legacyAction:"getStudentDocuments", payload:request, actor:listActor,
       documentId:document.documentoId, category:String(sourceRow[3] || "*"), sensitivity:String(sourceRow[18] || "*"),
       departmentId:String(requestAccess.departmentId || requestAccess.resourceDepartmentId || "*"),
-      relationship:String(requestAccess.accessType || requestAccess.relationship || "*"), legacyAction:"getStudentDocuments", payload:request
+      relationship:String(requestAccess.accessType || requestAccess.relationship || "*")
     }, "READ_METADATA");
     return decision.authorized === true;
   });
@@ -19344,7 +19344,7 @@ function getStudentDocumentFile_(payload, verifiedContext) {
   if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
   const permissionOperation = operation === "PREVIEW" ? "PREVIEW_CONTENT" : operation === "DOWNLOAD" ? "DOWNLOAD_ORIGINAL" : "READ_METADATA";
   const documentPermission = assertDocumentOperationPermission_(ss, {
-    institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, legacyAction:"getStudentDocumentFile", payload:payload, actor:actor, documentId:documentId,
+    institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, actor:actor, documentId:documentId,
     category:String(row[3] || "*"), sensitivity:String(row[18] || "*"),
     departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
     relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile", payload:p
@@ -19422,7 +19422,7 @@ function restoreDocumentVersion(payload) {
       institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role, legacyAction:"restoreDocumentVersion", payload:request, actor:freshActor, documentId:documentoId,
       category:String(currDoc[3] || "*"), sensitivity:String(currDoc[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"restoreDocumentVersion", payload:freshPayload
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
     }, "RESTORE");
     if (!restorePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:restorePermission.decision.source, message:"Documento o versión no disponible." };
 
@@ -19580,7 +19580,7 @@ function updateDocumentStatus(payload) {
       legacyAction:"updateDocumentStatus", payload:request, actor:statusActor, documentId:documentoId,
       category:String(approvalRow[3] || "*"), sensitivity:String(approvalRow[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"updateDocumentStatus", payload:request
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
     }, "APPROVE");
     if (!approvalPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:approvalPermission.decision.source };
     const freshActorId = String(request._verifiedUserId || "").trim();
@@ -24334,7 +24334,7 @@ function uploadStudentDocument(payload) {
       institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role, legacyAction:"uploadStudentDocument", payload:p, actor:freshActor,
       documentId:existingIdx !== -1 ? String(old[0] || "") : "*", category:tipoDocumento,
       sensitivity:String(p.sensibilidad || "*"), departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"uploadStudentDocument", payload:freshPayload
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
     }, existingIdx !== -1 ? "REPLACE" : "UPLOAD");
     if (!uploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:uploadPermission.decision.source };
     const duplicatePolicy = getStudentDocumentDuplicatePolicy_(ss);
