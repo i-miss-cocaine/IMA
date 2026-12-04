@@ -19187,6 +19187,11 @@ function getLegacyDocumentInventory(payload) {
           String(row[indexes.AreaResponsable] || "").toLowerCase().indexOf(responsible) === -1) continue;
       var period = String(filters.periodo || filters.period || "").trim().toLowerCase();
       if (period && String(row[indexes.FechaCreacionPeriodo] || "").toLowerCase().indexOf(period) === -1) continue;
+      var metadataPermission = assertUserDocumentOperationPermission_(payload,"READ_METADATA",{
+        documentId:String(row[indexes.DocumentoId]||"*"),category:String(row[indexes.CategoriaDocumental]||"*"),
+        sensitivity:String(row[indexes.Sensibilidad]||"*"),departmentId:departmentId,relationship:"DEPARTMENT"
+      });
+      if (!metadataPermission.authorized) continue;
       filtered.push(row);
     }
     filtered.sort(function(a, b) {
