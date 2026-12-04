@@ -30,6 +30,27 @@ function makeNewsHarness(role, contexts, rows) {
   vm.runInNewContext(extract("getNews"), context);
   return context;
 }
+function makeIdempotencyHarness() {
+  const values = new Map(), ttls = new Map();
+  let lockAvailable = true, lockReleases = 0;
+  const cache = {
+    get: key => values.has(key) ? values.get(key) : null,
+    put: (key, value, ttl) => { values.set(key, value); ttls.set(key, ttl); },
+    remove: key => { values.delete(key); ttls.delete(key); }
+  };
+  const context = {
+    CacheService: { getScriptCache: () => cache },
+    LockService: { getScriptLock: () => ({ tryLock:() => lockAvailable, releaseLock:() => { lockReleases++; } }) },
+    logStructuredEvent:() => {}, console:{ warn:() => {} }
+  };
+  for (const name of [
+    "normalizeIdempotencyValue_", "sanitizeIdempotencyPayload_", "getLegacyIdempotencyPayloadSignature_",
+    "isLegacyIdempotencyPayloadSignatureCompatible_", "getIdempotencyPayloadSignature",
+    "checkAndRegisterIdempotencyKey", "saveIdempotentResult", "clearIdempotencyReservation_"
+  ]) vm.runInNewContext(extract(name), context);
+  return { context, cache, values, ttls, setLockAvailable:value => { lockAvailable=value; }, getLockReleases:() => lockReleases };
+}
+
 const newsRows = [
   ["id","fecha","hora","titulo","contenido","imagen","categoria","grado","seccion","inicio","fin","estado"],
   ["N-G","2026-12-04","09:00","General","G","","General","Todos","Todas","","","Activa"],
@@ -73,16 +94,35 @@ test("getNews devuelve el alias data requerido por searchGlobalOmnibox y no crea
   const result = h.getNews({});
   assert.equal(result.data, result.noticias);
 });
-test("la firma de idempotencia ignora credenciales no confiables pero conserva identidad verificada", () => {
-  const h = {};
-  vm.runInNewContext(extract("getIdempotencyPayloadSignature"), h);
-  const a = h.getIdempotencyPayloadSignature({ action:"save", value:1, authRole:"Administrador", _verifiedRole:"Director", _verifiedUserId:"USR-A", idempotencyToken:"A" });
-  const b = h.getIdempotencyPayloadSignature({ action:"save", value:1, authRole:"Profesor", _verifiedRole:"Director", _verifiedUserId:"USR-A", idempotencyToken:"B" });
-  const otherUser = h.getIdempotencyPayloadSignature({ action:"save", value:1, _verifiedRole:"Director", _verifiedUserId:"USR-B" });
-  const otherRole = h.getIdempotencyPayloadSignature({ action:"save", value:1, _verifiedRole:"Secretaría", _verifiedUserId:"USR-A" });
+test("la firma idempotente canonicaliza objetos anidados y excluye credenciales no confiables", () => {
+  const h = makeIdempotencyHarness();
+  const a = h.context.getIdempotencyPayloadSignature({
+    action:"save", value:{ nested:{ b:2, a:1 }, list:[1,2] },
+    authRole:"Administrador", authUserId:"CLIENT-A", sessionToken:"SESSION-A",
+    _verifiedRole:"Director", _verifiedUserId:"USR-A", _verifiedInstitutionId:"INST-1", idempotencyToken:"TOKEN-A"
+  });
+  const b = h.context.getIdempotencyPayloadSignature({
+    action:"save", value:{ list:[1,2], nested:{ a:1, b:2 } },
+    authRole:"Profesor", authUserId:"CLIENT-B", sessionToken:"SESSION-B",
+    _verifiedRole:"Director", _verifiedUserId:"USR-A", _verifiedInstitutionId:"INST-1", idempotencyToken:"TOKEN-B"
+  });
+  const otherUser = h.context.getIdempotencyPayloadSignature({
+    action:"save", value:{ list:[1,2], nested:{ a:1, b:2 } },
+    _verifiedRole:"Director", _verifiedUserId:"USR-B", _verifiedInstitutionId:"INST-1"
+  });
+  const otherRole = h.context.getIdempotencyPayloadSignature({
+    action:"save", value:{ list:[1,2], nested:{ a:1, b:2 } },
+    _verifiedRole:"Secretaría", _verifiedUserId:"USR-A", _verifiedInstitutionId:"INST-1"
+  });
+  const otherArrayOrder = h.context.getIdempotencyPayloadSignature({
+    action:"save", value:{ list:[2,1], nested:{ a:1, b:2 } },
+    _verifiedRole:"Director", _verifiedUserId:"USR-A", _verifiedInstitutionId:"INST-1"
+  });
   assert.equal(a, b);
   assert.notEqual(a, otherUser);
   assert.notEqual(a, otherRole);
+  assert.notEqual(a, otherArrayOrder);
+  assert.match(a, /^v2:/);
 });
 test("la justificación de ausencia tiene un solo handler y revalida identidad/ámbito dentro del lock", () => {
   const handler = extract("submitStudentAbsenceJustification");
@@ -231,4 +271,58 @@ test("reviewAbsenceJustification revalida permisos dinámicos bajo lock", () => 
   assert.equal(permissionCalls, 2);
   assert.equal(spreadsheetCalls, 0);
   assert.equal(lockReleases, 1);
+});
+
+
+test("la reserva idempotente impide dos ejecuciones simultáneas con la misma clave", () => {
+  const h = makeIdempotencyHarness();
+  const payload = { action:"write", value:1, _verifiedUserId:"USR-A", _verifiedRole:"Director", idempotencyToken:"TOKEN-1" };
+  assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload), null);
+  const key = "IDEM_USER_write_TOKEN-1";
+  const reservation = JSON.parse(h.cache.get(key));
+  assert.equal(reservation.state, "PROCESSING");
+  assert.equal(reservation.signatureVersion, 2);
+  const concurrent = h.context.checkAndRegisterIdempotencyKey("write", payload);
+  assert.equal(concurrent.code, "IDEMPOTENCY_IN_PROGRESS");
+  const mismatch = h.context.checkAndRegisterIdempotencyKey("write", Object.assign({}, payload, { value:2 }));
+  assert.equal(mismatch.code, "IDEMPOTENCY_KEY_PAYLOAD_MISMATCH");
+  h.context.saveIdempotentResult("write", payload, { status:"success", recordId:"REC-1" });
+  const cached = h.context.checkAndRegisterIdempotencyKey("write", payload);
+  assert.equal(cached.cachedIdempotentResult, true);
+  assert.equal(cached.recordId, "REC-1");
+  assert.equal(JSON.parse(h.cache.get(key)).signatureVersion, 2);
+});
+
+test("una reserva fallida se libera para permitir un reintento seguro", () => {
+  const h = makeIdempotencyHarness();
+  const payload = { value:1, _verifiedUserId:"USR-A", _verifiedRole:"Director", idempotencyToken:"TOKEN-2" };
+  assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload), null);
+  assert.equal(h.context.clearIdempotencyReservation_("write", payload), true);
+  assert.equal(h.cache.get("IDEM_USER_write_TOKEN-2"), null);
+  assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload), null);
+});
+
+test("el motor reconoce caché heredada sin permitir cambios de identidad o datos", () => {
+  const h = makeIdempotencyHarness();
+  const original = { value:{ b:2, a:1 }, sessionToken:"OLD-SESSION", authUserId:"CLIENT-A", authRole:"Director",
+    _verifiedUserId:"USR-A", _verifiedRole:"Director", idempotencyToken:"TOKEN-3" };
+  const legacySignature = h.context.getLegacyIdempotencyPayloadSignature_(original);
+  h.cache.put("IDEM_USER_write_TOKEN-3", JSON.stringify({ signature:legacySignature, result:{ status:"success", recordId:"REC-OLD" } }), 21600);
+  const retry = Object.assign({}, original, { value:{ a:1, b:2 }, sessionToken:"NEW-SESSION", authUserId:"CLIENT-B", authRole:"Profesor" });
+  const cached = h.context.checkAndRegisterIdempotencyKey("write", retry);
+  assert.equal(cached.cachedIdempotentResult, true);
+  assert.equal(cached.recordId, "REC-OLD");
+});
+
+test("la reserva idempotente falla cerrado si el lock no está disponible y recupera reservas obsoletas", () => {
+  const h = makeIdempotencyHarness();
+  const payload = { value:1, _verifiedUserId:"USR-A", _verifiedRole:"Director", idempotencyToken:"TOKEN-4" };
+  h.setLockAvailable(false);
+  assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload).code, "IDEMPOTENCY_LOCK_UNAVAILABLE");
+  h.setLockAvailable(true);
+  const signature = h.context.getIdempotencyPayloadSignature(payload);
+  const key = "IDEM_USER_write_TOKEN-4";
+  h.cache.put(key, JSON.stringify({ signatureVersion:2, signature, state:"PROCESSING", startedAt:Date.now()-600001 }), 900);
+  assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload), null);
+  assert.ok(JSON.parse(h.cache.get(key)).startedAt > Date.now()-1000);
 });

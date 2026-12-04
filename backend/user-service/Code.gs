@@ -217,18 +217,46 @@ function getSharedConfigurationsCatalog(payload) {
 }
 
 // Helper de Firma para Idempotencia en user-service
-function getIdempotencyPayloadSignature(payload) {
-  if (!payload || typeof payload !== "object") return "";
-  const copy = {};
-  Object.keys(payload).sort().forEach(k => {
-    if (["idempotencyToken", "idempotencyKey", "requestId", "timestamp", "authRole"].indexOf(k) === -1) {
-      copy[k] = payload[k];
-    }
+
+function normalizeIdempotencyValue_(value) {
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value.toISOString();
+  if (Array.isArray(value)) return value.map(normalizeIdempotencyValue_);
+  if (value && typeof value === "object") {
+    var normalized = {};
+    Object.keys(value).sort().forEach(function(key) { normalized[key] = normalizeIdempotencyValue_(value[key]); });
+    return normalized;
+  }
+  return value;
+}
+function sanitizeIdempotencyPayload_(payload) {
+  var excluded = ["idempotencyToken","idempotencyKey","requestId","timestamp","authRole","authUserId","sessionToken","authToken","accessToken","csrfToken","token"];
+  var sanitized = {};
+  Object.keys(payload || {}).sort().forEach(function(key) {
+    if (excluded.indexOf(key) === -1) sanitized[key] = normalizeIdempotencyValue_(payload[key]);
+  });
+  return sanitized;
+}
+function getLegacyIdempotencyPayloadSignature_(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return "";
+  var copy = {};
+  Object.keys(payload).sort().forEach(function(key) {
+    if (["idempotencyToken","idempotencyKey","requestId","timestamp","authRole"].indexOf(key) === -1) copy[key] = payload[key];
   });
   return JSON.stringify(copy);
 }
+function isLegacyIdempotencyPayloadSignatureCompatible_(storedSignature, payload) {
+  try {
+    var legacyPayload = JSON.parse(String(storedSignature || ""));
+    if (!legacyPayload || typeof legacyPayload !== "object" || Array.isArray(legacyPayload)) return false;
+    return JSON.stringify(sanitizeIdempotencyPayload_(legacyPayload)) === JSON.stringify(sanitizeIdempotencyPayload_(payload));
+  } catch (_) { return false; }
+}
+function getIdempotencyPayloadSignature(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return "";
+  return "v2:" + JSON.stringify(sanitizeIdempotencyPayload_(payload));
+}
 
-// [FASE2-T14] [Fase 2 - Pruebas de Integración y Regresión Interdepartamentales] - Suite automatizada e idónea para verificar contratos API, RBAC, idempotencia, cola de eventos, correlación de trazabilidad y métricas de capacidad sin contaminar datos reales.
+
 function runInterdepartmentalIntegrationTestSuite(payload) {
   const testResults = [];
   const startTime = new Date().getTime();
@@ -2314,50 +2342,122 @@ function validateRolePermission(action, payload) {
 
 // [TASK-045] [F23-Task02] [P0] Motor de Idempotencia para Solicitudes, Decisiones y Operaciones Sensibles
 
-function checkAndRegisterIdempotencyKey(action, payload) {
-  const token = payload && (payload.idempotencyToken || payload.idempotencyKey);
+
+function checkAndRegisterIdempotencyKey(action, payload, signatureOverride) {
+  var token = payload && (payload.idempotencyToken || payload.idempotencyKey);
   if (!token) return null;
-
-  const cacheKey = `IDEM_USER_${action}_${String(token).trim()}`;
-  const currentSignature = getIdempotencyPayloadSignature(payload);
-  const cache = CacheService.getScriptCache();
-  const cachedRaw = cache.get(cacheKey);
-
-  if (cachedRaw) {
-    try {
-      const parsed = JSON.parse(cachedRaw);
-      if (parsed.signature && parsed.signature !== currentSignature) {
-        throw new Error("IDEMPOTENCY_KEY_PAYLOAD_MISMATCH: Clave de idempotencia reutilizada con contenido o datos incompatibles.");
-      }
-      if (parsed.result) {
-        const copyResult = JSON.parse(JSON.stringify(parsed.result));
-        copyResult.cachedIdempotentResult = true;
-        return copyResult;
-      }
-    } catch (e) {
-      if (e.message.indexOf("incompatibles") !== -1 || e.message.indexOf("MISMATCH") !== -1) throw e;
-    }
-  }
-  return null;
-}
-
-function saveIdempotentResult(action, payload, result) {
-  const token = payload && (payload.idempotencyToken || payload.idempotencyKey);
-  if (!token || !result || result.status !== "success") return;
-
-  const cacheKey = `IDEM_USER_${action}_${String(token).trim()}`;
-  const signature = getIdempotencyPayloadSignature(payload);
-  const cache = CacheService.getScriptCache();
+  var cacheKey = "IDEM_USER_" + String(action).trim() + "_" + String(token).trim();
+  var signature = String(signatureOverride || getIdempotencyPayloadSignature(payload) || "");
+  if (!signature) return { status:"error", code:"IDEMPOTENCY_SIGNATURE_UNAVAILABLE", retryable:true };
+  var lock = LockService.getScriptLock(), hasLock = false;
   try {
-    cache.put(cacheKey, JSON.stringify({ signature, result }), 21600);
-  } catch (e) {
-    console.warn("No se pudo guardar la clave de idempotencia en caché:", e);
+    hasLock = lock.tryLock(10000);
+    if (!hasLock) return { status:"error", code:"IDEMPOTENCY_LOCK_UNAVAILABLE", retryable:true };
+    var cache = CacheService.getScriptCache();
+    var cachedRaw = cache.get(cacheKey);
+    if (cachedRaw) {
+      var parsed;
+      try { parsed = JSON.parse(cachedRaw); }
+      catch (_) { return { status:"error", code:"IDEMPOTENCY_CACHE_CORRUPT", retryable:true }; }
+      if (!parsed || typeof parsed !== "object" || !parsed.signature) return { status:"error", code:"IDEMPOTENCY_CACHE_CORRUPT", retryable:true };
+      var version = Number(parsed.signatureVersion || 1);
+      var signatureMatches = parsed.signature === signature ||
+        (version < 2 && isLegacyIdempotencyPayloadSignatureCompatible_(parsed.signature, payload));
+      if (!signatureMatches) return { status:"error", code:"IDEMPOTENCY_KEY_PAYLOAD_MISMATCH" };
+      if (parsed.result) {
+        var resultCopy = JSON.parse(JSON.stringify(parsed.result));
+        resultCopy.cachedIdempotentResult = true;
+        return resultCopy;
+      }
+      if (parsed.state === "PROCESSING") {
+        var startedAt = Number(parsed.startedAt || 0);
+        if (!startedAt || Date.now() - startedAt <= 600000) return { status:"error", code:"IDEMPOTENCY_IN_PROGRESS", retryable:true };
+      } else {
+        return { status:"error", code:"IDEMPOTENCY_CACHE_CORRUPT", retryable:true };
+      }
+    }
+    cache.put(cacheKey, JSON.stringify({ signatureVersion:2, signature:signature, state:"PROCESSING", startedAt:Date.now() }), 900);
+    var storedRaw = cache.get(cacheKey);
+    if (!storedRaw) return { status:"error", code:"IDEMPOTENCY_RESERVATION_UNAVAILABLE", retryable:true };
+    var stored = JSON.parse(storedRaw);
+    if (!stored || stored.state !== "PROCESSING" || stored.signature !== signature) return { status:"error", code:"IDEMPOTENCY_RESERVATION_UNAVAILABLE", retryable:true };
+    return null;
+  } catch (error) {
+    try { logStructuredEvent("USER","checkAndRegisterIdempotencyKey","ERROR","IDEMPOTENCY_RESERVATION_FAILED",
+      "No se pudo reservar la clave de idempotencia.", { action:String(action), code:error && error.message || "CACHE_ERROR" }, "SYSTEM"); } catch (_) {}
+    return { status:"error", code:"IDEMPOTENCY_STORAGE_UNAVAILABLE", retryable:true };
+  } finally {
+    if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
 
 
-const RESOURCE_OWNERSHIP_HEADERS_=["OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","Status","RegisteredBy","CreatedAt","UpdatedAt"];
-const RESOURCE_OWNERSHIP_MIGRATION_JOURNAL_HEADERS_=["IdempotencyKey","PayloadJSON","OwnershipID","InstitutionID","ResourceType","ResourceID","DepartmentID","RegisteredBy","Estado","CreatedAt","UpdatedAt","CorrelationId"];
+
+function saveIdempotentResult(action, payload, result, signatureOverride) {
+  var token = payload && (payload.idempotencyToken || payload.idempotencyKey);
+  if (!token || !result || result.status !== "success") return;
+  var cacheKey = "IDEM_USER_" + String(action).trim() + "_" + String(token).trim();
+  var signature = String(signatureOverride || getIdempotencyPayloadSignature(payload) || "");
+  if (!signature) return;
+  var lock = LockService.getScriptLock(), hasLock = false;
+  try {
+    hasLock = lock.tryLock(10000);
+    if (!hasLock) {
+      try { logStructuredEvent("USER","saveIdempotentResult","WARN","IDEMPOTENCY_RESULT_LOCK_UNAVAILABLE",
+        "El resultado exitoso no pudo finalizar la reserva de idempotencia.", { action:String(action) }, "SYSTEM"); } catch (_) {}
+      return;
+    }
+    var cache = CacheService.getScriptCache(), cachedRaw = cache.get(cacheKey);
+    if (cachedRaw) {
+      var parsed;
+      try { parsed = JSON.parse(cachedRaw); } catch (_) { return; }
+      if (!parsed || !parsed.signature) return;
+      var version = Number(parsed.signatureVersion || 1);
+      var matches = parsed.signature === signature ||
+        (version < 2 && isLegacyIdempotencyPayloadSignatureCompatible_(parsed.signature, payload));
+      if (!matches || parsed.result) return;
+    }
+    cache.put(cacheKey, JSON.stringify({ signatureVersion:2, signature:signature, result:result }), 21600);
+  } catch (error) {
+    try { logStructuredEvent("USER","saveIdempotentResult","WARN","IDEMPOTENCY_RESULT_SAVE_FAILED",
+      "No se pudo guardar el resultado idempotente.", { action:String(action), code:error && error.message || "CACHE_ERROR" }, "SYSTEM"); } catch (_) {}
+  } finally {
+    if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}
+
+function clearIdempotencyReservation_(action, payload, signatureOverride) {
+  var token = payload && (payload.idempotencyToken || payload.idempotencyKey);
+  if (!token) return false;
+  var cacheKey = "IDEM_USER_" + String(action).trim() + "_" + String(token).trim();
+  var signature = String(signatureOverride || getIdempotencyPayloadSignature(payload) || "");
+  if (!signature) return false;
+  var lock = LockService.getScriptLock(), hasLock = false;
+  try {
+    hasLock = lock.tryLock(10000);
+    if (!hasLock) {
+      try { logStructuredEvent("USER","clearIdempotencyReservation_","WARN","IDEMPOTENCY_RESERVATION_RELEASE_LOCK_UNAVAILABLE",
+        "La reserva fallida expirará por TTL.", { action:String(action) }, "SYSTEM"); } catch (_) {}
+      return false;
+    }
+    var cache = CacheService.getScriptCache(), cachedRaw = cache.get(cacheKey);
+    if (!cachedRaw) return false;
+    var parsed = JSON.parse(cachedRaw);
+    if (parsed && parsed.state === "PROCESSING" && parsed.signature === signature) {
+      cache.remove(cacheKey);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    try { logStructuredEvent("USER","clearIdempotencyReservation_","WARN","IDEMPOTENCY_RESERVATION_RELEASE_FAILED",
+      "No se pudo liberar una reserva fallida.", { action:String(action), code:error && error.message || "CACHE_ERROR" }, "SYSTEM"); } catch (_) {}
+    return false;
+  } finally {
+    if (hasLock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}
+
+
 function ensureResourceOwnershipMigrationSheet_(ss,name,headers){var sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0)sh.appendRow(headers);var rows=sh.getDataRange().getValues();if(!rows.length||JSON.stringify(rows[0].map(String))!==JSON.stringify(headers))throw new Error("RESOURCE_OWNERSHIP_SCHEMA_MISMATCH");return sh;}
 function registerMigratedResourceOwnership_(p) {
   p = p || {};
@@ -2965,6 +3065,7 @@ function getSaceSafeErrorCode_(error) {
 
 function doPost(e) {
   let trustedSaceIdentityRequest = false;
+  let idempotencyContext = null;
   try {
     if (!e || !e.postData || !e.postData.contents) return textResponse({ status: "error", message: "No se recibieron datos." });
     const request = JSON.parse(e.postData.contents);
@@ -2986,12 +3087,17 @@ function doPost(e) {
       return textResponse({ status: "error", code: "AUTH_PERMISSION_DENIED", message: "Acceso denegado: El rol " + authCheck.role + " no tiene permiso para la acción " + action + "." });
     }
 
-    // [TASK-045] Verificación de Idempotencia previa para operaciones no-consulta
+    // [TASK-045] Reservar la clave antes de ejecutar; evita que dos solicitudes concurrentes muten dos veces.
     if (action.indexOf("get") !== 0 && action !== "saveFormDraftSubmission" && !(payload && payload.previewOnly === true)) {
-      const cachedResult = checkAndRegisterIdempotencyKey(action, payload);
-      if (cachedResult) {
-        return textResponse(cachedResult);
+      const hasIdempotencyToken = !!(payload && (payload.idempotencyToken || payload.idempotencyKey));
+      if (hasIdempotencyToken) {
+        const snapshot = JSON.parse(JSON.stringify(payload));
+        idempotencyContext = { action:action, payload:snapshot, signature:getIdempotencyPayloadSignature(snapshot) };
       }
+      const idempotencyPayload = idempotencyContext ? idempotencyContext.payload : payload;
+      const cachedResult = checkAndRegisterIdempotencyKey(action, idempotencyPayload,
+        idempotencyContext ? idempotencyContext.signature : undefined);
+      if (cachedResult) return textResponse(cachedResult);
     }
 
     let result;
@@ -3309,13 +3415,20 @@ function doPost(e) {
         break;
       default: result = { status: "error", message: `Acción no reconocida: ${action}` };
     }
-    // [TASK-045] Almacenar resultado exitoso en caché de idempotencia si se proporcionó clave
-    if (result && result.status === "success" && action.indexOf("get") !== 0 && action !== "saveFormDraftSubmission") {
-      saveIdempotentResult(action, payload, result);
+    // [TASK-045] Finalizar la reserva solo con éxito; liberar si el handler devuelve error.
+    if (idempotencyContext) {
+      if (result && result.status === "success") {
+        saveIdempotentResult(idempotencyContext.action, idempotencyContext.payload, result, idempotencyContext.signature);
+      } else {
+        clearIdempotencyReservation_(idempotencyContext.action, idempotencyContext.payload, idempotencyContext.signature);
+      }
     }
 
     return textResponse(result);
   } catch (err) {
+    if (idempotencyContext) {
+      try { clearIdempotencyReservation_(idempotencyContext.action, idempotencyContext.payload, idempotencyContext.signature); } catch (_) {}
+    }
     const errorCode = trustedSaceIdentityRequest ? getSaceSafeErrorCode_(err) : "UNHANDLED_EXCEPTION";
     logStructuredEvent("USER", "doPost", "ERROR", errorCode,
       trustedSaceIdentityRequest ? "Trusted SACE identity request failed." : err.message,
