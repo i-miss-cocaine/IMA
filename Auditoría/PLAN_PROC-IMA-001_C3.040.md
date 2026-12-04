@@ -130,3 +130,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Publicación de segmentos, índice y registros de continuidad en un único commit Git atómico.
 - Restan 18 archivos pendientes estimados.
 - Siguiente: `Auditoría/legacy/Pendientes_legacy.md`.
+
+
+## 20. Avance de PROC-IMA-001 — C3.055
+- Fase C-4 Pendientes_legacy.md: CERRADA; 1,307,758 caracteres preservados en 83 segmentos exactos, máximo 16,001.
+- Publicación atómica de segmentos, índice y registros de continuidad.
+- Restan 17 archivos pendientes estimados.
+- Siguiente: `Auditoría/legacy/changuealogs_legacy.txt`.
