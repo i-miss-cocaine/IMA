@@ -1,0 +1,37 @@
+- Siguiente tarea del Plan Maestro: TASK-139 / PM-01 / F40-21 / P0 / orden 1. TASK-153 satisface el requisito concreto de propiedad departamental para esta tarea; sus límites globales permanecen pendientes. TASK-103 continúa PM-01 / orden 2.
+
+### Continuidad técnica C3.031 — TASK-139 / F40-21 cerrada; TASK-103 siguiente
+- Se retomó la sesión IMA-ITER-20261203-027 desde el HEAD real bc7d131abf141f037cfaa9345328a9483fef0818; el checkpoint C3.030 quedó registrado en 88b8695dade9bed9db31414961c9b9e515c090d4 y la rama estaba 86 commits por delante. Se preservó y auditó el trabajo existente.
+- TASK-139 quedó cerrada en código/CI: matriz de 18 operaciones, dimensiones ABAC, excepciones temporales, DENY prevalente, herencia configurable con default estricto, auditoría, revocación sin borrado de historial, UI de matriz/simulación y validación backend en USER/ACADEMIC/ACCOUNTING.
+- Se corrigió la incompatibilidad de ConfiguracionInstitucional para esquemas canónicos y Clave/Valor legados sin modificar filas/encabezados preexistentes; se corrigió además actorRole no definido en registerPhysicalFormReception.
+- Commits: 2375f421701eb3090dce3346a151556dd71c23c4; 66bb14684463a5a08307712006529f69232df910; 6c369f6a14f09fab354842a8a3b1c2baf1f7319b.
+- CI: Developer Service Registry run 47290256873 SUCCESS (1,254/1,254 Node, 13/13 node --check, diff-check PASS); IMA Critical Data Operations run 47289349088 SUCCESS (109+14+11 contratos, 13/13 node --check, diff-check PASS). Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
+- BETA-FUNC-167 Pendiente para despliegues Apps Script/Sheets/Drive y verificación real con usuarios sintéticos. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+- Siguiente: TASK-103 / F33-04, PM-01, P0, orden 2; auditar LocalStorage y BorradoresTramites antes de implementar.
+
+### Continuidad técnica C3.032 — cierre definitivo TASK-139
+- Revisión posterior a C3.031 detectó que la matriz de gestión estaba alojada en la consola Desarrollador, aunque el backend solo autorizaba Director/Administrador. TASK-139 se reabrió temporalmente; no se concedieron privilegios institucionales al Desarrollador.
+- El editor/simulador se trasladó a dashboard-direccion.html con controlador js/document-permission-admin.js y allowlist Director/Administrador. La consola Desarrollador conserva únicamente diagnóstico técnico de solo lectura. Se añadieron contratos de separación de roles y ubicación, y node --check del nuevo controlador.
+- Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS; 14/14 node --check PASS; git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS; 13/13 node --check PASS. Node CLI local NOT RUN por DNS; evidencia remota Node.js 24.
+- BETA-FUNC-167 sigue pendiente para despliegues reales Apps Script/Sheets/Drive. TASK-139 queda cerrada en código/CI; siguiente tarea TASK-103 / F33-04, PM-01/P0/orden 2.
+
+
+### Continuidad técnica C3.034 — TASK-104 / F33-10/F33-11
+- TASK-104 completada en código/CI: subsanación granular por campo/sección/documento/general, bloqueo de campos no observados, snapshots/versiones, revisión individual y reinicio selectivo de aprobaciones.
+- Developer Service Registry run 47335555210 SUCCESS: 1,293/1,293 Node PASS, 16/16 node --check y git diff --check PASS. IMA Critical Data Operations run 47335555201 SUCCESS: 109+14+11 contratos PASS, 13/13 node --check y diff-check PASS. Node.js 24.
+- BETA-FUNC-169 pendiente para Apps Script/Sheets/Drive reales; Node CLI local no se ejecutó, sí se ejecutó en GitHub Actions remoto.
+- TASK-105/F34-TASK01 reconciliadas como completadas en código/CI según C1.754; BETA-FUNC-103/100 pendientes. TASK-106 permanece cerrada desde C3.027; BETA-FUNC-104 pendiente.
+- HEAD funcional/CI 4918677aae972e07f581710f1ba391876a69b284. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+- Siguiente: TASK-107 / F34-Task03, consulta contextual de justificaciones para docentes con ABAC, previa verificación de asignaciones/matrícula.
+
+
+### Continuidad técnica C3.035 — TASK-107 / F34-Task03 cerrada; TASK-141 siguiente
+- Se retomó desde C3.034/HEAD 54076fb2704c47442f66b6ad62baebbdd7fb088e y se preservó la implementación previa; no se reconstruyó el flujo.
+- Endurecimiento ACADEMIC: identidad verificada, validación de selectores, ABAC por asignación/oferta/período/matrícula/sesión/asistencia, fechas efectivas por sesión, historial acotado, privacidad de DTO/evidencias y auditoría de denegaciones.
+- Constancias docentes: ScriptLock, revalidación del ámbito después de adquirir lock, escritura agrupada, idempotencia y no modificación de la resolución de Secretaría. La evidencia médica se mantiene privada y condicionada por la política institucional y la integridad del archivo.
+- UI docente integrada en su sección propia, sin alterar la bandeja de tareas/entregas. Se añadieron contratos ABAC estáticos y pruebas runtime de scope, historial, multi-fecha, matrícula retirada, identidad manipulada, idempotencia, lock y revocación concurrente.
+- Developer Service Registry run 47338373069 SUCCESS: 1,316/1,316 Node PASS; 16/16 node --check; diff-check PASS. IMA Critical Data Operations run 47337942878 SUCCESS: 109/109 + 14/14 + 11/11 contratos PASS; 13/13 node --check; diff-check PASS. Node.js 24. Node CLI local NOT RUN; ejecución remota por Actions.
+- Commits: ada1e02cb63ce87c83a0ca5437cbf347e55f5a18; f8d201dc82cfdf3f3bdc4f3de3b48d00cab436a5; 8a8a45a647cc60c4a51c4e0dc6f4d9abed0f08c0; 95bee350585c46eebcce240dd20268fec904b72d; 27c1c6dec4ca0580265070a17c56e64078e03ce0; 4de432b35fd39275efdbf785349c87c2262691f3; e109467091219ad8e287d91710fe2da45d89c4a2.
+- BETA-FUNC-170 pendiente para deployments ACADEMIC/USER, Apps Script/Sheets/Drive reales y prueba manual con usuarios sintéticos. No se declara despliegue ni escritura productiva.
+- HEAD funcional/CI e109467091219ad8e287d91710fe2da45d89c4a2. Rama base NG_beta_0.0.0.1 verificada en 44d9891132332e692dbe2ba8602b41f50a508a59, sin cambios.
+- Siguiente tarea elegible: TASK-141 / F40-12, PM-01/P0/orden 3; F40-Task01/TASK-142 y F40-Task02/TASK-144 ya satisfechas.
