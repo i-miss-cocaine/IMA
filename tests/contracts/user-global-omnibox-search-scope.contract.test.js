@@ -74,3 +74,26 @@ test("searchGlobalOmnibox does not choose an arbitrary matricula when multiple y
  assert.equal(result.status,"success");assert.equal(result.results.length,1);
  assert.match(result.results[0].subtitle,/7 A \(2026\)/);
 });
+
+test("searchGlobalOmnibox no revela expedientes con ownership de otro departamento aunque se consulte su código exacto",()=>{
+ const h=harness({
+  expRows:[
+   ["ExpedienteID","UserID","CodigoInstitucional","FechaNacimiento","","Grado","Seccion","Estado","AnoLectivo"],
+   ["EXP-A","STU-A","COD-A","2009-01-01","","7","A","Activo","2026"],
+   ["EXP-B","STU-B","COD-B","2010-02-02","","8","B","Activo","2026"]
+  ],
+  userRows:[
+   ["UserID","Nombre","","","Email","Telefono","Rol","","DNI","PersonaID","Estado"],
+   ["STU-A","Ana Lopez","","","ana@example.test","999123456","Estudiante","","1234567890123","PER-A","Activa"],
+   ["STU-B","Bea Cruz","","","bea@example.test","999000000","Estudiante","","0000000000000","PER-B","Activa"]
+  ],
+  ownershipRows:[
+   ownershipHeaders,
+   ["OWN-A","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-A","DEP-A","ACTIVE","SYS","",""],
+   ["OWN-B","INST-1","EXPEDIENTE_ESTUDIANTE","EXP-B","DEP-B","ACTIVE","SYS","",""]
+  ]
+ });
+ const result=h.searchGlobalOmnibox({...request,query:"COD-B"});
+ assert.equal(result.status,"success");
+ assert.equal(result.results.some(item=>item.expedienteId==="EXP-B"),false);
+});
