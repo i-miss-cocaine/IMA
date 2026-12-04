@@ -15803,7 +15803,9 @@ function recordInventoryMovement(payload) {
  try{
   const verified=catalogActor_(input,true);if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
   const locked=validateRolePermission(verified,"recordInventoryMovement",input);if(!locked||locked.authorized!==true)throw new Error(locked&&locked.code||"ROLE_PERMISSION_DENIED");
-  return recordInventoryMovementLocked_(SpreadsheetApp.openById(SPREADSHEET_ID),Object.assign({},input,{actorUserId:verified.userId}));
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,verified);
+  return recordInventoryMovementLocked_(ss,Object.assign({},input,{actorUserId:verified.userId}));
  }finally{lock.releaseLock();}
 }
 function getInventoryKardex(payload) {
@@ -15973,7 +15975,9 @@ function transferInventoryStock(payload) {
   if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
   const lockedPermission=validateRolePermission(verified,"transferInventoryStock",input);
   if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),transferSheet=inventoryEnsureTransferSheet_(ss);
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,verified);
+  const transferSheet=inventoryEnsureTransferSheet_(ss);
   if(existingTransferId){
    const rows=transferSheet.getDataRange().getValues(),matches=[];for(let i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===existingTransferId)matches.push(i);
    if(matches.length!==1)throw new Error(matches.length?"TRANSFER_ID_AMBIGUOUS":"TRANSFER_NOT_FOUND");
@@ -16041,7 +16045,9 @@ function cancelInventoryTransfer(payload) {
   if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
   const lockedPermission=validateRolePermission(verified,"transferInventoryStock",input);
   if(!lockedPermission||!lockedPermission.authorized)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=inventoryEnsureTransferSheet_(ss),rows=sheet.getDataRange().getValues(),matches=[];
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,verified);
+  const sheet=inventoryEnsureTransferSheet_(ss),rows=sheet.getDataRange().getValues(),matches=[];
   for(let i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===transferBatchId)matches.push(i);
   if(matches.length!==1)throw new Error(matches.length?"TRANSFER_ID_AMBIGUOUS":"TRANSFER_NOT_FOUND");
   const rowIndex=matches[0],row=rows[rowIndex],state=String(row[8]||"").trim();
@@ -16060,7 +16066,9 @@ function cancelInventoryTransfer(payload) {
 function getInventoryTransfers(payload) {
   const input=payload||{},actor=catalogActor_(input,false),permission=validateRolePermission(actor,"getInventoryTransfers",input);
   if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("TransferenciasInventario");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
+  const sheet=ss.getSheetByName("TransferenciasInventario");
   if(!sheet)return{status:"success",transferencias:[]};
   const data=sheet.getDataRange().getValues(),first=data.length?String(data[0][0]||"").trim():"";
   const rows=first==="TransferenciaID"?data.slice(1):first.indexOf("TRF-")===0?data:data.slice(1);
