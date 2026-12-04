@@ -290,3 +290,29 @@ PROC-IMA-001 — Fase B-2.6: migración de `Auditoría/Contexto_personal_Histori
 
 ## 4. Estado y continuidad
 Fase B-2.6 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 23 archivos del inventario inicial, pendiente de revalidación global. Siguiente: Fase B-2.7 — parte histórica 07.
+
+
+# Checkpoint C3.050 — IMA-ITER-20261204-043
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `b931a00d18dcd999653e4446a9124a722ef69373`  
+**HEAD de implementación:** `ff092a376eab003ed6090d11c75a5a29e09728e2`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase B-2.7: migración de `Auditoría/Contexto_personal_Historico/Parte_07.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_CONTEXTO_PARTE07_C3.050.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_CONTEXTO_PARTE07_C3.050.md`.
+
+## 2. Implementación
+- Original: 54,336 caracteres Unicode.
+- Cuatro partes legacy: 15,830; 15,918; 15,725; 6,863 caracteres.
+- Máximo: 15,918. Índice en ruta original: 606 caracteres.
+- Los cuatro fragmentos se recuperaron desde GitHub y se compararon individualmente con el original.
+- Commit del índice: `ff092a376eab003ed6090d11c75a5a29e09728e2`.
+
+## 3. Pruebas
+- PASS: comparación exacta de cuatro fragmentos; total de 54,336 caracteres.
+- PASS: todos los archivos bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 4. Estado y continuidad
+Fase B-2.7 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estima que quedan 22 archivos del inventario inicial, pendiente de revalidación global. Siguiente: revalidación del inventario completo de documentos pendientes y rollover de checkpoint.
