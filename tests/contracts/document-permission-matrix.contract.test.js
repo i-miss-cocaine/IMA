@@ -138,3 +138,82 @@ test("el diagnóstico Developer admite configuración institucional legado tenan
  const result=new Function("PropertiesService","SpreadsheetApp","SPREADSHEET_ID",code+"\nreturn runDocumentPermissionMatrixRegressionSuite({});")(properties,{openById:()=>({getSheetByName:name=>sheets[name]||null})},"SS");
  assert.equal(result.status,"success",JSON.stringify(result.errors));assert.deepEqual(result.errors,[]);assert.deepEqual(configRows[0],headers);
 });
+
+
+test("consulta de metadatos no concede descarga del binario",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
+ const x=engine("ACADEMIC",[marker],[row({Operation:"READ_METADATA"})]);
+ assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"READ_METADATA").allowed,true);
+ const download=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");
+ assert.equal(download.allowed,false);assert.equal(download.source,"DEFAULT_DENY");
+});
+test("vista previa no concede reemplazo y descarga no concede edición",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
+ const preview=engine("ACADEMIC",[marker],[row({Operation:"PREVIEW_CONTENT"})]);
+ assert.equal(preview.evaluateDocumentPermission_(preview.ss,ctx,"PREVIEW_CONTENT").allowed,true);
+ assert.equal(preview.evaluateDocumentPermission_(preview.ss,ctx,"REPLACE").allowed,false);
+ const download=engine("ACADEMIC",[marker],[row({Operation:"DOWNLOAD_ORIGINAL"})]);
+ assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"DOWNLOAD_ORIGINAL").allowed,true);
+ assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"EDIT_METADATA").allowed,false);
+ assert.equal(download.evaluateDocumentPermission_(download.ss,ctx,"REPLACE").allowed,false);
+});
+test("una excepción temporal vigente requiere motivo y conserva procedencia",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
+ const expiry=new Date(Date.now()+60000).toISOString();
+ const x=engine("ACADEMIC",[marker],[row({Operation:"DOWNLOAD_ORIGINAL",RuleType:"TEMPORARY",ExpiresAt:expiry,Reason:"Justificación aprobada"})]);
+ const decision=x.evaluateDocumentPermission_(x.ss,ctx,"DOWNLOAD_ORIGINAL");
+ assert.equal(decision.allowed,true);assert.equal(decision.source,"TEMPORARY_EXCEPTION");
+ assert.equal(decision.ruleId,"R1");assert.equal(decision.expiresAt,expiry);
+});
+test("aprobar un documento no habilita la administración de la matriz",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
+ const x=engine("ACADEMIC",[marker],[row({Operation:"APPROVE"})]);
+ assert.equal(x.evaluateDocumentPermission_(x.ss,ctx,"APPROVE").allowed,true);
+ x.getUserVerifiedRole=()=>"Docente";x.getPermissionMatrixInstitutionId_=()=>"I1";
+ vm.runInNewContext(extract(source("USER"),"getPermissionMatrixAdminContext_")+"\n"+extract(source("USER"),"saveDocumentPermissionRule"),x);
+ const result=x.saveDocumentPermissionRule({_verifiedUserId:"U1",rule:{service:"ACADEMIC",role:"Docente",operation:"APPROVE",effect:"ALLOW"}});
+ assert.equal(result.status,"error");assert.equal(result.code,"PERMISSION_MATRIX_ADMIN_REQUIRED");
+});
+test("el backend deniega la descarga directa aunque el usuario tenga metadatos",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_ACADEMIC_V1","COMPLETADA","ADMIN",""];
+ const x=engine("ACADEMIC",[marker],[row({Operation:"READ_METADATA"})]);
+ x.validateRolePermission=()=>({authorized:true});
+ const decision=x.assertDocumentOperationPermission_(x.ss,Object.assign({},ctx,{legacyAction:"getStudentDocuments",payload:{},actor:{authorized:true}}),"DOWNLOAD_ORIGINAL");
+ assert.equal(decision.authorized,false);assert.equal(decision.code,"DOCUMENT_PERMISSION_DENIED");
+});
+test("la consulta efectiva expone las operaciones y la procedencia de cada decisión",()=>{
+ const marker=["I1","MIGRACION_PERMISOS_DOCUMENTALES_USER_V1","COMPLETADA","ADMIN",""];
+ const x=engine("USER",[marker],[row({Service:"USER",Operation:"READ_METADATA"})]);
+ x.ROLE_PERMISSIONS={Docente:[]};x.getUserVerifiedRole=()=>"Administrador";
+ x.getPermissionMatrixInstitutionId_=()=>"I1";x.SPREADSHEET_ID="SS";x.SpreadsheetApp={openById:()=>x.ss};
+ vm.runInNewContext(extract(source("USER"),"getPermissionMatrixAdminContext_")+"\n"+extract(source("USER"),"getEffectiveDocumentPermissions"),x);
+ const result=x.getEffectiveDocumentPermissions({_verifiedUserId:"ADMIN-1",service:"USER",userId:"U1",role:"Docente",documentId:"DOC-1"});
+ assert.equal(result.status,"success");assert.equal(result.context.source,"ADMIN_PROVIDED_SIMULATION");
+ const metadata=result.permissions.find(item=>item.operation==="READ_METADATA");
+ const download=result.permissions.find(item=>item.operation==="DOWNLOAD_ORIGINAL");
+ assert.equal(metadata.allowed,true);assert.equal(metadata.source,"EXPLICIT_ALLOW");assert.equal(metadata.ruleId,"R1");
+ assert.equal(download.allowed,false);assert.equal(download.source,"DEFAULT_DENY");
+});
+test("revocar conserva la regla y añade auditoría con invalidación de seguridad",()=>{
+ const body=extract(source("USER"),"revokeDocumentPermissionRule");
+ assert.match(body,/next\[18\]="REVOCADA"/);
+ assert.match(body,/auditSheet\.appendRow\(auditRecord\)/);
+ assert.match(body,/incrementSecurityVersionLocked_/);
+ assert.doesNotMatch(body,/sheet\.deleteRow\(/);
+ assert.match(dashboardJs,/fetchApi\('USER','revokeDocumentPermissionRule'/);
+ assert.match(dashboardJs,/fetchApi\('USER','getEffectiveDocumentPermissions'/);
+});
+test("la inicialización concurrente de ConfiguracionInstitucional reutiliza la hoja creada",()=>{
+ const headers=["Clave","Valor","Estado","ActualizadoPor","ActualizadoEn"];
+ const x=engine("USER",[],[],headers),original=x.ss.getSheetByName;
+ let first=true;
+ x.ss.getSheetByName=name=>{
+  if(name==="ConfiguracionInstitucional"&&first){first=false;return null;}
+  return original(name);
+ };
+ x.ss.insertSheet=()=>{throw new Error("SHEET_CREATED_CONCURRENTLY");};
+ const result=x.setDocumentPermissionConfigValue_(x.ss,"I1","POLITICA_HERENCIA_PERMISOS_DOCUMENTALES","ESTRICTA_SIN_HERENCIA","ADMIN");
+ assert.equal(result.inserted,true);
+ assert.equal(x.getDocumentPermissionConfigValue_(x.ss,"I1","POLITICA_HERENCIA_PERMISOS_DOCUMENTALES").value,"ESTRICTA_SIN_HERENCIA");
+ assert.equal(x.ss.getSheetByName("ConfiguracionInstitucional").rows.length,2);
+});
