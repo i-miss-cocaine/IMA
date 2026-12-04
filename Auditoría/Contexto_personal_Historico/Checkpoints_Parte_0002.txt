@@ -1,24 +1,4 @@
 ===============================================================================
-C3.026 — IMA-ITER-20261203-023
-===============================================================================
-- Objetivo: TASK-142 / F40-01 — completar el proxy documental autenticado con tokens efímeros de un solo uso y eliminar rutas de entrega directa.
-- Rama autorizada: NG_beta_0.0.0.1_work. Rama base de solo lectura: NG_beta_0.0.0.1.
-- HEAD de entrada desde C3.025: 72b73bb3cbd3f864ed0cdb2dedafd45405780159.
-- Commits de implementación y corrección: c9e6882d022363e009ddf277d12099781ec30b74; cb69971d8c0ca8dc98324c441a10dc588e52cbec; c0129d305a33d14f5d181f2425fc0731790648b9.
-- HEAD funcional/CI verificado: c0129d305a33d14f5d181f2425fc0731790648b9.
-- Resultado: ACADEMIC emite tokens HMAC con TTL de 60 segundos vinculados a usuario, rol, sesión, documento, expediente/solicitud, versión, archivo, hash y operación; el token se consume una sola vez bajo ScriptLock y la sesión, el permiso, el ámbito, la versión y el hash se revalidan antes de entregar bytes. La ruta pública getStudentDocumentFile queda deshabilitada y el dispatcher difiere la autorización genérica para que un permiso revocado consuma y deniegue el token en el propio proxy.
-- ACCOUNTING deja de devolver archivoUrl/driveFileId en la carga laboral; el acceso binario continúa por endpoints autenticados y privados. Secretaría y Docentes consumen el flujo token → proxy, aceptando la envoltura versionada o el adaptador legacy de fetchApi.
-- Pruebas CI:
-  - IMA Critical Data Operations run 47219687848 SUCCESS: 109/109 contratos críticos + 14/14 validaciones multinivel + 11/11 deduplicación SHA-256 (134/134); 13/13 node --check; git diff --check PASS.
-  - Developer Service Registry run 47219687845 SUCCESS: 1,205/1,205 pruebas Node; 12/12 node --check; git diff --check PASS. Node.js 24.22.3.
-- Incidencias de integración corregidas: sintaxis del registro de auditoría; fixture de privacidad de comprobantes ajustado al helper de creación privada; parser del catálogo central; normalización de respuesta API para ambas formas de envelope. No se redujeron aserciones de seguridad.
-- Node CLI local NOT RUN; no se declara ejecución local. Los tests/sintaxis se ejecutaron en runners GitHub Actions con checkout del SHA exacto.
-- Límites: no se desplegó Apps Script ni se probó acceso anónimo real a Drive/Sheets; BETA-FUNC-165 queda pendiente para esas verificaciones. El acceso Auditor no se habilita; permanece condicionado a su tarea independiente de rol/alcance.
-- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
-- Siguiente tarea elegible tras triage: reconciliar TASK-106 con evidencia vigente (sus criterios ya están marcados y su implementación figura verificada); después TASK-102, P0 sin dependencias declaradas. TASK-135 no se selecciona: TASK-118/F35-ID-Task01 no tiene bloque original en la ruta indicada y los generadores USER/ACADEMIC son copias con dominios ScriptLock distintos; no se presume unicidad central. F39-Task04 del bloque original de TASK-135 queda por clasificar como condicional al flujo de importación.
-===============================================================================
-
-===============================================================================
 C3.027 — IMA-ITER-20261203-024
 ===============================================================================
 - Objetivo: reconciliar TASK-106 a partir de evidencia vigente sin repetir una implementación que ya constaba verificada.

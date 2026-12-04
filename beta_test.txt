@@ -781,3 +781,26 @@ BETA-FUNC-170 — TASK-107 / F34-Task03: consulta contextual ABAC de justificaci
 - **Evidencia requerida:** IDs de deployments/versiones; IDs anonimizados de usuarios, sesiones y justificaciones; snapshots redactados de Sheets antes/después; eventos RegistroEventos; permisos efectivos de Drive; SHA-256/tamaño/MIME de archivos sintéticos; resultados de llamadas directas y concurrencia; capturas UI y fecha de ejecución.
 - **Límites:** los contratos Node/CI no sustituyen esta validación real de Apps Script, Sheets, Drive, sesiones institucionales y navegador.
 ===============================================================================
+
+
+===============================================================================
+BETA-FUNC-171 — TASK-141 / F40-12: autorización por expediente, departamento y operación documental
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; código y contratos CI cerrados en C3.036. No se considera ejecutada por Node ni GitHub Actions.
+- **Objetivo:** verificar que la autorización documental se aplica por identidad, rol, departamento, expediente, relación, categoría/sensibilidad y operación; que los endpoints directos no permiten IDOR ni enumeración y que la auditoría registra los intentos.
+- **Precondiciones:** deployments ACADEMIC, ACCOUNTING y USER actualizados; hojas ResourceOwnership y MatrizPermisosDocumentales con esquemas válidos; carpeta Drive privada; usuarios sintéticos de dos departamentos, Dirección institucional y usuarios propios/tutores; expedientes y documentos sintéticos de categorías generales, médicas y disciplinarias; reglas explícitas por operación; no usar datos productivos.
+- **Pasos:**
+  1. Iniciar sesión con cada rol sintético y consultar documentos propios/del departamento asignado; verificar que metadatos visibles corresponden únicamente a su ámbito.
+  2. Manipular directamente expedienteId, documentoId, solicitudId, archivoId y departmentId en consultas, búsquedas, listados, descargas, vistas previas, restauraciones y aprobaciones; comprobar denegación genérica sin contenido, metadatos ni URLs de Drive.
+  3. Comparar respuestas para un ID inexistente y uno existente fuera del ámbito; confirmar RESOURCE_NOT_FOUND en ambos casos y ausencia de diferencias que permitan enumeración.
+  4. Crear una referencia interdepartamental explícita para un único documento; verificar que READ_METADATA solo expone los campos permitidos y nunca la URL/bytes. Solicitar una lista mixta con un documento permitido y otro no autorizado; comprobar que no se devuelve un resultado parcial.
+  5. Probar documentos médicos/disciplinarios con reglas heredadas o comodines y luego con concesiones explícitas por categoría y sensibilidad; comprobar que solo la regla específica permite la operación.
+  6. Conceder READ_METADATA pero denegar PREVIEW_CONTENT/DOWNLOAD_ORIGINAL; confirmar que la descarga directa sigue denegada. Repetir con RESTORE/APPROVE y permisos independientes.
+  7. Revocar una referencia o permiso mientras la sesión permanece abierta; repetir la operación y comprobar que la revocación se aplica inmediatamente y que no se usan URLs previamente expuestas.
+  8. Ejecutar solicitudes concurrentes de lectura/descarga mientras se revoca el ámbito; confirmar revalidación, liberación de locks y ausencia de bytes no autorizados.
+  9. Inspeccionar LogsSistema/RegistroEventos: actor, institución, departamento, recurso, categoría, sensibilidad, operación, código y procedencia; confirmar que no se registran contenido de archivos, tokens ni URLs privadas.
+  10. Verificar permisos de Drive, respuestas UI, navegación y estado vacío/error; confirmar que los roles institucionales globales funcionan solo cuando su permiso explícito está vigente.
+- **Resultado esperado:** ningún acceso fuera del ámbito; permisos de expediente separados de permisos por documento/operación; referencias con allowlist y revocación inmediata; errores indistinguibles para recurso inexistente/no autorizado; cero exposición de contenido, metadatos sensibles o enlaces; auditoría interna completa.
+- **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de ResourceOwnership/MatrizPermisosDocumentales; respuestas API comparadas para IDs inexistentes y ajenos; eventos de auditoría; permisos Drive; pruebas de concurrencia/revocación; capturas UI; IDs de deployment y fecha.
+- **Límites:** contratos Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, sesiones institucionales y navegador.
+===============================================================================

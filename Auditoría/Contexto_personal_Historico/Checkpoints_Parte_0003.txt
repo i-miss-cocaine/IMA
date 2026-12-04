@@ -20,3 +20,27 @@ C3.035 — IMA-ITER-20261204-028
 - Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-141 / F40-12 — reforzar autorización por expediente, departamento y ámbito institucional, PM-01/P0/orden 3. F40-Task01/TASK-142 y F40-Task02/TASK-144 están satisfechas.
 ===============================================================================
+
+
+===============================================================================
+C3.036 — IMA-ITER-20261204-029
+===============================================================================
+- Objetivo: TASK-141 / F40-12 — reforzar autorización por expediente, departamento y ámbito institucional, incluyendo controles por documento y prevención de IDOR/enumeración.
+- Sesión: IMA-ITER-20261204-029; continuidad directa de C3.035.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base NG_beta_0.0.0.1 de solo lectura.
+- HEAD al inicio de la iteración: 39f3b0d5e12f99572c457bd01a918adfa64a37d0. HEAD funcional/CI de cierre: 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d.
+- Continuidad: desde C3.035 (HEAD e109467091219ad8e287d91710fe2da45d89c4a2) ya existían los commits 16c2a25276fb28e551fbb379bc971e7de32b2ee5 (reglas explícitas para categorías/sensibilidades sensibles), b8864136855c01d7ed86279945ccf23fd4d1cd39 (cierre de bypasses de referencias y metadatos) y 39f3b0d5e12f99572c457bd01a918adfa64a37d0 (auditoría de denegaciones y contrato). Se conservaron y revisaron; no se repitieron.
+- Implementación adicional: 352f87d30ed38328140d1e487954475e3f084ada normaliza a RESOURCE_NOT_FOUND las denegaciones públicas de archivo, restauración, aprobación, adjuntos y vista previa, sin permissionSource; la auditoría interna conserva el detalle. 415274e5d9fb9b371b2c1e41f8d1a015c9097d15 endurece la resolución académica para rechazar expedientes, asignaturas y áreas ambiguas. 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d corrige el contexto de SpreadsheetApp en los contratos runtime.
+- Resultado: ACADEMIC evalúa referencias por documento/categoría/sensibilidad, rechaza listados interdepartamentales parciales y falla cerrado ante ownership/expedientes/asignaturas/áreas ambiguas; valida lectura, descarga, vista previa, restauración y aprobación. ACCOUNTING aplica permisos por documento en referencias laborales y comprobantes, rechaza resultados parciales y revalida ámbito/propiedad. USER conserva ResourceOwnership/ámbito, registra denegaciones y no expone URLs de adjuntos con permiso solo de metadatos.
+- Anti-enumeración: las denegaciones de archivo, restauración, aprobación, adjuntos y vistas previas devuelven RESOURCE_NOT_FOUND genérico sin permissionSource; los detalles necesarios permanecen en auditoría interna.
+- Componentes revisados: identidad verificada, rol/permisos dinámicos, departamento, expediente, relación, categoría/sensibilidad, operación, propiedad del recurso, listados/referencias y endpoints directos. validateAcademicResponsibilityAndScopeAccess, validateRolePermission y assignRoleScope ya proporcionaban validaciones base suficientes para este alcance; no se modificaron sin brecha demostrada.
+- Pruebas finales: Developer Service Registry run 47427945194 SUCCESS: 1,342/1,342 Node PASS, 16/16 node --check y git diff --check PASS. IMA Critical Data Operations run 47427801326 SUCCESS: 109/109 + 14/14 + 11/11 contratos PASS (134/134), 13/13 node --check y git diff --check PASS. Node.js 24.
+- Incidencia de pruebas: el primer runner sobre 415274e5 detectó 2 fallos del harness (faltaba SPREADSHEET_ID en dos contextos VM); no eran fallos de autorización productiva. Se añadieron los stubs en 7fe2d2f4 y la suite completa posterior pasó 1,342/1,342.
+- Cobertura específica: task141-document-access-hardening (incluye pruebas runtime de referencias ambiguas y auditoría); document-permission-matrix; department-reference-authorization; academic-student-document-secure-stream; accounting-employee-document-download/scope; accounting-school-document-scope; revalidación de sesión y ownership.
+- Node CLI local NOT RUN: no había checkout local y la red del contenedor no permitió clonar el repositorio. La ejecución reproducible se realizó sobre el checkout exacto en GitHub Actions con Node.js 24. No se desplegó Apps Script ni se hicieron escrituras reales en Sheets/Drive.
+- Archivos funcionales: backend/academic-service/Code.gs; backend/accounting-service/Code.gs; backend/user-service/Code.gs. Contrato: tests/contracts/task141-document-access-hardening.contract.test.js. Registros: pendientes/Secretaria/Pendientes.md; beta_test.txt; Plan Maestro; changueslogs; índice/checkpoints.
+- Commits de continuidad/implementación: 16c2a25276fb28e551fbb379bc971e7de32b2ee5; b8864136855c01d7ed86279945ccf23fd4d1cd39; 39f3b0d5e12f99572c457bd01a918adfa64a37d0; 352f87d30ed38328140d1e487954475e3f084ada; 415274e5d9fb9b371b2c1e41f8d1a015c9097d15; 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d.
+- Beta: BETA-FUNC-171 pendiente para validación E2E con Apps Script, Sheets, Drive, usuarios sintéticos, revocación, concurrencia y UI. No bloquea cierre de código/CI.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-153 / F41-08 — aislamiento departamental estricto y autorización por ámbito institucional, PM-01/P0/orden 1. Continuar desde T153-26/T153-27; el siguiente subalcance identificado es el control de audiencia, autoría y confirmaciones de lectura de comunicados institucionales.
+===============================================================================

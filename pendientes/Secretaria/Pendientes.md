@@ -3799,7 +3799,7 @@
 ---
 
 <!-- ID: TASK-141 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-141] [P0] Reforzar la autorización por expediente, departamento y ámbito institucional (F40-12)
+### [x] [TASK-141] [P0] Reforzar la autorización por expediente, departamento y ámbito institucional (F40-12)
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Prioridad:** P0 (Prioridad crítica / Bloqueante)
 - **Orden de Ejecución:** 3 (Control de acceso basado en atributos y contexto - ABAC)
@@ -3823,15 +3823,19 @@
      - Respuestas de error controladas ante accesos denegados que no revelen la existencia de documentos que el usuario no está facultado a conocer.
      - Registrar en auditoría los intentos de acceso fuera del ámbito autorizado.
 - **Criterios de Aceptación:**
-  - [ ] Consultar un documento dentro del ámbito asignado es permitido.
-  - [ ] Sustituir un identificador por el de otro expediente ajeno resulta en denegación de acceso.
-  - [ ] Consultar documentos médicos o disciplinarios sin permiso específico es denegado.
-  - [ ] Intentar descargar un archivo cuyo listado de metadatos se puede ver aplica la restricción de descarga.
-  - [ ] Invocar directamente el endpoint sin pasar por la interfaz aplica exactamente las mismas restricciones.
-  - [ ] Consultar listados con filtros manipulados no retorna registros de otros departamentos.
-  - [ ] Las respuestas denegadas no revelan contenido ni metadatos sensibles.
+  - [x] Consultar un documento dentro del ámbito asignado es permitido.
+  - [x] Sustituir un identificador por el de otro expediente ajeno resulta en denegación de acceso.
+  - [x] Consultar documentos médicos o disciplinarios sin permiso específico es denegado.
+  - [x] Intentar descargar un archivo cuyo listado de metadatos se puede ver aplica la restricción de descarga.
+  - [x] Invocar directamente el endpoint sin pasar por la interfaz aplica exactamente las mismas restricciones.
+  - [x] Consultar listados con filtros manipulados no retorna registros de otros departamentos.
+  - [x] Las respuestas denegadas no revelan contenido ni metadatos sensibles.
 - **Dependencias:** F40-Task01, F40-Task02.
-- **Estado:** [ ] Pendiente
+- **Estado:** Completada en código/CI (C3.036); validación beta pendiente (BETA-FUNC-171).
+
+- **Cierre C3.036:** autorización por expediente, departamento, relación, categoría/sensibilidad y operación verificada en ACADEMIC, ACCOUNTING y USER; referencias interdepartamentales no devuelven resultados parciales; los endpoints de archivo/restauración/aprobación/adjuntos/vista previa no revelan existencia ni procedencia de denegación; referencias académicas ambiguas fallan cerrado.
+- **Evidencia CI:** Developer Service Registry run 47427945194 SUCCESS (1,342/1,342 Node; 16/16 node --check; diff-check PASS). IMA Critical Data Operations run 47427801326 SUCCESS (134/134 contratos; 13/13 node --check; diff-check PASS). Node.js 24.
+- **Limitación:** Node CLI local NOT RUN por ausencia de checkout/red; ejecución aislada verificada en GitHub Actions. No se desplegó Apps Script ni se realizaron escrituras reales en Sheets/Drive; BETA-FUNC-171 queda pendiente.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6139-6175; clave TASK-142; asignación única: Secretaria -->
 

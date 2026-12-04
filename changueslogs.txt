@@ -5702,3 +5702,14 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Developer Service Registry run 47338373069 SUCCESS: 1,316/1,316 Node; 16/16 node --check; git diff --check PASS. IMA Critical Data Operations run 47337942878 SUCCESS: 134/134 contratos; 13/13 node --check; git diff --check PASS. Node.js 24; Node CLI local NOT RUN.
 - BETA-FUNC-170 pendiente para Apps Script/Sheets/Drive y validación manual con usuarios sintéticos. No se desplegó ni se realizaron escrituras productivas.
 - HEAD: e109467091219ad8e287d91710fe2da45d89c4a2. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones. Siguiente: TASK-141 / F40-12, PM-01/P0/orden 3.
+
+
+## C3.036 — TASK-141 / F40-12 — 2026-12-04
+- Se completó el endurecimiento de autorización por expediente/departamento/ámbito institucional en ACADEMIC, ACCOUNTING y USER. Las referencias interdepartamentales se evalúan por documento/categoría/sensibilidad y no devuelven resultados parciales; bandejas con permiso de metadatos no exponen URLs.
+- Las denegaciones públicas de archivo, restauración, aprobación, adjuntos y vistas previas se normalizan a RESOURCE_NOT_FOUND sin permissionSource; la auditoría interna conserva la decisión detallada. ACADEMIC rechaza expedientes, asignaturas y áreas ambiguas.
+- Developer Service Registry run 47427945194 SUCCESS: 1,342/1,342 Node PASS, 16/16 node --check y git diff --check PASS. IMA Critical Data Operations run 47427801326 SUCCESS: 134/134 contratos PASS, 13/13 node --check y git diff --check PASS. Node.js 24.
+- El runner intermedio 415274e5 detectó dos defectos de fixture (SPREADSHEET_ID ausente en contextos VM); se corrigieron en 7fe2d2f4 y la suite final pasó 1,342/1,342. No se ocultaron los fallos intermedios.
+- Node CLI local NOT RUN por ausencia de checkout/red; la ejecución reproducible se realizó en GitHub Actions. No se desplegó Apps Script ni se realizaron escrituras reales en Sheets/Drive.
+- BETA-FUNC-171 pendiente para validación E2E real. Commits de implementación/pruebas: 16c2a25276fb28e551fbb379bc971e7de32b2ee5; b8864136855c01d7ed86279945ccf23fd4d1cd39; 39f3b0d5e12f99572c457bd01a918adfa64a37d0; 352f87d30ed38328140d1e487954475e3f084ada; 415274e5d9fb9b371b2c1e41f8d1a015c9097d15; 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d.
+- HEAD funcional/CI: 7fe2d2f4e43538fb6674ea052e8afd97f796cc6d. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin modificaciones.
+- Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; continuar desde T153-26/T153-27. Siguiente subalcance identificado: control de audiencia, autoría y confirmaciones de lectura de comunicados institucionales.
