@@ -625,6 +625,7 @@ function doPost(e) {
     const action = request.action;
     if (action === "ping") return doGet();
     delete payload._verifiedUserId;
+    delete payload._verifiedInstitutionId;
     delete payload._verifiedClaims;
     delete payload.authRole;
     const token = payload && (payload.sessionToken || payload.authToken || payload.token);
@@ -3963,7 +3964,7 @@ function runDocumentPermissionMatrixRegressionSuite(payload) {
   try {
     var institutionId = String(PropertiesService.getScriptProperties().getProperty("IMA_INSTITUTION_ID") || "").trim();
     if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED" };
-    var verifiedInstitutionId = String(payload && (payload._verifiedInstitutionId || (payload._verifiedClaims && payload._verifiedClaims.institutionId)) || "").trim();
+    var verifiedInstitutionId = String(payload && payload._verifiedClaims && payload._verifiedClaims.institutionId || "").trim();
     if (verifiedInstitutionId && verifiedInstitutionId !== institutionId) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var matrix = ss.getSheetByName("MatrizPermisosDocumentales"), audit = ss.getSheetByName("HistorialPermisosDocumentales"), config = ss.getSheetByName("ConfiguracionInstitucional");
