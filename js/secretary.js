@@ -1906,3 +1906,230 @@ window.openAbsenceJustificationAttachment = async function(solicitudId, evidenci
         alert('No fue posible abrir la evidencia: ' + String(error.message || error));
     }
 };
+
+
+
+window.loadFormCorrectionQueue = async function() {
+    const statusNode = document.getElementById('form-correction-review-status');
+    const listNode = document.getElementById('form-correction-review-list');
+    if (!statusNode || !listNode) return;
+    statusNode.textContent = 'Consultando formularios con subsanación...';
+    listNode.textContent = 'Cargando...';
+    try {
+        const response = await window.fetchApi('USER', 'getAdministrativeRequests', {});
+        if (!response || response.status !== 'success' || !Array.isArray(response.data)) {
+            throw new Error(response && (response.code || response.message) || 'No fue posible consultar los trámites.');
+        }
+        const rows = response.data.filter(function(item) {
+            return !!String(item.formId || '').trim() && ['Aprobada', 'Rechazada', 'Cancelada'].indexOf(String(item.estado || '')) === -1;
+        });
+        window.formCorrectionReviewQueue = rows;
+        statusNode.textContent = rows.length + ' solicitud(es) de formulario en seguimiento.';
+        if (!rows.length) {
+            listNode.innerHTML = '<p class="text-xs text-slate-400 text-center p-5">No hay formularios pendientes de revisión.</p>';
+            return;
+        }
+        listNode.innerHTML = rows.map(function(item) {
+            const observations = Array.isArray(item.observacionesCampos) ? item.observacionesCampos : [];
+            const corrected = observations.filter(function(obs) { return String(obs.estado || '') === 'Corregida'; }).length;
+            const pending = observations.filter(function(obs) { return ['Pendiente', 'No_Subsanada'].indexOf(String(obs.estado || '')) !== -1; }).length;
+            const allValidated = observations.length > 0 && observations.every(function(obs) { return String(obs.estado || '') === 'Validada'; });
+            const id = window.escapeAbsenceReviewHtml(item.solicitudId || '');
+            let action = '';
+            if (corrected) action = '<button type="button" onclick="window.openFormCorrectionComparison(\'' + id + '\')" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Comparar subsanaciones (' + corrected + ')</button>';
+            else if (!observations.length || allValidated) action = '<button type="button" onclick="window.openFormCorrectionRequestModal(\'' + id + '\')" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Solicitar corrección</button>';
+            else if (pending) action = '<span class="text-xs text-amber-700 font-semibold">Pendiente del solicitante · ' + pending + ' elemento(s)</span>';
+            return '<article class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">' +
+                '<div class="min-w-0"><p class="font-bold text-slate-800 text-sm">' + id + ' · ' + window.escapeAbsenceReviewHtml(item.tipoTramite || 'Formulario institucional') + '</p>' +
+                '<p class="text-xs text-slate-500 mt-1">Estudiante: ' + window.escapeAbsenceReviewHtml(item.estudianteId || '—') +
+                ' · Formulario: ' + window.escapeAbsenceReviewHtml(item.formId) + ' · Versión de respuestas: ' + window.escapeAbsenceReviewHtml(item.versionRespuestas || 0) + '</p>' +
+                '<p class="text-xs text-slate-600 mt-1">Estado: ' + window.escapeAbsenceReviewHtml(item.estado || '') + ' · Observaciones: ' + observations.length + '</p></div>' +
+                '<div class="flex flex-wrap gap-2">' + action + '</div></article>';
+        }).join('');
+    } catch (error) {
+        statusNode.textContent = 'No se pudo cargar la bandeja: ' + String(error.message || error);
+        listNode.innerHTML = '<p class="text-xs text-rose-600 p-5">Error al consultar las subsanaciones.</p>';
+    }
+};
+
+window.openFormCorrectionRequestModal = async function(solicitudId) {
+    try {
+        const response = await window.fetchApi('USER', 'getFormCorrectionContext', { solicitudId: solicitudId });
+        const context = response && response.data ? response.data : response;
+        if (!context || context.status !== 'success') throw new Error(context && (context.code || context.message) || 'No se pudo abrir el formulario.');
+        const definition = typeof context.definicionJSON === 'string' ? JSON.parse(context.definicionJSON || '{}') : (context.definicionJSON || {});
+        const sections = Array.isArray(definition.secciones) ? definition.secciones : (Array.isArray(definition.sections) ? definition.sections : []);
+        const fields = [];
+        sections.forEach(function(section) {
+            (Array.isArray(section.campos) ? section.campos : (Array.isArray(section.fields) ? section.fields : [])).forEach(function(field) {
+                fields.push({ field: field, section: section });
+            });
+        });
+        (Array.isArray(definition.campos) ? definition.campos : []).forEach(function(field) { fields.push({ field: field, section: null }); });
+        const stages = Array.isArray(context.etapasAprobadas) ? context.etapasAprobadas : [];
+        const requirements = [];
+        try { requirements.push.apply(requirements, JSON.parse(context.requisitosDocumentalesJSON || '[]')); } catch (_) {}
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-[260] flex items-center justify-center bg-slate-950/70 p-3';
+        modal.innerHTML = '<div class="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl p-5 space-y-4">' +
+            '<div class="flex items-start justify-between"><div><h3 class="text-lg font-black text-slate-900">Solicitar subsanación · ' + window.escapeAbsenceReviewHtml(solicitudId) + '</h3>' +
+            '<p class="text-xs text-slate-500">Seleccione solo los campos, secciones o documentos que requieren corrección.</p></div>' +
+            '<button type="button" data-corr-close class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold">Cerrar</button></div>' +
+            '<label class="block text-xs font-bold text-slate-700">Fecha límite de subsanación<input type="date" data-corr-deadline required class="block mt-1 w-full rounded-lg border border-slate-300 p-2"></label>' +
+            '<div class="space-y-3"><h4 class="text-sm font-bold text-slate-800">Campos y secciones</h4><div data-corr-field-list class="space-y-2"></div></div>' +
+            '<div class="space-y-3"><h4 class="text-sm font-bold text-slate-800">Documentos</h4><div data-corr-document-list class="space-y-2"></div></div>' +
+            '<div class="space-y-1"><label class="text-xs font-bold text-slate-700">Observación general (opcional; no desbloquea campos)</label><textarea data-corr-general rows="2" class="w-full rounded-lg border border-slate-300 p-2 text-sm"></textarea></div>' +
+            '<div class="flex justify-end gap-2"><button type="button" data-corr-close class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Cancelar</button>' +
+            '<button type="button" data-corr-submit class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Registrar observaciones</button></div>' +
+            '<p data-corr-status class="text-xs text-slate-500" aria-live="polite"></p></div>';
+        document.body.appendChild(modal);
+        const fieldList = modal.querySelector('[data-corr-field-list]');
+        const current = context.respuestasFormularioJSON || {};
+        function stageOptions() {
+            return stages.map(function(stage) { return '<option value="' + window.escapeAbsenceReviewHtml(stage) + '">' + window.escapeAbsenceReviewHtml(stage) + '</option>'; }).join('');
+        }
+        function observationCard(type, id, label, oldValue, sectionId) {
+            const safeId = window.escapeAbsenceReviewHtml(id);
+            const safeLabel = window.escapeAbsenceReviewHtml(label);
+            const safeValue = window.escapeAbsenceReviewHtml(JSON.stringify(oldValue === undefined ? null : oldValue));
+            return '<div class="rounded-xl border border-slate-200 p-3 space-y-2" data-corr-observation data-corr-type="' + type + '" data-corr-id="' + safeId + '" data-corr-section="' + window.escapeAbsenceReviewHtml(sectionId || '') + '">' +
+                '<label class="flex items-start gap-2 text-xs font-bold text-slate-800"><input type="checkbox" data-corr-select class="mt-0.5"> ' + safeLabel + '</label>' +
+                '<p class="text-[11px] text-slate-500">Valor actual: ' + safeValue + '</p>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-2"><textarea data-corr-reason rows="2" placeholder="Motivo" class="w-full rounded-lg border border-slate-300 p-2 text-xs"></textarea>' +
+                '<textarea data-corr-instruction rows="2" placeholder="Instrucción para subsanar" class="w-full rounded-lg border border-slate-300 p-2 text-xs"></textarea></div>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-2"><select data-corr-impact class="rounded-lg border border-slate-300 p-2 text-xs"><option value="SUSTANTIVO">Cambio sustantivo</option><option value="MENOR">Cambio menor</option></select>' +
+                '<select data-corr-stages multiple class="rounded-lg border border-slate-300 p-2 text-xs" ' + (stages.length ? '' : 'disabled') + '>' + stageOptions() + '</select></div></div>';
+        }
+        sections.forEach(function(section) {
+            const sectionId = String(section.id || section.seccionId || section.codigo || '');
+            const sectionFields = Array.isArray(section.campos) ? section.campos : (Array.isArray(section.fields) ? section.fields : []);
+            if (sectionId && sectionFields.length) {
+                fieldList.insertAdjacentHTML('beforeend', observationCard('SECCION', sectionId,
+                    'Observar sección completa: ' + String(section.titulo || section.nombre || sectionId),
+                    sectionFields.reduce(function(out, field) { out[String(field.id || field.campoId || '')] = current[String(field.id || field.campoId || '')]; return out; }, {}), ''));
+            }
+            sectionFields.forEach(function(field) {
+                const id = String(field.id || field.campoId || '');
+                if (id) fieldList.insertAdjacentHTML('beforeend', observationCard('CAMPO', id,
+                    String(field.label || field.etiqueta || field.nombre || id), current[id], sectionId));
+            });
+        });
+        (Array.isArray(definition.campos) ? definition.campos : []).forEach(function(field) {
+            const id = String(field.id || field.campoId || '');
+            if (id) fieldList.insertAdjacentHTML('beforeend', observationCard('CAMPO', id, String(field.label || field.etiqueta || id), current[id], ''));
+        });
+        const documentList = modal.querySelector('[data-corr-document-list]');
+        requirements.forEach(function(item) {
+            const id = String(item.documentoId || item.id || item.codigo || '');
+            if (id) documentList.insertAdjacentHTML('beforeend', observationCard('DOCUMENTO', id,
+                'Documento: ' + String(item.nombre || item.label || id), null, ''));
+        });
+        modal.querySelectorAll('[data-corr-close]').forEach(function(button) { button.addEventListener('click', function() { modal.remove(); }); });
+        modal.querySelectorAll('[data-corr-select]').forEach(function(check) {
+            check.addEventListener('change', function() {
+                if (!check.checked) return;
+                const card = check.closest('[data-corr-observation]');
+                const type = card.getAttribute('data-corr-type'), sectionId = card.getAttribute('data-corr-section');
+                if (type === 'SECCION') {
+                    modal.querySelectorAll('[data-corr-observation][data-corr-type="CAMPO"]').forEach(function(other) {
+                        if (other.getAttribute('data-corr-section') === sectionId) other.querySelector('[data-corr-select]').checked = false;
+                    });
+                } else if (type === 'CAMPO' && sectionId) {
+                    modal.querySelectorAll('[data-corr-observation][data-corr-type="SECCION"]').forEach(function(other) {
+                        if (other.getAttribute('data-corr-id') === sectionId) other.querySelector('[data-corr-select]').checked = false;
+                    });
+                }
+            });
+        });
+        modal.querySelector('[data-corr-submit]').addEventListener('click', async function() {
+            const button = this, status = modal.querySelector('[data-corr-status]');
+            button.disabled = true; status.textContent = 'Registrando observaciones...';
+            try {
+                const observations = [];
+                modal.querySelectorAll('[data-corr-observation]').forEach(function(card) {
+                    if (!card.querySelector('[data-corr-select]').checked) return;
+                    observations.push({ tipo: card.getAttribute('data-corr-type'),
+                        campoId: card.getAttribute('data-corr-type') === 'CAMPO' ? card.getAttribute('data-corr-id') : '',
+                        seccionId: card.getAttribute('data-corr-type') === 'SECCION' ? card.getAttribute('data-corr-id') : '',
+                        documentoId: card.getAttribute('data-corr-type') === 'DOCUMENTO' ? card.getAttribute('data-corr-id') : '',
+                        motivo: card.querySelector('[data-corr-reason]').value,
+                        instruccion: card.querySelector('[data-corr-instruction]').value,
+                        impactoAprobacion: card.querySelector('[data-corr-impact]').value,
+                        etapasAfectadas: Array.from(card.querySelector('[data-corr-stages]').selectedOptions).map(function(option) { return option.value; }) });
+                });
+                const general = modal.querySelector('[data-corr-general]').value.trim();
+                if (general) observations.push({ tipo: 'GENERAL', motivo: general, instruccion: general, impactoAprobacion: 'MENOR' });
+                if (!observations.length) throw new Error('Seleccione al menos un campo, sección, documento u observación general.');
+                const deadline = modal.querySelector('[data-corr-deadline]').value;
+                if (!deadline) throw new Error('Indique la fecha límite de subsanación.');
+                const result = await window.fetchApi('USER', 'requestFormCorrectionStep', {
+                    solicitudId: solicitudId, observacionesCampos: observations, fechaLimiteSubsanacion: deadline,
+                    idempotencyKey: 'CORR-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+                });
+                if (!result || result.status !== 'success') throw new Error(result && (result.code || result.message) || 'No se pudo solicitar la subsanación.');
+                status.textContent = result.message || 'Observaciones registradas.';
+                setTimeout(function() { modal.remove(); window.loadFormCorrectionQueue(); }, 500);
+            } catch (error) { status.textContent = String(error.message || error); button.disabled = false; }
+        });
+    } catch (error) { alert('No se pudo preparar la solicitud de corrección: ' + String(error.message || error)); }
+};
+
+window.openFormCorrectionComparison = async function(solicitudId) {
+    try {
+        const response = await window.fetchApi('USER', 'getFormCorrectionContext', { solicitudId: solicitudId });
+        const context = response && response.data ? response.data : response;
+        if (!context || context.status !== 'success') throw new Error(context && (context.code || context.message) || 'No se pudo cargar la comparación.');
+        const modal = document.createElement('div');
+        modal.className = 'fixed inset-0 z-[260] flex items-center justify-center bg-slate-950/70 p-3';
+        modal.innerHTML = '<div class="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl p-5 space-y-4">' +
+            '<div class="flex items-start justify-between"><div><h3 class="text-lg font-black text-slate-900">Comparación de subsanación · ' + window.escapeAbsenceReviewHtml(solicitudId) + '</h3>' +
+            '<p class="text-xs text-slate-500">Versión actual: ' + window.escapeAbsenceReviewHtml(context.versionRespuestas) + '</p></div>' +
+            '<button type="button" data-corr-close class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-bold">Cerrar</button></div><div data-corr-comparison class="space-y-3"></div></div>';
+        document.body.appendChild(modal);
+        const list = modal.querySelector('[data-corr-comparison]');
+        (context.observacionesCampos || []).forEach(function(item) {
+            const card = document.createElement('article'); card.className = 'rounded-xl border border-slate-200 p-4 space-y-2';
+            const title = document.createElement('h4'); title.className = 'font-bold text-sm text-slate-800';
+            title.textContent = (item.tipo || 'Observación') + ' · ' + (item.campoId || item.seccionId || item.documentoId || item.observacionId) + ' · ' + (item.estado || '');
+            card.appendChild(title);
+            const reason = document.createElement('p'); reason.className = 'text-xs text-slate-600'; reason.textContent = 'Motivo: ' + (item.motivo || '') + ' | Instrucción: ' + (item.instruccion || ''); card.appendChild(reason);
+            const oldValue = document.createElement('pre'); oldValue.className = 'whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-[11px]'; oldValue.textContent = 'Valor anterior: ' + JSON.stringify(item.valorAnterior === undefined ? null : item.valorAnterior, null, 2); card.appendChild(oldValue);
+            const newValue = document.createElement('pre'); newValue.className = 'whitespace-pre-wrap break-words rounded-lg bg-indigo-50 p-3 text-[11px]'; newValue.textContent = 'Valor corregido: ' + JSON.stringify(item.valorNuevo || item.evidenciaNueva || item.respuestaSolicitante || null, null, 2); card.appendChild(newValue);
+            if (String(item.estado || '') === 'Corregida') {
+                const actions = document.createElement('div'); actions.className = 'flex flex-wrap gap-2';
+                ['ACEPTAR', 'RECHAZAR'].forEach(function(decision) {
+                    const button = document.createElement('button'); button.type = 'button';
+                    button.className = decision === 'ACEPTAR' ? 'px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold' : 'px-3 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold';
+                    button.textContent = decision === 'ACEPTAR' ? 'Validar observación' : 'No subsanada';
+                    button.addEventListener('click', async function() {
+                        button.disabled = true;
+                        try {
+                            const reviewNote = prompt('Nota de revisión (opcional):', '');
+                            if (reviewNote === null) { button.disabled = false; return; }
+                            const result = await window.fetchApi('USER', 'reviewFormCorrectionObservation', {
+                                solicitudId: solicitudId, observacionId: item.observacionId, decision: decision,
+                                observacionRevision: reviewNote, idempotencyKey: 'REV-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+                            });
+                            if (!result || result.status !== 'success') throw new Error(result && (result.code || result.message) || 'No se pudo guardar la revisión.');
+                            await window.loadFormCorrectionQueue();
+                            modal.remove();
+                            window.openFormCorrectionComparison(solicitudId);
+                        } catch (error) { alert('Error de revisión: ' + String(error.message || error)); button.disabled = false; }
+                    });
+                    actions.appendChild(button);
+                });
+                card.appendChild(actions);
+            }
+            list.appendChild(card);
+        });
+        modal.querySelectorAll('[data-corr-close]').forEach(function(button) { button.addEventListener('click', function() { modal.remove(); }); });
+    } catch (error) { alert('No se pudo abrir la comparación: ' + String(error.message || error)); }
+};
+
+(function initFormCorrectionReviewQueue() {
+    const initialize = function() {
+        if (document.getElementById('form-correction-review-panel')) window.loadFormCorrectionQueue();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
+    else initialize();
+})();
