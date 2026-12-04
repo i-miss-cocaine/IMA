@@ -73,3 +73,35 @@ test("la reposición no infiere departamento desde el parámetro departamento",(
  assert.match(suggestions,/inventoryAssertInstitutionWideScope_/);
  assert.doesNotMatch(locked,/inventoryAssertDepartmentScope_/);
 });
+
+test("las lecturas preservan ubicaciones legacy sin encabezado y no escriben",()=>{
+ let writes=0;
+ const rows=[["LOC-1","SITE-1","Bodega principal","ALMACEN","STORE-1","Activo",""]];
+ const context={
+  SPREADSHEET_ID:"SS-1",catalogActor_:()=>({authorized:true,userId:"STORE-1",role:"Almacenista"}),
+  validateRolePermission:()=>({authorized:true}),inventoryAssertInstitutionWideScope_:()=>{},
+  SpreadsheetApp:{openById:()=>({getSheetByName:()=>({getDataRange:()=>({getValues:()=>rows})})})},
+  inventoryEnsureWarehouseLocations_:()=>{writes++;throw new Error("No debe migrar durante lectura");}
+ };
+ vm.runInNewContext(extract("getWarehouseLocations"),context);
+ const result=context.getWarehouseLocations({});
+ assert.equal(result.ubicaciones.length,1);
+ assert.equal(result.ubicaciones[0].ubicacionId,"LOC-1");
+ assert.equal(writes,0);
+});
+test("las lecturas preservan conteos legacy sin encabezado y no migran la hoja",()=>{
+ let writes=0;
+ const rows=[["CNT-1","2026-12-01","LOC-1","STORE-1","[]","[]","EnConteo","","Legacy"]];
+ const context={
+  SPREADSHEET_ID:"SS-1",catalogActor_:()=>({authorized:true,userId:"STORE-1",role:"Almacenista"}),
+  validateRolePermission:()=>({authorized:true}),inventoryAssertInstitutionWideScope_:()=>{},
+  SpreadsheetApp:{openById:()=>({getSheetByName:()=>({getDataRange:()=>({getValues:()=>rows})})})},
+  inventoryEnsurePhysicalCountSheet_:()=>{writes++;throw new Error("No debe migrar durante lectura");}
+ };
+ vm.runInNewContext(extract("getPhysicalInventoryCounts"),context);
+ const result=context.getPhysicalInventoryCounts({});
+ assert.equal(result.conteos.length,1);
+ assert.equal(result.conteos[0].conteoId,"CNT-1");
+ assert.equal(result.conteos[0].sedeCod,"");
+ assert.equal(writes,0);
+});

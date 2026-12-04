@@ -15330,10 +15330,12 @@ function getWarehouseLocations(payload) {
   var sheet=ss.getSheetByName("AlmacenesUbicaciones");
   if(!sheet)return{status:"success",ubicaciones:[]};
   var data=sheet.getDataRange().getValues(),headers=data[0]||[];
+  if(!data.length)return{status:"success",ubicaciones:[]};
   var expected=["UbicacionID","SedeCod","NombreUbicacion","TipoArea","ResponsableUserId","Estado","Observaciones"];
-  if(expected.some(function(header,index){return String(headers[index]||"").trim()!==header;}))throw new Error("WAREHOUSE_LOCATION_SCHEMA_INVALID");
-  var rows=data.slice(1),filter=String(p.sedeCod||p.almacenId||"").trim();
-  return{status:"success",ubicaciones:rows.filter(function(row){return String(row[5]||"Activo")==="Activo"&&(!filter||String(row[1]||"").trim()===filter);}).map(function(row){return{ubicacionId:String(row[0]||""),sedeCod:String(row[1]||""),almacenId:String(row[1]||""),nombreUbicacion:String(row[2]||""),tipoArea:String(row[3]||""),responsableUserId:String(row[4]||""),estado:String(row[5]||"Activo"),observaciones:String(row[6]||"")};})};
+  var hasHeader=String(headers[0]||"").trim()==="UbicacionID";
+  if(hasHeader&&expected.some(function(header,index){return String(headers[index]||"").trim()!==header;}))throw new Error("WAREHOUSE_LOCATION_SCHEMA_INVALID");
+  var rows=hasHeader?data.slice(1):data,filter=String(p.sedeCod||p.almacenId||"").trim();
+  return{status:"success",ubicaciones:rows.filter(function(row){return String(row[0]||"").trim()&&String(row[5]||"Activo")==="Activo"&&(!filter||String(row[1]||"").trim()===filter);}).map(function(row){return{ubicacionId:String(row[0]||""),sedeCod:String(row[1]||""),almacenId:String(row[1]||""),nombreUbicacion:String(row[2]||""),tipoArea:String(row[3]||""),responsableUserId:String(row[4]||""),estado:String(row[5]||"Activo"),observaciones:String(row[6]||"")};})};
 }
 function inventoryEnsurePhysicalCountSheet_(ss) {
   var legacy=["ConteoID","FechaInicio","AlmacenUbicacionID","ResponsableUserId","ArticulosDetalleJSON","DiferenciasJSON","EstadoConteo","AprobadoPor","Observaciones"];
@@ -15395,13 +15397,18 @@ function getPhysicalInventoryCounts(payload) {
   var existing=ss.getSheetByName("InventariosConteosFisicos");
   if(!existing)return{status:"success",conteos:[],total:0};
   var rows=existing.getDataRange().getValues(),headers=rows[0]||[];
+  if(!rows.length)return{status:"success",conteos:[],total:0};
   var legacy=["ConteoID","FechaInicio","AlmacenUbicacionID","ResponsableUserId","ArticulosDetalleJSON","DiferenciasJSON","EstadoConteo","AprobadoPor","Observaciones"];
-  if(legacy.some(function(header,index){return String(headers[index]||"").trim()!==header;}))
+  var optional=["SedeCod","UbicacionID","ReconciliacionID","IdempotencyKey","PayloadHash","ResultadoJSON","FechaConciliacion","ConciliadoPor","Version"];
+  var hasHeader=String(headers[0]||"").trim()==="ConteoID";
+  if(hasHeader&&legacy.some(function(header,index){return String(headers[index]||"").trim()!==header;}))
     throw new Error("INVENTORY_COUNT_SCHEMA_INVALID");
+  if(!hasHeader)headers=legacy.concat(optional);
+  var dataRows=hasHeader?rows.slice(1):rows;
   var ix=function(name){return headers.indexOf(name);},value=function(row,name){var index=ix(name);return index<0?"":row[index];};
   var sede=String(input.sedeCod||"").trim(),location=String(input.ubicacionId||"").trim(),state=String(input.estadoConteo||"").trim(),countId=String(input.conteoId||"").trim();
-  var conteos=rows.slice(1).filter(function(row){
-    return(!countId||String(value(row,"ConteoID")||"")===countId)&&
+  var conteos=dataRows.filter(function(row){
+    return String(value(row,"ConteoID")||"").trim()&&(!countId||String(value(row,"ConteoID")||"")===countId)&&
       (!sede||String(value(row,"SedeCod")||"")===sede)&&
       (!location||String(value(row,"UbicacionID")||"")===location)&&
       (!state||String(value(row,"EstadoConteo")||"")===state);
