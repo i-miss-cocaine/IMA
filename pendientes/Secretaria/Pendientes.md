@@ -1429,8 +1429,8 @@
 - **Límite:** los seis criterios originales que requieren PDF/Drive/Sheets/impresión desplegados se mantienen sin marcar; BETA-FUNC-166 es la evidencia pendiente. Node CLI local NOT RUN por DNS/checkout; ejecución remota CI registrada como tal.
 
 - **Endurecimiento C3.029:** revalidación de publicación, versión, modalidad física y ownership del estudiante después de adquirir ScriptLock; pruebas de revocación/cambio bajo lock y rollback sin evidencias huérfanas.
-- **Verificación C3.029:** 19/19 contratos focalizados ejecutados en harness V8 aislado; 5/5 pruebas Node.js 22.16.0 sobre el código fuente extraído de registerPhysicalFormReception; node --check PASS para el harness. La compilación V8 del backend completo, contrato y UI también pasó.
-- **Límite de CI:** no existe run ni check asociado a HEAD bdf757aa; las ejecuciones 1,221/1,221 y 109+14+11 PASS corresponden a los SHA de C3.028, no se atribuyen al HEAD posterior. BETA-FUNC-166 sigue pendiente.
+- **Verificación C3.030:** 19/19 contratos de modalidades en harness V8 aislado; 5/5 pruebas Node.js 22.16.0 sobre el código fuente extraído de registerPhysicalFormReception; 1,224/1,224 pruebas de Developer Service Registry y 109+14+11 contratos críticos en GitHub Actions. 13/13 node --check y git diff --check PASS en ambos workflows.
+- **CI C3.030:** Developer Service Registry run 47234478107 SUCCESS en SHA bdf757aa3af75cccec6c2debeb308107200f8cd3: 1,224/1,224 Node PASS, 13/13 node --check y git diff --check PASS (Node 24.22.3). IMA Critical Data Operations run 47234457648 SUCCESS en SHA 921af821d1a01a43b4d2cb0b2ef5247c2659c7c0: 109/109 + 14/14 + 11/11 contratos PASS, 13/13 node --check y git diff --check PASS.
 - **CI adicional:** Developer Service Registry 47234161980 SUCCESS (1,223/1,223 Node; 13/13 node --check; diff-check PASS); IMA Critical Data Operations 47234162061 SUCCESS (109/109 + 14/14 + 11/11; 13/13 node --check; diff-check PASS), Node 24.22.3.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4646-4682; clave TASK-103; asignación única: Secretaria -->
