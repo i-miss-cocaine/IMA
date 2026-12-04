@@ -1,0 +1,136 @@
+- Cambio realizado: se amplió el alcance de la regla F para incluir código, documentación, configuraciones, datos, pruebas, recursos, binarios y cualquier otro artefacto, sin distinción de extensión, ubicación o propósito. Para formatos no textuales o incompatibles con lectura textual, se exige recuperación/verificación del objeto Git y sus bytes, tamaño y SHA; queda prohibido interpretar 0 caracteres como prueba de archivo vacío.
+- Inventario en checkpoint: el conteo de tareas/IDs se aplica cuando el archivo contiene registros de tareas; en otros tipos de archivo se declara «no aplica» y se inventarían propiedades pertinentes al formato. Se mantienen los controles de rama exclusiva, validación íntegra, respaldo y commit único.
+- Alcance de modificación: únicamente se modifica Contexto_personal.txt, sustituyendo la frase que limitaba la regla a archivos funcionales/documentales y anexando este checkpoint. No se altera la regla de selección histórica ni se restaura/modifica ningún otro archivo.
+- Pruebas/verificaciones: revisión de la regla anterior y del cambio propuesto; verificación de HEAD de trabajo/base y lectura de contexto, metodología, plan y C1.38. No se ejecutaron pruebas de aplicación, no aplican a este cambio documental.
+- Próximo paso funcional: FASE2-T05 - Unificar y validar el sistema de identificadores institucionales, conforme a C1.37/C1.38. No repetir FASE2-T04.
+- Commit de cierre: el único commit que contiene esta aclaración y C1.39; confirmar SHA, árbol, archivo incluido y HEAD después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.40 - AUDITORÍA FASE2-T05 E INVENTARIO CORREGIDO (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: eddcef8ca734ba8736d975348b52e6fd28475722.
+- Rama base protegida: NG_beta_0.0.0.1; HEAD verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; sin modificaciones.
+- Checkpoint anterior: C1.39 - alcance universal de recuperación histórica.
+- Contexto leído íntegramente: SHA 779062120ec682b839e387c06bcb8e17a3e2797c; 155986 caracteres.
+- Metodología leída íntegramente: SHA 214e8221bd076c4e89012636c105bffd5ca36467; 48,440 caracteres.
+- Plan leído íntegramente: SHA 987965c526b797b2c5872db595c18d43acf97fb0; 51155 caracteres.
+- Tarea auditada: FASE2-T05 - Unificar y validar el sistema de identificadores institucionales.
+- Dictamen: CUMPLE PARCIALMENTE; no satisface los criterios de aceptación.
+- Progreso: 41/183 identificadores auditados; 142 pendientes.
+- Evidencia de código: ACCOUNTING 38b979d41596b85e888b4a7060b37bbac0840a28; ACADEMIC daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; USER 12079dd410aa6d8afbce55a4bc62a79dea605f9f.
+- Hallazgos principales: generador secuencial duplicado; locks locales no coordinados entre servicios; bypass skipLock/isInternalCall y llamadas sin lock exterior; fallbacks constantes por entidad sin validación de unicidad; PersonaID/UserId/ExpedienteID sin validación transversal; detección de duplicados mediante Observaciones; IDs ad hoc; validador superficial; auditoría de colisiones limitada; ACCOUNTING no usa el generador canónico para documentos y mantiene exposición/validación insuficiente del CUV.
+- Reconciliación: ampliar TASK-118; mantener TASK-351, AUD-NG-059, AUD-NG-061 y AUD-NG-161. No crear AUD-NG duplicado.
+- Recuperación obligatoria de Pendientes.md: fetch_file devolvió 0 caracteres en HEAD eddcef8ca734ba8736d975348b52e6fd28475722. Se recuperó el blob vigente desde el árbol/historial de NG_beta_0.0.0.1_work, SHA 4bddbc2f2198d6e144c46674b79589207f624c21, cuyo último commit de modificación visible es e0126cb6ca94ec55bd43785fb02815be83b16afc. El HEAD actual conserva ese mismo blob. Contenido: 1,609,995 caracteres; 19,154 líneas; 476 IDs TASK únicos y 476 encabezados (TASK-001 a TASK-476); 173 IDs AUD-NG únicos, de los cuales 169 tienen encabezado y cuatro son referencias sin encabezado (AUD-NG-170/176/177/178); total 649 IDs únicos.
+- Comparación legacy, solo como referencia: pendiente_legacy.md blob SHA 5b35a722efbe4368b19a7d4947033dba9da3d410; 1,307,758 caracteres; 16,872 líneas; 473 IDs TASK únicos/encabezados (TASK-001 a TASK-473). No se usó como fuente de restauración. Se corrigen aditivamente los conteos anteriores de C1.38 (170 AUD-NG en actual y 474 TASK en legacy).
+- Inventario completadas.md: SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; 448,006 caracteres; 5,963 líneas; 221 identificadores únicos detectados (153 TAREA, 27 T-UX y 41 FASE).
+- Archivos modificados en esta iteración: Pendientes.md (ampliación de TASK-118), Auditoria.txt (registro acumulativo), MapaDependencias.md (relaciones y dependencias), AUDITORIA_COMPLETADAS_PLAN.md (resultado C1.40), nuevo AUDITORIA_COMPLETADAS_FASE2-T05.md y Contexto_personal.txt (este checkpoint).
+- Sin modificaciones: backend/accounting-service/Code.gs, backend/academic-service/Code.gs, backend/user-service/Code.gs, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y rama base.
+- Pruebas: inspección estática/manual y verificación de blobs/árbol/SHAs. No se ejecutaron Apps Script, HTTP, pruebas de concurrencia real, suites automatizadas, consultas ni escrituras productivas en Sheets/Drive.
+- Última tarea auditada: FASE2-T05. No hay implementación de código en curso.
+- Siguiente tarea exacta: FASE2-T06 - Corregir y formalizar la concurrencia y la consistencia entre servicios. Antes de iniciarla, reconciliar C1.33/FASE2-05 y AUD-NG-161 para evitar duplicar el alcance de idempotencia, locks, bypass y pruebas.
+- Commit de cierre: el único commit que contiene este checkpoint y los demás documentos de la iteración; confirmar SHA/árbol/archivos/HEAD después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.41 - AUDITORÍA FASE2-T06 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- HEAD de partida: 18ab0be6ab4890bf8ee2fce351e583654ec578db.
+- Rama base NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59; verificada sin cambios.
+- Commit padre de la iteración: eddcef8ca734ba8736d975348b52e6fd28475722.
+- Checkpoint anterior: C1.40 / FASE2-T05.
+- Tarea auditada y terminada: FASE2-T06 - Corregir y formalizar la concurrencia y la consistencia entre servicios.
+- Dictamen: CUMPLE PARCIALMENTE; no satisface los criterios de aceptación.
+- Siguiente tarea exacta: FASE2-T07 - Fortalecer el motor de eventos y la ejecución de procesos automáticos.
+- Tarea en curso: ninguna. La inspección estática de FASE2-T06 quedó cerrada; no se ejecutaron pruebas de runtime.
+
+RECUPERACIÓN DE Pendientes.md:
+- La lectura convencional devolvió 0 caracteres.
+- Se verificó el árbol del HEAD 18ab0be6ab4890bf8ee2fce351e583654ec578db: Pendientes.md apunta al blob SHA 529615b34cb68477c3b04858fa4365c56bf25902 (1,632,906 bytes).
+- Se recuperó ese blob completo mediante Git; contenido decodificado: 1,613,270 caracteres y 19,165 líneas.
+- El árbol del commit padre eddcef8ca734ba8736d975348b52e6fd28475722 apuntaba al blob anterior 4bddbc2f2198d6e144c46674b79589207f624c21 (1,629,602 bytes; checkpoint C1.40 registró 1,609,995 caracteres y 19,154 líneas). Se seleccionó el blob más reciente del HEAD actual; no se utilizó la copia histórica ni completadas_legacy.md.
+- Inventario del blob antes de esta iteración: 476 IDs TASK únicos, 173 IDs AUD-NG únicos, 649 IDs únicos en total; máximo TASK-476 y AUD-NG-178.
+- Después de añadir las dos tareas de esta auditoría: 478 IDs TASK únicos, 175 IDs AUD-NG únicos, 653 IDs únicos; máximo TASK-478 y AUD-NG-180.
+- No se dedujeron cantidades de estados Pendiente/Completada a partir de marcadores anidados, porque no son un inventario fiable de estado por tarea.
+
+EVIDENCIA Y SHAS DE LA AUDITORÍA:
+- completadas.md: f57f1aef832e81e44fc4f7ec36a852d50e464676; FASE2-T06 marcada [X].
+- METODOLOGIA_DESARROLLO.md: 214e8221bd076c4e89012636c105bffd5ca36467.
+- Academic: backend/academic-service/Code.gs SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc.
+- Accounting: backend/accounting-service/Code.gs SHA 38b979d41596b85e888b4a7060b37bbac0840a28.
+- Auditoria.txt actualizado: blob SHA 5741d359ac6bfb41def674e8f25f254bb1afc1b6.
+- MapaDependencias.md actualizado: blob SHA 52f051a0a73d933716fa5c1cd94d54dd34b8bdbb.
+- AUDITORIA_COMPLETADAS_PLAN.md actualizado: blob SHA 7824e7a0978f73a0c769d9a49487ca554c6d9ada.
+- Pendientes.md actualizado: blob SHA fb62c27bf00ab5b0e923170cd549643210e5a7eb; contiene 1,619,187 caracteres y 19,219 líneas.
+- Informe nuevo AUDITORIA_COMPLETADAS_FASE2-T06.md: blob SHA 154063aa1a44e498b7d365bd420cd131b440a57e.
+- Contexto_personal.txt al inicio de la iteración: SHA 2c140959e624bb82623c2afa8a42474522b58400.
+- Informe de continuidad FASE2-T05: AUDITORIA_COMPLETADAS_FASE2-05.md SHA 2e1e6f666dbdddfd5d1b448108822f73e6dddd33.
+
+RESULTADO Y RECONCILIACIÓN:
+- withConcurrencyLock solo tiene definición y llamada desde runConcurrencyAndConsistencySuite; no está integrado en handlers de negocio. La suite no prueba concurrencia real y puede responder status success aunque todasPruebasPasaron sea falso. runCriticalProcessConcurrencySuite solo adquiere un lock y cuenta filas. Mantener AUD-NG-161.
+- LockService.getScriptLock() no coordina deployments Apps Script independientes. Mantener AUD-NG-161/TASK-118.
+- skipLock/isInternalCall controlados desde payload: mantener TASK-118/AUD-NG-161.
+- registerStudentEnrollment sin lock y escrituras parciales: mantener AUD-NG-129.
+- recordStudentPayment sin lock y clave opcional: mantener AUD-NG-133.
+- recordSupplierPayment/applySupplierCreditNote con escrituras parciales y asiento contable no garantizado: mantener AUD-NG-049.
+- Hallazgo nuevo AUD-NG-179 -> TASK-477: checkEnrollmentCapacity y recordAccountsPayableExpense ignoran el fallo de adquisición del lock; en el segundo caso la obligación ya se persiste antes del intento de actualizar presupuesto y el handler puede responder éxito sin ejecución presupuestaria.
+- Hallazgo nuevo AUD-NG-180 -> TASK-478: recordPurchaseReceipt escribe movimientos de inventario antes de persistir recepción y estado de orden; no hay clave idempotente, estado intermedio ni recuperación/compensación, por lo que un reintento tras interrupción puede duplicar existencias.
+- No se duplican AUD-NG-006, AUD-NG-023, AUD-NG-049, AUD-NG-129, AUD-NG-133, AUD-NG-161 ni TASK-118.
+- Progreso de auditoría: 42/183 identificadores únicos auditados; 141 pendientes.
+
+ARCHIVOS DE ESTA ITERACIÓN:
+- Modificados: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt.
+- Nuevo: AUDITORIA_COMPLETADAS_FASE2-T06.md.
+- Sin modificar: código fuente, completadas.md, completadas_legacy.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Sin cambios en la rama base.
+- Pruebas: inspección estática/manual de Academic y Accounting. No se ejecutaron Apps Script, HTTP, suites automatizadas, concurrencia real, pérdida de respuesta ni operaciones sobre datos productivos.
+- Rangos principales de continuidad: Academic doPost 670-977; createAdmissionRequest 984-1100; generateInstitutionalId 2107-2154; convertAdmissionToStudent 2156-2380; withConcurrencyLock/runConcurrencyAndConsistencySuite 3277-3327; checkEnrollmentCapacity 11026-11115; createStudentEnrollment 11141-11221; registerStudentEnrollment 12670+; Accounting doPost 572-970; recordStudentPayment 3891-3968; recordInventoryMovement 6050+; recordPurchaseReceipt 6972-7140; recordAccountsPayableExpense 7557-7687; recordSupplierPayment 7690-7789; applySupplierCreditNote 7792-7873; runCriticalProcessConcurrencySuite 10505-10550.
+- Acción siguiente: iniciar FASE2-T07, leyendo primero su definición en completadas.md y reconciliando los hallazgos previos de eventos/notificaciones en Pendientes.md. No repetir FASE2-T06 salvo cambio posterior o regresión.
+- Regla de publicación: todos los archivos anteriores se deben incluir en exactamente un commit final de la rama de trabajo. No crear commits intermedios ni parciales. Tras el commit, verificar HEAD de trabajo, SHA/árbol/archivos del commit y que NG_beta_0.0.0.1 siga en 44d9891132332e692dbe2ba8602b41f50a508a59.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.42 - AUDITORÍA FASE2-T07 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt (no crear contexto_personal.md).
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: dfdcb1ec6f9b3884308b422a168e4ca9ddd8c21a (C1.41 / FASE2-T06).
+- Rama base al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Última tarea completamente auditada: FASE2-T07 - Fortalecer el motor de eventos y la ejecución de procesos automáticos.
+- Dictamen: NO CUMPLE INTEGRALMENTE; completadas.md la marca [X], pero no satisface varios requisitos/criterios.
+- Tarea en curso: ninguna; inspección estática de FASE2-T07 cerrada.
+- Siguiente tarea exacta: FASE2-T08 - Implementar trazabilidad y correlación de operaciones entre servicios.
+- Progreso: 43/183 identificadores auditados; 140 pendientes.
+
+RECUPERACIÓN Y ACTUALIZACIÓN DE Pendientes.md:
+- La lectura convencional del archivo devolvió 0 caracteres.
+- Se recuperó el blob que estaba en el árbol del HEAD de partida: SHA fb62c27bf00ab5b0e923170cd549643210e5a7eb, 1,619,187 caracteres y 19,219 líneas.
+- Se amplió el contenido de tareas existentes sin cambiar estados ni crear nuevos IDs:
+  - TASK-474: política de reintento de la cola secundaria y discrepancia entre evento PROCESADO y entrega Pendiente_Reintento.
+  - TASK-422: getNotificationPreferences fijo y preferencias persistidas no aplicadas por sendMultiChannelNotification; política de notificaciones obligatorias.
+  - TASK-404: cálculo de mora sin alerta/evento/notificación persistida.
+  - AUD-NG-039: filtros de año/período, mocks de payload, reglas de automatización no consumidas y ausencia de constancia por destinatario.
+- Blob actualizado de Pendientes.md: f9f2bfcf70173efc4b8dead23dbe8d44a55b8a4b.
+- Contenido actualizado: 1,621,560 caracteres y 19,223 líneas.
+- Inventario antes/después: 478 IDs TASK únicos + 175 IDs AUD-NG únicos = 653 IDs únicos. Máximos TASK-478 y AUD-NG-180. No se crearon IDs nuevos.
+
+RECONCILIACIÓN HISTÓRICA:
+- C1.34/FASE2-06 ya auditó el núcleo del motor de eventos y creó AUD-NG-176/TASK-474 y AUD-NG-177/TASK-475.
+- SHAs actuales de User, Academic, Accounting y Task son idénticos a los de C1.34: 12079dd410aa6d8afbce55a4bc62a79dea605f9f; daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; 38b979d41596b85e888b4a7060b37bbac0840a28; 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe.
+- Se reutiliza esa evidencia y no se duplican hallazgos. FASE2-T07 amplía el alcance a preferencias, reglas de automatización, alertas académicas/mora, estados por canal, orden, ciclos y detección de procesos atascados.
+- Mantener AUD-NG-006/AUD-NG-161, AUD-NG-039, AUD-NG-176/TASK-474, AUD-NG-177/TASK-475, TASK-422 y TASK-404.
+- FASE2-T07 no cumple integralmente. Detalles en AUDITORIA_COMPLETADAS_FASE2-T07.md.
+
+ARCHIVOS Y FUNCIONES INSPECCIONADOS:
+- completadas.md (FASE2-T07; SHA f57f1aef832e81e44fc4f7ec36a852d50e464676).
+- METODOLOGIA_DESARROLLO.md (SHA 214e8221bd076c4e89012636c105bffd5ca36467; 794 líneas; gates de inicio/cierre, auditoría manual, trazabilidad, un commit y checkpoints).
