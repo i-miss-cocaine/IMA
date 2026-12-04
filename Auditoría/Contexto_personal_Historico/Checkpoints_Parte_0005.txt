@@ -264,7 +264,7 @@ Fase C-9 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 12 archivos pendien
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `1cadfd45e7347d1b215760d4f8a7bf017363b4a4`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `ed5ff7ae96e960c5381dc85e68b284d33b1f01be`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-10: migración de `changueslogs.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_CHANGUESLOGS_C3.061.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_CHANGUESLOGS_C3.061.md`.
