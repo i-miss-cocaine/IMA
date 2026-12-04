@@ -1,0 +1,174 @@
+- Tarea formalizada: TASK-062; AUD-NG-077 y AUD-NG-078 se preservan como referencias específicas dentro del mismo alcance, sin duplicar tareas.
+- Prioridad: se conserva la vigente en TASK-062; este informe no la reespecifica.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_FASE2-T18.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.150 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T18
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 6aa32b68f80ee398a828ba2d42b99cc9f89b2bf8.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.149 (FASE2-T17 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T18.md.
+- SHA original del informe: cbc609cb8d88774b488e5dab30b346566f079699.
+- SHA original del contexto: 14f90fb3c1f2f66dc8a93b4cbd1d45906a3d1bc6.
+- Inspección: tablero, health checks, métricas backend, colas, filtros, contratos DTO, permisos y sanitización de errores.
+- Tarea formalizada: TASK-064 como tarea integradora; AUD-NG-144/145/007/008 se preservan como requisitos específicos dentro de la integración, sin crear IDs duplicados.
+- AUD-NG-163 permanece consolidada y no se reabre.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_FASE2-T19.md.
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.151 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T19
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: 250d6b61b3436fa1edbc3d79152a189fc5844e85.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-2117Z-MIGRACION (no es ID nativo de ChatGPT).
+- Checkpoint anterior: C1.150 (FASE2-T18 normalizada).
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T19.md.
+- SHA original del informe: 1207a956f12e2be4e90e4855da54c8257409730f.
+- SHA original del contexto: abe085a17e8ab02e228b05c5872eef2ec5694d32.
+- Inspección: inventario USER, políticas CACHE_POLICIES, invalidación, autorización/vigencia, caché frontend IndexedDB, frescura y métricas.
+- Tareas formalizadas: AUD-NG-005, AUD-NG-160, AUD-NG-070, TASK-062, TASK-234 y TASK-400; se preservaron IDs y prioridades existentes sin crear identificadores nuevos.
+- Dependencias: AUD-NG-006/AUD-NG-085/TASK-064; coordinación sin duplicar alcances.
+- No se modificaron código, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, metodología, README ni rama base.
+- Pruebas runtime no ejecutadas; cambio exclusivamente documental.
+- Próximo informe pendiente: AUDITORIA_COMPLETADAS_FASE2_T01.md (confirmar el orden y nombre exacto en el directorio).
+- Estado de TASK-DOC-C1.112-01: En curso.
+================================================================
+
+================================================================
+CHECKPOINT C1.152 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T01
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: f440fd55eb2c268bac1d2c3c78583eaede3ac0a6.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Árbol base de la rama de trabajo: c2e5ced289c4f734d6b142dfd88946847629a3f4.
+- ID operativo de sesión: IMA-AUDIT-20261106-2133Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta sesión: C1.151.
+- Estado de sesión: cerrada en C1.152.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Último informe completamente normalizado antes de esta iteración: AUDITORIA_COMPLETADAS_FASE2-T19.md (C1.151).
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2_T01.md.
+- SHA del informe antes del cambio: 367c0052cb1e69b3d84d1d1cdb81e99450caead6.
+- SHA del contexto antes del cambio: 8301803b20275cd877d3e5550aa6149380a4bb5c.
+- Plan consultado: AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; SHA: a374b91e5e45c0b8d5fd9db939735e6ed434c6cb. Se conserva sin cambios; su progreso de auditoría funcional no reemplaza el orden de migración documental establecido por este contexto.
+- Metodología consultada: METODOLOGIA_DESARROLLO.md; se verificaron los controles de commit único, checkpoint acumulativo, tareas en cada informe y publicación controlada.
+- Verificación de rama: HEAD de NG_beta_0.0.0.1_work confirmado en f440fd55eb2c268bac1d2c3c78583eaede3ac0a6; rama base NG_beta_0.0.0.1 confirmada en 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Inspección del informe: dictamen CUMPLE PARCIALMENTE; evidencia de propagación de token incompleta, acciones públicas/rutas sensibles, expiración condicional, rol firmado obsoleto, revocación arbitraria desde logout y controles de despliegue no verificables.
+- Tareas formalizadas en el informe: AUD-NG-159 (P0, revocación/logout no autorizado) y AUD-NG-160 (P1, ampliación de vigencia del rol firmado; conserva ID existente y coordina la ampliación ya registrada en FASE2-T19).
+- Reconciliación sin duplicados: AUD-NG-001, AUD-NG-002, AUD-NG-003, AUD-NG-005, AUD-NG-013, AUD-NG-112, TASK-048, AUD-NG-083, AUD-NG-084 y AUD-NG-086 se conservan como tareas/controles relacionados en sus ámbitos.
+- Discrepancia de continuidad: el plan contiene resultados anteriores de FASE2-T01 y señala FASE2-T02 como siguiente auditoría funcional; este trabajo corresponde a la migración documental de informes y el checkpoint C1.151 ordena formalizar FASE2-T01. Se sigue ese checkpoint sin reauditar ni modificar completadas.md.
+- Próximo informe: localizar y confirmar la ruta exacta de AUDITORIA_COMPLETADAS_FASE2-T02.md; leerlo íntegramente, reconciliar IDs y formalizar sus tareas en el mismo informe.
+- Pruebas ejecutadas: lectura documental, comparación de SHA, revisión de referencias y reconciliación manual.
+- Pruebas no ejecutadas: Apps Script, endpoints HTTP, navegador, concurrencia, pruebas de integración y validación de despliegues productivos.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2_T01.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIA_COMPLETADAS_PLAN.md, README y rama base.
+- Límite: cambio exclusivamente documental; formalizar tareas no implica ejecutar sus correcciones ni declarar cumplimiento funcional.
+- Commit de cierre: el commit único que contiene este checkpoint y el bloque de tareas del informe; verificar externamente su SHA/árbol/archivos.
+================================================================
+
+================================================================
+CHECKPOINT C1.153 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME FASE2-T02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 49d613b63966742f7eb0ba7805b4e9748c87a567.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Árbol base de la rama de trabajo: 185e8689e1e85864f2816b0f5e11c44be3c21228.
+- ID operativo de sesión: IMA-AUDIT-20261106-2134Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta sesión: C1.152.
+- Estado de sesión: cerrada en C1.153.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe anterior normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2_T01.md (C1.152).
+- Informe normalizado en esta iteración: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2_T02.md.
+- SHA del informe antes del cambio: 00f998c7c9433d3ef598799411ebd738f2bca762.
+- SHA del contexto antes del cambio: 891e66cedae3273b0272a6825cc0da11c4c296c9.
+- Inspección: dictamen CUMPLE PARCIALMENTE; reintentos POST sin clave estable; idempotencia backend opcional y no atómica; CacheService temporal; deduplicación limitada en pagos/matrículas; suite de concurrencia con resultados PASSED sin verificar invariantes reales.
+- Tarea formalizada: AUD-NG-161 (P1), pruebas conductuales de idempotencia, concurrencia, pagos, CUV, matrícula, planilla, pérdida de respuesta y fallo posterior a persistencia.
+- Reconciliación: AUD-NG-006 conserva idempotencia general cliente/backend; AUD-NG-133 conserva atomicidad transaccional de pagos. No se crean IDs duplicados ni se amplían esos alcances.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2_T02.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, ChangesLogs.txt, Auditoria.txt, METODOLOGIA_DESARROLLO.md, AUDITORIA_COMPLETADAS_PLAN.md, README y rama base.
+- Pruebas ejecutadas: lectura del informe, comparación de SHA, reconciliación documental de IDs y revisión manual de criterios.
+- Pruebas no ejecutadas: suite de concurrencia, Apps Script, HTTP, Google Sheets productivo, navegador, pérdida de respuesta, escrituras simultáneas y despliegues.
+- Límite: cambio exclusivamente documental; AUD-NG-161 permanece Pendiente y FASE2-T02 no se declara funcionalmente completada.
+- Próximo informe: inventariar el siguiente documento histórico pendiente; el checkpoint C1.152 indicó continuar por los informes históricos y no reabrir informes ya normalizados sin evidencia nueva.
+- Commit de cierre: el commit único que contiene este checkpoint y el bloque de tareas del informe; verificar externamente SHA, árbol, archivos y rama base.
+================================================================
+
+
+
+================================================================
+CHECKPOINT C1.154 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.1.
+- HEAD de partida verificado: d0ccd81e99326569fc66cc5a28e8f937e499e481.
+- HEAD de rama base verificado antes del cambio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Árbol base de la rama de trabajo: 9025cb286db337012cc6ca46072047f095504665.
+- ID operativo de sesión: IMA-AUDIT-20261106-2157Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta sesión: C1.153.
+- Estado de sesión: cerrada en C1.154.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-02.md.
+- SHA del informe antes del cambio: 5ad63b05f9c8ad52d8299a3cb3e15be6e6a29b41.
+- SHA del contexto antes del cambio: 0274589c0980250728c57ffde3a98cef8869870c.
+- Inspección: TAREA-02 CUMPLE PARCIALMENTE; MapaDependencias.md contiene relaciones parciales, pero no la matriz maestra ni el inventario técnico requerido. README es descriptivo y ChangesLogs.txt declara una matriz que no está presente en el artefacto actual.
+- Tarea formalizada: AUD-NG-010 (severidad Media), ampliación del registro existente para inventario técnico y trazabilidad requisito-componente-dependencia-criterio-tarea-prueba-evidencia. Se conserva el estado Pendiente y la prioridad vigente sin reespecificarla.
+- Reconciliación: AUD-NG-011 permanece como dependencia separada para aislamiento curricular por área; no se crea un ID nuevo ni se absorbe su alcance.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-02.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, MapaDependencias.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra del informe TAREA-02; consulta del registro AUD-NG-010 en Auditoria.txt; revisión de referencias, criterios y duplicados; verificación de los HEAD de ambas ramas y del árbol de partida.
+- Pruebas no ejecutadas: pruebas de código, validación de matriz desplegada, Apps Script, integraciones, despliegues y fuentes productivas.
+- Límite: cambio exclusivamente documental; la tarea AUD-NG-010 sigue Pendiente y TAREA-02 no se declara funcionalmente completada.
+- Próximo informe pendiente: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-03.md; revisar el resultado completo, reconciliar AUD-NG-163 y tareas relacionadas antes de formalizar cualquier bloque.
+- Commit de cierre: commit único de ambos archivos; SHA y árbol deben verificarse después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.155 - NORMALIZACIÓN DEL BLOQUE DE TAREAS DEL INFORME TAREA-03
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.1.
+- HEAD de partida verificado: 0859ae5f84d6de9e1e7d515a7edb138e92278598.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59 (referencia preservada del checkpoint anterior; no se modificó esta rama).
+- Árbol base de la rama de trabajo: 0664be9a01950e04bcfbfe664c915b15c8d8aeea.
+- ID operativo de sesión: IMA-AUDIT-20261106-2157Z (no es ID nativo de ChatGPT).
+- Checkpoint inicial de esta iteración: C1.154.
+- Estado de iteración: cerrada en C1.155.
+- Tarea documental: TASK-DOC-C1.112-01, en curso.
+- Informe normalizado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-03.md.
+- SHA del informe antes del cambio: d17d182314066749c6479a7d55adcfc05646cb55.
+- SHA del contexto antes del cambio: cb61973b03890fc2c7326f718e9f739c29aaa667.
+- Inspección: TAREA-03 CUMPLE PARCIALMENTE; métricas fragmentadas, valor fijo de capacidad en ACADEMIC, medición parcial de Drive en TASK, falta de telemetría uniforme y ausencia de alertas preventivas verificables y checkpoints generales.
+- Reconciliación decisiva: AUD-NG-163 está marcado en el addendum como duplicado y no ejecutable independientemente. TASK-064 conserva cuotas/capacidad/alertas; AUD-NG-144/145 conservan health checks y bitácora; TASK-154/TASK-227/TASK-265 conservan checkpoints/reanudación; AUD-NG-006/069/133/161 conservan reintentos, idempotencia y pruebas.
+- Tareas formalizadas en el bloque: se asigna explícitamente la cobertura a TASK-064 y TASK-154/TASK-227/TASK-265, sin crear IDs nuevos, cambiar estados ni reactivar AUD-NG-163.
+- Archivos modificados: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-03.md; AUDITORIAS/Contexto_personal.txt.
+- Archivos no modificados: código fuente, pruebas, Pendientes.md, completadas.md, Auditoria.txt, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- Pruebas ejecutadas: lectura íntegra del informe; contraste de AUD-NG-163 en Auditoria.txt; revisión del addendum de duplicados y de los bloques TASK-064/TASK-154/TASK-227/TASK-265; verificación del HEAD y árbol de partida.
+- Pruebas no ejecutadas: pruebas de carga, agotamiento de cuotas, alertas, concurrencia, reanudación, Apps Script y despliegues productivos.
