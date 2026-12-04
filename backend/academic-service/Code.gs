@@ -19347,7 +19347,7 @@ function getStudentDocumentFile_(payload, verifiedContext) {
     institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, actor:actor, documentId:documentId,
     category:String(row[3] || "*"), sensitivity:String(row[18] || "*"),
     departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
-    relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile", payload:p
+    relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile"
   }, permissionOperation);
   if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", message:"Documento no disponible.", permissionSource:documentPermission.decision.source };
   const version = String(row[13] || "").trim(), fileId = String(row[5] || "").trim(), rowHash = String(row[15] || row[14] || "").trim().toLowerCase();
