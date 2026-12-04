@@ -19573,8 +19573,10 @@ function updateDocumentStatus(payload) {
       return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
     }
     const approvalRow = matches[0].row;
+    const statusActor = getVerifiedAcademicIdentity_(request);
     const approvalPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:String((getVerifiedAcademicIdentity_(request) || {}).institutionId || ""), service:"ACADEMIC", userId:actorId, role:actorRole, documentId:documentoId,
+      institutionId:String((statusActor || {}).institutionId || ""), service:"ACADEMIC", userId:actorId, role:actorRole,
+      legacyAction:"updateDocumentStatus", payload:request, actor:statusActor, documentId:documentoId,
       category:String(approvalRow[3] || "*"), sensitivity:String(approvalRow[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
       relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"updateDocumentStatus", payload:request
