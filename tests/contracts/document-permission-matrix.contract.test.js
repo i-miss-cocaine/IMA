@@ -6,6 +6,7 @@ const dashboardHtml=fs.readFileSync(path.join(root,"developer-dashboard.html"),"
 const dashboardJs=fs.readFileSync(path.join(root,"js/developer.js"),"utf8");
 const RH=["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
 const CH=["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
+const AH=["AuditID","RuleID","InstitutionID","Service","Action","ActorUserID","ActorRole","Operation","TargetRole","UserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID","PreviousEffect","NewEffect","Reason","ExpiresAt","OccurredAt"];
 const OPS=["READ_METADATA","READ_HISTORY","PREVIEW_CONTENT","DOWNLOAD_ORIGINAL","DOWNLOAD_DERIVATIVE","UPLOAD","REPLACE","RESTORE","EDIT_METADATA","CLASSIFY","APPROVE","SIGN","SHARE","REVOKE_ACCESS","ARCHIVE","REQUEST_DISPOSITION","AUTHORIZE_DISPOSITION","DELETE"];
 function source(s){return fs.readFileSync(path.join(root,paths[s]),"utf8");}
 function extract(s,n){const i=s.indexOf("function "+n+"(");assert.notEqual(i,-1,"missing "+n);const r=/\nfunction [A-Za-z0-9_$]+\s*\(/g;r.lastIndex=i+10;const m=r.exec(s);return s.slice(i,m?m.index:s.length);}
@@ -41,4 +42,26 @@ test("la interfaz administrativa expone matriz por rol, simulación y edición s
  assert.match(dashboardJs,/edit\.addEventListener\('click'/);
  assert.match(dashboardJs,/ruleId:docPermValue\('document-permission-rule-id'\)/);
  assert.match(dashboardJs,/fetchApi\('USER','saveDocumentPermissionRule',rule\)/);
+});
+
+
+test("los inicializadores de matriz y auditoría toleran creación concurrente sin duplicar encabezados",()=>{
+ const src=source("USER");
+ const code=['var DOCUMENT_PERMISSION_RULE_HEADERS_='+JSON.stringify(RH)+';','var DOCUMENT_PERMISSION_AUDIT_HEADERS_='+JSON.stringify(AH)+';',extract(src,"ensureDocumentPermissionMatrixSheet_"),extract(src,"ensureDocumentPermissionAuditSheet_")].join("\n");
+ const sheets={};
+ const makeSheet=()=>{let rows=[];return{getLastRow:()=>rows.length,getRange:(r,c,n,w)=>({getValues:()=>rows.slice(r-1,r-1+n).map(row=>row.slice(c-1,c-1+w)),setValues:values=>values.forEach((row,i)=>{const target=rows[r-1+i]||[];row.forEach((value,j)=>target[c-1+j]=value);rows[r-1+i]=target;})}),getDataRange:()=>({getValues:()=>rows.map(row=>row.slice())})};};
+ const race={MatrizPermisosDocumentales:true,HistorialPermisosDocumentales:true};
+ const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{if(race[name]){race[name]=false;sheets[name]=makeSheet();throw new Error("SHEET_CREATED_CONCURRENTLY");}if(sheets[name])throw new Error("SHEET_ALREADY_EXISTS");return(sheets[name]=makeSheet());}};
+ const x={};vm.runInNewContext(code,x);
+ const matrix=x.ensureDocumentPermissionMatrixSheet_(ss),matrixAgain=x.ensureDocumentPermissionMatrixSheet_(ss);
+ const audit=x.ensureDocumentPermissionAuditSheet_(ss),auditAgain=x.ensureDocumentPermissionAuditSheet_(ss);
+ assert.equal(matrix.getLastRow(),1);assert.equal(matrixAgain.getLastRow(),1);
+ assert.equal(audit.getLastRow(),1);assert.equal(auditAgain.getLastRow(),1);
+ assert.equal(JSON.stringify(matrix.getDataRange().getValues()[0]),JSON.stringify(RH));
+ assert.equal(JSON.stringify(audit.getDataRange().getValues()[0]),JSON.stringify(AH));
+});
+
+test("la compensación de migraciones y escrituras localiza filas por identificador, no por último número de fila",()=>{
+ for(const service of ["USER","ACADEMIC","ACCOUNTING"]){const src=source(service);assert.match(src,/function findDocumentPermissionConfigRow_\(/);assert.match(src,/function findDocumentPermissionMatrixRowById_\(/);assert.match(src,/function findDocumentPermissionAuditRowById_\(/);assert.match(extract(src,"migrateDocumentPermissionMatrixForService_"),/addedRuleIds/);assert.doesNotMatch(extract(src,"migrateDocumentPermissionMatrixForService_"),/addedRows/);}
+ const user=source("USER");assert.match(extract(user,"saveDocumentPermissionRule"),/findDocumentPermissionMatrixRowById_/);assert.match(extract(user,"revokeDocumentPermissionRule"),/findDocumentPermissionAuditRowById_/);assert.match(extract(user,"setDocumentPermissionInheritancePolicy"),/findDocumentPermissionConfigRow_/);
 });
