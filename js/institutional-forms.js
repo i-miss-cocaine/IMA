@@ -348,6 +348,9 @@
     var instructions = element("textarea", "min-h-24 w-full rounded-lg border border-slate-300 p-2 text-sm");
     instructions.value = existing && existing.instruccionesFisicas || "Complete con tinta azul o negra y entregue en ventanilla escolar.";
     form.appendChild(wrapField("Instrucciones físicas", instructions));
+    var legalWarning = element("textarea", "min-h-20 w-full rounded-lg border border-slate-300 p-2 text-sm");
+    legalWarning.value = existing && existing.advertenciaLegal || "";
+    form.appendChild(wrapField("Advertencia legal oficial (opcional)", legalWarning));
     var requirements = element("textarea", "min-h-20 w-full rounded-lg border border-slate-300 p-2 font-mono text-xs");
     requirements.value = existing && existing.requisitosDocumentalesJSON || "[]";
     form.appendChild(wrapField("Requisitos documentales (JSON array)", requirements));
@@ -366,7 +369,7 @@
           titulo: form.elements.titulo.value, departamento: form.elements.departamento.value,
           descripcion: form.elements.descripcion.value, definicionJSON: definitionObject,
           modalidadesPermitidas: mode.value, instruccionesFisicas: instructions.value,
-          requisitosDocumentales: requirementsObject, estado: "publicado"
+          advertenciaLegal: legalWarning.value, requisitosDocumentales: requirementsObject, estado: "publicado"
         });
         if (!result || result.status !== "success") throw new Error(result && (result.code || result.message) || "No se pudo guardar.");
         modal.remove(); await loadForms(); window.alert("Formulario guardado. Versión " + result.version);
