@@ -10318,7 +10318,6 @@ function getAdministrativeRequests(payload) {
   }
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", data: [] };
-  ensurePhysicalRequestMetadataSchema_(sheet);
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
   let attachmentMap = {};
@@ -11364,8 +11363,8 @@ function updateRequestStatus(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesTramites");
     if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
-    var correctionMap = ensurePhysicalRequestMetadataSchema_(sheet);
     const data = sheet.getDataRange().getValues();
+    var correctionMap = { FormID: data[0].indexOf("FormID") };
     const matches = [];
     for (let i = 1; i < data.length; i++) {
       if (String((data[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: data[i], index: i });
@@ -14639,12 +14638,13 @@ function processWorkflowDecision(payload) {
     var correctionPreflightSs = SpreadsheetApp.openById(SPREADSHEET_ID);
     var correctionPreflightSheet = correctionPreflightSs.getSheetByName("SolicitudesTramites");
     if (correctionPreflightSheet) {
-      var correctionPreflightMap = ensurePhysicalRequestMetadataSchema_(correctionPreflightSheet);
-      var correctionPreflightRows = correctionPreflightSheet.getDataRange().getValues();
+        var correctionPreflightRows = correctionPreflightSheet.getDataRange().getValues();
+      var correctionPreflightRequestIndex = correctionPreflightRows[0].indexOf("SolicitudID");
+      var correctionPreflightFormIndex = correctionPreflightRows[0].indexOf("FormID");
       var correctionPreflightMatches = correctionPreflightRows.slice(1).filter(function(row) {
-        return String(row[correctionPreflightMap.SolicitudID] || "").trim() === solicitudId;
+        return correctionPreflightRequestIndex >= 0 && String(row[correctionPreflightRequestIndex] || "").trim() === solicitudId;
       });
-      if (correctionPreflightMatches.length === 1 && String(correctionPreflightMatches[0][correctionPreflightMap.FormID] || "").trim()) {
+      if (correctionPreflightMatches.length === 1 && correctionPreflightFormIndex >= 0 && String(correctionPreflightMatches[0][correctionPreflightFormIndex] || "").trim()) {
         return requestFormCorrectionStep(payload);
       }
     }
@@ -14656,8 +14656,12 @@ function processWorkflowDecision(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var solSheet = ss.getSheetByName("SolicitudesTramites");
     if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
-    var correctionWorkflowMap = ensurePhysicalRequestMetadataSchema_(solSheet);
     var solData = solSheet.getDataRange().getValues();
+    var correctionWorkflowMap = {
+      EtapasReactivadasJSON: solData[0].indexOf("EtapasReactivadasJSON"),
+      ObservacionesCamposJSON: solData[0].indexOf("ObservacionesCamposJSON"),
+      EtapaRevisionAnterior: solData[0].indexOf("EtapaRevisionAnterior")
+    };
     var matches = [];
     for (var i = 1; i < solData.length; i++) {
       if (String((solData[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: solData[i], index: i });
