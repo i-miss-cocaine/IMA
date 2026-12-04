@@ -23,3 +23,7 @@ Reemplazar el monolito en su ruta original por un índice compacto que enumere 7
 
 ## 4. Límites
 Esta unidad solo cambia el contenedor documental. No cambia el orden de tareas, prioridad, estado, criterios técnicos ni dependencias del Plan Maestro. No implementa ni cierra ninguna tarea funcional del plan.
+
+
+## 5. Resultado de ejecución — Fase A-2
+**PASS.** El índice en la ruta original mide 8,389 caracteres. Se crearon 71 partes legacy, todas menores de 20,000 caracteres (máximo observado: 17,097). La reconstrucción exacta del original de 1,162,696 caracteres produjo el mismo hash FNV-1a 64 `ae7bc041e2e8bc3b`; suma de longitudes: 1,162,696. No se modificaron estados de tareas.

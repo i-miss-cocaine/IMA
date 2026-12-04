@@ -12,12 +12,12 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Nota:** TASK-153 global sigue abierta; esta entrada no cierra otros recursos ni aceptación beta.
 
 ## PROC-IMA-001 — Límite documental y política de checkpoints
-- **Estado:** EN EJECUCIÓN — Fase A-1 (Normas) CERRADA; Fase A-2 (Plan Maestro) siguiente; auditoría y plan C3.040 registrados.
+- **Estado:** EN EJECUCIÓN — Fase A-1 Normas y Fase A-2 Plan Maestro CERRADAS; Fase A-3 (registro de tareas/checkpoints) siguiente.
 - **Prioridad:** P1 (integridad del proceso y trazabilidad).
 - **Requisito solicitado:** ningún archivo de documentación, tareas, auditoría o checkpoint puede superar 20,000 caracteres; al acercarse al límite se crea la siguiente parte, se crea/actualiza un índice y el documento anterior se conserva en `legacy`, segmentado cuando sea necesario para respetar el mismo límite.
 - **Checkpoint:** cada unidad de implementación cerrada debe tener checkpoint menor de 20,000 caracteres, con HEAD de entrada/salida, tarea, auditoría, plan, archivos, pruebas, commit y siguiente tarea. El índice mantiene los diez más recientes; los anteriores permanecen en histórico/legacy sin perder contenido.
-- **Alcance inicial de migración:** 35 archivos medidos por encima de 20,000 caracteres; tras cerrar Fase A-1 quedan 34. El archivo de arquitectura de 19,699 caracteres no se divide. Incluye `Normas_Desarollo.md`, `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, `tareas_auditoria.txt` y checkpoints 0001/0002.
-- **Fase completada:** A-1 Normas; 57,115 caracteres preservados exactamente en cuatro partes legacy, todas bajo el límite.
+- **Alcance inicial de migración:** 35 archivos medidos por encima de 20,000 caracteres; tras cerrar Fase A-1 quedan 33. El archivo de arquitectura de 19,699 caracteres no se divide. Incluye `Normas_Desarollo.md`, `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, `tareas_auditoria.txt` y checkpoints 0001/0002.
+- **Fases completadas:** A-1 Normas (57,115 caracteres preservados en 4 partes); A-2 Plan Maestro (1,162,696 caracteres preservados en 71 partes); ambas con reconstrucción exacta.
 - **Criterios de aceptación:** todos los archivos de esas categorías, incluidos segmentos legacy, quedan en 20,000 caracteres o menos; los archivos monolíticos se sustituyen por índices; el contenido histórico se conserva completo y trazable; los índices apuntan a todas las partes; las reglas se incorporan a Normas; no se cambia el estado de tareas por el mero traslado.
 - **Auditoría:** `Auditoría/AUDITORIA_PROC-IMA-001_C3.040.md`.
 - **Plan:** `Auditoría/PLAN_PROC-IMA-001_C3.040.md`.

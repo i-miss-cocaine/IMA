@@ -64,3 +64,11 @@ PROC-IMA-001 es necesaria y queda abierta. Se migrará por lotes, comenzando por
 - Verificación de conservación: al quitar únicamente los encabezados de archivo legado y concatenar las cuatro partes, el contenido reconstruido coincide exactamente con la versión original de 57,115 caracteres (`contentPreserved=true`).
 - La norma compacta conserva la autoridad normativa e incorpora las cuatro partes como anexos vinculantes; en conflicto prevalecen las reglas nuevas explícitas.
 - **Resultado Fase A-1:** PASS. Permanecen 34 archivos detectados por encima del límite; PROC-IMA-001 no está cerrada.
+
+
+## 6. Ejecución Fase A-2 — Plan Maestro
+- El Plan Maestro original de 1,162,696 caracteres se sustituyó en su ruta estable por un índice de 8,389 caracteres.
+- El contenido original se trasladó, sin reordenar ni resumir, a 71 partes `Auditoría/legacy/PLAN_MAESTRO_IMPLEMENTACION_legacy_Parte_NNN.md`. La mayor parte tiene 17,097 caracteres; todas quedan bajo 20,000.
+- **Integridad exacta:** hash FNV-1a 64 del original y del contenido reconstruido coinciden (`ae7bc041e2e8bc3b`); total reconstruido 1,162,696 caracteres. La concatenación respeta los offsets y el orden de las 71 partes.
+- No se alteró ningún estado, prioridad ni dependencia de tarea. El path original continúa siendo el punto de entrada.
+- **Resultado Fase A-2:** PASS. Tras Normas y Plan Maestro, quedan 33 archivos de la auditoría inicial por migrar.

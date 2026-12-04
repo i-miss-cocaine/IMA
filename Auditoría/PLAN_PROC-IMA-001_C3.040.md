@@ -39,3 +39,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 **PASS:** la norma de entrada quedó en 5,050 caracteres; cuatro segmentos legacy de 16,920, 17,347, 12,912 y 10,428 caracteres. La concatenación de los segmentos, sin sus encabezados añadidos, reproduce exactamente los 57,115 caracteres originales.
 
 **Siguiente unidad:** Fase A-2 — particionado del Plan Maestro. La tarea PROC-IMA-001 sigue abierta hasta que todos los archivos regulados estén dentro del límite.
+
+
+## 6. Avance de PROC-IMA-001
+- Fase A-1 Normas: CERRADA (C3.040).
+- Fase A-2 Plan Maestro: CERRADA (C3.041); 71 partes legacy, índice de 8,389 caracteres, reconstrucción exacta de 1,162,696 caracteres.
+- Siguiente: Fase A-3, registro `tareas_auditoria.txt` y checkpoints históricos 0001/0002.
+- La tarea global permanece ABIERTA hasta que los 33 archivos restantes estén bajo el límite.

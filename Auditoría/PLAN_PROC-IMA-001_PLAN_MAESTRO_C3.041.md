@@ -18,3 +18,7 @@
 - Reconstrucción exacta del texto original (sin pérdida ni duplicación).
 - Ninguna tarea cambia de estado por el traslado; no se modifica la rama base.
 - La fase A-2 queda cerrada solo tras verificación de tamaños y reconstrucción.
+
+
+## 3. Resultado
+**Fase A-2 CERRADA.** Implementación: commit `06e098b311a6e1f9eb04b50834bc2f04fba8fc86`. Índice y 71 partes se conservan bajo la ruta original/legacy. Verificación exacta: 1,162,696 caracteres, hash FNV-1a 64 `ae7bc041e2e8bc3b`, máximo por parte 17,097 caracteres.
