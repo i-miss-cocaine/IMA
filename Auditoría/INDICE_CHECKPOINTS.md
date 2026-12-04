@@ -8,7 +8,6 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 |---|---|---|---|---|
 
 
-| C3.019 | IMA-ITER-20261203-016 | PM-04 / TASK-154 cerrada en código/CI; TASK-155 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.020 | IMA-ITER-20261203-017 | PM-04 / TASK-155 cerrada en código/CI; TASK-087 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.021 | IMA-ITER-20261203-018 | PM-04 / TASK-087 cerrada en código/CI; TASK-132 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.022 | IMA-ITER-20261203-019 | PM-04 / TASK-132 cerrada en código/CI; TASK-133 seleccionada; beta pendiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
@@ -19,3 +18,4 @@ Estado operativo: ciclo 3 en implementación continua. La regla de cierre por ta
 | C3.026 | IMA-ITER-20261203-023 | PM-06 / TASK-142 (F40-01) cerrada en código/CI; BETA-FUNC-165 pendiente; TASK-106 por reconciliar y TASK-102 siguiente | Cerrado / siguiente tarea elegible en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.027 | IMA-ITER-20261203-024 | TASK-106 reconciliada como completada en código/CI; BETA-FUNC-104 pendiente; TASK-102 siguiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
 | C3.028 | IMA-ITER-20261203-025 | PM-06 / TASK-102 (F33-01/F33-03) cerrada en código/CI; BETA-FUNC-166 pendiente; TASK-103 siguiente | Cerrado / siguiente tarea en ejecución | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |
+| C3.029 | IMA-ITER-20261203-026 | TASK-102 endurecida bajo lock; CI 1,223/1,223 y críticos PASS; BETA-FUNC-166 pendiente; siguiente TASK-139 PM-01 orden 1 | Cierre código/CI / siguiente tarea elegible verificada | Contexto_personal_Historico/Checkpoints_Parte_0002.txt |

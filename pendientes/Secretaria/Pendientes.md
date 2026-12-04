@@ -1428,6 +1428,9 @@
 - **Evidencia CI:** Developer Service Registry 47233583103 SUCCESS (1,221/1,221 Node; 13/13 node --check; diff-check PASS); IMA Critical Data Operations 47233530412 SUCCESS (109/109 + 14/14 + 11/11; 13/13 node --check; diff-check PASS), Node 24.22.3.
 - **Límite:** los seis criterios originales que requieren PDF/Drive/Sheets/impresión desplegados se mantienen sin marcar; BETA-FUNC-166 es la evidencia pendiente. Node CLI local NOT RUN por DNS/checkout; ejecución remota CI registrada como tal.
 
+- **Endurecimiento C3.029:** revalidación de publicación, versión, modalidad física y ownership del estudiante después de adquirir ScriptLock; pruebas de revocación/cambio bajo lock y rollback sin evidencias huérfanas.
+- **CI adicional:** Developer Service Registry 47234161980 SUCCESS (1,223/1,223 Node; 13/13 node --check; diff-check PASS); IMA Critical Data Operations 47234162061 SUCCESS (109/109 + 14/14 + 11/11; 13/13 node --check; diff-check PASS), Node 24.22.3.
+
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4646-4682; clave TASK-103; asignación única: Secretaria -->
 
 ---

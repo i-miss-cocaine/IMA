@@ -5642,3 +5642,10 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Node CLI local NOT RUN por DNS/checkout; los runners GitHub Actions ejecutaron la suite. BETA-FUNC-166 pendiente para Apps Script/Drive/Sheets, logo y papel real.
 - HEAD funcional: 9ce31cdd2b4a5fd06963080874cd3c46f5c40339. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
 - Siguiente tarea: TASK-103 / F33-04, P0, orden 2.
+
+[2026-12-03] C3.029 — endurecimiento final TASK-102 y selección PM-01.
+- Se revalidan publicación, versión, modalidad física y ownership del estudiante bajo ScriptLock; la recepción existente conserva el vínculo correcto y rechaza cambios de estudiante.
+- Developer Service Registry 47234161980 SUCCESS: 1,223/1,223 Node, 13/13 node --check, diff-check PASS; IMA Critical Data Operations 47234162061 SUCCESS: 109/109 + 14/14 + 11/11 contratos, 13/13 node --check, diff-check PASS (Node 24.22.3).
+- BETA-FUNC-166 sigue pendiente para Apps Script/Drive/Sheets e impresión real. Node CLI local NOT RUN por DNS/checkout.
+- Selección del Plan Maestro corregida: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda orden 2. La dependencia concreta de propiedad de TASK-153 está satisfecha; TASK-153 mantiene límites globales pendientes.
+- Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
