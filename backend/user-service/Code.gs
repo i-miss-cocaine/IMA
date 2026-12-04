@@ -2313,16 +2313,6 @@ function validateRolePermission(action, payload) {
 }
 
 // [TASK-045] [F23-Task02] [P0] Motor de Idempotencia para Solicitudes, Decisiones y Operaciones Sensibles
-function getIdempotencyPayloadSignature(payload) {
-  if (!payload || typeof payload !== "object") return "";
-  const copy = {};
-  Object.keys(payload).sort().forEach(k => {
-    if (["idempotencyToken", "idempotencyKey", "requestId", "timestamp", "authRole", "_verifiedRole", "_verifiedUserId"].indexOf(k) === -1) {
-      copy[k] = payload[k];
-    }
-  });
-  return JSON.stringify(copy);
-}
 
 function checkAndRegisterIdempotencyKey(action, payload) {
   const token = payload && (payload.idempotencyToken || payload.idempotencyKey);
@@ -6582,83 +6572,7 @@ function mergeGuestData(payload) {
   return { status: "success", message: "Historial fusionado.", itemsMerged: processed };
 }
 
-function getNews(payload) {
-  const verifiedRole = getUserVerifiedRole(payload);
-  const isAuthenticated = verifiedRole !== "NO_ACCESS";
-  const privilegedRoles = ["Administrador", "Director", "Subdirector"];
-  const isPrivileged = privilegedRoles.indexOf(verifiedRole) !== -1;
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const data = getOrCreateSheet(ss, "NoticiasPortal").getDataRange().getValues().slice(1);
-  const nowStr = new Date().toISOString().split("T")[0];
-  let userGrade = "", userSection = "";
 
-  // El grado y la sección provienen del perfil asociado a los claims, nunca del payload.
-  if (isAuthenticated && !isPrivileged && payload && payload._verifiedUserId) {
-    const users = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
-    const profile = users.find(row => String(row[0] || "").trim() === String(payload._verifiedUserId).trim());
-    if (profile) {
-      userGrade = String(profile[2] || "").trim();
-      userSection = String(profile[3] || "").trim();
-    }
-  }
-
-  const allowInactive = isPrivileged && payload && payload.includeInactive === true;
-  const mapped = data.map(r => ({
-    noticiaId: r[0] || ("NWS-" + r[1]),
-    fecha: r[1],
-    hora: r[2],
-    titulo: r[3],
-    contenido: r[4],
-    imagenUrl: r[5],
-    categoria: r[6] || "General",
-    gradoAudiencia: r[7] || "Todos",
-    seccionAudiencia: r[8] || "Todas",
-    fechaInicio: r[9] || "",
-    fechaFin: r[10] || "",
-    estado: r[11] || "Activa"
-  }));
-
-  function isGeneralAudience(value, fallback) {
-    const normalized = normalizeString(value || fallback).replace(/\s+/g, "");
-    return !normalized || ["todos", "todas", "general", "todalacomunidad"].indexOf(normalized) !== -1 ||
-      normalized.indexOf("todoslos") === 0 || normalized.indexOf("todaslas") === 0;
-  }
-  function audienceMatches(value, actual, fallback) {
-    if (isGeneralAudience(value, fallback)) return true;
-    if (!actual) return false;
-    const allowed = normalizeString(value || fallback).split(",").map(item => item.trim()).filter(Boolean);
-    const actualValues = normalizeString(actual).split(",").map(item => item.trim()).filter(Boolean);
-    return allowed.some(item => actualValues.indexOf(item) !== -1);
-  }
-
-  let filtered = mapped;
-  if (!allowInactive) {
-    filtered = filtered.filter(n => normalizeString(n.estado) === "activa");
-    filtered = filtered.filter(n => {
-      const start = n.fechaInicio ? new Date(n.fechaInicio).getTime() : null;
-      const end = n.fechaFin ? new Date(n.fechaFin).getTime() : null;
-      const today = new Date(nowStr + "T00:00:00").getTime();
-      return (start === null || (Number.isFinite(start) && start <= today)) &&
-        (end === null || (Number.isFinite(end) && end >= today));
-    });
-  }
-
-  if (!isAuthenticated) {
-    // Visitantes anónimos reciben únicamente noticias generales, activas y vigentes.
-    filtered = filtered.filter(n =>
-      isGeneralAudience(n.gradoAudiencia, "Todos") &&
-      isGeneralAudience(n.seccionAudiencia, "Todas")
-    );
-  } else if (!isPrivileged) {
-    filtered = filtered.filter(n =>
-      audienceMatches(n.gradoAudiencia, userGrade, "Todos") &&
-      audienceMatches(n.seccionAudiencia, userSection, "Todas")
-    );
-  }
-
-  filtered.sort((a, b) => new Date(b.fecha) - new Date(a.fecha) || String(b.hora).localeCompare(String(a.hora)));
-  return { status: "success", data: filtered };
-}
 
 // --- MÓDULO FORMATIVO E INSTITUCIONAL INDEPENDIENTE (FASE 6) ---
 
@@ -10448,193 +10362,6 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
   }
 }
 
-function submitStudentAbsenceJustification(payload) {
-  const p = payload || {};
-  if (p.solicitudId && Array.isArray(p.adjuntos)) return submitRequestEvidenceCorrection_(p, "permisoAsistencia", "Justificación de Ausencia");
-  const estudianteId = p.estudianteId;
-  const rawAbsenceDates = Array.isArray(p.fechasAusencia) ? p.fechasAusencia : [p.fechaAusencia];
-  const fechasAusencia = rawAbsenceDates.map(function(value) { return String(value || "").trim(); });
-  if (!fechasAusencia.length || fechasAusencia.some(function(value) { var parsed = new Date(value + "T00:00:00Z"); return !/^\d{4}-\d{2}-\d{2}$/.test(value) || isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== value; }) ||
-      new Set(fechasAusencia).size !== fechasAusencia.length) throw new Error("FECHAS_AUSENCIA_INVALIDAS");
-  fechasAusencia.sort();
-  const fechaAusencia = fechasAusencia[0];
-  const fechasAusenciaJSON = JSON.stringify(fechasAusencia);
-  const periodo = String(p.periodo || "").trim();
-  const motivo = String(p.motivo || "").trim();
-  if (!motivo || motivo.length > 2000) throw new Error("FECHA_AUSENCIA_O_MOTIVO_INVALIDO");
-  if (String(p.adjuntoUrl || "").trim() || String(p.adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
-  let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
-
-  var ss, sheet, map, initialRows, initialMatch = null;
-  var preflightLock = LockService.getScriptLock();
-  try { preflightLock.waitLock(10000); }
-  catch (_) { return { status: "error", code: "ABSENCE_SUBMISSION_LOCK_TIMEOUT", retryable: true }; }
-  try {
-    ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    sheet = getOrCreateSheet(ss, "SolicitudesTramites");
-    map = ensureUserAbsenceRequestSchema_(sheet);
-    initialRows = sheet.getDataRange().getValues();
-    for (var i = 1; i < initialRows.length; i++) {
-      if (String(initialRows[i][map.EstudianteID] || initialRows[i][2] || "").trim() !== String(submitter.estudianteId).trim()) continue;
-      var existingDates = [];
-      try { existingDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : initialRows[i][map.FechasAfectadasJSON] || "[]")); } catch (_) {}
-      if (!Array.isArray(existingDates) || !existingDates.length) existingDates = [String(initialRows[i][map.FechaAfectada] || "").trim()];
-      existingDates = existingDates.map(function(value) { return String(value || "").trim(); }).sort();
-      if (JSON.stringify(existingDates) !== fechasAusenciaJSON || String(initialRows[i][map.Periodo] || "").trim() !== periodo) continue;
-      if (String(initialRows[i][3] || "") !== "Justificación de Ausencia") continue;
-      if (["Rechazada","Cancelada"].indexOf(String(initialRows[i][6] || "")) !== -1) continue;
-      if (initialMatch) return { status: "error", code: "ABSENCE_REQUEST_AMBIGUOUS" };
-      initialMatch = { rowNumber: i + 1, row: initialRows[i], id: String(initialRows[i][map.JustificacionID] || initialRows[i][0] || "").trim() };
-    }
-  } finally {
-    preflightLock.releaseLock();
-  }
-
-  // Drive folder setup acquires ScriptLock internally; create/read-back the file before taking the row-serialization lock.
-  var attachmentInputs = Array.isArray(p.adjuntos) && p.adjuntos.length ? p.adjuntos :
-    (p.adjuntoData ? [{ data: p.adjuntoData, nombre: p.adjuntoNombre, evidenciaGrupoId: "ADJUNTO-1" }] : []);
-  var attachmentRecords = [];
-  try {
-    attachmentInputs.forEach(function(item, index) {
-      var data = item && (item.data || item.fileData), name = item && (item.nombre || item.fileName || item.name);
-      var groupId = String(item && item.evidenciaGrupoId || ("ADJUNTO-" + (index + 1))).trim();
-      if (!data || !groupId) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
-      var record = createPrivateRequestAttachmentWithIntegrity_(data, name, "Tramites_Adjuntos_Privados_v1", [".pdf", ".jpg", ".jpeg", ".png"]);
-      if (!record) throw new Error("EVIDENCE_ATTACHMENT_INVALID");
-      attachmentRecords.push({ evidenciaGrupoId: groupId, attachment: record });
-    });
-    if (new Set(attachmentRecords.map(function(item) { return item.evidenciaGrupoId; })).size !== attachmentRecords.length) throw new Error("EVIDENCE_ATTACHMENT_GROUP_DUPLICATE");
-  } catch (attachmentError) {
-    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-invalid"); });
-    throw attachmentError;
-  }
-  var attachmentRecord = attachmentRecords.length ? attachmentRecords[0].attachment : null;
-  var attachment = attachmentRecord ? attachmentRecord.file : null;
-  var evidenceRecords = [], evidenceIds = [];
-  var attachmentPersisted = false, existing = null, id = "", fileId = "", attachmentMetadata = null;
-  var submitLock = LockService.getScriptLock();
-  try { submitLock.waitLock(10000); }
-  catch (_) {
-    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-lock"); });
-    return { status: "error", code: "ABSENCE_SUBMISSION_LOCK_TIMEOUT", retryable: true };
-  }
-  try {
-    // Re-read under lock: a concurrent submitter may have inserted the same student/date/period while this request stored its file.
-    ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    sheet = getOrCreateSheet(ss, "SolicitudesTramites");
-    map = ensureUserAbsenceRequestSchema_(sheet);
-    const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
-    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
-    submitter = lockedSubmitter;
-    var rows = sheet.getDataRange().getValues();
-    for (var j = 1; j < rows.length; j++) {
-      if (String(rows[j][map.EstudianteID] || rows[j][2] || "").trim() !== String(submitter.estudianteId).trim()) continue;
-      var lockedDates = [];
-      try { lockedDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : rows[j][map.FechasAfectadasJSON] || "[]")); } catch (_) {}
-      if (!Array.isArray(lockedDates) || !lockedDates.length) lockedDates = [String(rows[j][map.FechaAfectada] || "").trim()];
-      lockedDates = lockedDates.map(function(value) { return String(value || "").trim(); }).sort();
-      if (JSON.stringify(lockedDates) !== fechasAusenciaJSON || String(rows[j][map.Periodo] || "").trim() !== periodo) continue;
-      if (String(rows[j][3] || "") !== "Justificación de Ausencia") continue;
-      if (["Rechazada","Cancelada"].indexOf(String(rows[j][6] || "")) !== -1) continue;
-      if (existing) throw new Error("ABSENCE_REQUEST_AMBIGUOUS");
-      existing = { rowNumber: j + 1, row: rows[j], id: String(rows[j][map.JustificacionID] || rows[j][0] || "").trim() };
-    }
-    if (existing) {
-      id = existing.id;
-      if (!/^JUST-[A-Za-z0-9-]{8,100}$/.test(id)) throw new Error("ABSENCE_REQUEST_ID_INVALID");
-      var existingHash = String(existing.row[map.AdjuntoSHA256] || "").trim().toLowerCase();
-      var sameEvidence = !attachmentRecords.length || compareEvidenceRetry_(ss, id, attachmentRecords);
-      if (!sameEvidence && attachmentRecords.length === 1 && existingHash === String(attachmentRecord.sha256 || "").trim().toLowerCase() &&
-          getEvidenceRecordsForRequest_(ss, id, true).length === 0) sameEvidence = true;
-      if (String(existing.row[map.MotivoJustificacion] || "").trim() !== motivo || !sameEvidence) {
-        attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-idempotency"); });
-        return { status: "error", code: "IDEMPOTENCY_CONFLICT", solicitudId: id };
-      }
-      attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-retry"); });
-      attachmentPersisted = true;
-      fileId = String(existing.row[5] || "");
-      attachmentMetadata = {
-        sha256: String(existing.row[map.AdjuntoSHA256] || ""),
-        version: Number(existing.row[map.AdjuntoVersion] || 0),
-        sizeBytes: Number(existing.row[map.AdjuntoSizeBytes] || 0),
-        mimeType: String(existing.row[map.AdjuntoMimeType] || ""),
-        receivedAt: String(existing.row[map.AdjuntoFechaRecepcion] || ""),
-        integrityStatus: String(existing.row[map.AdjuntoIntegridadEstado] || (fileId ? "LEGACY_UNVERIFIED" : "SIN_ADJUNTO"))
-      };
-      try { evidenceIds = JSON.parse(String(existing.row[map.EvidenciaIDsJSON] || "[]")); } catch (_) { evidenceIds = []; }
-      if (!Array.isArray(evidenceIds)) evidenceIds = [];
-    } else {
-      id = "JUST-" + Utilities.getUuid();
-      if (!/^JUST-[A-Za-z0-9-]{8,100}$/.test(id)) throw new Error("ABSENCE_REQUEST_ID_INVALID");
-      fileId = attachmentRecord ? attachmentRecord.fileId : "";
-      attachmentMetadata = attachmentRecord;
-      attachmentRecords.forEach(function(item) {
-        evidenceRecords.push(registerDocumentEvidence_(ss, { solicitudId: id, evidenciaGrupoId: item.evidenciaGrupoId,
-          userId: submitter.userId, attachment: item.attachment, nombreOriginal: item.attachment.fileName || item.attachment.file.getName(),
-          tipoEvidencia: "JUSTIFICACION_ASISTENCIA", correlationId: String(p.correlationId || "") }));
-      });
-      evidenceIds = evidenceRecords.map(function(item) { return item.EvidenciaID; });
-      var description = "Justificación de ausencia para las fechas " + fechasAusencia.join(", ") + ". Motivo: " + motivo + ". Observaciones: " + (p.observaciones || "N/A");
-      var newRow = new Array(sheet.getLastColumn()).fill("");
-      newRow[map.SolicitudID] = id;
-      newRow[map.UserId] = submitter.userId;
-      newRow[map.EstudianteID] = submitter.estudianteId;
-      newRow[map.TipoTramite] = "Justificación de Ausencia";
-      newRow[map.Descripcion] = description;
-      newRow[map.AdjuntoUrl] = fileId;
-      newRow[map.Estado] = "SincronizacionPendiente";
-      newRow[map.AsignadoA] = "Orientación/Secretaría";
-      newRow[map.ObservacionesAdmin] = "";
-      newRow[map.FechaSolicitud] = new Date();
-      newRow[map.FechaResolucion] = "";
-      newRow[map.JustificacionID] = id;
-      newRow[map.FechaAfectada] = fechaAusencia;
-      newRow[map.FechasAfectadasJSON] = fechasAusenciaJSON;
-      newRow[map.Periodo] = periodo;
-      newRow[map.SesionIDsJSON] = "[]";
-      newRow[map.SyncEstado] = "PENDIENTE";
-      newRow[map.MotivoJustificacion] = motivo;
-      if (map.EvidenciaIDsJSON !== undefined) newRow[map.EvidenciaIDsJSON] = JSON.stringify(evidenceIds);
-      setRequestAttachmentIntegrity_(newRow, map, attachmentRecord);
-      sheet.appendRow(newRow);
-      attachmentPersisted = true;
-    }
-  } catch (error) {
-    evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "ABSENCE_REQUEST_ROW_WRITE_FAILED"); });
-    attachmentRecords.forEach(function(item) { if (!attachmentPersisted) rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification"); });
-    throw error;
-  } finally {
-    submitLock.releaseLock();
-  }
-
-  var sync = callAcademicAbsenceService_("createCanonicalAbsenceJustification", {
-    justificacionId: id, solicitudId: id, studentId: submitter.estudianteId, fechaAfectada: fechaAusencia, fechasAfectadas: fechasAusencia,
-    periodo: periodo, motivoDeclarado: motivo, adjuntoUrl: fileId,
-    adjuntoSHA256: attachmentMetadata && attachmentMetadata.sha256 || "",
-    adjuntoVersion: attachmentMetadata && attachmentMetadata.version || "",
-    adjuntoSizeBytes: attachmentMetadata && attachmentMetadata.sizeBytes || "",
-    adjuntoMimeType: attachmentMetadata && attachmentMetadata.mimeType || "",
-    adjuntoFechaRecepcion: attachmentMetadata && attachmentMetadata.receivedAt || "",
-    evidenciaIds: evidenceIds,
-    actorId: submitter.userId, actorRole: submitter.role, correlationId: String(p.correlationId || "")
-  });
-  if (!sync || sync.status !== "success") {
-    var pendingRows = sheet.getDataRange().getValues(), pendingRow = -1;
-    for (var k = 1; k < pendingRows.length; k++) if (String(pendingRows[k][map.JustificacionID] || pendingRows[k][map.SolicitudID] || "").trim() === id) { pendingRow = k + 1; break; }
-    if (pendingRow > 0) sheet.getRange(pendingRow, map.SyncEstado + 1).setValue("PENDIENTE");
-    return { status: "error", code: sync && sync.code || "ATTENDANCE_SYNC_PENDING", retryable: true, solicitudId: id };
-  }
-  var finalRows = sheet.getDataRange().getValues(), targetRow = -1;
-  for (var m = 1; m < finalRows.length; m++) if (String(finalRows[m][map.JustificacionID] || finalRows[m][map.SolicitudID] || "").trim() === id) { targetRow = m + 1; break; }
-  if (targetRow > 0) {
-    sheet.getRange(targetRow, map.SyncEstado + 1).setValue("SINCRONIZADO");
-    sheet.getRange(targetRow, map.Estado + 1).setValue("Pendiente");
-    var canonicalResult = sync.data && sync.data.data ? sync.data.data : sync.data;
-    if (canonicalResult && Array.isArray(canonicalResult.sesionIds)) sheet.getRange(targetRow, map.SesionIDsJSON + 1).setValue(JSON.stringify(canonicalResult.sesionIds));
-  }
-  return { status:"success", solicitudId:id, justificacionId:id, tieneAdjunto:!!fileId, message:"Justificación registrada y vinculada al ciclo oficial de asistencia." };
-}
-
 
 function getStudentAbsenceJustifications(payload) {
   const request = payload || {};
@@ -10832,7 +10559,7 @@ function submitStudentAbsenceJustification(payload) {
   const motivo = String(p.motivo || "").trim();
   if (!motivo || motivo.length > 2000) throw new Error("FECHA_AUSENCIA_O_MOTIVO_INVALIDO");
   if (String(p.adjuntoUrl || "").trim() || String(p.adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
-  const submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
+  let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
 
   var ss, sheet, map, initialRows, initialMatch = null;
   var preflightLock = LockService.getScriptLock();
@@ -10892,6 +10619,9 @@ function submitStudentAbsenceJustification(payload) {
     ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     map = ensureUserAbsenceRequestSchema_(sheet);
+    const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
+    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
+    submitter = lockedSubmitter;
     var rows = sheet.getDataRange().getValues();
     for (var j = 1; j < rows.length; j++) {
       if (String(rows[j][map.EstudianteID] || rows[j][2] || "").trim() !== String(submitter.estudianteId).trim()) continue;
@@ -11000,6 +10730,8 @@ function submitStudentAbsenceJustification(payload) {
   }
   return { status:"success", solicitudId:id, justificacionId:id, tieneAdjunto:!!fileId, message:"Justificación registrada y vinculada al ciclo oficial de asistencia." };
 }
+
+
 function getStudentAbsenceJustifications(payload) {
   const request = payload || {};
   const callerRole = getUserVerifiedRole(request);
@@ -13172,45 +12904,91 @@ function isVerifiedAudienceMatch(grado, seccion, contexts) {
 }
 
 function getNews(payload) {
+  var p = payload || {};
+  var verifiedRole = "NO_ACCESS";
+  try { verifiedRole = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
+  var isAnonymous = verifiedRole === "NO_ACCESS";
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!isAnonymous && !actorId) return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED", noticias:[], data:[] };
+  var privilegedRoles = ["Administrador", "Director", "Subdirector"];
+  var isPrivileged = privilegedRoles.indexOf(verifiedRole) !== -1;
+  if (!isAnonymous && typeof validateRolePermission === "function") {
+    var permission = validateRolePermission("getNews", p);
+    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED", noticias:[], data:[] };
+  }
+  var contexts = [];
+  if (!isAnonymous && !isPrivileged) {
+    try {
+      var resolvedContexts = getVerifiedAudienceContexts(p, verifiedRole);
+      contexts = Array.isArray(resolvedContexts) ? resolvedContexts : (resolvedContexts ? [resolvedContexts] : []);
+    } catch (contextError) {
+      try { logStructuredEvent("USER","getNews","WARN","NEWS_AUDIENCE_CONTEXT_UNAVAILABLE","No se pudo resolver la audiencia de la sesión.",{actorUserId:actorId},verifiedRole); } catch (ignore) {}
+      return { status:"error", code:"NEWS_AUDIENCE_CONTEXT_UNAVAILABLE", noticias:[], data:[] };
+    }
+  }
+  function dateKey(value) {
+    if (value === null || value === undefined || value === "") return "";
+    var parsed;
+    if (value instanceof Date) parsed = value;
+    else {
+      var raw = String(value).trim();
+      var key = raw.split("T")[0];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+      parsed = new Date(key + "T00:00:00.000Z");
+      if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0,10) !== key) return null;
+      return key;
+    }
+    if (isNaN(parsed.getTime())) return null;
+    return parsed.toISOString().slice(0,10);
+  }
+  function isGeneralAudience(value, fallback) {
+    var normalized = String(value === null || value === undefined || value === "" ? fallback : value)
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "");
+    return !normalized || ["todos","todas","general","todalacomunidad"].indexOf(normalized) !== -1 ||
+      normalized.indexOf("todoslos") === 0 || normalized.indexOf("todaslas") === 0;
+  }
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const isAnonymous = verifiedRole === "NO_ACCESS";
-    const isStaff = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria"].indexOf(verifiedRole) !== -1;
-    const contexts = isAnonymous ? [] : getVerifiedAudienceContexts(payload, verifiedRole);
-    const categoria = payload && payload.categoria;
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const sheet = getOrCreateSheet(ss, "NoticiasPortal");
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 1) return { status: "success", noticias: [] };
-    const nowStr = new Date().toISOString().split("T")[0];
-    const noticias = [];
-    for (let i = 1; i < data.length; i++) {
-      const row = data[i];
-      const cat = row[6] || "General";
-      const gradoAudiencia = row[7] || "Todos";
-      const seccionAudiencia = row[8] || "Todas";
-      const fechaInicio = row[9] ? String(row[9]).split("T")[0] : "";
-      const fechaFin = row[10] ? String(row[10]).split("T")[0] : "";
-      const estadoActual = String(row[11] || "Activa");
-      const includeAll = isStaff && payload && payload.includeAll === true;
-      if (fechaInicio && nowStr < fechaInicio && !includeAll) continue;
-      if (fechaFin && nowStr > fechaFin && !includeAll) continue;
-      if (estadoActual !== "Activa" && !includeAll) continue;
-      if (isAnonymous && (String(gradoAudiencia).trim() !== "Todos" || String(seccionAudiencia).trim() !== "Todas" || estadoActual !== "Activa")) continue;
-      if (!isAnonymous && !isStaff && !isVerifiedAudienceMatch(gradoAudiencia, seccionAudiencia, contexts)) continue;
-      if (categoria && categoria !== "Todas" && cat !== categoria) continue;
+    var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = spreadsheet.getSheetByName("NoticiasPortal");
+    if (!sheet) return { status:"success", noticias:[], data:[] };
+    var rows = sheet.getDataRange().getValues();
+    if (rows.length <= 1) return { status:"success", noticias:[], data:[] };
+    var today = new Date().toISOString().slice(0,10);
+    var includeAll = isPrivileged && p.includeAll === true;
+    var categoria = String(p.categoria || "").trim();
+    var noticias = [];
+    for (var i = 1; i < rows.length; i++) {
+      var row = rows[i] || [];
+      var startDate = dateKey(row[9]), endDate = dateKey(row[10]);
+      if (startDate === null || endDate === null || (startDate && endDate && endDate < startDate)) continue;
+      var estado = String(row[11] || "Activa").trim();
+      if (!includeAll && estado.toLowerCase() !== "activa") continue;
+      if (!includeAll && ((startDate && startDate > today) || (endDate && endDate < today))) continue;
+      var gradoAudiencia = row[7] || "Todos", seccionAudiencia = row[8] || "Todas";
+      if (isAnonymous) {
+        if (!isGeneralAudience(gradoAudiencia,"Todos") || !isGeneralAudience(seccionAudiencia,"Todas")) continue;
+      } else if (!isPrivileged) {
+        if (typeof isVerifiedAudienceMatch !== "function" ||
+            !isVerifiedAudienceMatch(gradoAudiencia,seccionAudiencia,contexts)) continue;
+      }
+      var rowCategory = row[6] || "General";
+      if (categoria && categoria.toLowerCase() !== "todas" && String(rowCategory).trim().toLowerCase() !== categoria.toLowerCase()) continue;
       noticias.push({
-        noticiaId: row[0], fecha: row[1], hora: row[2], titulo: row[3], contenido: row[4],
-        imagenUrl: row[5], categoria: cat, gradoAudiencia: gradoAudiencia,
-        seccionAudiencia: seccionAudiencia, fechaInicio: fechaInicio, fechaFin: fechaFin,
-        estado: estadoActual
+        noticiaId:row[0] || ("NWS-" + row[1]), fecha:row[1], hora:row[2], titulo:row[3],
+        contenido:row[4], imagenUrl:row[5], categoria:rowCategory,
+        gradoAudiencia:gradoAudiencia, seccionAudiencia:seccionAudiencia,
+        fechaInicio:startDate || "", fechaFin:endDate || "", estado:estado
       });
     }
-    noticias.reverse();
-    return { status: "success", noticias: noticias };
+    noticias.sort(function(a,b) {
+      var dateDiff = new Date(b.fecha).getTime() - new Date(a.fecha).getTime();
+      if (!isNaN(dateDiff) && dateDiff !== 0) return dateDiff;
+      return String(b.hora || "").localeCompare(String(a.hora || ""));
+    });
+    return { status:"success", noticias:noticias, data:noticias };
   } catch (error) {
-    logStructuredEvent("USER", "getNews", "ERROR", "GET_NEWS_FAILED", error.message, payload, payload && payload._verifiedRole);
-    return { status: "error", message: error.message };
+    try { logStructuredEvent("USER","getNews","ERROR","GET_NEWS_FAILED","No fue posible consultar noticias.",{actorUserId:actorId},verifiedRole); } catch (ignore) {}
+    return { status:"error", code:"NEWS_READ_FAILED", noticias:[], data:[] };
   }
 }
 function createNews(payload) {
