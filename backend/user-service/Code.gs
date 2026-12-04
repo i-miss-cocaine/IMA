@@ -11220,7 +11220,7 @@ function getInstitutionalLogoDataUri_() {
     var bytes = blob.getBytes();
     if (!bytes || !bytes.length || bytes.length > 512 * 1024) return "";
     var dataUri = "data:" + mime + ";base64," + Utilities.base64Encode(bytes);
-    if (cache) cache.put(cacheKey, dataUri, 21600);
+    if (cache && dataUri.length < 90000) cache.put(cacheKey, dataUri, 21600);
     return dataUri;
   } catch (_) {
     return "";
@@ -11626,6 +11626,10 @@ function saveInstitutionalForm(payload) {
     if (requirementsInput === undefined && existing) {
       try { requirementsInput = JSON.parse(existing.row[map.RequisitosDocumentalesJSON] || "[]"); } catch (_) { throw new Error("FORM_REQUIREMENTS_INVALID_JSON"); }
     }
+    if (typeof requirementsInput === "string") {
+      try { requirementsInput = JSON.parse(requirementsInput || "[]"); } catch (_) { throw new Error("FORM_REQUIREMENTS_INVALID_JSON"); }
+    }
+    if (requirementsInput !== undefined && !Array.isArray(requirementsInput)) throw new Error("FORM_REQUIREMENTS_INVALID");
     var requirements = Array.isArray(requirementsInput) ? requirementsInput : [];
     if (requirements.length > 40) throw new Error("FORM_REQUIREMENTS_TOO_MANY");
     var requirementsJSON = JSON.stringify(requirements.map(function(item) {
