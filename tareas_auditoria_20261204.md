@@ -17,5 +17,5 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Auditoría final:** `Auditoría/AUDITORIA_PROC-IMA-001_VERIFICACION_GLOBAL_C3.073.md`.
 - **Plan final:** `Auditoría/PLAN_PROC-IMA-001_VERIFICACION_GLOBAL_C3.073.md`.
 - **Checkpoint:** C3.073; los diez más recientes se conservan en `Auditoría/INDICE_CHECKPOINTS.md`.
-- **Resultado global:** 909 documentos textuales revisados; 0 archivos por encima de 20,000 caracteres.
+- **Resultado global:** 911 documentos textuales revisados; 0 archivos por encima de 20,000 caracteres.
 - **Siguiente tarea abierta independiente:** TASK-153 global; su estado no cambia por el cierre de PROC-IMA-001.

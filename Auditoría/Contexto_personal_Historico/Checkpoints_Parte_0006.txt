@@ -141,9 +141,9 @@ PROC-IMA-001 — Fase C-21: migración de `Auditoría/MapaDependencias.md`. Audi
 PROC-IMA-001 — verificación global final del límite documental. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_VERIFICACION_GLOBAL_C3.073.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_VERIFICACION_GLOBAL_C3.073.md`.
 
 ## 2. Resultados
-- Árbol Git completo: 1,804 blobs; 909 documentos textuales; sin truncamiento.
+- Árbol Git completo: 1,804 blobs; 911 documentos textuales; sin truncamiento.
 - Único archivo mayor de 20,000 bytes: `Auditoría/ARQUITECTURA_UNIVERSAL_MULTIINSTITUCIONAL_INVESTIGACION.md`, medido en 19,699 caracteres Unicode.
-- Los otros 908 documentos tienen hasta 20,000 bytes y por ello no pueden exceder 20,000 caracteres.
+- Los otros 910 documentos tienen hasta 20,000 bytes y por ello no pueden exceder 20,000 caracteres.
 - Checkpoints: Parte_0004 18,792; Parte_0005 18,955; Parte_0006 6,541 caracteres.
 - PASS: inventario inicial completo, índices y segmentos preservados, límite global satisfecho.
 - PASS: rama base `NG_beta_0.0.0.1` en SHA `44d9891132332e692dbe2ba8602b41f50a508a59`, 0 commits detrás de la rama de trabajo.

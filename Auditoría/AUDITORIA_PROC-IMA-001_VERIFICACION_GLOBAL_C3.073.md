@@ -7,9 +7,9 @@
 
 ## 1. Método y alcance
 - Se consultó el árbol Git recursivo del HEAD; respuesta completa y no truncada.
-- Árbol: 1,804 blobs; 909 archivos de documentación textual (`.md`, `.txt`, `.rst`, `.adoc`, `.org`, `.log`).
+- Árbol: 1,804 blobs; 911 archivos de documentación textual (`.md`, `.txt`, `.rst`, `.adoc`, `.org`, `.log`).
 - Se filtraron los archivos textuales por tamaño en bytes. Solo `Auditoría/ARQUITECTURA_UNIVERSAL_MULTIINSTITUCIONAL_INVESTIGACION.md` excede 20,000 bytes; se recuperó su contenido y mide 19,699 caracteres Unicode.
-- Los otros 908 documentos tienen como máximo 20,000 bytes y, por tanto, no pueden superar 20,000 caracteres Unicode.
+- Los otros 910 documentos tienen como máximo 20,000 bytes y, por tanto, no pueden superar 20,000 caracteres Unicode.
 - Los 22 archivos adicionales del inventario inicial tienen sus rutas originales convertidas en índices; los fragmentos se crearon con límites medidos en caracteres y se verificaron en las unidades correspondientes.
 
 ## 2. Verificaciones puntuales

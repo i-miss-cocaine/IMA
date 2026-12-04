@@ -14,7 +14,7 @@
 
 ## Criterios de aceptación
 - Árbol completo, sin truncamiento.
-- 909 documentos textuales contabilizados.
+- 911 documentos textuales contabilizados.
 - Ningún documento, tarea, auditoría o checkpoint supera 20,000 caracteres Unicode.
 - Todos los archivos del inventario inicial tienen índices y segmentos legacy verificables.
 - Rama base sin commits nuevos ni divergencia detrás de la rama de trabajo.
