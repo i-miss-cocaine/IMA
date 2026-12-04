@@ -3953,8 +3953,7 @@ function runPhase19InventoryAndAssetsRegressionSuite(payload) {
 
 
 function runDocumentPermissionMatrixRegressionSuite(payload) {
-  var claims = payload && payload._verifiedClaims || {}, role = String(claims.role || "").trim();
-  if (["Desarrollador","Administrador"].indexOf(role) === -1) return { status:"error", code:"PERMISSION_DENIED" };
+  // La autorización del endpoint se valida en doPost mediante ROLE_PERMISSIONS.
   var ruleHeaders = ["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
   var auditHeaders = ["AuditID","RuleID","InstitutionID","Service","Action","ActorID","ActorRole","Operation","TargetRole","TargetUserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID","PreviousEffect","NewEffect","Reason","ExpiresAt","EventAt"];
   var configHeaders = ["InstitutionID","ConfigKey","ConfigValue","UpdatedBy","UpdatedAt"];
