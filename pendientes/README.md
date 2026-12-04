@@ -49,3 +49,12 @@ La migración automática consolidó IDs y duplicados textuales exactos. La revi
 ## Reconciliación de integridad C1.964 — ciclo 2
 
 La cifra de migración de 1.346 tareas es histórica. En el HEAD de inicio del ciclo 2, la tabla del Plan Maestro contiene 1.350 IDs únicos, mientras los siete backlogs actuales contienen 687 IDs únicos. Se detectaron 672 IDs del plan sin bloque vigente: 671 asignados a `pendientes/Otros/Pendientes.md` y 1 a `pendientes/Docente/Pendientes.md`; además, 9 IDs actuales no aparecen en la tabla del plan. No se reconstruyen requisitos a partir de títulos. La recuperación íntegra queda registrada en **AUD-NG-393**. Hasta cerrar esa reconciliación, el inventario no se considera completo.
+
+
+## Recuperación de integridad AUD-NG-393 — C3.074
+
+- Fuente histórica de `Otros/Pendientes.md` recuperada desde commit C1.277 `6644610a62551c1327e8665103f3698ea85ffb7e`: 1,627,498 caracteres, 702 bloques, 685 IDs únicos y 17 repeticiones.
+- Snapshot actual: cinco IDs; tres coinciden con la fuente histórica y dos son adiciones posteriores.
+- Diferencia bruta: 682 IDs históricos no presentes en el archivo actual. C1.964 establece 671 ausentes asignados a Otros; los 11 casos adicionales quedan pendientes de conciliación contra Plan Maestro y los otros departamentos.
+- Fuente original preservada en `Otros/Original_legacy.md` y sus segmentos; snapshot actual preservado en `Otros/Actualizaciones_Ciclo3.md`.
+- No se declara recuperado el conjunto de 671 hasta completar la conciliación. Ningún requisito se inventa desde títulos.

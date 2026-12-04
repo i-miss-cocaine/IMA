@@ -151,3 +151,24 @@ PROC-IMA-001 — verificación global final del límite documental. Auditoría: 
 
 ## 3. Cierre
 PROC-IMA-001 **CERRADA** en C3.073. Las tareas funcionales del proyecto permanecen independientes y no se consideran cerradas por esta auditoría. Siguiente revisión: TASK-153 global, que sigue abierta.
+
+
+# Checkpoint C3.074 — IMA-ITER-20261204-067
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `ab2e90ce53c206b3c1d5d1ffd46867a61d549de5`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+AUD-NG-393 P0 — recuperación del snapshot original de `pendientes/Otros/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_AUD-NG-393_RESTAURACION_OTROS_C3.074.md`. Plan: `Auditoría/PLAN_AUD-NG-393_RESTAURACION_OTROS_C3.074.md`.
+
+## 2. Evidencia y conteos
+- Fuente histórica C1.277: commit `6644610a62551c1327e8665103f3698ea85ffb7e`; 1,627,498 caracteres; 702 bloques; 685 IDs únicos; 17 repeticiones.
+- Snapshot actual: 5 bloques/IDs; intersección 3; actual-only 2; original-only 682.
+- C1.964 requiere 671 ausentes en Otros; 11 casos adicionales quedan sin clasificar hasta comparar Plan Maestro y otros departamentos.
+- PASS: fuente preservada en 103 segmentos exactos, máximo 16,000 caracteres.
+- PASS: snapshot actual íntegro preservado en `pendientes/Otros/Actualizaciones_Ciclo3.md`.
+
+## 3. Estado y continuidad
+AUD-NG-393 sigue ABIERTA. Siguiente: reconciliar los 682 candidatos contra Plan Maestro y los otros seis backlogs; no promover títulos a requisitos ni cerrar tareas.

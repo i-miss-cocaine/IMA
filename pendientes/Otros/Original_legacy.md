@@ -1,0 +1,113 @@
+# Backlog original de Otros — índice histórico
+
+**Fuente exacta:** `pendientes/Otros/Pendientes.md` en commit `6644610a62551c1327e8665103f3698ea85ffb7e` (migración C1.277, 2026-11-09).
+
+- Longitud original: 1,627,498 caracteres Unicode.
+- Encabezados de tarea: 702; IDs únicos: 685; repeticiones de ID: 17.
+- Segmentos: 103; mínimo 5,347; máximo 16,000 caracteres.
+- Reconstrucción: concatenar las partes en orden, sin separadores añadidos.
+- Este archivo es la fuente histórica íntegra; no deduplica ni altera requisitos, estados, criterios, dependencias ni evidencias.
+
+1. [Parte_001.md](Parte_001.md) — 15,917 caracteres.
+2. [Parte_002.md](Parte_002.md) — 15,923 caracteres.
+3. [Parte_003.md](Parte_003.md) — 15,933 caracteres.
+4. [Parte_004.md](Parte_004.md) — 15,987 caracteres.
+5. [Parte_005.md](Parte_005.md) — 15,900 caracteres.
+6. [Parte_006.md](Parte_006.md) — 15,706 caracteres.
+7. [Parte_007.md](Parte_007.md) — 15,886 caracteres.
+8. [Parte_008.md](Parte_008.md) — 15,879 caracteres.
+9. [Parte_009.md](Parte_009.md) — 15,942 caracteres.
+10. [Parte_010.md](Parte_010.md) — 15,979 caracteres.
+11. [Parte_011.md](Parte_011.md) — 15,792 caracteres.
+12. [Parte_012.md](Parte_012.md) — 15,995 caracteres.
+13. [Parte_013.md](Parte_013.md) — 15,731 caracteres.
+14. [Parte_014.md](Parte_014.md) — 15,961 caracteres.
+15. [Parte_015.md](Parte_015.md) — 15,877 caracteres.
+16. [Parte_016.md](Parte_016.md) — 15,820 caracteres.
+17. [Parte_017.md](Parte_017.md) — 15,998 caracteres.
+18. [Parte_018.md](Parte_018.md) — 15,881 caracteres.
+19. [Parte_019.md](Parte_019.md) — 15,787 caracteres.
+20. [Parte_020.md](Parte_020.md) — 15,837 caracteres.
+21. [Parte_021.md](Parte_021.md) — 15,947 caracteres.
+22. [Parte_022.md](Parte_022.md) — 15,945 caracteres.
+23. [Parte_023.md](Parte_023.md) — 15,395 caracteres.
+24. [Parte_024.md](Parte_024.md) — 15,891 caracteres.
+25. [Parte_025.md](Parte_025.md) — 15,885 caracteres.
+26. [Parte_026.md](Parte_026.md) — 15,951 caracteres.
+27. [Parte_027.md](Parte_027.md) — 15,998 caracteres.
+28. [Parte_028.md](Parte_028.md) — 15,991 caracteres.
+29. [Parte_029.md](Parte_029.md) — 15,818 caracteres.
+30. [Parte_030.md](Parte_030.md) — 15,967 caracteres.
+31. [Parte_031.md](Parte_031.md) — 15,909 caracteres.
+32. [Parte_032.md](Parte_032.md) — 15,874 caracteres.
+33. [Parte_033.md](Parte_033.md) — 15,920 caracteres.
+34. [Parte_034.md](Parte_034.md) — 15,868 caracteres.
+35. [Parte_035.md](Parte_035.md) — 15,907 caracteres.
+36. [Parte_036.md](Parte_036.md) — 16,000 caracteres.
+37. [Parte_037.md](Parte_037.md) — 15,912 caracteres.
+38. [Parte_038.md](Parte_038.md) — 15,899 caracteres.
+39. [Parte_039.md](Parte_039.md) — 15,933 caracteres.
+40. [Parte_040.md](Parte_040.md) — 15,937 caracteres.
+41. [Parte_041.md](Parte_041.md) — 15,790 caracteres.
+42. [Parte_042.md](Parte_042.md) — 15,981 caracteres.
+43. [Parte_043.md](Parte_043.md) — 15,987 caracteres.
+44. [Parte_044.md](Parte_044.md) — 15,981 caracteres.
+45. [Parte_045.md](Parte_045.md) — 15,995 caracteres.
+46. [Parte_046.md](Parte_046.md) — 15,998 caracteres.
+47. [Parte_047.md](Parte_047.md) — 15,916 caracteres.
+48. [Parte_048.md](Parte_048.md) — 15,918 caracteres.
+49. [Parte_049.md](Parte_049.md) — 15,900 caracteres.
+50. [Parte_050.md](Parte_050.md) — 15,724 caracteres.
+51. [Parte_051.md](Parte_051.md) — 15,905 caracteres.
+52. [Parte_052.md](Parte_052.md) — 15,997 caracteres.
+53. [Parte_053.md](Parte_053.md) — 15,977 caracteres.
+54. [Parte_054.md](Parte_054.md) — 15,923 caracteres.
+55. [Parte_055.md](Parte_055.md) — 15,851 caracteres.
+56. [Parte_056.md](Parte_056.md) — 15,606 caracteres.
+57. [Parte_057.md](Parte_057.md) — 15,808 caracteres.
+58. [Parte_058.md](Parte_058.md) — 15,897 caracteres.
+59. [Parte_059.md](Parte_059.md) — 15,872 caracteres.
+60. [Parte_060.md](Parte_060.md) — 15,966 caracteres.
+61. [Parte_061.md](Parte_061.md) — 15,918 caracteres.
+62. [Parte_062.md](Parte_062.md) — 15,920 caracteres.
+63. [Parte_063.md](Parte_063.md) — 15,953 caracteres.
+64. [Parte_064.md](Parte_064.md) — 15,956 caracteres.
+65. [Parte_065.md](Parte_065.md) — 15,838 caracteres.
+66. [Parte_066.md](Parte_066.md) — 15,936 caracteres.
+67. [Parte_067.md](Parte_067.md) — 15,961 caracteres.
+68. [Parte_068.md](Parte_068.md) — 15,907 caracteres.
+69. [Parte_069.md](Parte_069.md) — 15,890 caracteres.
+70. [Parte_070.md](Parte_070.md) — 15,847 caracteres.
+71. [Parte_071.md](Parte_071.md) — 15,988 caracteres.
+72. [Parte_072.md](Parte_072.md) — 15,989 caracteres.
+73. [Parte_073.md](Parte_073.md) — 15,982 caracteres.
+74. [Parte_074.md](Parte_074.md) — 15,918 caracteres.
+75. [Parte_075.md](Parte_075.md) — 15,947 caracteres.
+76. [Parte_076.md](Parte_076.md) — 15,958 caracteres.
+77. [Parte_077.md](Parte_077.md) — 15,942 caracteres.
+78. [Parte_078.md](Parte_078.md) — 15,979 caracteres.
+79. [Parte_079.md](Parte_079.md) — 15,849 caracteres.
+80. [Parte_080.md](Parte_080.md) — 15,755 caracteres.
+81. [Parte_081.md](Parte_081.md) — 15,902 caracteres.
+82. [Parte_082.md](Parte_082.md) — 15,793 caracteres.
+83. [Parte_083.md](Parte_083.md) — 15,694 caracteres.
+84. [Parte_084.md](Parte_084.md) — 15,953 caracteres.
+85. [Parte_085.md](Parte_085.md) — 15,948 caracteres.
+86. [Parte_086.md](Parte_086.md) — 15,992 caracteres.
+87. [Parte_087.md](Parte_087.md) — 15,940 caracteres.
+88. [Parte_088.md](Parte_088.md) — 15,958 caracteres.
+89. [Parte_089.md](Parte_089.md) — 15,993 caracteres.
+90. [Parte_090.md](Parte_090.md) — 15,978 caracteres.
+91. [Parte_091.md](Parte_091.md) — 15,508 caracteres.
+92. [Parte_092.md](Parte_092.md) — 15,970 caracteres.
+93. [Parte_093.md](Parte_093.md) — 15,860 caracteres.
+94. [Parte_094.md](Parte_094.md) — 15,957 caracteres.
+95. [Parte_095.md](Parte_095.md) — 15,974 caracteres.
+96. [Parte_096.md](Parte_096.md) — 15,977 caracteres.
+97. [Parte_097.md](Parte_097.md) — 15,899 caracteres.
+98. [Parte_098.md](Parte_098.md) — 15,906 caracteres.
+99. [Parte_099.md](Parte_099.md) — 15,978 caracteres.
+100. [Parte_100.md](Parte_100.md) — 15,944 caracteres.
+101. [Parte_101.md](Parte_101.md) — 15,974 caracteres.
+102. [Parte_102.md](Parte_102.md) — 15,950 caracteres.
+103. [Parte_103.md](Parte_103.md) — 5,347 caracteres.
