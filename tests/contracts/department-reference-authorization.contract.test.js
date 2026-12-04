@@ -467,7 +467,7 @@ test("una referencia interdepartamental de metadatos no autoriza descargar el ar
     assertStudentDocumentScopeAccess_: () => ({ authorized: false, code: "RESOURCE_SCOPE_DENIED" }),
     DriveApp: { getFileById: () => { driveReads++; throw new Error("No debe abrirse el archivo"); } }
   };
-  run(academicSource, ["getStudentDocumentFile_"], context);
+  run(academicSource, ["logDocumentPermissionDenial_", "getStudentDocumentFile_"], context);
   const result = context.getStudentDocumentFile_({ documentoId: "DOC-ADM-1", sessionToken: "SESSION" });
   assert.equal(result.status, "error");
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
