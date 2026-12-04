@@ -19289,12 +19289,20 @@ function getStudentDocuments(payload) {
     }
     const referenceActor = getVerifiedAcademicIdentity_(request);
     if (!referenceActor || referenceActor.authorized !== true) return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
-    const referencePermission = assertDocumentOperationPermission_(ss, {
-      institutionId:referenceActor.institutionId, service:"ACADEMIC", userId:referenceActor.userId, role:referenceActor.role, legacyAction:"getStudentDocuments", payload:request, actor:referenceActor,
-      documentId:"*", category:"*", sensitivity:"*", departmentId:String(referenceAccess.departmentId || request._verifiedDepartmentId || "*"),
-      relationship:"DEPARTMENT_REFERENCE"
-    }, "READ_METADATA");
-    if (!referencePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:referencePermission.decision.source };
+    const referencePermissions = referenceDocuments.map(function(document) {
+      const sourceRow = candidatesForReference.find(function(item) {
+        return String(item[0] || "").trim() === String(document.documentoId || "").trim();
+      }) || [];
+      return assertDocumentOperationPermission_(ss, {
+        institutionId:referenceActor.institutionId, service:"ACADEMIC", userId:referenceActor.userId, role:referenceActor.role, legacyAction:"getStudentDocuments", payload:request, actor:referenceActor,
+        documentId:String(document.documentoId || ""), category:String(sourceRow[3] || "*"), sensitivity:String(sourceRow[18] || "*"),
+        departmentId:String(referenceAccess.departmentId || request._verifiedDepartmentId || "*"),
+        relationship:"DEPARTMENT_REFERENCE"
+      }, "READ_METADATA").authorized === true;
+    });
+    if (referencePermissions.some(function(authorized) { return !authorized; })) {
+      return { status:"error", code:"RESOURCE_SCOPE_DENIED", message:"No existen documentos disponibles dentro del ámbito autorizado." };
+    }
     return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documents: referenceDocuments };
   }
   const rows = documentSheet.getDataRange().getValues().slice(1);
@@ -19413,7 +19421,16 @@ function getStudentDocumentFile_(payload, verifiedContext) {
   if (p.expedienteId && String(row[1] || "").trim() !== String(p.expedienteId).trim()) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
   if (p.solicitudId && String(row[2] || "").trim() !== String(p.solicitudId).trim()) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
   const access = verifiedContext && verifiedContext.access || assertStudentDocumentScopeAccess_(p, ss, sheet, row, expSheet);
-  if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  if (!access || access.authorized !== true) {
+    logDocumentPermissionDenial_(ss, {
+      service:"ACADEMIC", institutionId:actor.institutionId, userId:actor.userId, role:actor.role, actor:actor, payload:p,
+      documentId:documentId, category:String(row[3] || "*"), sensitivity:String(row[18] || "*"),
+      departmentId:String(access && (access.departmentId || access.resourceDepartmentId) || p._verifiedDepartmentId || "*"),
+      relationship:String(access && (access.accessType || access.relationship) || "*")
+    }, operation === "PREVIEW" ? "PREVIEW_CONTENT" : operation === "DOWNLOAD" ? "DOWNLOAD_ORIGINAL" : "READ_METADATA",
+    { code:access && access.code || "RESOURCE_SCOPE_DENIED", source:"EXPEDIENTE_SCOPE" });
+    return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+  }
   const permissionOperation = operation === "PREVIEW" ? "PREVIEW_CONTENT" : operation === "DOWNLOAD" ? "DOWNLOAD_ORIGINAL" : "READ_METADATA";
   const documentPermission = assertDocumentOperationPermission_(ss, {
     institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, actor:actor, payload:payload, documentId:documentId,

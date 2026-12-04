@@ -2872,6 +2872,7 @@ function getEmployeeDocuments(payload) {
         }, "READ_METADATA");
         return decision.authorized === true;
       });
+      if (referencePermitted.length !== referenceDocuments.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
       return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documentos: referencePermitted };
     }
   } else if (isSelfRole) {
@@ -6079,7 +6080,16 @@ function getEmployeeDocumentFile(payload) {
     var access = assertEmployeeExpedienteScopeAccess_(
       input, ss, expedienteId, verifiedActor, scope, employeeSnapshot, ownershipSnapshot
     );
-    if (!access || access.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    if (!access || access.authorized !== true) {
+      logDocumentPermissionDenial_(ss, {
+        service:"ACCOUNTING", institutionId:verifiedActor.institutionId, userId:verifiedActor.userId, role:verifiedActor.role, actor:verifiedActor, payload:input,
+        documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
+        sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
+        departmentId:String(scope && scope.departmentId || input.departmentId || "*"),
+        relationship:isSelfRole ? "SELF" : "DEPARTMENT"
+      }, "DOWNLOAD_ORIGINAL", { code:access && access.code || "RESOURCE_SCOPE_DENIED", source:"EXPEDIENTE_SCOPE" });
+      return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
     var documentPermission = assertDocumentOperationPermission_(ss, {
       institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role, legacyAction:"getEmployeeDocumentFile", payload:input, actor:verifiedActor,
       documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),

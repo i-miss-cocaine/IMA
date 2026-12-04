@@ -9047,6 +9047,8 @@ function getDepartmentalWorkInbox(payload) {
   if (!sheet) return { status: "success", solicitudes: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", solicitudes: [] };
+  let attachmentMap = {};
+  try { attachmentMap = requestAttachmentHeaderMap_(sheet); } catch (_) {}
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
   if (!scope || scope.status !== "success") return { status: "error", code: "INSTITUTIONAL_SCOPE_UNVERIFIED" };
@@ -9062,12 +9064,12 @@ function getDepartmentalWorkInbox(payload) {
     if (institutionWide && requestedDepartment && normalizeString(ownership.departmentId) !== requestedDepartment) return false;
     var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
       legacyAction:"getDepartmentalWorkInbox",spreadsheet:ss,documentId:String(row[0]||"*"),category:String(row[3]||"TRAMITE"),
-      sensitivity:"*",departmentId:String(ownership.departmentId||"*"),relationship:"DEPARTMENT"
+      sensitivity:attachmentMap.Sensibilidad===undefined?"*":String(row[attachmentMap.Sensibilidad]||"*"),departmentId:String(ownership.departmentId||"*"),relationship:"DEPARTMENT"
     });
     return permission.authorized === true;
   }).map(row => ({
     solicitudId: row[0], userId: row[1], estudianteId: row[2], tipoTramite: row[3],
-    descripcion: row[4], adjuntoUrl: row[5], estado: row[6] || "Enviada",
+    descripcion: row[4], adjuntoUrl: "", tieneAdjunto: !!String(row[5] || "").trim(), estado: row[6] || "Enviada",
     asignadoA: row[7], observacionesAdmin: row[8], fechaSolicitud: row[9], fechaResolucion: row[10]
   }));
   return { status: "success", departamento: institutionWide ? requestedDepartment || "INSTITUCIONAL" : role, solicitudes: solicitudes };
@@ -18849,7 +18851,8 @@ function assertRecordOwnership(payload, resourceType, resourceId, operation) {
     const type = String(resourceType || "").trim().toUpperCase();
     const id = String(resourceId || "").trim();
     if (!type || !id) return { authorized: false, code: "RESOURCE_REFERENCE_INVALID" };
-    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("ResourceOwnership");
+    const ownershipSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ownershipSpreadsheet.getSheetByName("ResourceOwnership");
     if (!sheet || sheet.getLastRow() <= 1) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED" };
     const data = sheet.getDataRange().getValues();
     const matches = [];
@@ -18868,7 +18871,17 @@ function assertRecordOwnership(payload, resourceType, resourceId, operation) {
       return String(value || "").trim() === departmentId;
     });
     const allowed = context.institutionWide === true || inDepartment;
-    if (!allowed) return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    if (!allowed) {
+      const requestedResourceId = String(payload && (payload.expedienteId || payload.resourceId || payload.solicitudId) || "").trim();
+      if (requestedResourceId && requestedResourceId === id) {
+        logDocumentPermissionDenial_(ownershipSpreadsheet, {
+          service:"USER", institutionId:context.institutionId, userId:context.userId, role:context.role,
+          actor:{authorized:true,userId:context.userId,role:context.role,institutionId:context.institutionId},
+          documentId:id, category:type, departmentId:departmentId, relationship:"DEPARTMENT", payload:payload
+        }, operation, { code:"RESOURCE_SCOPE_DENIED", source:"RESOURCE_OWNERSHIP" });
+      }
+      return { authorized: false, code: "RESOURCE_SCOPE_DENIED" };
+    }
     return {
       authorized: true, code: "RESOURCE_SCOPE_ALLOWED",
       userId: context.userId, role: context.role, institutionId: context.institutionId,
