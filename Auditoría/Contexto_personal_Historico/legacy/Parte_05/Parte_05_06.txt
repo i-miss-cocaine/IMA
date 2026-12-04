@@ -1,0 +1,225 @@
+- No se modificaron datos productivos.
+
+ARCHIVOS MODIFICADOS:
+- Nuevos: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-007.md; AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-032.md.
+- Actualizados: AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- Sin cambios: backend, js, HTML, tests, completadas.md, Pendientes.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- No se modificó código ni datos productivos.
+
+SIGUIENTE ACCIÓN:
+Auditar TAREA-F6-008 y su registro ampliado TAREA-F6-033: plano de control central y registro de servicios. Buscar informes individuales e historial; revisar catálogo de servicios/endpoints/recursos, correlationId, timeouts/retries, tolerancia a caída del control plane, multirol y prevención de ejecución arbitraria.
+===============================================================================
+
+
+===============================================================================
+CHECKPOINT C1.225 - SESIÓN IMA-AUDIT-20261107-2140Z
+Fecha: 2026-11-07
+Estado: sesión cerrada
+Checkpoint inicial: C1.224
+Checkpoint de cierre: C1.225
+Tareas auditadas: TAREA-F6-008 y TAREA-F6-033 (mismo título y alcance ampliado).
+Contexto: ambas tareas estaban marcadas [X] y carecían de informe individual. Se verificaron registro central, ciclo de vida, permisos, correlationId/HMAC, reintentos, idempotencia, trazabilidad, multirol, dashboard, comandos y pruebas de contratos. Dictamen NO CUMPLE en ambas.
+
+REPOSITORIO Y RAMAS:
+- Repositorio: i-miss-cocaine/IMA.
+- Rama base NG_beta_0.0.0.1; no modificada.
+- Rama de trabajo NG_beta_0.0.0.1_work.
+- HEAD inicial verificado: df861afda6dea6b063a8b2702e466a0b838ea0ae (C1.224).
+- Comparación anterior con la rama base: 292 commits ahead, 0 behind.
+- Checkpoint previo: C1.224, commit audit(C1.224): audit F6-007 and F6-032 deployment.
+
+FUENTES:
+- completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676: TAREA-F6-008 [X], líneas 2712-2747; TAREA-F6-033 [X], líneas 3609-3655.
+- Pendientes.md blob SHA 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c: 1.803.672 bytes, 1.782.094 caracteres, 20.182 líneas, sin U+FFFD; no contiene F6-008/F6-033 y no se modificó.
+- ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff: F6-008 líneas 1975-1979.
+- Ambos informes individuales no existían; se crean.
+- F6-033 repite título y amplía criterios; un solo bloque de tareas canónico para evitar duplicados.
+
+HALLAZGOS:
+- H1 P1: registro central devuelve seis defaults Activos, sin endpoint/Drive/dependencias/lastContact; permisos wildcard por defecto y Spreadsheet compartido.
+- H2 P0: correlationId/HMAC no integrados; auditInterServiceCalls retorna auditLogs vacío; recordTraceabilityLog no se invoca automáticamente.
+- H3 P1: fetchApi tiene timeout y retries, pero no idempotencyKey; una escritura puede duplicarse si se pierde la respuesta.
+- H4 P0: manageUserMultiRolePermissions solo devuelve payload; token de un role; scopes no integrados; fallback authRole.
+- H5 P1: dashboard sin UI del registro central.
+- H6 P1: validateApiContractsTestSuite prueba funciones locales y permite status:error como PASS.
+- H7 P2: allowlist de comandos sin código arbitrario, pero handler devuelve éxito simulado.
+- H8 P1: rutas operativas directas no dependen del control plane; falta prueba de caída.
+
+REGISTROS EXISTENTES:
+- AUD-NG-078, AUD-NG-082, AUD-NG-083, AUD-NG-084, AUD-NG-086, AUD-NG-007 y AUD-NG-158. Se amplían, no se duplican.
+- Tareas canónicas F6-008-A01..A06 pendientes; F6-033 referencia el mismo bloque.
+
+PRUEBAS:
+- Ejecutadas: inspección estática/manual de registro, dispatchers, roles, envelopes, trazabilidad, API client, dashboard y tests de contrato.
+- No ejecutadas: llamadas interservicio, HTTP, caída del control plane, OAuth, idempotencia ni E2E.
+- No se modificaron datos productivos.
+
+ARCHIVOS MODIFICADOS:
+- Nuevos: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-008.md; AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-033.md.
+- Actualizados: AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- Sin cambios: backend, js, HTML, tests, completadas.md, Pendientes.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- No se modificó código ni datos productivos.
+
+SIGUIENTE ACCIÓN:
+Auditar TAREA-F6-009 y su registro ampliado TAREA-F6-034: salud, diagnóstico, tráfico y errores en todos los microservicios. Buscar informes individuales e historial; comprobar endpoints reales de salud, pruebas de dependencias, métricas medidas, sanitización de logs, correlationId y dashboard sin exponer datos sensibles.
+===============================================================================
+
+
+===============================================================================
+CHECKPOINT C1.226 - SESIÓN IMA-AUDIT-20261107-2210Z
+Fecha: 2026-11-07
+Estado: sesión cerrada
+Checkpoint inicial: C1.225
+Checkpoint de cierre: C1.226
+Tareas auditadas: TAREA-F6-009 y TAREA-F6-034 (alcance ampliado de observabilidad).
+Contexto: ambas tareas estaban marcadas [X] y carecían de informe individual. Se verificaron health checks, endpoints ping, diagnósticos de dependencias, métricas, cuotas, trazabilidad, logs, sanitización, DTO, filtros, dashboard y mapa de dependencias. Dictamen NO CUMPLE en ambas.
+
+REPOSITORIO Y RAMAS:
+- Repositorio: i-miss-cocaine/IMA.
+- Rama base NG_beta_0.0.0.1; no modificada.
+- Rama de trabajo NG_beta_0.0.0.1_work.
+- HEAD inicial verificado: d44b7131773aac442a74e66549563a408122850a (C1.225).
+- Comparación anterior con la rama base: 293 commits ahead, 0 behind.
+- Checkpoint previo: C1.225, commit audit(C1.225): audit F6-008 and F6-033 control plane.
+
+FUENTES:
+- completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676: TAREA-F6-009 [X], líneas 2748-2780; TAREA-F6-034 [X], líneas 3656-3693.
+- Pendientes.md blob SHA 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c: 1.803.672 bytes, 1.782.094 caracteres, 20.182 líneas, sin U+FFFD; no contiene F6-009/F6-034 y no se modificó.
+- ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff: F6-009 líneas 1979-1983.
+- Ambos informes individuales no existían; se crean.
+- F6-034 amplía criterios; un solo bloque de tareas canónico para evitar duplicados.
+
+HALLAZGOS:
+- H1 P0: contrato de salud ausente en todos los servicios; TASK/EXAM sin ping, DEVELOPER sin ping.
+- H2 P1: DEVELOPER diagnostics PASS fijo; ACADEMIC comprueba Sheet/Drive root parcialmente y fija conectividad/permisos; USER report usa logs/versiones estáticas.
+- H3 P1: monitor cubre solo cuatro; TASK/EXAM sin ping; ACCOUNTING/DEVELOPER omitidos; timeout de 6s ignorado, fetchApi usa 60s.
+- H4 P1: métricas dependen de BitacoraTrazabilidad sin instrumentación automática; cuotas/GAS no medidas; capacityUsagePct fijo.
+- H5 P0: logger común incompleto; TASK/EXAM sin logger; recordStructuredLog no existe en dispatcher USER.
+- H6 P0: sanitización no cubre PII/finanzas ni message.
+- H7 P1: DTO/filtros rotos, fallbackLogs/sampleLogs y resolución no persistente.
+- H8 P1: falta mapa de endpoints/contratos/dependencias y causa raíz correlacionada.
+
+REGISTROS EXISTENTES:
+- AUD-NG-144, AUD-NG-145, AUD-NG-163, AUD-NG-086, AUD-NG-083, AUD-NG-007 y AUD-NG-084. Se amplían, no se duplican.
+- Tareas canónicas F6-009-A01..A06 pendientes; F6-034 referencia el mismo bloque.
+
+PRUEBAS:
+- Ejecutadas: inspección estática/manual de endpoints, dispatchers, diagnósticos, métricas, logs, sanitización, filtros y dashboard.
+- No ejecutadas: HTTP, Apps Script runtime, cuotas reales, Drive/Sheets productivas, E2E ni indisponibilidad.
+- No se modificaron datos productivos.
+
+ARCHIVOS MODIFICADOS:
+- Nuevos: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-009.md; AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-034.md.
+- Actualizados: AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- Sin cambios: backend, js, HTML, tests, completadas.md, Pendientes.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- No se modificó código ni datos productivos.
+
+SIGUIENTE ACCIÓN:
+Auditar TAREA-F6-010 y su registro ampliado TAREA-F6-035: administración segura de logs y comandos operativos. Buscar informes individuales e historial; verificar filtros multi-servicio, resolución persistente, purga/retención protegida, cola asíncrona, cancelación, idempotencia y permisos específicos por comando.
+===============================================================================
+
+
+===============================================================================
+CHECKPOINT C1.227 - SESIÓN IMA-AUDIT-20261107-2240Z
+Fecha: 2026-11-07
+Estado: sesión cerrada
+Checkpoint inicial: C1.226
+Checkpoint de cierre: C1.227
+Tareas auditadas: TAREA-F6-010 y TAREA-F6-035 (mismo módulo y alcance ampliado).
+Contexto: ambas tareas estaban marcadas [X] y carecían de informe individual. Se verificaron consulta/resolución de logs, retención, purga, inmutabilidad, catálogo de comandos, handlers, cola asíncrona, cancelación, idempotencia, permisos, auditoría y dashboard. Dictamen NO CUMPLE en ambas.
+
+REPOSITORIO Y RAMAS:
+- Repositorio: i-miss-cocaine/IMA.
+- Rama base NG_beta_0.0.0.1; no modificada.
+- Rama de trabajo NG_beta_0.0.0.1_work.
+- HEAD inicial verificado: d28540e54020f7a7a0faee89db8e8466cd562d8d (C1.226).
+- Comparación anterior con la rama base: 294 commits ahead, 0 behind.
+- Checkpoint previo: C1.226, commit audit(C1.226): audit F6-009 and F6-034 observability.
+
+FUENTES:
+- completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676: TAREA-F6-010 [X], líneas 2781-2804; TAREA-F6-035 [X], líneas 3694-3722.
+- Pendientes.md blob SHA 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c: 1.803.672 bytes, 1.782.094 caracteres, 20.182 líneas, sin U+FFFD; no contiene F6-010/F6-035 y no se modificó.
+- ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff: F6-010 líneas 1983-1987.
+- Ambos informes individuales no existían; se crean.
+- F6-035 amplía criterios; un solo bloque de tareas canónico para evitar duplicados.
+
+HALLAZGOS:
+- H1 P0: getCentralizedLogs devuelve muestras y resolveLogId no persiste.
+- H2 P0: purgeStructuredLogs borra todo LogsSistema, sin corte/confirmación/backup y sin respetar retención; las políticas no protegen logs inmutables.
+- H3 P1: allowlist segura, pero executeOperationalCommand no ejecuta handlers y siempre devuelve éxito.
+- H4 P0: no hay cola asíncrona, cancelación, estados ni reanudación; runSystemMaintenance no existe.
+- H5 P0: comandos sin idempotencia y permisos por comando; fallback authRole.
+- H6 P1: actor/parámetros/correlationId no se guardan en historial.
+- H7 P1: dashboard sin resolución/purga confirmada/cola.
+
+REGISTROS EXISTENTES:
+- AUD-NG-145, AUD-NG-082, AUD-NG-086 y AUD-NG-083. Se amplían, no se duplican.
+- Tareas canónicas F6-010-A01..A06 pendientes; F6-035 referencia el mismo bloque.
+
+PRUEBAS:
+- Ejecutadas: inspección estática/manual de filtros, logs, purga, retención, dispatcher de comandos, permisos y dashboard.
+- No ejecutadas: purgas, cambios de políticas, mantenimiento, comandos ni pruebas productivas.
+- No se modificaron datos productivos.
+
+ARCHIVOS MODIFICADOS:
+- Nuevos: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-010.md; AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F6-035.md.
+- Actualizados: AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- Sin cambios: backend, js, HTML, tests, completadas.md, Pendientes.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, README y rama base.
+- No se modificó código ni datos productivos.
+
+SIGUIENTE ACCIÓN:
+Auditar TAREA-F6-011 y su registro ampliado TAREA-F6-036: respaldos independientes y recuperación por área. Buscar informes individuales e historial; comprobar copia aislada por servicio, checksum, catálogo, retención/rotación, preview de impacto, confirmación destructiva, restauración aislada y reconciliación referencial.
+===============================================================================
+
+
+===============================================================================
+CHECKPOINT C1.228 - SESIÓN IMA-AUDIT-20261107-2039Z-01
+Fecha: 2026-11-07
+Hora UTC de cierre registrada: 2026-11-07T20:47:29Z
+Estado: sesión cerrada
+Checkpoint inicial: C1.227
+Checkpoint de cierre: C1.228
+Tareas auditadas: TAREA-F6-011 y TAREA-F6-036 (mismo objetivo y alcance ampliado).
+Contexto: ambas estaban marcadas [X] y carecían de informes individuales. Se verificaron creación/listado, hash, verificación, preview, restore, reconciliación, almacenamiento, scheduling, retención, capacidad, wrappers, dashboard y pruebas. Dictamen NO CUMPLE en ambas.
+
+REPOSITORIO Y RAMAS:
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama base NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; intacta.
+- Rama de trabajo NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 8c5ac21347def05c729a9eb498f90152fe1ec968 (C1.227); árbol 9fbd88be4edc85a85e3df1a91701ef1af85cdbb2.
+- Comparación inicial: 295 commits ahead, 0 behind.
+- Último commit conocido: audit(C1.227): audit F6-010 and F6-035 logs commands.
+- Commit de cierre: el commit que contiene este checkpoint; se verificará el HEAD de GitHub después de publicar.
+- Checkpoint previo: C1.227, sesión IMA-AUDIT-20261107-2240Z.
+
+FUENTES Y RESPALDOS:
+- completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676: F6-011 [X], líneas 2798-2820; F6-036 [X], líneas 3705-3732.
+- Pendientes.md en HEAD devuelve 0 caracteres por lectura convencional; blob actual SHA 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c recuperado íntegro: 1.803.672 bytes, 1.782.094 caracteres, 20.182 líneas, sin U+FFFD. AUD-NG-146 [ ] Pendiente. No se modificó.
+- ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff: F6-0120.182 líneas 1993-1997; F6-036 líneas 2174-2177.
+- No existían informes individuales F6-011/F6-036; se crean.
+- AUD-NG-146 está vigente; se amplía sin duplicar ID.
+
+ARCHIVOS/SECCIONES INSPECCIONADOS:
+- backend/academic-service/Code.gs SHA df87a2eea9f0ef79d0b966d03fd5bbe432003df5: ROLE_PERMISSIONS 165-190; dispatcher 690-715; previewBackupRestoreImpact 3174-3220; computeSimpleHash/getBackupFolder/createSystemBackup 12245-12320; listSystemBackups 12321-12346; verifyBackupIntegrity 12347-12405; restoreSystemBackup 12406-12462; reconcileRestoredDataIntegrity 12463-12504.
+- backend/user-service/Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f: getAuditReport 8315-8370; ausencia de handlers backup/restore.
+- backend/developer-service/Code.gs SHA 8aa4bac67cfe5c8c54da51a0784a56fef633e412; backend/accounting-service/Code.gs SHA 38b979d41596b85e888b4a7060b37bbac0840a28: ausencia de handlers backup/restore.
+- js/teacher.js SHA c475fce5afcd28fca23e7b64398ad32b17773746: preview 2170-2190; gestor 2680-2800.
+- js/developer.js SHA 6fa4c4bd9be580c974b1fbede4f0cf79485dc331: backup UI 306-480.
+- js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9: wrappers 285-310.
+- developer-dashboard.html SHA 2b69f1bf7ffbbe4902e81de14d6315cedb035a1e: selector/sección 330-365.
+- tests/regression/academic-grading-suite.js SHA a22cb3ef376fe09e65c1b17c2f4f5125290bfba6: sin pruebas backup/restore.
+
+HALLAZGOS:
+- H1 P0: hash aritmético 32-bit y bypass Boolean(storedChecksum).
+- H2 P0: restore sin verificación previa/compatibilidad, clear() de hojas y sin lock/rollback.
+- H3 P0: backup global ACADEMIC, sin serviceId/areaId, ACL ni storage aislado.
+- H4 P1: listado sin catálogo/alcance/checksum/estado.
+- H5 P1: sin triggers, retención, rotación ni capacidad.
+- H6 P1: preview solo cuenta filas y no bloquea referencias Drive rotas.
+- H7 P1: contrato de confirmación incorrecto, wrappers USER inexistentes y mock EXITOSO.
+- H8 P1: reconciliación limitada a dos hojas, no obligatoria ni bloqueante.
+- H9 P2: no hay pruebas específicas ni runbook.
+
+REGISTROS EXISTENTES:
+- AUD-NG-146 (Crítico), AUD-NG-011 y AUD-NG-086 ampliados; no se crean IDs globales duplicados.
