@@ -2,7 +2,7 @@
 // TASK-139 regression coverage: tenant scoping, atomic sheet creation, row-ID compensation and UI parity.
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.join(__dirname,"../..");
-const paths={USER:"backend/user-service/Code.gs",ACADEMIC:"backend/academic-service/Code.gs",ACCOUNTING:"backend/accounting-service/Code.gs"};
+const paths={USER:"backend/user-service/Code.gs",ACADEMIC:"backend/academic-service/Code.gs",ACCOUNTING:"backend/accounting-service/Code.gs",DEVELOPER:"backend/developer-service/Code.gs"};
 const dashboardHtml=fs.readFileSync(path.join(root,"developer-dashboard.html"),"utf8");
 const dashboardJs=fs.readFileSync(path.join(root,"js/developer.js"),"utf8");
 const RH=["RuleID","InstitutionID","Service","Role","UserID","Operation","Category","Sensitivity","DepartmentID","Relationship","DocumentID","Effect","RuleType","AllowInheritance","InheritedOperationsJSON","StartsAt","ExpiresAt","Reason","Status","CreatedBy","CreatedAt","UpdatedBy","UpdatedAt","RevokedBy","RevokedAt"];
@@ -84,4 +84,12 @@ test("las identidades verificadas no pueden administrar ni acceder a documentos 
  vm.runInNewContext(extract(accounting,"getVerifiedAccountingIdentity_"),accountingContext);
  const accountingDecision=accountingContext.getVerifiedAccountingIdentity_({sessionToken:"T"});
  assert.equal(accountingDecision.authorized,false);assert.equal(accountingDecision.code,"INSTITUTION_SCOPE_DENIED");
+});
+
+
+test("el diagnóstico de matriz del servicio Developer respeta la institución verificada",()=>{
+ const developer=source("DEVELOPER"),code=extract(developer,"runDocumentPermissionMatrixRegressionSuite");
+ const properties={getScriptProperties:()=>({getProperty:()=>"INST-A"})};
+ const result=new Function("PropertiesService",code+"\nreturn runDocumentPermissionMatrixRegressionSuite({_verifiedInstitutionId:'INST-B'});")(properties);
+ assert.equal(result.status,"error");assert.equal(result.code,"INSTITUTION_SCOPE_DENIED");
 });
