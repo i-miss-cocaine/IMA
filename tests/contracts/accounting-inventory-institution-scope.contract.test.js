@@ -41,11 +41,11 @@ test("las lecturas de ubicaciones y conteos no crean ni migran hojas",()=>{
  assert.match(extract("getWarehouseLocations"),/getSheetByName\("AlmacenesUbicaciones"\)/);
  assert.match(extract("getPhysicalInventoryCounts"),/getSheetByName\("InventariosConteosFisicos"\)/);
 });
-test("la valoración institucional conserva una sola validación de scope antes y después del lock",()=>{
+test("la valoración institucional valida scope una sola vez en el límite de lectura y no bloquea",()=>{
  const fn=extract("withInventoryValuationReadAccess_");
- assert.match(fn,/function assertInstitutionWideScope_\(verifiedActor\)/);
- assert.equal((fn.match(/assertInstitutionWideScope_\(/g)||[]).length,3);
- assert.doesNotMatch(fn,/inventoryAssertInstitutionWideScope_/);
+ assert.match(fn,/inventoryAssertInstitutionWideScope_/);
+ assert.equal((fn.match(/inventoryAssertInstitutionWideScope_\(/g)||[]).length,1);
+ assert.doesNotMatch(fn,/LockService|getScriptLock|waitLock\(|tryLock\(/);
 });
 test("las mutaciones de ubicaciones, conteos, valoración y reposición exigen scope dentro del lock",()=>{
  const cases=[
