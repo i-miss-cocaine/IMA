@@ -53,6 +53,7 @@ function buildWriterEnvironment(options = {}) {
   const access = options.access || { status:"success", actorId:"USER-1", role:"Secretaría",
     institutionId:"INST-1", departmentIds:["DEP-1"], institutionWide:false };
   const context = {
+    assertUserDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
     SPREADSHEET_ID:"SS-1",
     LEGACY_DOCUMENT_INVENTORY_HEADERS_:headers,
     LEGACY_DOCUMENT_INVENTORY_HISTORY_HEADERS_:historyHeaders,
