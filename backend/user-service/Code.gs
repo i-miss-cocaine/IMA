@@ -13573,7 +13573,7 @@ function submitAnnouncementReceiptConfirmation(payload) {
   if (!actorId || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
   if (typeof validateRolePermission === "function") {
     var permission = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
-    if (!permission || permission.authorized) return permission && permission.authorized ? null : { status:"error", code:"AUTH_PERMISSION_DENIED" };
+    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
   }
   var comunicadoId = String(p.comunicadoId || "").trim();
   var requestedUserId = String(p.userId || "").trim();
@@ -13596,7 +13596,7 @@ function submitAnnouncementReceiptConfirmation(payload) {
     if (roleAfter !== role || actorAfter !== actorId) return { status:"error", code:"SESSION_CHANGED" };
     if (typeof validateRolePermission === "function") {
       var permissionAfter = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
-      if (!permissionAfter || !permissionAfter.authorized) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
+      if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
     }
     var scopeAfter = null;
     try { scopeAfter = getInstitutionalDepartmentScope_(p, roleAfter); } catch (ignore) {}
