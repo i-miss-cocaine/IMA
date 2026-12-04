@@ -15,7 +15,6 @@ function extractFunction(code, name) {
   const match = next.exec(code);
   return code.slice(start, match ? match.index : code.length);
 }
-
 function makeHarness(settings = {}) {
   const announcements = settings.announcements || [
     ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
@@ -81,73 +80,26 @@ function makeHarness(settings = {}) {
   ]) vm.runInNewContext(extractFunction(source, name), context);
   return { context, notifications, events, confirmations };
 }
-
-test("los handlers de comunicados tienen una sola declaración canónica", () => {
-  for (const name of ["getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport"]) {
-    const count = [...source.matchAll(new RegExp("^function " + name + "\\s*\\(", "gm"))].length;
-    assert.equal(count, 1, name + " no debe estar duplicada");
-  }
-});
-
-test("Desarrollador solo consulta comunicados generales, no audiencias institucionales", () => {
-  const rows = [
-    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
-    ["COM-G","General","G","General","DIR","TodaLaComunidad",false,new Date(),"Publicado"],
-    ["COM-D1","Departamento","D1","General","DIR",JSON.stringify(["DEP-1"]),false,new Date(),"Publicado"]
-  ];
-  const h = makeHarness({ role:"Desarrollador", announcements:rows, scope:{status:"success",institutionWide:true,departmentIds:[]} });
-  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"DEV-1" });
-  assert.deepEqual(result.data.map(item => item.comunicadoId), ["COM-G"]);
-});
-
-test("la confirmación exige identidad verificada y no acepta userId sin actor", () => {
-  const h = makeHarness();
-  const result = h.context.submitAnnouncementReceiptConfirmation({ userId:"USR-2", comunicadoId:"COM-1" });
+test("el reporte de lectura exige ámbito institucional completo", () => {
+  const h = makeHarness({ role: "Secretaría", scope: { status: "success", institutionWide: false, departmentIds: ["DEP-1"] } });
+  const result = h.context.getAnnouncementReadReport({ _verifiedUserId: "SEC-1", comunicadoId: "COM-1" });
   assert.equal(result.status, "error");
-  assert.equal(result.code, "VERIFIED_IDENTITY_REQUIRED");
-  assert.equal(h.confirmations.length, 2);
+  assert.equal(result.code, "INSTITUTION_WIDE_SCOPE_REQUIRED");
 });
 
-test("la confirmación institucional valida ámbito, usuario destinatario y es idempotente", () => {
-  const h = makeHarness();
-  const payload = {
-    _verifiedUserId:"DIR-1", comunicadoId:"COM-1", userId:"USR-2",
-    observacion:"Registro administrativo respaldado por constancia"
-  };
-  const first = h.context.submitAnnouncementReceiptConfirmation(payload);
-  assert.equal(first.status, "success");
-  assert.equal(h.confirmations.length, 3);
-  assert.equal(h.confirmations[2][2], "USR-2");
-  assert.equal(h.events.some(event => event[3] === "ANNOUNCEMENT_RECEIPT_CONFIRMED" && event[5].actorId === "DIR-1"), true);
-  const second = h.context.submitAnnouncementReceiptConfirmation(payload);
-  assert.equal(second.status, "success");
-  assert.equal(second.confirmacionId, first.confirmacionId);
-  assert.equal(h.confirmations.length, 3);
+test("el reporte institucional solo consulta un comunicado existente y devuelve sus confirmaciones", () => {
+  const h = makeHarness({ role: "Director" });
+  const result = h.context.getAnnouncementReadReport({ _verifiedUserId: "DIR-1", comunicadoId: "COM-1" });
+  assert.equal(result.status, "success");
+  assert.equal(result.totalConfirmaciones, 1);
+  assert.equal(result.confirmaciones[0].userId, "USR-1");
 });
 
-test("la confirmación no registra usuarios fuera de la audiencia", () => {
-  const rows = [
-    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
-    ["COM-2","Departamento","D2","General","DIR",JSON.stringify(["DEP-2"]),false,new Date(),"Publicado"]
-  ];
-  const h = makeHarness({ announcements:rows, targetDepartmentId:"DEP-1" });
-  const result = h.context.submitAnnouncementReceiptConfirmation({
-    _verifiedUserId:"DIR-1", comunicadoId:"COM-2", userId:"USR-2",
-    observacion:"Constancia revisada"
-  });
+test("el reporte no revela confirmaciones cuando el comunicado no existe", () => {
+  const h = makeHarness({ role: "Director" });
+  const result = h.context.getAnnouncementReadReport({ _verifiedUserId: "DIR-1", comunicadoId: "COM-OTHER" });
   assert.equal(result.status, "error");
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
-  assert.equal(h.confirmations.length, 2);
-});
-
-test("la confirmación exige motivo cuando se registra en nombre de otra persona", () => {
-  const h = makeHarness();
-  const result = h.context.submitAnnouncementReceiptConfirmation({
-    _verifiedUserId:"DIR-1", comunicadoId:"COM-1", userId:"USR-2"
-  });
-  assert.equal(result.status, "error");
-  assert.equal(result.code, "CONFIRMATION_REASON_REQUIRED");
-  assert.equal(h.confirmations.length, 2);
 });
 
 test("el despacho de cambio de horario exige identidad y ámbito institucional", () => {
@@ -224,4 +176,78 @@ test("los anuncios para departamentos se limitan al ámbito del usuario", () => 
   assert.equal(ids.includes("COM-D1"), true);
   assert.equal(ids.includes("COM-D2"), false);
   assert.equal(ids.includes("COM-FUT"), false);
+});
+
+test("los handlers de comunicados tienen una sola declaración canónica", () => {
+  for (const name of ["getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport"]) {
+    const count = [...source.matchAll(new RegExp("^function " + name + "\\s*\\(", "gm"))].length;
+    assert.equal(count, 1, name + " no debe estar duplicada");
+  }
+});
+
+test("el parser identifica la audiencia general sin confundirla con una lista departamental", () => {
+  const h = makeHarness();
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_("TodaLaComunidad").isGeneral, true);
+  assert.equal(h.context.parseInstitutionalAnnouncementAudience_(JSON.stringify(["DEP-1"])).isGeneral, false);
+});
+
+test("Desarrollador solo consulta comunicados generales, no audiencias institucionales", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
+    ["COM-G","General","G","General","DIR","TodaLaComunidad",false,new Date(),"Publicado"],
+    ["COM-D1","Departamento","D1","General","DIR",JSON.stringify(["DEP-1"]),false,new Date(),"Publicado"]
+  ];
+  const h = makeHarness({ role:"Desarrollador", announcements:rows, scope:{status:"success",institutionWide:true,departmentIds:[]} });
+  const result = h.context.getInstitutionalAnnouncements({ _verifiedUserId:"DEV-1" });
+  assert.deepEqual(Array.from(result.data, item => item.comunicadoId), ["COM-G"], JSON.stringify(result));
+});
+
+test("la confirmación exige identidad verificada y no acepta userId sin actor", () => {
+  const h = makeHarness();
+  const result = h.context.submitAnnouncementReceiptConfirmation({ userId:"USR-2", comunicadoId:"COM-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "VERIFIED_IDENTITY_REQUIRED");
+  assert.equal(h.confirmations.length, 2);
+});
+
+test("la confirmación institucional valida ámbito, usuario destinatario y es idempotente", () => {
+  const h = makeHarness();
+  const payload = {
+    _verifiedUserId:"DIR-1", comunicadoId:"COM-1", userId:"USR-2",
+    observacion:"Registro administrativo respaldado por constancia"
+  };
+  const first = h.context.submitAnnouncementReceiptConfirmation(payload);
+  assert.equal(first.status, "success", JSON.stringify(first));
+  assert.equal(h.confirmations.length, 3);
+  assert.equal(h.confirmations[2][2], "USR-2");
+  assert.equal(h.events.some(event => event[3] === "ANNOUNCEMENT_RECEIPT_CONFIRMED" && event[5].actorId === "DIR-1"), true);
+  const second = h.context.submitAnnouncementReceiptConfirmation(payload);
+  assert.equal(second.status, "success");
+  assert.equal(second.confirmacionId, first.confirmacionId);
+  assert.equal(h.confirmations.length, 3);
+});
+
+test("la confirmación no registra usuarios fuera de la audiencia", () => {
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado"],
+    ["COM-2","Departamento","D2","General","DIR",JSON.stringify(["DEP-2"]),false,new Date(),"Publicado"]
+  ];
+  const h = makeHarness({ announcements:rows, targetDepartmentId:"DEP-1" });
+  const result = h.context.submitAnnouncementReceiptConfirmation({
+    _verifiedUserId:"DIR-1", comunicadoId:"COM-2", userId:"USR-2",
+    observacion:"Constancia revisada"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(h.confirmations.length, 2);
+});
+
+test("la confirmación exige motivo cuando se registra en nombre de otra persona", () => {
+  const h = makeHarness();
+  const result = h.context.submitAnnouncementReceiptConfirmation({
+    _verifiedUserId:"DIR-1", comunicadoId:"COM-1", userId:"USR-2"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "CONFIRMATION_REASON_REQUIRED");
+  assert.equal(h.confirmations.length, 2);
 });

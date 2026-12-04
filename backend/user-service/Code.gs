@@ -13258,7 +13258,7 @@ function updateNewsStatus(payload) {
 
 function normalizeAnnouncementToken_(value) {
   var text = String(value === null || value === undefined ? "" : value).trim().toLowerCase();
-  try { text = text.normalize("NFD").replace(/[\\u0300-\\u036f]/g, ""); } catch (ignore) {}
+  try { text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (ignore) {}
   return text;
 }
 
@@ -13430,12 +13430,20 @@ function getInstitutionalAnnouncements(payload) {
       estado: row[8] || "Publicado",
       fechaInicioVigencia: startDate && !isNaN(startDate.getTime()) ? startDate.toISOString() : "",
       fechaFinVigencia: endDate && !isNaN(endDate.getTime()) ? endDate.toISOString() : "",
-      nivelUrgencia: row[11] || "Normal"
+      nivelUrgencia: row[11] || "Normal",
+      fechaCreacion: row[12] ? (new Date(row[12]).toISOString()) : (publicationDate && !isNaN(publicationDate.getTime()) ? publicationDate.toISOString() : "")
     };
     if (authenticated) item.autorId = row[4] || "";
     if (institutionWide) item.audiencia = row[5];
     results.push(item);
   }
+  results.sort(function (a, b) {
+    var urgencyRank = { critico:3, urgente:2, ordinario:1 };
+    var urgencyDiff = (urgencyRank[normalizeAnnouncementToken_(b.nivelUrgencia)] || 1) -
+      (urgencyRank[normalizeAnnouncementToken_(a.nivelUrgencia)] || 1);
+    if (urgencyDiff !== 0) return urgencyDiff;
+    return new Date(b.fechaPublicacion || b.fechaCreacion || 0) - new Date(a.fechaPublicacion || a.fechaCreacion || 0);
+  });
   return { status:"success", totalComunicados:results.length, comunicados:results, data:results };
 }
 
@@ -13654,8 +13662,8 @@ function getAnnouncementReadReport(payload) {
       return String(row[1] || "").trim() === comunicadoId;
     }).map(function (row) {
       return {
-        confirmacionId:row[0], userId:row[2], fechaApertura:row[3],
-        fechaConfirmacion:row[4], estado:row[5]
+        confirmacionId:row[0], comunicadoId:row[1], userId:row[2], fechaApertura:row[3],
+        fechaConfirmacion:row[4], fechaConfirmacionExplicit:row[4], estado:row[5], estadoConfirmacion:row[5]
       };
     });
     try {
@@ -13663,7 +13671,7 @@ function getAnnouncementReadReport(payload) {
         actorId:actorId, comunicadoId:comunicadoId, totalConfirmaciones:confirmaciones.length
       },role);
     } catch (ignore) {}
-    return { status:"success", totalConfirmaciones:confirmaciones.length, confirmaciones:confirmaciones };
+    return { status:"success", comunicadoId:comunicadoId, totalConfirmaciones:confirmaciones.length, confirmaciones:confirmaciones };
   } catch (error) {
     return { status:"error", code:"ANNOUNCEMENT_REPORT_FAILED" };
   }
