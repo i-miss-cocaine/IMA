@@ -1,0 +1,161 @@
+  2. Consultar como Coordinador DEP-A sin filtro y confirmar que solo aparecen alertas de STU-A.
+  3. Solicitar explícitamente STU-B desde DEP-A y comprobar respuesta vacía no reveladora.
+  4. Repetir como Coordinador DEP-B y confirmar que solo aparece STU-B.
+  5. Probar identidad, alcance u ownership ausentes/ambiguos; confirmar denegación antes de leer.
+- **Resultado esperado:** ninguna alerta cruza departamentos; rol y alcance proceden de la sesión verificada, no del payload.
+- **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
+
+
+## BETA-FUNC-151 — TASK-153: consultas de sesiones docentes por identidad y oferta autorizada
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que recuperaciones pendientes y resumen de horas lectivas respeten la identidad docente y el alcance departamental de las ofertas.
+- Precondiciones: deployment ACADEMIC; sesiones sintéticas de docentes TEACHER-A/TEACHER-B en ofertas O-A/DEP-A y O-B/DEP-B; roles Profesor, Secretaría y Director.
+- Pasos:
+  1. Como Profesor A, consultar sin docenteUserId y comprobar que solo recibe sus sesiones de ofertas dentro de sus departamentos verificados.
+  2. Intentar solicitar docenteUserId de Profesor B y una oferta O-B fuera de ámbito; confirmar RESOURCE_SCOPE_DENIED.
+  3. Como Secretaría con alcance DEP-A, consultar resumen/recuperaciones y comprobar que solo aparecen sesiones de ofertas DEP-A, incluso al pedir un docente concreto.
+  4. Como Director con alcance institucional, comprobar que el resumen incluye las ofertas de ambos departamentos.
+  5. Retirar el catálogo OfertaAcademica/Asignaturas/Departamentos en una copia de prueba con alcance departamental y confirmar fallo cerrado.
+  6. En copia sin SesionesClaseImpartidas, comprobar respuesta vacía sin crear hoja ni modificar datos.
+- Resultado esperado: self-scope para Profesor, filtrado por oferta/Departamento para gestión y alcance global solo con permiso institucional verificado.
+- Evidencia requerida: deployment, identidades/roles/scope sintéticos, IDs de oferta, resultados anonimizados y estado de hojas antes/después; sin PII.
+
+
+## BETA-FUNC-152 — TASK-153: alertas tempranas con ownership departamental
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** confirmar que las alertas de estudiantes solo son visibles para roles y departamentos con ownership activo.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/DEP-A y STU-B/DEP-B; alertas para ambos; Director institucional y Coordinadores DEP-A/DEP-B.
+- **Pasos:**
+  1. Consultar como Director institucional y verificar las alertas dentro de su alcance.
+  2. Consultar como Coordinador DEP-A sin filtro y confirmar que solo aparecen alertas de STU-A.
+  3. Solicitar explícitamente STU-B desde DEP-A y comprobar respuesta vacía no reveladora.
+  4. Repetir como Coordinador DEP-B y confirmar que solo aparece STU-B.
+  5. Probar identidad, alcance u ownership ausentes/ambiguos; confirmar denegación antes de leer.
+- **Resultado esperado:** ninguna alerta cruza departamentos; rol y alcance proceden de la sesión verificada, no del payload.
+- **Evidencia requerida:** roles/departamentos anonimizados, conteos por consulta, decisiones de ownership y eventos de denegación; sin PII.
+
+
+## BETA-FUNC-154 — TASK-153: asignaciones docentes por área y departamento
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que coordinadores consulten solo sus áreas activas y que los roles de gestión respeten el alcance departamental/institucional.
+- Precondiciones: deployment ACADEMIC; áreas AREA-A/DEP-A y AREA-B/DEP-B; coordinador asignado solo a AREA-A; docentes sintéticos con asignaciones en ambas áreas.
+- Pasos:
+  1. Como Coordinador de AREA-A, consultar docentes de AREA-A y comprobar que AREA-B devuelve NOT_FOUND.
+  2. Consultar áreas de un docente y comprobar que solo aparecen las áreas autorizadas para el coordinador.
+  3. Como Director con scope DEP-A, consultar docentes/áreas y comprobar que solo se devuelven asignaciones de AREA-A.
+  4. Como Director con alcance institucional, comprobar que puede consultar AREA-A y AREA-B.
+  5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
+- Resultado esperado: ninguna enumeración de docentes/áreas fuera del scope verificado y consultas sin efectos laterales.
+- Evidencia requerida: deployment, asignaciones y scopes sintéticos, respuestas anonimizadas y estado de hojas antes/después; sin PII.
+
+
+## BETA-FUNC-153 — TASK-153: evaluación concurrente de alertas tempranas
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** comprobar que la evaluación de alertas no cruza departamentos ni duplica alertas/casos bajo concurrencia.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/DEP-A y STU-B/DEP-B con matrículas/asistencias y ownership activo; usuarios Coordinador DEP-A y Director.
+- **Pasos:**
+  1. Ejecutar evaluación como Coordinador DEP-A sin UserID; comprobar que solo evalúa STU-A.
+  2. Solicitar STU-B desde DEP-A; verificar denegación antes de crear o modificar AlertasTempranas.
+  3. Ejecutar dos evaluaciones simultáneas para STU-A; comprobar una sola alerta activa por clave de deduplicación y un solo caso de seguimiento.
+  4. Ejecutar una evaluación sin estudiantes autorizados; verificar que no crea AlertasTempranas ni hojas de entrada.
+  5. Simular lock ocupado y comprobar respuesta de timeout sin lecturas/escrituras.
+- **Resultado esperado:** alcance por ownership, cero duplicados bajo concurrencia y creación de hoja de salida solo cuando se genera una alerta nueva.
+- **Evidencia requerida:** IDs anonimizados, secuencia temporal de ejecuciones, lock/resultado, claves deduplicadas y filas antes/después; sin PII.
+
+
+## BETA-FUNC-154 — TASK-153: asignaciones docentes por área y departamento
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar que coordinadores consulten solo sus áreas activas y que los roles de gestión respeten el alcance departamental/institucional.
+- **Precondiciones:** deployment ACADEMIC; áreas AREA-A/DEP-A y AREA-B/DEP-B; coordinador asignado solo a AREA-A; docentes sintéticos con asignaciones en ambas áreas.
+- **Pasos:**
+  1. Como Coordinador de AREA-A, consultar docentes de AREA-A y comprobar que AREA-B devuelve NOT_FOUND.
+  2. Consultar áreas de un docente y comprobar que solo aparecen las áreas autorizadas para el coordinador.
+  3. Como Director con scope DEP-A, consultar docentes/áreas y comprobar que solo se devuelven asignaciones de AREA-A.
+  4. Como Director con alcance institucional, comprobar que puede consultar AREA-A y AREA-B.
+  5. Probar identidad/scope no verificables y catálogo de áreas ausente; confirmar denegación segura sin crear hojas.
+- **Resultado esperado:** alcance por área/departamento verificado y cero mutaciones durante lectura.
+- **Evidencia requerida:** IDs de área/docente anonimizados, roles/scope, respuestas y estado de hojas antes/después.
+
+
+## BETA-FUNC-155 — TASK-153: informe curricular y aislamiento de calificaciones
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar que los informes de calificaciones respeten ownership institucional/departamental y que las consultas no creen hojas.
+- **Precondiciones:** deployment ACADEMIC; notas sintéticas de STU-A/DEP-A y STU-B/DEP-B; catálogos de área/asignatura completos e incompletos.
+- **Pasos:**
+  1. Consultar como Coordinador DEP-A y comprobar que solo se incluyen calificaciones de STU-A.
+  2. Consultar como Director institucional y comprobar el agregado permitido por su scope.
+  3. Probar hoja CalificacionesEstudiantes ausente y confirmar métricas vacías sin creación.
+  4. Probar filtros de área/asignatura con uno o ambos catálogos ausentes; confirmar exclusión de filas no verificables sin crear catálogos.
+  5. Enviar identidad o scope inválidos y comprobar denegación antes de leer.
+- **Resultado esperado:** métricas correctas y aisladas, sin creación de hojas ni joins basados en catálogos incompletos.
+- **Evidencia requerida:** conteos anonimizados por departamento, filtros utilizados, roles/scope y estado de hojas antes/después.
+
+
+## BETA-FUNC-156 — TASK-153: planificación pedagógica y revisiones por departamento
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** validar que docentes vean sus propios planes, coordinadores sus áreas y Dirección solo los departamentos autorizados.
+- **Precondiciones:** deployment ACADEMIC; ofertas OF-A/DEP-A y OF-B/DEP-B; planes PLAN-A/PLAN-B; asignaciones docentes activas; revisiones de ambos planes.
+- **Pasos:**
+  1. Como Profesor A, consultar plan propio y solicitar PLAN-B; confirmar que el segundo no se revela.
+  2. Como Coordinador AREA-A/DEP-A, consultar planes y revisiones; confirmar que PLAN-B de DEP-B devuelve NOT_FOUND.
+  3. Como Director con scope DEP-A, comprobar exclusión de PLAN-B; como Director institucional, comprobar acceso permitido a ambos.
+  4. Probar asignaciones duplicadas/ambiguas o catálogos incompletos; confirmar exclusión segura.
+  5. Probar hojas de planificación/revisiones ausentes y confirmar lecturas vacías/NOT_FOUND sin crear hojas.
+- **Resultado esperado:** ningún plan o historial cruza departamentos sin permiso explícito y las lecturas no mutan estructura.
+- **Evidencia requerida:** roles, scopes, ofertas y planes anonimizados, resultados y estado de hojas antes/después.
+
+
+## BETA-FUNC-157 — TASK-153: supervisiones, rúbricas y planes de mejora por ownership
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** validar que docentes, Coordinadores y roles de gestión solo consulten y modifiquen supervisiones, rúbricas y planes dentro de su identidad y ámbito institucional/departamental/área.
+- **Precondiciones:** deployment ACADEMIC; DEP-A/AREA-A y DEP-B/AREA-B; docentes PROF-A/DEP-A y PROF-B/DEP-B; coordinador con AREA-A; Director con scope DEP-A; actor institucional con permiso; supervisiones, observaciones, rúbricas y planes sintéticos en ambos ámbitos.
+- **Pasos:**
+  1. Como PROF-A, consultar supervisiones, observaciones y planes; confirmar que solo ve SUP-A y PLAN-A.
+  2. Solicitar explícitamente SUP-B/PROF-B desde PROF-A y confirmar NOT_FOUND/colección vacía.
+  3. Como Director con scope DEP-A, confirmar que solo aparecen SUP-A/PLAN-A y rúbricas AREA-A; como Director institucional, comprobar acceso autorizado a ambos departamentos.
+  4. Como Coordinador AREA-A, consultar y crear/actualizar rúbricas de AREA-A; intentar consultar o escribir AREA-B y confirmar denegación no reveladora sin escrituras.
+  5. Intentar crear una rúbrica General con ámbito departamental, actualizar una rúbrica de otro ámbito, usar un RubricaID inexistente o duplicado y falsificar actor/rol; todas las operaciones deben rechazarse antes de mutar datos.
+  6. Como Administrador con alcance institucional, crear una rúbrica General y consultar ambas áreas; verificar que el actor creador procede de la sesión firmada.
+  7. Ejecutar altas/actualizaciones concurrentes de rúbricas y comprobar serialización, IDs únicos, fila completa y ausencia de sobrescrituras parciales.
+  8. Probar hojas ausentes y catálogos/áreas ambiguos; las lecturas no crean hojas y las mutaciones denegadas no crean estructura.
+  9. Revisar LogsSistema y la respuesta auditCompletionRecorded ante fallo de auditoría posterior; no presentar el evento como confirmado si no se persistió.
+- **Resultado esperado:** ningún docente, coordinador o gestor departamental cruza áreas/departamentos sin alcance; las escrituras quedan serializadas, reconciliables y auditables.
+- **Evidencia requerida:** deployments, roles/scopes anonimizados, IDs de supervisión/rúbrica/plan, filas antes/después, resultados de concurrencia y estado de auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-158 — TASK-154: importación masiva reanudable e idempotente
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** verificar con Apps Script/Sheets reales que una importación masiva mantiene checkpoints durables, no duplica registros y reanuda únicamente filas no confirmadas tras timeout o desconexión.
+- **Precondiciones:** deployment ACCOUNTING y deployments propietarios USER/ACADEMIC privados; Spreadsheet aislada; usuario sintético autorizado con permiso dinámico de importación; archivo sintético de 500 filas; IDs institucionales de prueba; datos sin PII real.
+- **Pasos:**
+  1. Confirmar una importación de 500 filas con tamaño de lote 50 y provocar una interrupción controlada después de 249 escrituras confirmadas.
+  2. Consultar AuditoriaMigraciones y DetalleRegistrosImportados; comprobar que cada fila conserva executionId, idempotencyKey, estado, intentos y checkpoint; verificar que el último bloque confirmado no retrocede.
+  3. Reanudar con el mismo executionId; confirmar que solo se reclaman filas pendientes/reintentables y que las 249 filas confirmadas no vuelven a insertarse ni cambian de ID institucional.
+  4. Ejecutar dos solicitudes de reanudación concurrentes; comprobar leases exclusivos, ausencia de escrituras duplicadas y que un worker vencido no sobrescribe el estado de un lease nuevo.
+  5. Provocar un error de validación en una fila y un error transitorio en otra; comprobar que las filas válidas continúan, el error transitorio usa backoff limitado y los errores permanentes no se reintentan indefinidamente.
+  6. Repetir la misma solicitud con el mismo executionId/idempotencyKey; comprobar que los writers propietarios devuelven el resultado existente y no duplican inserciones.
+  7. Comparar contadores de UI con ledger y hojas destino; confirmar que una ejecución parcial nunca se presenta como completada y que los errores exportados identifican fila y código.
+  8. Revocar el permiso o cambiar el tenant durante una reanudación; comprobar denegación y que no se procesan filas adicionales.
+- **Resultado esperado:** 500/500 filas conciliadas como completadas, omitidas o rechazadas con causa; 0 duplicados; IDs estables; reintentos idempotentes; progreso y CSV consistentes; aislamiento institucional intacto.
+- **Evidencia requerida:** fecha, versiones de deployments, executionId anonimizado, conteos antes/después, estados por fila, IDs redactados, resultados concurrentes y capturas de UI sin datos personales ni tokens.
+
+
+## BETA-FUNC-159 — TASK-155: reversión selectiva segura de importaciones masivas
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** comprobar en deployments reales que el rollback de importaciones restaura únicamente los datos autorizados, conserva cambios legítimos posteriores y mantiene la trazabilidad.
+- **Precondiciones:** deployment ACCOUNTING y deployments propietarios USER/ACADEMIC actualizados; Spreadsheet institucional aislada; usuarios sintéticos Administrador, Director y usuario importador; lotes sintéticos INSERT/UPDATE; sin datos personales reales.
+- **Pasos:**
+  1. Importar un lote mixto INSERT/UPDATE y comprobar que DetalleRegistrosImportados conserva snapshots anteriores/nuevos, campos modificados, ejecución, actor e IDs estables.
+  2. Solicitar preview como Administrador y Director; comprobar que no cambia ninguna celda ni estado, y que muestra altas, actualizaciones, dependencias y conflictos.
+  3. Intentar preview/rollback con rol no autorizado, institución distinta, motivo insuficiente o confirmación ausente; confirmar denegación sin mutaciones.
+  4. Revertir INSERT sin dependencias y UPDATE sin cambios posteriores; comprobar eliminación/restauración exacta y que AuditoriaMigraciones original permanece intacta.
+  5. Añadir matrícula, calificación, pago, comprobante o firma dependiente de un registro INSERT; confirmar que su eliminación queda bloqueada y reportada.

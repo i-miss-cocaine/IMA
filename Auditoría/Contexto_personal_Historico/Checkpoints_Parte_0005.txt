@@ -235,3 +235,25 @@ PROC-IMA-001 — Fase C-8: migración de `RECUPERACION/Pendientes_RECUPERADO.md`
 
 ## 3. Estado y continuidad
 Fase C-8 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 13 archivos pendientes. Siguiente: `beta_test.txt`.
+
+
+# Checkpoint C3.060 — IMA-ITER-20261204-053
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `a0ccea85d1806b39898d5a668ec7c589c1636957`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-9: migración de `beta_test.txt`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_BETA_TEST_C3.060.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_BETA_TEST_C3.060.md`.
+
+## 2. Implementación y pruebas
+- Original: 112,669 caracteres Unicode.
+- Segmentos: 8; mínimo 1,199; máximo 16,000.
+- Índice en la ruta original: 915 caracteres.
+- PASS: concatenación local exacta y todos los archivos bajo 20,000 caracteres.
+- NOT RUN: pruebas beta, cuentas institucionales y deployments reales; no se acredita ejecución.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-9 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 12 archivos pendientes. Siguiente: `changueslogs.txt`.

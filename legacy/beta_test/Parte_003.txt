@@ -1,0 +1,151 @@
+  6. Iniciar una mutación administrativa, revocar el permiso dinámico antes de que finalice la espera/adquisición del lock y comprobar AUTH_PERMISSION_DENIED sin cambios en ConfiguracionInstitucional ni DepartmentReferenceGrants.
+  7. Repetir en ambos servicios para lectura de concesiones, creación, revocación y cambio de política; comprobar liberación del lock y ausencia de efectos parciales.
+- **Resultado esperado:** autorización local por servicio, default estricto, grants revocables y auditoría persistida antes de devolver metadatos; permisos revocados impiden mutaciones aunque la petición se haya iniciado antes.
+- **Evidencia requerida:** deployments, selección de servicio en la consola, IDs anonimizados, estado de política/grant, campos permitidos, decisión, auditoría local y comprobación de ausencia de llamada interservicio a USER; sin PII ni tokens.
+
+## BETA-FUNC-067 — TASK-153: importación y exportación de horarios por ámbito departamental
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** comprobar con Apps Script/Sheets reales que exportBulkClassSchedules e importBulkClassSchedules conservan el aislamiento departamental, la integridad del esquema y la consistencia del lote.
+- **Precondiciones:** deployment ACADEMIC; institución sintética con DEP-A y DEP-B; ofertas activas de ambos departamentos y años lectivos distintos; horarios de prueba; actor Director/Administrador con permiso; una cuenta docente con asignación a una oferta; hoja HorariosClase con encabezados canónicos y una variante con columnas adicionales/reordenadas.
+- **Pasos:**
+  1. Exportar horarios para un año lectivo y verificar que solo aparecen ofertas del ámbito activo y año exacto; repetir con alcance institucional explícito y comparar el conjunto esperado.
+  2. Importar un lote válido de altas y actualizaciones del departamento autorizado; verificar que cada ID es único, que se actualizan solo las columnas mapeadas y que las columnas adicionales permanecen intactas.
+  3. Intentar importar una oferta de otro departamento, una oferta inactiva, año distinto, ID duplicado y horario conflictivo; comprobar que el lote se devuelve como previsualización/advertencia y no escribe parcialmente.
+  4. Ejecutar dos importaciones concurrentes del mismo lote; comprobar serialización, ausencia de duplicados y una sola versión final por HorarioID.
+  5. Ocupar el ScriptLock y repetir; comprobar rechazo sin escrituras. Revisar logs de SCHEDULE_IMPORT_ROLLBACK_INCOMPLETE o SCHEDULE_IMPORT_COMMIT_STATE_UNCERTAIN si aparecen; no corregir filas ambiguas automáticamente.
+- **Resultado esperado:** importación completa o compensada sin escrituras parciales silenciosas; exportación limitada al ámbito/año; columnas extra preservadas; ownership y permisos verificados.
+- **Evidencia requerida:** deployment, IDs anonimizados de ofertas/horarios, scope del actor, filas antes/después, encabezados, resultado de lock, conteos de export/import y logs sin PII.
+
+
+## BETA-FUNC-143 — TASK-153: reportes administrativos de expedientes y matrículas por ownership
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar que los reportes administrativos de ACADEMIC solo incluyan expedientes, matrículas, documentos y movimientos vinculados a estudiantes cuyo expediente tiene ownership único y activo en el ámbito autorizado.
+- **Precondiciones:** deployment ACADEMIC; DEP-A y DEP-B con expedientes sintéticos; PersonaID vinculados a una cuenta Estudiante activa en Usuarios; matrículas que referencian UserId; documentos y movimientos asociados a cada expediente; ownership activo único por expediente.
+- **Pasos:**
+  1. Consultar ESTADO_EXPEDIENTES y confirmar que el grado/sección se resuelve por UserId verificado, no comparando PersonaID con UserId.
+  2. Consultar MATRICULAS_POR_PERIODO, DOCUMENTOS_PENDIENTES_VENCIDOS y REINCORPORACIONES_Y_MOVIMIENTOS; comprobar que solo se devuelven los registros del expediente autorizado de DEP-A.
+  3. Crear un expediente duplicado con el mismo PersonaID en DEP-B; repetir la consulta y comprobar que la identidad ambigua se excluye de forma segura.
+  4. Probar ownership ausente, duplicado, inactivo y de otro tenant; verificar que no se incluyen datos.
+  5. Repetir con hojas auxiliares ausentes en una copia de prueba; verificar que la lectura no crea hojas ni modifica datos. Si se solicita exportLog, confirmar el registro de auditoría.
+- **Resultado esperado:** reportes consistentes con el esquema real PersonaID→UserId y aislados por ownership; lectura sin efectos laterales; ambigüedades excluidas.
+- **Evidencia requerida:** deployment, IDs anonimizados de expediente/persona/usuario, filas de ownership, conteos por reporte, comprobación de hojas sin cambios y auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-144 — TASK-153: consulta de expediente estudiantil por identidad y ownership
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que getStudentFile resuelva expediente, estudiante y matrícula mediante la relación PersonaID→UserID y ownership activo, sin confiar en identificadores contradictorios del cliente ni crear hojas durante lectura.
+- **Precondiciones:** deployment ACADEMIC y UI docente; DEP-A/DEP-B con expedientes sintéticos, Usuarios activos con PersonaID único, matrículas vinculadas por UserID, ownership activo por expediente y registros auxiliares de tutor/documentos/movimientos.
+- **Pasos:**
+  1. Consultar por expedienteId, studentId, userId y personaId; comprobar que cada selector resuelva el mismo expediente y que los selectores discordantes sean rechazados.
+  2. Iniciar sesión como Estudiante A y enviar studentId de Estudiante B; confirmar que se devuelve únicamente el expediente de A.
+  3. Consultar como personal un expediente DEP-A y comprobar que la matrícula se une por UserID canónico, no por PersonaID.
+  4. Probar ownership ausente, duplicado, inactivo y fuera de departamento; confirmar denegación no reveladora.
+  5. En copia de prueba sin hojas auxiliares, consultar el expediente y comprobar colecciones vacías y ausencia de nuevas hojas.
+  6. Abrir el modal docente y verificar que desempaqueta studentFile del envelope del servicio.
+  7. Consultar las pestañas de tutores, documentos e historial; confirmar que envían expedienteId y consumen guardians/documents/timeline del API.
+  8. Probar la descarga documental con documentoId y expedienteId; comprobar que el archivo se entrega por el endpoint autorizado y que la UI no utiliza URLs públicas de Drive.
+  9. Añadir y desvincular un tutor usando nombres/apellidos y relacionId; comprobar que el servicio modifica solo la relación autorizada.
+  10. Verificar que el expediente devuelve UserID y PersonaID distintos; un UserID duplicado en Usuarios no debe vincular matrículas ni devolver un perfil arbitrario. Probar además búsqueda de duplicados y permitir fusión solo entre expedientes.
+  11. Consultar getStudentDocuments y getPendingDocumentsReport con historial de versiones y exenciones presentes, ausentes, vacíos y con encabezados inválidos; comprobar que las lecturas no creen hojas ni migren encabezados, y que los esquemas ambiguos fallen cerrados.
+- **Resultado esperado:** lectura limitada al expediente autorizado, uniones de identidad correctas, sin creación/modificación de hojas y sin romper el modal docente.
+- **Evidencia requerida:** deployment, IDs sintéticos anonimizados, filas de ownership/identidad/matrícula, resultados de selectores, estado de hojas antes/después y captura de UI sin PII ni tokens.
+
+
+## BETA-FUNC-145 — TASK-153: recuperación privada de borradores y consulta pública de admisión
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que las consultas con token opaco no creen hojas ni modifiquen encabezados y que cada token identifique como máximo un registro.
+- **Precondiciones:** deployment ACADEMIC; un borrador sintético con AccessTokenHash; una solicitud sintética con PublicAccessTokenHash; tokens aleatorios de prueba y encabezados válidos.
+- **Pasos:**
+  1. Consultar un borrador con token válido y comprobar que solo devuelve el borrador en estado Borrador.
+  2. Consultar el estado público con token válido y comprobar que solo devuelve los campos públicos previstos.
+  3. Probar hoja ausente y encabezado de token ausente; verificar respuesta no reveladora y ausencia de creación/modificación.
+  4. Duplicar un hash en dos filas y comprobar que ninguna se selecciona.
+  5. Repetir con token inválido y verificar rechazo antes de abrir hojas.
+- **Resultado esperado:** lectura de una única fila asociada al token opaco, sin efectos laterales ni selección arbitraria.
+- **Evidencia requerida:** IDs anonimizados, hashes no reversibles de prueba, encabezados antes/después, respuestas y conteos; nunca registrar tokens en claro.
+
+
+## BETA-FUNC-146 — TASK-153: analítica de admisiones por alcance departamental
+
+- Estado: Pendiente beta; no bloquea el cierre de contratos/CI.
+- Objetivo: verificar que getAdmissionAnalyticsReport no cree SolicitudesAdmision durante lectura y solo agregue solicitudes autorizadas al departamento/institución del actor.
+- Precondiciones: deployment ACADEMIC; dos departamentos sintéticos DEP-A y DEP-B, solicitudes de admisión con ownership separado y acceso de Director/Secretaría según política vigente.
+- Pasos:
+  1. Consultar como actor de DEP-A y comprobar que total, desglose, embudo, muestra de rechazos y CSV solo incluyen IDs autorizados de DEP-A.
+  2. Consultar como actor de DEP-B y comprobar aislamiento respecto de DEP-A.
+  3. Repetir con hoja SolicitudesAdmision ausente en una copia de prueba y verificar reporte vacío sin crear hojas ni modificar datos.
+  4. Repetir con contexto de alcance denegado y confirmar rechazo antes de consultar la hoja.
+- Resultado esperado: reporte limitado al conjunto de IDs autorizados, lectura sin efectos laterales y respuesta no reveladora ante denegación.
+- Evidencia requerida: deployment, IDs sintéticos, filas de ownership, conteos anonimizados y estado de hojas antes/después; sin PII ni tokens.
+
+
+## BETA-FUNC-147 — TASK-153: historial académico paginado con alcance institucional
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar que el historial legado sin DepartmentID no pueda consultarse con un alcance departamental ambiguo y que las lecturas no creen hojas.
+- **Precondiciones:** deployment ACADEMIC; actor con alcance institucional y actores con alcance DEP-A/DEP-B; registros sintéticos anonimizados en HistorialAcademico.
+- **Pasos:**
+  1. Consultar como actor institucional y verificar búsqueda, ordenación y paginación.
+  2. Consultar como actor de un solo departamento y confirmar denegación sin lectura transversal.
+  3. Probar hoja HistorialAcademico ausente y confirmar página vacía sin creación.
+  4. Confirmar que identidad inválida se rechaza antes de leer.
+- **Resultado esperado:** solo el alcance institucional verificado consulta el historial legado; no se crean hojas ni se exponen registros fuera de ámbito.
+- **Evidencia requerida:** deployment, rol/alcance anonimizados, consulta, resultado paginado y estado de la hoja antes/después.
+
+
+## BETA-FUNC-148 — TASK-153: resumen de asistencia y alertas tempranas
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar lectura de asistencia y alertas sin crear hojas y con identidad/ownership correcto.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/STU-B con PersonaID y expedientes distintos; registros de asistencia y alertas separados.
+- **Pasos:**
+  1. Consultar como Estudiante A incluyendo UserID de B en el payload; comprobar que solo se leen los registros de A.
+  2. Consultar como personal autorizado cada estudiante y comprobar que ownership/alcance se respeta.
+  3. Probar hoja RegistrosAsistencia ausente y verificar resumen vacío sin creación.
+  4. Consultar alertas por UserID, grado, sección, período, nivel de riesgo y estado; comprobar filtros.
+  5. Probar hoja AlertasTempranas ausente y rol no autorizado; verificar resultado vacío/denegado sin crear hojas.
+- **Resultado esperado:** conteos correctos y aislados por estudiante, filtros de alertas correctos y cero mutaciones de estructura durante lectura.
+- **Evidencia requerida:** IDs sintéticos, conteos anonimizados, rol/alcance y estado de hojas antes/después; sin PII.
+
+
+## BETA-FUNC-149 — TASK-147: acceso de Auditor limitado a metadatos documentales
+
+- **Estado:** Pendiente beta; implementación ACADEMIC verificada por CI.
+- **Objetivo:** confirmar que el rol Auditor recibe únicamente metadatos autorizados y no hereda privilegios administrativos ni referencias interdepartamentales.
+- **Precondiciones:** deployment ACADEMIC; expedientes sintéticos de DEP-A/DEP-B; documentos con campos sensibles, versiones y exenciones; cuenta Auditor y cuenta Director de control.
+- **Pasos:**
+  1. Consultar expediente propio y comprobar que no se devuelven nombres, contacto, domicilio, fotografía, tutores, becas ni observaciones.
+  2. Consultar documentos y versiones; verificar allowlist de tipo/fechas/estado y ausencia de nombres de archivo, IDs de Drive, hashes, usuarios y razones internas.
+  3. Consultar exenciones; comprobar que se omiten motivos y usuarios otorgantes.
+  4. Intentar referencia interdepartamental y descarga/preview; ambas deben denegarse.
+  5. Comparar con Director dentro de su alcance para verificar que los detalles siguen disponibles a roles autorizados y que Auditor no hereda privilegios.
+- **Resultado esperado:** Auditor limitado a metadatos, sin acceso a archivos ni datos personales/sensibles fuera de su ámbito.
+- **Evidencia requerida:** respuestas anonimizadas por rol, campos presentes/ausentes y eventos de denegación; nunca PII ni enlaces privados.
+
+
+## BETA-FUNC-150 — TASK-153: serialización de concesiones interdepartamentales
+
+- Estado: Pendiente beta; no bloquea los contratos/CI.
+- Objetivo: verificar que autorización, creación, revocación y cambio de política de referencias locales se serializan en ACADEMIC y ACCOUNTING.
+- Precondiciones: deployments ACADEMIC y ACCOUNTING; concesiones sintéticas para DEP-A -> DEP-B; dos sesiones concurrentes con actor administrador y lector; registros de auditoría sintéticos.
+- Pasos:
+  1. Ejecutar autorización de lectura mientras se revoca una concesión; comprobar que la lectura obtiene una decisión consistente y que toda solicitud iniciada después de la revocación es denegada.
+  2. Ejecutar dos creaciones concurrentes de la misma concesión; comprobar que solo una queda ACTIVE y la otra recibe ALREADY_ACTIVE o AMBIGUOUS según estado real.
+  3. Ejecutar revocaciones concurrentes del mismo grant; comprobar una transición a REVOKED, idempotencia y un único estado final verificable.
+  4. Forzar contención del ScriptLock y comprobar timeout seguro sin lectura, escritura ni evento de autorización parcial.
+  5. Verificar que cada decisión permitida/denegada y cada mutación conserva su evento de auditoría correlacionado.
+- Resultado esperado: ninguna concesión duplicada activa, revocación efectiva para nuevas solicitudes, decisiones serializadas y auditoría íntegra.
+- Evidencia requerida: IDs sintéticos, secuencia temporal de operaciones, estados antes/después y filas de auditoría; sin PII ni tokens.
+
+
+## BETA-FUNC-151 — TASK-153: alertas tempranas con ownership departamental
+
+- **Estado:** Pendiente beta; contratos/CI aprobados.
+- **Objetivo:** confirmar que las alertas de estudiantes solo son visibles para roles y departamentos con ownership activo.
+- **Precondiciones:** deployment ACADEMIC; estudiantes sintéticos STU-A/DEP-A y STU-B/DEP-B; alertas para ambos; Director institucional y Coordinadores DEP-A/DEP-B.
+- **Pasos:**
+  1. Consultar como Director institucional y verificar las alertas dentro de su alcance.

@@ -1,0 +1,92 @@
+  7. Migrar un documento laboral/escolar histórico solo con migrateLegacyAccountingDocumentHash y confirmRetrospectiveHash=true; comprobar HashTipo=RETROSPECTIVO, actor y fecha, sin sobrescribir hashes existentes.
+  8. Ejecutar dos operaciones concurrentes y una revocación de sesión/permiso durante la espera del lock; comprobar revalidación, serialización, denegación segura y liberación del lock.
+  9. Abrir las URLs directas de Drive desde una sesión anónima y desde un usuario fuera del ámbito; confirmar acceso denegado y ausencia de enlaces públicos.
+- **Resultado esperado:** ningún archivo alterado o no autorizado se entrega; hashes/versiones históricos permanecen inmutables; los archivos privados no se vuelven públicos; los errores no dejan filas ni archivos huérfanos.
+- **Evidencia requerida:** deployment/versiones, IDs anonimizados de documentos y archivos, SHA-256 de fixtures sintéticos, capturas redactadas de filas antes/después, logs de integridad, resultados de acceso anónimo y de usuarios fuera de ámbito, permisos efectivos y evidencia de concurrencia.
+
+BETA-FUNC-165 — TASK-142 / F40-01: proxy documental efímero y privacidad real en Drive
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas Node ni GitHub Actions.
+- **Objetivo:** validar en deployments reales que los archivos privados solo se entregan a través del proxy autenticado y que los tokens temporales no pueden reutilizarse tras revocación, expiración o cambio de versión.
+- **Precondiciones:** deployments USER, ACADEMIC y ACCOUNTING actualizados; hojas y carpetas Drive aisladas de prueba; usuarios sintéticos con permisos distintos; documentos de prueba sin datos reales.
+- **Pasos:**
+  1. Cargar un contrato laboral, un comprobante de pago y un documento estudiantil; comprobar en Drive que cada archivo permanece privado y que ninguna respuesta de carga entrega URL pública ni identificador de archivo para acceso directo.
+  2. Copiar las URLs directas de Drive y abrirlas desde navegador anónimo y desde un usuario ajeno al expediente; confirmar denegación.
+  3. Emitir un token DOWNLOAD y consumirlo una vez; repetir la misma solicitud y confirmar rechazo por replay.
+  4. Emitir un token PREVIEW y tratar de usarlo como DOWNLOAD; confirmar rechazo por operación vinculada.
+  5. Emitir un token y dejarlo expirar; confirmar rechazo. Repetir con token vinculado a otra sesión, usuario, rol, documento o versión.
+  6. Emitir un token con permiso vigente, revocar el permiso antes del consumo y confirmar denegación; el token no debe quedar reutilizable.
+  7. Cambiar el archivo o sus bytes en Drive sin actualizar el hash de la fila; confirmar que no se entrega el binario y se registra incidencia de integridad.
+  8. Intentar acceder con permiso de metadatos sin permiso de descarga; confirmar que la consulta no entrega bytes.
+  9. Verificar las UIs de Secretaría y Docentes en PREVIEW/DOWNLOAD y que el flujo maneja correctamente el envelope API versionado y el adaptador legacy.
+  10. Simular concurrencia de dos consumos del mismo token; solo uno puede completar y el segundo debe fallar.
+- **Resultado esperado:** no existe acceso anónimo a documentos privados; un token solo autoriza una operación, usuario, sesión, rol, documento y versión durante su TTL; la revocación se aplica antes de la entrega; cualquier discrepancia de hash bloquea el binario.
+- **Evidencia requerida:** deployment/versiones, IDs sintéticos anonimizados, capturas redactadas de permisos Drive, resultados anónimos, hashes antes/después, logs de auditoría, resultado de replay/expiración/revocación/concurrencia y versión de las UIs.
+
+## BETA-FUNC-166 — TASK-102 / F33-01 y F33-03: modalidades, PDF e ingreso físico
+- **Estado:** Pendiente beta. No se considera ejecutada por contratos Node ni por GitHub Actions.
+- **Precondiciones:** deployment USER actualizado; Spreadsheet y Drive de prueba aislados; formulario sintético publicado con versión 1.0 y modalidades controladas; usuarios sintéticos Estudiante, Padre/Tutor, Secretaría y Director; sin datos productivos.
+- **Pasos:**
+  1. Publicar un formulario SOLO_ONLINE, otro SOLO_FISICA y otro HIBRIDA_ONLINE_Y_FISICA. Confirmar que el portal solo ofrece las modalidades habilitadas y que el backend rechaza acciones no permitidas.
+  2. Descargar el PDF vacío de cada formulario físico. Confirmar ausencia de respuestas, datos personales, valores por defecto y borradores; verificar título, código, departamento, versión, requisitos, instrucciones y advertencia legal configurada.
+  3. Confirmar que el logotipo PNG se obtiene desde FRONTEND_URL y se renderiza; si no está disponible, verificar el fallback tipográfico y registrar el motivo.
+  4. Imprimir formularios de una y varias páginas en impresora real/PDF del navegador; verificar A4, márgenes, encabezado, numeración, saltos, campos, casillas, líneas de escritura, firmas y recuadro de observaciones sin cortes ni solapamientos.
+  5. Imprimir en escala de grises y verificar contraste, nitidez, legibilidad de texto, casillas y advertencia legal.
+  6. Cambiar una definición publicada a nueva versión; comprobar que el PDF y las solicitudes anteriores conservan definición, modalidad, advertencia legal, requisitos e instrucciones de su versión original. Alterar un snapshot de prueba y confirmar FORM_VERSION_INTEGRITY_FAILED.
+  7. Registrar recepción física con solicitud existente, anexos PDF/JPG/PNG, persona presentadora, estudiante/titular, funcionario receptor y observaciones; verificar fecha/hora de servidor, FormID/versión, modalidad y manifiesto acumulado.
+  8. Registrar una recepción física nueva sin solicitudId; confirmar que se crea una nueva solicitud y que los anexos quedan vinculados a ella.
+  9. Confirmar que los archivos de Drive son privados; comprobar SHA-256, tamaño y MIME contra los bytes originales, filas de DocumentosEstudiante y evidencias documentales; probar acceso anónimo y desde un usuario fuera de ámbito.
+  10. Repetir la misma clave de idempotencia y simular dos envíos concurrentes; confirmar una sola solicitud, un solo conjunto de evidencias y rollback de los archivos de la operación duplicada.
+  11. Vincular una recepción física a una solicitud que inició en línea; confirmar modalidad HIBRIDA y que el manifiesto previo no se sobrescribe.
+  12. Forzar timeout del lock y fallo de escritura; comprobar que no quedan archivos, evidencias, documentos ni solicitudes huérfanas y que los metadatos previos se restauran.
+- **Verificación adicional C3.029:** cambiar modalidad/publicación y revocar/cambiar ownership después del preflight pero antes de obtener el lock; el backend debe revalidar, denegar y revertir archivos sin evidencias/filas.
+- **Resultado esperado:** modalidades y permisos respetados en UI y backend; PDFs imprimibles sin datos privados; versiones inmutables; archivos privados verificables; recepciones idempotentes, auditables y sin duplicados ni huérfanos.
+- **Evidencia requerida:** deployment/versiones, PDFs anonimizados de una y varias páginas, fotos/capturas de impresión normal y monocromática, hash de archivos sintéticos, IDs anonimizados de solicitud/evidencia/Drive, capturas de filas antes/después, logs de acceso denegado, prueba de idempotencia/concurrencia y resultado de rollback.
+
+## BETA-FUNC-167 — TASK-139 / F40-21: permisos granulares por operación documental
+- **Estado:** Pendiente beta. No se considera ejecutada por contratos Node ni GitHub Actions.
+- **Objetivo:** verificar en deployments reales que la matriz de 18 operaciones se aplica de forma coherente en USER, ACADEMIC, ACCOUNTING y la interfaz Developer; validar persistencia, aislamiento institucional, auditoría y revocación en Google Sheets.
+- **Precondiciones:** deployments actualizados de USER, ACADEMIC, ACCOUNTING y Developer; hojas y carpetas de prueba aisladas; dos instituciones sintéticas; usuarios sintéticos con roles distintos; documentos sintéticos con categorías, sensibilidades, departamentos y relaciones variadas; sin datos productivos.
+- **Pasos:**
+  1. Abrir la matriz institucional desde dashboard-direccion.html con Director/Administrador y confirmar las 18 operaciones, confirmar que la consola Desarrollador solo muestra diagnóstico de solo lectura y no puede consultar, editar ni revocar reglas institucionales, filtros por servicio/rol/usuario/categoría/sensibilidad/departamento/relación/documento, edición, revocación y simulación de permisos efectivos con fuente, RuleID, motivo y vencimiento.
+  2. Ejecutar la migración de permisos legados en los tres servicios; repetirla y comprobar idempotencia, conteos y ausencia de reglas duplicadas.
+  3. Probar ConfiguracionInstitucional con el esquema canónico y con el legado Clave/Valor/Estado/ActualizadoPor/ActualizadoEn; confirmar que no se alteran encabezados ni filas previas, que la política estricta es el valor por defecto y que las instituciones no leen ni modifican la configuración de la otra.
+  4. Conceder READ_METADATA sin DOWNLOAD_ORIGINAL; comprobar que la ficha se consulta y el binario se deniega tanto desde la UI como mediante llamada directa al backend.
+  5. Conceder PREVIEW_CONTENT sin REPLACE; comprobar vista previa permitida y sustitución denegada. Conceder DOWNLOAD_ORIGINAL sin EDIT_METADATA/REPLACE y comprobar que no se modifica el contenido.
+  6. Conceder APPROVE sin administrar la matriz; comprobar que el trámite puede aprobarse y que save/revoke/configureDocumentPermissionMatrix siguen denegados para ese actor.
+  7. Probar restricciones por categoría, sensibilidad, departamento, relación y documento; agregar un DENY específico sobre un ALLOW general y confirmar prevalencia del DENY.
+  8. Crear una excepción TEMPORARY con motivo y expiración; confirmar permiso dentro de la ventana, denegación después del vencimiento y rechazo de excepción sin motivo/fecha válida.
+  9. Revocar una regla activa; confirmar que la siguiente operación queda denegada inmediatamente, que la fila conserva estado REVOCADA y que la bitácora mantiene actor, fecha, motivo y operación previa.
+  10. Probar la política HERENCIA_JERARQUICA_EXPRESA con operaciones permitidas explícitamente y confirmar que las operaciones críticas no se heredan por defecto bajo ESTRICTA_SIN_HERENCIA.
+  11. Ejecutar ediciones y revocaciones concurrentes desde dos sesiones; comprobar serialización por lock, ausencia de reglas/auditorías duplicadas, compensación ante fallo y liberación del lock.
+  12. Comparar la simulación UI con las respuestas reales del backend para los mismos usuario, documento, servicio y dimensiones; confirmar que la UI no ofrece una operación que el backend autoriza de forma distinta.
+- **Resultado esperado:** aislamiento entre instituciones; persistencia compatible con ambos esquemas; permisos independientes por operación; denegación estricta de acciones no autorizadas; auditoría íntegra; revocación inmediata; excepciones temporales controladas y sin inconsistencias bajo concurrencia.
+- **Evidencia requerida:** versiones de deployments; IDs sintéticos anonimizados; capturas de matriz y simulación; snapshots redactados de ConfiguracionInstitucional/MatrizPermisosDocumentales/HistorialPermisosDocumentales antes y después; logs de operaciones permitidas/denegadas; evidencia de expiración, revocación, aislamiento entre instituciones, concurrencia y rollback.
+
+===============================================================================
+BETA-FUNC-168 — TASK-103 / F33-04: borradores institucionales multidispositivo
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; el alcance de código y contratos CI quedó cerrado en C3.033.
+- **Objetivo:** comprobar persistencia real de BorradoresTramites en USER Apps Script/Sheets y continuidad de respuestas/anexos entre dispositivos y sesiones.
+- **Precondiciones:** deployment USER actualizado; hoja BorradoresTramites con permisos correctos; carpeta temporal privada de Drive; dos dispositivos con navegadores diferentes; misma cuenta sintética; cuenta atacante distinta; dos sesiones concurrentes del mismo propietario; formularios publicados con versiones controladas. No usar datos productivos.
+- **Pasos:**
+  1. Iniciar un formulario con la cuenta sintética en el dispositivo A; completar campos y adjuntar archivos sintéticos; esperar el indicador Guardado y confirmar en BorradoresTramites que userId, estudianteId, formId, versionFormulario, respuestasJSON, adjuntosTemporalesJSON y versionEdicion coinciden.
+  2. Abrir la misma cuenta en el dispositivo B; recuperar el borrador; comparar respuestas y metadatos de adjuntos; continuar editando y confirmar que el nuevo versionEdicion queda persistido.
+  3. Borrar LocalStorage/sessionStorage del navegador A y volver a abrir el formulario en el dispositivo B; confirmar recuperación íntegra desde el servidor, sin depender de datos locales.
+  4. Desconectar la red; editar campos y seleccionar anexos; confirmar estado Pendiente de sincronización y conservación en LocalStorage/IndexedDB. Reconectar y comprobar sincronización automática sin duplicar borradores ni archivos.
+  5. Abrir el mismo borrador simultáneamente en A y B; guardar primero desde A; intentar guardar cambios antiguos desde B; comprobar DRAFT_CONFLICT y que el usuario pueda elegir KEEP_SERVER o KEEP_LOCAL sin sobrescritura silenciosa.
+  6. Intentar recuperar, actualizar y descartar el draftId desde otra cuenta; comprobar respuesta no reveladora RESOURCE_NOT_FOUND y ausencia de acceso a Sheets/Drive fuera del propietario.
+  7. Cambiar la versión publicada del formulario; abrir el borrador anterior y comprobar advertencia clara; verificar que no se mezclan definiciones/versiones ni se migran respuestas automáticamente.
+  8. Enviar formalmente un borrador con anexos; comprobar que la solicitud se registra una sola vez, que los archivos se verifican por SHA-256 y se vinculan a la evidencia formal, y que los temporales quedan en papelera/limpieza. Repetir el envío y comprobar que se devuelve el mismo solicitudId.
+  9. Configurar DIAS_EXPIRACION_BORRADORES en ConfiguracionInstitucional; crear un borrador sintético con fecha anterior al límite; ejecutar una lectura/guardado que dispare limpieza y confirmar estado Expirado y limpieza de anexos.
+  10. Simular fallo entre el estado Enviando y la escritura de SolicitudesTramites; repetir operación y comprobar reconciliación sin solicitudes duplicadas ni borradores bloqueados indefinidamente.
+- **Resultado esperado:** continuidad entre dispositivos; recuperación tras limpiar almacenamiento local; cambios y anexos offline sincronizados; control optimista de concurrencia; privacidad por propietario/relación; expiración configurable; integridad de anexos; conversión idempotente y compensación/reconciliación.
+- **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de BorradoresTramites y SolicitudesTramites antes/después; metadatos de archivos temporales/formales sin exponer contenido; logs de guardado, conflicto, reconciliación, expiración y limpieza; capturas de estados UI; versiones de deployment y fecha de ejecución.
+- **Límites:** los contratos Node/CI no sustituyen esta prueba real de Apps Script, Sheets, Drive, navegador, IndexedDB ni concurrencia de usuarios.
+===============================================================================
+
+
+===============================================================================
+BETA-FUNC-169 — TASK-104 / F33-10/F33-11: subsanación granular y congelamiento de campos validados
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; código y contratos CI cerrados en C3.034.
+- **Objetivo:** verificar que las observaciones se vinculan a campos/secciones/documentos concretos, que solo esos elementos pueden corregirse, que las versiones se preservan y que las aprobaciones previas se reinician de forma selectiva.

@@ -164,3 +164,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - El índice mantiene la advertencia de snapshot recuperado; no certifica vigencia de estados.
 - Restan 13 archivos pendientes estimados.
 - Siguiente: `beta_test.txt`.
+
+
+## 25. Avance de PROC-IMA-001 — C3.060
+- Fase C-9 beta_test.txt: CERRADA; 112,669 caracteres preservados en 8 segmentos exactos, máximo 16,000.
+- Estados de pruebas beta y limitaciones de acceso/deployment se conservan; no se declara ejecución beta.
+- Restan 12 archivos pendientes estimados.
+- Siguiente: `changueslogs.txt`.

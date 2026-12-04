@@ -1,0 +1,83 @@
+- **Precondiciones:** deployment USER actualizado; formularios institucionales online publicados con IDs estables de campos, secciones y requisitos documentales; hoja SolicitudesTramites con columnas de corrección versionada; RevisionesDecisionesTramite con cadena SHA-256 válida; carpeta de evidencias privadas; cuentas sintéticas de estudiante, tutor autorizado, Secretaría y revisor de etapa; datos sin información productiva.
+- **Pasos:**
+  1. Presentar una solicitud online con al menos tres campos (A, B y C), una sección identificada y dos requisitos documentales; confirmar que se crea un único SolicitudID, RespuestasFormularioJSON v1 y snapshot inicial en HistorialRespuestasJSON.
+  2. Aprobar una etapa sustantiva y dejar otra etapa pendiente; desde Secretaría solicitar corrección únicamente del campo A con motivo, instrucción y fecha límite; registrar además una observación general en otra solicitud.
+  3. Abrir la solicitud desde el portal del estudiante: confirmar que A está editable y B/C permanecen deshabilitados; confirmar que la observación general no habilita ningún campo del formulario.
+  4. Invocar la API directamente intentando modificar B o C junto con A; comprobar rechazo FORM_CORRECTION_FIELD_LOCKED y que no cambia la fila ni el historial.
+  5. Enviar una corrección válida de A; confirmar que el mismo SolicitudID permanece, versionRespuestas incrementa, v1 queda intacta y v2 se almacena; verificar que la UI bloquea A tras enviarlo mientras espera validación del revisor.
+  6. Repetir con una versión obsoleta desde una segunda sesión; comprobar CORRECTION_VERSION_CONFLICT. Repetir la misma idempotencyKey y confirmar que no duplica versiones, auditoría ni adjuntos.
+  7. Sustituir un documento observado por su grupo ID; comprobar que se crea nueva evidencia v2 con SHA-256 independiente y que la versión anterior continúa consultable por roles autorizados. Intentar sustituir un documento no observado y comprobar FORM_CORRECTION_DOCUMENT_LOCKED.
+  8. Desde Secretaría comparar valores anteriores/nuevos y hashes de adjuntos; validar individualmente una observación y marcar otra como No_Subsanada; comprobar que solo el elemento no subsanado vuelve a quedar editable.
+  9. Marcar una corrección de contacto como MENOR y verificar que las aprobaciones previas se conservan. Marcar una corrección sustantiva y seleccionar dos etapas previamente aprobadas; verificar que solo esas etapas se reactivan y que el flujo retorna a la etapa pendiente original.
+  10. Intentar aprobar el trámite mientras exista alguna observación Pendiente, Corregida o No_Subsanada; comprobar CORRECTION_OBSERVATIONS_PENDING. Validar todas y completar el flujo sin duplicar decisiones.
+  11. Alterar de forma controlada el snapshot de respuestas u observaciones en una copia de prueba de Sheets; comprobar CORRECTION_AUDIT_SNAPSHOT_MISMATCH y restaurar el fixture. Verificar cadena de auditoría antes/después.
+  12. Probar aislamiento: estudiante/tutor ajeno no puede consultar ni enviar subsanaciones; revisor fuera de su ámbito no puede solicitar ni validar; las operaciones denegadas no revelan el expediente.
+- **Resultado esperado:** el backend rechaza cualquier modificación fuera del conjunto observado; las versiones y evidencias históricas permanecen intactas; el revisor confirma cada observación; la aprobación se bloquea hasta resolverlas; el impacto MENOR no reinicia etapas y el impacto SUSTANTIVO reactiva únicamente las seleccionadas.
+- **Evidencia requerida:** IDs sintéticos anonimizados; capturas de UI de campos editables/bloqueados y comparador; snapshots redactados de SolicitudesTramites/HistorialRespuestasJSON/ObservacionesCamposJSON; metadatos SHA-256 y versiones de evidencias; extractos de RevisionesDecisionesTramite y verificación de cadena; logs de rechazo por API, conflicto de versión, replay idempotente, aislamiento y etapas reactivadas; versión de deployment y fecha.
+- **Límites:** las pruebas Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, navegador y usuarios con permisos reales.
+
+
+===============================================================================
+BETA-FUNC-170 — TASK-107 / F34-Task03: consulta contextual ABAC de justificaciones para docentes
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; implementación y contratos CI cerrados en C3.035. No se considera ejecutada por Node ni GitHub Actions.
+- **Objetivo:** validar con Apps Script, Sheets y Drive reales que un docente solo consulta justificaciones y sesiones dentro de sus asignaciones efectivas, que el historial se conserva con fechas verificables y que las constancias de conocimiento son privadas, auditables e idempotentes.
+- **Precondiciones:** deployments ACADEMIC y USER actualizados; Spreadsheet y carpeta Drive aisladas; docentes sintéticos con asignaciones a distintas asignaturas/secciones; estudiantes sintéticos matriculados y retirados; sesiones multi-fecha; usuarios sintéticos Secretaría, Director y roles sin permiso; configuración institucional DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS; no usar datos productivos.
+- **Pasos:**
+  1. Configurar DOCENTE_VISIBILIDAD_EVIDENCIAS_MEDICAS=SOLO_DICTAMEN_SECRETARIA; iniciar sesión como docente y consultar una justificación que cubra varias asignaturas impartidas por docentes distintos. Confirmar que cada docente recibe únicamente las sesiones de su propia asignación, con estudiante, grado/sección, fechas, estado, resultado administrativo y observaciones públicas.
+  2. Manipular userId, docenteUserId, docenteId, teacherId, estudianteId, justificacionId y sesionIds mediante llamadas directas al endpoint; confirmar 403/denegación sin metadatos ajenos y eventos correspondientes en RegistroEventos.
+  3. Probar estudiante matriculado, retirado y trasladado de sección; confirmar que la matrícula/relación histórica se limita al período y a las fechas efectivas y que no aparecen sesiones fuera de la asignación docente.
+  4. Finalizar un período y una asignación con fechas de cierre explícitas; confirmar que el docente conserva la consulta histórica dentro del rango. Quitar la fecha final de una asignación histórica y confirmar denegación segura.
+  5. Registrar constancia CONOCIMIENTO y, en un segundo caso, CONFORMIDAD; repetir la misma operación desde dos sesiones; comprobar idempotencia, un único registro por docente/justificación/sesión/tipo, auditoría y que el estado/resolución de Secretaría no cambia.
+  6. Revocar la asignación entre la consulta inicial y el registro de constancia; confirmar que la revalidación bajo lock deniega la escritura y libera el bloqueo.
+  7. Con SOLO_DICTAMEN_SECRETARIA, intentar abrir evidencia médica y confirmar denegación. Con PERMITIR_VER_CONSTANCIA_MEDICA_COMPLETA y permiso específico, probar archivo privado, MIME, tamaño, versión y SHA-256; alterar bytes/metadatos y confirmar bloqueo y auditoría.
+  8. Verificar que Drive no contiene permisos públicos y que ningún DTO/UI expone observaciones administrativas internas, detalles clínicos innecesarios ni disputas de custodia.
+  9. Verificar la bandeja docente en navegador: carga, estado vacío, error, actualización tras constancia y responsive; confirmar que navegación, tareas y entregas de aula virtual continúan funcionando.
+- **Resultado esperado:** aislamiento ABAC por docente/asignatura/sección/período/sesión; historial acotado por fechas; cero acceso a estudiantes o evidencias fuera de permiso; constancias atómicas/idempotentes; auditoría completa; ninguna mutación de la decisión administrativa.
+- **Evidencia requerida:** IDs de deployments/versiones; IDs anonimizados de usuarios, sesiones y justificaciones; snapshots redactados de Sheets antes/después; eventos RegistroEventos; permisos efectivos de Drive; SHA-256/tamaño/MIME de archivos sintéticos; resultados de llamadas directas y concurrencia; capturas UI y fecha de ejecución.
+- **Límites:** los contratos Node/CI no sustituyen esta validación real de Apps Script, Sheets, Drive, sesiones institucionales y navegador.
+===============================================================================
+
+
+===============================================================================
+BETA-FUNC-171 — TASK-141 / F40-12: autorización por expediente, departamento y operación documental
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; código y contratos CI cerrados en C3.036. No se considera ejecutada por Node ni GitHub Actions.
+- **Objetivo:** verificar que la autorización documental se aplica por identidad, rol, departamento, expediente, relación, categoría/sensibilidad y operación; que los endpoints directos no permiten IDOR ni enumeración y que la auditoría registra los intentos.
+- **Precondiciones:** deployments ACADEMIC, ACCOUNTING y USER actualizados; hojas ResourceOwnership y MatrizPermisosDocumentales con esquemas válidos; carpeta Drive privada; usuarios sintéticos de dos departamentos, Dirección institucional y usuarios propios/tutores; expedientes y documentos sintéticos de categorías generales, médicas y disciplinarias; reglas explícitas por operación; no usar datos productivos.
+- **Pasos:**
+  1. Iniciar sesión con cada rol sintético y consultar documentos propios/del departamento asignado; verificar que metadatos visibles corresponden únicamente a su ámbito.
+  2. Manipular directamente expedienteId, documentoId, solicitudId, archivoId y departmentId en consultas, búsquedas, listados, descargas, vistas previas, restauraciones y aprobaciones; comprobar denegación genérica sin contenido, metadatos ni URLs de Drive.
+  3. Comparar respuestas para un ID inexistente y uno existente fuera del ámbito; confirmar RESOURCE_NOT_FOUND en ambos casos y ausencia de diferencias que permitan enumeración.
+  4. Crear una referencia interdepartamental explícita para un único documento; verificar que READ_METADATA solo expone los campos permitidos y nunca la URL/bytes. Solicitar una lista mixta con un documento permitido y otro no autorizado; comprobar que no se devuelve un resultado parcial.
+  5. Probar documentos médicos/disciplinarios con reglas heredadas o comodines y luego con concesiones explícitas por categoría y sensibilidad; comprobar que solo la regla específica permite la operación.
+  6. Conceder READ_METADATA pero denegar PREVIEW_CONTENT/DOWNLOAD_ORIGINAL; confirmar que la descarga directa sigue denegada. Repetir con RESTORE/APPROVE y permisos independientes.
+  7. Revocar una referencia o permiso mientras la sesión permanece abierta; repetir la operación y comprobar que la revocación se aplica inmediatamente y que no se usan URLs previamente expuestas.
+  8. Ejecutar solicitudes concurrentes de lectura/descarga mientras se revoca el ámbito; confirmar revalidación, liberación de locks y ausencia de bytes no autorizados.
+  9. Inspeccionar LogsSistema/RegistroEventos: actor, institución, departamento, recurso, categoría, sensibilidad, operación, código y procedencia; confirmar que no se registran contenido de archivos, tokens ni URLs privadas.
+  10. Verificar permisos de Drive, respuestas UI, navegación y estado vacío/error; confirmar que los roles institucionales globales funcionan solo cuando su permiso explícito está vigente.
+- **Resultado esperado:** ningún acceso fuera del ámbito; permisos de expediente separados de permisos por documento/operación; referencias con allowlist y revocación inmediata; errores indistinguibles para recurso inexistente/no autorizado; cero exposición de contenido, metadatos sensibles o enlaces; auditoría interna completa.
+- **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de ResourceOwnership/MatrizPermisosDocumentales; respuestas API comparadas para IDs inexistentes y ajenos; eventos de auditoría; permisos Drive; pruebas de concurrencia/revocación; capturas UI; IDs de deployment y fecha.
+- **Límites:** contratos Node/CI no sustituyen esta prueba real en Apps Script, Sheets, Drive, sesiones institucionales y navegador.
+===============================================================================
+
+
+===============================================================================
+BETA-FUNC-172 — TASK-153 / F41-08: comunicados, notificaciones y búsqueda interdepartamental
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales. El código y contratos CI de estos subalcances están verificados en C3.037; no equivale a validación productiva.
+- **Objetivo:** validar aislamiento por audiencia/departamento, autoría y confirmaciones, compatibilidad de esquemas de notificaciones y búsquedas exactas entre departamentos usando Apps Script, Sheets, sesiones institucionales y navegador reales.
+- **Precondiciones:** deployment USER actualizado en entorno de prueba; hojas ComunicadosInstitucionales y ConfirmacionesLecturaComunicados; esquemas de notificaciones legado y multicanal; usuarios sintéticos de Dirección con ámbito institucional, personal con alcance departamental, estudiante/tutor y Desarrollador; departamentos DEP-A/DEP-B y expedientes sintéticos. No usar datos productivos.
+- **Pasos:**
+  1. Consultar getInstitutionalAnnouncements como anónimo y Desarrollador; comprobar que solo reciben comunicados generales, incluso con authRole/userId/departmentId manipulados.
+  2. Consultar como profesor DEP-A y usuario DEP-B; probar audiencia JSON array, target, roles, grado y sección. Confirmar que no se filtran títulos, contenido ni audiencia del departamento ajeno y que audiencia vacía/inválida no se trata como general.
+  3. Probar vigencia/estado Publicado, Programado, Borrador y Archivado; usuarios ordinarios solo reciben publicados y vigentes. El ámbito institucional amplio gestiona estados autorizados.
+  4. Crear y editar comunicado con Director autorizado; falsificar autorId/userId/role y comprobar que la autoría procede de sesión. Verificar que edición conserva autor original y fecha de creación; probar alcance departamental, permiso ausente, audiencia vacía y fechas inválidas sin mutación.
+  5. Registrar confirmación para usuario activo dentro de audiencia; probar usuario fuera de audiencia, inactivo, inexistente, motivo ausente al actuar por otra persona y motivo presente. Repetir y concurrir dos solicitudes; verificar una fila, mismo ID idempotente, lock liberado y auditoría con actor/destinatario/motivo.
+  6. Consultar getAnnouncementReadReport con Dirección autorizada, rol departamental, Desarrollador, comunicado inexistente y referencia ambigua; comprobar denegación genérica y ausencia de enumeración.
+  7. Consultar getUnifiedNotifications con filas históricas que tengan columnas rectangulares adicionales pero sin estado multicanal; comprobar que se leen como legado. Repetir con estados multicanal PENDIENTE_REINTENTO y ENTREGADO; comprobar el mapeo de canal, entrega y lectura.
+  8. Ejecutar búsqueda global por código exacto de expediente DEP-B desde actor DEP-A; confirmar que no devuelve título, fragmento, ID ni existencia del expediente ajeno. Repetir con usuario institucional autorizado y comprobar alcance previsto.
+  9. Revisar logs/auditoría y UI: actor real, usuario destinatario, comunicado, operación, resultado; no exponer audiencia interna, IDs ajenos, tokens ni URLs privadas.
+- **Resultado esperado:** aislamiento por audiencia/departamento; autoría no falsificable; confirmaciones válidas, idempotentes y auditadas; lectura correcta de esquemas legado/multicanal; búsqueda exacta sin IDOR ni enumeración.
+- **Evidencia requerida:** IDs de deployment; usuarios/departamentos sintéticos anonimizados; snapshots redactados de hojas; respuestas de endpoints directos; IDs de confirmación; logs; búsquedas negativas; capturas UI y fecha.
+- **Límites:** contratos Node y GitHub Actions no sustituyen validación real en Apps Script, Sheets, sesiones y navegador.

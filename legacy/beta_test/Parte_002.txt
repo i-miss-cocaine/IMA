@@ -1,0 +1,124 @@
+- **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, rol, relación, departamento propietario, operación y decisión. No incluir nombres reales, calificaciones institucionales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-059 — TASK-153: aislamiento departamental de rúbricas y categorías EXAM
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** confirmar que rúbricas y categorías de evaluación solo se muestran según ownership/ámbito verificable, y que los registros legacy sin ownership no se filtran indebidamente a ámbitos departamentales.
+- **Precondiciones:** deployment EXAM privado; institución sintética con DEP-A y DEP-B; cuentas docentes con ámbitos departamentales separados y una cuenta institucional de ámbito amplio; hojas RubricasEvaluacion y CategoriasEvaluacion con registros sintéticos; ResourceOwnership con registros activos, revocados, duplicados y de otro tenant.
+- **Pasos:**
+  1. Como docente de DEP-A, consultar getRubrics para una asignatura; verificar que solo aparecen rúbricas con ownership único, activo y de INST-1/DEP-A.
+  2. Intentar consultar rúbricas de DEP-B, con ownership revocado, duplicado o perteneciente a INST-2; verificar que no aparecen.
+  3. Crear una rúbrica legacy sin registro ResourceOwnership; verificar que no aparece para docentes con ámbito departamental.
+  4. Como usuario institucional de ámbito amplio, consultar rúbricas; verificar que puede consultar ownership válido de cualquier departamento del mismo tenant y registros legacy sin ownership, pero nunca duplicados, revocados ni de otro tenant.
+  5. Retirar ResourceOwnership del entorno sintético y repetir como docente departamental; verificar que la consulta no expone rúbricas sin titularidad verificable.
+  6. Consultar getEvaluationCategories como docente de DEP-A; verificar que las categorías con ownership único/activo de DEP-A aparecen, las de DEP-B/otro tenant/revocadas/duplicadas no aparecen, y las legacy sin ownership solo aparecen si Ambito es explícitamente Global.
+  7. Como usuario institucional de ámbito amplio, verificar que puede consultar categorías activas de cualquier departamento del mismo tenant y categorías legacy sin ownership, pero nunca ownership duplicado, revocado ni de otro tenant.
+  8. Retirar ResourceOwnership y repetir getEvaluationCategories como docente departamental; verificar que solo se mantienen categorías explícitamente Global y que las de ámbito departamental quedan ocultas.
+- **Resultado esperado:** los ámbitos departamentales solo reciben rúbricas con ownership activo, único y coincidente; para categorías, el ownership debe coincidir o el registro legacy debe declarar Ambito=Global. Los registros legacy no clasificables quedan limitados al ámbito institucional amplio.
+- **Evidencia requerida:** fecha, versión de deployment, tenant/departamento sintéticos, IDs de rúbrica/ownership anonimizados, rol, resultado de consulta y decisión. No incluir nombres reales, tokens ni URLs sensibles.
+
+## BETA-FUNC-060 — TASK-153: evaluaciones por competencias y ámbito del estudiante
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que getCompetencyEvaluations aplica el departamento derivado del expediente del estudiante y no confía en departmentId/userId enviado por el cliente.
+- **Precondiciones:** deployment EXAM privado; institución sintética con DEP-A y DEP-B; estudiante con ownership activo único en DEP-A; evaluaciones por competencias del mismo estudiante en ambos departamentos; segundo estudiante en DEP-A; cuenta institucional con ámbito amplio.
+- **Pasos:**
+  1. Como estudiante autenticado de DEP-A, consultar getCompetencyEvaluations sin filtros; verificar que solo aparecen sus evaluaciones con DepartmentID=DEP-A.
+  2. Enviar departmentId=DEP-B y userId de otro estudiante; verificar denegación o lista vacía, sin datos de DEP-B ni de otra identidad.
+  3. Duplicar el ID de una evaluación, cambiar InstitutionID o alterar ContextKey; verificar que los registros afectados se excluyen.
+  4. Como Director con ámbito institucional amplio y permiso explícito, consultar las evaluaciones de un estudiante autorizado; verificar acceso transversal solo dentro del tenant.
+  5. Revocar el ownership del expediente del estudiante y repetir como estudiante; verificar denegación en el contexto de lectura.
+- **Resultado esperado:** el estudiante solo recibe evaluaciones vinculadas a su identidad verificada y al departamento activo de su expediente; el ámbito institucional amplio conserva la consulta autorizada dentro del tenant.
+- **Evidencia requerida:** fecha, versión de deployment, IDs sintéticos anonimizados, identidad/rol, ownership, departamento, filtros enviados y resultado. No incluir nombres reales, calificaciones reales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-061 — TASK-153: analítica curricular y capacidad por departamento
+
+- **Estado:** Pendiente beta; no bloquea contratos/CI.
+- **Objetivo:** confirmar que la analítica curricular excluye filas de calificación duplicadas o con ContextKey inconsistente, y que capacidad de secciones agrupa por departamento además de grado/sección.
+- **Precondiciones:** institución sintética con DEP-A y DEP-B; ambos departamentos tienen ofertas de grado 7/sección A; estudiantes con ownership activo único en cada departamento; aulas y horarios con ownership distinto; calificaciones con ContextKey válido, inválido, duplicado y IDs duplicados; matrículas con IDs duplicados y duplicidad de estudiante/contexto.
+- **Pasos:**
+  1. Como Director institucional, consultar getSectionCapacityAnalyticsReport; verificar que devuelve una fila separada por departamento aunque grado/sección coincidan.
+  2. Confirmar que matrícula activa, aulas asignadas, aforo y alternativas se calculan por la clave departamento+grado+sección, sin mezclar DEP-A y DEP-B.
+  3. Duplicar una matrícula para el mismo estudiante/contexto; verificar que no infla el conteo de matrícula.
+  4. Consultar getCurricularAnalyticsReport; verificar que las calificaciones fuera del tenant/roster no se agregan.
+  5. Incluir ID de calificación duplicado, ContextKey duplicado y ContextKey que no corresponde a sus campos; verificar que se excluyen y que duplicateRowsExcluded/invalidContextRowsExcluded reflejan los descartes.
+  6. Repetir con un usuario de ámbito departamental; verificar que solo recibe las filas del departamento activo de su scope.
+  7. Duplicar un MatriculaID entre estudiantes distintos; verificar que las filas ambiguas no inflan la capacidad ni el conteo de matrícula.
+- **Resultado esperado:** informes separados por departamento, matrícula sin doble conteo y analítica basada solo en calificaciones únicas, contextualmente válidas y de estudiantes autorizados.
+- **Evidencia requerida:** versión de deployment, departamentos sintéticos, IDs anonimizados, filtros, métricas de exclusión y resultados. No incluir datos reales ni credenciales.
+
+
+## BETA-FUNC-062 — TASK-153: cupos de admisión y ciclo de fusión/reversión de expedientes
+
+- **Estado:** Pendiente beta; no bloquea el cierre de código/CI.
+- **Objetivo:** validar con Apps Script/Sheets reales que las decisiones de admisión respetan el último cupo disponible, que el override requiere permiso dinámico y que las fusiones/reversiones conservan la titularidad y el ledger de movimientos.
+- **Precondiciones:** deployment ACADEMIC privado; institución sintética con dos departamentos; ofertas activas con capacidad conocida; matrículas y solicitudes sintéticas con ownership único; dos expedientes duplicados de la misma persona en un departamento; documentos y movimientos de prueba; cuentas con y sin `overrideEnrollmentCapacity`.
+- **Pasos:**
+  1. Consultar capacidad como usuario departamental y como usuario institucional; comprobar que los conteos se separan por tenant/departamento/oferta.
+  2. Ejecutar simultáneamente dos decisiones de admisión cuando queda un solo cupo; comprobar que el lock evita sobreasignación y que la segunda operación recibe denegación de capacidad.
+  3. Enviar `forceCapacityOverride=true` con un rol sin permiso dinámico; comprobar denegación y ausencia de cambio de estado. Repetir con permiso explícito y comprobar la decisión auditada.
+  4. Intentar enviar `skipLock=true` a `updateAdmissionStatus`; comprobar que la operación sigue tomando el lock y no escribe si no lo obtiene.
+  5. Fusionar expedientes de la misma persona y departamento; comprobar que solo se trasladan los IDs registrados, el origen queda Fusionado y el ledger termina ACTIVA.
+  6. Intentar fusión entre departamentos, personas diferentes, IDs ambiguos o ledger con esquema incompatible; comprobar denegación sin escrituras parciales.
+  7. Revertir una fusión válida; comprobar que solo se restauran los IDs del ledger, el expediente vuelve a Activo y el ledger queda REVERTIDA.
+  8. Revisar cualquier ledger PREPARING/ROLLBACK_REQUIRED antes de permitir operaciones posteriores; no resolverlo automáticamente ni sobrescribir evidencia.
+- **Resultado esperado:** no hay sobreasignación por concurrencia ni override sin permiso; cada fusión/reversión tiene inventario exacto y estado auditable; errores parciales no se presentan como rollback completo.
+- **Evidencia requerida:** versión de deployment, cuentas/roles sintéticos, oferta y conteos antes/después, resultados ALLOW/DENY, IDs anonimizados de fusión, estados del ledger y evidencia de liberación del lock. No incluir datos personales reales, tokens ni URLs sensibles.
+
+
+## BETA-FUNC-063 — TASK-153: integridad de versiones de comprobantes de pago
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** validar con Sheets/Drive reales que la carga de una nueva versión no deja la versión anterior supersedida sin reemplazo y que el archivo asociado conserva privacidad e integridad.
+- **Precondiciones:** deployment ACCOUNTING privado; estudiante sintético con permiso de carga; comprobante previo en estado Observado, EsVersionActual=true, grupo y versión conocidos; archivo PDF sintético privado; acceso a logs de auditoría redactados.
+- **Pasos:**
+  1. Cargar una nueva versión válida; comprobar que la versión anterior queda SUPERADA/no actual, la nueva queda Pendiente/actual y DriveFileID coincide con el archivo privado.
+  2. Provocar concurrencia de dos cargas para el mismo grupo; comprobar que ScriptLock serializa las operaciones y que no quedan dos versiones actuales.
+  3. Forzar un timeout de lock; comprobar que no cambia la versión previa y que el archivo temporal se envía a papelera.
+  4. Revisar que cada versión conserva SHA-256, tamaño, MIME y referencia de Drive; comprobar que un fallo de integridad no sustituye la versión anterior.
+  5. Revisar logs de reconciliación/rollback y cualquier estado incierto; no eliminar ni sobrescribir evidencia de un append cuya confirmación sea ambigua.
+- **Resultado esperado:** una sola versión actual por grupo, referencias Drive privadas e íntegras y ninguna versión previa perdida por una carga fallida.
+- **Evidencia requerida:** deployment, IDs anonimizados de grupo/versión, estado antes/después, SHA-256, tamaño/MIME, decisiones de lock y auditoría sin datos personales ni URLs/tokens sensibles.
+
+
+## BETA-FUNC-064 — TASK-153: carga y sustitución de documentos estudiantiles
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** verificar que una nueva versión documental no deja un historial falso ni rompe la referencia al archivo anterior cuando la escritura de Sheets falla o pierde confirmación.
+- **Precondiciones:** deployment ACADEMIC privado; expediente y solicitud sintéticos con ownership activo y único; documento previo con versión conocida; usuario autorizado; carpeta privada de documentos estudiantiles; archivos PDF de prueba.
+- **Pasos:**
+  1. Subir un documento nuevo y comprobar DocumentoID, expediente/solicitud, tipo, versión, DriveFileId, SHA-256, estado EnRevision y ACL privada.
+  2. Sustituir un documento existente; comprobar que el archivo anterior queda registrado una sola vez en HistorialVersionesDocumentos y que la fila actual referencia la nueva versión.
+  3. Repetir con dos sustituciones concurrentes del mismo documento; comprobar serialización por ScriptLock y una sola versión actual.
+  4. Provocar un lock ocupado; comprobar que no se modifica el documento ni el historial y que no queda archivo temporal huérfano.
+  5. Revisar logs de `STUDENT_DOCUMENT_COMMIT_STATE_UNCERTAIN`/`STUDENT_DOCUMENT_ROLLBACK_INCOMPLETE` si existen; reconciliar manualmente sin sobrescribir filas ni eliminar archivos referenciados.
+- **Resultado esperado:** el historial coincide con las versiones efectivamente persistidas, el documento actual apunta a un archivo privado íntegro y una falla no deja referencias rotas ni historial ficticio.
+- **Evidencia requerida:** deployment, IDs anonimizados, versión antes/después, DriveFileId, hash/tamaño/MIME, estado de historial y lock; sin PII ni enlaces/tokens sensibles.
+
+
+## BETA-FUNC-065 — TASK-153: restauración de versiones de documentos estudiantiles
+
+- **Estado:** Pendiente beta; no bloquea el cierre de contratos/CI.
+- **Objetivo:** comprobar con Sheets/Drive reales que restaurar una versión histórica mantiene coherencia entre la fila actual y el historial de versiones.
+- **Precondiciones:** deployment ACADEMIC privado; expediente/documento sintético con ownership válido; versión actual y versión histórica con archivos privados, hashes y metadatos verificables; usuario administrativo autorizado.
+- **Pasos:**
+  1. Restaurar una versión histórica; comprobar que la versión actual anterior se agrega una sola vez al historial y que la fila actual apunta al archivo histórico, versión y hash correctos.
+  2. Intentar restaurar un VersionID de otro DocumentoID, duplicado o con hash/archivo inválido; comprobar denegación sin escrituras.
+  3. Ejecutar dos restauraciones concurrentes; comprobar serialización por ScriptLock y una única versión actual coherente.
+  4. Revisar errores de `DOCUMENT_RESTORE_COMMIT_STATE_UNCERTAIN` o `DOCUMENT_RESTORE_ROLLBACK_INCOMPLETE`; reconciliar manualmente antes de nuevas operaciones, sin borrar archivos referenciados ni sobrescribir historial.
+- **Resultado esperado:** la fila actual y el historial representan exactamente la restauración persistida; una falla no deja una versión falsa ni un documento apuntando a archivo incorrecto.
+- **Evidencia requerida:** deployment, IDs anonimizados, versión y hash antes/después, estado de historial, permisos Drive y evidencia de lock; sin PII ni tokens.
+
+
+## BETA-FUNC-066 — TASK-153: autorización local de referencias interdepartamentales
+- **Estado:** Pendiente beta; el CRUD local de política/concesiones en ACCOUNTING y ACADEMIC y el enrutamiento de la consola al servicio propietario están implementados y verificados en CI.
+- **Objetivo:** verificar que ACCOUNTING y ACADEMIC resuelven referencias con su propio contexto y datos locales, sin llamar a USER para decidir acceso, y que una revocación de permiso administrativo bajo lock impide la mutación.
+- **Precondiciones:** deployments ACCOUNTING y ACADEMIC; ownership activo y único; departamentos activos; actor institucional con permisos dinámicos de consulta y administración; política local y concesión local vigente limitada a metadatos.
+- **Pasos:**
+  1. Con política estricta por defecto, solicitar una referencia de otro departamento y comprobar denegación auditada.
+  2. Configurar política de solo lectura y crear una concesión local; comprobar que solo se devuelven campos/documentos permitidos.
+  3. Revocar la concesión y repetir la consulta; comprobar denegación inmediata.
+  4. Probar concesión vencida, propietario ausente/duplicado, departamento no activo, falta de departamento activo y esquema desconocido; todos deben fallar cerrados.
+  5. Confirmar en trazas que el helper de referencia no realiza llamadas HTTP a USER y que LogsSistema registra la decisión local.

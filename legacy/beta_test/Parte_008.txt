@@ -1,0 +1,10 @@
+===============================================================================
+
+### BETA-FUNC-172 — ampliación C3.038 (pendiente de ejecución en entorno beta)
+1. Noticias: verificar vista anónima general, audiencia por grado/sección para Secretaría/Desarrollador y que includeAll solo funcione con rol institucional privilegiado.
+2. Idempotencia: repetir una mutación con el mismo token; ejecutar dos solicitudes concurrentes; confirmar una sola mutación y replay del resultado.
+3. Ausencias: simular cambio de submitter/estudiante mientras la petición espera el lock; confirmar que no se inserta fila ni se ejecuta integración académica.
+4. Firma avanzada: confirmar denegación sin SIGN, consulta/certificado sin READ_HISTORY, y que departamento/relación procedan del ownership, no del payload.
+5. DEVELOPER: comprobar que el auditor presenta NOT_VERIFIED y no certifica ACLs/código que no inspecciona.
+6. Actividades extracurriculares: comprobar conservación de cupo/tarifa, rechazo de cupo menor a inscripciones, ruta de transporte válida y denegación a coordinador con alcance solo departamental.
+7. TASK/EXAM e importaciones: regresión de ownership, lotes mixtos y rutas de lectura/escritura.

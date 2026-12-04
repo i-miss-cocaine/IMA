@@ -1,0 +1,101 @@
+  6. Modificar un campo afectado después de la importación y otro campo independiente; comprobar conflicto solo en el campo modificado y restauración selectiva del campo seguro.
+  7. Ejecutar dos solicitudes concurrentes y repetir una reversión completada con la misma clave; comprobar serialización, idempotencia y ausencia de dobles mutaciones.
+  8. Probar snapshot ausente/corrupto, ID de destino duplicado y dependencia no verificable; confirmar bloqueo seguro sin operaciones destructivas.
+- **Resultado esperado:** 0 sobrescrituras silenciosas, 0 eliminaciones con dependencias, auditoría íntegra, reintentos idempotentes y conciliación completa del estado final.
+- **Evidencia requerida:** deployments y versiones, IDs anonimizados de ejecución/reversión, conteos y snapshots redactados, estados de ledger/auditoría antes/después, resultados de permisos y concurrencia.
+
+
+## BETA-FUNC-160 — TASK-087 / F30-Task05: simulación y restauración selectiva de respaldos
+
+- **Estado:** Pendiente beta; implementación y contratos CI aprobados.
+- **Objetivo:** validar con Apps Script, Sheets y Drive reales que la previsualización no altera datos operativos, que la restauración solo afecta los datasets seleccionados y que los controles de integridad, concurrencia y rollback funcionan en el deployment institucional.
+- **Precondiciones:** deployment ACADEMIC privado actualizado; Spreadsheet y carpeta Drive aislados; usuarios sintéticos Administrador, Director y un rol sin permiso de restauración; backup generado por la versión actual de \`createSystemBackup\`; datasets sintéticos enlazados; no usar datos personales/productivos.
+- **Pasos:**
+  1. Generar un backup y ejecutar \`verifyBackupIntegrity\`; confirmar metadata, \`checksumAlgorithm=SHA-256\`, checksum válido y datasets esenciales presentes.
+  2. Alterar una copia del JSON, cambiar \`spreadsheetId\` y probar un backup legacy sin SHA-256; confirmar rechazo de integridad o bloqueo de restauración sin mutaciones.
+  3. Ejecutar \`previewBackupRestoreImpact\` para Matrículas, Calificaciones, Expedientes, Cargos, Pagos, Asientos, Planillas, Inventario, Usuarios, Relaciones Familiares y Parámetros; verificar que el único cambio persistente sea la fila de simulación en \`SimulacionesRestauracion\`.
+  4. Comparar registros idénticos, solo en backup, solo en vivo y modificados; probar IDs duplicados, claves primarias ausentes y esquemas incompatibles; confirmar conteos y bloqueos.
+  5. Probar dependencias salientes y entrantes: referencias del backup a destinos ausentes y registros vivos no seleccionados que referencian IDs que desaparecerían; confirmar que la restauración se bloquea.
+  6. Probar selección por grupos y datasets opcionales ausentes; confirmar que solo se expanden datasets presentes en el backup y que hojas opcionales vacías no invalidan el archivo.
+  7. Con \`PRESERVAR_CALIFICACIONES_HISTORICAS_EN_RESTORE=true\`, restaurar calificaciones y comprobar que las notas vivas no se sobrescriben ni eliminan; repetir con \`false\` en una copia aislada y verificar restauración completa.
+  8. Modificar una fila viva después del preview y antes de ejecutar; confirmar \`RESTORE_PREVIEW_STALE\`, estado \`STALE\` y cero escrituras.
+  9. Simular una escritura concurrente durante la creación del pre-backup; confirmar revalidación posterior, \`RESTORE_PREVIEW_STALE_AFTER_PREBACKUP\` y cero escrituras de restauración.
+  10. Ejecutar una restauración válida; verificar que el pre-backup se crea y valida antes de escribir, que se ejecuta la suite posterior, que la auditoría registra actor/selección/resultado y que la repetición de la misma simulación es idempotente.
+  11. Inducir un fallo controlado en la suite posterior; confirmar que se restaura el pre-backup, la simulación queda \`ROLLED_BACK\` y el evento de fallo queda auditado.
+  12. Devolver un pre-backup corrupto o con checksum inválido; confirmar \`RESTORE_PRE_BACKUP_INVALID\` y cero escrituras.
+  13. Ejecutar dos solicitudes de restauración concurrentes sobre la misma simulación; comprobar serialización por \`ScriptLock\`, ausencia de dobles escrituras y estado final consistente.
+  14. Probar Administrador/Director autorizados y un usuario sin permiso; confirmar que el backend deniega el acceso no autorizado incluso si se manipula el cliente.
+- **Resultado esperado:** cero mutaciones operativas durante preview; cero referencias huérfanas; cero escrituras cuando un control falla; restauración selectiva exacta; rollback verificable; auditoría íntegra; repetición idempotente.
+- **Evidencia requerida:** fecha, versión del deployment, IDs anonimizados de backup/simulación, conteos antes/después, checksum y algoritmo, resultados de dependencias, actor/rol, resultados concurrentes, IDs de auditoría y capturas redactadas. No incluir tokens, URLs privadas ni datos personales.
+
+
+
+## BETA-FUNC-161 — TASK-132 / F39-Task01: inventario documental institucional
+
+- **Estado:** Pendiente beta; implementación y contratos CI aprobados.
+- **Objetivo:** validar en Apps Script y Google Sheets reales que el inventario mantiene la integridad de los documentos legados, el historial, el aislamiento departamental y la consulta consolidada autorizada.
+- **Precondiciones:** deployment USER privado actualizado; Spreadsheet institucional aislada o copia de prueba; departamentos sintéticos activos e inactivos; usuarios sintéticos de Secretaría, Contabilidad, Dirección, Administrador y un rol sin permiso; no utilizar datos personales/productivos.
+- **Pasos:**
+  1. Registrar un documento físico sin archivo en Drive y otro digital/mixto; comprobar que ambos quedan inventariados sin exigir carga binaria.
+  2. Editar nombre, ubicación, categoría y estado; comprobar que DocumentoId, FechaRegistro y UsuarioRegistro originales se conservan y que HistorialInventarioDocumentalLegado registra actor, fecha, valor anterior y nuevo.
+  3. Intentar registrar otra entrada con la misma ClaveOrigen y nombre diferente; comprobar rechazo sin nueva fila. Repetir con identificador de documento duplicado o ambiguo.
+  4. Como usuario departamental, consultar y filtrar el inventario propio; manipular departmentId para otro departamento y confirmar denegación sin revelar el identificador ajeno.
+  5. Como Director con scope institucional verificado, consultar los departamentos activos y el inventario consolidado; confirmar que los departamentos inactivos no se ofrecen y que el resultado permanece dentro de InstitutionID.
+  6. Probar categorías, formatos, estados, responsable y período; comparar filtros con el contenido de Sheets y exportación CSV.
+  7. Exportar valores que comiencen por =, +, - o @ y confirmar que el CSV neutraliza fórmulas y conserva correctamente comillas, comas y saltos de línea.
+  8. Provocar fallo controlado al escribir el historial; confirmar que la fila de inventario se revierte y que no quedan eventos parciales.
+  9. Revocar el scope departamental entre preflight y lock; confirmar que el writer no accede a la hoja destino y libera el lock.
+  10. Ejecutar consultas concurrentes con filtros distintos y comprobar que la interfaz muestra el resultado de la última solicitud, sin sustituirlo por una respuesta tardía.
+- **Resultado esperado:** ID estable, cero duplicados por clave de origen, historial completo, cero lecturas interdepartamentales no autorizadas, vista consolidada solo para roles/scope institucional, exportación íntegra y compensación sin filas huérfanas.
+- **Evidencia requerida:** versión del deployment, IDs anonimizados, conteos antes/después, extractos redactados de historial, resultados positivos/negativos de scope, CSV de prueba sin datos reales, y resultados de fallo controlado/concurrencia.
+
+
+## BETA-FUNC-162 — TASK-133: validación multinivel física, estructural y semántica
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas de contrato ni por GitHub Actions.
+- **Objetivo:** verificar con servicios Apps Script desplegados y archivos sintéticos/anonimizados que la validación previa a persistencia identifica archivos no utilizables, conserva las filas válidas y no permite confirmar previews obsoletos.
+- **Precondiciones:** despliegues ACADEMIC, ACCOUNTING y USER actualizados; portal Docente/Secretaría/Contabilidad actualizado; Spreadsheet y Drive institucionales de prueba; Drive Advanced Service v2 habilitado solo para la prueba OCR; usuarios y expedientes sintéticos; sin datos productivos.
+- **Pasos:**
+  1. Subir archivo vacío, truncado, Base64 inválido, MIME/extensión discordante y PDF con contenido activo; comprobar rechazo con código/motivo específico.
+  2. Probar PDF cifrado/protegido, PDF dañado y PDF con streams comprimidos; comprobar que las páginas no verificables quedan como NO_ANALIZADA y nunca se declaran completas.
+  3. Probar DOCX válido con párrafos, tablas, controles de contenido y campos; probar ZIP truncado, cifrado, rutas internas inseguras, entradas duplicadas, relaciones externas y falta de servicio XML; confirmar rechazo fail-closed.
+  4. Probar XLSX con varias hojas visibles/ocultas, encabezados desplazados/duplicados, filas repetidas/vacías, celdas combinadas, fórmulas sin caché y tipos inconsistentes; verificar que la vista previa no escribe en Sheets.
+  5. Probar PDF vectorial con texto seleccionable, PDF raster, PDF mixto y páginas vacías; comparar clasificación por página del navegador y servicio.
+  6. Ejecutar OCR en PDF raster con idioma configurado; verificar texto opcional, límites de longitud y eliminación comprobada del documento temporal incluso ante errores.
+  7. Importar datos sintéticos con fechas inválidas, IDs inexistentes, catálogos no permitidos, sobrescrituras y referencias huérfanas; comprobar que los errores se muestran antes de persistir.
+  8. Probar lote con una fila válida y otra inválida; confirmar que el modo parcial exige confirmación booleana explícita y conserva solo la fila elegible.
+  9. Modificar el destino entre preflight y confirmación; confirmar invalidación del previewHash y ausencia de escrituras con snapshot obsoleto/no verificado.
+  10. Revocar scope departamental entre preflight y lock y lanzar dos confirmaciones concurrentes; confirmar denegación segura, idempotencia, liberación de lock y ausencia de filas/documentos huérfanos.
+  11. Probar teclado, lector de pantalla, foco inicial/retorno, etiquetas y anuncios de errores en la UI de revisión.
+- **Resultado esperado:** cero escrituras en vista previa; ningún archivo no verificado se incorpora; PDF no clasificable queda incompleto; documentos activos/dañados/protegidos se identifican; referencias huérfanas y sobrescrituras se informan; las filas válidas se conservan; no hay duplicados, carreras ni residuos temporales.
+- **Evidencia requerida:** IDs de deployments de prueba, versión de servicios, archivos sintéticos y sus hashes, respuestas anonimizadas, conteos antes/después de Sheets/Drive, capturas de clasificación PDF/Excel, resultados de OCR y limpieza, logs de errores/locks, y comprobaciones de accesibilidad.
+
+
+## BETA-FUNC-163 — TASK-134: deduplicación SHA-256 e integridad documental
+- **Estado:** Pendiente beta. No se considera ejecutada por contratos Node ni GitHub Actions.
+- **Objetivo:** comprobar en deployments reales que el hash del binario se conserva, que los duplicados no crean copias físicas y que cualquier sustitución/alteración bloquea la entrega.
+- **Precondiciones:** deployments privados ACADEMIC, USER y ACCOUNTING actualizados; Spreadsheet y Drive institucionales aislados; expedientes y usuarios sintéticos en dos departamentos; configuración POLITICA_DUPLICADOS_DOCUMENTALES disponible; sin datos productivos.
+- **Pasos:**
+  1. Cargar el mismo binario con dos nombres distintos en ACADEMIC; confirmar SHA-256 idéntico y clasificación de duplicado, sin crear un segundo archivo.
+  2. Con RECHAZAR_DUPLICADO_EXACTO, confirmar rechazo antes de escribir fila o crear archivo; repetir con CREAR_ENLACE_REFERENCIA_SIN_DUPLICAR_ARCHIVO y confirmar reutilización del mismo DriveFileId y DocumentoReferenciaID.
+  3. Intentar enlazar desde un usuario sin acceso al expediente origen o desde otro departamento; confirmar denegación sin revelar IDs ni metadatos ajenos.
+  4. Cargar bytes modificados; confirmar hash distinto y nueva versión/documento, preservando el hash histórico.
+  5. Descargar y ejecutar VERIFY con archivo intacto; sustituir bytes directamente en Drive sin cambiar HashSHA256 y confirmar que consulta, descarga y restauración fallan cerradas y registran el evento de integridad.
+  6. Restaurar una versión histórica intacta y otra alterada; la primera conserva su hash original y la segunda se bloquea antes de cambiar la referencia vigente.
+  7. Ejecutar reconcileDocumentStorageIntegrity con archivos válidos, alterados, ausentes y registros históricos sin hash; comparar conteos de verificados, discrepantes y no verificables.
+  8. Registrar documentos legados con fileData; subir bytes idénticos con nombres/ClavesOrigen diferentes y comprobar rechazo por hash en la misma institución; confirmar que el inventario no almacena el binario.
+  9. Ejecutar preflight contable con el mismo XLSX y nombres distintos; verificar hash ligado a previewHash y registro AuditoriaMigracionesArchivos, sin crear repositorio físico contable.
+  10. Lanzar cargas concurrentes del mismo binario desde dos sesiones autorizadas; confirmar serialización, una sola copia física, resultado idempotente/referencia y liberación del lock.
+- **Resultado esperado:** un archivo físico por binario idéntico; referencias solo dentro del scope autorizado; hashes por versión inmutables; cero entrega de archivos alterados; auditoría verificable.
+- **Evidencia requerida:** IDs de deployments y versión; SHA-256 de archivos sintéticos; IDs Drive anonimizados; conteos de filas/archivos antes y después; resultados VERIFY, restore y conciliación; eventos de integridad; prueba de concurrencia y configuración aplicada.
+
+## BETA-FUNC-164 — TASK-144: integridad SHA-256 de documentos laborales y escolares
+- **Estado:** Pendiente beta. No se considera ejecutada por pruebas Node ni GitHub Actions.
+- **Objetivo:** validar en despliegues reales que ACCOUNTING calcula, persiste y verifica hashes SHA-256 por versión, mantiene archivos privados y bloquea binarios alterados o accesos fuera de permiso/ámbito.
+- **Precondiciones:** deployments ACCOUNTING y USER actualizados; Spreadsheet y Drive aislados de prueba; usuarios/expedientes sintéticos; matriz dinámica con permisos diferenciados para configurar, emitir, verificar CUV, descargar y migrar; plantillas escolares de prueba; sin datos productivos.
+- **Pasos:**
+  1. Cargar un PDF/PNG/JPEG laboral y comprobar que Drive queda privado y DocumentosLaborales conserva SHA256, DriveFileID, SizeBytes, MimeType, VersionDocumento, DocumentoRaizID, NumeroVersion, HashTipo, FechaHash y HashResponsable.
+  2. Descargar mediante getEmployeeDocumentFile y verificar coincidencia exacta de SHA-256, tamaño y MIME; confirmar que la respuesta de carga no expone archivoUrl ni driveFileId.
+  3. Sustituir bytes del archivo en Drive sin modificar la fila; confirmar que la descarga se bloquea y se registra el evento de integridad comprometida.
+  4. Cargar una nueva versión mediante documentoAnteriorId; confirmar nuevo hash/DriveFileID/versionado y que la fila/hash/archivo histórico anterior no cambia.
+  5. Configurar una plantilla y emitir un documento escolar con usuarios autorizados; confirmar que un usuario sin configureSchoolDocumentTemplate o generateSchoolDocument es denegado, y que el archivo se crea privado.
+  6. Verificar CUV con permiso verifySchoolDocumentByCUV sin descarga; intentar includeFileData/getSchoolDocumentFile con un usuario que solo tenga permiso de verificación y confirmar denegación. El usuario autorizado para descarga debe recibir el binario solo después de verificar hash, tamaño y MIME.
