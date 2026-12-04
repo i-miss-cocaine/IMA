@@ -19419,7 +19419,7 @@ function restoreDocumentVersion(payload) {
       return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento o versión no disponible." };
     }
     const restorePermission = assertDocumentOperationPermission_(ss, {
-      institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role, legacyAction:"restoreDocumentVersion", payload:request, actor:freshActor, documentId:documentoId,
+      institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role, legacyAction:"restoreDocumentVersion", payload:freshPayload, actor:freshActor, documentId:documentoId,
       category:String(currDoc[3] || "*"), sensitivity:String(currDoc[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
       relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
