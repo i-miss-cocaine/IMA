@@ -5649,3 +5649,11 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - BETA-FUNC-166 sigue pendiente para Apps Script/Drive/Sheets e impresión real. Node CLI local NOT RUN por DNS/checkout.
 - Selección del Plan Maestro corregida: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda orden 2. La dependencia concreta de propiedad de TASK-153 está satisfecha; TASK-153 mantiene límites globales pendientes.
 - Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+
+[2026-12-03] C3.030 — TASK-102: verificación final de concurrencia y selección TASK-139.
+- Se distingue el estudiante enviado explícitamente del vínculo derivado de la fila inicial; si este último desaparece/cambia durante la espera de ScriptLock, la recepción falla cerrada. Se conserva el vínculo explícito válido a solicitudes sin estudiante previo.
+- Developer Service Registry 47234478107 SUCCESS: 1,224/1,224 Node; 13/13 node --check; git diff --check PASS. IMA Critical Data Operations 47234457648 SUCCESS: 109+14+11 contratos; 13/13 node --check; git diff --check PASS. Node 24.22.3.
+- Node local 22.16.0: 5/5 pruebas focalizadas PASS sobre el código fuente extraído. Contrato de modalidades 19/19 en harness V8 separado.
+- BETA-FUNC-166 permanece pendiente para integración Apps Script/Drive/Sheets/PDF e impresión física.
+- Siguiente tarea elegible: TASK-139 / PM-01 / F40-21 / P0 / orden 1; TASK-103 queda en orden 2. TASK-153 satisface el requisito concreto de propiedad departamental; no se cierra su alcance global.
+- HEAD funcional/pruebas bdf757aa3af75cccec6c2debeb308107200f8cd3; rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
