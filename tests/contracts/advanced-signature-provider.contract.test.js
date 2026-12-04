@@ -15,6 +15,7 @@ function extractFunction(name) {
   return source.slice(start, match ? match.index : source.length);
 }
 function load(names, context) {
+  context.assertUserDocumentOperationPermission_ = context.assertUserDocumentOperationPermission_ || (() => ({authorized:true,decision:{source:"TEST_STUB"}}));
   vm.runInNewContext(names.map(extractFunction).join("\n"), context);
   return context;
 }
