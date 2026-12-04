@@ -56,3 +56,11 @@ Se encontraron **35 archivos** por encima de 20,000 caracteres. El archivo `Audi
 
 ## 4. Conclusión
 PROC-IMA-001 es necesaria y queda abierta. Se migrará por lotes, comenzando por Normas, el Plan Maestro, el registro de tareas y los checkpoints; después se continuará con mapas, bitácoras y pendientes por área. No se declarará cumplimiento global hasta que el recuento final confirme cero archivos regulados por encima de 20,000 caracteres.
+
+
+## 5. Ejecución Fase A-1 — Normas de Desarrollo
+- Se sustituyó `Normas_Desarollo.md` por un índice normativo de 5,050 caracteres que incorpora el límite documental y la política de checkpoints.
+- La versión anterior se trasladó a cuatro partes en `Auditoría/legacy`: 16,920; 17,347; 12,912 y 10,428 caracteres. Todas están por debajo del máximo.
+- Verificación de conservación: al quitar únicamente los encabezados de archivo legado y concatenar las cuatro partes, el contenido reconstruido coincide exactamente con la versión original de 57,115 caracteres (`contentPreserved=true`).
+- La norma compacta conserva la autoridad normativa e incorpora las cuatro partes como anexos vinculantes; en conflicto prevalecen las reglas nuevas explícitas.
+- **Resultado Fase A-1:** PASS. Permanecen 34 archivos detectados por encima del límite; PROC-IMA-001 no está cerrada.

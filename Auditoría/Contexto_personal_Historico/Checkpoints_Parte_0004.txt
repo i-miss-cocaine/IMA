@@ -33,3 +33,27 @@
 Este checkpoint cierra únicamente el subalcance de inventario. **TASK-153 / F41-08 permanece abierta** para los recursos institucionales restantes y aceptación beta.
 
 Siguiente tarea: **PROC-IMA-001**, política de máximo 20,000 caracteres y checkpoints con rollover/legacy. La tarea queda registrada en `tareas_auditoria_20261204.md`; exige auditoría y plan propios antes de modificar Normas o migrar documentos.
+
+
+# Checkpoint C3.040 — IMA-ITER-20261204-033
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `b015a616b5e7a9c56e35e323efc7639f7334996f`  
+**Commit de implementación:** `5e1ce4b7dd525f2d5a1aacd98e21403011337f79`
+
+## 1. Unidad ejecutada
+**PROC-IMA-001 — Fase A-1: migración de Normas_Desarollo.md.** Auditoría y plan previos: `Auditoría/AUDITORIA_PROC-IMA-001_C3.040.md` y `Auditoría/PLAN_PROC-IMA-001_C3.040.md`.
+
+## 2. Cambios
+- `Normas_Desarollo.md` queda como entrada normativa compacta de 5,050 caracteres e incorpora el límite de 20,000 caracteres y la política de checkpoints.
+- La versión anterior se movió a `Auditoría/legacy/Normas_Desarollo_legacy_Parte_01.md` hasta `Parte_04.md`, con 16,920; 17,347; 12,912 y 10,428 caracteres.
+- Las partes se incorporan como anexos normativos por referencia; no se descartó su contenido.
+
+## 3. Verificación
+- **Conservación exacta:** concatenación de las cuatro partes después de quitar los encabezados nuevos = contenido original completo (57,115 caracteres).
+- **Límite:** norma raíz y cada parte legacy por debajo de 20,000 caracteres.
+- **Alcance restante:** 34 archivos regulados siguen excediendo el máximo. No se declara cumplimiento global.
+
+## 4. Siguiente unidad
+Fase A-2: particionar `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, manteniendo el path original como índice y archivando el contenido completo en partes legacy menores de 20,000 caracteres. PROC-IMA-001 sigue ABIERTA.
