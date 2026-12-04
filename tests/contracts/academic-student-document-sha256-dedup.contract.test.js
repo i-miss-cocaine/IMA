@@ -37,6 +37,7 @@ function harness(opts){
   extractFunction(academic,"computeDocumentSHA256"),extractFunction(academic,"freshStudentDocumentRequestPayload_"),
   extractFunction(academic,"getStudentDocumentDuplicatePolicy_"),extractFunction(academic,"findStudentDocumentHashMatches_"),
   extractFunction(academic,"verifyDocumentIntegritySha256"),extractFunction(academic,"getPrivateStudentDocumentFile_"),
+  'function assertDocumentOperationPermission_(){return {authorized:true,decision:{source:"TEST_STUB"}};}',
   extractFunction(academic,"uploadStudentDocument")
  ].join("\n");
  const factory=new Function("SpreadsheetApp","SPREADSHEET_ID","LockService","Utilities","DriveApp","getOrCreateSheet",
