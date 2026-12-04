@@ -24934,19 +24934,34 @@ var DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ = {};
 
 function ensureDocumentPermissionMatrixSheet_(ss) {
   var sheet=ss.getSheetByName("MatrizPermisosDocumentales");
-  if(!sheet) sheet=ss.insertSheet("MatrizPermisosDocumentales");
-  if(sheet.getLastRow()===0) sheet.appendRow(DOCUMENT_PERMISSION_RULE_HEADERS_.slice());
+  if(!sheet){try{sheet=ss.insertSheet("MatrizPermisosDocumentales");}catch(error){sheet=ss.getSheetByName("MatrizPermisosDocumentales");if(!sheet)throw error;}}
+  if(sheet.getLastRow()===0)sheet.getRange(1,1,1,DOCUMENT_PERMISSION_RULE_HEADERS_.length).setValues([DOCUMENT_PERMISSION_RULE_HEADERS_.slice()]);
   var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_RULE_HEADERS_.length).getValues()[0].map(String);
-  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_RULE_HEADERS_)) throw new Error("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_RULE_HEADERS_))throw new Error("DOCUMENT_PERMISSION_MATRIX_SCHEMA_MISMATCH");
   return sheet;
 }
 function ensureDocumentPermissionAuditSheet_(ss) {
   var sheet=ss.getSheetByName("HistorialPermisosDocumentales");
-  if(!sheet) sheet=ss.insertSheet("HistorialPermisosDocumentales");
-  if(sheet.getLastRow()===0) sheet.appendRow(DOCUMENT_PERMISSION_AUDIT_HEADERS_.slice());
+  if(!sheet){try{sheet=ss.insertSheet("HistorialPermisosDocumentales");}catch(error){sheet=ss.getSheetByName("HistorialPermisosDocumentales");if(!sheet)throw error;}}
+  if(sheet.getLastRow()===0)sheet.getRange(1,1,1,DOCUMENT_PERMISSION_AUDIT_HEADERS_.length).setValues([DOCUMENT_PERMISSION_AUDIT_HEADERS_.slice()]);
   var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_AUDIT_HEADERS_.length).getValues()[0].map(String);
-  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_AUDIT_HEADERS_)) throw new Error("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
+  if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_AUDIT_HEADERS_))throw new Error("DOCUMENT_PERMISSION_AUDIT_SCHEMA_MISMATCH");
   return sheet;
+}
+function findDocumentPermissionConfigRow_(sheet,institutionId,key){
+  if(!sheet)return 0;var rows=sheet.getDataRange().getValues(),tenant=String(institutionId||"").trim(),configKey=String(key||"").trim();
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===tenant&&String(rows[i][1]||"").trim()===configKey)return i+1;
+  return 0;
+}
+function findDocumentPermissionMatrixRowById_(sheet,ruleId,institutionId){
+  if(!sheet)return 0;var rows=sheet.getDataRange().getValues(),id=String(ruleId||"").trim(),tenant=String(institutionId||"").trim();
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===id&&String(rows[i][1]||"").trim()===tenant)return i+1;
+  return 0;
+}
+function findDocumentPermissionAuditRowById_(sheet,auditId,institutionId){
+  if(!sheet)return 0;var rows=sheet.getDataRange().getValues(),id=String(auditId||"").trim(),tenant=String(institutionId||"").trim();
+  for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===id&&String(rows[i][2]||"").trim()===tenant)return i+1;
+  return 0;
 }
 function getDocumentPermissionConfigValue_(ss,institutionId,key) {
   var tenant=String(institutionId||"").trim(),configKey=String(key||"").trim();
@@ -24964,17 +24979,17 @@ function getDocumentPermissionConfigValue_(ss,institutionId,key) {
 }
 function setDocumentPermissionConfigValue_(ss,institutionId,key,value,actorId) {
   var sheet=ss.getSheetByName("ConfiguracionInstitucional");
-  if(!sheet)sheet=ss.insertSheet("ConfiguracionInstitucional");
-  if(sheet.getLastRow()===0)sheet.appendRow(DOCUMENT_PERMISSION_CONFIG_HEADERS_.slice());
+  if(!sheet){try{sheet=ss.insertSheet("ConfiguracionInstitucional");}catch(error){sheet=ss.getSheetByName("ConfiguracionInstitucional");if(!sheet)throw error;}}
+  if(sheet.getLastRow()===0)sheet.getRange(1,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).setValues([DOCUMENT_PERMISSION_CONFIG_HEADERS_.slice()]);
   var headers=sheet.getRange(1,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0].map(String);
   if(JSON.stringify(headers)!==JSON.stringify(DOCUMENT_PERMISSION_CONFIG_HEADERS_))throw new Error("DOCUMENT_PERMISSION_CONFIG_SCHEMA_MISMATCH");
   var rows=sheet.getDataRange().getValues(),matches=[];
   for(var i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===String(institutionId).trim()&&String(rows[i][1]||"").trim()===String(key).trim())matches.push(i+1);
   if(matches.length>1)throw new Error("DOCUMENT_PERMISSION_CONFIG_AMBIGUOUS");
-  var now=new Date().toISOString(),previous=matches.length?sheet.getRange(matches[0],1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0]:null;
-  if(matches.length)sheet.getRange(matches[0],3,1,3).setValues([[String(value),String(actorId),now]]);
-  else sheet.appendRow([String(institutionId),String(key),String(value),String(actorId),now]);
-  return {sheet:sheet,rowNumber:matches.length?matches[0]:sheet.getLastRow(),inserted:!matches.length,previous:previous};
+  var now=new Date().toISOString(),previous=matches.length?sheet.getRange(matches[0],1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).getValues()[0]:null,rowNumber=matches.length?matches[0]:0;
+  if(matches.length)sheet.getRange(rowNumber,3,1,3).setValues([[String(value),String(actorId),now]]);
+  else{sheet.appendRow([String(institutionId),String(key),String(value),String(actorId),now]);rowNumber=findDocumentPermissionConfigRow_(sheet,institutionId,key);if(!rowNumber)throw new Error("DOCUMENT_PERMISSION_CONFIG_WRITE_FAILED");}
+  return {sheet:sheet,rowNumber:rowNumber,inserted:!matches.length,previous:previous,institutionId:String(institutionId),key:String(key)};
 }
 function getDocumentPermissionPolicy_(ss,institutionId) {
   var config=getDocumentPermissionConfigValue_(ss,institutionId,DOCUMENT_PERMISSION_POLICY_KEY_);
@@ -25064,17 +25079,18 @@ function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffec
 
 function migrateDocumentPermissionMatrixForService_(auth,service,actionMap,permissionAliases,dynamicPermissionResolver){
   if(!auth||auth.authorized!==true)return {status:"error",code:"DOCUMENT_PERMISSION_ADMIN_REQUIRED"};
-  var lock=null,locked=false,sheet=null,auditSheet=null,addedRows=[],auditRow=0,configWrite=null;
+  var lock=null,locked=false,sheet=null,auditSheet=null,addedRuleIds=[],auditId="",configWrite=null,markerKey=DOCUMENT_PERMISSION_MIGRATION_PREFIX_+service+"_V1";
   try{
-    lock=LockService.getScriptLock();lock.waitLock(10000);locked=true;var ss=SpreadsheetApp.openById(SPREADSHEET_ID),markerKey=DOCUMENT_PERMISSION_MIGRATION_PREFIX_+service+"_V1";
-    var marker=getDocumentPermissionConfigValue_(ss,auth.institutionId,markerKey);if(!marker||marker.status!=="success")throw new Error(marker&&marker.code||"DOCUMENT_PERMISSION_MIGRATION_STATE_UNAVAILABLE");
+    lock=LockService.getScriptLock();lock.waitLock(10000);locked=true;
+    var ss=SpreadsheetApp.openById(SPREADSHEET_ID),marker=getDocumentPermissionConfigValue_(ss,auth.institutionId,markerKey);
+    if(!marker||marker.status!=="success")throw new Error(marker&&marker.code||"DOCUMENT_PERMISSION_MIGRATION_STATE_UNAVAILABLE");
     if(marker.value==="COMPLETADA")return {status:"success",idempotent:true,service:service,created:0};
     sheet=ensureDocumentPermissionMatrixSheet_(ss);var values=sheet.getDataRange().getValues(),now=new Date().toISOString(),created=0,existing={};
     values.slice(1).forEach(function(row){var key=[String(row[1]||""),normalizeDocumentPermissionValue_(row[2]),String(row[3]||""),String(row[4]||"*"),normalizeDocumentPermissionValue_(row[5]),String(row[6]||"*"),String(row[7]||"*"),String(row[8]||"*"),String(row[9]||"*"),String(row[10]||"*")].join("|");existing[key]=true;});
     function addRule(role,operation,permissionAction){
       var key=[auth.institutionId,service,role,"*",operation,"*","*","*","*","*"].join("|");if(existing[key])return;
       var ruleId=Utilities.getUuid();sheet.appendRow([ruleId,auth.institutionId,service,role,"*",operation,"*","*","*","*","*","ALLOW","MIGRATED_RBAC",false,"[]",now,"","Migrado desde permiso RBAC "+permissionAction+"; revisar restricciones específicas.","ACTIVA",auth.actor,now,auth.actor,now,"",""]);
-      existing[key]=true;addedRows.push(sheet.getLastRow());created++;
+      existing[key]=true;addedRuleIds.push(ruleId);created++;
     }
     Object.keys(ROLE_PERMISSIONS||{}).forEach(function(role){
       var allowedActions=Array.isArray(ROLE_PERMISSIONS[role])?ROLE_PERMISSIONS[role]:[];
@@ -25086,18 +25102,21 @@ function migrateDocumentPermissionMatrixForService_(auth,service,actionMap,permi
         (actionMap[action]||[]).forEach(function(op){addRule(role,op,permissionAction);});
       });
     });
-    auditSheet=ensureDocumentPermissionAuditSheet_(ss);auditSheet.appendRow([Utilities.getUuid(),"",auth.institutionId,service,"MIGRATE_LEGACY",auth.actor,auth.role,"*","*","*","*","*","*","*","*","","ALLOW","Migración RBAC completada; reglas creadas: "+created,"",now]);auditRow=auditSheet.getLastRow();
+    auditSheet=ensureDocumentPermissionAuditSheet_(ss);var auditRecord=[Utilities.getUuid(),"",auth.institutionId,service,"MIGRATE_LEGACY",auth.actor,auth.role,"*","*","*","*","*","*","*","*","","ALLOW","Migración RBAC completada; reglas creadas: "+created,"",now];
+    auditId=String(auditRecord[0]);auditSheet.appendRow(auditRecord);
+    if(!findDocumentPermissionAuditRowById_(auditSheet,auditId,auth.institutionId))throw new Error("DOCUMENT_PERMISSION_AUDIT_WRITE_FAILED");
     configWrite=setDocumentPermissionConfigValue_(ss,auth.institutionId,markerKey,"COMPLETADA",auth.actor);
     if(incrementSecurityVersionLocked_("DOCUMENT_PERMISSION_MATRIX",auth.actor)===false)throw new Error("SECURITY_VERSION_INVALIDATION_FAILED");
     return {status:"success",service:service,created:created,migrationKey:markerKey};
   }catch(error){
-    try{if(configWrite&&configWrite.sheet){if(configWrite.inserted)configWrite.sheet.deleteRow(configWrite.rowNumber);else if(configWrite.previous)configWrite.sheet.getRange(configWrite.rowNumber,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).setValues([configWrite.previous]);}
-      if(auditRow&&auditSheet)auditSheet.deleteRow(auditRow);if(sheet)addedRows.reverse().forEach(function(rowNumber){sheet.deleteRow(rowNumber);});}
-    catch(_){return {status:"error",code:"DOCUMENT_PERMISSION_MIGRATION_COMPENSATION_REQUIRED"};}
+    try{
+      if(configWrite&&configWrite.sheet){var configRow=findDocumentPermissionConfigRow_(configWrite.sheet,auth.institutionId,markerKey);if(configWrite.inserted){if(configRow)configWrite.sheet.deleteRow(configRow);}else if(configWrite.previous&&configRow)configWrite.sheet.getRange(configRow,1,1,DOCUMENT_PERMISSION_CONFIG_HEADERS_.length).setValues([configWrite.previous]);}
+      if(auditId&&auditSheet){var auditRow=findDocumentPermissionAuditRowById_(auditSheet,auditId,auth.institutionId);if(auditRow)auditSheet.deleteRow(auditRow);}
+      if(sheet&&addedRuleIds.length){var rows=addedRuleIds.map(function(id){return findDocumentPermissionMatrixRowById_(sheet,id,auth.institutionId);}).filter(function(row){return row>0;}).sort(function(a,b){return b-a;});rows.forEach(function(row){sheet.deleteRow(row);});}
+    }catch(_){return {status:"error",code:"DOCUMENT_PERMISSION_MIGRATION_COMPENSATION_REQUIRED"};}
     return {status:"error",code:error.message||"DOCUMENT_PERMISSION_MIGRATION_FAILED"};
   }finally{if(locked&&lock)try{lock.releaseLock();}catch(_){}}
 }
-
 function migrateLegacyDocumentPermissionMatrix(payload) {
   var actor = getVerifiedAcademicIdentity_(payload);
   if (!actor || actor.authorized !== true || ["Administrador","Director"].indexOf(String(actor.role || "")) === -1) return { status:"error", code:"DOCUMENT_PERMISSION_ADMIN_REQUIRED" };
