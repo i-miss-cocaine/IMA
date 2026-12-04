@@ -58,7 +58,9 @@ const newsRows = [
   ["N-8B","2026-12-04","07:00","Octavo B","B","","General","8","B","","","Activa"],
   ["N-OFF","2026-12-04","06:00","Inactiva","X","","General","Todos","Todas","","","Inactiva"],
   ["N-OLD","2026-12-04","05:00","Vencida","X","","General","Todos","Todas","","2026-12-03","Activa"],
-  ["N-BAD","2026-12-04","04:00","Fecha inválida","X","","General","Todos","Todas","no-es-fecha","","Activa"]
+  ["N-BAD","2026-12-04","04:00","Fecha inválida","X","","General","Todos","Todas","no-es-fecha","","Activa"],
+  ["N-ALL-STUDENTS","2026-12-04","03:00","Solo estudiantes","X","","General","Todos los estudiantes","Todas las secciones","","","Activa"],
+  ["N-BAD-PUB","fecha-invalida","02:00","Publicación inválida","X","","General","Todos","Todas","","","Activa"]
 ];
 test("getNews anónimo solo devuelve noticias generales, activas y vigentes", () => {
   const h = makeNewsHarness("NO_ACCESS", [], newsRows);
@@ -81,6 +83,7 @@ test("Director conserva acceso privilegiado solo cuando su rol verificado lo per
   assert.equal(normal.data.some(item => item.noticiaId === "N-OFF"), false);
   assert.equal(all.data.some(item => item.noticiaId === "N-OFF"), true);
   assert.equal(all.data.some(item => item.noticiaId === "N-BAD"), false);
+  assert.equal(all.data.some(item => item.noticiaId === "N-BAD-PUB"), false);
 });
 test("getNews falla cerrado cuando no puede resolver el contexto autenticado", () => {
   const h = makeNewsHarness("Profesor", null, newsRows);
@@ -325,4 +328,33 @@ test("la reserva idempotente falla cerrado si el lock no está disponible y recu
   h.cache.put(key, JSON.stringify({ signatureVersion:2, signature, state:"PROCESSING", startedAt:Date.now()-600001 }), 900);
   assert.equal(h.context.checkAndRegisterIdempotencyKey("write", payload), null);
   assert.ok(JSON.parse(h.cache.get(key)).startedAt > Date.now()-1000);
+});
+
+
+test("getNews anónimo no trata 'Todos los estudiantes' como audiencia general", () => {
+  const h = makeNewsHarness("NO_ACCESS", [], newsRows);
+  const result = h.getNews({});
+  const ids = Array.from(result.data, item => item.noticiaId);
+  assert.equal(ids.includes("N-ALL-STUDENTS"), false);
+  assert.equal(ids.includes("N-BAD-PUB"), false);
+});
+
+
+test("reviewAbsenceJustification revalida el identificador verificado del actor bajo lock", () => {
+  let idReads = 0, lockReleases = 0, spreadsheetCalls = 0;
+  const payload = { solicitudId:"ABS-2", nuevoEstado:"Rechazada" };
+  Object.defineProperty(payload, "_verifiedUserId", { get:() => (++idReads === 1 ? "DIR-1" : "DIR-2") });
+  const context = {
+    getUserVerifiedRole:() => "Director",
+    validateRolePermission:() => ({ authorized:true }),
+    LockService:{ getScriptLock:() => ({ waitLock:() => {}, releaseLock:() => { lockReleases++; } }) },
+    SpreadsheetApp:{ openById:() => { spreadsheetCalls++; throw new Error("No debe abrirse tras cambio de actor"); } },
+    logStructuredEvent:() => {}
+  };
+  vm.runInNewContext(extract("reviewAbsenceJustification"), context);
+  const result = context.reviewAbsenceJustification(payload);
+  assert.equal(result.code, "SESSION_CHANGED");
+  assert.equal(idReads, 2);
+  assert.equal(spreadsheetCalls, 0);
+  assert.equal(lockReleases, 1);
 });

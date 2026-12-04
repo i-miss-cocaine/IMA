@@ -12892,8 +12892,8 @@ function getNews(payload) {
   function isGeneralAudience(value, fallback) {
     var normalized = String(value === null || value === undefined || value === "" ? fallback : value)
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "");
-    return !normalized || ["todos","todas","general","todalacomunidad"].indexOf(normalized) !== -1 ||
-      normalized.indexOf("todoslos") === 0 || normalized.indexOf("todaslas") === 0;
+    return !normalized || ["todos","todas","general","todalacomunidad","todoslosusuarios",
+      "todalainstitucion","publico","public"].indexOf(normalized) !== -1;
   }
   try {
     var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -12907,8 +12907,9 @@ function getNews(payload) {
     var noticias = [];
     for (var i = 1; i < rows.length; i++) {
       var row = rows[i] || [];
+      var publishedDate = dateKey(row[1]);
       var startDate = dateKey(row[9]), endDate = dateKey(row[10]);
-      if (startDate === null || endDate === null || (startDate && endDate && endDate < startDate)) continue;
+      if (!publishedDate || startDate === null || endDate === null || (startDate && endDate && endDate < startDate)) continue;
       var estado = String(row[11] || "Activa").trim();
       if (!includeAll && estado.toLowerCase() !== "activa") continue;
       if (!includeAll && ((startDate && startDate > today) || (endDate && endDate < today))) continue;
@@ -12922,7 +12923,7 @@ function getNews(payload) {
       var rowCategory = row[6] || "General";
       if (categoria && categoria.toLowerCase() !== "todas" && String(rowCategory).trim().toLowerCase() !== categoria.toLowerCase()) continue;
       noticias.push({
-        noticiaId:row[0] || ("NWS-" + row[1]), fecha:row[1], hora:row[2], titulo:row[3],
+        noticiaId:row[0] || ("NWS-" + publishedDate), fecha:publishedDate, hora:row[2], titulo:row[3],
         contenido:row[4], imagenUrl:row[5], categoria:rowCategory,
         gradoAudiencia:gradoAudiencia, seccionAudiencia:seccionAudiencia,
         fechaInicio:startDate || "", fechaFin:endDate || "", estado:estado
