@@ -1,0 +1,88 @@
+- backend/academic-service/Code.gs SHA df87a2eea9f0ef79d0b966d03fd5bbe432003df5; teacher-dashboard.html SHA cbb9e6a272a7d8ad33f99727303305d950533e71; js/teacher.js SHA c475fce5afcd28fca23e7b64398ad32b17773746; js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; tests/regression/academic-grading-suite.js SHA a22cb3ef376fe09e65c1b17c2f4f5125290bfba6; ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff.
+- Auditoria.txt SHA previo ba4972138dd96ada8d85a8aecd40f61c805e00f6; MapaDependencias.md SHA previo 979a1e2526f1a964a27a12197ae89dac45922e50; AUDITORIA_COMPLETADAS_PLAN.md SHA previo e876ffbcdba3ff28a5cb6f3f48a67bdaeb126e25; Contexto_personal.txt SHA previo b0bd7c62fcb4d15b09c7cdd0579493b3b3e6108f.
+- Hallazgo nuevo AUD-NG-243; se amplían AUD-NG-001 (autenticación/roles), AUD-NG-236 (calendario y conflictos), AUD-NG-237 (UI docente) y AUD-NG-238 (resolución/reprogramación). TASK-560..TASK-568 verificados ausentes antes de asignar en Auditoria.txt, MapaDependencias.md, Plan, Contexto, completadas.md y blob de Pendientes.md.
+- **Puntos inspeccionados:** getOrCreateSheet (84-155), ROLE_PERMISSIONS (168-265), dispatcher (796-826), rescheduleCancelledSession (2615-2689), createSessionException (2692-2725), getPendingSessionRecoveries (2728-2756), recordClassSessionOutcome (2759-2795), getTeachingHoursSummary (2798+), getAcademicCalendar (6616-6644), createCalendarEvent (6651-6715), getClassSchedules (6718-6770), createClassSchedule (6900-6990), deleteClassSchedule (6992-7005), checkScheduleConflict (7493-7585+), getIndividualCalendar (7925-7983), getStudentSchedule (7986-8082); js/teacher.js 1707-1754; js/api.js 11-60; teacher-dashboard.html búsqueda integral; suite regression y ChangesLogs.
+- **Qué se buscaba:** validar excepciones individuales/series, impacto en recurrencia, calendario efectivo, recursos, historial, deduplicación, autenticación y experiencia docente.
+- **Hallazgos principales:** falta esquema de ExcepcionesSesiones; excepción almacenada pero no aplicada; ausencia de operación de serie; recuperación no persiste horas/aula ni vínculo formal; calendarios/horarios ignoran excepciones; filtros de fecha ausentes y contrato student schedule inconsistente; recursos no se liberan/reservan; falta idempotencia; modal y formulario HTML ausentes pese a ChangesLogs; token ausente y RBAC parcial; suite sin pruebas específicas.
+- **Criterios:** CA-F7-51/52/53/55/56 NO CUMPLE; CA-F7-54 PARCIAL.
+- **Tareas derivadas:** TASK-560..TASK-568; todas Pendientes, con criterios de aceptación en el informe individual.
+- **Pruebas ejecutadas:** inspección estática/manual, comparación de contratos e índices, flujos de datos, RBAC, dispatcher, referencias DOM/JS, cobertura de suite, ChangesLogs, SHA Git y comparación de ramas.
+- **No ejecutadas:** Apps Script runtime, HTTP/OAuth, navegador, Sheets/Drive productivas, concurrencia real, fallos inyectados, rollback y E2E. No se ejecutó suite Node por falta de entorno aislado verificado.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F7-IMP-08.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Archivos sin cambios:** backend/academic-service/Code.gs; teacher-dashboard.html; js/teacher.js; js/api.js; tests/*; ChangesLogs.txt; completadas.md; Pendientes.md; METODOLOGIA_DESARROLLO.md; README; manifest.json; rama base.
+- **Bloqueos:** ninguno para auditoría documental; falta validación de runtime y ejecución de TASK-560..TASK-568 por el rol de desarrollo.
+- **Commit de cierre:** un único commit con los cinco documentos; SHA final se verificará consultando HEAD después de publicar, sin autorreferenciarlo en el checkpoint.
+- **Punto de reanudación:** abrir completadas.md en TAREA-F7-IMP-09; comprobar informe individual/historial; auditar versiones, diff, restauración, atomicidad y alcance de publicación; no implementar durante auditoría.
+===============================================================================
+
+===============================================================================
+## C1.241 - Auditoría TAREA-F7-IMP-09
+
+- **ID de sesión:** IMA-AUDIT-20261108-0018Z (identificador operativo, no ID nativo de ChatGPT).
+- **Estado:** sesión cerrada tras publicación y verificación.
+- **Checkpoint inicial de esta sesión:** C1.240. **Checkpoint de cierre:** C1.241.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Archivo de contexto:** AUDITORIAS/Contexto_personal.txt.
+- **Rama base protegida:** NG_beta_0.0.0.1; HEAD verificado 44d9891132332e692dbe2ba8602b41f50a508a59.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** c5adab367178ac3bb0a7b1393b61e4b15c5b12a5, commit C1.240 `audit: verify F7-IMP-08 session exceptions and calendar integration (C1.240)`.
+- **Árbol de partida:** se consultó por GitHub al preparar el commit de cierre.
+- **Última tarea auditada:** TAREA-F7-IMP-09; dictamen NO CUMPLE; marca [X] histórica preservada.
+- **Tarea en curso al cierre:** ninguna.
+- **Siguiente tarea exacta:** TAREA-F7-IMP-10, fortalecer las notificaciones y la trazabilidad de cambios académicos.
+- **Lote:** Fase 7, planificación académica, horarios y recursos.
+
+### Evidencia y respaldos
+- completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; TAREA-F7-IMP-09 marcada [X], CA-F7-57..62. No se modifica.
+- Informe individual AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F7-IMP-09.md: no existía; creado en esta iteración.
+- Origen AUDITORIA_FASE_7_PLANIFICACION_HORARIOS_RECURSOS.md: ausente tanto en raíz como en AUDITORIAS; se omite ese documento, no la auditoría de la tarea.
+- Pendientes.md: lectura ordinaria vacía; blob Git SHA 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c recuperado por continuidad previa: 1.782.094 caracteres; no contiene TAREA-F7-IMP-09 ni TASK-569..TASK-576. No se modifica ni se usa como fuente operativa.
+- backend/academic-service/Code.gs SHA df87a2eea9f0ef79d0b966d03fd5bbe432003df5; teacher-dashboard.html SHA cbb9e6a272a7d8ad33f99727303305d950533e71; js/teacher.js SHA c475fce5afcd28fca23e7b64398ad32b17773746; js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; tests/regression/academic-grading-suite.js SHA a22cb3ef376fe09e65c1b17c2f4f5125290bfba6; backend/developer-service/Code.gs SHA 8aa4bac67cfe5c8c54da51a0784a56fef633e412; ChangesLogs.txt SHA 5b5cff1926b73a05d1b92087a7bf4b2db75326ff; METODOLOGIA_DESARROLLO.md SHA cf796728bb384a32537392df2f9c72a339fa03ee.
+- Auditoria.txt SHA previo 542b0885bc06ca5bf6c04203e65005cab3b2516f; MapaDependencias.md SHA previo a0435ef6d561679844dcfa7eb4c5d7b05b34754e; AUDITORIA_COMPLETADAS_PLAN.md SHA previo 8e002c7132f8f28a80c39af439686e3bb7a4dbc0; Contexto_personal.txt SHA previo c4ba0e4a7008b2390ec7e5f9c3314f47a089fecd.
+- Hallazgo nuevo AUD-NG-244; relaciones con AUD-NG-001 (token/identidad), AUD-NG-236 (conflictos), AUD-NG-237 (UI), AUD-NG-243 (integridad histórica). TASK-569..576 verificados ausentes antes de asignar en Auditoria.txt, MapaDependencias.md, Plan, Contexto, completadas.md, ChangesLogs.txt y blob consultado de Pendientes.md. TASK-567 existente se amplía, sin duplicarlo.
+- **Funciones/rangos inspeccionados:** getOrCreateSheet (84-155), ROLE_PERMISSIONS (168-265), verifySessionToken (401-460 aprox.), validateRolePermission (524-585 aprox.), doPost (671+), createClassSchedule (6900-6990), deleteClassSchedule (6992-7005), publishClassSchedules (7008-7117), getScheduleVersions (7119-7144), compareScheduleVersions (7145-7223), restoreScheduleVersion (7224-7305 aprox.), checkScheduleConflict (7493-7585+), runConcurrencyAndConsistencySuite (3296+), runAcademicPlanningRegressionSuite (14109+); teacher.js (1598-1688); api.js (11-60); teacher-dashboard.html completo; tests/regression/academic-grading-suite.js completo; developer-service Code.gs completo; ChangesLogs entrada TAREA-F7-IMP-09 aprox. línea 2343.
+- **Qué se buscaba:** versiones históricas completas, autor/fecha/motivo, diff entre dos versiones, aislamiento de borradores, publicación, restauración autorizada, conflictos, preservación de cambios posteriores y trazabilidad.
+- **Hallazgos principales:** hoja VersionesHorarios sin cabecera y primera versión descartada por lectores; snapshots no acotados correctamente a año/oferta; fallo al guardar snapshot no bloquea publicación; borrador sobreescribe fila activa; modificaciones/desactivaciones activas no versionan; diff UI muestra solo contadores; UI HTML ausente; compare acepta silenciosamente ID B inexistente/JSON corrupto como vacío; restore no tiene lock/OCC, sobrescribe datos posteriores coincidentes, no actualiza timestamp y snapshot de resultado incompleto; bitácora sin detalle por campo; fetchApi no transmite token exigido por RBAC; suites no cubren F7-IMP-09.
+- **Criterios:** CA-F7-57 PARCIAL; CA-F7-58 NO CUMPLE; CA-F7-59 PARCIAL; CA-F7-60 PARCIAL; CA-F7-61 NO CUMPLE; CA-F7-62 PARCIAL.
+- **Tareas derivadas:** TASK-569..TASK-576, todas Pendientes, descritas con aceptación en informe individual. TASK-567 ampliada para token y actor verificado de endpoints de versiones.
+- **Pruebas ejecutadas:** inspección estática/manual de funciones, flujos, esquemas, referencias DOM/API, roles, registros históricos, suites, SHAs y rama.
+- **No ejecutadas:** Apps Script runtime, HTTP/OAuth, navegador, Sheets/Drive productivas, concurrencia real, restauración con datos, rollback, E2E y suite Node.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F7-IMP-09.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Archivos sin cambios:** backend/academic-service/Code.gs; teacher-dashboard.html; js/teacher.js; js/api.js; tests/*; backend/developer-service/Code.gs; ChangesLogs.txt; completadas.md; Pendientes.md; METODOLOGIA_DESARROLLO.md; rama base.
+- **Bloqueos:** ninguno para auditoría documental; faltan las tareas correctivas y un entorno aislado para validar runtime.
+- **Commit de cierre:** el único commit que contiene este checkpoint y los documentos de auditoría; su SHA se consulta después de publicar y se informa externamente, sin autorreferenciarlo.
+- **Punto de reanudación:** abrir completadas.md en TAREA-F7-IMP-10; comprobar informe individual y origen; auditar user-service y academic-service, notificaciones, destinatarios, deduplicación, estados de entrega, reintentos, aislamiento de fallos, permisos, datos sensibles y trazabilidad; no implementar durante auditoría.
+- **Hora UTC de cierre:** se registra en el timestamp del commit final de GitHub.
+- **Estado final:** sesión cerrada.
+===============================================================================
+
+
+===============================================================================
+## C1.242 - Checkpoint de cierre: auditoría TAREA-F7-IMP-10 (2026-11-08)
+
+- **ID de sesión operativo:** IMA-AUDIT-20261108-0037Z (identificador documental, no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.241. **Checkpoint de cierre:** C1.242.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **Rama base protegida:** NG_beta_0.0.0.1.
+- **HEAD de partida:** f1f55f3b3bc89cc15d32ae3d9eac3fddc1511a21.
+- **Árbol de partida:** 2650bc4d921a3de611a691e6f72a8c7c49d7933b.
+- **HEAD base:** 44d9891132332e692dbe2ba8602b41f50a508a59; 309 commits adelante y 0 detrás al inicio.
+- **Tarea auditada:** TAREA-F7-IMP-10; dictamen NO CUMPLE; marca [X] histórica preservada.
+- **Criterios:** CA-F7-63 NO CUMPLE; CA-F7-64 PARCIAL; CA-F7-65 NO CUMPLE; CA-F7-66 PARCIAL; CA-F7-67 NO CUMPLE; CA-F7-68 NO CUMPLE.
+- **Informe individual:** AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F7-IMP-10.md, ausente antes de esta iteración; creado.
+- **Documento de origen citado:** AUDITORIA_FASE_7_PLANIFICACION_HORARIOS_RECURSOS.md ausente tanto en raíz como en AUDITORIAS; se omite ese documento, no la auditoría.
+- **Hallazgo nuevo:** AUD-NG-245; relacionado con AUD-NG-001, AUD-NG-236, AUD-NG-237, AUD-NG-243 y AUD-NG-244.
+- **Tareas derivadas:** TASK-577..TASK-583; todas Pendientes y definidas con alcance/aceptación en el informe individual. TASK-567 existente se amplía para token/identidad verificada de la consulta de historial.
+- **Evidencia principal:** dispatcher USER no conectado al ciclo académico; createClassSchedule registra solo docente mediante fila directa y marca Entregado; cancelación/publicación no notifican; recipients incompletos; clave no única por evento y deduplicación no atómica; reintentos sin lock/backoff/contador; BandejaNotificaciones tiene contrato de 9 columnas en helper USER frente a 12 en escritura; helper ACADEMIC no define cabecera y puede dejar la primera notificación en fila 1; BitacoraNotificaciones no existe; HistorialCambiosEntidad usa esquemas incompatibles en ambos servicios; no se registran cambios de horario en ese historial; Secretaría no tiene permisos de consulta/despacho y la UI no invoca el controlador; fetchApi no transmite token; pruebas específicas ausentes.
+- **Respaldos documentales previos:** completadas.md f57f1aef832e81e44fc4f7ec36a852d50e464676; Pendientes.md blob 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c (1.782.094 caracteres, 20.182 líneas); metodología cf796728bb384a32537392df2f9c72a339fa03ee; ChangesLogs.txt 5b5cff1926b73a05d1b92087a7bf4b2db75326ff.
+- **Respaldos de código/UI/pruebas:** backend/user-service/Code.gs 12079dd410aa6d8afbce55a4bc62a79dea605f9f; backend/academic-service/Code.gs df87a2eea9f0ef79d0b966d03fd5bbe432003df5; js/secretary.js 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; js/teacher.js c475fce5afcd28fca23e7b64398ad32b17773746; js/api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; js/config.js 49ef90807e5b9dfe1379f76d66efdb4ccd2b6cdc; dashboard-secretaria.html fa0d8c23aace24a6acab2d4956398a7f5e1309b8; teacher-dashboard.html cbb9e6a272a7d8ad33f99727303305d950533e71; academic-grading-suite.js a22cb3ef376fe09e65c1b17c2f4f5125290bfba6; modular-dashboard-suite.js 0495e1d526a872c33310935a003a83d924d34683.
+- **Respaldos de auditoría antes de esta iteración:** Auditoria.txt bfc4ca52cd7770985b944bd3175fc055c53e5f9d; MapaDependencias.md 8bb80346b689c734ec258cb826cc71ac0b124f51; AUDITORIA_COMPLETADAS_PLAN.md 6340c06f2a2abd1b76c50ff72cc44da6d5e81855; Contexto_personal.txt 42afdc03b02af03e25b420a349b395fbb82a7b74.
+- **Puntos inspeccionados:** USER getOrCreateSheet (línea 889), ROLE_PERMISSIONS (926+), getUserVerifiedRole (1146), validateRolePermission (1253), doPost (1351), recordEntityChangeLog (2715), retryFailedNotificationsQueue (4761), sendMultiChannelNotification (4818), dispatchScheduleChangeNotifications (8858), getScheduleChangeNotificationLogs (8897); ACADEMIC ROLE_PERMISSIONS (168+), validateRolePermission (524), doPost (671), recordEntityChangeLog (1568), createClassSchedule (6900), deleteClassSchedule (6992), publishClassSchedules (7008+); js/api.js fetchApi (línea 11); js/secretary.js historial (1075); dashboard-secretaria.html script (317); teacher.js/teacher-dashboard.html sin referencias; pruebas academic-grading-suite.js (77) y modular-dashboard-suite.js.
+- **Pruebas ejecutadas:** inspección estática/manual de contratos, roles, autenticación, flujos, hojas compartidas, historial, UI, API, ChangeLogs, suites y SHAs; comparación Git.
+- **No ejecutadas:** Apps Script runtime, MailApp/proveedor real, HTTP/OAuth, navegador, Sheets productivas, concurrencia real, fallos inyectados, reintentos E2E ni suite Node.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F7-IMP-10.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Archivos sin cambios:** backend/user-service/Code.gs; backend/academic-service/Code.gs; js/secretary.js; js/teacher.js; js/api.js; js/config.js; dashboard-secretaria.html; teacher-dashboard.html; tests/*; ChangesLogs.txt; completadas.md; Pendientes.md; METODOLOGIA_DESARROLLO.md; rama base.
