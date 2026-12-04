@@ -1,0 +1,117 @@
+- **No ejecutadas:** pruebas de código/runtime/E2E; esta iteración solo corrige clasificación documental.
+- **Siguiente tarea:** PLAN-IMA-003 / PM-00.3 — triage manual de los 35 registros PM-00, empezando por TASK-637, TASK-638 y TASK-639.
+- **Próxima acción reproducible:** revisar el inventario de archivos y mapa de dependencias frente al árbol Git; confirmar si TASK-637/638/639 ya están implementadas y cuáles son los vacíos reales; resolver encabezados y ampliaciones antes de iniciar PM-01.
+- **Commit de cierre:** el commit único que contiene este checkpoint y la corrección del plan; SHA final se confirmará consultando HEAD después de publicar.
+===============================================================================
+
+
+
+===============================================================================
+## C1.280 — Actualización de normas para tareas derivadas de auditoría (2026-11-09)
+
+- **ID de sesión operativo:** IMA-NORMS-20261109-0157Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Estado de sesión:** abierta al preparar este checkpoint; se cerrará al verificar el commit.
+- **Checkpoint inicial de sesión:** C1.279. **Checkpoint de cierre:** C1.280.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 560c940d64b7a46191a2ad2605035d9334008db7.
+- **Rama base protegida:** no se modificó; su tip no se consultó en esta iteración documental.
+- **Fase metodológica:** actualización de normas / gobierno documental.
+- **Fase del Plan Maestro:** PM-00 — inventario, triage y resolución de dependencias.
+- **Etapa:** PM-00.0 — normalización de la gobernanza documental y trazabilidad de hallazgos.
+- **ID de tarea:** PLAN-IMA-003 (actividad operativa de metodología; no es ID del backlog de producto).
+- **Comentario/contexto:** el usuario indicó que Auditoria.txt, changueslogs.txt y tareas_auditoria.txt deben estar en la raíz; Pendientes.md y completadas.md permanecen en Auditoría/legacy/. Solicitó además que las normas establezcan que los hallazgos de auditoría se registren como tareas ejecutables en tareas_auditoria.txt.
+- **Fuentes revisadas:** METODOLOGIA_DESARROLLO.md (blob 87953370fb6735cd25386e3cc2dfcd9d8521dd0b); Auditoría/Contexto_personal.txt (blob 71ff2a3b9146a378b515431b1043889ba4318fe4; checkpoint final C1.279); Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md (blob 298d167fb1a6921d0b80a867bdb2239fe6dcd972); árbol Git de la rama en HEAD 560c940d64b7a46191a2ad2605035d9334008db7.
+- **Hallazgo normativo:** la metodología anterior indicaba que las tareas vivieran exclusivamente en cada informe y prohibía un registro maestro externo; además refería rutas/nombres anteriores (AUDITORIAS/, ChangesLogs.txt).
+- **Cambio realizado:** la sección 3.4 define tareas_auditoria.txt como registro maestro acumulativo en raíz; la sección 3.11 exige convertir todo hallazgo accionable en tarea ejecutable allí; los informes conservan evidencia y referencias cruzadas por ID; se actualizan el flujo de fases, el procedimiento de seguimiento y las rutas de auditoría a Auditoría/ y los nombres de bitácora vigentes.
+- **Criterio de preservación:** no se eliminan checkpoints anteriores; esta entrada se anexa al final. changueslogs.txt recibe una entrada nueva al final, sin modificar registros previos.
+- **Archivos modificados:** METODOLOGIA_DESARROLLO.md; Auditoría/Contexto_personal.txt; changueslogs.txt.
+- **Archivos revisados sin modificación:** Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md; Auditoria.txt; tareas_auditoria.txt; estructura Auditoría/legacy/.
+- **Pruebas/verificaciones:** comprobación textual de ausencia de las prohibiciones antiguas sobre el registro maestro; verificación de referencias de rutas actualizadas; revisión del diff documental y del árbol resultante.
+- **No ejecutadas:** pruebas de código, runtime Apps Script, navegador, HTTP, despliegues, E2E; no aplican a este cambio normativo.
+- **Siguiente tarea exacta:** revisar referencias internas restantes a rutas/nombres legacy en README, informes y documentación del repositorio, sin modificar contenido histórico salvo actualización de referencias operativas necesarias.
+- **Próxima acción reproducible:** buscar referencias activas a AUDITORIAS/, ChangesLogs.txt y ubicaciones anteriores de los tres registros; distinguir menciones históricas de instrucciones operativas vigentes y actualizar solo las instrucciones vigentes.
+- **Commit de cierre:** el commit único que contiene este checkpoint; SHA final se confirmará externamente consultando HEAD después de publicar.
+===============================================================================
+
+
+===============================================================================
+## C1.281 — Verificación del Plan Maestro y protocolo de continuidad/recuperación (2026-11-09)
+
+- **ID de sesión operativo:** IMA-PLAN-RECOVERY-20261109-0205Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Estado de sesión:** abierta al preparar; se cierra con la publicación verificada de este commit.
+- **Checkpoint inicial:** C1.280. **Checkpoint de cierre:** C1.281.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 2522203e4bac9984bbfa68100497065f9d42edcc.
+- **Fase metodológica:** continuidad, auditoría previa y gobierno documental.
+- **Fase PM:** PM-00 — inventario, triage y dependencias.
+- **Etapa:** verificación del plan rector y robustecimiento del flujo de ejecución.
+- **ID de tarea:** PLAN-IMA-004 (actividad operativa de planificación/metodología; no ID de tarea de producto).
+- **Contexto:** el usuario pidió comprobar que el plan señale orden, ID y ubicación de requisitos; establecer recuperación ante interrupción/corrupción con auditoría de la tarea anterior y registro de tareas derivadas; y crear un prompt reutilizable para ejecutar el plan.
+- **Verificación del plan:** se confirmaron 1.346 filas con IDs únicos distribuidas en PM-00 a PM-09, siete backlogs departamentales presentes y rutas concretas verificadas en el árbol Git. Antes del cambio, la tabla no mostraba la ruta exacta por fila y el algoritmo de orden dentro de fase no estaba suficientemente operacionalizado.
+- **Cambio al plan:** se añade «Orden PM» y «Ruta exacta de requisitos» a las 1.346 filas; se agrupan filas por PM-00 a PM-09; se define selección topológica por dependencias, con desempates por severidad, prioridad, orden local y estabilidad; se preservan los IDs y requisitos originales.
+- **Cambio a metodología:** se añade sección 19 con verificación del último checkpoint, auditoría obligatoria de la tarea anterior, auditoría de la tarea objetivo, conversión de hallazgos en tareas en `tareas_auditoria.txt`, protocolo de preservación/diagnóstico/restauración ante corrupción e interrupción, y reanudación segura.
+- **Criterio de preservación:** no se alteran los siete backlogs fuente ni los requisitos originales; se modifican solo el índice del plan y las normas; el checkpoint se anexa al final y changueslogs.txt recibe entrada nueva al final.
+- **Archivos modificados:** Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md; METODOLOGIA_DESARROLLO.md; Auditoría/Contexto_personal.txt; changueslogs.txt.
+- **Archivos revisados sin modificación:** siete archivos pendientes departamentales; Auditoria.txt; tareas_auditoria.txt; estructura Auditoría/legacy/.
+- **Pruebas/verificaciones:** conteo de 1.346 filas; detección de los 10 valores de fase PM; verificación de existencia de las siete rutas de backlog; comprobación de columna de ruta exacta en cada fila; comprobación de ausencia de duplicación de sección 19; revisión de los cambios documentales y del árbol Git.
+- **No ejecutadas:** pruebas de código, Apps Script runtime, navegador, HTTP, despliegue y E2E; no aplican a la actualización documental.
+- **Siguiente tarea exacta:** PM-00.3 — triage de los 35 registros PM-00, empezando por TASK-637, TASK-638 y TASK-639; primero verificar checkpoint y auditar la última tarea ejecutada según el protocolo de sección 19.
+- **Próxima acción reproducible:** abrir `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, filtrar PM-00; abrir la ruta indicada en cada fila (para TASK-637/638, `pendientes/Contabilidad/Pendientes.md`; para TASK-639, `pendientes/Secretaria/Pendientes.md`); contrastar requisitos, estado real del repositorio, `Auditoría/MapaDependencias.md` e inventario.
+- **Commit de cierre:** el commit único que contiene este checkpoint; SHA final se verificará consultando HEAD tras publicar.
+===============================================================================
+
+
+===============================================================================
+## C1.281 — Verificación del Plan Maestro y protocolo de continuidad/recuperación (2026-11-09)
+
+- **ID de sesión operativo:** IMA-PLAN-RECOVERY-20261109-0205Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Estado de sesión:** cerrada al publicar y verificar este commit.
+- **Checkpoint inicial:** C1.280. **Checkpoint de cierre:** C1.281.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 2522203e4bac9984bbfa68100497065f9d42edcc.
+- **Fase metodológica:** continuidad, auditoría previa y gobierno documental.
+- **Fase PM:** PM-00 — inventario, triage y dependencias.
+- **Etapa:** verificación del plan rector y robustecimiento del flujo de ejecución.
+- **ID de tarea:** PLAN-IMA-004 (actividad operativa de planificación/metodología; no ID de tarea de producto).
+- **Contexto:** el usuario pidió comprobar que el plan señale orden, ID y ubicación de requisitos; establecer recuperación ante interrupción/corrupción con auditoría de la tarea anterior y registro de tareas derivadas; y crear un prompt reutilizable para ejecutar el plan.
+- **Verificación del plan:** se confirmaron 1.346 filas con IDs únicos distribuidas en PM-00 a PM-09, siete backlogs departamentales presentes y rutas concretas verificadas en el árbol Git. Antes del cambio, la tabla no mostraba la ruta exacta por fila y el algoritmo de orden dentro de fase no estaba suficientemente operacionalizado.
+- **Cambio al plan:** versión 1.1; se añade «Orden PM» y «Ruta exacta de requisitos» a las 1.346 filas; se agrupan filas por PM-00 a PM-09; se define selección topológica por dependencias, con desempates por severidad, prioridad, orden local y estabilidad; se preservan los IDs y requisitos originales.
+- **Cambio a metodología:** se añade sección 19 con verificación del último checkpoint, auditoría obligatoria de la tarea anterior, auditoría de la tarea objetivo, conversión de hallazgos en tareas en `tareas_auditoria.txt`, protocolo de preservación/diagnóstico/restauración ante corrupción e interrupción, y reanudación segura. Se eliminó la contradicción que permitía corregir durante la auditoría y se aclaró que el estado de tareas de producto se administra en los backlogs y el plan; `tareas_auditoria.txt` conserva las tareas derivadas de hallazgos.
+- **Criterio de preservación:** no se alteran los siete backlogs fuente ni los requisitos originales; se modifican solo el índice del plan y las normas; el checkpoint se anexa al final y changueslogs.txt recibe entrada nueva al final.
+- **Archivos modificados:** Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md; METODOLOGIA_DESARROLLO.md; Auditoría/Contexto_personal.txt; changueslogs.txt.
+- **Archivos revisados sin modificación:** siete archivos pendientes departamentales; Auditoria.txt; tareas_auditoria.txt; estructura Auditoría/legacy/.
+- **Pruebas/verificaciones:** conteo de 1.346 filas; 1.346 IDs únicos; monotonicidad de PM-00 a PM-09; distribución de filas por departamento (Dirección 145, Secretaría 194, Contabilidad 184, Docente 129, Estudiante 7, Padre 13, Otros 674); verificación de existencia de las siete rutas de backlog; comprobación de columna de ruta exacta en cada fila; comprobación de sección 19 y consistencia entre registro de tareas derivadas y backlog de producto; revisión de cambios documentales y árbol Git.
+- **No ejecutadas:** pruebas de código, Apps Script runtime, navegador, HTTP, despliegue y E2E; no aplican a la actualización documental.
+- **Siguiente tarea exacta:** PM-00.3 — triage de los 35 registros PM-00, empezando por TASK-637, TASK-638 y TASK-639; primero verificar checkpoint y auditar la última tarea ejecutada según el protocolo de sección 19.
+- **Próxima acción reproducible:** abrir `Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md`, filtrar PM-00; abrir la ruta indicada en cada fila (para TASK-637/638, `pendientes/Contabilidad/Pendientes.md`; para TASK-639, `pendientes/Secretaria/Pendientes.md`); contrastar requisitos, estado real del repositorio, `Auditoría/MapaDependencias.md` e inventario.
+- **Cierre de continuidad:** el checkpoint C1.280 indicaba sesión abierta; la revisión de HEAD, árbol, archivos y este checkpoint cierra documentalmente esa continuidad, sin alterar su contenido histórico.
+- **Commit de cierre:** el commit único que contiene este checkpoint; SHA final se verificará consultando HEAD tras publicar.
+===============================================================================
+
+
+===============================================================================
+## C1.282 — Primera ejecución del Plan Maestro: auditoría previa y TASK-637 (2026-11-09)
+
+- **ID de sesión operativo:** IMA-EXEC-20261109-0217Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Estado de sesión:** preparada para cierre tras publicar y verificar el commit consolidado.
+- **Checkpoint inicial:** C1.281. **Checkpoint de cierre:** C1.282.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 39c3d62136a23f58b284d2fee2291698fd114a42.
+- **Rama base protegida:** NG_beta_0.0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios durante esta iteración.
+- **Fase metodológica:** Fases 0–7; continuidad, auditoría, planificación, respaldo, ejecución documental, validación, Code Review y cierre.
+- **Fase del Plan Maestro:** PM-00 — Inventario, triage y resolución de dependencias.
+- **Etapa:** PM-00.3 — Inventario integral y preparación de dependencias.
+- **Tarea anterior auditada:** PLAN-IMA-004; cumplimiento parcial por AUD-NG-343 (entrada duplicada en changueslogs.txt).
+- **Tarea ejecutada:** TASK-637 — Completar el inventario integral de archivos.
+- **Estado final TASK-637:** Completada; 999/999 archivos del Git tree inventariados.
+- **Git tree de partida:** b0042a7edd424ebf8efab7bcd1aace3641f08b23; 999 blobs únicos, árbol no truncado.
+- **Evidencia principal:** docs/architecture/repository-inventory.md; blob SHA 41f8e122eb7171c9f59a0552c9ad13ac4c90f9b0.
+- **Informes:** Auditoría/AUDITORIA_PLAN-IMA-004_C1.282.md (9cb67788d0e5434add1ab43362e6c02bf15731ff); Auditoría/AUDITORIA_TASK-637_C1.282.md (c41cd73177f3aca1f702c8452800f5259ed72ab2).
+- **Hallazgos:** AUD-NG-343 (duplicación changelog, P2); AUD-NG-344 (conteo 974 obsoleto frente a 999, P2); AUD-NG-345 (inventario previo parcial, P1); AUD-NG-346 (ruta obsoleta, P2).
+- **Tareas derivadas:** TASK-683 pendiente para desambiguar la duplicación histórica sin editar/eliminar entradas; TASK-637 ampliada conservando su ID y completada.
+- **Dependencias:** TASK-637 no tenía prerrequisitos de producto por ID; árbol, documentación e index.html verificados. TASK-638 depende de TASK-637; TASK-639 depende de TASK-637 y TASK-638.
+- **Archivos modificados:** docs/architecture/repository-inventory.md; pendientes/Contabilidad/Pendientes.md; Auditoría/PLAN_MAESTRO_IMPLEMENTACION.md; Auditoría/AUDITORIA_PLAN-IMA-004_C1.282.md; Auditoría/AUDITORIA_TASK-637_C1.282.md; Auditoria.txt; tareas_auditoria.txt; changueslogs.txt; Auditoría/Contexto_personal.txt.
