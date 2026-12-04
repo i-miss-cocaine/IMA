@@ -1,0 +1,167 @@
+  - El autoFix no adquiere lock, no prevalida candidatos ni ofrece rollback; solo registra resumen, no cambios por registro.
+  - Se amplía AUD-NG-219: revocación directa de delegación no invalida active_delegations_<delegadoId>, a diferencia de revokeSecurityDelegation.
+  - Detección de adscripciones solo verifica userId; no valida deptId/cargoId en catálogos ni estados.
+  - AUD-NG-161: no hay pruebas específicas para autoFix, ausencia/vacío de Usuarios, fallos parciales, caché o concurrencia.
+  - Acción protegida por Director y wildcard Administrador/Desarrollador; no se clasificó como pública.
+- Pruebas ejecutadas: inspección estática de fuente maestra, flags, filas/columnas, permisos, rutas de dominio y tests.
+- Pruebas no ejecutadas: Apps Script runtime, datos productivos, autoFix real, concurrencia, fallo parcial, caché real ni suites automatizadas.
+- Progreso: 89/183 identificadores auditados; 94 pendientes.
+- Última tarea auditada: C1.92 / TAREA-F4-P3-03.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F5-001 - Corregir la conversión de aspirantes y garantizar la integridad del expediente.
+- Próxima acción reproducible: revisar convertAdmissionToStudent y createAdmissionRequest; verificar transacción entre aspirante/estudiante/persona/usuario, validación de identidad, idempotencia, estados de solicitud, rollback de escritura parcial, LockService, duplicados y consistencia de expediente; reconciliar AUD-NG-161/TASK-118/AUD-NG-219/AUD-NG-229 antes de crear IDs.
+- Archivos documentales modificados: Auditoria.txt, Pendientes.md, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P3-03.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Regla de ID de sesión: ya registrada en METODOLOGIA_DESARROLLO.md, sección 16, punto 9.
+- Bloqueos: ninguno para inspección estática; falta runtime para comprobar la ejecución destructiva y caché.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.93 - ACTUALIZACIÓN DE METODOLOGÍA DE AUDITORÍA
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt (se trasladará a AUDITORIAS/ en la migración documental).
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 2e174350d9c06fa062ee8cb7e67beeeeb698366b.
+- Tree SHA de partida: aa0bf3595beceda97e30fd0eaf638d5046e73d25.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1711Z; checkpoint inicial: C1.93; estado: sesión abierta.
+- Último checkpoint de auditoría de producto: C1.92 / TAREA-F4-P3-03; dictamen NO CUMPLE; progreso 89/183.
+- Alcance de esta iteración: establecer que cada informe de auditoría contenga sus propias tareas ejecutables; declarar Pendientes.md fuera del flujo operativo; establecer AUDITORIAS/ como directorio oficial de artefactos de auditoría; actualizar el procedimiento de publicación de la sección 17.
+- Decisión expresa del usuario: no recuperar ni reconstruir Pendientes.md; no registrar nuevas tareas allí.
+- Cambios preparados: METODOLOGIA_DESARROLLO.md; migración de informes y artefactos documentales a AUDITORIAS/ preservando los blobs existentes; índice AUDITORIAS/README.md.
+- Inspección: HEAD, árbol Git recursivo, metodología completa, contexto acumulativo, informe C1.92, plan, bitácora y mapa de dependencias.
+- Tarea de auditoría de producto en curso: ninguna. Siguiente tarea de producto permanece TAREA-F5-001; no iniciada en esta iteración.
+- Tareas ejecutables derivadas de auditoría: deberán quedar en cada informe; la migración documental no convierte automáticamente hallazgos antiguos en tareas sin inspeccionar sus informes.
+- Pruebas: verificación estructural de árbol/paths y lectura de archivos; no se modificó código fuente ni pruebas.
+- Bloqueos: ninguno identificado hasta la preparación de los objetos Git.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.94 - REVISIÓN DE CONSISTENCIA DE LA METODOLOGÍA
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work; rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: d9ee75015cc5460fffe98007ed6aced2a68ca4b1.
+- Tree SHA de partida: 8ea6f30054e18e33888fd48afd6388e8584c21f8.
+- ID operativo de sesión: IMA-AUDIT-20261106-1720Z; inicio C1.94; estado: sesión abierta.
+- Motivo: verificación posterior a C1.93 detectó referencias heredadas a Pendientes.md en el árbol de archivos maestros y en fases de desarrollo/cierre.
+- Corrección: sustituir esas referencias por el informe de auditoría que contiene la tarea; actualizar el árbol documental; eliminar Pendientes.md de la lista de archivos agrupados para commits.
+- Alcance: solo METODOLOGIA_DESARROLLO.md y este checkpoint. No se recuperó ni modificó Pendientes.md.
+- Pruebas: búsqueda textual de referencias operativas; lectura de bloques modificados; verificación de rama y árbol.
+- Última auditoría de producto: C1.92 / TAREA-F4-P3-03; siguiente tarea de producto: TAREA-F5-001, aún no iniciada.
+- Próxima acción: revisar e incorporar manualmente la sección de tareas ejecutables en los informes históricos de AUDITORIAS/; luego continuar TAREA-F5-001.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.95 - FINALIZAR TRASLADO DE ARTEFACTOS DE AUDITORÍA
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work; rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 0713092e2bbb0a8c853dda89cbe89d8d38a13275.
+- Tree SHA de partida: 3100b7a4c192051fb0140309eb6ddd188dd88f1b.
+- ID operativo de sesión: IMA-AUDIT-20261106-1727Z; inicio C1.95; estado: sesión abierta.
+- Verificación C1.94 detectó que cuatro archivos auxiliares conservaban copias en la raíz pese a existir en AUDITORIAS/.
+- Acción: retirar las cuatro entradas raíz Auditoria.txt, Auditoría.txt, Contexto_personal.txt y MapaDependencias.md; conservar sus versiones trasladadas en AUDITORIAS/.
+- No se modifica Pendientes.md ni se intenta recuperar su contenido.
+- Próxima acción: validar que no queden artefactos de auditoría en la raíz, revisar secciones de tareas ejecutables en informes históricos y luego reanudar TAREA-F5-001.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.96 - TAREA-F5-001
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Directorio oficial de auditoría: AUDITORIAS/.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: b8853d63f36ee38cae39c950501ab74a819fbc33.
+- Tree SHA de partida: 61dfa7bbf5bd31afafafeea1e53c21215ef743f0.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Diferencia verificada: 158 commits adelante y 0 detrás.
+- ID operativo de sesión/chat: IMA-AUDIT-20261106-1644Z; inicio C1.86; C1.87-C1.92 intermedios; C1.93-C1.95 fueron checkpoints metodológicos de otras sesiones; estado actual: sesión abierta.
+- Último checkpoint de producto anterior: C1.92 / TAREA-F4-P3-03.
+- Checkpoints metodológicos intermedios: C1.93 (migración AUDITORIAS, sesión 1711Z), C1.94 (consistencia de metodología, sesión 1720Z), C1.95 (traslado de artefactos, sesión 1727Z).
+- Tarea auditada: TAREA-F5-001 - Corregir la conversión de aspirantes y garantizar la integridad del expediente.
+- Estado maestro histórico: [X] en completadas.md; severidad Crítico; criterios marcados [x].
+- Fuente original AUDITORIA_FASE_5_ADMISIONES_PORTAL_FAMILIAS.md: no localizada.
+- Evidencia adicional: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T05.md y T06.md; AUD-NG-036 en bitácora; TASK-118, AUD-NG-129 y AUD-NG-161 reconciliados.
+- Dictamen C1.96: NO CUMPLE.
+- Hallazgos:
+  - AUD-NG-036 ampliado: createAdmissionRequest es pública; conversión vincula por email y crea relación Verificada sin token; la ruta createLinkInvitation/acceptLinkInvitation se evita para cuenta existente; invitación a cuenta nueva se guarda pero no se envía.
+  - AUD-NG-129 ampliado: fallback de monto de matrícula 1500; registerStudentEnrollment expuesta a varios roles sin control de cupos/lock propio, y escribe matrícula/cargos por separado.
+  - TASK-118 revalidado: targetPersonaId/targetUserId generados pero no creados/validados en Personas/Usuarios; registerStudentEnrollment no valida usuario; fallbacks constantes; IDs MAT/CRG timestamp/aleatorios.
+  - AUD-NG-161 ampliado: no hay pruebas específicas de conversión, fallo parcial, overrides, tutor, capacidad o compensación.
+  - AUD-NG-179 revalidado: checkEnrollmentCapacity continúa si tryLock no se adquiere; se requiere fail-closed.
+  - Nuevo AUD-NG-232/TASK-512: solicitud marcada Convertida antes de completar matrícula/cargos/documentos/movimiento; sin rollback/recuperación; reintento temprano no reanuda.
+  - Nuevo AUD-NG-233/TASK-513: flags allowIncompleteOverride/forceCapacityOverride controlados por payload y truthiness; documentos faltantes pasan; oferta inexistente usa capacidad 35/Activa; lock timeout no falla cerrado.
+- Pruebas ejecutadas: inspección estática de solicitud pública, permisos, conversión, invitaciones, relación familiar, documentos, capacidad, matrícula/cargos, auditorías históricas y tests.
+- Pruebas no ejecutadas: Apps Script runtime, conversión real, token/email, fallos inyectados, concurrencia, datos productivos ni suites automatizadas.
+- Progreso: 90/183 identificadores auditados; 93 restantes.
+- Última tarea auditada: C1.96 / TAREA-F5-001.
+- Tarea en curso: ninguna.
+- Siguiente tarea exacta: TAREA-F5-002 - Implementar una máquina de estados y reglas de transición para las solicitudes.
+- Próxima acción reproducible: inspeccionar ALLOWED_ADMISSION_STATE_TRANSITIONS, updateAdmissionStatus, reopenAdmissionRequest y handlers de evaluación/documentos; validar flujo Recibida -> En_Revision -> Evaluacion -> Admitida/Rechazada/En_Espera -> Convertida, justificación obligatoria, requisitos por etapa, actor verificado, historial anterior/nuevo, LockService, idempotencia y separación de estado de admisión/matrícula; reconciliar AUD-NG-232/233, AUD-NG-036 y AUD-NG-161 antes de crear IDs.
+- Archivos documentales actualizados: AUDITORIAS/Auditoria.txt, AUDITORIAS/Auditoría.txt (copia histórica), AUDITORIAS/MapaDependencias.md, AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIAS/Contexto_personal.txt, informes históricos FASE2-T05/T06 y nuevo AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-001.md.
+- Archivos preservados: código fuente, pruebas, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y Pendientes.md (sin modificar).
+- Regla de tareas: cada informe contiene sus tareas ejecutables; Pendientes.md queda fuera del flujo operativo según AUDITORIAS/README.md.
+- Regla de ID de sesión: ya registrada en metodología; se conserva el ID operativo de esta sesión.
+- Bloqueos: ninguno para inspección estática; falta runtime para probar conversión y recuperación.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.97 - CONVERSIÓN DE HALLAZGOS HISTÓRICOS A TAREAS
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work; rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 346143984e91a52fc84da8c3ac0be956acb578c4; árbol de partida: 94457ffdf140427a1c20bb0598e782ad3a0c5df6.
+- ID operativo de sesión: IMA-AUDIT-20261106-1719Z; checkpoint inicial: C1.97; estado: sesión abierta.
+- Alcance: revisión de los 128 documentos históricos originales de AUDITORIAS/ y conversión de hallazgos a tareas ejecutables dentro del mismo informe.
+- Avance documental publicado: 3/128 informes actualizados: FASE2-01, FASE2-02 y FASE2-03.
+- Tareas incorporadas: AUD-NG-083, AUD-NG-084, AUD-NG-086, TASK-046 (ampliación), AUD-NG-174 y AUD-NG-175. AUD-NG-007 queda como dependencia independiente, sin duplicación.
+- Regla de deduplicación: conservar IDs existentes; las ampliaciones se documentan con el ID responsable; no inventar IDs para hallazgos ya cubiertos.
+- Restricciones: no recuperar, leer ni modificar Pendientes.md; no modificar código fuente ni estados de completadas.md.
+- Inspección: informes históricos FASE2-01 a FASE2-T05 y bitácora Auditoria.txt para verificar severidad/alcance de AUD-NG-083/084/086/174/175.
+- Siguiente lote documental: FASE2-04 a FASE2-T08; después informes de tareas históricas, lotes y fases funcionales.
+- Pruebas: revisión de contenido, IDs y criterios de aceptación; verificación Git posterior.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verificará después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.98 - CONVERSIÓN DE HALLAZGOS HISTÓRICOS (LOTE 2)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Contexto: AUDITORIAS/Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work; rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 5229274dd66f621703316eccc5181d34651d439f; árbol de partida: 437d85de3014278a9206c88cb4009f6ce52325f4.
+- ID operativo de sesión: IMA-AUDIT-20261106-1719Z; checkpoint inicial C1.97; estado: sesión abierta.
+- Alcance: conversión de hallazgos de los informes FASE2-04, FASE2-05, FASE2-06, FASE2-07 y FASE2-T03 a tareas ejecutables en sus propios archivos.
+- Avance publicado acumulado: 8/128 informes históricos con sección de tareas normalizada (FASE2-01 a FASE2-07 y FASE2-T03).
+- IDs incluidos: TASK-118, AUD-NG-059, AUD-NG-061, TASK-351, AUD-NG-161, AUD-NG-006, AUD-NG-129, AUD-NG-133, TASK-474, TASK-475, TASK-429, AUD-NG-178 y ampliación AUD-NG-174.
+- Deduplicación: AUD-NG-006/161, AUD-NG-007, AUD-NG-059/061, AUD-NG-129/133 y TASK-429 conservan sus IDs; las ampliaciones se identifican como tales. AUD-NG-174 en T03 amplía el mismo registro de FASE2-02.
+- Restricciones: Pendientes.md no se recupera, lee ni modifica; código fuente y estados maestros completadas.md no se modifican.
+- Próximo lote: FASE2-T04 a FASE2-T08; luego T-UX-01 en adelante, tareas históricas, lotes y auditorías funcionales por fase.
+- Pruebas: validación de IDs/severidad contra Auditoria.txt y revisión de criterios/acciones; verificación Git posterior.
+- Commit de cierre: el commit que contiene este checkpoint; SHA final se verifica después de publicar.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.99 - CONVERSIÓN DE HALLAZGOS HISTÓRICOS (LOTE 3)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Contexto: AUDITORIAS/Contexto_personal.txt.
