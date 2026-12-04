@@ -4333,7 +4333,7 @@ function documentPermissionDimensionMatches_(ruleValue,contextValue){
 }
 function documentPermissionRuleSpecificity_(rule){
   var fields=["Service","Role","UserID","Category","Sensitivity","DepartmentID","Relationship","DocumentID"],score=0;
-  fields.forEach(function(key){if(normalizeDocumentPermissionValue_(rule[key])!=="*")score++;});return score;
+  fields.forEach(function(key){if(normalizeDocumentPermissionValue_(rule[key]||"*")!=="*")score++;});return score;
 }
 function evaluateDocumentPermission_(ss,context,operation){
   var ctx=context||{},op=normalizeDocumentPermissionValue_(operation),service=normalizeDocumentPermissionValue_(ctx.service),institutionId=String(ctx.institutionId||"").trim();
@@ -4383,7 +4383,8 @@ function assertDocumentOperationPermission_(ss,context,operation){
   if(decision.legacyFallback){
     var legacyAction=String(ctx.legacyAction||"").trim(),payload=ctx.payload||{},actor=ctx.actor||null,legacyResult=null;
     if(!legacyAction||!actor||actor.authorized!==true)return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_CONTEXT_REQUIRED",decision:decision};
-    try{legacyResult=validateRolePermission(legacyAction,payload);}catch(error){return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_VALIDATION_FAILED",decision:decision};}
+    var legacyRbacAction=legacyAction==="getAdministrativeRequestAttachment"?"getAdministrativeRequests":legacyAction;
+    try{legacyResult=validateRolePermission(legacyRbacAction,payload);}catch(error){return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_VALIDATION_FAILED",decision:decision};}
     var legacyAllowed=legacyResult===true||(legacyResult&&legacyResult.authorized===true);
     return {authorized:legacyAllowed,legacyFallback:true,code:legacyAllowed?"":"LEGACY_RBAC_DENIED",decision:decision,legacyResult:legacyResult};
   }
