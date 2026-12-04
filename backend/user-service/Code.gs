@@ -11042,7 +11042,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
   if (!sheet) throw new Error("INSTITUTIONAL_FORM_SCHEMA_INVALID");
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
-  ["ModalidadesPermitidas", "InstruccionesFisicas", "RequisitosDocumentalesJSON"].forEach(function(name) {
+  ["ModalidadesPermitidas", "InstruccionesFisicas", "RequisitosDocumentalesJSON", "AdvertenciaLegal"].forEach(function(name) {
     if (headers.indexOf(name) === -1) {
       sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
       headers.push(name);
@@ -11060,7 +11060,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
 function ensureInstitutionalFormVersionSchema_(ss) {
   var sheet = getOrCreateSheet(ss, "FormulariosInstitucionalesVersiones");
   var expected = ["FormID", "Version", "DefinicionJSON", "ModalidadesPermitidas", "InstruccionesFisicas",
-    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento", "RequiereFirma", "PlantillaDocumentoId"];
+    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento", "RequiereFirma", "PlantillaDocumentoId", "AdvertenciaLegal"];
   if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
@@ -11088,11 +11088,11 @@ function parseInstitutionalFormDefinition_(definition) {
   return parsed;
 }
 
-function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, title, code, description, department, requiresSignature, templateId) {
+function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, title, code, description, department, requiresSignature, templateId, legalWarning) {
   var canonical = JSON.stringify({ definition: String(definitionJSON || "[]"), mode: String(mode || "SOLO_ONLINE"),
     instructions: String(instructions || ""), requirements: String(requirements || "[]"), title: String(title || ""),
     code: String(code || ""), description: String(description || ""), department: String(department || ""),
-    requiresSignature: String(requiresSignature || "NO"), templateId: String(templateId || "") });
+    requiresSignature: String(requiresSignature || "NO"), templateId: String(templateId || ""), legalWarning: String(legalWarning || "") });
   try {
     if (typeof computeDocumentSHA256 === "function") return String(computeDocumentSHA256(canonical)).toLowerCase();
   } catch (_) {}
@@ -11122,7 +11122,8 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
     FechaPublicacion: new Date().toISOString(), CreadoPor: actorId, HashDefinicion: hash,
     Titulo: String(meta.titulo || ""), CodigoFormulario: String(meta.codigoFormulario || ""),
     Descripcion: String(meta.descripcion || ""), Departamento: String(meta.departamento || ""),
-    RequiereFirma: String(meta.requiereFirma || "NO"), PlantillaDocumentoId: String(meta.plantillaDocumentoId || "")
+    RequiereFirma: String(meta.requiereFirma || "NO"), PlantillaDocumentoId: String(meta.plantillaDocumentoId || ""),
+    AdvertenciaLegal: String(meta.advertenciaLegal || "")
   };
   var row = new Array(schema.sheet.getLastColumn()).fill("");
   Object.keys(record).forEach(function(key) { row[schema.map[key]] = record[key]; });
@@ -11166,7 +11167,7 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
       saved[versions.map.InstruccionesFisicas], saved[versions.map.RequisitosDocumentalesJSON],
       saved[versions.map.Titulo], saved[versions.map.CodigoFormulario],
       saved[versions.map.Descripcion], saved[versions.map.Departamento],
-      saved[versions.map.RequiereFirma], saved[versions.map.PlantillaDocumentoId]
+      saved[versions.map.RequiereFirma], saved[versions.map.PlantillaDocumentoId], saved[versions.map.AdvertenciaLegal]
     );
     if (!storedVersionHash || storedVersionHash !== expectedVersionHash) return { status: "error", code: "FORM_VERSION_INTEGRITY_FAILED" };
     return { status: "success", formId: formId, version: requestedVersion,
@@ -11179,7 +11180,8 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
       instruccionesFisicas: String(saved[versions.map.InstruccionesFisicas] || ""),
       requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]"),
       requiereFirma: String(saved[versions.map.RequiereFirma] || "NO") === "SI",
-      plantillaDocumentoId: String(saved[versions.map.PlantillaDocumentoId] || "") };
+      plantillaDocumentoId: String(saved[versions.map.PlantillaDocumentoId] || ""),
+      advertenciaLegal: String(saved[versions.map.AdvertenciaLegal] || "") };
   }
   if (requestedVersion !== String(current[formMap.Version] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
   return { status: "success", formId: formId, version: requestedVersion,
@@ -11190,7 +11192,8 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
     instruccionesFisicas: String(formMap.InstruccionesFisicas === undefined ? "" : current[formMap.InstruccionesFisicas] || ""),
     requisitosDocumentalesJSON: String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]"),
     requiereFirma: String(formMap.RequiereFirma === undefined ? "NO" : current[formMap.RequiereFirma] || "NO") === "SI",
-    plantillaDocumentoId: String(formMap.PlantillaDocumentoId === undefined ? "" : current[formMap.PlantillaDocumentoId] || "") };
+    plantillaDocumentoId: String(formMap.PlantillaDocumentoId === undefined ? "" : current[formMap.PlantillaDocumentoId] || ""),
+    advertenciaLegal: String(formMap.AdvertenciaLegal === undefined ? "" : current[formMap.AdvertenciaLegal] || "") };
 }
 
 function escapeInstitutionalFormHtml_(value) {
@@ -11246,7 +11249,7 @@ function buildInstitutionalBlankFormHtml_(form, definition, logoDataUri) {
     "html,body{font-family:Arial,sans-serif;color:#111;font-size:10pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
     "h1{font-size:17pt;text-align:center;margin:0 0 4pt}h2{font-size:12pt;border-bottom:1px solid #222;padding-bottom:4pt;margin:15pt 0 8pt}" +
     ".meta{text-align:center;font-size:9pt;margin-bottom:12pt}.brand-logo{display:block;max-width:155pt;max-height:60pt;margin:0 auto 8pt;object-fit:contain;filter:grayscale(100%)}.instructions{border:1px solid #555;padding:9pt;margin:10pt 0 14pt;font-size:9pt}" +
-    ".field{margin:10pt 0 13pt;break-inside:avoid}.label{font-weight:bold;display:block;margin-bottom:5pt}" +
+    ".legal-warning{border:1px solid #222;background:#f5f5f5;padding:8pt;margin:8pt 0 14pt;font-size:8.5pt;font-weight:600}.field{margin:10pt 0 13pt;break-inside:avoid}.label{font-weight:bold;display:block;margin-bottom:5pt}" +
     ".line{height:21pt;border-bottom:1px solid #444;margin:2pt 0}.line.dotted{border-bottom:1px dotted #555}" +
     ".checks{display:flex;flex-wrap:wrap;gap:18pt;margin:7pt 0}.check{display:inline-flex;align-items:center;gap:6pt}.square{display:inline-block;width:12pt;height:12pt;border:1.2pt solid #111}" +
     ".signature{height:38pt;border-bottom:1px solid #222;margin:10pt 0 4pt}.small{font-size:8pt;color:#333}.page-break{break-before:page;page-break-before:always}" +
@@ -11259,6 +11262,7 @@ function buildInstitutionalBlankFormHtml_(form, definition, logoDataUri) {
     escapeInstitutionalFormHtml_(form.departamento) + " · Versión " + escapeInstitutionalFormHtml_(form.version) + "</div>";
   html += "<div class='instructions'><b>Instrucciones para diligenciamiento y entrega física</b><br>" +
     escapeInstitutionalFormHtml_(form.instruccionesFisicas || "Complete con tinta azul o negra, letra legible y sin corrector. No deje campos obligatorios vacíos. Entregue el formulario y los anexos indicados en ventanilla escolar.") + "</div>";
+  if (String(form.advertenciaLegal || "").trim()) html += "<div class='legal-warning'><b>Advertencia legal</b><br>" + escapeInstitutionalFormHtml_(form.advertenciaLegal) + "</div>";
   fields.forEach(function(field) {
     if (field && field.sectionTitle !== undefined) {
       html += (field.pageBreakBefore ? "<div class='page-break'></div>" : "") +
@@ -11667,7 +11671,8 @@ function saveInstitutionalForm(payload) {
         previousInstructions, previousRequirements, String(existing.row[map.CreadoPor] || actorId), {
           titulo: existing.row[map.Titulo], codigoFormulario: existing.row[map.CodigoFormulario],
           descripcion: existing.row[map.Descripcion], departamento: existing.row[map.Departamento],
-          requiereFirma: existing.row[map.RequiereFirma], plantillaDocumentoId: existing.row[map.PlantillaDocumentoId]
+          requiereFirma: existing.row[map.RequiereFirma], plantillaDocumentoId: existing.row[map.PlantillaDocumentoId],
+          advertenciaLegal: existing.row[map.AdvertenciaLegal]
         });
     }
     var versions = ensureInstitutionalFormVersionSchema_(ss);
@@ -11676,7 +11681,8 @@ function saveInstitutionalForm(payload) {
       return String(row[versions.map.FormID] || "").trim() === formId &&
         String(row[versions.map.Version] || "").trim() === version;
     });
-    var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code, description, department, requiresSignature ? "SI" : "NO", templateId);
+    var legalWarning = String(p.advertenciaLegal !== undefined ? p.advertenciaLegal : (existing ? existing.row[map.AdvertenciaLegal] : "")).trim().slice(0, 3000);
+    var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code, description, department, requiresSignature ? "SI" : "NO", templateId, legalWarning);
     if (sameVersion.length) {
       if (sameVersion.length !== 1 || String(sameVersion[0][versions.map.HashDefinicion] || "").toLowerCase() !== requestedHash) {
         throw new Error("FORM_VERSION_IMMUTABLE");
@@ -11684,7 +11690,7 @@ function saveInstitutionalForm(payload) {
     } else {
       snapshotCreated = appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode,
         instructions, requirementsJSON, actorId, { titulo: title, codigoFormulario: code, descripcion: description, departamento: department,
-          requiereFirma: requiresSignature ? "SI" : "NO", plantillaDocumentoId: templateId });
+          requiereFirma: requiresSignature ? "SI" : "NO", plantillaDocumentoId: templateId, advertenciaLegal: legalWarning });
       snapshotSheet = versions.sheet;
       snapshotRow = versions.sheet.getLastRow();
     }
@@ -11705,10 +11711,11 @@ function saveInstitutionalForm(payload) {
     values[map.ModalidadesPermitidas] = mode;
     values[map.InstruccionesFisicas] = instructions;
     values[map.RequisitosDocumentalesJSON] = requirementsJSON;
+    values[map.AdvertenciaLegal] = legalWarning;
     if (existing) {
       ["FormID", "CodigoFormulario", "Titulo", "Descripcion", "Departamento", "DefinicionJSON", "Estado", "Version",
         "RequiereFirma", "PlantillaDocumentoId", "FechaCreacion", "CreadoPor", "ModalidadesPermitidas",
-        "InstruccionesFisicas", "RequisitosDocumentalesJSON"].forEach(function(key) {
+        "InstruccionesFisicas", "RequisitosDocumentalesJSON", "AdvertenciaLegal"].forEach(function(key) {
           sheet.getRange(existing.index, map[key] + 1).setValue(values[map[key]]);
         });
     } else sheet.appendRow(values);
@@ -11749,7 +11756,8 @@ function getInstitutionalForms(payload) {
       definicionJSON: row[map.DefinicionJSON], estado: row[map.Estado], version: row[map.Version],
       requiereFirma: row[map.RequiereFirma] === "SI", modalidadesPermitidas: normalizeInstitutionalFormMode_(row[map.ModalidadesPermitidas]),
       instruccionesFisicas: row[map.InstruccionesFisicas] || "",
-      requisitosDocumentalesJSON: row[map.RequisitosDocumentalesJSON] || "[]"
+      requisitosDocumentalesJSON: row[map.RequisitosDocumentalesJSON] || "[]",
+      advertenciaLegal: row[map.AdvertenciaLegal] || ""
     };
   }) };
 }
