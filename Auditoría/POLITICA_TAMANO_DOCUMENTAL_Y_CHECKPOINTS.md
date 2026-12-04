@@ -1,6 +1,7 @@
 # Política de tamaño documental y checkpoints
 
-**Código:** PROC-IMA-001 · **Vigencia:** 2026-12-04 · **Rama:** `NG_beta_0.0.0.1_work`
+**Código:** PROC-IMA-001 · **Vigencia:** 2026-12-04 · **Rama:** `NG_beta_0.0.0.1_work`  
+**Norma vinculante:** `Normas_Desarollo.md` §§5–6.
 
 ## 1. Límite obligatorio
 Ningún archivo de documentación, tareas, auditoría o checkpoint del repositorio —incluidos los que estén bajo `legacy`— puede superar **20,000 caracteres Unicode**. El conteo se realiza por puntos de código Unicode, no por bytes. El objetivo operativo de rollover es 16,000 caracteres para dejar margen a metadatos y referencias.
