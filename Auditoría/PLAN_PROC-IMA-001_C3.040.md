@@ -144,3 +144,9 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Publicación atómica de segmentos, índice y registros de continuidad.
 - Restan 16 archivos pendientes estimados.
 - Siguiente: `Auditoría/legacy/completadas.md`.
+
+
+## 22. Avance de PROC-IMA-001 — C3.057
+- Fase C-6 completadas.md: CERRADA; 448,004 caracteres preservados en 29 segmentos exactos, máximo 15,992.
+- Restan 15 archivos pendientes estimados.
+- Siguiente: `METODOLOGIA_DESARROLLO.md`.
