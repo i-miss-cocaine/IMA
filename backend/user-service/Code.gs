@@ -14732,12 +14732,6 @@ function generateSignatureAuditCertificate(payload) {
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     // La consulta es de solo lectura: no crear hojas al generar un resumen.
-    var auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
-      legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,
-      documentId:String(resolvedDocumentId||resolvedSolicitudId||"*"),category:"SIGNATURE_AUDIT",sensitivity:"*",
-      departmentId:String(payload.departmentId||payload.departamentoId||"*"),relationship:"DEPARTMENT"
-    });
-    if(!auditPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const firmSheet = ss.getSheetByName("FirmasConformidades");
     let resolvedDocumentId = requestedDocumentId;
     let resolvedSolicitudId = requestedSolicitudId;
@@ -14793,6 +14787,16 @@ function generateSignatureAuditCertificate(payload) {
     resolvedSolicitudId = String(documentAccess.solicitudId || resolvedSolicitudId || "").trim();
 
     if (!resolvedDocumentId) throw new Error("RESOURCE_NOT_FOUND");
+
+    // El permiso granular se evalúa después de resolver ownership: nunca se acepta
+    // departmentId del cliente ni un documento comodín para autorizar el historial.
+    var auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
+      legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,
+      documentId:resolvedDocumentId,category:"SIGNATURE_AUDIT",sensitivity:"*",
+      departmentId:String(documentAccess.departmentId||""),relationship:"DEPARTMENT"
+    });
+    if(!auditPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
+
     if (!resolvedSolicitudId) {
       const candidates = readSignatureKeys().filter(function(row) {
         const matchesDocument = String(row[2] || "").trim() === resolvedDocumentId;

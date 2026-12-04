@@ -269,3 +269,47 @@ test("revalidateSignatureActionAfterLock descarta identidad cacheada y vuelve a 
  assert.equal(payload.__identityVerified,undefined);
  assert.equal(payload._verifiedUserId,undefined);
 });
+
+test("generateSignatureAuditCertificate evalúa READ_HISTORY con documento y departamento derivados del ownership",()=>{
+ let scopeResolved=false,permissionResource=null,released=0;
+ const signatureRows=[
+  ["TransaccionID","SolicitudID","DocumentoID","FirmanteID","RolFirmante","Mecanismo","Referencia","Fecha","Estado","DocumentoHash","SignatureHash","VersionDocumento"],
+  ["TX-1","SOL-1","DOC-REAL","SIGNER-1","Director","Manual","","2026-12-04T10:00:00Z","Pendiente","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sig","v1"]
+ ];
+ const sheet={
+  getLastRow:()=>signatureRows.length,
+  getRange:(row,col,count,width)=>({getValues:()=>signatureRows.slice(row-1,row-1+count).map(value=>value.slice(col-1,col-1+width))}),
+  getDataRange:()=>({getValues:()=>[signatureRows[0]]})
+ };
+ const ss={getSheetByName:name=>name==="FirmasConformidades"?sheet:null};
+ const context={
+  SPREADSHEET_ID:"SS-1",
+  validateRolePermission:()=>({authorized:true}),
+  getUserVerifiedRole:payload=>{payload._verifiedUserId="ACTOR-1";return "Director";},
+  revalidateSignatureActionAfterLock_:()=>{},
+  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
+  SpreadsheetApp:{openById:()=>ss},
+  assertAdvancedSignatureDocumentScope_:(payload,spreadsheet,documentId,requestId,operation)=>{
+   assert.equal(documentId,"DOC-REAL");
+   assert.equal(requestId,"SOL-1");
+   assert.equal(operation,"READ");
+   scopeResolved=true;
+   return {authorized:true,documentId:"DOC-REAL",solicitudId:"SOL-1",departmentId:"DEP-OWNER",
+    documentVersion:"v1",storedDocumentHash:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",role:"Director"};
+  },
+  assertUserDocumentOperationPermission_:(payload,operation,resource)=>{
+   assert.equal(scopeResolved,true,"READ_HISTORY no debe evaluarse antes del ownership");
+   permissionResource=resource;
+   return {authorized:true,decision:{source:"TEST"}};
+  },
+  logStructuredEvent:()=>{}
+ };
+ load(["generateSignatureAuditCertificate"],context);
+ assert.throws(()=>context.generateSignatureAuditCertificate({
+  _verifiedUserId:"ACTOR-1",transactionId:"TX-1",departmentId:"DEP-FORGED"
+ }),/NO_SIGNATURES_FOUND/);
+ assert.equal(permissionResource.documentId,"DOC-REAL");
+ assert.equal(permissionResource.departmentId,"DEP-OWNER");
+ assert.notEqual(permissionResource.departmentId,"DEP-FORGED");
+ assert.equal(released,1);
+});
