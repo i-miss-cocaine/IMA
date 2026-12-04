@@ -7130,3 +7130,15 @@ C3.024 — IMA-ITER-20261203-021
 - Node CLI local NOT RUN; no hubo checkout local verificable. Apps Script/Sheets/Drive reales no desplegados ni modificados; BETA-FUNC-172 pendiente.
 - TASK-153 permanece En ejecución. Siguiente subalcance: corregir y probar audiencia de getNews, unicidad de getIdempotencyPayloadSignature y revalidación bajo lock del flujo de justificaciones de ausencia.
 - HEAD funcional/CI: 4fccf27774e7a04a4176579783c816132e9c7774; HEAD de rama antes del checkpoint documental: 58e47c2d74eb81cf1c5a50f87c373dfcde754536. Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios.
+
+
+## Seguimiento operativo — C3.038
+- **Sesión:** IMA-ITER-20261204-031
+- **Checkpoint:** C3.038 (avance; TASK-153 permanece En ejecución).
+- **HEAD:** ba9170020ad385913505d8406251b362b2ee8a2d.
+- Se cerró el subalcance de getNews, firma de idempotencia, justificaciones de ausencia y sus helpers duplicados; además se integraron permisos granulares de firma avanzada, auditoría DEVELOPER honesta y consolidación de controles de actividades extracurriculares.
+- CI final verificado: 1402/1402 Node.js; 17/17 node --check; git diff --check PASS; IMA Critical Data Operations PASS.
+- TASK/EXAM y las rutas de importación contable/académica ya cuentan con controles de ownership/alcance cubiertos por contratos existentes. No se repitieron cambios.
+- Hallazgo pendiente: inventario contable no modela DepartamentoID en ubicaciones; no inferir departamento desde SedeCod. Revisar ownership de ubicación y reportes antes de cambiar filtros.
+- La prueba real de Apps Script, Sheets/Drive y proveedor de firma queda para beta.
+- **Siguiente:** auditoría de alcance/ownership de ubicaciones, kardex, reportes de valoración, conteos físicos y reposición; continuar luego con recursos institucionales restantes de TASK-153.

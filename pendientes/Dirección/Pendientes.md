@@ -5476,3 +5476,16 @@ TAREAS DERIVADAS — AUDITORÍA TASK-639 / C1.302
 - Developer Service Registry run 47430972783 PASS: 1,360/1,360 Node, 17/17 node --check y diff-check. IMA Critical Data Operations run 47430621991 PASS: 134/134 contratos, 13/13 node --check y diff-check. Node.js 24.
 - Node CLI local NOT RUN; no deployment Apps Script ni escrituras reales en Sheets/Drive. BETA-FUNC-172 pendiente. TASK-153 sigue En ejecución.
 - Hallazgos siguientes: getNews duplicada y su declaración activa permite bypass de audiencia a Desarrollador/Secretaría y omite alias data requerido por búsqueda interna; getIdempotencyPayloadSignature duplicada; submitStudentAbsenceJustification activa omite revalidación de submitter bajo lock; seis helpers de ausencia duplicados.
+
+
+### Avance C3.038 — 2026-12-04 (TASK-153 / F41-08)
+- Se consolidó getNews con filtrado por audiencia y alias data para omnibox; se eliminó bypass de Desarrollador/Secretaría.
+- Firma de idempotencia única, identidad verificada incluida; reserva PROCESSING con lock antes de mutaciones, resultado persistido y limpieza en error.
+- Handler de justificaciones de ausencia único con revalidación bajo lock; cinco helpers duplicados eliminados.
+- Firma avanzada: SIGN para iniciar, READ_HISTORY para estado/certificado; ownership, departamento y relación derivados del documento verificado. Certificado sin TDZ.
+- DEVELOPER: plano de control clasificado como no departamental; auditor devuelve NOT_VERIFIED para backend/ACLs no inspeccionados, sin declarar conformidad ficticia.
+- ACADEMIC: handlers duplicados de actividades consolidados; preserva cupo/tarifa, valida capacidad/transportes y limita la gestión del catálogo institucional a alcance institucional.
+- TASK/EXAM y preflights de importación se revisaron contra contratos existentes; sin cambios duplicados.
+- **CI:** 1402/1402 Node.js PASS; 17/17 node --check PASS; git diff --check PASS; IMA Critical Data Operations PASS.
+- **Estado:** TASK-153 sigue En ejecución. No se declara completada.
+- **Siguiente:** revisar ownership de ubicaciones de inventario, kardex, reportes de valoración, conteos y reposición. La ubicación no contiene DepartamentoID; no inferir ownership desde SedeCod.

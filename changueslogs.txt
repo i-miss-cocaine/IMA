@@ -5724,3 +5724,10 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Commits funcionales/pruebas: 62642428d11ad83e7bce3ffd97d6729b7813b98c; 97f2cbc16aabb9102c5edd9fd3a061804669620a; b920bf2a48d344a92cb8d9fe042a72172c14e4a4; c59115b928ec8b1aa5b30dc06cb88adf058dfc71; 7ff66860c6e5e944a749fe6673169d390e33037f; 7a2ca4665b700d3bbbe7cb04ca7bf70158b05785; cb793afcdbc7bc18c1a8a141a9bffcb64f1caf19; 4fccf27774e7a04a4176579783c816132e9c7774; ff82a8723ba3e5db92f6cd883f74b592820fe59b.
 - Rama base 44d9891132332e692dbe2ba8602b41f50a508a59 sin cambios. TASK-153 permanece En ejecución.
 - Siguiente subalcance: auditar getNews, getIdempotencyPayloadSignature y duplicados del flujo de justificaciones de ausencia, incluyendo revalidación de identidad/propiedad bajo lock.
+
+[2026-12-04] TASK-153 / F41-08 — C3.038
+- Consolidación de noticias, idempotencia y handlers de ausencia; pruebas de audiencia, actor/rol y carrera bajo lock.
+- Permisos granulares SIGN/READ_HISTORY en firma avanzada, ownership-derived department/accessType y corrección de orden del certificado de auditoría.
+- Auditoría DEVELOPER reporta NOT_VERIFIED cuando no inspecciona código desplegado ni ACLs efectivas.
+- Consolidación de actividades extracurriculares con validación de cupo, tarifa, transporte y alcance institucional; duplicados removidos en ACADEMIC/TASK.
+- CI final: 1402/1402 Node.js, 17/17 node --check, diff-check y Critical Data Operations PASS.

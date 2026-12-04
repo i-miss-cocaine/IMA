@@ -64,3 +64,49 @@ C3.037 — IMA-ITER-20261204-030
 - Estado: subalcances anteriores cerrados en código/CI; BETA-FUNC-172 pendiente. TASK-153 continúa En ejecución y sus criterios globales no se marcan completos.
 - Hallazgo siguiente: getNews tiene dos declaraciones; la activa permite bypass de audiencia a Desarrollador/Secretaría y devuelve noticias sin el alias data usado por búsqueda interna. getIdempotencyPayloadSignature también está duplicada. En submitStudentAbsenceJustification, la declaración activa omite la revalidación de submitter dentro del lock que sí existe en la copia anterior (riesgo TOCTOU); seis helpers de ausencia adicionales están duplicados. Siguiente subalcance: consolidar y probar estos controles antes de modificar otros callsites.
 ===============================================================================
+
+
+## C3.038 — Avance TASK-153 / F41-08: noticias, idempotencia, ausencias, firmas y control académico
+- **Fecha:** 2026-12-04
+- **Sesión:** IMA-ITER-20261204-031
+- **Rama autorizada:** NG_beta_0.0.0.1_work
+- **HEAD de entrada:** 3077d8caeddff8065cde9fca6653a54d7a84ddf2 (C3.037)
+- **HEAD verificado al checkpoint:** ba9170020ad385913505d8406251b362b2ee8a2d
+- **Rama base:** NG_beta_0.0.0.1 — 44d9891132332e692dbe2ba8602b41f50a508a59 (sin cambios)
+
+### Trabajo implementado y revisado
+1. **Noticias (backend/user-service/Code.gs):** consolidada una sola declaración de getNews; las noticias anónimas quedan limitadas a audiencia general; los roles Desarrollador y Secretaría no obtienen bypass de audiencia; includeAll se limita a roles institucionales privilegiados; se valida identidad, permisos, vigencia y categoría; se conserva el alias data junto con noticias; la lectura no crea hojas.
+2. **Idempotencia:** consolidada la firma de payload; se ignoran credenciales no confiables y tokens de transporte, conservando identidad/rol verificados. Se incorporó reserva PROCESSING protegida por ScriptLock antes de ejecutar mutaciones, persistencia del resultado y liberación de reservas fallidas. Se mantiene compatibilidad de firma anterior con normalización explícita.
+3. **Justificaciones de ausencia:** se consolidó submitStudentAbsenceJustification sobre la versión que revalida submitter/estudiante dentro del lock; se eliminaron cinco declaraciones duplicadas de helpers equivalentes: ensureUserAbsenceRequestSchema_, callAcademicAbsenceService_, getStudentAbsenceJustifications, resolveAbsenceReviewExpedienteId_ y reviewAbsenceJustification.
+4. **Firma avanzada:** creación exige operación SIGN; consulta de estado e informe/certificado exigen READ_HISTORY; el departamento y tipo de relación se derivan del ownership verificado del documento, no del departamento enviado por el cliente. Se corrigió la evaluación prematura de permisos del certificado y se preserva accessType institucional/departamental.
+5. **DEVELOPER:** se documentó que el plano de control no contiene expedientes departamentales. El auditor ya no afirma cumplimiento de backend/ACLs de Drive que no inspecciona; devuelve NOT_VERIFIED/warning y enumera evidencia requerida.
+6. **ACADEMIC:** consolidadas las declaraciones duplicadas de saveExtracurricularActivity, getExtracurricularActivities y validateApiContractsTestSuite. La edición conserva cupo/tarifa omitidos, no permite cupo inferior a inscripciones activas, valida transporte y exige alcance institucional para administrar el catálogo institucional. Se conserva servicioDisponible.
+7. **TASK:** eliminado el duplicado idéntico de normalizeString. Se verificó que TASK/EXAM ya aplican snapshots de ownership y filtros departamentales en sus rutas de lectura/mutación.
+
+### Verificaciones
+- GitHub Actions Developer Service Registry: PASS, 1402/1402 pruebas Node.js.
+- GitHub Actions IMA Critical Data Operations: PASS.
+- Comprobaciones node --check: 17/17 PASS.
+- git diff --check: PASS.
+- Contratos nuevos incluyen: audiencia de noticias, firma de idempotencia por actor/rol, revalidación bajo lock de justificaciones, granularidad SIGN/READ_HISTORY, alcance institucional de DEVELOPER y capacidad/alcance del catálogo extracurricular.
+- Una ejecución intermedia de CI falló por una expectativa de fixture; se corrigió y la ejecución final del HEAD indicado quedó satisfactoria.
+- No se ejecutaron pruebas reales contra Apps Script, Google Sheets/Drive ni proveedor externo de firma; quedan para beta.
+
+### Hallazgos y límites
+- TASK-153/F41-08 continúa En ejecución; este checkpoint no cierra la tarea global.
+- La importación contable ya cuenta con preflight de departamento y rechazo de lotes mixtos; la importación de horarios académicos valida oferta/docente y alcance antes de escribir. No se duplicó esa evidencia.
+- El modelo de ubicaciones de inventario (AlmacenesUbicaciones) no contiene DepartamentoID ni evidencia de ownership por departamento; no se inventó una correspondencia con SedeCod. La aplicabilidad de scope para reportes/kardex de inventario queda como siguiente revisión, sin introducir un filtro inseguro o una falsa asignación.
+- La auditoría DEVELOPER se limita a declarar no aplicabilidad departamental del plano de control; no certifica aislamiento ni ACLs de los demás servicios.
+
+### Commits funcionales destacados
+- 7594198 consolidación de noticias/idempotencia/handler de ausencia.
+- 4cce921 eliminación de helpers duplicados de ausencia.
+- bb4bf8c prueba de carrera de submitter.
+- c52eb86 auditoría DEVELOPER sin afirmaciones no verificadas.
+- 6ded39b permisos granulares de firma.
+- 471b064 consolidación e integridad de actividades extracurriculares.
+- Se preservaron los commits concurrentes en la rama autorizada.
+
+### Continuidad
+- **Siguiente tarea elegible:** revisar el modelo de ownership y las rutas de lectura/exportación de inventario (getWarehouseLocations, getInventoryKardex, getValuatedInventoryReport, conteos físicos y reposición), confirmar si son recursos institucionales o requieren asignación explícita por departamento; después continuar con los recursos institucionales pendientes de TASK-153.
+- No modificar la rama base.
