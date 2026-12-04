@@ -41,7 +41,7 @@ function harness(options={}){
   freshStudentDocumentRequestPayload_:payload=>Object.assign({},payload||{}),
   getStudentDocumentDuplicatePolicy_:()=>"RECHAZAR_DUPLICADO_EXACTO",findStudentDocumentHashMatches_:()=>[],
   verifyDocumentIntegritySha256:(fileId,hash)=>({status:"success",verified:true,hashSHA256:hash,bytes:[1],fileName:"document.pdf"}),
-  assertStudentRequestScopeAccess_:()=>({authorized:true}),getVerifiedAcademicIdentity_:()=>actor,
+  assertStudentRequestScopeAccess_:()=>({authorized:true}),getVerifiedAcademicIdentity_:()=>actor,assertDocumentOperationPermission_:()=>({authorized:true,decision:{source:"TEST_STUB"}}),
   SpreadsheetApp:{openById:()=>ss},DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"},getFileById:id=>id==="FILE-OLD"?oldFile:file},
   Utilities:{DigestAlgorithm:{SHA_256:"SHA_256"},base64Decode:()=>[1,2,3],newBlob:(bytes,mime,name)=>({bytes,mime,name}),getUuid:()=>"UUID-NEW-1",
   computeDigest:(algorithm,bytes)=>Array(32).fill(bytes[0]===9?0xBB:0xAA)},
