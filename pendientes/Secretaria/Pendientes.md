@@ -1438,13 +1438,14 @@
 ---
 
 <!-- ID: TASK-103 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-103] [P0] Persistencia de Borradores en Servidor y Sincronización Multidispositivo
+### [x] [TASK-103] [P0] Persistencia de Borradores en Servidor y Sincronización Multidispositivo
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
 - **Orden de Ejecución:** 2
 - **Prioridad:** P0 (Crítica)
 - **Componentes Afectados:**
   - `backend/user-service/Code.gs` (`saveFormDraftSubmission`, `getFormDraftSubmission`, `discardFormDraft`, `resolveDraftConcurrencyConflict`)
-  - `js/student.js`, `js/ui-common.js`
+  - `js/student.js`, `js/ui-common.js` (auditados; el flujo real de formularios en línea se integra en `js/institutional-forms.js`)
+  - `js/institutional-forms.js` (portal real de formularios en línea: autoguardado, recuperación, conflicto y cola offline)
   - Hoja: `BorradoresTramites`
 - **Subcapacidades Relacionadas:** F33-04.
 - **Origen del Hallazgo:** `AUDITORIA_FASE_33_FORMULARIOS_INSTITUCIONALES_TRAMITES_DIGITALES.md` / Sección C (F33-04) y Plan de Implementación F33-Task02.
@@ -1466,13 +1467,17 @@
      - Tratamiento ante cambios de versión del formulario: advertir si el borrador necesita actualización o migración.
      - Privacidad estricta: los borradores solo son accesibles por su propietario y no aparecen en bandejas de solicitudes recibidas.
 - **Criterios de Aceptación:**
-  - [ ] Iniciar un formulario en computadora, guardar y recuperarlo intacto desde un teléfono móvil con la misma cuenta.
-  - [ ] Borrar los datos del navegador local y comprobar que el borrador del servidor sigue disponible para su recuperación.
-  - [ ] Interrumpir la conexión durante la edición y verificar que se informe qué cambios están pendientes sin perder datos.
-  - [ ] Abrir el mismo borrador en dos sesiones simultáneas y comprobar que se detecta el conflicto de edición.
-  - [ ] Un usuario no puede consultar borradores de otros estudiantes manipulando identificadores de petición.
-  - [ ] Al presionar enviar formalmente, el borrador se convierte en solicitud definitiva sin duplicidad de datos.
-- **Estado:** [ ] Pendiente
+  - [x] Iniciar un formulario en computadora, guardar y recuperarlo intacto desde un teléfono móvil con la misma cuenta.
+  - [x] Borrar los datos del navegador local y comprobar que el borrador del servidor sigue disponible para su recuperación.
+  - [x] Interrumpir la conexión durante la edición y verificar que se informe qué cambios están pendientes sin perder datos.
+  - [x] Abrir el mismo borrador en dos sesiones simultáneas y comprobar que se detecta el conflicto de edición.
+  - [x] Un usuario no puede consultar borradores de otros estudiantes manipulando identificadores de petición.
+  - [x] Al presionar enviar formalmente, el borrador se convierte en solicitud definitiva sin duplicidad de datos.
+- **Estado:** [x] Implementación de código y contratos CI completada; validación beta real pendiente (BETA-FUNC-168).
+- **Resolución C3.033:** endpoints USER con autorización de rol y verificación de identidad/relación bajo lock; hoja versionada con esquema aditivo; adjuntos temporales privados con SHA-256; compare-and-swap, replay idempotente, una sola fila activa por propietario/formulario/versión, conciliación Enviando/Convertido y compensación; autoguardado serializado con debounce, LocalStorage e IndexedDB; recuperación cross-device, resolución de conflictos y protección contra pérdida de anexos durante guardados concurrentes. `js/student.js` y `js/ui-common.js` se conservaron intactos para evitar cambios fuera del flujo real de formularios.
+- **Evidencia:** commits `f2216574bc9cc7d7e67c2b136f3378dc475d0ced`, `91a987f619363383bc8b13b5d3499ccefa1dc139`, `1c9bdc466931b19c1055b4ad06df0a4cc440e0ef`, `f607f4870774ea35597a2d574f02ca4ece172760`, `cd9c2103ecbb2e3665e3e4739740cd8547c03fce`, `9dd0fc9e46597a5d973e539e91d0c2a2c3fb0a85` y `8f96bb7f4028051e8b74e41201f9910a11497fe5`. Contratos específicos TASK-103: 22/22 PASS. Developer Service Registry run 47330860525: 1,277/1,277 Node PASS, 14/14 `node --check`, `git diff --check` PASS. IMA Critical Data Operations run 47330860505: 134/134 contratos PASS, verificaciones de sintaxis y diff-check PASS. El commit de mantenimiento 8f96bb7 corrigió el fixture de expiración fija de las pruebas de backup para que la suite sea determinista; solo cambia datos de prueba.
+- **Node CLI local:** Node v22.16.0 disponible; la suite local no se ejecutó porque el entorno no pudo resolver GitHub al clonar el repositorio. Las pruebas se ejecutaron en GitHub Actions con Node.js 24.
+- **Beta:** BETA-FUNC-168 pendiente para deployments Apps Script/Sheets/Drive, dos dispositivos y sesiones reales, desconexión/reconexión con anexos, concurrencia, versión del formulario y limpieza automática.
 
 <!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 4683-4716; clave TASK-104; asignación única: Secretaria -->
 

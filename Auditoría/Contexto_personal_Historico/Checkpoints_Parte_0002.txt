@@ -186,3 +186,26 @@ C3.032 — IMA-ITER-20261203-027
 - HEAD funcional/UI/contratos: 40117543452f57cd7de00becb0ee0d3c8d34def5. Rama base NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
 - Siguiente tarea elegible: TASK-103 / F33-04 — persistencia de borradores en servidor y sincronización multidispositivo, PM-01, P0, orden 2. Auditar primero LocalStorage, endpoints existentes y hoja BorradoresTramites.
 ===============================================================================
+
+===============================================================================
+C3.033 — IMA-ITER-20261203-027
+===============================================================================
+- Objetivo: cerrar TASK-103 / F33-04 en código y contratos CI, manteniendo pendiente la aceptación en deployments reales.
+- Sesión: IMA-ITER-20261203-027; continuación directa de C3.032.
+- Rama exclusiva: NG_beta_0.0.0.1_work. Rama base NG_beta_0.0.0.1 de solo lectura.
+- HEAD de entrada: 245e8bf71bdaeb451d0dc6ef85c5f2dfd16ed047.
+- Implementación USER: endpoints saveFormDraftSubmission, getFormDraftSubmission, discardFormDraft y resolveDraftConcurrencyConflict; hoja BorradoresTramites con esquema aditivo y versionEdicion; propietario/identidad/relación estudiante verificados; lock y compare-and-swap; idempotencia; dos pestañas convergen en un solo borrador activo; saveFormDraftSubmission excluido del caché genérico; autoguardados UI serializados y protegidos frente a cambios de respuestas/anexos durante la subida.
+- Adjuntos: almacenamiento temporal privado en Drive; metadata SHA-256/MIME/tamaño; verificación del binario al convertir el borrador en evidencia formal; limpieza al descartar, expirar o convertir.
+- UI: js/institutional-forms.js con autoguardado debounce, estados, guardado manual, recuperación remota, KEEP_SERVER/KEEP_LOCAL, LocalStorage para respuestas offline e IndexedDB para anexos pendientes; limpieza del listener online/debounce al cerrar modal. js/student.js y js/ui-common.js auditados y sin cambios porque no controlan el flujo institucional de formularios en línea.
+- Archivos modificados: backend/user-service/Code.gs; js/institutional-forms.js; tests/contracts/user-form-draft-sync.contract.test.js; tests/contracts/user-form-draft-persistence.contract.test.js; tests/contracts/academic-backup-restore-dry-run.contract.test.js; .github/workflows/developer-service-registry.yml.
+- Pruebas específicas TASK-103: 22/22 PASS en los dos contratos; incluyen esquema, compare-and-swap, replay idempotente, single active draft concurrente, aislamiento de propietario, descarte, conversión sin duplicidad, recuperación desde segunda sesión, expiración, serialización de autoguardado y protección de anexos.
+- Developer Service Registry run 47330860525: 1,277/1,277 Node PASS; 14/14 node --check PASS; git diff --check PASS.
+- IMA Critical Data Operations run 47330860505: 134/134 contratos PASS; node --check y diff-check PASS.
+- Para eliminar el fallo por vencimiento de fixture, el commit 8f96bb7 actualizó las fechas de la simulación de backup/restauración a un intervalo relativo a Date.now; solo cambia datos de prueba, no lógica productiva.
+- Node CLI local: Node v22.16.0 disponible; la suite local no se ejecutó porque el entorno no pudo resolver GitHub al clonar. Las pruebas reproducibles se ejecutaron en GitHub Actions con Node.js 24; no se atribuye ejecución local.
+- Beta: BETA-FUNC-168 Pendiente para deployments USER Apps Script/Sheets/Drive, dos dispositivos/sesiones reales, borrado de LocalStorage, desconexión/reconexión con anexos, conflictos, cambio de versión, expiración y aislamiento.
+- Commits de implementación/endurecimiento: f2216574bc9cc7d7e67c2b136f3378dc475d0ced; 91a987f619363383bc8b13b5d3499ccefa1dc139; 1c9bdc466931b19c1055b4ad06df0a4cc440e0ef; f607f4870774ea35597a2d574f02ca4ece172760; cd9c2103ecbb2e3665e3e4739740cd8547c03fce; 9dd0fc9e46597a5d973e539e91d0c2a2c3fb0a85; 8f96bb7f4028051e8b74e41201f9910a11497fe5.
+- HEAD funcional/CI: 8f96bb7f4028051e8b74e41201f9910a11497fe5.
+- Rama base verificada: 44d9891132332e692dbe2ba8602b41f50a508a59, sin modificaciones.
+- Siguiente tarea elegible: TASK-104 / F33-10/F33-11 — subsanación granular y congelamiento de campos validados, P0, orden 3.
+===============================================================================

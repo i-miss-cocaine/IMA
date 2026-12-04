@@ -5670,3 +5670,13 @@ C3.027 — TASK-106 reconciliada como completada en código/CI.
 - Editor/simulador trasladado a dashboard-direccion.html; nuevo js/document-permission-admin.js con gate de sesión y roles Director/Administrador. Developer conserva diagnóstico de solo lectura vía servicio DEVELOPER. No se otorgó acceso institucional a Desarrollador.
 - Developer Service Registry run 47292483611 SUCCESS: 1,258/1,258 Node PASS, 14/14 node --check PASS y git diff --check PASS. IMA Critical Data Operations run 47289349088 SUCCESS: 134/134 contratos PASS, 13/13 node --check PASS y diff-check PASS. Node local NOT RUN por DNS.
 - BETA-FUNC-167 pendiente para Apps Script/Sheets/Drive reales. Siguiente tarea elegible: TASK-103 / F33-04, PM-01/P0/orden 2.
+
+[2026-12-04] C3.033 — TASK-103 / F33-04: persistencia de borradores multidispositivo
+- USER incorpora cuatro endpoints de borradores con verificación de identidad, rol, scope de estudiante y propiedad; persistencia versionada en BorradoresTramites.
+- Guardado compare-and-swap, replay idempotente, una sola fila activa por propietario/formulario/versión y exclusión del caché genérico para el endpoint de borrador.
+- Estado Enviando/Convertido con reconciliación y compensación; evita solicitudes duplicadas en reintentos y concurrencia.
+- Adjuntos temporales privados en Drive con SHA-256/MIME/tamaño; conversión verificada a evidencia formal y limpieza por descarte/expiración/conversión.
+- UI: autoguardado serializado debounce, protección de cambios durante subida, estado/guardado manual, LocalStorage e IndexedDB offline, recuperación remota y resolución de conflictos; modal limpia listeners y temporizadores.
+- Contratos TASK-103: 22/22 PASS. Developer Service Registry run 47330860525: 1,277/1,277 Node PASS, 14/14 node --check y diff-check PASS. IMA Critical Data Operations run 47330860505: 134/134 contratos PASS.
+- Mantenimiento CI: fixture de simulación backup/restauración usa expiración relativa a Date.now para que no falle por calendario; sin cambios en lógica productiva.
+- Commits: f2216574bc9cc7d7e67c2b136f3378dc475d0ced; 91a987f619363383bc8b13b5d3499ccefa1dc139; 1c9bdc466931b19c1055b4ad06df0a4cc440e0ef; f607f4870774ea35597a2d574f02ca4ece172760; cd9c2103ecbb2e3665e3e4739740cd8547c03fce; 9dd0fc9e46597a5d973e539e91d0c2a2c3fb0a85; 8f96bb7f4028051e8b74e41201f9910a11497fe5. BETA-FUNC-168 pendiente para Apps Script/Sheets/Drive reales.

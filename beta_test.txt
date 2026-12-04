@@ -713,3 +713,25 @@ BETA-FUNC-165 — TASK-142 / F40-01: proxy documental efímero y privacidad real
   12. Comparar la simulación UI con las respuestas reales del backend para los mismos usuario, documento, servicio y dimensiones; confirmar que la UI no ofrece una operación que el backend autoriza de forma distinta.
 - **Resultado esperado:** aislamiento entre instituciones; persistencia compatible con ambos esquemas; permisos independientes por operación; denegación estricta de acciones no autorizadas; auditoría íntegra; revocación inmediata; excepciones temporales controladas y sin inconsistencias bajo concurrencia.
 - **Evidencia requerida:** versiones de deployments; IDs sintéticos anonimizados; capturas de matriz y simulación; snapshots redactados de ConfiguracionInstitucional/MatrizPermisosDocumentales/HistorialPermisosDocumentales antes y después; logs de operaciones permitidas/denegadas; evidencia de expiración, revocación, aislamiento entre instituciones, concurrencia y rollback.
+
+===============================================================================
+BETA-FUNC-168 — TASK-103 / F33-04: borradores institucionales multidispositivo
+===============================================================================
+- **Estado:** Pendiente de ejecución en deployments reales; el alcance de código y contratos CI quedó cerrado en C3.033.
+- **Objetivo:** comprobar persistencia real de BorradoresTramites en USER Apps Script/Sheets y continuidad de respuestas/anexos entre dispositivos y sesiones.
+- **Precondiciones:** deployment USER actualizado; hoja BorradoresTramites con permisos correctos; carpeta temporal privada de Drive; dos dispositivos con navegadores diferentes; misma cuenta sintética; cuenta atacante distinta; dos sesiones concurrentes del mismo propietario; formularios publicados con versiones controladas. No usar datos productivos.
+- **Pasos:**
+  1. Iniciar un formulario con la cuenta sintética en el dispositivo A; completar campos y adjuntar archivos sintéticos; esperar el indicador Guardado y confirmar en BorradoresTramites que userId, estudianteId, formId, versionFormulario, respuestasJSON, adjuntosTemporalesJSON y versionEdicion coinciden.
+  2. Abrir la misma cuenta en el dispositivo B; recuperar el borrador; comparar respuestas y metadatos de adjuntos; continuar editando y confirmar que el nuevo versionEdicion queda persistido.
+  3. Borrar LocalStorage/sessionStorage del navegador A y volver a abrir el formulario en el dispositivo B; confirmar recuperación íntegra desde el servidor, sin depender de datos locales.
+  4. Desconectar la red; editar campos y seleccionar anexos; confirmar estado Pendiente de sincronización y conservación en LocalStorage/IndexedDB. Reconectar y comprobar sincronización automática sin duplicar borradores ni archivos.
+  5. Abrir el mismo borrador simultáneamente en A y B; guardar primero desde A; intentar guardar cambios antiguos desde B; comprobar DRAFT_CONFLICT y que el usuario pueda elegir KEEP_SERVER o KEEP_LOCAL sin sobrescritura silenciosa.
+  6. Intentar recuperar, actualizar y descartar el draftId desde otra cuenta; comprobar respuesta no reveladora RESOURCE_NOT_FOUND y ausencia de acceso a Sheets/Drive fuera del propietario.
+  7. Cambiar la versión publicada del formulario; abrir el borrador anterior y comprobar advertencia clara; verificar que no se mezclan definiciones/versiones ni se migran respuestas automáticamente.
+  8. Enviar formalmente un borrador con anexos; comprobar que la solicitud se registra una sola vez, que los archivos se verifican por SHA-256 y se vinculan a la evidencia formal, y que los temporales quedan en papelera/limpieza. Repetir el envío y comprobar que se devuelve el mismo solicitudId.
+  9. Configurar DIAS_EXPIRACION_BORRADORES en ConfiguracionInstitucional; crear un borrador sintético con fecha anterior al límite; ejecutar una lectura/guardado que dispare limpieza y confirmar estado Expirado y limpieza de anexos.
+  10. Simular fallo entre el estado Enviando y la escritura de SolicitudesTramites; repetir operación y comprobar reconciliación sin solicitudes duplicadas ni borradores bloqueados indefinidamente.
+- **Resultado esperado:** continuidad entre dispositivos; recuperación tras limpiar almacenamiento local; cambios y anexos offline sincronizados; control optimista de concurrencia; privacidad por propietario/relación; expiración configurable; integridad de anexos; conversión idempotente y compensación/reconciliación.
+- **Evidencia requerida:** IDs sintéticos anonimizados; snapshots redactados de BorradoresTramites y SolicitudesTramites antes/después; metadatos de archivos temporales/formales sin exponer contenido; logs de guardado, conflicto, reconciliación, expiración y limpieza; capturas de estados UI; versiones de deployment y fecha de ejecución.
+- **Límites:** los contratos Node/CI no sustituyen esta prueba real de Apps Script, Sheets, Drive, navegador, IndexedDB ni concurrencia de usuarios.
+===============================================================================
