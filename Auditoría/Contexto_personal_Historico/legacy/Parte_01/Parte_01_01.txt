@@ -1,0 +1,121 @@
+# REGLA PRIORITARIA Y OBLIGATORIA: UN SOLO COMMIT CON TODOS LOS CAMBIOS
+
+Esta regla se debe leer y cumplir antes de iniciar cualquier operación Git en este repositorio. Tiene prioridad operativa frente a interpretaciones ambiguas de expresiones como «commits modulares», «por lote» o «por tarea»:
+
+1. **Un único commit al cerrar la tarea/iteración de trabajo:** reunir en ese commit todos los archivos modificados por la tarea o iteración completa. No crear commits intermedios durante la edición.
+2. **PROHIBIDOS los commits atómicos o por archivo:** nunca crear un commit separado por cada archivo, ni dividir una misma entrega documental/código en varios commits para ir guardando avances.
+3. Primero leer, analizar, editar y verificar todos los archivos involucrados. Después preparar el árbol completo y crear exactamente un commit que incluya el conjunto íntegro de cambios relacionados.
+4. Si una auditoría contiene varias subtareas ejecutadas como una misma iteración y sus cambios forman una sola entrega, agrupar todos esos cambios en un solo commit. No fragmentar por archivo, carpeta, tipo de documento o fase interna.
+5. Antes de confirmar, revisar el diff completo, comprobar que no falte ningún archivo, que no haya cambios ajenos y que el historial previo permanezca intacto. Luego crear un único commit y verificar su árbol y SHA.
+6. Si GitHub, la API, una cuota o cualquier restricción impide crear ese commit único, detener la operación y conservar la rama sin commits parciales. No intentar sortear el bloqueo creando varios commits pequeños. Informar el bloqueo y solicitar/usar una vía autorizada que permita publicar el conjunto completo en un solo commit.
+7. Esta regla no autoriza modificar archivos restringidos, saltar controles, reescribir historia, usar force push ni tocar la rama base. Los commits separados solo se permiten cuando el usuario autorice expresamente separar tareas independientes.
+
+La regla complementa y aclara la sección 15 de METODOLOGIA_DESARROLLO.md. No elimina ni reemplaza ninguna otra regla o registro histórico.
+
+
+================================================================
+CHECKPOINT C1.36 - REFUERZO OBLIGATORIO DE COMMITS Y CONTINUIDAD (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 67e15005e627116a9c7d30a0318096750554a7be.
+- Objetivo de esta iteración: reforzar como gates obligatorios las reglas de un solo commit consolidado y checkpoint acumulativo; evitar que las instrucciones anteriores ambiguas se interpreten como permiso para commits atómicos o para omitir puntos de control.
+- Estado: documentación de control preparada para publicarse en un único commit que incluye todos los archivos listados abajo.
+- Cambios previstos: Contexto_personal.txt (gate prioritario al inicio y este checkpoint); METODOLOGIA_DESARROLLO.md (gate de inicio/cierre, sustitución de sección 15 por regla de un commit por iteración y nueva sección 16 de checkpoints); AUDITORIA_COMPLETADAS_PLAN.md (gate obligatorio al final); Instrucciones.txt (adenda IMA al inicio tras el marcador protegido).
+- Regla de commit: exactamente un commit final para todos los cambios de esta iteración; no commits por archivo/documento/tarea, ni intermedios. Si falla, detenerse sin commits parciales.
+- Regla de checkpoint: anexar antes de cada pausa/cierre/transferencia/interrupción/bloqueo; nunca borrar ni reescribir checkpoints previos; incluir ubicación exacta y siguiente acción reproducible.
+- Limitación técnica de autorreferencia: este checkpoint registra el HEAD de partida. El SHA del commit que lo contiene no puede escribirse dentro del mismo contenido sin alterar ese SHA; se identificará como el commit que contiene este checkpoint y se verificará consultando el HEAD de GitHub después de publicar. No crear commit adicional para ese dato.
+- Archivos de la iteración: Contexto_personal.txt, METODOLOGIA_DESARROLLO.md, AUDITORIA_COMPLETADAS_PLAN.md e Instrucciones.txt.
+- Código fuente y Pendientes.md: sin modificaciones.
+- Pruebas: revisión documental y verificación Git de contenido/árbol/HEAD; no se ejecutaron pruebas de aplicación.
+- Último trabajo funcional auditado: FASE2-07 (C1.35), dictamen NO CUMPLE INTEGRALMENTE. No repetir FASE2-07 salvo verificación de regresión/estado posterior.
+- Siguiente continuidad funcional: resolver la lectura segura de Pendientes.md, verificar duplicados y registrar la tarea de remediación de AUD-NG-178; después identificar el siguiente ID completado no auditado. Antes de hacerlo, verificar rama/HEAD y releer este gate y el checkpoint.
+- Commit de cierre: el commit único que contiene este checkpoint y los otros tres documentos; confirmar SHA en el HEAD de NG_beta_0.0.0.1_work tras actualizar la referencia.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.36 - AUDITORÍA FASE2-T03 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt (no existe contexto_personal.md; no crear copia alternativa).
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 636627f4083745d2f24f12cf8a52247a901ff31a.
+- Rama base: NG_beta_0.0.0.1, HEAD verificado 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios ni merge.
+- Commit de cierre: el commit que contiene este checkpoint; verificar el SHA consultando el HEAD de GitHub después de publicar.
+- Checkpoint anterior: C1.35 - FASE2-07. No repetir FASE2-07.
+- Tarea auditada: FASE2-T03 - Establecer contratos API verificables y pruebas automáticas de compatibilidad.
+- Dictamen: CUMPLE PARCIALMENTE.
+- Progreso: 39/183 identificadores únicos auditados; 144 pendientes.
+- Evidencia: completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; js/api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; Academic SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; Accounting SHA 38b979d41596b85e888b4a7060b37bbac0840a28; User SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9; modular-dashboard-suite.js SHA 0495e1d526a872c33310935a003a83d924d34683; academic-grading-suite.js SHA 3433b707edd4a2f35c68368a3172932adc2a3b32; FASE2-02 report SHA 11f1a6d985dc54627e06291bedca7f62ab3bf5b6.
+- Resultados: fetchApi no valida esquemas y puede producir éxito de fallback; textResponse es superficial y asigna success por defecto; falta catálogo contractual y versionado; suite Academic local acepta status error como PASS y no prueba HTTP; Accounting no tiene suite equivalente.
+- Reconciliación: ampliar AUD-NG-174; no crear hallazgo duplicado. Backlog recuperado íntegramente (blob SHA 52a3215094b8bc28b494402c08c15186b5a3eef3; 1,600,822 caracteres; 473 tareas; máximo previo TASK-475); AUD-NG-178 no existía y se registró como TASK-476/P2.
+- Archivos de la iteración: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_FASE2-T03.md.
+- Sin modificaciones: código fuente, completadas.md, completadas_legacy.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y rama base.
+- Pruebas: inspección estática/manual. No se ejecutaron pruebas automatizadas, HTTP, Apps Script, navegador ni operaciones productivas.
+- Última tarea auditada: FASE2-T03. No hay tarea en curso.
+- Siguiente tarea exacta: FASE2-T04. Contrastar sus diez requisitos con js/config.js y backend/academic-service/Code.gs; considerar FASE2-03/C1.31 como implementación posterior, verificando cambios y regresiones sin repetir su auditoría.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.37 - AUDITORÍA FASE2-T04 (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt (archivo real; no crear contexto_personal.md).
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 6ba15688a84db7a7edc0c9b7b7f9c75493a188c1.
+- Rama base: NG_beta_0.0.0.1, HEAD verificado 44d9891132332e692dbe2ba8602b41f50a508a59; sin cambios ni merge.
+- Commit de cierre: el commit que contiene este checkpoint; verificar SHA externamente tras publicar.
+- Checkpoint anterior: C1.36 - FASE2-T03.
+- Tarea auditada: FASE2-T04 - Establecer una fuente de verdad institucional para catálogos, configuraciones y referencias.
+- Dictamen: CUMPLE PARCIALMENTE.
+- Progreso: 40/183 identificadores únicos auditados; 143 pendientes.
+- Evidencia: completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; js/config.js SHA 49ef90807e5b9dfe1379f76d66efdb4ccd2b6cdc; backend/academic-service/Code.gs SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; backend/user-service/Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; AUDITORIA_COMPLETADAS_FASE2-03.md SHA b0b9a238a27ffc00f356409b7b66e4295e69b5e2; Pendientes.md blob SHA ba9de8d19b8311d99a62681af5cc2b7177132b78.
+- Hallazgos: catálogos de capacidades/módulos/responsabilidades/áreas/departamentos permanecen estáticos en cliente; fetchInstitutionalCatalog solo sincroniza áreas y devuelve success con fallback local ante fallos; getInstitutionalCatalog/getSubjectCatalog leen estado de asignaturas desde columna CargaHorariaRef (r[4]) en lugar de Estado (r[5]); no filtran inactivos; respuesta ALL tiene forma incompatible con validateCatalogReference; el validador no verifica estado ni se integra en escrituras; departmentId se omite; actualización de áreas sobrescribe metadatos/estado sin historial; defaults y IDs timestamp pueden ocultar ausencia de configuración o unicidad.
+- Reconciliación: ampliar AUD-NG-175. No duplicar TASK-062 (versionado/invalidez de configuración), TASK-046/AUD-NG-083/AUD-NG-084/AUD-NG-086 (resolución de fuentes), ni AUD-NG-158 (estado/ámbito de áreas).
+- Archivos modificados en esta iteración: Pendientes.md, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_FASE2-T04.md.
+- Archivos no modificados: js/config.js, backend/academic-service/Code.gs, backend/user-service/Code.gs, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md y rama base.
+- Pruebas: inspección estática/manual. No se ejecutaron pruebas automatizadas, Apps Script, HTTP, navegador, pruebas de caché real, concurrencia, acceso a Sheets/Drive productivo ni operaciones productivas.
+- Última tarea completamente auditada: FASE2-T04. No hay tarea en curso.
+- Siguiente tarea exacta: FASE2-T05 - Unificar y validar el sistema de identificadores institucionales. Continuar contrastando sus diez requisitos con backend/accounting-service/Code.gs, backend/academic-service/Code.gs y backend/user-service/Code.gs; revisar los generadores y validadores reales, las llamadas desde escrituras, CUV y relaciones entre PersonaID/UserId/ExpedienteID/documentos, y considerar las auditorías posteriores para no duplicar AUD-NG-059, AUD-NG-061, AUD-NG-161 ni hallazgos de concurrencia.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.38 - REGLA DE RECUPERACIÓN HISTÓRICA E INVENTARIO DE TAREAS (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: e0126cb6ca94ec55bd43785fb02815be83b16afc.
+- Rama base protegida NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59; no modificada.
+- Objetivo: incorporar al gate prioritario una regla obligatoria para recuperar archivos cuya lectura devuelva cero caracteres, utilizando exclusivamente el historial alcanzable de la rama de trabajo actual; exigir inventario cuantitativo de tareas en el checkpoint.
+- Regla incorporada: cero caracteres no significa archivo vacío ni autoriza sobrescritura. Consultar HEAD, historial por ruta, árboles y blobs exclusivamente en NG_beta_0.0.0.1_work; seleccionar el blob íntegro más reciente de esa rama, validar contenido/estructura/IDs/estados, conservar SHA de respaldo y detenerse si no puede demostrarse integridad. La rama base y otras ramas no son fuentes de recuperación; los archivos legacy son solo comparadores.
+- Incidencia que motivó la regla: fetch_file de Pendientes.md devolvió 0 caracteres, aunque el objeto Git de la rama de trabajo contiene el documento completo.
+- Inventario recuperado de Pendientes.md: blob SHA 4bddbc2f2198d6e144c46674b79589207f624c21; commit de origen/HEAD e0126cb6ca94ec55bd43785fb02815be83b16afc; 1,609,995 caracteres; 19,154 líneas; 476 identificadores TASK reales (TASK-001 a TASK-476); 170 identificadores AUD-NG; 646 identificadores únicos de tarea en total, excluyendo el marcador plantilla TASK-XXX; último identificador TASK-476, vinculado a AUD-NG-178. El documento conserva además 424 referencias de fase, que no se cuentan como tareas adicionales.
+- Comparación legacy: pendiente_legacy.md, blob SHA 5b35a722efbe4368b19a7d4947033dba9da3d410; 1,307,758 caracteres; 16,872 líneas; 474 identificadores TASK (hasta TASK-474) y 506 encabezados de tarea/fase según su estructura. El backlog actual contiene más tareas y 170 hallazgos AUD-NG adicionales; el legacy no se utilizó como fuente de restauración.
+- Inventario de completadas.md: blob SHA f57f1aef832e81e44fc4f7ec36a852d50e464676; 448,006 caracteres; 5,963 líneas; 221 encabezados de tareas e identificadores únicos detectados (153 TAREA, 27 T-UX y 41 FASE).
+- Validación: los blobs de Pendientes.md, pendiente_legacy.md y completadas.md se recuperaron por SHA y se inspeccionaron sus dimensiones, estructura y extremos. La lectura convencional vacía de Pendientes.md no se tomó como contenido real. No se restauró ni sobrescribió Pendientes.md ni se modificó completadas.md.
+- Archivos modificados en esta iteración: únicamente Contexto_personal.txt (adenda F y este checkpoint). Pendientes.md, completadas.md, pendiente_legacy.md, metodología, plan, código fuente y rama base: sin modificaciones.
+- Pruebas: revisión documental y verificación Git de HEAD/SHAs e inventario de contenido. No se ejecutaron pruebas de aplicación.
+- Siguiente paso funcional: continuar en FASE2-T05 - Unificar y validar el sistema de identificadores institucionales, según C1.37, después de verificar el HEAD de trabajo y releer el gate y este checkpoint. No repetir FASE2-T04.
+- Commit de cierre: el único commit que contiene este checkpoint; verificar SHA/árbol/HEAD después de publicar y confirmar que la rama base permanece intacta.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.39 - ALCANCE UNIVERSAL DE LA REGLA DE RECUPERACIÓN (2026-11-05)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto: Contexto_personal.txt.
+- Rama de trabajo autorizada: NG_beta_0.0.0.1_work.
+- HEAD de partida verificado: 26e34270308b79b8e27e6b00ddd06f48d581137c.
+- Rama base protegida: NG_beta_0.0.0.1; HEAD verificado: 44d9891132332e692dbe2ba8602b41f50a508a59; sin modificaciones.
+- Contexto leído íntegramente: blob SHA 65f380ddc53b2004e29db8d9fd7092f65843d6d9; 152651 caracteres.
+- Metodología leída íntegramente: blob SHA 214e8221bd076c4e89012636c105bffd5ca36467; 48440 caracteres.
+- Plan de auditoría leído íntegramente: blob SHA 987965c526b797b2c5872db595c18d43acf97fb0; 51155 caracteres.
+- Checkpoint previo consultado: C1.38.
+- Aclaración solicitada: la regla de recuperación ante lecturas de 0 caracteres aplica a cualquier archivo versionado del repositorio, no únicamente a documentación o registros de tareas.
