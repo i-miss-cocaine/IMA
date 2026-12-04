@@ -2990,7 +2990,7 @@ function doPost(e) {
     }
 
     // [TASK-045] Verificación de Idempotencia previa para operaciones no-consulta
-    if (action.indexOf("get") !== 0 && !(payload && payload.previewOnly === true)) {
+    if (action.indexOf("get") !== 0 && action !== "saveFormDraftSubmission" && !(payload && payload.previewOnly === true)) {
       const cachedResult = checkAndRegisterIdempotencyKey(action, payload);
       if (cachedResult) {
         return textResponse(cachedResult);
@@ -3309,7 +3309,7 @@ function doPost(e) {
       default: result = { status: "error", message: `Acción no reconocida: ${action}` };
     }
     // [TASK-045] Almacenar resultado exitoso en caché de idempotencia si se proporcionó clave
-    if (result && result.status === "success" && action.indexOf("get") !== 0) {
+    if (result && result.status === "success" && action.indexOf("get") !== 0 && action !== "saveFormDraftSubmission") {
       saveIdempotentResult(action, payload, result);
     }
 
@@ -12794,6 +12794,25 @@ function saveFormDraftSubmission(payload) {
         if (String(replayRow[map.estadoBorrador] || "") !== "Borrador") throw new Error("FORM_DRAFT_NOT_ACTIVE");
         return { status: "success", draft: formDraftRecord_(replayRow, map), idempotentReplay: true,
           message: "Se recuperó el borrador creado por la misma operación." };
+      }
+    }
+    // Una clave distinta no debe crear un segundo borrador activo del mismo formulario
+    // cuando dos pestañas abrieron simultáneamente antes de que existiera el primero.
+    if (rowIndex < 1) {
+      var activeMatches = rows.map(function(candidate, index) { return { row: candidate, index: index }; }).filter(function(item) {
+        return item.index > 0 &&
+          String(item.row[map.userId] || "").trim() === actorId &&
+          String(item.row[map.estudianteId] || "").trim() === String(submitter.estudianteId || "").trim() &&
+          String(item.row[map.formId] || "").trim() === formId &&
+          String(item.row[map.versionFormulario] || "").trim() === version &&
+          String(item.row[map.estadoBorrador] || "") === "Borrador";
+      });
+      if (activeMatches.length > 1) throw new Error("FORM_DRAFT_ACTIVE_AMBIGUOUS");
+      if (activeMatches.length === 1) {
+        cleanupFormDraftAttachments_(created, "formDraftConcurrentCreateRollback");
+        return { status: "error", code: "DRAFT_CONFLICT", retryable: false,
+          draft: formDraftRecord_(activeMatches[0].row, map),
+          expectedVersion: 0, currentVersion: Number(activeMatches[0].row[map.versionEdicion]) || 0 };
       }
     }
     var now = new Date(), row, currentVersion = 0, retained = [];
