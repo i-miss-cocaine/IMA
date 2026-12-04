@@ -124,19 +124,24 @@ test("getServiceTariffs exige permiso antes de adquirir lock",()=>{
  assert.equal(locks,0);
 });
 
-test("getInventoryReplenishmentSuggestions revalida identidad y permiso después del lock",()=>{
- let permissions=0,locks=0,releases=0,reads=0;
+test("getInventoryReplenishmentSuggestions autoriza una vez antes de leer y no adquiere lock",()=>{
+ let permissions=0,scopeCalls=0,locks=0,releases=0,opens=0,reads=0;
+ const ss={};
  const ctx={
-  getVerifiedAccountingIdentity_:()=>actor,
+  SPREADSHEET_ID:"SS-1",
+  catalogActor_:()=>actor,
   validateRolePermission:()=>({authorized:++permissions===1,code:"ROLE_PERMISSION_DENIED"}),
-  revalidateAccountingIdentityAfterLock_:()=>actor,
+  inventoryAssertInstitutionWideScope_:()=>{scopeCalls++;},
+  SpreadsheetApp:{openById:()=>{opens++;return ss;}},
   LockService:{getScriptLock:()=>({waitLock:()=>{locks++;},releaseLock:()=>{releases++;}})},
-  getInventoryReplenishmentSuggestionsLocked_:()=>{reads++;return{status:"success"};}
+  getInventoryReplenishmentSuggestionsLocked_:(payload,verifiedActor,spreadsheet)=>{reads++;assert.equal(verifiedActor,actor);assert.equal(spreadsheet,ss);throw new Error("READ_AFTER_SCOPE");}
  };
  vm.runInNewContext(extract("getInventoryReplenishmentSuggestions"),ctx);
- assert.throws(()=>ctx.getInventoryReplenishmentSuggestions({}),/ROLE_PERMISSION_DENIED/);
- assert.equal(permissions,2);assert.equal(locks,1);assert.equal(releases,1);assert.equal(reads,0);
+ assert.throws(()=>ctx.getInventoryReplenishmentSuggestions({}),/READ_AFTER_SCOPE/);
+ assert.equal(permissions,1);assert.equal(scopeCalls,1);assert.equal(opens,1);
+ assert.equal(locks,0);assert.equal(releases,0);assert.equal(reads,1);
 });
+
 test("getAssetDepreciationSchedule revalida identidad y permiso después del lock",()=>{
  let permissions=0,locks=0,releases=0,opens=0;
  const ctx={

@@ -62,7 +62,7 @@ test("las mutaciones de inventario validan ámbito antes del lock y reutilizan a
  for(const [name,after] of cases){
   const fn=extract(name),lockAt=fn.indexOf("waitLock("),scopeAt=fn.indexOf("inventoryAssertInstitutionWideScope_"),writeAt=fn.indexOf(after);
   assert.ok(lockAt>=0&&scopeAt>=0&&scopeAt<lockAt&&lockAt<writeAt,name+" debe validar en el límite y mutar bajo lock");
-  assert.doesNotMatch(fn.slice(lockAt),/catalogActor_\\(|validateRolePermission\\(/,name+" no debe repetir autorización dentro del lock");
+  assert.doesNotMatch(fn.slice(lockAt),/catalogActor_\(|validateRolePermission\(/,name+" no debe repetir autorización dentro del lock");
  }
 });
 test("las sugerencias de reposición son una lectura institucional sin lock ni ámbito departamental inferido",()=>{
