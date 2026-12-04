@@ -92,3 +92,14 @@ test("la justificación de ausencia tiene un solo handler y revalida identidad/�
   assert.ok(lockAt >= 0 && revalidateAt > lockAt && rowReadAt > revalidateAt);
   assert.match(handler, /REQUEST_SUBMITTER_SCOPE_CHANGED/);
 });
+
+test("los helpers de ausencia mantienen una sola declaración canónica", () => {
+  for (const name of [
+    "submitStudentAbsenceJustification", "ensureUserAbsenceRequestSchema_",
+    "callAcademicAbsenceService_", "getStudentAbsenceJustifications",
+    "resolveAbsenceReviewExpedienteId_", "reviewAbsenceJustification"
+  ]) {
+    const count = [...source.matchAll(new RegExp("^function " + name + "\\s*\\(", "gm"))].length;
+    assert.equal(count, 1, name + " no debe estar duplicada");
+  }
+});
