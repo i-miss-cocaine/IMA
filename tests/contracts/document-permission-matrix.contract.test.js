@@ -66,3 +66,22 @@ test("la compensación de migraciones y escrituras localiza filas por identifica
  for(const service of ["USER","ACADEMIC","ACCOUNTING"]){const src=source(service);assert.match(src,/function findDocumentPermissionConfigRow_\(/);assert.match(src,/function findDocumentPermissionMatrixRowById_\(/);assert.match(src,/function findDocumentPermissionAuditRowById_\(/);assert.match(extract(src,"migrateDocumentPermissionMatrixForService_"),/addedRuleIds/);assert.doesNotMatch(extract(src,"migrateDocumentPermissionMatrixForService_"),/addedRows/);}
  const user=source("USER");assert.match(extract(user,"saveDocumentPermissionRule"),/findDocumentPermissionMatrixRowById_/);assert.match(extract(user,"revokeDocumentPermissionRule"),/findDocumentPermissionAuditRowById_/);assert.match(extract(user,"setDocumentPermissionInheritancePolicy"),/findDocumentPermissionConfigRow_/);
 });
+
+
+test("las identidades verificadas no pueden administrar ni acceder a documentos de otra institución",()=>{
+ const user=source("USER"),academic=source("ACADEMIC"),accounting=source("ACCOUNTING");
+ const userContext={getUserVerifiedRole:()=>"Director",getIdentityInstitutionId_:()=>"INST-CONFIG",getPermissionMatrixInstitutionId_:()=>"INST-CONFIG",assertDocumentOperationPermission_:()=>({authorized:true})};
+ vm.runInNewContext(extract(user,"assertUserDocumentOperationPermission_")+"\n"+extract(user,"getPermissionMatrixAdminContext_"),userContext);
+ const userDecision=userContext.assertUserDocumentOperationPermission_({_verifiedUserId:"U1",_verifiedRole:"Director",_verifiedInstitutionId:"INST-OTHER"},"READ_METADATA",{});
+ const adminDecision=userContext.getPermissionMatrixAdminContext_({_verifiedUserId:"U1",_verifiedRole:"Director",_verifiedInstitutionId:"INST-OTHER"});
+ assert.equal(userDecision.authorized,false);assert.equal(userDecision.code,"DOCUMENT_PERMISSION_INSTITUTION_MISMATCH");
+ assert.equal(adminDecision.authorized,false);assert.equal(adminDecision.code,"DOCUMENT_PERMISSION_INSTITUTION_MISMATCH");
+ const academicContext={getRequestSessionToken_:()=>"T",getVerifiedRequestSessionClaims_:()=>({userId:"U1",role:"Docente",institutionId:"INST-OTHER"}),getPermissionMatrixInstitutionId_:()=>"INST-CONFIG"};
+ vm.runInNewContext(extract(academic,"getVerifiedAcademicIdentity_"),academicContext);
+ const academicDecision=academicContext.getVerifiedAcademicIdentity_({});
+ assert.equal(academicDecision.authorized,false);assert.equal(academicDecision.code,"ACADEMIC_IDENTITY_INSTITUTION_MISMATCH");
+ const accountingContext={PropertiesService:{getScriptProperties:()=>({getProperty:()=>"INST-CONFIG"})},requestAccountingUserAuthorization_:()=>({status:"success",authorized:true,userId:"U1",role:"Director",institutionId:"INST-OTHER"})};
+ vm.runInNewContext(extract(accounting,"getVerifiedAccountingIdentity_"),accountingContext);
+ const accountingDecision=accountingContext.getVerifiedAccountingIdentity_({sessionToken:"T"});
+ assert.equal(accountingDecision.authorized,false);assert.equal(accountingDecision.code,"INSTITUTION_SCOPE_DENIED");
+});
