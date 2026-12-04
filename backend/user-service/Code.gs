@@ -9106,52 +9106,49 @@ function sendInternalMessage(payload) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto de notificaciones unificadas
 function getUnifiedNotifications(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  if (callerRole === "NO_ACCESS") {
-    throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
+  var p = payload || {};
+  var role = String(getUserVerifiedRole(p) || "").trim();
+  var actorId = String(p._verifiedUserId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var categoryFilter = String(p.categoria || "").trim().toLowerCase();
+  var readFilter = null;
+  if (p.leido !== undefined && p.leido !== null && p.leido !== "") {
+    if (p.leido === true || String(p.leido).toLowerCase() === "true") readFilter = true;
+    else if (p.leido === false || String(p.leido).toLowerCase() === "false") readFilter = false;
+    else return { status: "error", code: "NOTIFICATION_READ_FILTER_INVALID" };
   }
-  let targetUserId = payload && payload.userId;
-  if ((callerRole === "Estudiante" || callerRole === "Alumno" || callerRole === "Padre" || callerRole === "Tutor") && payload._verifiedUserId) {
-    targetUserId = payload._verifiedUserId;
-  }
-  if (!targetUserId && payload && payload._verifiedUserId) {
-    targetUserId = payload._verifiedUserId;
-  }
-  if (!targetUserId) throw new Error("userId es requerido.");
-
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", data: [], unreadCount: 0 };
-
-  let filtered = data.slice(1).filter(r => String(r[1]).trim() === String(targetUserId).trim());
-
-  if (categoria) {
-    filtered = filtered.filter(r => String(r[5]).toLowerCase().trim() === String(categoria).toLowerCase().trim());
-  }
-  if (leido !== undefined) {
-    const isLeido = leido === true || String(leido).toLowerCase() === "true";
-    filtered = filtered.filter(r => (r[6] === true || String(r[6]).toLowerCase() === "true") === isLeido);
-  }
-
-  const notifications = filtered.map(r => ({
-    notificacionId: r[0],
-    userId: r[1],
-    titulo: r[2],
-    mensaje: r[3],
-    tipo: r[4] || "Informativa",
-    categoria: r[5] || "General",
-    leido: r[6] === true || String(r[6]).toLowerCase() === "true",
-    enlaceAccion: r[7] || "",
-    fechaRegistro: r[8] ? new Date(r[8]).toISOString() : null
-  }));
-
-  const unreadCount = data.slice(1).filter(r => String(r[1]).trim() === String(userId).trim() && (r[6] !== true && String(r[6]).toLowerCase() !== "true")).length;
-
-  return { status: "success", data: notifications, unreadCount: unreadCount };
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = ss.getSheetByName("BandejaNotificaciones");
+    if (!sheet) return { status: "success", data: [], unreadCount: 0 };
+    var data = sheet.getDataRange().getValues();
+    if (data.length <= 1) return { status: "success", data: [], unreadCount: 0 };
+    var ownRows = data.slice(1).filter(function (row) { return String(row[1] || "").trim() === actorId; });
+    var unreadCount = ownRows.filter(function (row) { return !(row[6] === true || String(row[6]).toLowerCase() === "true"); }).length;
+    var filtered = ownRows.filter(function (row) {
+      var multiChannel = row.length >= 12;
+      var category = String(row[multiChannel ? 7 : 5] || "General").trim().toLowerCase();
+      var isRead = row[6] === true || String(row[6]).toLowerCase() === "true";
+      return (!categoryFilter || category === categoryFilter) && (readFilter === null || isRead === readFilter);
+    });
+    var notifications = filtered.map(function (row) {
+      var multiChannel = row.length >= 12;
+      var registeredAt = row[multiChannel ? 5 : 8];
+      var parsedDate = registeredAt ? new Date(registeredAt) : null;
+      return {
+        notificacionId: row[0], userId: row[1],
+        titulo: row[multiChannel ? 3 : 2], mensaje: row[multiChannel ? 4 : 3],
+        tipo: row[multiChannel ? 2 : 4] || "Informativa",
+        categoria: row[multiChannel ? 7 : 5] || "General",
+        leido: row[6] === true || String(row[6]).toLowerCase() === "true",
+        enlaceAccion: row[8] || "",
+        fechaRegistro: parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : null
+      };
+    });
+    return { status: "success", data: notifications, unreadCount: unreadCount };
+  } catch (error) { return { status: "error", code: "NOTIFICATION_READ_FAILED" }; }
 }
 
-// [FASE2-T09] [Fase 2 - Métricas Operativas y Capacidad] - Supervisión real de cuotas, análisis de latencia por servicio, tasa de error y alertas de capacidad.
 function getOperationalCapacityMetrics(payload) {
   const { metricsClient } = payload || {};
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);

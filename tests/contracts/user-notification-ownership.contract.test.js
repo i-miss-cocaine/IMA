@@ -63,7 +63,7 @@ function makeHarness(settings = {}) {
   };
   for (const name of [
     "getNotificationPreferences", "markNotificationAsRead", "appendUserNotification_",
-    "createUserNotificationForTrustedWorkflow_", "createUserNotification"
+    "createUserNotificationForTrustedWorkflow_", "createUserNotification", "getUnifiedNotifications"
   ]) vm.runInNewContext(extractFunction(source, name), context);
   return {
     context, notifications,
@@ -154,4 +154,50 @@ test("el helper interno de workflows conserva la creación de notificaciones tra
   assert.equal(result.status, "success");
   assert.equal(h.notifications.snapshot().at(-1)[1], "USR-2");
   assert.equal(h.lockReleases, 1);
+});
+
+test("getUnifiedNotifications solo devuelve avisos de la identidad verificada", () => {
+  const h = makeHarness();
+  const result = h.context.getUnifiedNotifications({ _verifiedUserId:"USR-1", userId:"USR-2" });
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.data, row => row.notificacionId), ["NOTIF-1"]);
+  assert.equal(result.unreadCount, 1);
+});
+
+test("getUnifiedNotifications aplica categoria y leido sin alterar el conteo total propio", () => {
+  const h = makeHarness();
+  h.notifications.appendRow(["NOTIF-3","USR-1","Leída","Mensaje","Informativa","Academica",true,"",new Date()]);
+  const result = h.context.getUnifiedNotifications({ _verifiedUserId:"USR-1", categoria:"Academica", leido:"true" });
+  assert.equal(result.status, "success");
+  assert.deepEqual(Array.from(result.data, row => row.notificacionId), ["NOTIF-3"]);
+  assert.equal(result.unreadCount, 1);
+});
+
+test("getUnifiedNotifications interpreta filas multicanal sin desplazar campos", () => {
+  const h = makeHarness();
+  h.notifications.appendRow(["NTF-1","USR-1","NotificacionAdmision","Admisión recibida","Su solicitud fue recibida",new Date("2026-12-04T10:00:00Z"),false,"Admisiones","https://example.org/portal","","Entregado",""]);
+  const result = h.context.getUnifiedNotifications({ _verifiedUserId:"USR-1", categoria:"Admisiones" });
+  assert.equal(result.status, "success");
+  const notification = result.data.find(row => row.notificacionId === "NTF-1");
+  assert.equal(notification.titulo, "Admisión recibida");
+  assert.equal(notification.mensaje, "Su solicitud fue recibida");
+  assert.equal(notification.tipo, "NotificacionAdmision");
+  assert.equal(notification.categoria, "Admisiones");
+  assert.equal(notification.enlaceAccion, "https://example.org/portal");
+  assert.equal(notification.fechaRegistro, "2026-12-04T10:00:00.000Z");
+});
+
+test("getUnifiedNotifications falla sin identidad verificada", () => {
+  const h = makeHarness();
+  const result = h.context.getUnifiedNotifications({ userId:"USR-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "VERIFIED_IDENTITY_REQUIRED");
+});
+
+test("getUnifiedNotifications tolera fechas históricas inválidas", () => {
+  const h = makeHarness();
+  h.notifications.appendRow(["NOTIF-BAD-DATE","USR-1","Aviso","Mensaje","Informativa","General",false,"","fecha-invalida"]);
+  const result = h.context.getUnifiedNotifications({ _verifiedUserId:"USR-1" });
+  assert.equal(result.status, "success");
+  assert.equal(result.data.find(row => row.notificacionId === "NOTIF-BAD-DATE").fechaRegistro, null);
 });
