@@ -87,6 +87,8 @@ jobs:
       - run: node --check < js/developer.js
       - run: node --check < js/document-permission-admin.js
       - run: node --check < js/institutional-forms.js
+      - run: node --check < js/student.js
+      - run: node --check < js/secretary.js
       - run: node --check < js/admission-department-routing-admin.js
       - run: node --check < js/teacher.js
       - run: node --test tests/contracts/*.test.js
