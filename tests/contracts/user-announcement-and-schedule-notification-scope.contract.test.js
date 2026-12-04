@@ -27,7 +27,16 @@ function makeHarness(settings = {}) {
   const makeSheet = rows => ({
     getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }),
     appendRow: row => rows.push(row.slice()),
-    getLastRow: () => rows.length
+    getLastRow: () => rows.length,
+    getRange: (row, col, numRows, numCols) => ({
+      setValues: values => values.forEach((valueRow, rowOffset) => {
+        const target = rows[row - 1 + rowOffset] || [];
+        for (let colOffset = 0; colOffset < numCols; colOffset++) {
+          target[col - 1 + colOffset] = valueRow[colOffset];
+        }
+        rows[row - 1 + rowOffset] = target;
+      })
+    })
   });
   const announcementsSheet = makeSheet(announcements);
   const confirmationsSheet = makeSheet(confirmations);
@@ -250,4 +259,20 @@ test("la confirmación exige motivo cuando se registra en nombre de otra persona
   assert.equal(result.status, "error");
   assert.equal(result.code, "CONFIRMATION_REASON_REQUIRED");
   assert.equal(h.confirmations.length, 2);
+});
+
+test("editar un comunicado conserva el autor y la fecha original de creación", () => {
+  const createdAt = "2026-11-30T12:00:00.000Z";
+  const rows = [
+    ["comunicadoId","titulo","contenido","categoria","autorId","audiencia","requiereFirma","fecha","estado","fechaInicioVigencia","fechaFinVigencia","nivelUrgencia","fechaCreacion"],
+    ["COM-EDIT","Original","Contenido original","General","AUTOR-ORIGINAL","TodaLaComunidad",false,createdAt,"Publicado",createdAt,"","Normal",createdAt]
+  ];
+  const h = makeHarness({ announcements:rows });
+  const result = h.context.createInstitutionalAnnouncement({
+    _verifiedUserId:"DIR-EDITOR", comunicadoId:"COM-EDIT",
+    titulo:"Actualizado", contenido:"Contenido actualizado"
+  });
+  assert.equal(result.status, "success", JSON.stringify(result));
+  assert.equal(rows[1][4], "AUTOR-ORIGINAL");
+  assert.equal(rows[1][12], createdAt);
 });

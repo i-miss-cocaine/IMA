@@ -13504,7 +13504,8 @@ function createInstitutionalAnnouncement(payload) {
     }
     var existing = matches.length ? matches[0] : null;
     var rowData = [
-      comunicadoId, title, content, String(p.categoria || "General"), actorId,
+      comunicadoId, title, content, String(p.categoria || "General"),
+      existing ? existing.row[4] : actorId,
       audienceValue, p.requiereFirma === true, nowIso, state,
       startDate.toISOString(), endDate ? endDate.toISOString() : "",
       urgency, existing && existing.row[12] ? existing.row[12] : nowIso
