@@ -287,7 +287,7 @@
     var actions = element("div", "flex flex-wrap justify-end gap-2 border-t pt-4");
     var close = element("button", "rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold", "Cerrar");
     close.type = "button";
-    close.addEventListener("click", function () { window.removeEventListener("online", handleOnline); modal.remove(); });
+    close.addEventListener("click", closeModal);
     var save = element("button", "rounded-lg border border-indigo-300 px-4 py-2 text-sm font-bold text-indigo-700", "Guardar borrador");
     save.type = "button";
     var send = element("button", "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white", "Enviar trámite");
@@ -300,14 +300,19 @@
     card.appendChild(attachmentList);
     card.appendChild(formNode);
     modal.appendChild(card);
-    modal.addEventListener("click", function (event) { if (event.target === modal) modal.remove(); });
+    modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
     document.body.appendChild(modal);
 
-    var draftId = "", draftVersion = 0, draftAttachments = [], saving = false, debounceHandle = null;
+    var draftId = "", draftVersion = 0, draftAttachments = [], debounceHandle = null;
     var cacheKey = "ima:institutional-form-draft:" + String(currentUser && currentUser.userId || "unknown") + ":" + String(form.formId);
     var idempotencyKey = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() :
       ("DFT-" + Date.now() + "-" + Math.random().toString(36).slice(2));
     var conflictActions = null;
+    function closeModal() {
+      window.removeEventListener("online", handleOnline);
+      if (debounceHandle) clearTimeout(debounceHandle);
+      modal.remove();
+    }
 
     function openOfflineAttachmentDb() {
       return new Promise(function (resolve, reject) {
@@ -476,7 +481,6 @@
         setStatus("Pendiente de sincronización. Las respuestas y los anexos seleccionados permanecen guardados localmente.", "pending");
         return false;
       }
-      saving = true;
       save.disabled = true;
       setStatus("Guardando borrador en el servidor...", "pending");
       var operation = (async function () {
@@ -524,7 +528,6 @@
       try { return await operation; }
       finally {
         if (savePromise === operation) savePromise = null;
-        saving = false;
         save.disabled = false;
       }
     }
@@ -558,8 +561,7 @@
         });
         if (!result || result.status !== "success") throw new Error(result && (result.code || result.message) || "No se pudo enviar el trámite.");
         localStorage.removeItem(cacheKey);
-        window.removeEventListener("online", handleOnline);
-        modal.remove();
+        closeModal();
         window.alert("Trámite enviado. Número de solicitud: " + result.solicitudId);
       } catch (error) {
         setStatus(error.message, "error");
