@@ -4257,14 +4257,19 @@ var DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_ = {
   getAdministrativeRequests:["READ_METADATA"], getAdministrativeRequestsHistory:["READ_HISTORY"],
   getAdministrativeRequestAttachment:["DOWNLOAD_ORIGINAL"], getLegacyDocumentInventory:["READ_METADATA"],
   readLegacyDocument:["PREVIEW_CONTENT"], registerLegacyDocumentInventory:["EDIT_METADATA"],
-  getMyDocumentDeliveries:["READ_METADATA"], getDepartmentalWorkInbox:["READ_METADATA"], getDepartmentalOutbox:["READ_METADATA"],
-  openDepartmentalDocumentDelivery:["PREVIEW_CONTENT"], registerDepartmentalDocumentDelivery:["SHARE"],
+  getMyDocumentDeliveries:["READ_METADATA"], getDepartmentalWorkInbox:["READ_METADATA"], getDepartmentalOutbox:["READ_METADATA"], getMyDepartmentalOutbox:["READ_METADATA"],
+  openDepartmentalDocumentDelivery:["PREVIEW_CONTENT"], registerDepartmentalDocumentDelivery:["SHARE"], sendInstitutionalDispatch:["SHARE"], sendInstitutionalDispatchBatch:["SHARE"],
   retryDepartmentalDocumentDelivery:["SHARE"], revokeDepartmentalDocumentDeliveryLink:["REVOKE_ACCESS"],
   verifyDocumentEvidenceIntegrity:["READ_HISTORY"], processWorkflowDecision:["APPROVE"], updateRequestStatus:["APPROVE"],
   registerDocumentSignature:["SIGN"], generateSignatureAuditCertificate:["READ_HISTORY"], getWorkflowHistory:["READ_HISTORY"],
   registerPhysicalFormReception:["UPLOAD"], submitInstitutionalFormRequest:["UPLOAD"]
 };
-var DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ = {};
+var DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ = {
+  getAdministrativeRequestAttachment:"getAdministrativeRequests",
+  getMyDepartmentalOutbox:"getDepartmentalOutbox",
+  sendInstitutionalDispatch:"registerDepartmentalDocumentDelivery",
+  sendInstitutionalDispatchBatch:"registerDepartmentalDocumentDelivery"
+};
 
 function ensureDocumentPermissionMatrixSheet_(ss) {
   var sheet=ss.getSheetByName("MatrizPermisosDocumentales");
@@ -4383,7 +4388,7 @@ function assertDocumentOperationPermission_(ss,context,operation){
   if(decision.legacyFallback){
     var legacyAction=String(ctx.legacyAction||"").trim(),payload=ctx.payload||{},actor=ctx.actor||null,legacyResult=null;
     if(!legacyAction||!actor||actor.authorized!==true)return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_CONTEXT_REQUIRED",decision:decision};
-    var legacyRbacAction=legacyAction==="getAdministrativeRequestAttachment"?"getAdministrativeRequests":legacyAction;
+    var legacyRbacAction=DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_[legacyAction]||legacyAction;
     try{legacyResult=validateRolePermission(legacyRbacAction,payload);}catch(error){return {authorized:false,legacyFallback:true,code:"LEGACY_RBAC_VALIDATION_FAILED",decision:decision};}
     var legacyAllowed=legacyResult===true||(legacyResult&&legacyResult.authorized===true);
     return {authorized:legacyAllowed,legacyFallback:true,code:legacyAllowed?"":"LEGACY_RBAC_DENIED",decision:decision,legacyResult:legacyResult};
