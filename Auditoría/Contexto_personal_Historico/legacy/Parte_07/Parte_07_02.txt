@@ -1,0 +1,96 @@
+- **Hallazgos:** AUD-NG-339 CRÍTICO/P0 aprovisionamiento simulado/auditoría de aislamiento con falsos positivos; AUD-NG-340 ALTO/P1 escrituras cruzadas y atributos repetidos sin autoridad; AUD-NG-341 ALTO/P1 sesión/asignaciones no soportan múltiples roles; AUD-NG-342 CRÍTICO/P0 solicitudes no persistidas/eventos sin entrega interservicio.
+- **Tareas nuevas:** TASK-679 propiedad única de escritura/fuente de verdad; TASK-680 aprovisionamiento real; TASK-681 solicitudes persistentes/eventos interservicio; TASK-682 roles simultáneos/ámbitos independientes.
+- **Tareas existentes ampliadas:** F8-Task19, F8-Task20, F8-Task21, F8-Task22 y F8-Task23; se rechaza el estado completado de F8-Task16 por evidencia técnica.
+- **Fuentes:** developer-service 8aa4bac67cfe5c8c54da51a0784a56fef633e412; user-service 12079dd410aa6d8afbce55a4bc62a79dea605f9f; academic-service df87a2eea9f0ef79d0b966d03fd5bbe432003df5; completadas.md f57f1aef832e81e44fc4f7ec36a852d50e464676; METODOLOGIA_DESARROLLO.md cf796728bb384a32537392df2f9c72a339fa03ee; Pendientes.md blob 676a3f798715f0cdd7d4bc75768472545b8465ee.
+- **Puntos inspeccionados:** developer-service 223–291, 1286–1301, 1303–1348, 1638–1745; user-service 1065–1080, 1146–1162, 1253–1279, 1619–1703, 2393–2452, 4618–4745, 9117–9181, 9443–9575, 9631–9803; academic-service 5–6, 84–140, 2155–2385, 12800–12873; completadas.md 5144–5343.
+- **Pruebas ejecutadas:** auditoría manual de funciones/bloques y comparación con criterios.
+- **No ejecutadas:** Apps Script runtime, Google Drive/Sheets productivos, despliegue, concurrencia ni E2E.
+- **Limitaciones:** no se inspeccionaron datos productivos; no se afirma que existan duplicados físicos de matrícula/expediente.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK16.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/MapaDependencias.md; AUDITORIAS/Contexto_personal.txt.
+- **Sin cambios:** backend/developer-service/Code.gs; backend/user-service/Code.gs; backend/academic-service/Code.gs; completadas.md; Pendientes.md; METODOLOGIA_DESARROLLO.md; datos productivos; rama base.
+- **Siguiente tarea:** F8-Task17 — identificadores estables y columnas comunes de control, marcada [X] en completadas.md líneas 5170–5193.
+- **Próxima acción:** comprobar si existe AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK17.md; no existe en la ruta consultada. Auditar directamente developer/user/academic/task/exam/accounting services y validar IDs/columnas reales en tablas concretas, no solo el catálogo estático.
+- **Commit de cierre:** se confirmará consultando HEAD después de publicar el único commit que contiene este informe y el checkpoint.
+===============================================================================
+
+===============================================================================
+## C1.277 — Cierre de etapa 1: consolidación y migración del backlog departamental (2026-11-09)
+
+- **ID de sesión operativo:** IMA-MIG-20261109-0042Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.276. **Checkpoint de cierre:** C1.277.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** ebc4b09825b12e70747a3b5b1b724e4bebc475b4.
+- **Árbol de partida:** f3380361b270645fd266d195af4dde373478b2e2.
+- **Rama base protegida:** NG_beta_0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; la continuidad previa documentó 344 commits adelante y 0 detrás. La rama base no se modifica.
+- **Trabajo realizado:** ETAPA 1 — consolidación y migración de tareas de auditorías, Pendientes.md, completadas.md y archivos departamentales existentes.
+- **Fuentes consultadas:** 219 archivos de artefactos de AUDITORIAS (informes, planes y bitácoras; se excluyeron README, MapaDependencias y Contexto de la extracción de tareas); Pendientes.md blob 676a3f798715f0cdd7d4bc75768472545b8465ee; completadas.md blob f57f1aef832e81e44fc4f7ec36a852d50e464676; seis archivos departamentales preexistentes.
+- **Inventario de origen:** 604 bloques de tareas extraídos de auditorías; 568 bloques con ID de Pendientes.md; 184 registros AUD-NG adicionales de Pendientes.md; 244 tareas de completadas.md; 465 registros de los archivos departamentales anteriores. Total: 2.065 bloques/registros fuente.
+- **Resultado consolidado:** 1.346 IDs únicos en siete departamentos/perfiles. Dirección 145; Secretaria 194; Contabilidad 184; Docente 129; Estudiante 7; Padre 13; Otros 674.
+- **Criterio de consolidación:** IDs coincidentes se reúnen en una sola tarea; se eliminan líneas exactamente repetidas después de normalizar espacios y capitalización; se conservan títulos alternativos y formulaciones/requisitos que no son textualmente idénticos. No se resume ni parafrasea el alcance. Los estados históricos de completado se restablecen a pendiente en los destinos.
+- **Dictamen documental:** migración preparada; la marca [X] no se mantiene en los archivos departamentales. Esto no acredita ni niega la implementación en código.
+- **Instrucción específica del usuario:** para esta etapa se integran expresamente las tareas de Pendientes.md, incluidas las marcadas [X], y las de completadas.md, aunque la regla general de METODOLOGIA_DESARROLLO.md sección 3.4 y AUDITORIAS/README.md establezca otro flujo. Esta instrucción específica gobierna únicamente esta migración.
+- **Archivos a modificar en el commit único:** pendientes/Dirección/Pendientes.md; pendientes/Secretaria/Pendientes.md; pendientes/Contabilidad/Pendientes.md; pendientes/Docente/Pendientes.md; pendientes/Estudiante/Pendientes.md; pendientes/Padre/Pendientes.md (nuevo); pendientes/Otros/Pendientes.md; pendientes/README.md; AUDITORIAS/Contexto_personal.txt.
+- **Fuentes originales preservadas sin modificación:** Pendientes.md; completadas.md; informes y bitácoras de AUDITORIAS; archivos de código y pruebas; rama base.
+- **Verificaciones ejecutadas:** extracción por identificador; agrupación de IDs coincidentes; conteo total y distribución departamental; verificación de unicidad de IDs dentro de cada destino; verificación de ausencia de [X] y de estados explícitos «Completada» en los campos de estado de destino.
+- **Pruebas no ejecutadas:** pruebas funcionales, runtime Apps Script, navegador, HTTP, despliegues, hojas productivas y E2E; no corresponden a esta migración documental.
+- **Limitaciones:** la deduplicación automática elimina coincidencias textuales exactas; las formulaciones distintas se conservan para evitar omitir requisitos. Las fuentes originales permanecen como evidencia histórica. La revisión semántica final de equivalencia entre requisitos queda como control de calidad de la etapa.
+- **Siguiente elemento exacto:** verificación final del diff/árbol de los nueve archivos, confirmación de que los 1.346 IDs están presentes una sola vez y publicación de un único commit descendiente del HEAD de partida.
+- **Próxima acción reproducible:** consultar el HEAD actual de NG_beta_0.0.0.1_work; construir el árbol completo sobre el árbol verificado; crear un solo commit con los siete archivos departamentales, README y este checkpoint; actualizar la referencia con expected_sha; volver a consultar HEAD y verificar los nueve paths y la rama base intacta.
+- **Commit de cierre:** el commit que contiene este checkpoint; su SHA se comunicará después de actualizar y verificar la referencia.
+===============================================================================
+
+===============================================================================
+## C1.278 — Diseño del Plan Maestro de Implementación IMA (2026-11-09)
+
+- **ID de sesión operativo:** IMA-PLAN-20261109-0126Z-01 (identificador documental; no ID nativo de ChatGPT).
+- **Estado de sesión:** cerrada al publicar el commit que contiene este checkpoint.
+- **Checkpoint inicial:** C1.277. **Checkpoint de cierre:** C1.278.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 00af54d8a959971032cb57afc6768402eb63b7e2 (compare contra la rama: identical, 0 ahead, 0 behind).
+- **Árbol de partida:** el conector no expuso el tree SHA del commit HEAD. Para construir el árbol se usó como base el tree f3380361b270645fd266d195af4dde373478b2e2 registrado en C1.277 y se reaplicaron las diez rutas modificadas entre C1.277 y el HEAD de partida, verificadas por compare.
+- **Referencia base protegida:** NG_beta_0.0.1; último SHA registrado en C1.277: 44d9891132332e692dbe2ba8602b41f50a508a59. La comparación de ese SHA contra el HEAD de trabajo muestra 347 commits adelante y 0 detrás. El conector confirmó el nombre de la rama, pero devolvió 404 al comparar directamente el nombre de la referencia base; su tip actual no pudo obtenerse de forma independiente. No se modificó la rama base.
+- **Fase metodológica:** planificación y análisis documental; no se inició desarrollo de código.
+- **Fase del Plan Maestro:** PM-00 — inventario, triage y resolución de dependencias.
+- **Etapa:** PM-00.1 inventario de tareas; PM-00.2 clasificación inicial por capa, área e integración; PM-00.3 definición de precedencias y puertas de salida.
+- **ID de tarea:** PLAN-IMA-001 (ID operativo de planificación; no es ID del backlog de producto).
+- **Comentario/contexto:** estudiar el backlog consolidado para ordenar la implementación de todo el portal por dependencias técnicas, capas, integración entre servicios y áreas funcionales. La interfaz de usuario no debe adelantarse a servicios, identidad, permisos, contratos y modelos de datos. Se preservan los requisitos originales en los siete backlogs departamentales.
+- **Fuentes revisadas íntegramente:** siete archivos `pendientes/*/Pendientes.md`; `pendientes/README.md`; `METODOLOGIA_DESARROLLO.md`; este archivo de contexto; `AUDITORIAS/MapaDependencias.md`; `AUDITORIAS/Auditoria.txt`; checkpoint C1.277.
+- **Inventario analizado:** 1.346 bloques de tarea; 1.346 IDs únicos; 39 familias de identificadores. Distribución: Dirección 145; Secretaría 194; Contabilidad 184; Docente 129; Estudiante 7; Padre 13; Otros 674. Se identificaron 830 registros con dependencias y 198 tareas con orden explícito local. Se conservaron dichos órdenes como secuencias internas de cada iniciativa, no como orden global.
+- **Clasificación inicial:** PM-00 35; PM-01 130; PM-02 88; PM-03 89; PM-04 115; PM-05 323; PM-06 286; PM-07 147; PM-08 129; PM-09 4. La suma es 1.346. Los 35 PM-00 quedan bloqueados para implementación hasta resolver encabezados, ampliaciones y metadatos incompletos mediante revisión manual.
+- **Resultado:** diseñado el grafo de precedencia PM-01 seguridad → PM-02 arquitectura/datos/contratos → PM-03 integración/workflows → PM-04 migración → PM-05 servicios funcionales → PM-06 documentos/trámites → PM-07 portales/analítica → PM-08 certificación transversal → PM-09 piloto/cutover. Las pruebas de seguridad y contrato acompañan cada iteración; PM-08 no posterga pruebas.
+- **Plan maestro:** `AUDITORIAS/PLAN_MAESTRO_IMPLEMENTACION.md`, versión 1.0, 1.346 filas de trazabilidad por ID; blob preparado: b3d911b9638c96c8d6142a1545ee1043d4ab5992.
+- **Metodología:** se anexa la sección 18, sin modificar ni reordenar instrucciones previas, para establecer el plan como orden rector, selección por dependencias y los campos de checkpoint/reporte requeridos.
+- **Checkpoint:** se anexa esta entrada C1.278 al final de `AUDITORIAS/Contexto_personal.txt`; no se modifica ningún checkpoint anterior.
+- **Archivos a modificar en el commit único:** `AUDITORIAS/PLAN_MAESTRO_IMPLEMENTACION.md` (nuevo); `METODOLOGIA_DESARROLLO.md` (anexo sección 18); `AUDITORIAS/Contexto_personal.txt` (anexo C1.278).
+- **Archivos/rutas preservados sin cambios:** `Pendientes.md`; `completadas.md`; los siete archivos departamentales; `pendientes/README.md`; informes de auditoría; código fuente; rama base. Las diez rutas que ya habían cambiado entre C1.277 y el HEAD de partida se preservan al construir el nuevo árbol.
+- **Verificaciones ejecutadas:** conteo de encabezados por archivo; unicidad de IDs entre departamentos; suma de distribución; extracción de dependencias; detección de órdenes explícitos; conteo de fases y generación de 1.346 filas del anexo. No se ejecutaron pruebas de código porque esta iteración es de planificación documental.
+- **No ejecutadas:** auditoría manual de implementación de cada tarea; pruebas unitarias/integración/E2E; Apps Script runtime; navegador; despliegue; operaciones sobre datos productivos.
+- **Limitaciones:** la fase propuesta de cada ID es clasificación de planificación, no certificación de cumplimiento. Las 35 entradas PM-00 requieren triage manual. El tip actual de la referencia base no pudo recuperarse por el conector; se conserva como último baseline el SHA registrado en C1.277. El tree SHA del HEAD de partida no fue expuesto.
+- **Siguiente tarea exacta:** PM-00.3 — cerrar triage de 35 registros; iniciar por TASK-637 (inventario integral), TASK-638 (mapa de dependencias estáticas/dinámicas) y TASK-639 (revisión manual de símbolos, duplicaciones y ciclos), confirmando sus relaciones y el estado real de los artefactos existentes.
+- **Próxima acción reproducible:** abrir `AUDITORIAS/PLAN_MAESTRO_IMPLEMENTACION.md`, anexo «Registro maestro por tarea», filtrar PM-00; auditar manualmente TASK-637, TASK-638 y TASK-639 contra el árbol de la rama, `docs/architecture/repository-inventory.md` y `AUDITORIAS/MapaDependencias.md`; no iniciar PM-01 hasta cerrar la puerta PM-00 o documentar formalmente cualquier bloqueo.
+- **Commit de cierre:** el commit único que contiene este checkpoint y los dos documentos relacionados; SHA final se confirmará externamente consultando HEAD después de publicar.
+===============================================================================
+
+
+===============================================================================
+## C1.279 — Revisión de control de calidad del Plan Maestro (2026-11-09)
+
+- **ID de sesión operativo:** IMA-PLAN-20261109-0126Z-01 (misma sesión documental que C1.278; no ID nativo de ChatGPT).
+- **Estado de sesión:** cerrada al publicar el commit que contiene este checkpoint.
+- **Checkpoint inicial de sesión:** C1.277. **Checkpoint anterior:** C1.278. **Checkpoint de cierre:** C1.279.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 42ed4950d2235640440ba7b5d6b9315829786a25.
+- **Fase metodológica:** Fase 2 — planificación de implementación / control del plan.
+- **Fase del Plan Maestro:** PM-00 — inventario y triage.
+- **Etapa:** revisión de consistencia de asignaciones de fase y conteos.
+- **ID de tarea:** PLAN-IMA-002 (actividad operativa de QA del plan; no es ID del backlog de producto).
+- **Comentario/contexto:** durante la validación del anexo se detectó que AUD-NG-110 («Garantizar la liberación del bloqueo de carga ante fallos de caché») había sido clasificada por coincidencia textual con la palabra «liberación» en PM-09. Su objetivo corresponde a recuperación/resiliencia, no a transición productiva. Se corrige a PM-08.
+- **Cambio realizado:** AUD-NG-110 pasa de PM-09 a PM-08. Conteos corregidos: PM-08 = 130; PM-09 = 3; PM-00 a PM-07 permanecen sin cambios. La suma sigue siendo 1.346.
+- **Validación:** el anexo contiene 1.346 filas, 1.346 IDs únicos y cero duplicados; la clasificación corregida conserva la suma global. Los tres registros restantes en PM-09 son tareas de cutover/retiro de legado.
+- **Archivos modificados en esta iteración:** `AUDITORIAS/PLAN_MAESTRO_IMPLEMENTACION.md`; `AUDITORIAS/Contexto_personal.txt`.
+- **Archivos sin cambios:** `METODOLOGIA_DESARROLLO.md`; los siete backlogs departamentales; `Pendientes.md`; `completadas.md`; código fuente; rama base.
+- **Pruebas ejecutadas:** comparación de la fila de AUD-NG-110; verificación de conteos PM-08/PM-09; verificación de unicidad y cantidad de filas del anexo.
