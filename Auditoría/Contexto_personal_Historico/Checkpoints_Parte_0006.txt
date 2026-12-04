@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de entrada:** `e70b18b08a442d9ee000c8ade39f2423d221ebe8`  
-**HEAD de implementación:** `PENDING_COMMIT_SHA`
+**HEAD de implementación:** `ec416b972e67974305e71991506a383ab95f9904`
 
 ## 1. Unidad ejecutada
 PROC-IMA-001 — Fase C-16: migración de `pendientes/Dirección/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_DIRECCION_C3.067.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_DIRECCION_C3.067.md`.
