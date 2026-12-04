@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../backend/accounting-se
 function extract(name) {
   const matches=[...source.matchAll(new RegExp("^function "+name+"\\s*\\(","gm"))];
   assert.equal(matches.length,1,name+" debe tener una declaración canónica");
-  const start=matches[0].index,next=/^function [A-Za-z0-9_$]+\\s*\\(/gm;
+  const start=matches[0].index,next=/^function [A-Za-z0-9_$]+\s*\(/gm;
   next.lastIndex=start+10;const match=next.exec(source);
   return source.slice(start,match?match.index:source.length);
 }

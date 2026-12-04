@@ -43,7 +43,7 @@ function saveHarness(options={}) {
   LockService:{getScriptLock:()=>({waitLock:()=>{counts.lockAcquires++;events.push("lock");},releaseLock:()=>{counts.lockReleases++;events.push("release");}})},
   ensureExtracurricularActivitySchema_:()=>{schemaReads++;events.push("schema");return sheet;},
   Utilities:{getUuid:()=>"NEW-ACT"},
-  writes,rows,events,getSchemaReads:()=>schemaReads,getCounts:()=>Object.assign({},counts)
+  writes,rows,events,getSchemaReads:()=>schemaReads,getCounts:()=>Object.assign({},counts,{schemaReads})
  };
  vm.runInNewContext(extract(academicSource,"saveExtracurricularActivity"),context);
  return context;
@@ -116,7 +116,8 @@ test("saveExtracurricularActivity valida identidad y ámbito una vez en el lími
  assert.equal(counts.lockAcquires,1);
  assert.equal(counts.lockReleases,1);
  assert.equal(counts.schemaReads,1);
- assert.ok(h.events.indexOf("permission")<h.events.indexOf("lock"));
+ assert.ok(h.events.indexOf("identity")<h.events.indexOf("scope"));
+  assert.ok(h.events.indexOf("scope")<h.events.indexOf("lock"));
  assert.ok(h.events.indexOf("lock")<h.events.indexOf("schema"));
  assert.ok(h.events.indexOf("schema")<h.events.indexOf("write"));
  assert.ok(h.events.indexOf("write")<h.events.indexOf("release"));
