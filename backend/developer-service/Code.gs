@@ -4007,4 +4007,3 @@ function runDocumentPermissionMatrixRegressionSuite(payload) {
       institutionId:institutionId,inheritancePolicy:policy,migrationStatus:migration,counts:counts,errors:errors,warnings:warnings,executedAt:new Date().toISOString()};
   }catch(error){return {status:"error",code:error.message||"DOCUMENT_PERMISSION_MATRIX_DIAGNOSTIC_FAILED",errors:errors,warnings:warnings,counts:counts};}
 }
-
