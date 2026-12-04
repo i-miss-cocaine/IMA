@@ -607,6 +607,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const docPermReset = document.getElementById('btn-document-permission-reset');
         const docPermPolicySave = document.getElementById('btn-document-permission-policy-save');
         const docPermSimulate = document.getElementById('btn-document-permission-simulate');
+        const docPermRuleId = document.getElementById('document-permission-rule-id');
         let documentPermissionState = null;
         const docPermSetStatus = (element, message, error) => {
             if (!element) return;
@@ -639,6 +640,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const date = new Date(value);
             if (Number.isNaN(date.getTime())) throw new Error('Fecha inválida: ' + id);
             return date.toISOString();
+        };
+        const docPermLocalDate = value => {
+            if (!value) return '';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+            return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16);
         };
         const docPermScopeLabel = rule => [
             'cat=' + (rule.Category || '*'), 'sens=' + (rule.Sensitivity || '*'),
@@ -689,6 +696,35 @@ document.addEventListener('DOMContentLoaded', function () {
                         tr.appendChild(td);
                     });
                     const actionCell = document.createElement('td');
+                    const edit = document.createElement('button');
+                    edit.type = 'button'; edit.textContent = 'Editar';
+                    edit.className = 'px-2.5 py-1 mr-1 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-500/30';
+                    edit.disabled = !['ACTIVA','ACTIVE'].includes(String(rule.Status || '').toUpperCase());
+                    edit.addEventListener('click', () => {
+                        const setValue = (id,value) => { const element=document.getElementById(id); if(element)element.value=String(value==null?'':value); };
+                        setValue('document-permission-rule-id',rule.RuleID);
+                        setValue('document-permission-service',rule.Service);
+                        setValue('document-permission-role',rule.Role);
+                        setValue('document-permission-operation',rule.Operation);
+                        setValue('document-permission-effect',rule.Effect);
+                        setValue('document-permission-user',rule.UserID||'*');
+                        setValue('document-permission-category',rule.Category||'*');
+                        setValue('document-permission-sensitivity',rule.Sensitivity||'*');
+                        setValue('document-permission-department',rule.DepartmentID||'*');
+                        setValue('document-permission-relationship',rule.Relationship||'*');
+                        setValue('document-permission-document',rule.DocumentID||'*');
+                        setValue('document-permission-type',rule.RuleType||'STANDARD');
+                        setValue('document-permission-starts',docPermLocalDate(rule.StartsAt));
+                        setValue('document-permission-expires',docPermLocalDate(rule.ExpiresAt));
+                        setValue('document-permission-reason',rule.Reason||'');
+                        const inheritance=document.getElementById('document-permission-inheritance');
+                        if(inheritance)inheritance.checked=rule.AllowInheritance===true||String(rule.AllowInheritance).toLowerCase()==='true';
+                        let inherited=[];try{inherited=Array.isArray(rule.InheritedOperations)?rule.InheritedOperations:JSON.parse(rule.InheritedOperationsJSON||'[]');}catch(_){inherited=[];}
+                        const inheritedSelect=document.getElementById('document-permission-inherited-operations');
+                        if(inheritedSelect)Array.from(inheritedSelect.options).forEach(option=>{option.selected=inherited.indexOf(option.value)!==-1;});
+                        docPermSetStatus(docPermStatus,'Editando regla '+String(rule.RuleID)+'. Guardar aplicará la actualización.',false);
+                    });
+                    actionCell.appendChild(edit);
                     const revoke = document.createElement('button');
                     revoke.type = 'button'; revoke.textContent = 'Revocar';
                     revoke.className = 'px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30';
@@ -723,6 +759,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (docPermReload) docPermReload.addEventListener('click',loadDocumentPermissionMatrix);
         if (docPermReset) docPermReset.addEventListener('click',() => {
+            if(docPermRuleId)docPermRuleId.value='';
             ['document-permission-user','document-permission-category','document-permission-sensitivity','document-permission-department','document-permission-relationship','document-permission-document','document-permission-reason','document-permission-starts','document-permission-expires'].forEach(id => { const el=document.getElementById(id); if(el)el.value=''; });
             ['document-permission-user','document-permission-category','document-permission-sensitivity','document-permission-department','document-permission-relationship','document-permission-document'].forEach(id => { const el=document.getElementById(id); if(el)el.value='*'; });
             const inheritance=document.getElementById('document-permission-inheritance');if(inheritance)inheritance.checked=false;
@@ -743,6 +780,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         if (docPermSave) docPermSave.addEventListener('click',async() => {
             const rule = {
+                ruleId:docPermValue('document-permission-rule-id'),
                 service:docPermValue('document-permission-service'), role:docPermValue('document-permission-role'),
                 operation:docPermValue('document-permission-operation'), effect:docPermValue('document-permission-effect'),
                 userId:docPermValue('document-permission-user') || '*', category:docPermValue('document-permission-category') || '*',
@@ -758,7 +796,8 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 const result = await window.fetchApi('USER','saveDocumentPermissionRule',rule);
                 if (!result || result.status !== 'success') throw new Error(result && (result.code || result.message) || 'No se pudo guardar la regla.');
-                docPermSetStatus(docPermStatus,'Regla guardada y auditada: ' + result.ruleId,false);
+                docPermSetStatus(docPermStatus,(rule.ruleId?'Regla actualizada y auditada: ':'Regla guardada y auditada: ') + result.ruleId,false);
+                if(docPermReset)docPermReset.click();
                 await loadDocumentPermissionMatrix();
             } catch(error) { docPermSetStatus(docPermStatus,error.message || 'Error al guardar regla.',true); }
             finally { docPermSave.disabled = false; }
