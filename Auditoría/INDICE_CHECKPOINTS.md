@@ -28,3 +28,5 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.047 | IMA-ITER-20261204-040 | PROC-IMA-001 Fase B-2.4: parte histórica 04 preservada en diez fragmentos exactos | Cerrado / parte 05 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
 
 | C3.048 | IMA-ITER-20261204-041 | PROC-IMA-001 Fase B-2.5: parte histórica 05 preservada en diez fragmentos exactos | Cerrado / parte 06 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
+
+| C3.049 | IMA-ITER-20261204-042 | PROC-IMA-001 Fase B-2.6: parte histórica 06 preservada en diez fragmentos exactos | Cerrado / parte 07 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0004.txt |
