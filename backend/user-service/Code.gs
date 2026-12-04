@@ -11476,6 +11476,12 @@ function registerPhysicalFormReception(payload) {
           documentos: replayManifest.map(function(item) { return item.evidenciaId; }), idempotentReplay: true };
       }
     }
+    var lockedForm = getInstitutionalFormSnapshot_(ss, formId, version);
+    if (!lockedForm || lockedForm.status !== "success") throw new Error(lockedForm && lockedForm.code || "FORM_NOT_FOUND");
+    if (String(lockedForm.version || "") !== String(form.version || "")) throw new Error("FORM_VERSION_CHANGED_RETRY");
+    if (String(lockedForm.estado).toLowerCase() !== "publicado") throw new Error("FORM_NOT_PUBLISHED");
+    if (!institutionalFormModeAllows_(lockedForm.modalidadesPermitidas, "FISICA")) throw new Error("PHYSICAL_MODALITY_DISABLED");
+    form = lockedForm;
     var latestMatches = latest.slice(1).filter(function(row) { return String(row[requestMap.SolicitudID] || "").trim() === requestId; });
     if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
     var targetRequestRow = existing ? latest.findIndex(function(row, index) { return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId; }) + 1 : 0;
@@ -11492,6 +11498,24 @@ function registerPhysicalFormReception(payload) {
         "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON"].forEach(function(key) {
           originalMetadata[key] = latestRow[requestMap[key]];
         });
+    }
+    if (existing) {
+      var persistedStudentRef = String(latestMatches[0][requestMap.EstudianteID] || "").trim();
+      if (studentRef && persistedStudentRef && studentRef !== persistedStudentRef) throw new Error("REQUEST_STUDENT_MISMATCH");
+      if (studentRef && !persistedStudentRef) throw new Error("REQUEST_STUDENT_MISMATCH");
+      if (!studentRef && persistedStudentRef) studentRef = persistedStudentRef;
+    }
+    if (studentRef) {
+      var lockedStudentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
+      if (!lockedStudentScope || lockedStudentScope.authorized !== true) {
+        throw new Error(lockedStudentScope && lockedStudentScope.code || "RESOURCE_SCOPE_DENIED");
+      }
+      if (studentScope && String(studentScope.studentUserId || "") !== String(lockedStudentScope.studentUserId || "")) {
+        throw new Error("REQUEST_STUDENT_MISMATCH");
+      }
+      studentScope = lockedStudentScope;
+    } else {
+      studentScope = null;
     }
     created.forEach(function(item) {
       var evidenceRecord = registerDocumentEvidence_(ss, { solicitudId: requestId, evidenciaGrupoId: item.groupId,
