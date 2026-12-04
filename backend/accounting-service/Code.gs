@@ -16214,8 +16214,7 @@ function manageInventoryReplenishmentPolicy(payload){
  }finally{lock.releaseLock();}
 }
 function getInventoryReplenishmentSuggestions(payload){
- const p=payload||{},actor=getVerifiedAccountingIdentity_(p);
- if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+ const p=payload||{},actor=catalogActor_(p,false);
  const permission=validateRolePermission(actor,"getInventoryReplenishmentSuggestions",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
