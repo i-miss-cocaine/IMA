@@ -7057,3 +7057,12 @@ C3.024 — IMA-ITER-20261203-021
 - **Pruebas locales focalizadas:** Node 22.16.0 ejecutó 5/5 casos sobre el código fuente de registerPhysicalFormReception extraído del HEAD funcional; 19/19 contratos de modalidades también se ejecutaron en harness V8 aislado, identificado separadamente de Node.
 - **Límite beta:** BETA-FUNC-166 permanece pendiente para despliegue USER, Sheets/Drive reales, PDF renderizado por Apps Script, logotipo real e impresión física A4/grises.
 - **Siguiente tarea elegible:** TASK-139 / PM-01 / F40-21 / P0 / orden 1. Su dependencia concreta de propiedad departamental de TASK-153 está cubierta por ResourceOwnership/assertRecordOwnership en USER y consumidores ACADEMIC/ACCOUNTING; TASK-153 conserva pendientes globales. TASK-103 permanece en PM-01, orden 2.
+
+
+## Seguimiento operativo — C3.030
+- **TASK-102 / F33-01/F33-03:** revisión final de concurrencia completada. Se rechaza la eliminación/sustitución concurrente del estudiante que se había derivado de la fila inicial; se conserva la vinculación explícita válida a solicitudes sin estudiante previo.
+- **Developer Service Registry:** run 47234478107 SUCCESS en SHA bdf757aa3af75cccec6c2debeb308107200f8cd3; 1,224/1,224 Node PASS, 13/13 node --check PASS y git diff --check PASS; Node 24.22.3.
+- **IMA Critical Data Operations:** run 47234457648 SUCCESS en SHA 921af821d1a01a43b4d2cb0b2ef5247c2659c7c0; 109/109 + 14/14 + 11/11 contratos PASS, 13/13 node --check PASS y git diff --check PASS.
+- **Node local:** Node 22.16.0, 5/5 pruebas focalizadas sobre el código fuente de recepción física; contrato adicional de modalidades 19/19 en harness V8 separado.
+- **Beta:** BETA-FUNC-166 sigue pendiente para Apps Script/Drive/Sheets/PDF/impresión real.
+- **Siguiente tarea elegible:** TASK-139 / PM-01 / F40-21 / P0 / orden 1. TASK-153 cubre la dependencia específica de propiedad departamental; sus límites globales siguen pendientes. TASK-103 queda en PM-01 / orden 2.
