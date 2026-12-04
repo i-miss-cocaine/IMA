@@ -1,0 +1,116 @@
+- Dictamen: NO CUMPLE. La reapertura omite la máquina de estados, acepta destino arbitrario y no usa lock; el endpoint ordinario permite Reabierta a roles operativos; isInternalCall/skipLock permite omitir el lock desde payload; las mutaciones de estado no guardan resultado idempotente; la auditoría puede fallar sin impedir éxito; las guardas documentales/evaluativas permiten avance con respuestas vacías y no acreditan requisitos completos.
+- Tareas formalizadas: nueva AUD-NG-234/TASK-514; ampliaciones de AUD-NG-006 (idempotencia), AUD-NG-145 (trazabilidad), AUD-NG-233/TASK-513 (guardas documentales/evaluativas) y AUD-NG-161 (pruebas conductuales). No se reutilizan ni duplican AUD-NG-179, AUD-NG-232/TASK-512.
+- Archivos previstos para el único commit: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-002.md y AUDITORIAS/Contexto_personal.txt.
+- Pruebas ejecutadas: inspección estática/manual; cotejo de SHA; búsqueda de informe y ruta histórica; lectura de criterios de completadas.md y ChangesLogs; verificación de metodología, HEAD, árbol completo y rama base.
+- Pruebas no ejecutadas: Apps Script runtime, HTTP/deployments, Google Sheets/CacheService/Drive productivos, roles reales, concurrencia, fallos inyectados, pruebas de idempotencia, suites automatizadas, navegador/UI y despliegues.
+- Archivos no modificados: código fuente, pruebas, Auditoria.txt, MapaDependencias.md, ChangesLogs.txt, completadas.md, Pendientes.md, plan de auditoría, metodología y rama base.
+- Progreso histórico al inicio: 90/183 identificadores auditados y 93 pendientes. Se incorpora el nuevo ID AUD-NG-234/TASK-514; no se altera retrospectivamente el conteo histórico en este checkpoint.
+- Siguiente tarea oficial: TAREA-F5-003 — implementar identificadores únicos, control de concurrencia e idempotencia en admisiones. Antes de trabajarla, verificar si existe su informe y seguir la regla de informe existente/auditoría desde cero.
+- Regla de procedimiento: si existe el informe, verificar sus hallazgos contra evidencia actual y normalizar las tareas ejecutables dentro de ese mismo archivo; si no existe, auditar desde cero y crear informe con bloque de tareas. Consultar antecedentes históricos solo después de confirmar ausencia/omisión, respetando METODOLOGIA_DESARROLLO.md §3.4 y la exclusión de Pendientes.md.
+- Regla de publicación: un solo commit consolidado; árbol Git nuevo basado en el árbol completo verificado; exactamente dos rutas; un padre igual al HEAD de partida; actualizar ref con expected_sha; verificar commit, árbol, rutas, compare, ref y rama base. El SHA final se confirma externamente.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.196 — CIERRE DEL REGISTRO DE TAREA-F5-002
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama autorizada: NG_beta_0.0.0.1_work.
+- HEAD de partida: 75c4b3af613126f4ba1781ec5eacdb9e2befbbfe; árbol de partida: 73377635940db3b7ab32dbf6a07153b1512968e3; árbol recursivo verificado: 965 entradas, truncated=false.
+- Rama base protegida NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59; sin escrituras.
+- ID operativo de sesión/chat: IMA-AUDIT-20261107-0132Z (no es ID nativo de ChatGPT).
+- Se confirmó C1.195 publicado en 75c4b3af613126f4ba1781ec5eacdb9e2befbbfe, padre 5a0b306f2d2c16f65634b138bfe49a49d62df7a5; creó el informe F5-002 y actualizó Contexto_personal.txt, pero no Auditoria.txt/MapaDependencias.md.
+- Informe preservado: AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-002.md SHA e96e9ccc3f8ce56ba58709e57654707a2029b4dd.
+- Se completa el registro obligatorio de hallazgos en Auditoria.txt y trazabilidad en MapaDependencias.md; se resume en AUDITORIA_COMPLETADAS_PLAN.md.
+- Hallazgos: AUD-NG-234/TASK-514, AUD-NG-006, AUD-NG-145, AUD-NG-233/TASK-513 y AUD-NG-161. No duplicar AUD-NG-232/TASK-512 ni AUD-NG-179.
+- Pruebas realizadas: verificación de HEAD/ref y rama base; árbol recursivo completo; revisión de commit C1.195/diff; lectura del informe y metodología; cotejo de funciones y líneas; confirmación de ausencia de informe F5-003 en árbol actual (sin ruta F5-003 hallada).
+- No ejecutadas: suites automatizadas, Apps Script runtime, HTTP, concurrencia, fallos inyectados, pruebas de datos productivos ni despliegue.
+- Archivos de este commit: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md y Contexto_personal.txt.
+- Código, pruebas, informe F5-002, Pendientes.md, completadas.md, ChangesLogs.txt, metodología y rama base no se modifican.
+- Dictamen F5-002: NO CUMPLE; documentación ahora registrada, implementación sigue pendiente.
+- Próxima tarea: TAREA-F5-003 — implementar identificadores únicos, control de concurrencia e idempotencia en admisiones. Confirmar título/alcance y buscar su informe e historial antes de auditar.
+- Regla: informe existente => verificar y normalizar en ese mismo archivo; informe ausente => auditoría desde cero e informe con tareas ejecutables. Registrar cada hallazgo en Auditoria.txt y MapaDependencias.md.
+- Publicación: un commit consolidado, un padre igual al HEAD de partida, expected_sha y verificación posterior.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.197 — AUDITORÍA DESDE CERO TAREA-F5-003 Y CORRECCIÓN F5-002
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- HEAD de partida: f70b684b18f341e7d59e876ec53218422c345e05; árbol de partida: 69a525b23ae5232e28bdf603d3abd3b052c4c0d0; árbol recursivo completo: 965, truncated=false.
+- Rama base protegida NG_beta_0.0.0.1: 44d9891132332e692dbe2ba8602b41f50a508a59; no se realizó escritura.
+- ID operativo de sesión/chat: IMA-AUDIT-20261107-0140Z (no es ID nativo de ChatGPT).
+- Tarea auditada: TAREA-F5-003 — implementar identificadores únicos, control de concurrencia e idempotencia en admisiones.
+- Informe específico: no existía AUDITORIAS/AUDITORIA_COMPLETADAS_TAREA-F5-003.md en árbol ni historial Git consultado; tampoco se encontró AUDITORIA_FASE_5_ADMISIONES_PORTAL_FAMILIAS.md en árbol/historial. Se realizó auditoría desde cero.
+- Antecedentes: completadas.md SHA f57f1aef832e81e44fc4f7ec36a852d50e464676 líneas 1893-1901 marca tarea [X]; ChangesLogs.txt SHA d57cf4bd861b5c3720e60cf83241ed804ff645d9 líneas 1534-1546 declara implementación y registro histórico. La marca no demuestra cumplimiento actual.
+- Evidencia de código: ACADEMIC Code.gs SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; suites SHA 3433b707edd4a2f35c68368a3172932adc2a3b32 y 0495e1d526a872c33310935a003a83d924d34683.
+- Dictamen F5-003: NO CUMPLE. El generador permite skipLock y prepara la hoja antes del lock; createAdmissionRequest permite bypass desde payload público; duplicidad no comprueba email; idempotencia global es cache-only (TTL 21600), sin reserva atómica/durabilidad; registerStudentEnrollment persiste MAT-Date.now() sin lock propio; conversión descarta el ID MAT secuencial; faltan pruebas conductuales; logs no enmascaran PII de los datos de admisión.
+- Tareas existentes ampliadas: TASK-118, AUD-NG-006, AUD-NG-234/TASK-514, AUD-NG-129, AUD-NG-145 y AUD-NG-161. Coordinación con AUD-NG-232/TASK-512. No se crearon IDs nuevos.
+- Corrección de F5-002: se comprobó doPost líneas 967-968, que guarda globalmente resultado de acciones no-get exitosas. El H4 original afirmaba erróneamente que updateAdmissionStatus/reopenAdmissionRequest no guardaban resultado. Se corrigió el informe F5-002, nuevo SHA b1809a57c8ff285b3e1abe983a7a1fd207e54186; la brecha real es ausencia de reserva atómica/durabilidad y chequeo previo al lock.
+- Archivos del commit: informe F5-003 nuevo; informe F5-002 corregido; Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md y Contexto_personal.txt.
+- Archivos no modificados: código, pruebas, completadas.md, ChangesLogs.txt, Pendientes.md, metodología, rama base y Auditoría.txt acentuado.
+- Pruebas ejecutadas: HEAD/ref/base, árbol completo; búsqueda de informe en árbol/historial y de fuente histórica; inspección manual de funciones y callsites; lectura de criterios históricos; revisión de test suites; corrección cruzada de H4.
+- No ejecutadas: suites automatizadas, Apps Script, HTTP concurrente, CacheService/Sheets productivos, fallos inyectados, despliegue ni lectura de datos productivos.
+- Progreso histórico: 91/183 identificadores auditados; 92 restantes. No se crean IDs nuevos.
+- Dictamen funcional: F5-003 NO CUMPLE. La auditoría documental no resuelve la implementación.
+- Siguiente tarea oficial: TAREA-F5-004 — construir el formulario público de admisión y conectarlo con el backend; verificar informe e historial antes de iniciar.
+- Regla: informe existente => verificar hallazgos y normalizar tareas en el mismo archivo; informe ausente => auditoría desde cero y creación de informe con tareas. Registrar hallazgos en Auditoria.txt y MapaDependencias.md. No utilizar Pendientes.md.
+- Publicación: un solo commit consolidado, árbol nuevo sobre árbol completo verificado, rutas exactas, un padre igual al HEAD de partida, update_ref con expected_sha y verificación posterior.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.198 — AUDITORÍA DESDE CERO TAREA-F5-004
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama: NG_beta_0.0.0.1_work.
+- HEAD de partida: 52faca33ad74a8de9fd25b5357957468d4c3e096; árbol: 44de50370c4d31c7f1f7b079739165391eb6f9b8; entradas: 966; truncated=false.
+- Rama base protegida: 44d9891132332e692dbe2ba8602b41f50a508a59; sin escritura.
+- ID operativo de sesión/chat: IMA-AUDIT-20261107-0155Z (no es ID nativo de ChatGPT).
+- Tarea: TAREA-F5-004 — formulario público de admisión y conexión backend.
+- Informe específico no existía en árbol ni historial; AUDITORIA_FASE_5_ADMISIONES_PORTAL_FAMILIAS.md tampoco se encontró en árbol/historial consultado. Se creó informe desde cero.
+- Dictamen: NO CUMPLE.
+- Evidencia clave: admision.html SHA 45b84c80d22d2e8dab75852e65847bae6425db44; student.js e2888cea60322e49a40b89adadb8010489605dcc; api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; ui-common.js 986938b8a311a41ed4cb3d135b66b6aaea4bed67; ACADEMIC Code.gs daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; index.html cd742047cdc4948259dd721119429b04f78330ca; login.html 3b2e1e8d12a90552ac7b7d584294463a3e8e8f15.
+- Hallazgos: borradores públicos recuperables por email/DNI; autosave local/cloud antes de consentimiento; seguimiento por código secuencial o DNI devuelve nombres y expedienteId; innerHTML no escapado en resultados; getAcademicOffers no público y hardcoded a 2026; parentesco/consentimiento omitidos del payload y backend; validación server-side incompleta; error de red puede parecer “no encontrado”; falta enlace desde index/login; WCAG parcial y móvil no probado.
+- Nuevo AUD-NG-235 (no existía en Auditoria.txt, MapaDependencias.md, completadas.md ni ChangesLogs.txt): confidencialidad de endpoints públicos de admisión y salida HTML segura.
+- Reconciliación: AUD-NG-006, TASK-118, AUD-NG-145, AUD-NG-161, T-UX-19, T-UX-20 y AUD-NG-036.
+- Pruebas ejecutadas: lectura manual de página/handlers, API/RBAC, draft/status/offers, políticas, navegación y suites; búsqueda de informe en árbol/historial.
+- No ejecutadas: suites automatizadas, navegador, HTTP, XSS dinámico, rate limit, Apps Script, lector de pantalla, teclado, viewport móvil, pruebas de consentimiento ni datos productivos.
+- Archivos del commit: informe F5-004 nuevo, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md y Contexto_personal.txt.
+- No modificados: código, pruebas, completadas.md, ChangesLogs.txt, Pendientes.md, metodología y rama base.
+- Conteo histórico: 91/183 del conjunto original; AUD-NG-235 es nuevo y requiere reconciliación del denominador.
+- Siguiente tarea: TAREA-F5-005 — consola administrativa de revisión y decisión de admisiones; verificar informe/historial antes de empezar.
+- Regla aplicada: informe existente => verificar y normalizar en el mismo; informe ausente => auditoría desde cero e informe con tareas. Registrar hallazgos en Auditoria.txt y MapaDependencias.md.
+- Publicación: un commit consolidado, árbol nuevo completo, rutas exactas, padre igual a HEAD anterior, expected_sha y verificación posterior.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.199 — AUDITORÍA DESDE CERO TAREA-F5-005
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama: NG_beta_0.0.0.1_work.
+- HEAD de partida: 9b4f1b2fbdf159a3a8feb401d8df4f27de3215e5; árbol: f66c7a2a12b2f826aed89f82e9b8ab236f52b78f; entradas: 967; truncated=false.
+- Rama base protegida: 44d9891132332e692dbe2ba8602b41f50a508a59; no se modificó.
+- ID operativo de sesión/chat: IMA-AUDIT-20261107-0205Z (no es ID nativo de ChatGPT).
+- Tarea: TAREA-F5-005 — consola administrativa de revisión y decisión de admisiones.
+- Informe específico ausente en árbol e historial; AUDITORIA_FASE_5_ADMISIONES_PORTAL_FAMILIAS.md tampoco aparece en árbol/historial consultado. Se creó informe desde cero.
+- Dictamen: NO CUMPLE.
+- Evidencia: dashboard-secretaria.html SHA fa0d8c23aace24a6acab2d4956398a7f5e1309b8; secretary.js SHA 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; ACADEMIC Code.gs SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; auth.js 8444dd085a3186106d2db7005b61ef934d3c22d8; ui-common.js 986938b8a311a41ed4cb3d135b66b6aaea4bed67.
+- Hallazgos principales: AUD-NG-001 token no conservado/transmitido; TAREA-AD-03 ABAC no aplicado porque faltan scopeType/requestedValue; getAdmissionRequests retorna todos los registros y UI no usa page/pageSize; faltan filtros fecha/documentos, asignación de revisor y notas confidenciales; la justificación se notifica a la familia; transiciones UI no dependen del rol y reapertura usa endpoint ordinario; conversión no navega al expediente; innerHTML inseguro en renderizadores; no hay pruebas específicas.
+- Componentes presentes parcialmente: modal de detalle invoca documentos, entrevistas, evaluaciones, waitlist, tutores, capacidad, notificaciones, bitácora y duplicados; rechazo/retirada exige justificación; actualización visual solo tras status success.
+- Tareas existentes ampliadas: AUD-NG-001, TAREA-AD-03, AUD-NG-234/TASK-514, AUD-NG-235, AUD-NG-145, AUD-NG-006, AUD-NG-161, T-UX-19, AUD-NG-233/TASK-513. No crear IDs nuevos.
+- Pruebas ejecutadas: lectura manual de HTML/JS/backend, búsqueda de funciones, revisión RBAC/ABAC, filtros/paginación, modal, transiciones/conversión, historial y suites.
+- No ejecutadas: login HTTP, Apps Script, navegador, consultas Sheets, pruebas por departamento, concurrencia, XSS dinámico ni suites automatizadas.
+- Archivos del commit: informe F5-005 nuevo, Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md y Contexto_personal.txt.
+- No modificados: código, pruebas, completadas.md, ChangesLogs.txt, Pendientes.md, metodología y rama base.
+- Progreso histórico: 91/183; no se crean identificadores nuevos.
+- Siguiente tarea oficial: TAREA-F5-006 — gestión documental de aspirantes antes de matrícula; verificar informe/historial antes de iniciar.
+- Regla aplicada: informe existente => verificar y normalizar en el mismo; informe ausente => auditoría desde cero con tareas ejecutables. Registrar hallazgos en Auditoria.txt y MapaDependencias.md.
+- Publicación: un solo commit consolidado, árbol completo, rutas exactas, un padre igual al HEAD anterior, expected_sha y verificación posterior.
+================================================================
+
+
+================================================================
