@@ -2868,7 +2868,7 @@ function getEmployeeDocuments(payload) {
           institutionId:referenceActor.institutionId, service:"ACCOUNTING", userId:referenceActor.userId, role:referenceActor.role,
           documentId:String(document.documentoId || "*"), category:String(sourceRow[documentIndex.CategoriaDoc] || "*"),
           sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(sourceRow[documentIndex.Sensibilidad] || "*"),
-          departmentId:String(referenceAccess.departmentId || input._verifiedDepartmentId || "*"), relationship:"DEPARTMENT_REFERENCE"
+          departmentId:String(referenceAccess.departmentId || input._verifiedDepartmentId || "*"), relationship:"DEPARTMENT_REFERENCE", legacyAction:"getEmployeeDocuments", payload:input, actor:referenceActor
         }, "READ_METADATA");
         return decision.authorized === true;
       });
@@ -2917,7 +2917,7 @@ function getEmployeeDocuments(payload) {
       documentId:String(row[documentIndex.DocumentoID] || ""), category:String(row[documentIndex.CategoriaDoc] || "*"),
       sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(row[documentIndex.Sensibilidad] || "*"),
       departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
-      relationship:String(access.accessType || access.relationship || "*")
+      relationship:String(access.accessType || access.relationship || "*"), legacyAction:"getEmployeeDocuments", payload:input, actor:actor
     }, "READ_METADATA");
     return decision.authorized === true;
   });
@@ -4705,7 +4705,7 @@ function uploadPaymentVoucher(payload) {
     institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
     documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
     departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
-    relationship:String(owner.accessType || owner.relationship || "SELF")
+    relationship:String(owner.accessType || owner.relationship || "SELF"), legacyAction:"uploadPaymentVoucher", payload:input, actor:actor
   }, groupId ? "REPLACE" : "UPLOAD");
   if (!uploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:uploadPermission.decision.source };
   var attachment = createPrivatePaymentAttachmentWithIntegrity_(fileData, fileName);
@@ -4724,7 +4724,7 @@ function uploadPaymentVoucher(payload) {
       institutionId:verified.institutionId, service:"ACCOUNTING", userId:verified.userId, role:verified.role,
       documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
       departmentId:String(lockedOwner.departmentId || lockedOwner.resourceDepartmentId || "*"),
-      relationship:String(lockedOwner.accessType || lockedOwner.relationship || "SELF")
+      relationship:String(lockedOwner.accessType || lockedOwner.relationship || "SELF"), legacyAction:"uploadPaymentVoucher", payload:input, actor:verified
     }, groupId ? "REPLACE" : "UPLOAD");
     if (!lockedUploadPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
     schema = ensurePaymentVoucherEvidenceSchema_(ss);
@@ -4866,7 +4866,7 @@ function getPaymentVouchers(payload) {
       documentId:String(row[schema.map.ComprobanteID]||""),category:"COMPROBANTE_PAGO",
       sensitivity:schema.map.Sensibilidad===undefined?"*":String(row[schema.map.Sensibilidad]||"*"),
       departmentId:String(owner.departmentId||owner.resourceDepartmentId||"*"),
-      relationship:String(owner.accessType||owner.relationship||"SELF")
+      relationship:String(owner.accessType||owner.relationship||"SELF"), legacyAction:"getPaymentVouchers", payload:input, actor:actor
     },"READ_METADATA");
     return documentPermission.authorized===true;
   });
@@ -4990,7 +4990,7 @@ function getPaymentVoucherFile(payload) {
     institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
     documentId:id, category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
     departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
-    relationship:String(owner.accessType || owner.relationship || "SELF")
+    relationship:String(owner.accessType || owner.relationship || "SELF"), legacyAction:"getPaymentVoucherFile", payload:input, actor:actor
   }, "DOWNLOAD_ORIGINAL");
   if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
   var verified = verifyPaymentVoucherEvidence_(ss, record, "getPaymentVoucherFile", actor.role);
@@ -5037,7 +5037,7 @@ function reviewPaymentVoucher(payload) {
       institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role,
       documentId:String(record.ComprobanteID || ""), category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
       departmentId:String(scopedOwner.departmentId || scopedOwner.resourceDepartmentId || "*"),
-      relationship:String(scopedOwner.accessType || scopedOwner.relationship || "DEPARTMENT")
+      relationship:String(scopedOwner.accessType || scopedOwner.relationship || "DEPARTMENT"), legacyAction:"reviewPaymentVoucher", payload:input, actor:verifiedActor
     }, "APPROVE");
     if (!approvalPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:approvalPermission.decision.source };
     var currentVoucherState = String(record.Estado || "").trim().toLowerCase().replace(/[\s_]+/g, "");
@@ -6085,7 +6085,7 @@ function getEmployeeDocumentFile(payload) {
       documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
       sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
       departmentId:String(access.departmentId || access.resourceDepartmentId || (scope && scope.departmentId) || "*"),
-      relationship:String(access.accessType || access.relationship || "*")
+      relationship:String(access.accessType || access.relationship || "*"), legacyAction:"getEmployeeDocumentFile", payload:input, actor:verifiedActor
     }, "DOWNLOAD_ORIGINAL");
     if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
     var fileUrl = String(documentRow[documentIndex.ArchivoUrl] || "").trim();
@@ -6171,7 +6171,7 @@ function uploadEmployeeDocument(payload) {
       institutionId:refreshedActor.institutionId, service:"ACCOUNTING", userId:refreshedActor.userId, role:refreshedActor.role,
       documentId:previousId || "*", category:String(input.categoriaDoc || "*"), sensitivity:String(input.sensibilidad || "*"),
       departmentId:String(refreshedAccess.departmentId || refreshedAccess.resourceDepartmentId || "*"),
-      relationship:String(refreshedAccess.accessType || refreshedAccess.relationship || "*")
+      relationship:String(refreshedAccess.accessType || refreshedAccess.relationship || "*"), legacyAction:"uploadEmployeeDocument", payload:input, actor:refreshedActor
     }, previousId ? "REPLACE" : "UPLOAD");
     if (!employeeUploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:employeeUploadPermission.decision.source };
     documentId = "DOC-LAB-" + String(Utilities.getUuid()).replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
@@ -19308,7 +19308,7 @@ var DOCUMENT_PERMISSION_LEGACY_ACTION_MAP_ = {
  uploadEmployeeDocument:["UPLOAD","REPLACE"], getEmployeeContracts:["READ_METADATA"],
  getEmployeeContractAlerts:["READ_METADATA"], getPayrollReceiptPDFFile:["DOWNLOAD_ORIGINAL"],
  getStaffPayrollReceipt:["READ_METADATA"], getPaymentVouchers:["READ_METADATA"],
- getPaymentVoucherFile:["DOWNLOAD_ORIGINAL"], uploadPaymentVoucher:["UPLOAD"], reviewPaymentVoucher:["APPROVE"]
+ getPaymentVoucherFile:["DOWNLOAD_ORIGINAL"], uploadPaymentVoucher:["UPLOAD","REPLACE"], reviewPaymentVoucher:["APPROVE"]
 };
 var DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ = {};
 
@@ -19426,7 +19426,12 @@ function evaluateDocumentPermission_(ss,context,operation){
 }
 function assertDocumentOperationPermission_(ss,context,operation){
   var decision=evaluateDocumentPermission_(ss,context,operation);
-  if(decision.legacyFallback)return {authorized:true,legacyFallback:true,decision:decision};
+  if(decision.legacyFallback){
+    var ctx=context||{},legacyAction=String(ctx.legacyAction||"").trim(),legacyActor=ctx.actor||null,legacyPayload=ctx.payload||{};
+    var legacyPermission=legacyAction&&legacyActor?validateRolePermission(legacyActor,legacyAction,legacyPayload):null;
+    return {authorized:!!legacyPermission&&legacyPermission.authorized===true,legacyFallback:true,
+      code:legacyPermission&&legacyPermission.authorized===true?"":"DOCUMENT_PERMISSION_MIGRATION_REQUIRED",decision:decision};
+  }
   return {authorized:decision.allowed===true,code:decision.allowed?"":(decision.code||"DOCUMENT_PERMISSION_DENIED"),decision:decision};
 }
 function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffect,reason,expiresAt){

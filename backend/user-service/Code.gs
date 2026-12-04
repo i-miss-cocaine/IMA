@@ -4380,7 +4380,12 @@ function evaluateDocumentPermission_(ss,context,operation){
 }
 function assertDocumentOperationPermission_(ss,context,operation){
   var decision=evaluateDocumentPermission_(ss,context,operation);
-  if(decision.legacyFallback)return {authorized:true,legacyFallback:true,decision:decision};
+  if(decision.legacyFallback){
+    var ctx=context||{},legacyAction=String(ctx.legacyAction||"").trim(),legacyPayload=ctx.payload||{};
+    var legacyPermission=legacyAction?validateRolePermission(legacyAction,legacyPayload):null;
+    return {authorized:!!legacyPermission&&legacyPermission.authorized===true,legacyFallback:true,
+      code:legacyPermission&&legacyPermission.authorized===true?"":"DOCUMENT_PERMISSION_MIGRATION_REQUIRED",decision:decision};
+  }
   return {authorized:decision.allowed===true,code:decision.allowed?"":(decision.code||"DOCUMENT_PERMISSION_DENIED"),decision:decision};
 }
 function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffect,reason,expiresAt){
@@ -4522,7 +4527,7 @@ function assertUserDocumentOperationPermission_(payload,operation,resource) {
   if(!actorId||!role||role==="NO_ACCESS"||!institutionId)return {authorized:false,code:"VERIFIED_IDENTITY_REQUIRED",decision:{source:"INVALID_CONTEXT"}};
   var r=resource||{},context={institutionId:institutionId,service:"USER",userId:actorId,role:role,
     documentId:String(r.documentId||"*"),category:String(r.category||"*"),sensitivity:String(r.sensitivity||"*"),
-    departmentId:String(r.departmentId||"*"),relationship:String(r.relationship||"*")};
+    departmentId:String(r.departmentId||"*"),relationship:String(r.relationship||"*"),legacyAction:String(r.legacyAction||"").trim(),payload:p};
   return assertDocumentOperationPermission_(SpreadsheetApp.openById(SPREADSHEET_ID),context,operation);
 }
 
@@ -7738,7 +7743,7 @@ function getAdministrativeRequestAttachment(payload) {
     documentId:solicitudId,category:String(row[map.TipoTramite]||"SOLICITUD_TRAMITE"),
     sensitivity:map.Sensibilidad===undefined?"*":String(row[map.Sensibilidad]||"*"),
     departmentId:map.DepartmentID===undefined?String(payload.departmentId||"*"):String(row[map.DepartmentID]||"*"),
-    relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT")
+    relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT"),legacyAction:"getAdministrativeRequestAttachment"
   });
   if(!attachmentPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",message:"Archivo no disponible.",permissionSource:attachmentPermission.decision.source};
   var evidenceRecord = null;
@@ -8454,7 +8459,7 @@ function registerDepartmentalDocumentDelivery(payload) {
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED" };
   var sharePermission = assertUserDocumentOperationPermission_(p,"SHARE",{
     documentId:String(access.documentId||documentId),category:String(access.documentSource||"DOCUMENTO_ESCOLAR_EMITIDO"),
-    sensitivity:"*",departmentId:String(access.departmentId||"*"),relationship:"DEPARTMENT"
+    sensitivity:"*",departmentId:String(access.departmentId||"*"),relationship:"DEPARTMENT",legacyAction:"registerDepartmentalDocumentDelivery"
   });
   if(!sharePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:sharePermission.decision.source};
   if (access.documentSource !== "DOCUMENTO_ESCOLAR_EMITIDO") return { status: "error", code: "ISSUED_DOCUMENT_REQUIRED" };
@@ -8488,7 +8493,7 @@ function registerDepartmentalDocumentDelivery(payload) {
     if (!lockedAccess || lockedAccess.authorized !== true) return { status: "error", code: lockedAccess && lockedAccess.code || "RESOURCE_SCOPE_DENIED" };
     var lockedSharePermission = assertUserDocumentOperationPermission_(p,"SHARE",{
       documentId:String(lockedAccess.documentId||documentId),category:String(lockedAccess.documentSource||"DOCUMENTO_ESCOLAR_EMITIDO"),
-      sensitivity:"*",departmentId:String(lockedAccess.departmentId||"*"),relationship:"DEPARTMENT"
+      sensitivity:"*",departmentId:String(lockedAccess.departmentId||"*"),relationship:"DEPARTMENT",legacyAction:"registerDepartmentalDocumentDelivery"
     });
     if(!lockedSharePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:lockedSharePermission.decision.source};
     var lockedSnapshot = getIssuedDocumentSnapshot_(ss, lockedAccess.documentId, lockedAccess.solicitudId);
@@ -8705,7 +8710,7 @@ function getMyDocumentDeliveries(payload) {
     if (String(row[map.InstitutionID] || "") !== institutionId || String(row[map.DestinatarioUserID] || "") !== actorId) return false;
     var permission = assertUserDocumentOperationPermission_(payload,"READ_METADATA",{
       documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
-      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT"
+      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT",legacyAction:"getMyDocumentDeliveries"
     });
     return permission.authorized === true;
   }).sort(function(a,b){ return new Date(b[map.FechaSolicitud] || 0).getTime() - new Date(a[map.FechaSolicitud] || 0).getTime(); });
@@ -8750,7 +8755,7 @@ function openDepartmentalDocumentDelivery(payload) {
     if (snapshot.status !== "success") return snapshot;
     var previewPermission = assertUserDocumentOperationPermission_(p,"PREVIEW_CONTENT",{
       documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
-      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT"
+      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT",legacyAction:"openDepartmentalDocumentDelivery"
     });
     if(!previewPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:previewPermission.decision.source};
     if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
@@ -8819,7 +8824,7 @@ function revokeDepartmentalDocumentDeliveryLink(payload) {
         !isDocumentDeliveryDepartmentAllowed_(sender.context, row[map.DepartmentID])) return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     var revokePermission = assertUserDocumentOperationPermission_(p,"REVOKE_ACCESS",{
       documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
-      departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
+      departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT",legacyAction:"revokeDepartmentalDocumentDeliveryLink"
     });
     if(!revokePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:revokePermission.decision.source};
     if (String(row[map.EstadoEnlace]) === "REVOCADO") return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], estadoEnlace: "REVOCADO" };
@@ -10238,7 +10243,7 @@ function getAdministrativeRequests(payload) {
     var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
       documentId:String(item.solicitudId || "*"),category:String(item.tipoTramite || "TRAMITE"),
       sensitivity:sensitivityIndex === undefined ? "*" : String(sourceRow[sensitivityIndex] || "*"),
-      departmentId:departmentId,relationship:permissionRelationship
+      departmentId:departmentId,relationship:permissionRelationship,legacyAction:"getAdministrativeRequests"
     });
     return permission.authorized === true;
   });
@@ -11328,7 +11333,7 @@ function updateRequestStatus(payload) {
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     const approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
       documentId:solicitudId,category:String(currentRow[3]||"TRAMITE"),sensitivity:String(currentRow[11]||"*"),
-      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
+      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT"),legacyAction:"updateRequestStatus"
     });
     if(!approvalPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const assignedTo = String(p.asignadoA || "").trim();
@@ -11743,7 +11748,7 @@ function registerPhysicalFormReception(payload) {
   var physicalUploadPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
     documentId:String(p.solicitudId||"*"),category:"FORMULARIO_FISICO",sensitivity:"*",
     departmentId:String(studentScope&&studentScope.departmentId||p.departmentId||"*"),
-    relationship:String(studentScope&&studentScope.accessType||"DEPARTMENT")
+    relationship:String(studentScope&&studentScope.accessType||"DEPARTMENT"),legacyAction:"registerPhysicalFormReception"
   });
   if(!physicalUploadPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:physicalUploadPermission.decision.source};
   var requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
@@ -14048,7 +14053,7 @@ function processWorkflowDecision(payload) {
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     var approvalPermission = assertUserDocumentOperationPermission_(payload,"APPROVE",{
       documentId:solicitudId,category:String(solRow[3]||"TRAMITE"),sensitivity:String(solRow[11]||"*"),
-      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
+      departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT"),legacyAction:"processWorkflowDecision"
     });
     if(!approvalPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     var estadoActual = String(solRow[6] || "").trim(), asignadoAActual = String(solRow[7] || "").trim();
@@ -14221,7 +14226,7 @@ function registerDocumentSignature(payload) {
     const signaturePermission = assertUserDocumentOperationPermission_(p,"SIGN",{
       documentId:String(access.documentId||documentId),category:String(access.documentSource||"DOCUMENTO"),
       sensitivity:String(access.sensitivity||"*"),departmentId:String(access.departmentId||"*"),
-      relationship:String(access.accessType||"DEPARTMENT")
+      relationship:String(access.accessType||"DEPARTMENT"),legacyAction:"registerDocumentSignature"
     });
     if(!signaturePermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const signerAccess = assertAdvancedSignatureSignerScope_(ss, access, signerId, p);
@@ -19189,7 +19194,7 @@ function getLegacyDocumentInventory(payload) {
       if (period && String(row[indexes.FechaCreacionPeriodo] || "").toLowerCase().indexOf(period) === -1) continue;
       var metadataPermission = assertUserDocumentOperationPermission_(payload,"READ_METADATA",{
         documentId:String(row[indexes.DocumentoId]||"*"),category:String(row[indexes.CategoriaDocumental]||"*"),
-        sensitivity:String(row[indexes.Sensibilidad]||"*"),departmentId:departmentId,relationship:"DEPARTMENT"
+        sensitivity:String(row[indexes.Sensibilidad]||"*"),departmentId:departmentId,relationship:"DEPARTMENT",legacyAction:"getLegacyDocumentInventory"
       });
       if (!metadataPermission.authorized) continue;
       filtered.push(row);
@@ -19318,7 +19323,7 @@ function registerLegacyDocumentInventory(payload) {
     }
     var legacyMetadataPermission = assertUserDocumentOperationPermission_(payload,"EDIT_METADATA",{
       documentId:documentId||"*",category:String(input.CategoriaDocumental||input.categoriaDocumental||"*"),
-      sensitivity:String(input.Sensibilidad||input.sensibilidad||"*"),departmentId:departmentId,relationship:"DEPARTMENT"
+      sensitivity:String(input.Sensibilidad||input.sensibilidad||"*"),departmentId:departmentId,relationship:"DEPARTMENT",legacyAction:"registerLegacyDocumentInventory"
     });
     if(!legacyMetadataPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:legacyMetadataPermission.decision.source};
     var departmentInfo = getLegacyDocumentDepartmentInfo_(ss, departmentId);

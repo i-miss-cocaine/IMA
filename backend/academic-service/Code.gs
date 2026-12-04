@@ -4462,7 +4462,9 @@ function getVerifiedAcademicIdentity_(payload) {
   if(cached&&cached.token===token&&cached.actor)return Object.assign({},cached.actor);
   const claims=getVerifiedRequestSessionClaims_(payload);
   if(!claims||!claims.userId||!claims.role)return {authorized:false,code:"VERIFIED_IDENTITY_REQUIRED"};
-  const actor={authorized:true,userId:String(claims.userId).trim(),role:String(claims.role).trim()};
+  const institutionId=String(claims.institutionId||claims.institutionID||"").trim();
+  if(!institutionId)return {authorized:false,code:"IDENTITY_CONFIGURATION_REQUIRED"};
+  const actor={authorized:true,userId:String(claims.userId).trim(),role:String(claims.role).trim(),institutionId:institutionId};
   if(payload&&typeof payload==="object"){payload._verifiedUserId=actor.userId;payload._verifiedRole=actor.role;payload._imaVerifiedAcademicIdentity={token:token,actor:actor};}
   return Object.assign({},actor);
 }
@@ -19217,7 +19219,7 @@ function getStudentDocuments(payload) {
     const referencePermission = assertDocumentOperationPermission_(ss, {
       institutionId:referenceActor.institutionId, service:"ACADEMIC", userId:referenceActor.userId, role:referenceActor.role,
       documentId:"*", category:"*", sensitivity:"*", departmentId:String(referenceAccess.departmentId || request._verifiedDepartmentId || "*"),
-      relationship:"DEPARTMENT_REFERENCE"
+      relationship:"DEPARTMENT_REFERENCE", legacyAction:"getStudentDocuments", payload:request
     }, "READ_METADATA");
     if (!referencePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:referencePermission.decision.source };
     return { status: "success", referenceOnly: true, authorizationMode: "DEPARTMENT_REFERENCE_GRANT", grantId: referenceAccess.grantId, auditEventId: referenceAccess.auditEventId, documents: referenceDocuments };
@@ -19284,7 +19286,7 @@ function getStudentDocuments(payload) {
       institutionId:listActor.institutionId, service:"ACADEMIC", userId:listActor.userId, role:listActor.role,
       documentId:document.documentoId, category:String(sourceRow[3] || "*"), sensitivity:String(sourceRow[18] || "*"),
       departmentId:String(requestAccess.departmentId || requestAccess.resourceDepartmentId || "*"),
-      relationship:String(requestAccess.accessType || requestAccess.relationship || "*")
+      relationship:String(requestAccess.accessType || requestAccess.relationship || "*"), legacyAction:"getStudentDocuments", payload:request
     }, "READ_METADATA");
     return decision.authorized === true;
   });
@@ -19344,7 +19346,7 @@ function getStudentDocumentFile_(payload, verifiedContext) {
     institutionId:actor.institutionId, service:"ACADEMIC", userId:actor.userId, role:actor.role, documentId:documentId,
     category:String(row[3] || "*"), sensitivity:String(row[18] || "*"),
     departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
-    relationship:String(access.accessType || access.relationship || "*")
+    relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile", payload:p
   }, permissionOperation);
   if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", message:"Documento no disponible.", permissionSource:documentPermission.decision.source };
   const version = String(row[13] || "").trim(), fileId = String(row[5] || "").trim(), rowHash = String(row[15] || row[14] || "").trim().toLowerCase();
@@ -19419,7 +19421,7 @@ function restoreDocumentVersion(payload) {
       institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role, documentId:documentoId,
       category:String(currDoc[3] || "*"), sensitivity:String(currDoc[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"restoreDocumentVersion", payload:freshPayload
     }, "RESTORE");
     if (!restorePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:restorePermission.decision.source, message:"Documento o versión no disponible." };
 
@@ -19575,7 +19577,7 @@ function updateDocumentStatus(payload) {
       institutionId:String((getVerifiedAcademicIdentity_(request) || {}).institutionId || ""), service:"ACADEMIC", userId:actorId, role:actorRole, documentId:documentoId,
       category:String(approvalRow[3] || "*"), sensitivity:String(approvalRow[18] || "*"),
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"updateDocumentStatus", payload:request
     }, "APPROVE");
     if (!approvalPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:approvalPermission.decision.source };
     const freshActorId = String(request._verifiedUserId || "").trim();
@@ -24329,7 +24331,7 @@ function uploadStudentDocument(payload) {
       institutionId:freshActor.institutionId, service:"ACADEMIC", userId:freshActor.userId, role:freshActor.role,
       documentId:existingIdx !== -1 ? String(old[0] || "") : "*", category:tipoDocumento,
       sensitivity:String(p.sensibilidad || "*"), departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
-      relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
+      relationship:String(freshAccess.accessType || freshAccess.relationship || "*"), legacyAction:"uploadStudentDocument", payload:freshPayload
     }, existingIdx !== -1 ? "REPLACE" : "UPLOAD");
     if (!uploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:uploadPermission.decision.source };
     const duplicatePolicy = getStudentDocumentDuplicatePolicy_(ss);
@@ -25041,7 +25043,12 @@ function evaluateDocumentPermission_(ss,context,operation){
 }
 function assertDocumentOperationPermission_(ss,context,operation){
   var decision=evaluateDocumentPermission_(ss,context,operation);
-  if(decision.legacyFallback)return {authorized:true,legacyFallback:true,decision:decision};
+  if(decision.legacyFallback){
+    var ctx=context||{},legacyAction=String(ctx.legacyAction||"").trim(),legacyPayload=ctx.payload||{};
+    var legacyPermission=legacyAction?validateRolePermission(legacyAction,legacyPayload):null;
+    return {authorized:!!legacyPermission&&legacyPermission.authorized===true,legacyFallback:true,
+      code:legacyPermission&&legacyPermission.authorized===true?"":"DOCUMENT_PERMISSION_MIGRATION_REQUIRED",decision:decision};
+  }
   return {authorized:decision.allowed===true,code:decision.allowed?"":(decision.code||"DOCUMENT_PERMISSION_DENIED"),decision:decision};
 }
 function getDocumentPermissionAuditRow_(rule,auth,action,previousEffect,newEffect,reason,expiresAt){
