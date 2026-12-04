@@ -1,0 +1,154 @@
+- Informe existente AUDITORIA_COMPLETADAS_T-UX-26.md actualizado con revalidación C1.69.
+- Pruebas: inspección estática y comparación de SHA; no ejecutados navegador, multiusuario, XSS, destinos reales, Apps Script ni suites.
+- Archivos previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-26.md y Contexto_personal.txt. Código/tests, completadas.md, Pendientes.md, METODOLOGIA_DESARROLLO.md y ChangesLogs.txt sin modificaciones.
+- Progreso: 67/183 identificadores auditados; 116 pendientes.
+- Siguiente tarea exacta: T-UX-27 - Optimizar el rendimiento percibido y la respuesta de las interfaces.
+- Próxima acción reproducible: revisar renderUIProgressSkeleton, llamadas API frecuentes, duplicación/agrupación de solicitudes y métricas de rendimiento; comparar las pruebas y tareas históricas de caché/optimización sin duplicar.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.70 - REVALIDACIÓN T-UX-27 (2026-11-06)
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: caa14f524b5003bbc1182f51010ca66ed11f1ca1.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID de sesión de auditoría/chat: IMA-AUDIT-20261106-0254Z.
+- Inicio de sesión: C1.63. Estado: ABIERTA; checkpoint intermedio.
+- Tarea revalidada: T-UX-27 - Optimizar el rendimiento percibido y la respuesta de las interfaces. Dictamen CUMPLE PARCIALMENTE / INSUFICIENTE; no hay corrección acreditada.
+- SHAs actuales: ui-common.js 986938b8a311a41ed4cb3d135b66b6aaea4bed67; api.js 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; modular-dashboard-suite.js 0495e1d526a872c33310935a003a83d924d34683. Coinciden con el informe histórico.
+- Persisten: renderUIProgressSkeleton sin consumidores; ausencia de métricas de operaciones UI; fetchApi timeout fijo 60000ms sin options.timeout; ausencia de deduplicación concurrente; solo debounce 300ms del Omnibox; suite sin pruebas T-UX-27.
+- Reconciliación: TASK-252 telemetría UI; TASK-429 skeleton/deduplicación; AUD-NG-007 timeout. No se crea nuevo hallazgo/tarea ni se modifica Pendientes.md.
+- Pruebas: inspección estática/comparación SHA. No ejecutados benchmarks, navegador, red lenta ni perfiles de dispositivos.
+- Archivos previstos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, AUDITORIA_COMPLETADAS_T-UX-27.md y Contexto_personal.txt. Código/tests, completadas.md, Pendientes.md, METODOLOGIA_DESARROLLO.md y ChangesLogs.txt sin modificaciones.
+- Progreso: 68/183 identificadores auditados; 115 pendientes.
+- Siguiente tarea exacta: T-UX-28 - Mejorar el comportamiento de navegación y retorno entre vistas.
+- Próxima acción reproducible: revisar switchActiveView, VIEW_STATES_CACHE, pushState/popstate, enlaces de detalle y TASK-486; verificar targetId, filtros, búsqueda, paginación, scroll y permisos al regresar; reconciliar con snapshots existentes.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.71 - REVALIDACIÓN DE NAVEGACIÓN Y RETORNO ENTRE VISTAS
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 05537390bb31fd8045fd2e13258ff898b011e010.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Último commit conocido al inicio: 05537390bb31fd8045fd2e13258ff898b011e010.
+- Sesión anterior cerrada: IMA-AUDIT-20261106-0254Z; inicio C1.63; cierre C1.70; hora UTC de cierre 2026-11-06T11:38:40Z; estado SESIÓN CERRADA.
+- ID operativo de la sesión actual: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA. Este ID es operativo y no un identificador técnico nativo de ChatGPT.
+- Elemento revalidado: seguimiento T-UX-28, “Mejorar el comportamiento de navegación y retorno entre vistas”. El identificador T-UX-28 no aparece en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676); por trazabilidad, la revisión se limita al alcance oficial de T-UX-11 y TASK-485/486.
+- Dictamen: NO CUMPLE.
+- Evidencia principal: js/ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67, líneas 281-385 y 4864-4917; js/teacher.js SHA c475fce5afcd28fca23e7b64398ad32b17773746, líneas 3220-3275; student.js SHA e2888cea60322e49a40b89adadb8010489605dcc; accounting.js SHA a79ead4a54ad6fdb2f1e9df4775491ff7191a0c7; secretary.js SHA 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; siete dashboards conservan los SHA del informe T-UX-11.
+- Hallazgos responsables: AUD-NG-188/TASK-485 (router e historial) y AUD-NG-189/TASK-486 (snapshot/restauración). TASK-485 y TASK-486 permanecen [ ] Pendiente en Pendientes.md, blob SHA 3d01a8a4cffd0d28de2c2b21ee0732e7631f2b3a. No se crean IDs nuevos.
+- Reconciliación: T-UX-15/TASK-429 cubre filtros y paginación; TASK-493 cubre modal de detalle; AUD-NG-173 cubre targetId no consumido. No duplicar.
+- Archivos/rangos inspeccionados: ui-common.js 281-385 y 4864-4917; teacher.js 215-245, 3220-3275 y 5997-6008; student.js 1-120; accounting.js 1-100; dashboards de Dirección, RH, Contabilidad, Estudiante, Docente, Secretaría y Coordinación; Pendientes.md TASK-485/486; completadas.md y reportes T-UX-11/T-UX-15.
+- Pruebas ejecutadas: inspección estática/manual y comparación de SHA.
+- Pruebas no ejecutadas: navegador/DOM, carga directa, recarga, popstate real, atrás/adelante, filtros, paginación, selección, pruebas multiusuario/rol y suites automatizadas.
+- Progreso de lista maestra: 68/183; 115 pendientes. No se incrementa porque T-UX-28 no pertenece a completadas.md.
+- Tarea en curso: ninguna; revalidación C1.71 cerrada documentalmente.
+- Siguiente tarea: reconciliar el orden de identificadores no auditados desde completadas.md; no inventar T-UX-29.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt y nuevo AUDITORIA_COMPLETADAS_T-UX-28.md.
+- Archivos sin modificar: código fuente, Pendientes.md, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: abrir completadas.md desde la rama de trabajo y seleccionar el siguiente identificador único aún no auditado, contrastándolo con informes históricos y dependencias.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.72 - TAREA-F4-P0-01
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: e7178d4bd02afc4d3ad9fd1f2ae538ccf886504c.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA.
+- Tarea auditada: TAREA-F4-P0-01 - Unificar la autenticación y autorización de los cinco microservicios.
+- Estado maestro: [X] Completada en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676).
+- Dictamen de auditoría: NO CUMPLE.
+- Hallazgos vigentes: AUD-NG-001, AUD-NG-002, AUD-NG-003, AUD-NG-004 y AUD-NG-005 permanecen pendientes. Se amplían AUD-NG-001, AUD-NG-002 y AUD-NG-003; no se crean IDs nuevos.
+- Evidencia principal: auth.js SHA 8444dd085a3186106d2db7005b61ef934d3c22d8; api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; EXAM SHA 1d93296628fae31f680004f637897e2b1314a64c; TASK SHA 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe.
+- Brechas confirmadas: token no persiste ni se transmite; PUBLIC_ACTIONS permite logoutUser/revokeUserSession con IDs del payload; borradores de admisión accesibles por email/draftKey; expiración no obligatoria; fallback HMAC predecible; roles Director/Dirección sin normalización común visible.
+- Relaciones: AUD-NG-005/TAREA-F4-P0-03 conserva la propagación de revocación; TAREA-F4-P0-02 cubre IDOR; TAREA-F4-P0-04 cubre fuerza bruta; TAREA-F4-P1-03/P1-04 y TASK-488 se relacionan con matriz/alias de roles.
+- Informe original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md citado por completadas.md no aparece en el árbol actual; la limitación queda registrada.
+- Pruebas: inspección estática/manual. No se ejecutaron deployments, peticiones HTTP, pruebas de tokens, revocación, multiusuario, consulta de Script Properties ni suites automatizadas.
+- Progreso: 69/183 identificadores; 114 pendientes.
+- Siguiente tarea: TAREA-F4-P0-02 - Corregir las vulnerabilidades IDOR y garantizar el aislamiento de datos personales.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P0-01.md.
+- Archivos sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: auditar TAREA-F4-P0-02 contra los cinco microservicios, identificadores manipulables, propiedad de registros y ámbitos; reconciliar AUD-NG-002 y hallazgos IDOR existentes.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.73 - TAREA-F4-P0-02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: ecd7fd035daaa27dfce79eab48d71bf8be715049.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA.
+- Tarea auditada: TAREA-F4-P0-02 - Corregir las vulnerabilidades IDOR y garantizar el aislamiento de datos personales.
+- Estado maestro: [X] Completada en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676).
+- Dictamen: NO CUMPLE.
+- Nuevo hallazgo: AUD-NG-217, Crítico/P0, ámbito docente no aplicado en USER; nueva tarea TASK-496.
+- Hallazgos revalidados: AUD-NG-002, AUD-NG-105, AUD-NG-106, AUD-NG-108, AUD-NG-128, AUD-NG-130 y AUD-NG-136.
+- Ampliaciones: AUD-NG-105 añade vínculo familiar y ámbito docente en getAcademicHistory; AUD-NG-136 añade getStudentEnrollmentHistory y vínculo familiar en ACADEMIC.
+- Evidencia principal: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; EXAM SHA 1d93296628fae31f680004f637897e2b1314a64c; TASK SHA 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe.
+- Pruebas: inspección estática/manual. No se ejecutaron peticiones HTTP, pruebas multiusuario, familias cruzadas, asignaciones docentes reales ni suites automatizadas.
+- Progreso: 70/183; 113 pendientes.
+- Siguiente tarea oficial: TAREA-F4-P0-03 - Garantizar la revocación efectiva de sesiones y la actualización inmediata de privilegios.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P0-02.md.
+- Archivos sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: auditar TAREA-F4-P0-03, comprobando revocación inmediata en los cinco microservicios, cachés, tokens activos, logout y actualización de privilegios.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.74 - TAREA-F4-P0-03
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 59475ca2d340ea3e9f5a964942ac49bccf72411c.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA.
+- Tarea auditada: TAREA-F4-P0-03 - Garantizar la revocación efectiva de sesiones y la actualización inmediata de privilegios.
+- Estado maestro: [X] Completada en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676).
+- Dictamen: NO CUMPLE.
+- Hallazgos revalidados: AUD-NG-005, AUD-NG-159 y AUD-NG-160; no se crean IDs nuevos.
+- Corrección de trazabilidad: la asignación de logoutUser a AUD-NG-002 en C1.72 fue duplicada; corresponde a AUD-NG-159. Pendientes.md y el informe C1.72 reciben errata en este checkpoint.
+- Evidencia principal: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; EXAM SHA 1d93296628fae31f680004f637897e2b1314a64c; TASK SHA 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe; auth.js SHA 8444dd085a3186106d2db7005b61ef934d3c22d8; api.js SHA 6b24f666db30a811a8e9b38d466fc6001cf6dfa9; ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67.
+- Brechas: revocación solo local, manejadores remotos borran marcas de sesión, dispatcher no verificable, estado en caché 60s, matriz de permisos en caché 600s con invalidación no coordinada, claim role sin revalidación, logout de UI local-only.
+- Pruebas: inspección estática/manual. No se ejecutaron deployments, peticiones HTTP, pruebas reales de revocación, caché caliente/fría, cambios de rol ni Script Properties.
+- Progreso: 71/183; 112 pendientes.
+- Siguiente tarea oficial: TAREA-F4-P0-04 - Registrar los intentos fallidos de autenticación y reforzar la protección contra ataques.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md, informe C1.72 con errata y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P0-03.md.
+- Archivos sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: auditar TAREA-F4-P0-04, verificando persistencia de intentos fallidos, bloqueo, ventanas temporales, rate limiting, identidad/IP, registros de auditoría y resistencia a bypass.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.75 - TAREA-F4-P0-04
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: d8147bf071c790212338870922da7610e2715fd4.
+- HEAD de rama base verificado al inicio: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Último commit conocido al inicio: d8147bf071c790212338870922da7610e2715fd4.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA. Es un identificador operativo, no un ID técnico nativo de ChatGPT.
+- Tarea auditada: TAREA-F4-P0-04 - Registrar los intentos fallidos de autenticación y reforzar la protección contra ataques.
+- Estado maestro: [X] Completada en completadas.md (SHA f57f1aef832e81e44fc4f7ec36a852d50e464676).
+- Dictamen: NO CUMPLE.
