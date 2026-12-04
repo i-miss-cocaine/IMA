@@ -44,6 +44,7 @@ test("una asignación histórica solo autoriza sesiones dentro de sus fechas efe
   const map = { Estado: 0, FechaInicio: 1, FechaFin: 2 };
   assert.equal(context.teacherJustificationAssignmentAllowsDate_(["INACTIVO", "2026-01-01", "2026-06-30"], map, "2026-05-15"), true);
   assert.equal(context.teacherJustificationAssignmentAllowsDate_(["FINALIZADO", "2026-01-01", "2026-06-30"], map, "2026-07-01"), false);
+  assert.equal(context.teacherJustificationAssignmentAllowsDate_(["INACTIVO", "2026-01-01", ""], map, "2026-05-15"), false);
   assert.equal(context.teacherJustificationAssignmentAllowsDate_(["CANCELADO", "2026-01-01", "2026-06-30"], map, "2026-05-15"), false);
 });
 
@@ -53,6 +54,7 @@ test("los selectores de ámbito no permiten suplantar identidad ni filtrar por e
   const actor = { userId: "teacher-1" };
   assert.equal(context.validateTeacherJustificationSelectors_({ userId: "teacher-1" }, actor, "").authorized, true);
   assert.equal(context.validateTeacherJustificationSelectors_({ userId: "teacher-2" }, actor, "").code, "TEACHER_SCOPE_IDENTITY_MISMATCH");
+  assert.equal(context.validateTeacherJustificationSelectors_({ docenteId: "teacher-2" }, actor, "").code, "TEACHER_SCOPE_IDENTITY_MISMATCH");
   assert.equal(context.validateTeacherJustificationSelectors_({ estudianteId: "student-9" }, actor, "").code, "TEACHER_SCOPE_SELECTOR_FORBIDDEN");
   assert.equal(context.validateTeacherJustificationSelectors_({ justificacionId: "JUST-9" }, actor, "").code, "TEACHER_SCOPE_SELECTOR_FORBIDDEN");
   assert.equal(context.validateTeacherJustificationSelectors_({ justificacionId: "JUST-1", sesionIds: ["SESSION-1"] }, actor, "JUST-1").authorized, true);
