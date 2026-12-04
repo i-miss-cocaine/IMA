@@ -15302,14 +15302,10 @@ function manageWarehouseLocation(payload) {
   if(!sedeCod||!name)throw new Error("WAREHOUSE_LOCATION_REQUIRED_FIELDS");
   if(["Bodega","Laboratorio","Aula","Oficina","Otro"].indexOf(type)===-1)throw new Error("WAREHOUSE_LOCATION_TYPE_INVALID");
   if(["Activo","Inactivo"].indexOf(state)===-1)throw new Error("WAREHOUSE_LOCATION_STATE_INVALID");
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(p,ss,actor);
   var lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
-    var verified=catalogActor_(p,true);
-    if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-    permission=validateRolePermission(verified,"manageWarehouseLocation",p);
-    if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-    inventoryAssertInstitutionWideScope_(p,ss,verified);
     var schema=inventoryEnsureWarehouseLocations_(ss),rows=schema.sheet.getDataRange().getValues();
     var id=String(p.ubicacionId||"").trim(),matches=rows.slice(1).map(function(row,index){return{row:row,index:index+2};}).filter(function(x){return id&&String(x.row[0]||"").trim()===id;});
     if(matches.length>1)throw new Error("WAREHOUSE_LOCATION_AMBIGUOUS");
@@ -15318,7 +15314,7 @@ function manageWarehouseLocation(payload) {
     if(duplicate)throw new Error("WAREHOUSE_LOCATION_DUPLICATE");
     var locationId=id||"UBI-"+Utilities.getUuid(),values=[locationId,sedeCod,name,type,responsible,state,notes];
     if(matches.length)schema.sheet.getRange(matches[0].index,1,1,values.length).setValues([values]);else schema.sheet.appendRow(values);
-    if(typeof logStructuredEvent==="function")logStructuredEvent("ACCOUNTING","manageWarehouseLocation","INFO","WAREHOUSE_LOCATION_SAVED","Ubicación de almacén guardada",{ubicacionId:locationId,sedeCod:sedeCod,estado:state},verified.userId);
+    if(typeof logStructuredEvent==="function")logStructuredEvent("ACCOUNTING","manageWarehouseLocation","INFO","WAREHOUSE_LOCATION_SAVED","Ubicación de almacén guardada",{ubicacionId:locationId,sedeCod:sedeCod,estado:state},actor.userId);
     return{status:"success",ubicacionId:locationId,sedeCod:sedeCod,nombreUbicacion:name,estado:state};
   }finally{lock.releaseLock();}
 }
@@ -15371,18 +15367,14 @@ function createPhysicalInventoryCount(payload) {
   var permission=validateRolePermission(actor,"createPhysicalInventoryCount",input);
   if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
   if(!String(input.sedeCod||"").trim()||!String(input.ubicacionId||"").trim())throw new Error("INVENTORY_COUNT_LOCATION_REQUIRED");
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
   var lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
-    var verified=catalogActor_(input,true);
-    if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-    permission=validateRolePermission(verified,"createPhysicalInventoryCount",input);
-    if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-    inventoryAssertInstitutionWideScope_(input,ss,verified);
     var location=inventoryResolveLocation_(ss,{sedeCod:input.sedeCod,ubicacionId:input.ubicacionId});
     var schema=inventoryEnsurePhysicalCountSheet_(ss),now=new Date(),id="CNT-"+Utilities.getUuid();
-    schema.sheet.appendRow([id,now,location.ubicacionId,verified.userId,"[]","[]","EnConteo","","",location.sedeCod,location.ubicacionId,"","","","","","",1]);
-    if(typeof logStructuredEvent==="function")try{logStructuredEvent("ACCOUNTING","createPhysicalInventoryCount","INFO","INVENTORY_COUNT_CREATED","Conteo físico iniciado",{conteoId:id,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId},verified.userId);}catch(_){}
+    schema.sheet.appendRow([id,now,location.ubicacionId,actor.userId,"[]","[]","EnConteo","","",location.sedeCod,location.ubicacionId,"","","","","","",1]);
+    if(typeof logStructuredEvent==="function")try{logStructuredEvent("ACCOUNTING","createPhysicalInventoryCount","INFO","INVENTORY_COUNT_CREATED","Conteo físico iniciado",{conteoId:id,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId},actor.userId);}catch(_){}
     return{status:"success",conteoId:id,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,estadoConteo:"EnConteo"};
   }finally{lock.releaseLock();}
 }
@@ -15435,14 +15427,10 @@ function reconcilePhysicalCount(payload) {
   if(!Array.isArray(items)||!items.length)throw new Error("INVENTORY_COUNT_ITEMS_REQUIRED");
   var normalized=items.map(function(item){var code=String(item&&item.itemCodigo||"").trim(),count=Number(item&&item.cantidadContada),lot=String(item&&item.numeroLote||"").trim(),serial=String(item&&item.numeroSerie||"").trim();if(!code||!Number.isFinite(count)||count<0)throw new Error("INVENTORY_COUNT_LINE_INVALID");return{itemCodigo:code,cantidadContada:count,numeroLote:lot,numeroSerie:serial,itemNombre:String(item.itemNombre||code).trim()};});
   var payloadHash=migrationHash_(migrationStableJson_(normalized)),idempotencyKey=String(input.idempotencyKey||"").trim().slice(0,160)||("COUNT:"+conteoId+":"+payloadHash);
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
   var lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
-    var verified=catalogActor_(input,true);
-    if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-    permission=validateRolePermission(verified,"reconcilePhysicalCount",input);
-    if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
-    var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-    inventoryAssertInstitutionWideScope_(input,ss,verified);
     var schema=inventoryEnsurePhysicalCountSheet_(ss),sheet=schema.sheet,headers=schema.headers,ix=function(name){return headers.indexOf(name);},rows=sheet.getDataRange().getValues();
     var matches=rows.slice(1).map(function(row,index){return{row:row,index:index+2};}).filter(function(x){return String(x.row[ix("ConteoID")]||"").trim()===conteoId;});
     if(matches.length!==1)throw new Error(matches.length?"INVENTORY_COUNT_AMBIGUOUS":"INVENTORY_COUNT_NOT_FOUND");
@@ -15473,12 +15461,12 @@ function reconcilePhysicalCount(payload) {
     Object.keys(groups).forEach(function(code){groups[code].current.forEach(function(bucket){if(!groups[code].seen[bucket.numeroLote+"\u001f"+bucket.numeroSerie])throw new Error("INVENTORY_COUNT_BUCKETS_INCOMPLETE:"+code);});});
     var kardex=catalogEnsureKardexSchema_(ss),movementStart=kardex.getLastRow()+1,snapshot=inventoryValuationSnapshot_(ss),original=record.slice(),now=new Date(),reconciliationId="RCN-"+Utilities.getUuid();
     try{
-      resolved.forEach(function(entry){if(Math.abs(entry.difference)<=0.000001)return;recordInventoryMovementLocked_(ss,{itemCodigo:entry.code,itemNombre:entry.item.name||entry.line.itemNombre,tipoMovimiento:entry.difference>0?"AjustePositivo":"AjusteNegativo",cantidad:Math.abs(entry.difference),cantidadBase:true,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,ubicacionResponsable:location.nombreUbicacion,numeroLote:entry.lot,numeroSerie:entry.serial,actorUserId:verified.userId,documentOrigen:conteoId,referenciaMovimiento:"Conciliación de inventario físico "+reconciliationId,observaciones:"Ajuste por conteo físico. Diferencia: "+entry.difference+"; "+String(input.observaciones||"").trim()});});
+      resolved.forEach(function(entry){if(Math.abs(entry.difference)<=0.000001)return;recordInventoryMovementLocked_(ss,{itemCodigo:entry.code,itemNombre:entry.item.name||entry.line.itemNombre,tipoMovimiento:entry.difference>0?"AjustePositivo":"AjusteNegativo",cantidad:Math.abs(entry.difference),cantidadBase:true,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,ubicacionResponsable:location.nombreUbicacion,numeroLote:entry.lot,numeroSerie:entry.serial,actorUserId:actor.userId,documentOrigen:conteoId,referenciaMovimiento:"Conciliación de inventario físico "+reconciliationId,observaciones:"Ajuste por conteo físico. Diferencia: "+entry.difference+"; "+String(input.observaciones||"").trim()});});
       var result={status:"success",conteoId:conteoId,reconciliacionId:reconciliationId,idempotente:false,estadoConteo:"ConciliadoAprobado",totalDiferencias:differences.filter(function(x){return Math.abs(x.diferencia)>0.000001;}).length,diferencias:differences,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,fechaConciliacion:now.toISOString()};
       var updated=record.slice();while(updated.length<headers.length)updated.push("");
-      updated[ix("ArticulosDetalleJSON")]=JSON.stringify(normalized);updated[ix("DiferenciasJSON")]=JSON.stringify(differences);updated[ix("EstadoConteo")]="ConciliadoAprobado";updated[ix("AprobadoPor")]=verified.userId;updated[ix("Observaciones")]=String(input.observaciones||"").trim().slice(0,500);updated[ix("SedeCod")]=location.sedeCod;updated[ix("UbicacionID")]=location.ubicacionId;updated[ix("ReconciliacionID")]=reconciliationId;updated[ix("IdempotencyKey")]=idempotencyKey;updated[ix("PayloadHash")]=payloadHash;updated[ix("ResultadoJSON")]=JSON.stringify(result);updated[ix("FechaConciliacion")]=now;updated[ix("ConciliadoPor")]=verified.userId;updated[ix("Version")]=Number(record[ix("Version")]||0)+1;
+      updated[ix("ArticulosDetalleJSON")]=JSON.stringify(normalized);updated[ix("DiferenciasJSON")]=JSON.stringify(differences);updated[ix("EstadoConteo")]="ConciliadoAprobado";updated[ix("AprobadoPor")]=actor.userId;updated[ix("Observaciones")]=String(input.observaciones||"").trim().slice(0,500);updated[ix("SedeCod")]=location.sedeCod;updated[ix("UbicacionID")]=location.ubicacionId;updated[ix("ReconciliacionID")]=reconciliationId;updated[ix("IdempotencyKey")]=idempotencyKey;updated[ix("PayloadHash")]=payloadHash;updated[ix("ResultadoJSON")]=JSON.stringify(result);updated[ix("FechaConciliacion")]=now;updated[ix("ConciliadoPor")]=actor.userId;updated[ix("Version")]=Number(record[ix("Version")]||0)+1;
       sheet.getRange(match.index,1,1,headers.length).setValues([updated]);
-      try{if(typeof logStructuredEvent==="function")logStructuredEvent("ACCOUNTING","reconcilePhysicalCount","INFO","INVENTORY_COUNT_RECONCILED","Conteo físico conciliado",{conteoId:conteoId,reconciliacionId:reconciliationId,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,totalDiferencias:result.totalDiferencias},verified.userId);}catch(_){}
+      try{if(typeof logStructuredEvent==="function")logStructuredEvent("ACCOUNTING","reconcilePhysicalCount","INFO","INVENTORY_COUNT_RECONCILED","Conteo físico conciliado",{conteoId:conteoId,reconciliacionId:reconciliationId,sedeCod:location.sedeCod,ubicacionId:location.ubicacionId,totalDiferencias:result.totalDiferencias},actor.userId);}catch(_){}
       return result;
     }catch(error){
       inventoryDeleteAppendedRows_(kardex,movementStart);inventoryValuationRestore_(ss,snapshot);
@@ -15541,14 +15529,11 @@ function configureInventoryValuationPolicy(p){
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const category=String(p.categoria||"").trim(),method=String(p.metodo||"").trim().toUpperCase();
  if(!category||["PEPS","PROMEDIO_PONDERADO"].indexOf(method)===-1)throw new Error("INVENTORY_VALUATION_POLICY_FIELDS_INVALID");
- const ss=SpreadsheetApp.openById(SPREADSHEET_ID),lock=LockService.getScriptLock();lock.waitLock(15000);
- try{
-  const verified=catalogActor_(p,true);
-  if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role)||String(verified.institutionId||"")!==String(actor.institutionId||"")||String(verified.membershipId||"")!==String(actor.membershipId||""))throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(verified,"configureInventoryValuationPolicy",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  inventoryAssertInstitutionWideScope_(p,ss,verified);
-  const sh=inventoryValuationSheet_(ss,"InventoryValuationPolicies",INVENTORY_VALUATION_POLICY_HEADERS_,true),rows=sh.getDataRange().getValues(),matches=rows.map((r,i)=>({r,i})).filter(x=>x.i>0&&catalogNormalizeText_(x.r[0])===catalogNormalizeText_(category));if(matches.length>1)throw new Error("INVENTORY_VALUATION_POLICY_AMBIGUOUS");
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(p,ss,actor);
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+   const sh=inventoryValuationSheet_(ss,"InventoryValuationPolicies",INVENTORY_VALUATION_POLICY_HEADERS_,true),rows=sh.getDataRange().getValues(),matches=rows.map((r,i)=>({r,i})).filter(x=>x.i>0&&catalogNormalizeText_(x.r[0])===catalogNormalizeText_(category));if(matches.length>1)throw new Error("INVENTORY_VALUATION_POLICY_AMBIGUOUS");
   const currentMethod=matches.length?String(matches[0].r[1]||"PEPS"):"PEPS";
   if(currentMethod!==method){
    const layerSheet=inventoryValuationSheet_(ss,"InventoryValuationLayers",INVENTORY_VALUATION_LAYER_HEADERS_,false),catalog=catalogSheet_(ss,"CatalogoArticulos",CATALOG_ITEM_HEADERS_,false),categoryCodes=Object.create(null);
@@ -15785,13 +15770,11 @@ function recordInventoryMovementLocked_(ss,payload) {
 function recordInventoryMovement(payload) {
  const input=payload||{},actor=catalogActor_(input,true),permission=validateRolePermission(actor,"recordInventoryMovement",input);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
+ const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+ inventoryAssertInstitutionWideScope_(input,ss,actor);
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const verified=catalogActor_(input,true);if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const locked=validateRolePermission(verified,"recordInventoryMovement",input);if(!locked||locked.authorized!==true)throw new Error(locked&&locked.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(input,ss,verified);
-  return recordInventoryMovementLocked_(ss,Object.assign({},input,{actorUserId:verified.userId}));
+  return recordInventoryMovementLocked_(ss,Object.assign({},input,{actorUserId:actor.userId}));
  }finally{lock.releaseLock();}
 }
 function getInventoryKardex(payload) {
@@ -15957,21 +15940,19 @@ function transferInventoryStock(payload) {
  if(!existingTransferId&&(!originWarehouse||!destinationWarehouse||!originLocationId||!destinationLocationId))throw new Error("TRANSFER_LOCATION_ID_REQUIRED");
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const verified=catalogActor_(input,true);
-  if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(verified,"transferInventoryStock",input);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(input,ss,verified);
-  const transferSheet=inventoryEnsureTransferSheet_(ss);
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+   const transferSheet=inventoryEnsureTransferSheet_(ss);
   if(existingTransferId){
    const rows=transferSheet.getDataRange().getValues(),matches=[];for(let i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===existingTransferId)matches.push(i);
    if(matches.length!==1)throw new Error(matches.length?"TRANSFER_ID_AMBIGUOUS":"TRANSFER_NOT_FOUND");
    const row=rows[matches[0]],state=String(row[8]||"").trim();
    if(["EnTransito","RecibidaTotal","RecibidaParcial","Rechazada"].indexOf(state)!==-1)return{status:"success",idempotente:true,transferBatchId:existingTransferId,estadoTransferencia:state,cantidadTransferida:Number(row[4]||0)};
    if(["Borrador","PendienteAprobacion"].indexOf(state)===-1)throw new Error("TRANSFER_NOT_APPROVABLE");
-   const approved=inventoryDispatchTransferLocked_(ss,transferSheet,matches[0],verified);
-   if(approved.status==="success")logStructuredEvent("ACCOUNTING","approveInventoryTransfer","INFO","TRANSFER_APPROVED","Transferencia "+existingTransferId+" aprobada y despachada",{transferBatchId:existingTransferId,estadoTransferencia:approved.estadoTransferencia},verified.userId);
+   const approved=inventoryDispatchTransferLocked_(ss,transferSheet,matches[0],actor);
+   if(approved.status==="success")logStructuredEvent("ACCOUNTING","approveInventoryTransfer","INFO","TRANSFER_APPROVED","Transferencia "+existingTransferId+" aprobada y despachada",{transferBatchId:existingTransferId,estadoTransferencia:approved.estadoTransferencia},actor.userId);
    return approved;
   }
   const catalogItem=catalogFindItem_(ss,itemCodigo,true),unit=catalogFindUnit_(ss,input.unidadMedida||catalogItem.baseUnit);
@@ -15982,7 +15963,7 @@ function transferInventoryStock(payload) {
   if(origin.sedeCod===destination.sedeCod&&origin.ubicacionId===destination.ubicacionId)throw new Error("TRANSFER_SOURCE_DESTINATION_MUST_DIFFER");
   const initialState=String(input.estadoInicial||(input.requiereAprobacion===true?"PendienteAprobacion":"EnTransito")).trim();
   if(["Borrador","PendienteAprobacion","EnTransito"].indexOf(initialState)===-1)throw new Error("TRANSFER_INITIAL_STATE_INVALID");
-  const requiresConfirmation=input.requiereConfirmacionFisica!==false,solicitanteId=verified.userId;
+  const requiresConfirmation=input.requiereConfirmacionFisica!==false,solicitanteId=actor.userId;
   const payloadHash=idempotencyKey?computeDocumentSHA256(JSON.stringify({userId:solicitanteId,itemCodigo:catalogItem.code,cantidadBase:qty,ubicacionIdOrigen:origin.ubicacionId,sedeCodOrigen:origin.sedeCod,ubicacionIdDestino:destination.ubicacionId,sedeCodDestino:destination.sedeCod,numeroLote:lot,numeroSerie:serial,requiereConfirmacionFisica:requiresConfirmation,estadoInicial:initialState,observaciones:observaciones})):"";
   if(idempotencyKey){
    const transferRows=transferSheet.getDataRange().getValues(),matches=[];
@@ -16001,7 +15982,7 @@ function transferInventoryStock(payload) {
   const rowIndex=transferSheet.getLastRow()-1;
   if(initialState==="Borrador"||initialState==="PendienteAprobacion")return{status:"success",transferBatchId:transferBatchId,itemCodigo:catalogItem.code,itemNombre:catalogItem.name,cantidadTransferida:qty,ubicacionOrigen:origin.nombreUbicacion,ubicacionDestino:destination.nombreUbicacion,estadoTransferencia:initialState,pendienteDespacho:true};
   try{
-   const dispatched=inventoryDispatchTransferLocked_(ss,transferSheet,rowIndex,verified);
+   const dispatched=inventoryDispatchTransferLocked_(ss,transferSheet,rowIndex,actor);
    if(dispatched.status!=="success"){transferSheet.deleteRow(rowIndex+1);return dispatched;}
    logStructuredEvent("ACCOUNTING","transferInventoryStock","INFO","STOCK_TRANSFERRED","Transferencia "+transferBatchId+": "+qty+" unidades de "+catalogItem.code+" de "+origin.nombreUbicacion+" a "+destination.nombreUbicacion,{transferBatchId:transferBatchId,itemCodigo:catalogItem.code,qty:qty,ubicacionOrigen:origin.nombreUbicacion,ubicacionDestino:destination.nombreUbicacion,estadoTransferencia:dispatched.estadoTransferencia},solicitanteId);
    return dispatched;
@@ -16027,22 +16008,20 @@ function cancelInventoryTransfer(payload) {
  if(!transferBatchId)throw new Error("TRANSFER_ID_REQUIRED");
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const verified=catalogActor_(input,true);
-  if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(verified,"transferInventoryStock",input);
-  if(!lockedPermission||!lockedPermission.authorized)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(input,ss,verified);
-  const sheet=inventoryEnsureTransferSheet_(ss),rows=sheet.getDataRange().getValues(),matches=[];
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+   const sheet=inventoryEnsureTransferSheet_(ss),rows=sheet.getDataRange().getValues(),matches=[];
   for(let i=1;i<rows.length;i++)if(String(rows[i][0]||"").trim()===transferBatchId)matches.push(i);
   if(matches.length!==1)throw new Error(matches.length?"TRANSFER_ID_AMBIGUOUS":"TRANSFER_NOT_FOUND");
   const rowIndex=matches[0],row=rows[rowIndex],state=String(row[8]||"").trim();
   if(state==="Cancelada")return{status:"success",idempotente:true,transferBatchId:transferBatchId,estadoTransferencia:state};
   if(["Borrador","PendienteAprobacion"].indexOf(state)===-1)throw new Error("TRANSFER_CANNOT_CANCEL_AFTER_DISPATCH");
   const original=row.slice(),updated=row.slice();while(updated.length<27)updated.push("");
-  updated[8]="Cancelada";updated[23]=verified.userId;updated[24]=new Date();updated[25]=reason;
+  updated[8]="Cancelada";updated[23]=actor.userId;updated[24]=new Date();updated[25]=reason;
   try{sheet.getRange(rowIndex+1,1,1,updated.length).setValues([updated]);}catch(error){try{sheet.getRange(rowIndex+1,1,1,original.length).setValues([original]);}catch(_){}throw new Error("INVENTORY_TRANSFER_CANCEL_ATOMIC_FAILURE:"+String(error&&error.message||error));}
-  logStructuredEvent("ACCOUNTING","cancelInventoryTransfer","INFO","TRANSFER_CANCELLED","Transferencia "+transferBatchId+" cancelada",{transferBatchId:transferBatchId,justificacion:reason},verified.userId);
+  logStructuredEvent("ACCOUNTING","cancelInventoryTransfer","INFO","TRANSFER_CANCELLED","Transferencia "+transferBatchId+" cancelada",{transferBatchId:transferBatchId,justificacion:reason},actor.userId);
   return{status:"success",transferBatchId:transferBatchId,estadoTransferencia:"Cancelada"};
  }finally{lock.releaseLock();}
 }
@@ -16075,18 +16054,14 @@ function createMaterialRequisition(payload) {
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
   try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
-  const lockedActor=catalogActor_(p,false);
-  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||String(lockedActor.role||"")!==String(actor.role||"")||
-     String(lockedActor.institutionId||"")!==String(actor.institutionId||"")||String(lockedActor.membershipId||"")!==String(actor.membershipId||""))
-   throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(lockedActor,"createMaterialRequisition",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scoped=inventoryAssertDepartmentScope_(p,ss,lockedActor,p.departamento),department=scoped.department;
-  const normalized=input.map(x=>{const item=catalogFindItem_(ss,x.catalogItemId||x.itemCodigo||x.itemId,true),unit=catalogFindUnit_(ss,x.unidadMedida||item.unit),qty=Number(x.cantidad);if(catalogNormalizeText_(unit.base)!==catalogNormalizeText_(item.baseUnit))throw new Error("CATALOG_UNIT_INCOMPATIBLE_WITH_ITEM");if(!Number.isFinite(qty)||qty<=0)throw new Error("MATERIAL_REQUISITION_QUANTITY_INVALID");return {catalogItemId:item.id,itemCodigo:item.code,itemNombre:item.name,unidadMedida:unit.name,unidadBase:item.baseUnit,factorConversionBase:unit.factor,cantidad:qty};});
+  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scoped=inventoryAssertDepartmentScope_(p,ss,actor,p.departamento),department=scoped.department;
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+   const normalized=input.map(x=>{const item=catalogFindItem_(ss,x.catalogItemId||x.itemCodigo||x.itemId,true),unit=catalogFindUnit_(ss,x.unidadMedida||item.unit),qty=Number(x.cantidad);if(catalogNormalizeText_(unit.base)!==catalogNormalizeText_(item.baseUnit))throw new Error("CATALOG_UNIT_INCOMPATIBLE_WITH_ITEM");if(!Number.isFinite(qty)||qty<=0)throw new Error("MATERIAL_REQUISITION_QUANTITY_INVALID");return {catalogItemId:item.id,itemCodigo:item.code,itemNombre:item.name,unidadMedida:unit.name,unidadBase:item.baseUnit,factorConversionBase:unit.factor,cantidad:qty};});
   const sh=getOrCreateSheet(ss,"MaterialesSolicitudes");inventoryEnsureRequisitionSchema_(sh);
   const now=new Date(),id="REQ-MAT-"+Utilities.getUuid(),centroCosto=String(p.centroCosto||department.departmentName||department.departmentId).trim(),modo=String(p.modoReconocimiento||"GASTO_INMEDIATO").trim().toUpperCase(),source=String(p.ubicacionOrigen||"Bodega General").trim();
   if(!centroCosto||["GASTO_INMEDIATO","ASIGNADO"].indexOf(modo)===-1||!source)throw new Error("INVENTORY_RECOGNITION_MODE_INVALID");
-  sh.appendRow([id,now,department.departmentId,lockedActor.userId,JSON.stringify(normalized),p.motivo||"Consumo Operativo","PendienteAprobacion","","",p.observaciones||"",centroCosto,modo,"","",source]);
+  sh.appendRow([id,now,department.departmentId,actor.userId,JSON.stringify(normalized),p.motivo||"Consumo Operativo","PendienteAprobacion","","",p.observaciones||"",centroCosto,modo,"","",source]);
   return {status:"success",solicitudMatId:id,departamento:department.departmentName||department.departmentId,centroCosto:centroCosto,modoReconocimiento:modo,ubicacionOrigen:source,message:"Solicitud interna de materiales registrada en estado PendienteAprobacion."};
  }finally{lock.releaseLock();}
 }
@@ -16233,21 +16208,15 @@ function manageInventoryReplenishmentPolicy(payload){
  const p=payload||{},actor=catalogActor_(p,true),permission=validateRolePermission(actor,"manageInventoryReplenishmentPolicy",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+  inventoryAssertInstitutionWideScope_(p,ss,actor);
  const location=String(p.ubicacion||p.ubicacionResponsable||"").trim();
  const min=Number(p.stockMinimo),max=Number(p.stockMaximo),target=Number(p.stockObjetivo),lead=Number(p.plazoEntregaDias);
  if(!location||![min,max,target,lead].every(Number.isFinite)||min<0||max<min||target<min||target>max||lead<0||lead>365||!Number.isInteger(lead))throw new Error("INVENTORY_REPLENISHMENT_POLICY_INVALID");
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const verified=catalogActor_(p,true);
-  if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role)||
-     String(verified.institutionId||"")!==String(actor.institutionId||"")||String(verified.membershipId||"")!==String(actor.membershipId||""))
-   throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(verified,"manageInventoryReplenishmentPolicy",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  inventoryAssertInstitutionWideScope_(p,ss,verified);
-  const item=catalogFindItem_(ss,p.catalogItemId||p.itemCodigo||p.itemId,true);
+   const item=catalogFindItem_(ss,p.catalogItemId||p.itemCodigo||p.itemId,true);
   const sh=inventoryEnsureReplenishmentPolicies_(ss),rows=sh.getDataRange().getValues(),idx=rows.findIndex((r,i)=>i>0&&String(r[1])===String(item.id)&&catalogNormalizeText_(r[3])===catalogNormalizeText_(location));
-  const values=[idx>0?rows[idx][0]:"RPL-"+Utilities.getUuid(),item.id,item.code,location,min,max,target,lead,"Activa",verified.userId,new Date()];
+  const values=[idx>0?rows[idx][0]:"RPL-"+Utilities.getUuid(),item.id,item.code,location,min,max,target,lead,"Activa",actor.userId,new Date()];
   if(idx>0)sh.getRange(idx+1,1,1,values.length).setValues([values]);else sh.appendRow(values);
   return {status:"success",politicaId:values[0],itemCodigo:item.code,ubicacion:location};
  }finally{lock.releaseLock();}
@@ -16257,21 +16226,13 @@ function getInventoryReplenishmentSuggestions(payload){
  if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
  const permission=validateRolePermission(actor,"getInventoryReplenishmentSuggestions",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
- const lock=LockService.getScriptLock();lock.waitLock(10000);
- try{
-  const lockedActor=revalidateAccountingIdentityAfterLock_(p,actor);
-  if(!lockedActor||lockedActor.authorized!==true)throw new Error(lockedActor&&lockedActor.code||"VERIFIED_IDENTITY_REQUIRED");
-  const lockedPermission=validateRolePermission(lockedActor,"getInventoryReplenishmentSuggestions",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  const scopeSpreadsheet=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(p,scopeSpreadsheet,lockedActor);
-  return getInventoryReplenishmentSuggestionsLocked_(p,lockedActor);
- }finally{lock.releaseLock();}
-}
-
-function getInventoryReplenishmentSuggestionsLocked_(payload,verifiedActor){
- const p=payload||{},actor=verifiedActor||getVerifiedAccountingIdentity_(p);if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
+ inventoryAssertInstitutionWideScope_(p,ss,actor);
+ return getInventoryReplenishmentSuggestionsLocked_(p,actor,ss);
+}
+function getInventoryReplenishmentSuggestionsLocked_(payload,verifiedActor,spreadsheet){
+ const p=payload||{},actor=verifiedActor||getVerifiedAccountingIdentity_(p);if(!actor||actor.authorized!==true)throw new Error(actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED");
+ const ss=spreadsheet||SpreadsheetApp.openById(SPREADSHEET_ID);
  const policySheet=ss.getSheetByName("InventoryReplenishmentPolicies");if(!policySheet)return {status:"success",sugerencias:[]};
  const policies=policySheet.getDataRange().getValues().slice(1).filter(r=>String(r[8])==="Activa"&&(!p.ubicacion||catalogNormalizeText_(r[3])===catalogNormalizeText_(p.ubicacion)));
  const kardex=ss.getSheetByName("InventariosKardex"),kRows=kardex?kardex.getDataRange().getValues().slice(1):[],reservations=inventoryReservationRows_(ss),transfers=ss.getSheetByName("TransferenciasInventario"),transferRows=transfers?transfers.getDataRange().getValues().slice(1):[],orders=ss.getSheetByName("OrdenesCompra"),orderRows=orders?orders.getDataRange().getValues().slice(1):[],receipts=ss.getSheetByName("RecepcionesCompra"),receiptRows=receipts?receipts.getDataRange().getValues().slice(1):[];
@@ -16557,22 +16518,14 @@ function assetCustodyReleaseAfterMaintenance_(ss,assetRef,orderId,actor,departme
 }
 
 function manageMaintenanceOrder(payload) {
- const p=payload||{};let actor=catalogActor_(p,false);
+ const p=payload||{},actor=catalogActor_(p,false);
  const permission=validateRolePermission(actor,"manageMaintenanceOrder",p);
  if(!permission||permission.authorized!==true)throw new Error(permission&&permission.code||"ROLE_PERMISSION_DENIED");
  const assetRef=String(p.activoIdUbicacion||"").trim(),description=String(p.descripcionFalla||"").trim();
  if(!assetRef||!description)throw new Error("activoIdUbicacion y descripcionFalla son requeridos.");
  const lock=LockService.getScriptLock();lock.waitLock(15000);let movementStart=0,journalStart=0,valuationSnapshot=null,maintenanceOrderSnapshot=null,maintenanceOrderIndex=-1,maintenanceOrderSheetRef=null;
  try{
-  try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
-  const lockedActor=catalogActor_(p,false);
-  if(!lockedActor||String(lockedActor.userId||"")!==String(actor.userId||"")||String(lockedActor.role||"")!==String(actor.role||"")||
-     String(lockedActor.institutionId||"")!==String(actor.institutionId||"")||String(lockedActor.membershipId||"")!==String(actor.membershipId||""))
-   throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(lockedActor,"manageMaintenanceOrder",p);
-  if(!lockedPermission||lockedPermission.authorized!==true)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
-  actor=lockedActor;
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID);valuationSnapshot=inventoryValuationSnapshot_(ss);const sheet=getOrCreateSheet(ss,"MantenimientoOrdenes");inventoryEnsureMaintenanceSchema_(sheet);
+   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);valuationSnapshot=inventoryValuationSnapshot_(ss);const sheet=getOrCreateSheet(ss,"MantenimientoOrdenes");inventoryEnsureMaintenanceSchema_(sheet);
   const data=sheet.getDataRange().getValues(),oId=String(p.ordenMaintId||("MNT-"+Utilities.getUuid())).trim(),matches=data.map((r,i)=>({row:r,index:i})).filter(x=>x.index>0&&String(x.row[0]||"").trim()===oId);
   if(matches.length>1)throw new Error("MAINTENANCE_ORDER_ID_AMBIGUOUS");
   const found=matches[0]||null,existing=found?found.row:null,idx=found?found.index:-1,now=new Date(),state=String(p.estadoOrden||(existing&&existing[11])||"Reportado").trim(),complete=["RESUELTO","COMPLETADO"].includes(state.toUpperCase());
@@ -16639,13 +16592,11 @@ function confirmTransferReceipt(payload) {
  if(!transferBatchId)throw new Error("TRANSFER_ID_REQUIRED");
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  const verified=catalogActor_(input,true);
-  if(String(verified.userId)!==String(actor.userId)||String(verified.role)!==String(actor.role))throw new Error("VERIFIED_IDENTITY_CHANGED");
-  const lockedPermission=validateRolePermission(verified,"confirmTransferReceipt",input);
-  if(!lockedPermission||!lockedPermission.authorized)throw new Error(lockedPermission&&lockedPermission.code||"ROLE_PERMISSION_DENIED");
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
-  inventoryAssertInstitutionWideScope_(input,ss,verified);
-  const trfSheet=inventoryEnsureTransferSheet_(ss),trfData=trfSheet.getDataRange().getValues();
+  inventoryAssertInstitutionWideScope_(input,ss,actor);
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try{
+   const trfSheet=inventoryEnsureTransferSheet_(ss),trfData=trfSheet.getDataRange().getValues();
   const matches=[];for(let i=1;i<trfData.length;i++)if(String(trfData[i][0]||"").trim()===transferBatchId)matches.push(i);
   if(matches.length!==1)return{status:"error",code:matches.length?"RESOURCE_AMBIGUOUS":"NOT_FOUND"};
   const rowIndex=matches[0],row=trfData[rowIndex],state=String(row[8]||"").trim(),itemCodigo=String(row[2]||"").trim();
@@ -16673,12 +16624,12 @@ function confirmTransferReceipt(payload) {
   try{
     if(newState==="Rechazada"){
       const returnQty=assetDeprMoney_(dispatched-previousReceived);
-      if(returnQty>0)returnResult=recordInventoryMovementLocked_(ss,{itemCodigo:itemCodigo,itemNombre:String(row[3]||itemCodigo),tipoMovimiento:"Entrada",cantidad:returnQty,cantidadBase:true,ubicacionResponsable:originLabel,sedeCod:origin.sedeCod,ubicacionId:origin.ubicacionId,numeroLote:lot,numeroSerie:serial,capasTransferencia:inventoryValuationSliceLayers_(inventoryValuationTransferLayers_(ss,transferBatchId),returnQty,previousReceived),actorUserId:verified.userId,documentOrigen:transferBatchId,referenciaMovimiento:"Devolución por rechazo de transferencia",observaciones:"Transferencia rechazada. "+justification});
+      if(returnQty>0)returnResult=recordInventoryMovementLocked_(ss,{itemCodigo:itemCodigo,itemNombre:String(row[3]||itemCodigo),tipoMovimiento:"Entrada",cantidad:returnQty,cantidadBase:true,ubicacionResponsable:originLabel,sedeCod:origin.sedeCod,ubicacionId:origin.ubicacionId,numeroLote:lot,numeroSerie:serial,capasTransferencia:inventoryValuationSliceLayers_(inventoryValuationTransferLayers_(ss,transferBatchId),returnQty,previousReceived),actorUserId:actor.userId,documentOrigen:transferBatchId,referenciaMovimiento:"Devolución por rechazo de transferencia",observaciones:"Transferencia rechazada. "+justification});
     }else if(delta>0){
-      destinationResult=recordInventoryMovementLocked_(ss,{itemCodigo:itemCodigo,itemNombre:String(row[3]||itemCodigo),tipoMovimiento:"Entrada",cantidad:delta,cantidadBase:true,capasTransferencia:inventoryValuationSliceLayers_(inventoryValuationTransferLayers_(ss,transferBatchId),delta,previousReceived),ubicacionResponsable:destinationLabel,sedeCod:destination.sedeCod,ubicacionId:destination.ubicacionId,numeroLote:lot,numeroSerie:serial,actorUserId:verified.userId,documentOrigen:transferBatchId,referenciaMovimiento:"Recepción física desde "+originLabel,observaciones:"Recepción acumulada "+received+" de "+dispatched+". "+String(input.observaciones||"")});
+      destinationResult=recordInventoryMovementLocked_(ss,{itemCodigo:itemCodigo,itemNombre:String(row[3]||itemCodigo),tipoMovimiento:"Entrada",cantidad:delta,cantidadBase:true,capasTransferencia:inventoryValuationSliceLayers_(inventoryValuationTransferLayers_(ss,transferBatchId),delta,previousReceived),ubicacionResponsable:destinationLabel,sedeCod:destination.sedeCod,ubicacionId:destination.ubicacionId,numeroLote:lot,numeroSerie:serial,actorUserId:actor.userId,documentOrigen:transferBatchId,referenciaMovimiento:"Recepción física desde "+originLabel,observaciones:"Recepción acumulada "+received+" de "+dispatched+". "+String(input.observaciones||"")});
     }
     const updated=row.slice();while(updated.length<20)updated.push("");
-    updated[8]=newState;updated[9]=verified.userId;updated[10]=new Date();updated[11]=received;updated[12]=discrepancy;
+    updated[8]=newState;updated[9]=actor.userId;updated[10]=new Date();updated[11]=received;updated[12]=discrepancy;
     const event=" [RECIBIDO_ACUMULADO:"+received+"]"+(discrepancy>0.005?" [DISCREPANCIA:"+discrepancy+"] [MOTIVO:"+justification+"]":"");
     updated[13]=(String(row[13]||"")+event).trim();
     trfSheet.getRange(rowIndex+1,1,1,updated.length).setValues([updated]);
@@ -16688,7 +16639,7 @@ function confirmTransferReceipt(payload) {
     try{trfSheet.getRange(rowIndex+1,1,1,original.length).setValues([original]);}catch(_){}
     throw new Error("INVENTORY_TRANSFER_RECEIPT_ATOMIC_FAILURE:"+String(error&&error.message||error));
   }
-  logStructuredEvent("ACCOUNTING","confirmTransferReceipt","INFO","TRANSFER_RECEIVED","Transferencia "+transferBatchId+" recibida: "+received+" de "+dispatched,{transferBatchId:transferBatchId,itemCodigo:itemCodigo,dispatched:dispatched,received:received,delta:delta,discrepancy:discrepancy,state:newState},verified.userId);
+  logStructuredEvent("ACCOUNTING","confirmTransferReceipt","INFO","TRANSFER_RECEIVED","Transferencia "+transferBatchId+" recibida: "+received+" de "+dispatched,{transferBatchId:transferBatchId,itemCodigo:itemCodigo,dispatched:dispatched,received:received,delta:delta,discrepancy:discrepancy,state:newState},actor.userId);
   return{status:"success",transferBatchId:transferBatchId,estadoTransferencia:newState,cantidadDespachada:dispatched,cantidadRecibida:received,cantidadRecibidaEnEstaConfirmacion:delta,discrepancia:discrepancy,ubicacionDestino:destinationLabel,sedeCodDestino:destination.sedeCod,stockNuevoDestino:destinationResult?destinationResult.stockNuevoUbicacion:null,stockRestituidoOrigen:returnResult?returnResult.stockNuevoUbicacion:null};
  }finally{lock.releaseLock();}
 }
