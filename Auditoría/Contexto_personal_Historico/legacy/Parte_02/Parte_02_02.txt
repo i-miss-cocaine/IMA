@@ -1,0 +1,143 @@
+- Evidencia principal: backend/user-service/Code.gs SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; loginUser 2479-2554; logStructuredEvent 327-352; getSecurityAndComplianceDashboardData 4453-4545; recordTraceabilityLog 4548-4573; registerAndDispatchEvent 4618-4698; getPaginatedAuditLogReport 4243-4364.
+- Hallazgos: AUD-NG-145 ampliado por desconexión de logs de login, ausencia de trazabilidad, retorno sin log, fallo de escritura silenciado y PII no redactada; AUD-NG-005 ampliado por bloqueo automático sin invalidación/propagación; AUD-NG-159 conserva logout. Nuevo AUD-NG-218 (Crítico/P0) y TASK-497 para contador no atómico, falta de ventana/rate limit y bloqueo inducible.
+- Reconciliación: no duplicar AUD-NG-145 (bitácora central/sanitización), AUD-NG-005 (propagación de estado) ni AUD-NG-159 (logout/revocación).
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md citada por completadas.md: no encontrada en el árbol actual; dictamen basado en descripción oficial y evidencia versionada.
+- Pruebas ejecutadas: inspección estática/manual, comparación de SHA y lectura de funciones relacionadas.
+- Pruebas no ejecutadas: peticiones HTTP, deployments, persistencia real de Sheets, concurrencia, rate limiting, IP/origen, recuperación de bloqueos, multiusuario y suites automatizadas.
+- Progreso: 72/183 identificadores auditados; 111 pendientes.
+- Siguiente tarea exacta: TAREA-F4-P1-01 - Implementar el motor transversal de delegaciones de seguridad y permisos temporales.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P0-04.md.
+- Archivos sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: abrir TAREA-F4-P1-01 en completadas.md y revisar createSecurityDelegation, getSecurityDelegations, revokeSecurityDelegation, validateRolePermission, hasActiveDelegationForAction, hojas DelegacionesSeguridad y la propagación/expiración de permisos temporales; reconciliar TASK-488 y hallazgos existentes antes de crear IDs.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.76 - TAREA-F4-P1-01
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 5633a15ffba136914f090ca1edcaa8bdb1e7205c.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA.
+- Tarea auditada: TAREA-F4-P1-01 - Implementar el motor transversal de delegaciones de seguridad y permisos temporales.
+- Estado maestro: [X] Completada en completadas.md.
+- Dictamen: NO CUMPLE.
+- Evidencia principal: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67.
+- Hallazgos: AUD-NG-160 ampliado por invalidación de cachés de delegaciones no propagada a ACADEMIC/ACCOUNTING; nuevo AUD-NG-219 (Alto/P1) y TASK-498 para límites de autoridad, ámbito, delegación en cadena y gestión UI.
+- Reconciliación: AUD-NG-217/TAREA-F4-P1-04 mantienen IDOR/ABAC; TASK-228/TASK-282/TASK-311 corresponden a delegaciones de workflow; TAREA-F4-P1-09 recibirá la observación de filtro incorrecto del contador de delegaciones.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md citada en completadas.md: no encontrada en el árbol actual; dictamen basado en descripción oficial y código vigente.
+- Pruebas ejecutadas: inspección estática/manual y comparación de SHA.
+- Pruebas no ejecutadas: HTTP, deployments, datos reales, pruebas multiusuario, cachés calientes/frías, revocación interservicio y suites automatizadas.
+- Progreso: 73/183 identificadores auditados; 110 pendientes.
+- Siguiente tarea exacta: TAREA-F4-P1-02 - Implementar el motor automático de retención, archivo y anonimización de datos.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P1-01.md.
+- Sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Próxima acción reproducible: auditar TAREA-F4-P1-02 revisando getRetentionPolicies, saveRetentionPolicy, executeDataRetentionPolicyCheck, las hojas de retención y los puntos de lectura/escritura de datos personales; reconciliar AUD-NG-145, AUD-NG-160 y hallazgos de privacidad/retención antes de crear IDs.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.77 - TAREA-F4-P1-02
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base protegida: NG_beta_0.0.0.1.
+- HEAD de partida: baeb898cd1ccb520216d04821351c9a2c783cecb.
+- HEAD de rama base: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1138Z; inicio C1.71; estado ABIERTA.
+- Tarea: TAREA-F4-P1-02 - Implementar el motor automático de retención, archivo y anonimización de datos.
+- Estado maestro: [X] Completada en completadas.md. Dictamen: NO CUMPLE.
+- Evidencia: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28.
+- Hallazgos: AUD-NG-145 ampliado por columnas incompatibles en BitacoraEventos; AUD-NG-146 ampliado por retención/archivo operativo no ejecutado; TASK-499 para motor efectivo/programado; nuevo AUD-NG-220/TASK-500 para anonimización productiva.
+- Reconciliación: TASK-081 solo cubre datos de prueba; TASK-398/TASK-456 cubren trámites/documentos; TASK-151/152 respaldos/restauración.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md no encontrada; dictamen basado en descripción oficial y código vigente.
+- Pruebas: inspección estática/manual; no se ejecutaron triggers, deployments, HTTP, cambios reales de hojas, purga, archivo, anonimización, legal hold ni suites.
+- Progreso: 74/183; 109 pendientes.
+- Siguiente tarea: TAREA-F4-P1-03 - Implementar la matriz dinámica de permisos y su aplicación transversal.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y AUDITORIA_COMPLETADAS_TAREA-F4-P1-02.md.
+- Sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+=== CHECKPOINT C1.78 ===
+- Sesión IMA-AUDIT-20261106-1138Z; inicio C1.71; abierta.
+- Tarea TAREA-F4-P1-03: NO CUMPLE. Matriz solo rol+acción, ignora módulo/ámbito, upsert colisiona, no hay UI; nuevo AUD-NG-221/TASK-501. AUD-NG-160 conserva cache/fallback.
+- HEAD partida ee2a9fc43d91d38c253bc4778488f613d4d9a219; base 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Progreso 75/183; 108 pendientes. Siguiente TAREA-F4-P1-04 RBAC/ABAC.
+- Archivos: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md, AUDITORIA_COMPLETADAS_TAREA-F4-P1-03.md. Sin tocar código/completadas/ChangesLogs/metodología.
+
+================================================================
+CHECKPOINT C1.79 - TAREA-F4-P1-04
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base indicada por la metodología: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 45545ed794e01a6fdf7cd4464f9dbc5f125c4b84.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- Estado de protección de la rama base consultado en GitHub: protected=false. Se conserva intacta y no se escribe en ella.
+- ID operativo de sesión: IMA-AUDIT-20261106-1338Z; inicio C1.79; estado ABIERTA. Es un identificador operativo, no un ID técnico nativo de ChatGPT.
+- Último checkpoint/tarea anterior: C1.78 / TAREA-F4-P1-03.
+- Tarea auditada: TAREA-F4-P1-04 - Implementar una política unificada de autorización contextual RBAC/ABAC.
+- Dictamen: NO CUMPLE.
+- Evidencia: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; ACCOUNTING SHA 38b979d41596b85e888b4a7060b37bbac0840a28; TASK SHA 1437756a3c3d3d97e06bc1ff21c8e2ca2b2dccbe; EXAM SHA 1d93296628fae31f680004f637897e2b1314a64c.
+- Hallazgos: validadores contextuales independientes y divergentes; ACADEMIC omite validación si faltan scopeType/requestedValue, no deniega ante hoja ausente/vacía y captura errores sin denegar; Coordinador solo compara areaId e ignora ambitoSupervision; ACCOUNTING/TASK/EXAM no validan vínculos familiares, asignaciones docentes ni ámbitos; USER no integra validateRoleScopeAccess como política transversal y no valida asignaciones docentes en su validador contextual.
+- Reconciliación: AUD-NG-105/106/108/128/130/136/217, TASK-496 y AUD-NG-002 cubren exposiciones concretas; AUD-NG-160 y AUD-NG-221/TASK-501 conservan sus propios límites. Nuevo AUD-NG-222/TASK-502 para ausencia sistémica de política común y fail-closed. No duplicar hallazgos concretos.
+- Fuente original AUDITORIA_FASE4_IDENTIDAD_PERMISOS_GOBIERNO.md no encontrada. La descripción oficial disponible en completadas.md no incluye criterios detallados.
+- Pruebas ejecutadas: inspección estática/manual y comparación de SHA.
+- Pruebas no ejecutadas: HTTP, multiusuario/familia/docente, hojas productivas, deployments, cachés ni suites automatizadas.
+- Progreso: 76/183 identificadores auditados; 107 pendientes.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P1-04.md.
+- Sin modificar: código fuente, completadas.md, ChangesLogs.txt y METODOLOGIA_DESARROLLO.md.
+- Siguiente tarea exacta: TAREA-F4-P1-05 - Incorporar un panel de gobierno de privacidad y gestión de derechos sobre datos (ARCO).
+- Próxima acción reproducible: abrir backend/user-service/Code.gs y revisar las funciones/acciones de privacidad y derechos ARCO, sus permisos en PUBLIC_ACTIONS/ROLE_PERMISSIONS, validación del solicitante, vínculo con titular, alcance de datos, evidencia de identidad, flujo de aprobación/respuesta, trazabilidad y propagación a ACADEMIC/ACCOUNTING; contrastar con política-de-privacidad.html y js/ui-common.js; reconciliar hallazgos existentes antes de crear IDs.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+================================================================
+CHECKPOINT C1.80 - TAREA-F4-P1-05
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: 5822b587306661631767749b03a0e8f9e4674003.
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1338Z; inicio C1.79; estado ABIERTA. Es un identificador operativo, no un ID técnico nativo de ChatGPT.
+- Último checkpoint/tarea anterior: C1.79 / TAREA-F4-P1-04.
+- Tarea auditada: TAREA-F4-P1-05 - Incorporar un panel de gobierno de privacidad y gestión de derechos sobre datos (ARCO).
+- Dictamen: NO CUMPLE.
+- Evidencia principal: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; politica-de-privacidad.html SHA 8854bae3021e1cdde288709e3fa411b3d6da20c7.
+- Hallazgos: backend solo registra solicitudes y permite cambiar estados; no ejecuta los derechos solicitados ni modela representante/titular distinto, evidencia, plazos o resultado; no se encontró panel ARCO en ui-common.js, scripts ni dashboards; la política anuncia un módulo inexistente y su aceptación solo usa ACCOUNTING.
+- Reconciliación: AUD-NG-145/146, TASK-499/TASK-500 y AUD-NG-222/TASK-502 conservan sus alcances. Nuevo AUD-NG-223/TASK-503 para ausencia de panel y ejecución end-to-end ARCO. No duplicar.
+- Pruebas ejecutadas: inspección estática/manual, búsqueda de símbolos en backend/scripts/dashboards y comparación de SHA.
+- Pruebas no ejecutadas: HTTP, exportación/rectificación/eliminación/oposición real, verificación de representación legal, hojas productivas, deployments y suites automatizadas.
+- Progreso: 77/183 identificadores auditados; 106 pendientes.
+- Archivos modificados: Auditoria.txt, MapaDependencias.md, AUDITORIA_COMPLETADAS_PLAN.md, Contexto_personal.txt, Pendientes.md y nuevo AUDITORIA_COMPLETADAS_TAREA-F4-P1-05.md.
+- Sin modificar: código fuente, completadas.md, ChangesLogs.txt, METODOLOGIA_DESARROLLO.md, js/ui-common.js y politica-de-privacidad.html.
+- Siguiente tarea exacta: TAREA-F4-P1-06 - Fortalecer la trazabilidad mediante historial de cambios y auditoría de versiones.
+- Próxima acción reproducible: abrir backend/user-service/Code.gs y revisar recordEntityChangeLog, getEntityAuditHistory, funciones de versionado y hojas de historial; verificar snapshots before/after, actor real, recurso, integridad/inmutabilidad, paginación, permisos y sanitización; contrastar con js/ui-common.js y el flujo de consulta UI; reconciliar AUD-NG-145 y hallazgos de bitácoras/versionado antes de crear IDs.
+- Commit de cierre: el commit que contiene este checkpoint.
+================================================================
+
+
+================================================================
+CHECKPOINT C1.81 - TAREA-F4-P1-06
+================================================================
+- Repositorio: i-miss-cocaine/IMA.
+- Archivo de contexto real: Contexto_personal.txt.
+- Rama de trabajo: NG_beta_0.0.0.1_work.
+- Rama base: NG_beta_0.0.0.1.
+- HEAD de partida verificado: ba92a81f7f3b45a4357fe9c9bfadf6c3fe0290ad (commit que contiene C1.80).
+- HEAD de rama base verificado: 44d9891132332e692dbe2ba8602b41f50a508a59.
+- ID operativo de sesión: IMA-AUDIT-20261106-1338Z; inicio C1.79; estado ABIERTA. Es un identificador operativo, no un ID técnico nativo de ChatGPT.
+- Último checkpoint/tarea anterior: C1.80 / TAREA-F4-P1-05.
+- Tarea auditada: TAREA-F4-P1-06 - Fortalecer la trazabilidad mediante historial de cambios y auditoría de versiones.
+- Estado maestro: [X] Completada en completadas.md.
+- Dictamen: NO CUMPLE.
+- Evidencia: USER SHA 12079dd410aa6d8afbce55a4bc62a79dea605f9f; ACADEMIC SHA daf1883ec0b8d4f0ff2bc673af8a4e8c5bbd03fc; secretary.js SHA 08a81266957b4c18cc25f8ba6749eac30a8f2c2c; ui-common.js SHA 986938b8a311a41ed4cb3d135b66b6aaea4bed67; regression suite SHA 3433b707edd4a2f35c68368a3172932adc2a3b32.
+- Hallazgos: USER y ACADEMIC escriben HistorialCambiosEntidad con órdenes de columnas incompatibles; ACADEMIC también escribe filas directas de ocho columnas. getEntityAuditHistory y getAcademicPlanningAuditLogs no reconstruyen uniformemente los registros. La UI de Secretaría solicita SolicitudAdmision y no interpreta filas ACADEMIC. Los dos helpers silencian fallos de escritura. No existe versionado/hash/verificador general; la cadena de TASK-049 solo cubre decisiones de workflow. La consulta carece de paginación segura y el permiso estático para Secretaría/Director no está concedido. USER conserva email/teléfono en snapshots y ACADEMIC no sanitiza.
