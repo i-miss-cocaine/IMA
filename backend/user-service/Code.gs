@@ -17640,6 +17640,8 @@ function getStudentGuardianConsolidatedList(payload) {
 
   const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") {
+    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
+    if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const usersSheet = ss.getSheetByName("Usuarios");
     if (!usersSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const userData = usersSheet.getDataRange().getValues();
