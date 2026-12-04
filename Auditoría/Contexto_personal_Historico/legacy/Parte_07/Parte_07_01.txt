@@ -1,0 +1,115 @@
+- **Pendientes.md — recuperación:** lectura convencional 0 caracteres. Blob actual de HEAD 676a3f798715f0cdd7d4bc75768472545b8465ee: 1.807.629 bytes, 1.786.011 caracteres, 20.224 líneas, 0 U+FFFD, 515 TASK IDs únicos, máximo TASK-636. Blob histórico solicitado 631b4c2dbf0e86d5704b63625382d73ccb8ceb3c: 1.803.672 bytes, 1.782.094 caracteres, 20.182 líneas, 0 U+FFFD, 511 TASK IDs únicos, máximo TASK-511. Se conserva el blob actual posterior y no se restaura la versión histórica.
+- **Puntos inspeccionados:** completadas.md 5046–5067; dashboard-direccion.html 45–55 y 420–439; dashboard-secretaria.html 28–40 y scripts/modales; secretary.js 455–515; USER Code.gs 8970–9160, 9254–9300 y doPost/dispatcher 1351–1373 y rutas de responsabilidades; informes F8-Task08..11; plan, mapa, auditoría y metodología.
+- **Pruebas ejecutadas:** inspección manual de HTML, controlador, catálogos, persistencia, validación, asignaciones, autenticación, dispatcher, historial y blobs; comparación de ramas y verificación de existencia del informe individual.
+- **No ejecutadas:** Node, Apps Script runtime, HTTP, navegador/DOM, hojas productivas, preview real, rollback runtime ni E2E.
+- **Limitaciones:** no hay acceso a deployments Apps Script ni hojas productivas; no se certifican estados de datos externos. La revisión es estática/manual.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK12.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Sin cambios:** dashboard-direccion.html; dashboard-secretaria.html; js/secretary.js; backend/user-service/Code.gs; completadas.md; Pendientes.md; ChangesLogs.txt; METODOLOGIA_DESARROLLO.md; código fuente y rama base.
+- **Siguiente tarea exacta:** F8-Task13 — definir y aplicar una estructura modular de carpetas, marcada [X] en completadas.md líneas 5071–5093.
+- **Próxima acción reproducible:** verificar si existe AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK13.md; si falta, auditar docs/architecture/folder-structure.md y backend/developer-service/Code.gs contra CA-MOD-103/104, comprobando estructura real, index.htm en raíz, rutas de recursos, clasp/despliegue y exposición de archivos sensibles.
+- **Commit de cierre:** se confirmará consultando HEAD después de publicar el único commit que contiene este informe y el checkpoint.
+===============================================================================
+
+
+===============================================================================
+## C1.273 — Checkpoint de cierre: auditoría F8-Task13 / TAREA-MOD-02 (2026-11-08)
+
+- **ID de sesión operativo:** IMA-AUDIT-20261108-2330Z-02 (identificador documental; no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.272. **Checkpoint de cierre:** C1.273.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 83f671ad81501061f4cc76ade672a27441f17b4d.
+- **Árbol de partida:** 4a3e2c9a91b100bbc5cc71c9a1952c2239390eca.
+- **Rama base protegida indicada en C1.271:** NG_beta_0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; comparación 341 commits adelante, 0 detrás. Sin cambios en rama base.
+- **Tarea realizada:** F8-Task13 / TAREA-MOD-02, marcada [X] en completadas.md líneas 5071–5093. No existía AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK13.md; auditoría ejecutada directamente.
+- **Dictamen:** NO CUMPLE. CA-MOD-103 NO CUMPLE; CA-MOD-104 PARCIAL/NO ACREDITADO.
+- **Hallazgos:** AUD-NG-329 ALTO/P1 migración física incompleta; AUD-NG-330 ALTO/P1 validador falso positivo; AUD-NG-331 MEDIO/P2 despliegue/exclusión no verificables; AUD-NG-332 MEDIO/P2 divergencia index.htm/index.html.
+- **Tareas nuevas:** TASK-673 (migración frontend y punto de entrada), TASK-674 (validador real y pruebas de árbol), TASK-675 (despliegue y exclusión de secretos).
+- **Tareas existentes ampliadas:** TASK-665, TASK-488 y TASK-636. AUD-NG-324 no se duplica.
+- **Fuentes:** completadas.md f57f1aef832e81e44fc4f7ec36a852d50e464676; folder-structure.md ca44aea0abaf80bab58adb4b7bf51935f404bf96; developer-service Code.gs 8aa4bac67cfe5c8c54da51a0784a56fef633e412; index.html cd742047cdc4948259dd721119429b04f78330ca; dynamic-dashboard.html 765a45e5666c24c430e841cb70c3d71d03cf9074; tests suite 0495e1d526a872c33310935a003a83d924d34683; README 1d76341a6a286ebd0115e319f77b8c33b727dbba; inventory eeed10fd8da0db3cd119c5a9778e9cb8b2233808; routing c64e6a952c1ce12a47cb00a2d324f39cd6581a47.
+- **Pendientes.md:** blob actual 676a3f798715f0cdd7d4bc75768472545b8465ee recuperado íntegro: 1.786.011 caracteres, 20.224 líneas, 515 TASK IDs únicos, máximo TASK-636; no se modificó. TASK-671/672 siguen definidos en F8-Task11; no se recrean.
+- **Puntos inspeccionados:** docs/architecture/folder-structure.md:1–41; developer-service Code.gs:1747–1795, 1895–1999; index.html:15–40, 420–435; dynamic-dashboard.html:1–49; tests/regression/modular-dashboard-suite.js:1–60; README.md:47–54; repository-inventory.md; routing-and-paths.md; existencia exacta de rutas app/ y archivos de despliegue.
+- **Pruebas ejecutadas:** inspección manual, comparación de rutas declaradas frente a rutas reales, consulta de visibilidad del repo y recuperación directa de Pendientes.md.
+- **No ejecutadas:** Node, Apps Script runtime, clasp push/status, HTTP, GitHub Pages, navegador/DOM ni escaneo completo de secretos.
+- **Limitaciones:** no se confirmó una credencial filtrada concreta; el control de exclusión no está versionado ni verificable.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK13.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Sin cambios:** docs/architecture/folder-structure.md; backend/developer-service/Code.gs; index.html; app/html/dashboards/dynamic-dashboard.html; tests/regression/modular-dashboard-suite.js; README.md; docs/architecture/repository-inventory.md; docs/architecture/routing-and-paths.md; completadas.md; Pendientes.md; código fuente y rama base.
+- **Siguiente tarea exacta:** F8-Task14 — modularizar archivos grandes sin eliminar ni duplicar funciones, marcada [X] en completadas.md desde línea 5097.
+- **Próxima acción reproducible:** verificar si existe AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK14.md; si falta, auditar docs/architecture/monolith-decomposition-plan.md y backend/developer-service/Code.gs contra CA-MOD-105/106, comprobando contratos públicos, duplicados/colisiones, consumidores y compatibilidad.
+- **Commit de cierre:** se confirmará consultando HEAD después de publicar el único commit que contiene este informe y el checkpoint.
+===============================================================================
+
+
+===============================================================================
+## C1.274 — Checkpoint de cierre: auditoría F8-Task14 / TAREA-MOD-03 (2026-11-08)
+
+- **ID de sesión operativo:** IMA-AUDIT-20261108-2330Z-03 (identificador documental; no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.273. **Checkpoint de cierre:** C1.274.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** ce8e64defbe9f99293f370cead7db445b535721b.
+- **Árbol de partida:** 875169913d4160f196c5cbfe60cc70fc8404e947.
+- **Rama base protegida indicada en C1.271:** NG_beta_0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; comparación 342 commits adelante, 0 detrás. Sin cambios en rama base.
+- **Tarea realizada:** F8-Task14 / TAREA-MOD-03, marcada [X] en completadas.md líneas 5097–5117. No existía AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK14.md; auditoría ejecutada directamente.
+- **Dictamen:** NO CUMPLE. CA-MOD-105 PARCIAL/NO ACREDITADO; CA-MOD-106 NO ACREDITADO.
+- **Hallazgos:** AUD-NG-333 ALTO/P1 archivo developer-service sigue monolítico y plan lo omite; AUD-NG-334 ALTO/P1 validador no inspecciona funciones/firmas y cuenta falsos duplicados entre servicios; AUD-NG-335 ALTO/P1 suite solo comprueba presencia textual.
+- **Tareas nuevas:** TASK-676 (descomposición funcional de developer-service con wrappers/adaptadores); TASK-677 (validación real de contratos, firmas y colisiones por namespace).
+- **Tareas existentes ampliadas:** TASK-665, TASK-662 y TASK-636. TASK-671/672 y TASK-673/674/675 conservan sus alcances.
+- **Fuentes:** completadas.md f57f1aef832e81e44fc4f7ec36a852d50e464676; monolith-decomposition-plan.md 388eda1feee9826f7be85665e56b35a566b8a5be; developer-service Code.gs 8aa4bac67cfe5c8c54da51a0784a56fef633e412; tests/regression/modular-dashboard-suite.js 0495e1d526a872c33310935a003a83d924d34683; Auditoria.txt 782af5f003d78a4b91cbe9f5f7bf7a6ae2c4fbf4; MapaDependencias.md cc9969f76b286d8fe3ee084bcce760bb8380f3d1; plan 03ea6a7e98cff337da0c0baf9a7a1ede825d6eac; contexto f88465d1c6d8e6f112e0cefec43f65c0a9f7d6ae.
+- **Pendientes.md:** blob actual 676a3f798715f0cdd7d4bc75768472545b8465ee recuperado íntegro: 1.786.011 caracteres, 20.224 líneas, 515 TASK IDs únicos, máximo TASK-636; no se modificó.
+- **Puntos inspeccionados:** completadas.md 5097–5117; monolith-decomposition-plan.md 1–21; developer-service Code.gs 1–100, 1747–1895 y 2261–2283; tests/regression/modular-dashboard-suite.js 1–60; inventario y plan de arquitectura.
+- **Pruebas ejecutadas:** inspección manual del plan, archivo fuente, catálogo de acciones, validador y suite.
+- **No ejecutadas:** Node, Apps Script runtime, HTTP, namespace productivo, consumidores reales ni E2E.
+- **Limitaciones:** no se afirma una colisión real concreta en producción; el validador no puede probar su ausencia y clasifica incorrectamente acciones repetidas entre servicios.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK14.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Sin cambios:** docs/architecture/monolith-decomposition-plan.md; backend/developer-service/Code.gs; tests/regression/modular-dashboard-suite.js; completadas.md; Pendientes.md; código fuente y rama base.
+- **Siguiente tarea exacta:** F8-Task15 — actualizar el mapa de dependencias y la documentación arquitectónica, marcada [X] en completadas.md desde línea 5121.
+- **Próxima acción reproducible:** verificar si existe AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK15.md; si falta, auditar docs/architecture/repository-inventory.md, routing-and-paths.md, staged-migration-procedure.md, AUDITORIAS/MapaDependencias.md y backend/developer-service/Code.gs contra integridad, exactitud, rutas, dependencias, contratos y árbol real.
+- **Commit de cierre:** se confirmará consultando HEAD después de publicar el único commit que contiene este informe y el checkpoint.
+===============================================================================
+
+
+===============================================================================
+## C1.275 — Checkpoint de cierre: auditoría F8-Task15 / TAREA-MOD-05 (2026-11-08)
+
+- **ID de sesión operativo:** IMA-AUDIT-20261108-2330Z-04 (identificador documental; no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.274. **Checkpoint de cierre:** C1.275.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida verificado:** 570c458563c06e33d65e843d840b73357d7cf119.
+- **Árbol de partida:** e928bb0c76f789559cab4270c059788c2e9ba0f6.
+- **Rama base protegida indicada en C1.271:** NG_beta_0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; comparación 343 commits adelante, 0 detrás. Sin cambios en rama base.
+- **Tarea realizada:** F8-Task15 / TAREA-MOD-05, marcada [X] en completadas.md líneas 5121–5140. No existía AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK15.md; auditoría ejecutada directamente.
+- **Dictamen:** NO CUMPLE. CA-MOD-109 NO CUMPLE.
+- **Hallazgos:** AUD-NG-336 ALTO/P1 documentación incompleta de dependencias/datos; AUD-NG-337 ALTO/P1 generador de mapa estático y orden de inicialización incorrecto/incompleto; AUD-NG-338 MEDIO/P2 ausencia de build/alta de archivos reproducibles.
+- **Tarea nueva:** TASK-678 — mapa arquitectónico canónico, completo y verificable.
+- **Tareas existentes ampliadas:** TASK-674, TASK-675, TASK-665, TASK-677 y TASK-662. AUD-NG-324/330/331 se reconfirman sin duplicar.
+- **Fuentes:** completadas.md f57f1aef832e81e44fc4f7ec36a852d50e464676; repository-inventory.md eeed10fd8da0db3cd119c5a9778e9cb8b2233808; routing-and-paths.md c64e6a952c1ce12a47cb00a2d324f39cd6581a47; staged-migration-procedure.md 2b46af3095596fcd7a9744e4cc500b50b38a34f0; spreadsheets-schema.md 0c8d5c4c2976d4b64949c693e66395896ce16246; AUDITORIAS/MapaDependencias.md 17564f9af34f77c0bb30cbf9461300c46dacdd03; developer-service Code.gs 8aa4bac67cfe5c8c54da51a0784a56fef633e412; index.html cd742047cdc4948259dd721119429b04f78330ca.
+- **Pendientes.md:** blob actual 676a3f798715f0cdd7d4bc75768472545b8465ee recuperado íntegro: 1.786.011 caracteres, 20.224 líneas, 515 TASK IDs únicos, máximo TASK-636; no se modificó.
+- **Puntos inspeccionados:** completadas.md 5121–5140; inventario, routing, staged migration, spreadsheet schema, mapa, generador de dependencias, catálogo de contratos y orden de carga de index.html; módulos JS existentes.
+- **Pruebas ejecutadas:** inspección manual de documentos, rutas y secuencia de carga; comprobación de rutas de mapa/build y metadatos del repositorio.
+- **No ejecutadas:** Node, HTTP, navegador, GitHub Pages, Apps Script, build, clasp ni consultas a hojas productivas.
+- **Limitaciones:** no se certifican HTTP 404 ni el comportamiento de deployment; la documentación afirma esos estados sin evidencia runtime.
+- **Archivos nuevos:** AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK15.md.
+- **Archivos actualizados:** AUDITORIAS/Auditoria.txt; AUDITORIAS/MapaDependencias.md; AUDITORIAS/AUDITORIA_COMPLETADAS_PLAN.md; AUDITORIAS/Contexto_personal.txt.
+- **Sin cambios:** docs/architecture/repository-inventory.md; routing-and-paths.md; staged-migration-procedure.md; spreadsheets-schema.md; backend/developer-service/Code.gs; index.html; js/config.js; js/persistence.js; js/api.js; js/games-adapter.js; js/ui-common.js; js/data.js; js/index-ui.js; completadas.md; Pendientes.md; código fuente y rama base.
+- **Siguiente tarea exacta:** F8-Task16 — independencia funcional y comunicación entre roles, marcada [X] en completadas.md desde línea 5144.
+- **Próxima acción reproducible:** verificar si existe AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK16.md; si falta, auditar backend/developer-service/Code.gs, backend/user-service/Code.gs y backend/academic-service/Code.gs contra fuentes maestras, hojas funcionales por rol, vistas/proyecciones, contratos de comunicación y copias inconsistentes.
+- **Commit de cierre:** se confirmará consultando HEAD después de publicar el único commit que contiene este informe y el checkpoint.
+===============================================================================
+
+
+===============================================================================
+## C1.276 — Checkpoint de cierre: auditoría F8-Task16 / TAREA-ARQ-01 (2026-11-09)
+
+- **ID de sesión operativo:** IMA-AUDIT-20261109-0010Z-05 (identificador documental; no ID nativo de ChatGPT).
+- **Checkpoint inicial:** C1.275. **Checkpoint de cierre:** C1.276.
+- **Repositorio:** i-miss-cocaine/IMA.
+- **Rama de trabajo:** NG_beta_0.0.0.1_work.
+- **HEAD de partida:** 8c5b6ed11cd92e167792442582679daf28b69f7c.
+- **Rama base protegida:** NG_beta_0.0.1 @ 44d9891132332e692dbe2ba8602b41f50a508a59; comparación previa: 344 commits adelante, 0 detrás.
+- **Tarea realizada:** F8-Task16 / TAREA-ARQ-01, marcada [X] en completadas.md líneas 5144–5166. No existía AUDITORIAS/AUDITORIA_COMPLETADAS_F8-TASK16.md; auditoría ejecutada directamente.
+- **Dictamen:** NO CUMPLE. CA-ARQ-101/102 NO CUMPLEN.
