@@ -7923,7 +7923,7 @@ function getAdministrativeRequestAttachment(payload) {
     departmentId:map.DepartmentID===undefined?String(payload.departmentId||"*"):String(row[map.DepartmentID]||"*"),
     relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT")
   });
-  if(!attachmentPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",message:"Archivo no disponible.",permissionSource:attachmentPermission.decision.source};
+  if(!attachmentPermission.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
   var evidenceRecord = null;
   if (String(payload.evidenciaId || "").trim()) {
     try {
@@ -8955,7 +8955,7 @@ function openDepartmentalDocumentDelivery(payload) {
       legacyAction:"openDepartmentalDocumentDelivery", spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
       departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT",legacyAction:"openDepartmentalDocumentDelivery"
     });
-    if(!previewPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:previewPermission.decision.source};
+    if(!previewPermission.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
     if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
     if (row[map.FechaApertura]) return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], fechaApertura: row[map.FechaApertura], sha256: row[map.SHA256Apertura] };
     row[map.FechaApertura] = new Date();

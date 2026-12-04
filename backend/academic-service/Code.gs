@@ -19438,7 +19438,7 @@ function getStudentDocumentFile_(payload, verifiedContext) {
     departmentId:String(access.departmentId || access.resourceDepartmentId || "*"),
     relationship:String(access.accessType || access.relationship || "*"), legacyAction:operation==="PREVIEW"?"previewStudentDocument":"getStudentDocumentFile"
   }, permissionOperation);
-  if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", message:"Documento no disponible.", permissionSource:documentPermission.decision.source };
+  if (!documentPermission.authorized) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento no disponible." };
   const version = String(row[13] || "").trim(), fileId = String(row[5] || "").trim(), rowHash = String(row[15] || row[14] || "").trim().toLowerCase();
   if (p._expectedVersion && String(p._expectedVersion) !== version) return { status: "error", code: "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", message: "Documento no disponible." };
   if (p._expectedFileId && String(p._expectedFileId) !== fileId) return { status: "error", code: "DOCUMENT_ACCESS_TOKEN_BINDING_MISMATCH", message: "Documento no disponible." };
@@ -19513,7 +19513,7 @@ function restoreDocumentVersion(payload) {
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
       relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
     }, "RESTORE");
-    if (!restorePermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:restorePermission.decision.source, message:"Documento o versión no disponible." };
+    if (!restorePermission.authorized) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Documento o versión no disponible." };
 
     docSheet = ensureStudentDocumentSchema_(docSheet);
     const verSheet = ensureDocumentVersionHistorySchema_(getOrCreateSheet(ss, "HistorialVersionesDocumentos"));
@@ -19671,7 +19671,7 @@ function updateDocumentStatus(payload) {
       departmentId:String(freshAccess.departmentId || freshAccess.resourceDepartmentId || "*"),
       relationship:String(freshAccess.accessType || freshAccess.relationship || "*")
     }, "APPROVE");
-    if (!approvalPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:approvalPermission.decision.source };
+    if (!approvalPermission.authorized) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     const freshActorId = String(request._verifiedUserId || "").trim();
     const freshActorRole = String(request._verifiedRole || "").trim();
     if (!freshActorId || freshActorId !== actorId || freshActorRole !== actorRole) return { status: "error", code: "SESSION_IDENTITY_CHANGED" };

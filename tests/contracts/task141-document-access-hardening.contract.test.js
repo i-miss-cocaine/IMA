@@ -56,3 +56,27 @@ test("ownership registra intentos explícitos de lectura fuera del departamento"
   assert.match(body, /requestedResourceId/);
   assert.match(body, /logDocumentPermissionDenial_\(ownershipSpreadsheet/);
 });
+
+test("ACADEMIC oculta existencia y procedencia al denegar archivo, restauración o aprobación", () => {
+  for (const name of ["getStudentDocumentFile_", "restoreDocumentVersion", "updateDocumentStatus"]) {
+    const body = extract(academic, name);
+    assert.match(body, /code:\s*"RESOURCE_NOT_FOUND"/);
+    assert.doesNotMatch(body, /DOCUMENT_PERMISSION_DENIED|permissionSource/);
+  }
+});
+
+test("ACCOUNTING oculta existencia y procedencia al denegar descargas documentales", () => {
+  for (const name of ["getEmployeeDocumentFile", "getPaymentVoucherFile"]) {
+    const body = extract(accounting, name);
+    assert.match(body, /code:\s*"RESOURCE_NOT_FOUND"/);
+    assert.doesNotMatch(body, /DOCUMENT_PERMISSION_DENIED|permissionSource/);
+  }
+});
+
+test("USER oculta existencia y procedencia al denegar adjuntos y vistas previas", () => {
+  for (const name of ["getAdministrativeRequestAttachment", "openDepartmentalDocumentDelivery"]) {
+    const body = extract(user, name);
+    assert.match(body, /code:\s*"RESOURCE_NOT_FOUND"/);
+    assert.doesNotMatch(body, /DOCUMENT_PERMISSION_DENIED|permissionSource/);
+  }
+});

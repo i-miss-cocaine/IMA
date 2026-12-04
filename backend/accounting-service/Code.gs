@@ -4993,7 +4993,7 @@ function getPaymentVoucherFile(payload) {
     departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
     relationship:String(owner.accessType || owner.relationship || "SELF")
   }, "DOWNLOAD_ORIGINAL");
-  if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
+  if (!documentPermission.authorized) return { status:"error", code:"RESOURCE_NOT_FOUND" };
   var verified = verifyPaymentVoucherEvidence_(ss, record, "getPaymentVoucherFile", actor.role);
   if (verified.status === "error") return verified;
   var result = { status: "success", comprobanteId: id, integrityVerified: verified.integrityVerified === true,
@@ -6097,7 +6097,7 @@ function getEmployeeDocumentFile(payload) {
       departmentId:String(access.departmentId || access.resourceDepartmentId || (scope && scope.departmentId) || "*"),
       relationship:String(access.accessType || access.relationship || "*")
     }, "DOWNLOAD_ORIGINAL");
-    if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
+    if (!documentPermission.authorized) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     var fileUrl = String(documentRow[documentIndex.ArchivoUrl] || "").trim();
     var urlFileId = fileUrl ? extractDriveFileId(fileUrl) : "";
     var storedFileId = documentIndex.DriveFileID === undefined ? "" : String(documentRow[documentIndex.DriveFileID] || "").trim();
