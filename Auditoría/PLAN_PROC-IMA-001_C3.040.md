@@ -219,3 +219,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Checkpoint rotado a Parte_0006; Parte_0005 conserva 18,955 caracteres y permanece intacto.
 - Restan 5 archivos pendientes estimados.
 - Siguiente: `pendientes/Docente/Pendientes.md`.
+
+
+## 33. Avance de PROC-IMA-001 — C3.068
+- Fase C-17 Pendientes de Docente: CERRADA; 363,616 caracteres preservados en 23 segmentos exactos, máximo 16,000.
+- Estados, IDs, prioridades, dependencias y criterios conservados.
+- Restan 4 archivos pendientes estimados.
+- Siguiente: `pendientes/Estudiante/Pendientes.md`.
