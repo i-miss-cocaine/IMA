@@ -1854,39 +1854,34 @@ function provisionRoleSpreadsheet(payload) {
 
 // [F8-Task23] [TAREA-ARQ-08] [Anexo Técnico: Arquitectura de Roles - Independencia de Servicios y Cuotas] - Auditoría de independencia de microservicios, seguridad en Google Drive y optimización de cuotas mediante lecturas agrupadas
 function auditServiceBackendIsolationAndDriveSecurity(payload) {
-  try {
-    var servicesCatalog = [
-      { serviceKey: "USER", domain: "Identity & Roles", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" },
-      { serviceKey: "ACADEMIC", domain: "Academic & LifeCycle", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" },
-      { serviceKey: "TASK", domain: "Assignments & Submissions", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" },
-      { serviceKey: "EXAM", domain: "Assessments & QuestionBank", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" },
-      { serviceKey: "ACCOUNTING", domain: "Billing, Payroll & Finance", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" },
-      { serviceKey: "DEVELOPER", domain: "Control Plane & Diagnostics", directCrossDomainWriteProhibited: true, drivePermissionsPolicy: "MINIMUM_PRIVILEGE" }
-    ];
-
-    var totalServices = servicesCatalog.length;
-    var nonCompliantServices = servicesCatalog.filter(function(s) {
-      return !s.directCrossDomainWriteProhibited || s.drivePermissionsPolicy !== "MINIMUM_PRIVILEGE";
-    });
-
+  // DEVELOPER is a control plane: its registry and diagnostics are not department-owned business records.
+  // This endpoint cannot inspect deployed source code or effective Drive ACLs, so it must not claim compliance.
+  var serviceKeys = ["USER","ACADEMIC","TASK","EXAM","ACCOUNTING","DEVELOPER"];
+  var servicesCatalog = serviceKeys.map(function(serviceKey) {
     return {
-      status: nonCompliantServices.length === 0 ? "success" : "error",
-      service: "DEVELOPER",
-      totalServicesAudited: totalServices,
-      nonCompliantCount: nonCompliantServices.length,
-      directCrossDomainWriteProhibited: true,
-      driveMinimumPrivilegeEnforced: true,
-      servicesCatalog: servicesCatalog,
-      timestamp: new Date().toISOString()
+      serviceKey: serviceKey,
+      departmentScopeApplicable: serviceKey !== "DEVELOPER",
+      verificationStatus: "NOT_VERIFIED",
+      directCrossDomainWriteProhibited: null,
+      drivePermissionsPolicy: "NOT_VERIFIED",
+      requiredEvidence: ["DEPLOYED_BACKEND_AUTHORIZATION_TESTS","EFFECTIVE_DRIVE_ACL_INSPECTION"]
     };
-  } catch (err) {
-    return {
-      status: "error",
-      message: "Error durante la auditoría de independencia de servicios y seguridad Drive: " + err.message
-    };
-  }
+  });
+  return {
+    status: "warning",
+    code: "SERVICE_ISOLATION_EVIDENCE_NOT_INSPECTED",
+    service: "DEVELOPER",
+    verificationStatus: "NOT_VERIFIED",
+    verified: false,
+    departmentScopeApplicable: false,
+    departmentScopeReason: "El plano DEVELOPER administra el registro central de servicios y diagnósticos; no almacena expedientes operativos propiedad de departamentos.",
+    totalServicesCataloged: servicesCatalog.length,
+    totalServicesVerified: 0,
+    nonCompliantCount: null,
+    servicesCatalog: servicesCatalog,
+    timestamp: new Date().toISOString()
+  };
 }
-
 function batchSpreadsheetReadOperations(payload) {
   try {
     var targetSpreadsheetId = (payload && payload.spreadsheetId) || SPREADSHEET_ID;

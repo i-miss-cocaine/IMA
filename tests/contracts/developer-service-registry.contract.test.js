@@ -295,3 +295,23 @@ test("la relación interservicio no puede falsificarse desde una identidad no as
  });
  assert.equal(result.code, "SERVICE_SOURCE_ROLE_NOT_ASSIGNED");
 });
+
+test("DEVELOPER declara no aplicable el ownership departamental del plano de control y no inventa conformidad de otros servicios", () => {
+ const match = backend.match(/function auditServiceBackendIsolationAndDriveSecurity\(payload\) \{[\s\S]*?\n\}/);
+ assert.ok(match, "Debe existir el auditor del plano de control");
+ const context = {};
+ vm.runInNewContext(match[0], context);
+ const result = context.auditServiceBackendIsolationAndDriveSecurity({});
+ assert.equal(result.status, "warning");
+ assert.equal(result.code, "SERVICE_ISOLATION_EVIDENCE_NOT_INSPECTED");
+ assert.equal(result.verified, false);
+ assert.equal(result.verificationStatus, "NOT_VERIFIED");
+ assert.equal(result.departmentScopeApplicable, false);
+ assert.equal(result.totalServicesVerified, 0);
+ assert.equal(result.nonCompliantCount, null);
+ assert.equal(result.servicesCatalog.length, 6);
+ assert.ok(result.servicesCatalog.every(service =>
+   service.verificationStatus === "NOT_VERIFIED" &&
+   service.directCrossDomainWriteProhibited === null &&
+   service.drivePermissionsPolicy === "NOT_VERIFIED"));
+});
