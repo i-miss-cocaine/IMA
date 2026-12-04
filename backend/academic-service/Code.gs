@@ -16334,7 +16334,11 @@ function acknowledgeTeacherStudentJustification(payload) {
   }
   var item=resolved.data[0], allowed=item.sesiones.map(function(session){return session.sesionId;});
   var requested=Array.isArray(p.sesionIds)?p.sesionIds.map(function(value){return String(value||"").trim();}).filter(Boolean):allowed;
-  if(!requested.length || new Set(requested).size!==requested.length || requested.some(function(id){return allowed.indexOf(id)===-1;}))return {status:"error",code:"TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED",httpStatus:403};
+  if(!requested.length || new Set(requested).size!==requested.length || requested.some(function(id){return allowed.indexOf(id)===-1;})){
+    logTeacherJustificationAccessEvent_(SpreadsheetApp.openById(SPREADSHEET_ID),"acknowledgeTeacherStudentJustification",
+      p._verifiedUserId,p._verifiedRole,"TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED",justId,"DENIED");
+    return {status:"error",code:"TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED",httpStatus:403};
+  }
   var lock=LockService.getScriptLock();
   try{lock.waitLock(10000);}catch(_){return {status:"error",code:"LOCK_TIMEOUT",retryable:true};}
   try{
@@ -16346,8 +16350,11 @@ function acknowledgeTeacherStudentJustification(payload) {
       return {status:"error",code:"RESOURCE_NOT_FOUND",httpStatus:403};
     }
     var freshAllowed=freshScope.data[0].sesiones.map(function(session){return session.sesionId;});
-    if(requested.some(function(id){return freshAllowed.indexOf(id)===-1;}))
+    if(requested.some(function(id){return freshAllowed.indexOf(id)===-1;})){
+      logTeacherJustificationAccessEvent_(SpreadsheetApp.openById(SPREADSHEET_ID),"acknowledgeTeacherStudentJustification",
+        p._verifiedUserId,p._verifiedRole,"TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED",justId,"DENIED");
       return {status:"error",code:"TEACHER_JUSTIFICATION_SESSION_SCOPE_DENIED",httpStatus:403};
+    }
     var ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet=getOrCreateSheet(ss,"ConstanciasConocimientoDocente");
     var map=absenceSheetMap_(sheet,TEACHER_JUSTIFICATION_ACK_HEADERS_);
@@ -16402,9 +16409,17 @@ function getTeacherJustificationEvidence(payload) {
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("JustificacionesAsistencia");
   var map=absenceSheetMap_(sheet,ABSENCE_JUSTIFICATION_HEADERS_),rows=sheet.getDataRange().getValues();
   var matchingRows=rows.slice(1).filter(function(item){return String(item[map.JustificacionID]||"").trim()===justId;});
-  if(matchingRows.length!==1)return {status:"error",code:"RESOURCE_NOT_FOUND",httpStatus:403};
+  if(matchingRows.length!==1){
+    logTeacherJustificationAccessEvent_(ss,"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,
+      "TEACHER_EVIDENCE_RECORD_AMBIGUOUS",justId,"DENIED");
+    return {status:"error",code:"RESOURCE_NOT_FOUND",httpStatus:403};
+  }
   var row=matchingRows[0];
-  if(!String(row[map.AdjuntoUrl]||"").trim())return {status:"error",code:"TEACHER_EVIDENCE_NOT_AVAILABLE"};
+  if(!String(row[map.AdjuntoUrl]||"").trim()){
+    logTeacherJustificationAccessEvent_(ss,"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,
+      "TEACHER_EVIDENCE_NOT_AVAILABLE",justId,"DENIED");
+    return {status:"error",code:"TEACHER_EVIDENCE_NOT_AVAILABLE"};
+  }
   if(!teacherJustificationEvidenceMetadataValid_(row,map)){
     logTeacherJustificationAccessEvent_(ss,"getTeacherJustificationEvidence",p._verifiedUserId,p._verifiedRole,
       "TEACHER_EVIDENCE_INTEGRITY_UNVERIFIED",justId,"DENIED");
