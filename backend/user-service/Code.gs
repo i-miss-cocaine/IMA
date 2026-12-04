@@ -14184,6 +14184,11 @@ function getWorkflowHistory(payload) {
     if (requestMatches.length !== 1) throw new Error(requestMatches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, requestMatches[0], "READ");
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    var historyPermission = assertUserDocumentOperationPermission_(request,"READ_HISTORY",{
+      legacyAction:"getWorkflowHistory",spreadsheet:ss,documentId:solicitudId,category:"TRAMITE",sensitivity:"*",
+      departmentId:String(scope.departmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
+    });
+    if(!historyPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
 
     var decSheet = ss.getSheetByName("RevisionesDecisionesTramite");
     if (decSheet) decSheet = ensureWorkflowDecisionAuditSchema_(decSheet);
@@ -14382,6 +14387,12 @@ function generateSignatureAuditCertificate(payload) {
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     // La consulta es de solo lectura: no crear hojas al generar un resumen.
+    var auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
+      legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,
+      documentId:String(resolvedDocumentId||resolvedSolicitudId||"*"),category:"SIGNATURE_AUDIT",sensitivity:"*",
+      departmentId:String(payload.departmentId||payload.departamentoId||"*"),relationship:"DEPARTMENT"
+    });
+    if(!auditPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
     const firmSheet = ss.getSheetByName("FirmasConformidades");
     let resolvedDocumentId = requestedDocumentId;
     let resolvedSolicitudId = requestedSolicitudId;
