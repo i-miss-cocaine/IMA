@@ -103,3 +103,25 @@ PROC-IMA-001 — Fase C-2: migración de `Auditoría/legacy/Completadas_legacy.m
 
 ## 4. Estado y continuidad
 Fase C-2 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 19 archivos pendientes. Siguiente: `Auditoría/legacy/Pendientes.md` (1,783,482 caracteres).
+
+
+# Checkpoint C3.054 — IMA-ITER-20261204-047
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `49832763a812f922c17f405c3b7560958a6688b1`  
+**HEAD de implementación:** `PENDING_COMMIT_SHA`
+
+## 1. Unidad ejecutada
+PROC-IMA-001 — Fase C-3: migración de `Auditoría/legacy/Pendientes.md`. Auditoría: `Auditoría/AUDITORIA_PROC-IMA-001_PENDIENTES_LEGACY_C3.054.md`. Plan: `Auditoría/PLAN_PROC-IMA-001_PENDIENTES_LEGACY_C3.054.md`.
+
+## 2. Implementación y pruebas
+- Original: 1,783,482 caracteres Unicode.
+- Segmentos: 113; mínimo 3,377; máximo 16,001.
+- Índice en la ruta original: 7,790 caracteres.
+- PASS: concatenación local exacta de todos los segmentos.
+- PASS: cada segmento y el índice bajo 20,000 caracteres.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad documental sin cambios ejecutables.
+
+## 3. Estado y continuidad
+Fase C-3 CERRADA. PROC-IMA-001 permanece ABIERTA. Se estiman 18 archivos pendientes. Siguiente: `Auditoría/legacy/Pendientes_legacy.md`.

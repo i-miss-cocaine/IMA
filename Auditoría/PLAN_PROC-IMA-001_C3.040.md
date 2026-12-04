@@ -123,3 +123,10 @@ Fase A-1: Normas de Desarrollo. Auditar su estructura por secciones, segmentar l
 - Se conserva la advertencia de procedencia del estado histórico; no se certifica implementación funcional.
 - Restan 19 archivos pendientes estimados.
 - Siguiente: `Auditoría/legacy/Pendientes.md` (1,783,482 caracteres).
+
+
+## 19. Avance de PROC-IMA-001 — C3.054
+- Fase C-3 Pendientes.md: CERRADA; 1,783,482 caracteres preservados en 113 segmentos exactos, máximo 16,001.
+- Publicación de segmentos, índice y registros de continuidad en un único commit Git atómico.
+- Restan 18 archivos pendientes estimados.
+- Siguiente: `Auditoría/legacy/Pendientes_legacy.md`.
