@@ -4701,6 +4701,13 @@ function uploadPaymentVoucher(payload) {
     }
     if (latest.length && latest[0][stateIndex] !== "Observado") return { status: "error", code: "VOUCHER_VERSION_REQUIRES_OBSERVATION" };
   }
+  var uploadPermission = assertDocumentOperationPermission_(ss, {
+    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+    documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
+    departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
+    relationship:String(owner.accessType || owner.relationship || "SELF")
+  }, groupId ? "REPLACE" : "UPLOAD");
+  if (!uploadPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:uploadPermission.decision.source };
   var attachment = createPrivatePaymentAttachmentWithIntegrity_(fileData, fileName);
   var lock = LockService.getScriptLock(), acquired = false, committed = false;
   var supersededRows = [], schema = null, voucherId = "", appendAttempted = false;
@@ -4713,6 +4720,13 @@ function uploadPaymentVoucher(payload) {
     if (!lockedPermission || lockedPermission.authorized !== true) throw new Error("ROLE_PERMISSION_CHANGED");
     var lockedOwner = assertPaymentVoucherOwnerAccess_(input, verified.userId);
     if (!lockedOwner || lockedOwner.authorized !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    var lockedUploadPermission = assertDocumentOperationPermission_(ss, {
+      institutionId:verified.institutionId, service:"ACCOUNTING", userId:verified.userId, role:verified.role,
+      documentId:groupId || "*", category:"COMPROBANTE_PAGO", sensitivity:String(input.sensibilidad || "*"),
+      departmentId:String(lockedOwner.departmentId || lockedOwner.resourceDepartmentId || "*"),
+      relationship:String(lockedOwner.accessType || lockedOwner.relationship || "SELF")
+    }, groupId ? "REPLACE" : "UPLOAD");
+    if (!lockedUploadPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
     schema = ensurePaymentVoucherEvidenceSchema_(ss);
     var rows = schema.sheet.getDataRange().getValues(), map = schema.map;
     var matches = groupId ? rows.slice(1).map(function(row,index) { return {row:row,index:index}; })
@@ -4846,7 +4860,15 @@ function getPaymentVouchers(payload) {
     var userId=String(row[schema.map.UserId]||"").trim();
     if(requestedUser&&staffRoles.indexOf(role)!==-1&&userId!==requestedUser)return false;
     var owner=assertPaymentVoucherOwnerAccess_(input,userId);
-    return !!owner&&owner.authorized===true;
+    if(!owner||owner.authorized!==true)return false;
+    var documentPermission=assertDocumentOperationPermission_(ss,{
+      institutionId:actor.institutionId,service:"ACCOUNTING",userId:actor.userId,role:actor.role,
+      documentId:String(row[schema.map.ComprobanteID]||""),category:"COMPROBANTE_PAGO",
+      sensitivity:schema.map.Sensibilidad===undefined?"*":String(row[schema.map.Sensibilidad]||"*"),
+      departmentId:String(owner.departmentId||owner.resourceDepartmentId||"*"),
+      relationship:String(owner.accessType||owner.relationship||"SELF")
+    },"READ_METADATA");
+    return documentPermission.authorized===true;
   });
   rows.sort(function(a,b){return new Date(a[schema.map.Fecha]||0).getTime()-new Date(b[schema.map.Fecha]||0).getTime();});
   return{status:"success",comprobantes:rows.map(function(row){var item=paymentVoucherRowObject_(row,schema.map);return{
@@ -4964,6 +4986,13 @@ function getPaymentVoucherFile(payload) {
   var record = paymentVoucherRowObject_(matches[0], schema.map);
   var owner = assertPaymentVoucherOwnerAccess_(input, record.UserId);
   if (!owner || owner.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  var documentPermission = assertDocumentOperationPermission_(ss, {
+    institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role,
+    documentId:id, category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
+    departmentId:String(owner.departmentId || owner.resourceDepartmentId || "*"),
+    relationship:String(owner.accessType || owner.relationship || "SELF")
+  }, "DOWNLOAD_ORIGINAL");
+  if (!documentPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:documentPermission.decision.source };
   var verified = verifyPaymentVoucherEvidence_(ss, record, "getPaymentVoucherFile", actor.role);
   if (verified.status === "error") return verified;
   var result = { status: "success", comprobanteId: id, integrityVerified: verified.integrityVerified === true,
@@ -5004,6 +5033,13 @@ function reviewPaymentVoucher(payload) {
     var match = matches[0], record = paymentVoucherRowObject_(match.row, schema.map);
     var scopedOwner = assertPaymentVoucherOwnerAccess_(input, record.UserId, { requireStaff: true });
     if (!scopedOwner || scopedOwner.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+    var approvalPermission = assertDocumentOperationPermission_(ss, {
+      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role,
+      documentId:String(record.ComprobanteID || ""), category:"COMPROBANTE_PAGO", sensitivity:String(record.Sensibilidad || "*"),
+      departmentId:String(scopedOwner.departmentId || scopedOwner.resourceDepartmentId || "*"),
+      relationship:String(scopedOwner.accessType || scopedOwner.relationship || "DEPARTMENT")
+    }, "APPROVE");
+    if (!approvalPermission.authorized) return { status:"error", code:"DOCUMENT_PERMISSION_DENIED", permissionSource:approvalPermission.decision.source };
     var currentVoucherState = String(record.Estado || "").trim().toLowerCase().replace(/[\s_]+/g, "");
     if (record.EsVersionActual !== true || ["pendiente","observado","enrevision","enrevisión"].indexOf(currentVoucherState) === -1) {
       return { status: "error", code: "PAYMENT_VOUCHER_ALREADY_REVIEWED" };
