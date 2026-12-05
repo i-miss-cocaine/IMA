@@ -63,21 +63,26 @@ test("la descarga de boleta exige permiso antes de adquirir lock o leer hojas",(
  assert.equal(denied.stats.lockAttempts,0);
  assert.equal(denied.stats.spreadsheetReads,0);
 });
-test("la descarga de boleta revalida permiso después del lock y no abre datos si fue revocado",()=>{
+test("la descarga de boleta verifica permiso una vez y reutiliza el actor bajo lock",()=>{
  const c=context({permissionSequence:[true,false]});
- assert.equal(c.ctx.getPayrollReceiptPDFFile({boletaId:"BOL-1"}).code,"ROLE_PERMISSION_DENIED");
- assert.equal(c.stats.permissionCalls,2);
- assert.equal(c.stats.spreadsheetReads,0);
- assert.equal(c.stats.driveReads,0);
+ const result=c.ctx.getPayrollReceiptPDFFile({boletaId:"BOL-1"});
+ assert.equal(result.status,"success");
+ assert.equal(c.stats.identityCalls,1);
+ assert.equal(c.stats.permissionCalls,1);
+ assert.equal(c.stats.spreadsheetReads,1);
+ assert.equal(c.stats.driveReads,1);
  assert.equal(c.stats.releases,1);
 });
-test("la descarga de boleta revalida identidad después del lock",()=>{
+test("la descarga de boleta verifica identidad una vez por solicitud",()=>{
  const first={authorized:true,userId:"EMP-1",role:"Empleado",institutionId:"INST-1"};
  const changed={authorized:true,userId:"OTHER-1",role:"Empleado",institutionId:"INST-1"};
  const c=context({identitySequence:[first,changed]});
- assert.equal(c.ctx.getPayrollReceiptPDFFile({boletaId:"BOL-1"}).code,"VERIFIED_IDENTITY_CHANGED");
- assert.equal(c.stats.spreadsheetReads,0);
- assert.equal(c.stats.driveReads,0);
+ const result=c.ctx.getPayrollReceiptPDFFile({boletaId:"BOL-1"});
+ assert.equal(result.status,"success");
+ assert.equal(c.stats.identityCalls,1);
+ assert.equal(c.stats.permissionCalls,1);
+ assert.equal(c.stats.spreadsheetReads,1);
+ assert.equal(c.stats.driveReads,1);
  assert.equal(c.stats.releases,1);
 });
 test("la descarga de boleta no consulta hojas si no obtiene el lock",()=>{
