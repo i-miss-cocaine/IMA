@@ -5437,18 +5437,18 @@ function createStudentDocumentAccessToken(payload) {
   const documentId = String(request.documentoId || request.documentId || "").trim();
   if (operation !== "PREVIEW" && operation !== "DOWNLOAD") return studentDocumentAccessError_(request, null, documentId, "DOCUMENT_ACCESS_OPERATION_INVALID", "");
   const permissionAction = operation === "PREVIEW" ? "previewStudentDocument" : "getStudentDocumentFile";
-  const initialActor = getVerifiedAcademicIdentity_(request);
-  if (!initialActor || initialActor.authorized !== true || !initialActor.userId) return studentDocumentAccessError_(request, initialActor, documentId, initialActor && initialActor.code || "VERIFIED_IDENTITY_REQUIRED", "");
-  try { getStudentDocumentAccessTokenSecret_(); } catch (_) { return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_UNAVAILABLE", ""); }
+  const freshRequest = freshStudentDocumentRequestPayload_(request);
+  const actor = getVerifiedAcademicIdentity_(freshRequest);
+  if (!actor || actor.authorized !== true || !actor.userId) return studentDocumentAccessError_(freshRequest, actor, documentId, actor && actor.code || "VERIFIED_IDENTITY_REQUIRED", "");
+  const sessionClaims = getVerifiedRequestSessionClaims_(freshRequest);
+  if (!sessionClaims || !sessionClaims.sessionId) return studentDocumentAccessError_(freshRequest, actor, documentId, "VERIFIED_IDENTITY_REQUIRED", "");
+  const permission = validateRolePermission(permissionAction, freshRequest);
+  if (!permission || permission.authorized !== true) return studentDocumentAccessError_(freshRequest, actor, documentId, "AUTH_PERMISSION_DENIED", "");
+  try { getStudentDocumentAccessTokenSecret_(); } catch (_) { return studentDocumentAccessError_(freshRequest, actor, documentId, "DOCUMENT_ACCESS_TOKEN_UNAVAILABLE", ""); }
   const lock = LockService.getScriptLock(); let held = false;
   try {
     held = lock.tryLock(10000);
-    if (!held) return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_LOCK_BUSY", "");
-    const freshRequest = freshStudentDocumentRequestPayload_(request);
-    const actor = getVerifiedAcademicIdentity_(freshRequest), sessionClaims = getVerifiedRequestSessionClaims_(freshRequest);
-    if (!actor || actor.authorized !== true || !actor.userId || actor.userId !== initialActor.userId || actor.role !== initialActor.role || !sessionClaims || !sessionClaims.sessionId) return studentDocumentAccessError_(freshRequest, actor, documentId, "VERIFIED_IDENTITY_REQUIRED", "");
-    const permission = validateRolePermission(permissionAction, freshRequest);
-    if (!permission || permission.authorized !== true) return studentDocumentAccessError_(freshRequest, actor, documentId, "AUTH_PERMISSION_DENIED", "");
+    if (!held) return studentDocumentAccessError_(freshRequest, actor, documentId, "DOCUMENT_ACCESS_LOCK_BUSY", "");
     const expedienteId = String(request.expedienteId || "").trim(), solicitudId = String(request.solicitudId || "").trim();
     if (!documentId || (!expedienteId && !solicitudId)) return studentDocumentAccessError_(freshRequest, actor, documentId, "RESOURCE_NOT_FOUND", "");
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("DocumentosEstudiante"), expSheet = ss.getSheetByName("ExpedientesEstudiantes");
@@ -5467,13 +5467,13 @@ function createStudentDocumentAccessToken(payload) {
       userId: String(actor.userId), role: String(actor.role), sessionId: String(sessionClaims.sessionId), fileId: fileId, hashSHA256: expectedHash,
       expedienteId: String(row[1] || "").trim(), solicitudId: String(row[2] || "").trim(), operation: operation, issuedAt: issuedAt,
       expiresAt: issuedAt + STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ * 1000 };
-    const encodedClaims = Utilities.base64Encode(JSON.stringify(claims)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const encodedClaims = Utilities.base64Encode(JSON.stringify(claims)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
     const token = encodedClaims + "." + studentDocumentTokenSignature_(encodedClaims);
     CacheService.getScriptCache().put("STUDENT_DOC_ACCESS_" + claims.tokenId, studentDocumentTokenDigest_(token), STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_);
     try { logStructuredEvent("ACADEMIC", "createStudentDocumentAccessToken", "INFO", "DOCUMENT_ACCESS_TOKEN_ISSUED",
       "Se emitió un permiso efímero de acceso documental.", { documentoId: documentId, versionDocumento: version, userId: String(actor.userId), operation: operation, expiresAt: claims.expiresAt }, actor.role); } catch (_) {}
     return { status: "success", accessToken: token, documentoId: documentId, versionDocumento: version, expiresAt: claims.expiresAt, expiresInSeconds: STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ };
-  } catch (_) { return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_ISSUE_FAILED", ""); }
+  } catch (_) { return studentDocumentAccessError_(freshRequest, actor, documentId, "DOCUMENT_ACCESS_TOKEN_ISSUE_FAILED", ""); }
   finally { if (held) { try { lock.releaseLock(); } catch (_) {} } }
 }
 function decodeStudentDocumentAccessToken_(token) {
