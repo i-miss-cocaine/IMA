@@ -40,7 +40,7 @@ Fuentes:
 
 ### Auditoría integrada única — código en HEAD 85bd274
 1. dispatchDocumentDelivery_ revalida identidad/scope/SHARE antes y después del efecto externo, pero al releer la fila solo comprueba ACEPTADO_POR_PLATAFORMA; no comprueba si el enlace fue revocado o expiró durante la llamada. Puede sobrescribir el estado de despacho tras una revocación concurrente.
-2. sendMultiChannelNotification deduplica por destinatario+deduplicationKey bajo lock. Si el primer envío de email falla, una llamada posterior devuelve la notificación existente antes de reintentar MailApp; EstadoCorreo=PENDIENTE_REINTENTO puede quedar atascado.
+2. retryFailedNotificationsQueue sí es el mecanismo efectivo de reintento y syncDepartmentalDocumentEmailRetry_ actualiza el estado documental. Sin embargo, la cola actual mantiene ScriptLock durante MailApp.sendEmail y reintenta usando el email almacenado sin revalidar consentimiento, cuenta activa, dirección actual ni estado/expiración del enlace documental.
 3. retryDepartmentalDocumentDelivery lee la fila antes de dispatch; el estado mutable debe validarse contra la fila vigente antes de confirmar el efecto.
 4. user-document-delivery-permission.contract.test.js cubre denegación/preflight, pero no el ciclo completo ni la carrera revoke-vs-dispatch o reintento de email. C3.088 E2E cubre outbox/apertura, no los cuatro efectos externos.
 5. Registro y revocación ya conservan controles bajo ScriptLock; no eliminarlos. No ejecutar la llamada externa dentro del lock.
@@ -72,7 +72,7 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 - Commit de contratos: bcbf34529fbb2e865214db6fdab205dfc9602ecf.
 - GitHub Actions Developer Service Registry, run 47466262634, SHA bcbf345: **1,501/1,501 Node tests PASS**, 0 fallos; node --check de los servicios/archivos del workflow PASS; git diff --check PASS.
 - IMA Critical Data Operations run 47466249565, SHA 30d4: contratos contables/académicos y sintaxis PASS; diff-check del commit PASS. El paso adicional de diff acumulado desde C3.020 falló por whitespace histórico en archivos legacy no modificados por esta tarea; no es un fallo de prueba funcional.
-- **C4-002 sigue EN EJECUCIÓN:** falta implementar el reintento real de correo pendiente, cobertura E2E de los cuatro handlers y pruebas integradas de idempotencia/concurrencia. No marcar marcada como completada todavía.
+- **C4-002 sigue EN EJECUCIÓN:** falta endurecer la cola existente de reintentos de correo (lock/consentimiento/enlace), cobertura E2E de los cuatro handlers y pruebas integradas de idempotencia/concurrencia. No marcar marcada como completada todavía.
 
 
 ## Migración del registro activo de tareas de auditoría — fuente 2026-12-04
