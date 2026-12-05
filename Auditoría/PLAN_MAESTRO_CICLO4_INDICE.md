@@ -50,6 +50,8 @@
 | [Parte 042](PLAN_MAESTRO_CICLO4_PARTE_042.md) | C4-003: duplicados ampliados TAREA-F6-004/029, 007/032, 008/033 |
 | [Parte 043](PLAN_MAESTRO_CICLO4_PARTE_043.md) | C4-003: duplicados ampliados TAREA-F6-009/034 y 010/035 |
 | [Parte 044](PLAN_MAESTRO_CICLO4_PARTE_044.md) | C4-003: duplicados ampliados TAREA-F6-011/036 a 015/040 |
+| [Parte 045](PLAN_MAESTRO_CICLO4_PARTE_045.md) | C4-003: TASK-265/320, TASK-267/F29-TASK18 y TASK-322/F35-TASK17 migración/importación |
+| [Parte 046](PLAN_MAESTRO_CICLO4_PARTE_046.md) | C4-003: TASK-278/F30-TASK06, TASK-281/F23-TASK13 y controles de notificación/trace |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
