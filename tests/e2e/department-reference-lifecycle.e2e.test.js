@@ -157,8 +157,17 @@ function createHarness(service) {
   const marker = source.indexOf("const LOCAL_DEPARTMENT_REFERENCE_POLICY_KEY_");
   assert.notEqual(marker, -1, "Falta el bloque local de referencias en " + service);
   const consumerName = academic ? "getStudentDocuments" : "getEmployeeDocuments";
-  const code = source.slice(marker) + "\n" + extractFunction(source, consumerName) + "\n" + extractFunction(source, "doPost");
+  const ownershipConstant = academic
+    ? "const ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_ = " + JSON.stringify(ownershipHeaders) + ";\\n"
+    : "";
+  const code = ownershipConstant + source.slice(marker) + "\n" + extractFunction(source, consumerName) + "\n" + extractFunction(source, "doPost");
   vm.runInNewContext(code, context, { timeout: 3000 });
+  const originalAudit = context.appendLocalDepartmentReferenceAuditEvent_;
+  state.auditErrors = [];
+  context.appendLocalDepartmentReferenceAuditEvent_ = function() {
+    try { return originalAudit.apply(this, arguments); }
+    catch (error) { state.auditErrors.push(String(error && error.message || error)); throw error; }
+  };
   return { context, state, sheets, actorFor, scopeFor, academic };
 }
 
@@ -190,7 +199,7 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
       allowedFields, allowedDocumentIds: ["DOC-1"],
       validFrom: "2026-01-01T00:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z"
     });
-    assert.equal(created.status, "success", service + " create: " + JSON.stringify(created));
+    assert.equal(created.status, "success", service + " create: " + JSON.stringify(created) + " auditErrors=" + JSON.stringify(h.state.auditErrors));
     assert.equal(created.grantStatus, "ACTIVE");
 
     const beforeRevoke = callEndpoint(h, readAction, readPayload);
