@@ -28,9 +28,9 @@ function harness(service,options={}){
  const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{sheets[name]=makeSheet([logHeaders]);return sheets[name];}};
  const actor={authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1"};
  const scope={valid:true,authorized:true,userId:"USER-1",role:"Director",membershipId:"MEM-1",institutionId:"INST-1",departmentIds:options.multiDept?["DEP-A","DEP-B"]:(options.sameDept?["DEP-A"]:["DEP-B"]),activeDepartmentId:options.sameDept?"DEP-A":options.noActive?"": "DEP-B",institutionWide:options.institutionWide===true};
- const state={remoteCalls:0,lockAttempts:0,lockReleases:0,identityCalls:0,scopeCalls:0,permissionCalls:0};
+ const state={remoteCalls:0,lockAttempts:0,lockReleases:0,identityCalls:0,scopeCalls:0,permissionCalls:0,spreadsheetOpenCalls:0};
  const context={
-  SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
+  SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>{state.spreadsheetOpenCalls++;return ss;}},
   Utilities:{getUuid:()=>"UUID-AUDIT-1"},
   LockService:{getScriptLock:()=>({tryLock:()=>{state.lockAttempts++;return options.lockAvailable!==false;},releaseLock:()=>{state.lockReleases++;}})},
   getDynamicPermissionsForRole:()=>{state.permissionCalls++;return options.permission!==false;},
@@ -39,7 +39,7 @@ function harness(service,options={}){
   requestAccountingUserAuthorization_:()=>{state.remoteCalls++;throw Error("REMOTE_AUTH_FORBIDDEN");},
   UrlFetchApp:{fetch:()=>{state.remoteCalls++;throw Error("REMOTE_AUTH_FORBIDDEN");}},
   ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_:ownershipHeaders,
-  sheets,state,actor,scope
+  sheets,state,actor,scope,ss
  };
  const source=isAcademic?academicSource:accountingSource;
  const authName=isAcademic?"authorizeAcademicDepartmentReferenceRead_":"authorizeAccountingDepartmentReferenceRead_";
@@ -51,6 +51,9 @@ function harness(service,options={}){
  context.invoke=()=>isAcademic
   ?context.authorizeAcademicDepartmentReferenceRead_({},resourceType,"RES-1",allowedFields,["DOC-1"])
   :context.authorizeAccountingDepartmentReferenceRead_({},"RES-1",allowedFields,["DOC-1"]);
+ context.invokeWithContext=(verifiedContext)=>isAcademic
+  ?context.authorizeAcademicDepartmentReferenceRead_({},resourceType,"RES-1",allowedFields,["DOC-1"],verifiedContext)
+  :context.authorizeAccountingDepartmentReferenceRead_({},"RES-1",allowedFields,["DOC-1"],verifiedContext);
  return context;
 }
 for(const service of ["ACCOUNTING","ACADEMIC"]){
@@ -129,4 +132,37 @@ test("document reference callers reuse verified identity and avoid nested ACCOUN
  const referenceBranch=academic.slice(academic.indexOf("const referenceAccess ="),academic.indexOf("const rows = documentSheet.getDataRange().getValues().slice(1);"));
  assert.match(referenceBranch,/referenceAccess\._verifiedActor/);
  assert.doesNotMatch(referenceBranch,/getVerifiedAcademicIdentity_\(/);
+});
+
+
+test("ACCOUNTING y ACADEMIC reutilizan spreadsheet, actor y scope entregados por el caller",()=>{
+ for(const service of ["ACCOUNTING","ACADEMIC"]){
+  const h=harness(service,{sameDept:true});
+  const result=h.invokeWithContext({spreadsheet:h.ss,actor:h.actor,scope:h.scope,lockAlreadyHeld:service==="ACCOUNTING"});
+  assert.equal(result.status,"success",service+":"+JSON.stringify(result));
+  assert.equal(h.state.spreadsheetOpenCalls,0,service);
+  assert.equal(h.state.identityCalls,0,service);
+  assert.equal(h.state.scopeCalls,0,service);
+  assert.equal(h.state.permissionCalls,1,service);
+  assert.equal(result._verifiedActor.userId,"USER-1",service);
+  assert.equal(result.departmentId,"DEP-A",service);
+  if(service==="ACCOUNTING"){assert.equal(h.state.lockAttempts,0);assert.equal(h.state.lockReleases,0);}
+  else {assert.equal(h.state.lockAttempts,1);assert.equal(h.state.lockReleases,1);}
+ }
+});
+
+test("consumidores pasan el spreadsheet abierto y el contexto cacheado sin repetir identidad",()=>{
+ const accountingFn=extractFunction(accountingSource,"getEmployeeDocuments");
+ assert.equal((accountingFn.match(/getVerifiedAccountingIdentity_\(/g)||[]).length,1);
+ assert.equal((accountingFn.match(/validateRolePermission\(/g)||[]).length,1);
+ assert.match(accountingFn,/lockAlreadyHeld:true,spreadsheet:ss/);
+ assert.match(accountingFn,/referenceAccess\._verifiedActor \|\| actor/);
+ const academicFn=extractFunction(academicSource,"getStudentDocuments");
+ const branch=academicFn.slice(academicFn.indexOf("const referenceAccess ="),academicFn.indexOf("const rows = documentSheet.getDataRange().getValues().slice(1);"));
+ assert.match(branch,/spreadsheet:ss/);
+ assert.match(branch,/request\._imaVerifiedAcademicIdentity/);
+ assert.match(branch,/request\._imaVerifiedDepartmentScope/);
+ assert.match(branch,/referenceAccess\._verifiedActor/);
+ const academicHelper=extractFunction(academicSource,"authorizeAcademicDepartmentReferenceRead_");
+ assert.equal((academicHelper.match(/getDynamicPermissionsForRole\(/g)||[]).length,1);
 });

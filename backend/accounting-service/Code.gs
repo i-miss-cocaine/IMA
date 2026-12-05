@@ -2610,7 +2610,7 @@ function authorizeAccountingDepartmentReferenceRead_(payload,resourceId,requeste
   if(!id||id.length>200||!fields.length||!documents.length||fields.some(function(v,i){return !v||allowedFields.indexOf(v)===-1||fields.indexOf(v)!==i;})||documents.some(function(v,i){return !v||v.length>200||documents.indexOf(v)!==i;}))return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_REQUEST_INVALID"};
   var actor=context.actor&&context.actor.authorized===true?context.actor:getVerifiedAccountingIdentity_(input);
   if(!actor||actor.authorized!==true)return{status:"error",authorized:false,code:actor&&actor.code||"VERIFIED_IDENTITY_REQUIRED"};
-  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=context.scope||getVerifiedAccountingDepartmentScope_(input,ss,actor);
+  var ss=context.spreadsheet&&typeof context.spreadsheet.getSheetByName==="function"?context.spreadsheet:SpreadsheetApp.openById(SPREADSHEET_ID),scope=context.scope||getVerifiedAccountingDepartmentScope_(input,ss,actor);
   if(!scope||scope.valid!==true)return{status:"error",authorized:false,code:scope&&scope.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
   var role=String(actor.role||"").trim();
   var referencePermission=getDynamicPermissionsForRole(role,"ACCOUNTING","authorizeDepartmentReferenceRead",actor.institutionId);
@@ -2628,7 +2628,7 @@ function authorizeAccountingDepartmentReferenceRead_(payload,resourceId,requeste
   try{audit=appendLocalDepartmentReferenceAuditEvent_(ss,"ACCOUNTING","authorizeDepartmentReferenceRead",decision.authorized?"DEPARTMENT_REFERENCE_READ_ALLOWED":"DEPARTMENT_REFERENCE_READ_DENIED",decision.authorized?"Referencia autorizada localmente; el consumidor debe aplicar RBAC estándar.":"Referencia denegada localmente.",decision.auditEvent,role);}
   catch(error){return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
   if(!decision.authorized)return{status:"error",authorized:false,code:decision.code,auditEventId:audit.id};
-  return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice()};
+  return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),departmentId:String(ownership.departmentId||activeDepartmentId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice(),_verifiedActor:actor};
 
   }finally{if(ownsLock){try{lock.releaseLock();}catch(_){}}}
 }
@@ -2841,7 +2841,7 @@ function getEmployeeDocuments(payload) {
         return { status: "error", code: "RESOURCE_NOT_FOUND" };
       }
       referenceAccess = authorizeAccountingDepartmentReferenceRead_(input, requestedId, requestedFields, requestedDocumentIds,
-        {actor:actor,scope:departmentScopeSnapshot,lockAlreadyHeld:true});
+        {actor:actor,scope:departmentScopeSnapshot,lockAlreadyHeld:true,spreadsheet:ss});
       if (!referenceAccess || referenceAccess.status !== "success") return { status: "error", code: "RESOURCE_NOT_FOUND" };
       var referenceDocuments = [];
       requestedDocumentIds.forEach(function(requestedDocumentId) {
@@ -2855,7 +2855,7 @@ function getEmployeeDocuments(payload) {
         referenceDocuments.push(document);
       });
       if (referenceDocuments.length !== requestedDocumentIds.length) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-      var referenceActor = actor;
+      var referenceActor = referenceAccess._verifiedActor || actor;
       var referencePermitted = referenceDocuments.filter(function(document) {
         var sourceRow = allDocsForTarget.find(function(item) { return String(item[documentIndex.DocumentoID] || "") === String(document.documentoId); }) || [];
         var decision = assertDocumentOperationPermission_(ss, {
