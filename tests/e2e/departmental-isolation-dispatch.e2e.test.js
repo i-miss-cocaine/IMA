@@ -1,3 +1,4 @@
+const test = require("node:test");
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const fs = require("node:fs");
@@ -26,19 +27,30 @@ function unwrap(output) {
   return output;
 }
 
-function dispatch(service, action, handlerName, handlerResult) {
+function dispatch(service, action, handlerName, handlerResult, requestPayload) {
   const source = fs.readFileSync(path.join(ROOT, SOURCES[service]), "utf8");
   const doPostSource = extractFunction(source, "doPost");
-  const state = { authCalls: 0, handlerCalls: 0, resourceCalls: 0, clearCalls: 0, logCalls: 0 };
+  const state = { authCalls: 0, authPayload: null, authAction: null, handlerCalls: 0, handlerPayload: null, resourceCalls: 0, clearCalls: 0, logCalls: 0 };
   const context = {
     SERVICE_CONTRACT_VERSION: "contract-test",
     apiResponseCorrelationId_: () => "corr-contract-test",
     textResponse: value => value,
-    validateRolePermission: () => {
+    validateRolePermission: (receivedAction, payload) => {
       state.authCalls++;
+      state.authAction = receivedAction;
+      state.authPayload = payload;
       return { authorized: false, role: "ROLE_DENIED" };
     },
-    clearRequestAuthorizationContext_: () => { state.clearCalls++; },
+    clearRequestAuthorizationContext_: payload => {
+      state.clearCalls++;
+      [
+        "__identityVerified", "_verifiedUserId", "_verifiedRole", "_verifiedMembershipId",
+        "_verifiedInstitutionId", "_verifiedDepartmentId", "_verifiedSessionId", "_verifiedClaims",
+        "_delegatedFrom", "_delegationId", "_executorUserId",
+        "_imaVerifiedAcademicIdentity", "_imaVerifiedDepartmentScope",
+        "__imaVerifiedAccountingIdentity"
+      ].forEach(key => { if (payload && typeof payload === "object") delete payload[key]; });
+    },
     logStructuredEvent: () => { state.logCalls++; },
     sanitizePayloadForLog: () => "[payload sanitized]",
     ContentService: {
@@ -56,22 +68,35 @@ function dispatch(service, action, handlerName, handlerResult) {
     LockService: {
       getScriptLock() { state.resourceCalls++; throw new Error("LockService no debe ejecutarse"); }
     },
-    [handlerName]: () => {
+    [handlerName]: payload => {
       state.handlerCalls++;
+      state.handlerPayload = payload;
       return handlerResult || { status: "success" };
     }
   };
   vm.runInNewContext(doPostSource, context, { timeout: 1000 });
   const output = context.doPost({
     postData: {
-      contents: JSON.stringify({ action, payload: {} })
+      contents: JSON.stringify({ action, payload: Object.assign({
+        _verifiedUserId: "VICTIM-USER",
+        _verifiedRole: "Administrador",
+        _verifiedInstitutionId: "VICTIM-INST",
+        _verifiedDepartmentId: "VICTIM-DEP",
+        __identityVerified: true,
+        _imaVerifiedAcademicIdentity: { actor: { userId: "VICTIM-USER" } },
+        _imaVerifiedDepartmentScope: { scope: { departmentId: "VICTIM-DEP" } },
+        __imaVerifiedAccountingIdentity: { userId: "VICTIM-USER" },
+        expedienteId: "EXP-OTHER",
+        departmentId: "VICTIM-DEP",
+        searchTerm: "EXP-OTHER"
+      }, requestPayload || {}) })
     }
   });
   return { state, response: unwrap(output) };
 }
 
 for (const item of [
-  { service: "USER", action: "getStudents", handler: "getStudents" },
+  { service: "USER", action: "searchGlobalOmnibox", handler: "searchGlobalOmnibox" },
   { service: "ACADEMIC", action: "getStudentDocuments", handler: "getStudentDocuments" },
   { service: "TASK", action: "getStudentTasks", handler: "getStudentTasks" },
   { service: "EXAM", action: "getStudentExams", handler: "getStudentExams" }
@@ -83,6 +108,14 @@ for (const item of [
     assert.equal(result.state.authCalls, 1);
     assert.equal(result.state.handlerCalls, 0);
     assert.equal(result.state.resourceCalls, 0);
+    assert.equal(result.state.authAction, item.action);
+    assert.equal(result.state.authPayload._verifiedUserId, undefined);
+    assert.equal(result.state.authPayload._verifiedRole, undefined);
+    assert.equal(result.state.authPayload._verifiedInstitutionId, undefined);
+    assert.equal(result.state.authPayload._imaVerifiedAcademicIdentity, undefined);
+    assert.equal(result.state.authPayload._imaVerifiedDepartmentScope, undefined);
+    assert.equal(result.state.authPayload.__imaVerifiedAccountingIdentity, undefined);
+    assert.equal(result.state.clearCalls, item.service === "USER" ? 0 : 1);
   });
 }
 
@@ -91,11 +124,14 @@ test("ACCOUNTING propaga RESOURCE_SCOPE_DENIED del handler sin ejecutar operacio
     "ACCOUNTING",
     "getEmployeeDocuments",
     "getEmployeeDocuments",
-    { status: "error", code: "RESOURCE_SCOPE_DENIED" }
+    { status: "error", code: "RESOURCE_SCOPE_DENIED" },
+    { __imaVerifiedAccountingIdentity: { userId: "VICTIM-USER" }, expedienteId: "EXP-OTHER" }
   );
   assert.equal(result.response.status, "error");
   assert.equal(result.response.code, "RESOURCE_SCOPE_DENIED");
   assert.equal(result.state.authCalls, 0);
   assert.equal(result.state.handlerCalls, 1);
   assert.equal(result.state.resourceCalls, 0);
+  assert.equal(result.state.handlerPayload.__imaVerifiedAccountingIdentity, undefined);
+  assert.equal(result.state.handlerPayload.correlationId, "corr-contract-test");
 });
