@@ -97,3 +97,31 @@ TASK-153 / F41-08 — getNews, firma idempotente y duplicados de justificaciones
 
 ## 4. Estado y continuidad
 F41-08 de esta unidad CERRADA. TASK-153 global permanece ABIERTA. Siguiente: revisar la reserva atómica del motor idempotente ACADEMIC y los criterios restantes de TASK-153.
+
+
+# Checkpoint C3.078 — IMA-ITER-20261204-071
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `dc09976adda2d472c3eae3b35dcaa3697b7959b1`  
+**HEAD de implementación y pruebas:** `04dfdb2010bd05d9f1fdbbf75b3da01749bac799`
+
+## 1. Unidad ejecutada
+TASK-153 / F41-08 — revalidación idempotente de admisiones bajo ScriptLock. Auditoría: `Auditoría/AUDITORIA_TASK-153_F41-08_RESERVA_IDEMPOTENCIA_C3.078.md`. Plan: `Auditoría/PLAN_TASK-153_F41-08_RESERVA_IDEMPOTENCIA_C3.078.md`.
+
+## 2. Implementación
+- Se conserva el fast path de caché anterior al lock.
+- Tras adquirir ScriptLock, `createAdmissionRequest` vuelve a ejecutar `checkAndRegisterIdempotencyKey` con la misma acción y payload. Si otra ejecución terminó mientras esta esperaba, retorna el resultado cacheado sin abrir Sheets ni crear otra solicitud.
+- La escritura del resultado idempotente permanece dentro del mismo lock y antes de liberarlo.
+- No se agregan locks, TTL, claves ni cambios de esquema.
+- Commit funcional: `5052d38dc39d3b57b5b7652398be865e1d4f4264`; contrato ajustado: `3f43bb5d430d572160e409e3ecdcf847e1c5dc88`.
+
+## 3. Pruebas
+- PASS: GitHub Actions `47454973120`; suite `node --test tests/contracts/*.test.js` SUCCESS.
+- PASS: 16 pasos `node --check` de servicios backend y scripts frontend.
+- PASS: `git diff --check HEAD^ HEAD`.
+- PASS: 4 pruebas focalizadas V8 del fast path, recheck bajo lock, segundo miss y orden de guardado/liberación.
+- NOT RUN: beta real Apps Script/Sheets.
+
+## 4. Estado y continuidad
+C3.078 CERRADO. TASK-153 global sigue ABIERTA. Siguiente: auditar autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y continuar criterios pendientes.

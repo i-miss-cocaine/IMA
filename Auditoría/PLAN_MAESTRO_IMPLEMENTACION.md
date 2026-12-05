@@ -117,3 +117,12 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Beta real Apps Script/Sheets/Drive: NOT RUN.
 - F41-08 de este subalcance CERRADA; TASK-153 global sigue ABIERTA.
 - Siguiente: revisar atomicidad/reserva del motor idempotente ACADEMIC y restantes criterios de TASK-153.
+
+
+## Avance TASK-153 / F41-08 — C3.078
+- `createAdmissionRequest` revalida la clave idempotente después de adquirir ScriptLock; evita que una segunda solicitud continúe cuando la primera ya guardó resultado.
+- El resultado cacheado retorna antes de abrir Sheets; `saveIdempotentResult` sigue dentro del lock.
+- GitHub Actions 47454973120: Node contracts SUCCESS; 16 node --check PASS; git diff-check PASS; 4 verificaciones V8 PASS.
+- Beta real Apps Script/Sheets NOT RUN.
+- C3.078 CERRADO; TASK-153 global continúa ABIERTA.
+- Siguiente: autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y restantes criterios.

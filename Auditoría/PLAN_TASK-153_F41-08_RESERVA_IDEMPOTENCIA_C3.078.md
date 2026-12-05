@@ -22,3 +22,14 @@
 
 ## Siguiente
 Después de cerrar esta unidad, reevaluar los criterios restantes de TASK-153 según Plan Maestro y backlog.
+
+
+## Resultado ejecutado — C3.078
+- PASS: fast path conserva respuesta cacheada sin tomar lock.
+- PASS: recheck autoritativo dentro del ScriptLock detecta resultado creado mientras la segunda llamada esperaba.
+- PASS: si no hay resultado tras el recheck, la operación continúa dentro de la sección crítica.
+- PASS: `saveIdempotentResult` se mantiene antes de liberar el lock.
+- PASS: GitHub Actions 47454973120; suite Node `tests/contracts/*.test.js`, syntax checks y diff-check SUCCESS.
+- PASS: 4 verificaciones focalizadas V8.
+- NOT RUN: beta real Apps Script/Sheets.
+- TASK-153 global permanece abierta; siguiente revisión: autorización local de referencias metadata entre ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y criterios restantes.

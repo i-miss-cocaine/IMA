@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.077. La regla de cierre por tarea y continuidad inmediata quedó vigente en `Normas_Desarollo.md` §2.1. C3.001/C3.002 son antecedentes históricos cerrados.
+Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.078. La regla de cierre por tarea y continuidad inmediata quedó vigente en `Normas_Desarollo.md` §2.1. C3.001/C3.002 son antecedentes históricos cerrados.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -15,7 +15,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.07
 
 
 
-| C3.068 | IMA-ITER-20261204-061 | PROC-IMA-001 Fase C-17: backlog de Docente preservado en 23 segmentos exactos | Cerrado / Estudiante siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.069 | IMA-ITER-20261204-062 | PROC-IMA-001 Fase C-18: backlog de Estudiante preservado en segmentos exactos | Cerrado / Padre siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.070 | IMA-ITER-20261204-063 | PROC-IMA-001 Fase C-19: backlog Padre/Familia preservado en segmentos exactos | Cerrado / Secretaria siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.071 | IMA-ITER-20261204-064 | PROC-IMA-001 Fase C-20: backlog de Secretaría preservado en segmentos exactos | Cerrado / MapaDependencias último pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.07
 | C3.075 | IMA-ITER-20261204-068 | AUD-NG-393: 671 IDs Otros localizados; 9 IDs actuales preservados; Docente sin faltantes | Parcial / diferencia histórica de conteo pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.076 | IMA-ITER-20261204-069 | AUD-NG-393: conciliación de 1,351 IDs; 671 recuperables, nueve actuales, diez legacy-only; cierre P0 | Cerrado / TASK-153 F41-08 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.077 | IMA-ITER-20261204-070 | TASK-153 F41-08: firma ACADEMIC v2, deduplicación canónica y scope de actor; 1,430 contratos PASS | Cerrado / reserva idempotente ACADEMIC siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
+| C3.078 | IMA-ITER-20261204-071 | TASK-153 F41-08: recheck idempotente de admisiones dentro de ScriptLock; suite Node PASS | Cerrado / referencias metadata interservicio siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |

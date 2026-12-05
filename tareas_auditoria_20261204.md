@@ -65,3 +65,11 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Advertencia:** 47454360523 falla solo por whitespace en diff acumulado desde C3.020 en legacy preservados; diff del commit actual y pruebas pasan.
 - **Checkpoint:** C3.077.
 - **Siguiente:** auditar la reserva atómica de idempotencia ACADEMIC y continuar criterios restantes de TASK-153. La tarea global permanece ABIERTA.
+
+
+### Cierre C3.078 — TASK-153 / F41-08
+- ACADEMIC: recheck idempotente de `createAdmissionRequest` dentro de ScriptLock; resultado cacheado devuelto antes de abrir Sheets.
+- Guardado del resultado continúa antes de liberar el lock.
+- GitHub Actions 47454973120: suite Node contracts, 16 node --check y diff-check SUCCESS; 4 pruebas focalizadas V8 PASS.
+- Beta real Apps Script/Sheets: NOT RUN.
+- **Siguiente:** auditar autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y criterios restantes de TASK-153. TASK-153 permanece ABIERTA.

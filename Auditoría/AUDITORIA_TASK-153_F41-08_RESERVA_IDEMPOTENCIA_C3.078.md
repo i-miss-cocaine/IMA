@@ -30,3 +30,16 @@ No se introduce una segunda reserva CacheService ni un lock adicional: el lock d
 
 ## 5. Límites
 No se modifica el esquema de solicitudes, los criterios de duplicado de admisión, las claves de caché ni el TTL. No se afirman pruebas reales de Apps Script/Sheets; se validará la sección crítica con un contrato determinista y Node/GitHub Actions.
+
+
+## 6. Implementación y verificación — C3.078
+- Commit funcional: `5052d38dc39d3b57b5b7652398be865e1d4f4264`; el contrato de concurrencia se alineó en `3f43bb5d430d572160e409e3ecdcf847e1c5dc88`.
+- `createAdmissionRequest` conserva el fast path antes del lock y ahora vuelve a consultar la misma clave inmediatamente después de adquirir ScriptLock. El resultado cacheado se devuelve antes de abrir SpreadsheetApp; `saveIdempotentResult` permanece dentro de la sección crítica y precede a `releaseLock`.
+- El único caller ACADEMIC del motor idempotente se revalidó. No se cambian TTL, esquema ni reglas de negocio.
+- **PASS:** GitHub Actions `Developer Service Registry Contract`, run `47454973120`; el paso `node --test tests/contracts/*.test.js` terminó SUCCESS.
+- **PASS:** 16 comprobaciones `node --check` para servicios backend y scripts frontend del workflow.
+- **PASS:** `git diff --check HEAD^ HEAD`.
+- **PASS:** 4 verificaciones focalizadas V8: fast path sin lock, segundo check dentro del lock, segundo miss continúa al cuerpo de negocio y resultado guardado antes de liberar.
+- **NOT RUN:** ejecución real en Apps Script/Sheets y beta funcional.
+
+**Resultado:** unidad C3.078 CERRADA. TASK-153 global permanece ABIERTA.
