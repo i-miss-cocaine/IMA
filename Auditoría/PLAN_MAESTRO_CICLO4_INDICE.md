@@ -27,3 +27,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 ## Inventario de fuentes para C4-003
 - [Inventario de fuentes, parte 001](PLAN_MAESTRO_CICLO4_INVENTARIO_FUENTES_PARTE_001.md)
 - [Inventario de fuentes, parte 002](PLAN_MAESTRO_CICLO4_INVENTARIO_FUENTES_PARTE_002.md)
+- [Parte 014](PLAN_MAESTRO_CICLO4_PARTE_014.md) — inventario y deduplicación inicial Contabilidad
