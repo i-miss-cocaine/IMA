@@ -1,0 +1,74 @@
+# Checkpoint de continuidad C4-003-P05 — IMA-ITER-20261205-013
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD del checkpoint anterior:** `940ad447dbb5d8ef9b885dcf734608d445f8da71`  
+**HEAD verificado antes de este checkpoint:** `e49c983f2721b1a6de3b59eeaed40449283601d9`  
+**Estado:** EN EJECUCIÓN — checkpoint de progreso, no cierre de C4-003.
+
+## 1. Tarea
+C4-003 — deduplicación semántica y reconciliación global.
+
+## 2. Trabajo realizado desde P04
+- Firma documental:
+  - TASK-148/TASK-039 consolidado bajo TASK-148 (hash SHA-256/HMAC y bloqueo de versión).
+  - TASK-040/F22-TASK03 certificado probatorio.
+  - TASK-041/F22-TASK04 integración PSC/firma avanzada.
+  - TASK-156/TASK-213/F22-TASK06 multifirmante; conflicto de prioridad P0/P1 conservado.
+  - TASK-297 clasificado como requisitos compuestos distribuidos entre TASK-148/040/041/156; TASK-313 conserva expediente digital unificado; TASK-472 mantiene su objetivo UI y su contradicción de estado.
+- OCR:
+  - TASK-335/TASK-353/TASK-393 unificados provisionalmente bajo TASK-353; conflicto de prioridad P1/P2 conservado.
+  - TASK-448 se mantiene como función independiente del editor PDF, relacionada con el motor OCR.
+- Notificaciones:
+  - TASK-108 (outbox/acuse formal) y TASK-227 (contrato/eventos de notificación) clasificados como complementarios.
+  - TASK-316 (idempotencia, preferencias, agrupación y reintentos) depende de TASK-227.
+  - F34-TASK06 y F10-TASK12 son consumidores de dominio; TASK-163/194/199 son otros consumidores distintos.
+- Repositorio documental:
+  - TASK-212 explorador, TASK-340 motor de búsqueda por metadatos/OCR y TASK-444 clasificación/filtros avanzados se mantienen como capas complementarias con repositorio/índice compartidos.
+- Migración y CUV:
+  - TASK-262/F29-TASK11 unificados provisionalmente bajo TASK-262; conflicto P1/P2 conservado.
+  - TASK-351 verificador CUV, TASK-441 QR y TASK-458 marcas de agua son capas separadas.
+- Seguridad/asistencia:
+  - AUD-NG-123 (ámbito de padres/tutores) y AUD-NG-125 (historial inmutable de correcciones) añadidos a TASK-153, separados de AUD-NG-122/124/140.
+- Se añadieron las partes activas 028–037 y se actualizaron las matrices 012/013 y los índices. El índice del Plan Maestro enumera las partes 015–037.
+- Se corrigió el índice tras detectar que la parte 025 no había quedado listada en una actualización anterior; su inclusión se verificó después.
+- No se modificó código ni se eliminaron fuentes/IDs.
+
+## 3. Archivos modificados
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_012.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_013.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_028.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_029.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_030.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_031.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_032.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_033.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_034.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_035.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_036.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_037.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md` (este checkpoint y su índice)
+
+Commits de referencia: `c48d341e8c18222e2ca193fe0d005e108bd7de0d`, `ae3b9585118ad78bf2b24997ed91f12eb617ab23`, `0f3fa1e008dc57c93fa78cc5974cbf7fa12630da`, `a60398553ad842147b2a8370298b95f3e3964700`, `197312a323742638fc404fbb4eb1fd3d88484061`, `fd985a906bf17769c3ed330470f1f3f689df052c`, `d1e8652caaf461377f6926957c18cd879303b807`, `d3f6462f98a5659b5095ad28ba8f9ced475867e8`, `6a5be37b9d1166e70f249eb6d86051bc6ee8b494`, `e49c983f2721b1a6de3b59eeaed40449283601d9`.
+
+## 4. Verificaciones
+- PASS: rama autorizada y HEAD remoto comprobados.
+- PASS: partes 012, 013, 024, 028–037 e índice releídos; cada archivo menor o igual a 20,000 caracteres Unicode.
+- PASS: el índice del Plan Maestro incluye las partes 025–037.
+- NOT RUN: Node.js/CLI; no hubo cambios de código.
+- NOT RUN: GitHub Actions; no se encontraron ejecuciones push asociadas a los commits documentales.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se declara PASS de sintaxis, lógica, concurrencia ni pruebas funcionales de la aplicación.
+
+## 5. Pendientes y riesgos
+- C4-003 sigue abierta: Secretaría no está reconciliada por completo y faltan Otros y el cotejo global de los 92 IDs únicos/1,530 definiciones.
+- Persisten discrepancias de prioridad TASK-156 (P0/P1), TASK-353 (P1/P2), TASK-262 (P1/P2), además de los conflictos previos de TASK-012/013/016 y recargos de TASK-008.
+- TASK-472 conserva contradicción entre “completa y verificada” y estado final “Pendiente”.
+- TASK-040/041/156 requieren pruebas externas/PSC/Apps Script; no se declaran completadas.
+- No retirar fuentes hasta demostrar cobertura total y evidencia única.
+
+## 6. Siguiente trabajo elegible
+Continuar Secretaría con el cruce de transporte, firmas/legajo, OCR, archivo y retención; resolver candidatos de duplicación y dependencias. Después procesar Otros, Padre/Familia restante y Secretaría completa, conciliar los 92 IDs y validar cobertura global. C4-004 sigue pendiente.
