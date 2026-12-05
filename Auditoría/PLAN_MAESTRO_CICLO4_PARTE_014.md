@@ -42,3 +42,12 @@ Se leyeron los 30 segmentos completos de Contabilidad y se extrajeron encabezado
 3. Cruzar cada ID con las 71 partes del Plan Maestro y el registro migrado.
 4. Clasificar candidatos como duplicado exacto, solapamiento parcial, relacionado, dependencia o independiente.
 5. Fusionar únicamente después de comparar los requisitos completos y registrar aliases/procedencia.
+
+## Segundo barrido semántico — Dirección
+- Se leyeron los 36 segmentos completos de Dirección y se extrajeron encabezados de tarea.
+- Definiciones de tarea encontradas: **179**.
+- IDs canónicos en encabezados: **179**.
+- IDs de encabezado repetidos dentro de Dirección: **0**.
+- Resultado: no se detectó duplicado por ID dentro de Dirección. Repeticiones en prosa son referencias, no definiciones.
+- **Comparación cruzada pendiente:** no se ha concluido el cotejo semántico entre las 193 definiciones de Contabilidad y las 179 de Dirección, ni contra Plan Maestro y otras áreas. Los posibles solapamientos de cálculos, cuentas, pagos, reportes y administración de usuarios no se fusionan por título solamente.
+- Progreso total inicial: **372 definiciones** en dos áreas, sin duplicados de encabezado dentro de cada área. C4-003 sigue EN EJECUCIÓN.
