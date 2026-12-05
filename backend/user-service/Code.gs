@@ -8265,6 +8265,17 @@ function syncDepartmentalDocumentEmailRetry_(ss, deduplicationKey, notificationI
   return { status: "success", deliveryId: deliveryId, estadoCorreo: "ENVIADO" };
 }
 
+var DOCUMENT_DELIVERY_HEADERS_ = [
+  "EntregaID", "InstitutionID", "DepartmentID", "DocumentoID", "SolicitudID",
+  "NombreDocumento", "VersionDocumento", "SHA256Documento", "DestinatarioUserID",
+  "RemitenteUserID", "RemitenteRole", "Canal", "EstadoDespacho", "EstadoCorreo",
+  "FechaSolicitud", "FechaDespacho", "EstadoAcuse", "FechaApertura", "SHA256Apertura",
+  "FechaConfirmacion", "SHA256Confirmacion", "ConfirmadoPor", "ObservacionRecepcion",
+  "IdempotencyKey", "CorrelationID", "HistorialEventosJSON", "FechaExpiracionEnlace",
+  "EstadoEnlace", "FechaRevocacionEnlace", "RevocadoPor", "NotificacionID",
+  "UltimoError", "FechaActualizacion"
+];
+
 function ensureDocumentDeliverySheet_(ss) {
   var sheet = ss.getSheetByName("EntregasDocumentales");
   if (!sheet) {
@@ -8307,8 +8318,16 @@ function getDocumentDeliverySenderContext_(payload, action) {
   var actorId = String(payload && payload._verifiedUserId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (action) {
-    var permission = validateRolePermission(action, payload);
-    if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    var routeAction = String(payload && payload.__imaRouteAuthorizedAction || "").trim();
+    var permissionMap = typeof DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ === "object" && DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_
+      ? DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_ : {};
+    var routePermissionAction = routeAction ? String(permissionMap[routeAction] || routeAction).trim() : "";
+    var requestedPermissionAction = String(permissionMap[action] || action).trim();
+    var routePreauthorized = !!routeAction && routePermissionAction === requestedPermissionAction;
+    if (!routePreauthorized) {
+      var permission = validateRolePermission(action, payload);
+      if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    }
   }
   var context = getUserContextScope(payload);
   if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
@@ -8819,13 +8838,13 @@ function openDepartmentalDocumentDelivery(payload) {
       return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
     }
     if (String(row[map.EstadoDespacho]) !== "ACEPTADO_POR_PLATAFORMA") return { status: "error", code: "DOCUMENT_DELIVERY_NOT_DISPATCHED" };
-    var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
-    if (snapshot.status !== "success") return snapshot;
     var previewPermission = assertUserDocumentOperationPermission_(p,"PREVIEW_CONTENT",{
       legacyAction:"openDepartmentalDocumentDelivery", spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
-      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT",legacyAction:"openDepartmentalDocumentDelivery"
+      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT"
     });
-    if(!previewPermission.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+    if (!previewPermission || previewPermission.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
+    var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
+    if (snapshot.status !== "success") return snapshot;
     if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
     if (row[map.FechaApertura]) return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], fechaApertura: row[map.FechaApertura], sha256: row[map.SHA256Apertura] };
     row[map.FechaApertura] = new Date();
