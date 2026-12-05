@@ -32,3 +32,12 @@ Impedir que el endpoint TASK de vista previa/descarga entregue URLs de archivos 
 ## Restricciones
 
 No hacer archivos públicos, no cambiar sharing automáticamente, no conceder permisos a destinatarios, no alterar ACL existentes. Rechazar estados no verificables; no "reparar" la privacidad de un archivo automáticamente.
+
+
+## Resultado y evidencia
+- Implementación productiva: `backend/task-service/Code.gs::getSubmissionDocumentPreviewUrl`.
+- Suite E2E: `tests/e2e/task-submission-document-privacy.e2e.test.js`; compone router y helpers reales.
+- Archivos públicos, en papelera o no verificables son rechazados antes de emitir URLs. Entrega ajena/ambigua se rechaza antes de abrir Drive.
+- Commit de código: `9b896e84f812c5413f01144606c7b769463452a7`; suite: `7551e5efef635d84afb1d796eb510394dcde2ebe`.
+- Actions `47459633347` sobre el SHA de código integrado: SUCCESS; 1,461 PASS / 0 FAIL; sintaxis Node y diff-check PASS.
+- C3.084 CERRADO para la ruta TASK. Criterio 5 global continúa abierto para ACADEMIC/ACCOUNTING/USER. Apps Script/Drive real y CLI local NOT RUN.

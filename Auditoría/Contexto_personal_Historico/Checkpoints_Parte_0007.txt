@@ -274,3 +274,31 @@ EXAM `submitExam` — reutilización de un único contexto de autorización por 
 
 ## 4. Estado
 C3.083 CERRADO.
+
+
+# Checkpoint C3.084 — IMA-ITER-20261205-004
+
+**Fecha:** 2026-12-05  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `4654a57679d7df137ca8ad35f4d380cdee6fd084`  
+**Commit de suite:** `7551e5efef635d84afb1d796eb510394dcde2ebe`  
+**Commit de producción:** `9b896e84f812c5413f01144606c7b769463452a7`  
+**HEAD al registrar checkpoint:** `0b245f04ab2f195320b38fa2d98e3d7e43c35e0b`
+
+## 1. Unidad ejecutada
+TASK-153 criterio 5 — privacidad de adjuntos de entrega TASK en preview/download. Auditoría: `Auditoría/AUDITORIA_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`. Plan: `Auditoría/PLAN_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`.
+
+## 2. Implementación
+- `getSubmissionDocumentPreviewUrl` ahora exige archivo no eliminado y sharing exactamente `DriveApp.Access.PRIVATE` antes de devolver URLs.
+- Si no puede verificarse papelera/sharing, falla cerrado. No cambia ACL ni convierte archivos a privados.
+- Suite E2E por `doPost` con helpers reales de identidad, entrega, scope y ownership: privado permitido; público, papelera, sharing no verificable, entrega ajena y FileID ambiguo denegados.
+- No se modificó ownership, RBAC, roles ni esquema.
+
+## 3. Pruebas
+- PASS: GitHub Actions `47459633347`, SHA de código `9b896e84f812c5413f01144606c7b769463452a7`.
+- PASS: 1,461 pruebas contracts/E2E / 0 fallos.
+- PASS: Node syntax checks y `git diff --check HEAD^ HEAD`.
+- NOT RUN: CLI local, Apps Script/Drive reales y navegador.
+
+## 4. Estado y continuidad
+C3.084 CERRADO para TASK preview. TASK-153 criterio 5 permanece PARCIAL. Siguiente: E2E de token/stream académico, descarga de documentos y boletas ACCOUNTING, adjuntos y firma USER; luego búsquedas/listados e importaciones y roles globales.

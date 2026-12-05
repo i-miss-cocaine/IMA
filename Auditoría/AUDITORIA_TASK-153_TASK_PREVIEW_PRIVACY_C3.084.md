@@ -37,3 +37,14 @@ No cambiar la política de permisos, esquemas ni lógica de ownership. No modifi
 ## Límites
 
 Prueba en Node.js con mocks de Spreadsheet/Drive; no representa un despliegue Apps Script ni verifica ACL reales de Google Drive. La suite E2E de USER/ACADEMIC/ACCOUNTING permanece como cobertura pendiente para completar criterio 5.
+
+
+## Resultado de ejecución C3.084
+- Nueva suite: `tests/e2e/task-submission-document-privacy.e2e.test.js`, ejecuta el `doPost` real, `getSubmissionDocumentPreviewUrl` real y helpers productivos de entrega, identidad, scope y ownership.
+- Caso positivo: entrega del propio estudiante, ownership válido y archivo privado → previewUrl/downloadUrl emitidos.
+- Casos negativos: archivo público, archivo en papelera, API de sharing ausente, entrega ajena y FileID ambiguo → denegación; no se devuelven URLs. Los casos de entrega no autorizada/ambigua no abren Drive.
+- Cambio productivo en `backend/task-service/Code.gs`: antes de devolver URLs exige `isTrashed()` y `getSharingAccess() === DriveApp.Access.PRIVATE`; ausencia/error de inspección falla cerrado con `DOCUMENT_FILE_PRIVACY_UNVERIFIABLE`; papelera `DOCUMENT_FILE_UNAVAILABLE`; sharing público/no privado `DOCUMENT_FILE_NOT_PRIVATE`.
+- No se cambió sharing ni se hicieron públicos archivos; no se modificaron ownership, roles o permisos.
+- GitHub Actions Developer Service Registry run `47459633347`, SHA `9b896e84f812c5413f01144606c7b769463452a7`: SUCCESS; suite combinada 1,461 PASS / 0 FAIL; Node syntax checks y `git diff --check HEAD^ HEAD`: PASS.
+- Apps Script/Drive reales, CLI local y pruebas de navegador: NOT RUN.
+- C3.084 CERRADO para TASK submission preview privacy. Criterio 5 de TASK-153 permanece PARCIAL hasta E2E de ACADEMIC, ACCOUNTING y USER.
