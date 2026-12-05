@@ -80,3 +80,48 @@ test("dispatchDocumentDelivery no envía notificación si la autorización cambi
  assert.equal(result.code,"AUTH_PERMISSION_DENIED");
  assert.equal(sends,0);
 });
+
+
+test("dispatchDocumentDelivery no sobrescribe una revocación concurrente",()=>{
+ const ctx=makeContext([true,true]);
+ const map={EntregaID:0,DestinatarioUserID:1,Canal:2,CorrelationID:3,InstitutionID:4,DepartmentID:5,EstadoEnlace:6,FechaExpiracionEnlace:7,EstadoDespacho:8,EstadoAcuse:9,EstadoCorreo:10,NotificacionID:11,UltimoError:12,HistorialEventosJSON:13};
+ const row=["ENT-1","RECIP-1","PLATAFORMA","CORR-1","INST-1","DEP-1","REVOCADO",new Date(Date.now()+86400000),"PENDIENTE_DESPACHO","PENDIENTE","NO_SOLICITADO","","","[]"];
+ let sends=0,writes=0;
+ ctx.revalidateDocumentDeliverySenderAfterLock_=()=>({status:"success",actorId:"SENDER-1",role:"Director",context:{institutionId:"INST-1"}});
+ ctx.isDocumentDeliveryDepartmentAllowed_=()=>true;
+ ctx.assertUserDocumentOperationPermission_=()=>({authorized:true,decision:{source:"TEST"}});
+ ctx.getDocumentDeliveryPortalLink_=()=>"https://portal.example.test";
+ ctx.getDocumentDeliveryRecipient_=()=>({status:"success",userId:"RECIP-1",email:"",emailConsent:false});
+ ctx.sendMultiChannelNotification=()=>{sends++;return{status:"success",notificacionId:"NOTIF-1"};};
+ ctx.findDocumentDeliveryRow_=()=>({status:"success",rowNumber:2,row:row.slice()});
+ ctx.writeDocumentDeliveryRow_=()=>{writes++;};
+ ctx.appendDocumentDeliveryEvent_=()=>{};
+ vm.runInNewContext(extract("dispatchDocumentDelivery_"),ctx);
+ const result=ctx.dispatchDocumentDelivery_({}, {}, 2, row, map, "SENDER-1", "Director", {}, "retryDepartmentalDocumentDelivery");
+ assert.equal(result.code,"DELIVERY_LINK_REVOKED");
+ assert.equal(sends,1);
+ assert.equal(writes,0);
+ assert.equal(ctx.getStats().releases,1);
+});
+
+test("dispatchDocumentDelivery marca expiración observada al confirmar el efecto",()=>{
+ const ctx=makeContext([true,true]);
+ const map={EntregaID:0,DestinatarioUserID:1,Canal:2,CorrelationID:3,InstitutionID:4,DepartmentID:5,EstadoEnlace:6,FechaExpiracionEnlace:7,EstadoDespacho:8,EstadoAcuse:9,EstadoCorreo:10,NotificacionID:11,UltimoError:12,HistorialEventosJSON:13};
+ const row=["ENT-2","RECIP-1","PLATAFORMA","CORR-2","INST-1","DEP-1","ACTIVO",new Date(Date.now()-1000),"PENDIENTE_DESPACHO","PENDIENTE","NO_SOLICITADO","","","[]"];
+ let writes=0,events=0;
+ ctx.revalidateDocumentDeliverySenderAfterLock_=()=>({status:"success",actorId:"SENDER-1",role:"Director",context:{institutionId:"INST-1"}});
+ ctx.isDocumentDeliveryDepartmentAllowed_=()=>true;
+ ctx.assertUserDocumentOperationPermission_=()=>({authorized:true,decision:{source:"TEST"}});
+ ctx.getDocumentDeliveryPortalLink_=()=>"https://portal.example.test";
+ ctx.getDocumentDeliveryRecipient_=()=>({status:"success",userId:"RECIP-1",email:"",emailConsent:false});
+ ctx.sendMultiChannelNotification=()=>({status:"success",notificacionId:"NOTIF-2"});
+ ctx.findDocumentDeliveryRow_=()=>({status:"success",rowNumber:2,row:row.slice()});
+ ctx.writeDocumentDeliveryRow_=(sheet,rowNumber,updated)=>{writes++;assert.equal(updated[map.EstadoEnlace],"EXPIRADO");};
+ ctx.appendDocumentDeliveryEvent_=()=>{events++;};
+ vm.runInNewContext(extract("dispatchDocumentDelivery_"),ctx);
+ const result=ctx.dispatchDocumentDelivery_({}, {}, 2, row, map, "SENDER-1", "Director", {}, "retryDepartmentalDocumentDelivery");
+ assert.equal(result.code,"DELIVERY_LINK_EXPIRED");
+ assert.equal(writes,1);
+ assert.equal(events,1);
+ assert.equal(ctx.getStats().releases,1);
+});
