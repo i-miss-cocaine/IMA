@@ -72,3 +72,23 @@ Se leyeron los 30 segmentos completos de Contabilidad y se extrajeron encabezado
 ## Acumulado provisional de áreas analizadas
 Contabilidad 193 + Dirección 179 + Docente 134 + Estudiante 7 + Padre/Familia 13 + Secretaría 261 = **787 definiciones** en seis áreas, sin IDs de encabezado repetidos dentro de cada área.
 **Falta Otros (103 segmentos) y comparación semántica cruzada** entre áreas y con Plan Maestro. Los conteos son definiciones detectadas por patrón de encabezado; no equivalen al total histórico de IDs que aparecen en referencias, notas o texto.
+
+## Sexto barrido semántico — Otros (103 segmentos)
+- Se leyeron los 103 segmentos originales completos.
+- Encabezados de tarea detectados: **743**.
+- IDs únicos dentro del área: **741**.
+- Duplicados de encabezado confirmados: **2 IDs** (tres apariciones): AUD-NG-230 y AUD-NG-231.
+- AUD-NG-230: stub en Parte 077 y definición completa en Parte 078; fusionados en una tarea canónica en Plan Maestro parte 009.
+- AUD-NG-231: dos definiciones textualmente idénticas en Parte 078; fusionadas en una tarea canónica en Plan Maestro parte 009.
+- No se encontraron otros IDs repetidos en los 103 encabezados bajo el patrón de tarea utilizado.
+
+## Acumulado de las siete áreas departamentales
+- Contabilidad: 193 definiciones, 193 IDs únicos.
+- Dirección: 179 definiciones, 179 IDs únicos.
+- Docente: 134 definiciones, 134 IDs únicos.
+- Estudiante: 7 definiciones, 7 IDs únicos.
+- Padre/Familia: 13 definiciones, 13 IDs únicos.
+- Secretaría: 261 definiciones, 261 IDs únicos.
+- Otros: 743 definiciones, 741 IDs únicos (2 duplicados consolidados).
+- **Total observado:** 1,530 encabezados de tarea y 1,528 IDs únicos dentro de cada área, con dos duplicados confirmados en Otros.
+- Este total no se compara todavía con los 1,351 IDs históricos del Plan Maestro ni entre áreas; las colisiones semánticas con IDs distintos siguen pendientes. No se declara deduplicación global terminada.
