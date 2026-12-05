@@ -1,16 +1,16 @@
-# Registro oficial de auditoría
+# Archivo histórico de auditorías — IMA
 
-Este directorio es el destino único de los artefactos de auditoría de IMA: informes por fase/tarea, planes, bitácoras, mapas de dependencias y contexto/checkpoints.
+**Estado:** solo consulta/migración; ya no es un registro operativo ni una fuente de tareas.
 
-## Regla de tareas
-Cada informe debe contener la sección **Tareas ejecutables derivadas de los hallazgos**. Cada tarea se registra en el mismo informe que contiene su hallazgo de origen y debe incluir ID único, hallazgo, severidad, objetivo, acción concreta, archivos/módulos, dependencias/riesgos, alcance, criterios de aceptación, prioridad, estado y evidencia de cierre. No se utilizará un registro maestro externo para las tareas de auditoría.
+## Fuente operativa única
+- Normativa de desarrollo: [Normas_Desarollo.md](../Normas_Desarollo.md).
+- Plan y tareas oficiales: [Plan Maestro de Implementación](PLAN_MAESTRO_IMPLEMENTACION.md).
+- Investigación comparativa: [Plataformas de referencia](../docs/research/PLATAFORMAS_REFERENCIA_FUNCIONAL.md).
 
-Los informes históricos se conservan íntegros durante esta migración. La incorporación de tareas ejecutables a cada informe histórico se realizará mediante revisión del contenido de ese informe, sin inventar tareas ni duplicar IDs.
-
-## Convenciones
-- Informes: conservar sus nombres históricos y añadir nuevos informes con identificadores de checkpoint/tarea.
-- Plan maestro: `AUDITORIA_COMPLETADAS_PLAN.md`.
-- Bitácora de hallazgos: `Auditoria.txt` (y conservar la variante histórica `Auditoría.txt` si existe).
-- Dependencias: `MapaDependencias.md`.
-- Contexto y checkpoints: `Contexto_personal.txt`.
-- `Pendientes.md` queda fuera del flujo operativo: no recuperar, reconstruir, actualizar ni consultar para gestionar tareas.
+## Reglas de transición
+- No crear nuevas tareas ejecutables únicamente aquí.
+- No abrir cadenas de auditorías ni informes repetidos. Por tarea se permite una auditoría integrada, seguida de implementación inmediata.
+- Todo hallazgo accionable debe migrarse a la tarea correspondiente del Plan Maestro, conservando ID, evidencia, requisitos, criterios y procedencia.
+- Antes de eliminar un informe, comprobar que todos sus hallazgos/tareas estén migrados o enlazados y que no contenga evidencia única, contratos, decisiones o datos históricos necesarios.
+- No eliminar índices, contratos, checkpoints ni archivos históricos como si fueran informes duplicados.
+- La historia Git conserva la procedencia; los archivos no se borran hasta que C4-001 cumpla sus criterios.
