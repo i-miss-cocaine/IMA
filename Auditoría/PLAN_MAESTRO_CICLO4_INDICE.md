@@ -46,6 +46,7 @@
 | [Parte 038](PLAN_MAESTRO_CICLO4_PARTE_038.md) | C4-003: TASK-204/206/208/384/385, flujos operativos de transporte distintos |
 | [Parte 039](PLAN_MAESTRO_CICLO4_PARTE_039.md) | C4-003: F34-TASK01 y F10-TASK05, justificación compartida y extensión de salidas anticipadas |
 | [Parte 040](PLAN_MAESTRO_CICLO4_PARTE_040.md) | C4-003: TASK-497/AUD-NG-218, control atómico y antiabuso de autenticación |
+| [Parte 041](PLAN_MAESTRO_CICLO4_PARTE_041.md) | C4-003: seguridad: TASK-636/501/502/496, aliases y relaciones sin colapsar en TASK-153 |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
