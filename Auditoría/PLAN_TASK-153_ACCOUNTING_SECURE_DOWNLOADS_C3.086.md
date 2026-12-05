@@ -32,3 +32,12 @@ Completar la cobertura E2E de descargas laborales y boletas ACCOUNTING, corrigie
 ## Restricciones
 
 No eliminar ScriptLock, no mover ownership fuera de la sección crítica, no conceder permisos Drive, no alterar la política de archivo privado, no tocar rutas no relacionadas con descarga.
+
+
+## Resultado y evidencia
+- Implementación productiva: `backend/accounting-service/Code.gs`, handlers `getEmployeeDocumentFile` y `getPayrollReceiptPDFFile`.
+- Ambos reutilizan una sola identidad y permiso por solicitud; se conserva ScriptLock para scope, ownership, unicidad, integridad y lectura de bytes.
+- Suite E2E por `doPost` real y contratos actualizados: 1,476 PASS / 0 FAIL en Actions `47461206122`.
+- Developer Service Registry: SUCCESS; Node syntax y diff-check PASS.
+- IMA Critical Data Operations: FAIL por whitespace histórico detectado desde baseline C3.020 en archivos legacy ajenos; no se tocaron.
+- C3.086 CERRADO. Siguiente: USER adjuntos administrativos y firma avanzada por doPost. Apps Script real y CLI local NOT RUN.

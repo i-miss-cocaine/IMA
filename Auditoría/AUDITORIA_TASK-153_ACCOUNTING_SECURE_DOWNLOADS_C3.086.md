@@ -36,3 +36,15 @@ Los dos handlers repiten autenticación y permiso dentro de la misma solicitud. 
 ## Límites
 
 El actor autenticado y permisos dinámicos se fijan en la frontera del test; ownership, scope de expediente, privacidad, hash y handlers se ejecutan con funciones productivas. Apps Script, Sheets y Drive reales quedan NOT RUN.
+
+
+## Resultado de ejecución C3.086
+- Suite nueva: `tests/e2e/accounting-secure-document-downloads.e2e.test.js`; atraviesa `doPost` real para `getEmployeeDocumentFile` y `getPayrollReceiptPDFFile`.
+- Ejecuta helpers productivos de expediente/ownership, lectura privada, verificación SHA-256, metadatos y validación de PDF; solo actor, permiso dinámico y scope de departamento se fijan como fronteras del test.
+- Casos E2E: documento laboral propio íntegro/privado; documento de DEP-B denegado a DEP-A antes de Drive; archivo público y hash alterado denegados; boleta propia PDF privada; boleta DEP-B denegada a administrador DEP-A antes de Drive; PDF público/ inválido sin bytes; permiso denegado y lock ocupado sin lecturas.
+- Producción: `getEmployeeDocumentFile` y `getPayrollReceiptPDFFile` verifican identidad y permiso una vez antes del lock. Se eliminó revalidación redundante; scope/ownership, unicidad, integridad, privacidad y bytes permanecen dentro del lock.
+- Contratos directos actualizados: ya no exigen una segunda autenticación/permiso para estas dos descargas; exigen una llamada y liberación del lock.
+- GitHub Actions Developer Service Registry run `47461206122`, SHA `46b1a4e69e4f0d2c46b16326e84b028d02b880c1`: SUCCESS; 1,476 PASS / 0 FAIL; Node syntax checks y `git diff --check HEAD^ HEAD`: PASS.
+- GitHub Actions IMA Critical Data Operations Contracts run `47461206131`, SHA `46b1a4e69e4f0d2c46b16326e84b028d02b880c1`: FAIL en `Check task-scoped diff from C3.020 entry HEAD` por trailing whitespace/blank lines históricos en archivos legacy/pending no modificados por C3.086. No se limpiaron archivos ajenos.
+- Apps Script/Sheets/Drive reales, CLI local y navegador: NOT RUN.
+- C3.086 CERRADO para las dos descargas ACCOUNTING; TASK-153 criterio 5 permanece PARCIAL hasta USER.

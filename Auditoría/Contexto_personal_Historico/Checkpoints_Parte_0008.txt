@@ -34,3 +34,35 @@ TASK-153 criterio 5 — flujo ACADEMIC de token efímero y stream binario seguro
 
 ## 4. Estado y continuidad
 C3.085 CERRADO para ACADEMIC secure stream. TASK-153 criterio 5 PARCIAL: TASK y ACADEMIC E2E cubiertos; ACCOUNTING y USER pendientes. Siguiente: ACCOUNTING descarga de documentos laborales y boletas PDF; luego USER adjuntos y firma avanzada.
+
+
+# Checkpoint C3.086 — IMA-ITER-20261205-006
+
+**Fecha:** 2026-12-05
+**Rama:** `NG_beta_0.0.0.1_work`
+**HEAD de entrada:** `6e9c40de4f06dc946f74a6d74b21de48aeba8319`
+**HEAD verificado:** `46b1a4e69e4f0d2c46b16326e84b028d02b880c1`
+**Commits principales:** `1295861c2b7a8593cd8841f631d6b9cc9885701b` (backend); `3376dbf1f9c6703c87aa2c22d18480f6a9bcc012` (E2E); `0ed672984678253367a51a07447e2f0e2d4e7330`, `46b1a4e69e4f0d2c46b16326e84b028d02b880c1` (contratos).
+
+## 1. Unidad ejecutada
+TASK-153 criterio 5 — descargas de documentos laborales y boletas ACCOUNTING.
+
+Auditoría: `Auditoría/AUDITORIA_TASK-153_ACCOUNTING_SECURE_DOWNLOADS_C3.086.md`.
+Plan: `Auditoría/PLAN_TASK-153_ACCOUNTING_SECURE_DOWNLOADS_C3.086.md`.
+
+## 2. Implementación
+- `getEmployeeDocumentFile` y `getPayrollReceiptPDFFile` reutilizan la identidad y el permiso verificados antes de adquirir ScriptLock.
+- Eliminada segunda autenticación/permiso en ambos handlers.
+- Se mantienen bajo lock resolución de expediente, scope/ownership, unicidad, metadatos, SHA-256, privacidad Drive, validación PDF y lectura binaria.
+- Contratos actualizados para exigir una verificación por solicitud.
+- Nueva suite `tests/e2e/accounting-secure-document-downloads.e2e.test.js` recorre el doPost real y los helpers productivos.
+
+## 3. Pruebas
+- PASS: GitHub Actions Developer Service Registry `47461206122`, SHA `46b1a4e69e4f0d2c46b16326e84b028d02b880c1`.
+- PASS: 1,476 contracts/E2E / 0 fallos.
+- PASS: Node syntax checks y `git diff --check HEAD^ HEAD`.
+- FAIL: IMA Critical Data Operations Contracts `47461206131` falla en diff-scoped desde C3.020 por whitespace histórico en múltiples archivos legacy/pending no modificados por C3.086. No se limpiaron archivos ajenos.
+- NOT RUN: CLI local, Apps Script/Sheets/Drive reales y navegador.
+
+## 4. Estado y continuidad
+C3.086 CERRADO para descargas ACCOUNTING. TASK-153 criterio 5: TASK, ACADEMIC y ACCOUNTING E2E PASS; USER pendiente. Siguiente: USER adjuntos administrativos y firma avanzada por doPost.
