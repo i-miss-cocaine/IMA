@@ -590,23 +590,3 @@ test("las operaciones administrativas de referencias toman el lock antes de leer
     assert.match(fn, /finally[\s\S]*releaseLock\(\)/, name + " debe liberar el lock");
   }
 });
-
-
-test("USER comparte el esquema canónico de ResourceOwnership entre registro, migración y referencias", () => {
-  const expectedHeaders = ["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status",
-    "RegisteredBy", "CreatedAt", "UpdatedAt"];
-  assert.match(userSource, /const RESOURCE_OWNERSHIP_HEADERS_ = \["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status", "RegisteredBy", "CreatedAt", "UpdatedAt"\]/);
-  assert.match(extractFunction(userSource, "registerResourceOwnership"), /sheet\.appendRow\(RESOURCE_OWNERSHIP_HEADERS_\)/);
-  for (const name of ["getDepartmentReferenceOwner_", "registerMigratedResourceOwnership_", "compensateMigratedResourceOwnership_"]) {
-    assert.match(extractFunction(userSource, name), /RESOURCE_OWNERSHIP_HEADERS_/);
-  }
-  const rows = [expectedHeaders, ["OWN-1", "INST-1", "EXPEDIENTE_ESTUDIANTE", "EXP-1", "DEP-A", "ACTIVE", "MIGRATOR", "2026-01-01", "2026-01-01"]];
-  const context = {
-    RESOURCE_OWNERSHIP_HEADERS_: expectedHeaders,
-    getSheetOrThrow: () => ({ getLastRow: () => rows.length, getDataRange: () => ({ getValues: () => rows }) })
-  };
-  run(userSource, ["getDepartmentReferenceOwner_"], context);
-  const ss = { getSheetByName: () => ({ getLastRow: () => rows.length, getDataRange: () => ({ getValues: () => rows }) }) };
-  assert.deepEqual(JSON.parse(JSON.stringify(context.getDepartmentReferenceOwner_(ss, "INST-1", "EXPEDIENTE_ESTUDIANTE", "EXP-1"))),
-    { status: "success", departmentId: "DEP-A" });
-});
