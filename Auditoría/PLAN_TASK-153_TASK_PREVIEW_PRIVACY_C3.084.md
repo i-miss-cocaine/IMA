@@ -1,7 +1,7 @@
 # Plan — TASK-153 — privacidad de preview de entregas TASK C3.084
 
-**Auditoría:** `Auditoría/AUDITORIA_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`  
-**Rama:** `NG_beta_0.0.0.1_work`  
+**Auditoría:** `Auditoría/AUDITORIA_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`
+**Rama:** `NG_beta_0.0.0.1_work`
 **HEAD de entrada:** `c1bb369aa41bb8c70abf88ede1896d34baadb175`
 
 ## Implementación
@@ -21,3 +21,7 @@
 
 ## Continuidad
 C3.084 cierra únicamente el preview de entregas TASK. C3.085 debe auditar y probar descargas binarias, firmas y exportaciones por servicio propietario; no marcar criterio 5 global como cerrado hasta completar esos flujos.
+
+
+## Regresión fail-closed
+Añadir caso donde `isTrashed()` devuelve `undefined`; solo el booleano `false` permite generar preview/download URLs.

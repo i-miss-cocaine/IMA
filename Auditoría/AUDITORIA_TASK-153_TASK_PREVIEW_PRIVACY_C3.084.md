@@ -18,3 +18,6 @@
 - El chequeo se repite en cada solicitud de preview/download URL. La autorización efectiva del contenido continúa dependiendo del ACL de Drive en el momento de acceso.
 ## Límites
 Este alcance cubre únicamente generación de preview/download URL para entregas TASK. No demuestra el endpoint de descarga binaria, firmas, exportaciones ni los flujos equivalentes de ACADEMIC/ACCOUNTING/USER. Apps Script y Drive reales permanecen NOT RUN.
+
+## Verificación adicional de fail-closed
+El valor de `isTrashed()` debe ser exactamente `false` para continuar. `true` indica papelera; cualquier otro valor se trata como privacidad no verificable y no genera URLs.

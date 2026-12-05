@@ -140,6 +140,21 @@ test("TASK rechaza archivo público y no devuelve enlaces ni metadatos del archi
   assert.equal(h.state.driveReads, 1);
 });
 
+test("TASK falla cerrado si isTrashed no devuelve false explícito", () => {
+  const h = makeHarness({ file: {
+    isTrashed: () => undefined,
+    getSharingAccess: () => "PRIVATE",
+    getMimeType: () => "application/pdf",
+    getName: () => "entrega.pdf",
+    getSize: () => 1024
+  } });
+  const result = call(h);
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "DOCUMENT_FILE_PRIVACY_UNVERIFIABLE");
+  assert.equal("previewUrl" in result, false);
+  assert.equal("downloadUrl" in result, false);
+});
+
 test("TASK rechaza archivo en papelera antes de construir enlaces", () => {
   const h = makeHarness({ file: {
     isTrashed: () => true, getSharingAccess: () => "PRIVATE",

@@ -3648,6 +3648,7 @@ function getSubmissionDocumentPreviewUrl(payload) {
       return {status:"error",code:"DOCUMENT_FILE_PRIVACY_UNVERIFIABLE",message:"Archivo no disponible."};
     }
     if (fileIsTrashed === true) return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",message:"Archivo no disponible."};
+    if (fileIsTrashed !== false) return {status:"error",code:"DOCUMENT_FILE_PRIVACY_UNVERIFIABLE",message:"Archivo no disponible."};
     if (fileSharingAccess !== DriveApp.Access.PRIVATE) return {status:"error",code:"DOCUMENT_FILE_NOT_PRIVATE",message:"Archivo no disponible."};
     const mimeType = file.getMimeType(), fileName = file.getName(), fileSize = file.getSize();
     return {status:"success",fileId:fileId,fileName:fileName,fileSizeMb:(fileSize/(1024*1024)).toFixed(2),mimeType:mimeType,
