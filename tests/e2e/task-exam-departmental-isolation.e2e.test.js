@@ -74,6 +74,9 @@ function taskHarness(actor, ownershipRows) {
   const code = [
     extractFunction(source, "doPost"),
     extractFunction(source, "getStudentTasks"),
+    extractFunction(source, "updateTask"),
+    extractFunction(source, "deleteTask"),
+    extractFunction(source, "assertTaskServiceTeacherCanManageTask"),
     extractFunction(source, "getTaskServiceUserProfile"),
     extractFunction(source, "getTaskServiceStudentDepartmentScope_"),
     extractFunction(source, "getTaskServiceResourceOwnershipSnapshot_"),
@@ -86,6 +89,7 @@ function taskHarness(actor, ownershipRows) {
     TASK_RESOURCE_OWNERSHIP_REQUEST_CACHE_: new WeakMap(),
     PropertiesService: { getScriptProperties: () => ({ getProperty: key => key === "IMA_INSTITUTION_ID" ? "INST-1" : null }) },
     SpreadsheetApp: { openById: () => ss },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     getSheetOrThrow: (spreadsheet, name) => {
       const sheet = spreadsheet.getSheetByName(name);
       if (!sheet) throw new Error("SHEET_NOT_FOUND:" + name);
@@ -277,4 +281,16 @@ test("EXAM personal de DEP-A no puede consultar estudiante de DEP-B aunque falsi
   });
   assert.equal(result.status, "error");
   assert.equal(JSON.stringify(result).includes("Examen privado B"), false);
+});
+
+
+test("TASK updateTask/deleteTask rechazan IDs de otro departamento sin modificar ni eliminar registros", () => {
+  const h = taskHarness({ userId: "DIR-A", role: "Dirección" }, taskOwnership());
+  const before = h.sheets.Tareas.rows();
+  const updated = call(h, "updateTask", { sessionToken: "AUTHENTICATED-DIR-A", tareaId: "TASK-B", titulo: "Título manipulado" });
+  assert.equal(updated.status, "error");
+  assert.equal(h.sheets.Tareas.rows()[2][2], before[2][2]);
+  const deleted = call(h, "deleteTask", { sessionToken: "AUTHENTICATED-DIR-A", tareaId: "TASK-B" });
+  assert.equal(deleted.status, "error");
+  assert.deepEqual(h.sheets.Tareas.rows(), before);
 });
