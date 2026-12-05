@@ -47,3 +47,24 @@ Cada tarea final tendrá: ID canónico/aliases; título; área/módulo; objetivo
 - No se elimina ninguna fuente hasta validar todos sus destinos.
 
 **Resultado:** auditoría integrada única cerrada; implementación del inventario y reconciliación iniciada. No se repetirá auditoría general; solo revisión acotada si aparece evidencia nueva de riesgo material.
+
+
+## Avance ejecutado C4-003 — consolidación de tres grupos de Contabilidad
+
+- Se registró la recuperación de sesión y la interrupción anterior como continuidad operativa, sin declararla tarea cerrada ni pruebas PASS.
+- Se cotejaron TASK-012/F18-TASK01, TASK-013/F18-TASK02 y TASK-016/F18-TASK06 contra sus bloques fuente, dependencias, criterios y mapa histórico del Plan Maestro.
+- Las fichas canónicas provisionales y requisitos consolidados se incorporaron al Plan Maestro activo: parte 021 (TASK-012/TASK-013) y parte 022 (TASK-016 con AUD-NG-046…054).
+- Conflictos preservados: sobre-recepción excepcional TASK-012 vs F18-TASK01; tolerancia monetaria TASK-013 vs F18-TASK02; prioridad P0 de TASK-016 vs P1 de F18-TASK06. No se resuelven por suposición.
+- AUD-NG-046…054 permanecen como hallazgos/subrequisitos individuales de TASK-016, no como aliases entre sí.
+- Se revisaron las 71 partes históricas del Plan Maestro para las seis claves; coincidencias en partes 012, 016 y 017. No se alteró contenido histórico.
+- Se detectó que las partes activas 015–020 existían en Git pero no estaban en el índice. Se verificaron y se agregaron al índice junto con las nuevas partes 021–022.
+- La interrupción de la sesión previa, las decisiones, los límites y las verificaciones se registran en `Checkpoints_Parte_0009.txt`; el índice de checkpoints apunta a C4-003-P01.
+
+**Estado:** C4-003 continúa EN EJECUCIÓN. Las fichas 021/022 son consolidaciones provisionales; no se eliminó ninguna fuente y no se heredaron cierres históricos.
+
+### Siguiente ejecución
+1. Resolver los conflictos de aceptación con evidencia de origen/política y registrar el criterio definitivo sin pérdida de alternativas históricas.
+2. Completar el cotejo semántico entre las siete áreas departamentales y las 71 partes del Plan Maestro; no repetir los barridos por área ya realizados.
+3. Conciliar los 92 IDs únicos del registro histórico migrado y mapear cada requisito a una tarea canónica o a un registro histórico no ejecutable justificado.
+4. Recién entonces completar la matriz de aliases/dependencias, validar cobertura y decidir retiros documentales seguros.
+5. C4-004 sigue pendiente hasta que C4-003 cumpla todos sus criterios.
