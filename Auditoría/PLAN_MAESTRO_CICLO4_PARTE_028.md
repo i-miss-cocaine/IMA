@@ -12,7 +12,7 @@
 ---
 
 ## TASK-148 — Vincular criptográficamente firmas, aprobaciones y documentos finales
-**ID canónico provisional:** TASK-148 · **Alias:** TASK-039 · **Prioridad:** P0.
+**ID canónico provisional:** TASK-148 · **Aliases:** TASK-039, F22-TASK02, F40-TASK04 · **Prioridad:** P0.
 
 <!-- ID: TASK-148 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
 ### [ ] [TASK-148] [P0] Vincular criptográficamente firmas, aprobaciones y documentos finales (F40-04)
@@ -51,6 +51,14 @@
 ---
 
 
+
+### Requisitos adicionales preservados desde F22-TASK02 y F40-TASK04
+- Persistir el PDF final real y calcular SHA-256 sobre sus bytes; no usar hash de URL, metadatos ni texto.
+- Al verificar, recuperar el archivo y recalcular hash; discrepancia bloquea firma/uso.
+- `registerDocumentSignature` deriva firmante/rol desde `_verifiedUserId`/`_verifiedRole`; no aceptar hash, firmante, rol o IP aportados por el cliente como autoridad.
+- Reemplazar una versión aprobada exige nueva versión y nuevo flujo de rectificación/aprobación.
+- Las solicitudes repetidas son idempotentes; la alteración binaria se detecta.
+- AUD-NG-059/060 y F40-08 documentan hash de metadatos, ausencia de PDF final y confianza en payload cliente; evidencia de cierre pendiente.
 
 ### Requisitos preservados desde TASK-039
 - Calcular SHA-256 sobre los bytes exactos del PDF final, no sobre texto, URL o metadatos.
