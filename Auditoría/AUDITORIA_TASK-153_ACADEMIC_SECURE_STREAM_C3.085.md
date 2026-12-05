@@ -34,3 +34,15 @@ Hay una revalidación redundante de identidad en `createStudentDocumentAccessTok
 ## Límites
 
 La sesión/token de identidad real se fija como frontera de confianza del test; los helpers de scope/ownership, token HMAC, consumo, stream, integridad y privacidad deben ser productivos. Apps Script, CacheService, Spreadsheet y Drive desplegados permanecen NOT RUN.
+
+
+## Resultado de ejecución C3.085
+- Suite nueva: `tests/e2e/academic-secure-document-stream.e2e.test.js`; atraviesa `doPost` real, emisión de token y stream binario.
+- Scope y ownership: ejecuta `getVerifiedAcademicDepartmentScope_`, `getVerifiedDepartmentScopeForSession_`, `resolveInternalResponsibilityForRoleScope_`, `assertResourceOwnershipForScope_` y guards productivos; solo la verificación criptográfica de sesión y servicios Apps Script son fronteras fixture.
+- Se probaron token válido y entrega binaria SHA-256, replay, binding PREVIEW/DOWNLOAD, sesión distinta, cambio de ownership, cambio de versión/hash, archivo público/en papelera, lock ocupado y retry, permiso denegado y liberación de lock.
+- Refactor productivo: `createStudentDocumentAccessToken` verifica identidad/claims/permiso una vez antes del lock; reutiliza el contexto dentro de la sección crítica. Ownership, scope, documento, versión/hash y escritura de token permanecen bajo lock.
+- Se eliminó instrumentación diagnóstica temporal de la suite.
+- GitHub Actions Developer Service Registry run `47460768629`, SHA `5d7318dc1f1abca497af9dcbbb2c979791b00494`: SUCCESS; 1,469 PASS / 0 FAIL; 16 Node syntax checks y `git diff --check HEAD^ HEAD`: PASS.
+- GitHub Actions IMA Critical Data Operations Contracts run `47460583077`, SHA `4f7b33ac39a8598437832c82b7a4c307c46b6220`: FAIL en `Check task-scoped diff from C3.020 entry HEAD` por trailing whitespace/blank lines históricos en archivos legacy/pending no modificados por C3.085. No se limpiaron archivos ajenos para no alterar líneas fuera del alcance.
+- Apps Script/CacheService/Sheets/Drive reales, CLI local y navegador: NOT RUN.
+- C3.085 CERRADO para ACADEMIC secure stream; TASK-153 criterio 5 sigue PARCIAL hasta ACCOUNTING y USER.

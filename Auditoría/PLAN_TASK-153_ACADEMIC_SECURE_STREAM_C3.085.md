@@ -33,3 +33,11 @@ Completar el recorrido E2E del proxy documental ACADEMIC y eliminar la doble aut
 ## Restricciones
 
 No desactivar lock, no quitar consumo single-use, no relajar binding del token, no stubear ownership ni integridad, no cambiar roles o esquemas, no exponer endpoint binario heredado.
+
+
+## Resultado y evidencia
+- Código productivo: `backend/academic-service/Code.gs::createStudentDocumentAccessToken`; identidad/claims/permiso se resuelven una vez antes de ScriptLock y se reutilizan. El estado mutable y ownership siguen bajo lock.
+- Suite E2E: `tests/e2e/academic-secure-document-stream.e2e.test.js`; doPost, scope y ownership reales, token HMAC y single-use reales, integridad SHA-256 y Drive privado.
+- Actions Developer Service Registry `47460768629`: SUCCESS; 1,469 PASS / 0 FAIL; sintaxis y diff-check PASS.
+- Actions IMA Critical Data Operations `47460583077`: FAIL por whitespace histórico de archivos legacy ajenos detectado contra el checkpoint C3.020; no se modificaron esos archivos.
+- C3.085 CERRADO. Siguiente: ACCOUNTING employee documents/payroll receipt E2E, después USER attachments/signature E2E. Apps Script real y CLI local NOT RUN.

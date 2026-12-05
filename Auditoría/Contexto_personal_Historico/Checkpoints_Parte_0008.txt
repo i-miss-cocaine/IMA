@@ -1,0 +1,36 @@
+# Continuación de checkpoints — Parte 0008
+
+**Rama:** `NG_beta_0.0.0.1_work`
+**Checkpoint anterior:** C3.084 en `Checkpoints_Parte_0007.txt`
+**HEAD de entrada C3.085:** `a0607454a633c84ac77b8541790153694b1e4707`
+**HEAD verificado C3.085:** `5d7318dc1f1abca497af9dcbbb2c979791b00494`
+
+# Checkpoint C3.085 — IMA-ITER-20261205-005
+
+**Fecha:** 2026-12-05
+**Rama:** `NG_beta_0.0.0.1_work`
+**Auditoría:** `Auditoría/AUDITORIA_TASK-153_ACADEMIC_SECURE_STREAM_C3.085.md`
+**Plan:** `Auditoría/PLAN_TASK-153_ACADEMIC_SECURE_STREAM_C3.085.md`
+**Commits de implementación:** `97066b8ca4ee51b9f6a4fbecc13a522ba4649e15`, `4f7b33ac39a8598437832c82b7a4c307c46b6220`
+**Commit de E2E scope real:** `58e15566a6dd1764859b6fb6949f14f924e831a0`
+**Commit de limpieza test:** `5d7318dc1f1abca497af9dcbbb2c979791b00494`
+
+## 1. Unidad ejecutada
+TASK-153 criterio 5 — flujo ACADEMIC de token efímero y stream binario seguro; eliminación de doble autenticación en token issuance.
+
+## 2. Implementación
+- `createStudentDocumentAccessToken` valida identidad, claims y permiso una sola vez antes del lock.
+- Actor y claims se reutilizan en la sección crítica; ownership, scope, documento, versión/hash y escritura del token permanecen bajo ScriptLock.
+- Suite E2E por `doPost` real y helpers reales de scope/ownership, token HMAC, consumo single-use, hash SHA-256 y archivo privado.
+- Casos: éxito, replay, binding PREVIEW/DOWNLOAD, sesión distinta, ownership cambiado, versión/hash cambiado, archivo público/en papelera, lock ocupado/retry y permiso denegado.
+- Se retiró instrumentación temporal de diagnóstico.
+
+## 3. Pruebas
+- PASS: GitHub Actions Developer Service Registry `47460768629`, SHA `5d7318dc1f1abca497af9dcbbb2c979791b00494`.
+- PASS: 1,469 contracts/E2E / 0 fallos.
+- PASS: Node syntax checks y `git diff --check HEAD^ HEAD`.
+- FAIL no bloqueante del alcance local: IMA Critical Data Operations Contracts `47460583077` falla en su comprobación de diff desde C3.020 por whitespace histórico en múltiples archivos legacy/pending no tocados por C3.085. No se modificaron archivos ajenos.
+- NOT RUN: CLI local, Apps Script/CacheService/Sheets/Drive reales y navegador.
+
+## 4. Estado y continuidad
+C3.085 CERRADO para ACADEMIC secure stream. TASK-153 criterio 5 PARCIAL: TASK y ACADEMIC E2E cubiertos; ACCOUNTING y USER pendientes. Siguiente: ACCOUNTING descarga de documentos laborales y boletas PDF; luego USER adjuntos y firma avanzada.

@@ -10,7 +10,7 @@
 | 2. Endpoints directos aplican las restricciones de la UI | role-scope-consumers; session-context-reuse; guards específicos por servicio | USER, ACADEMIC, TASK y EXAM rechazan antes de dispatch; ACCOUNTING propaga RESOURCE_SCOPE_DENIED desde el handler | E2E endpoint PASS al validar CI |
 | 3. Búsquedas/listados no revelan recursos no autorizados | academic-admission-list-scope; user-directory-department-scope; user-global-omnibox-search-scope; task-service-delegated-student-scope; exam-grade-distribution-student-ownership; accounting-operational-read-scope | No se simula todavía el dataset completo a través de todos los routers | Contrato PASS; E2E pendiente |
 | 4. Referencias compartidas solo exponen metadata autorizada y revocación inmediata | department-reference-local-authorization; department-reference-local-management (USER legacy aislado) | C3.081 ejecuta grant→read metadata→revoke→read denegada en ACADEMIC/ACCOUNTING; incluye política estricta, campo y documento fuera de allowlist | E2E local PASS; USER interservicio excluido por NDASC 1.8 §17.8; beta NOT RUN |
-| 5. Descarga, firma y exportación respetan el ámbito | academic-student-document-secure-stream; accounting-employee-document-download; accounting-payroll-receipt-download; user-document-delivery-permission; user-signature-document-ownership; task141-document-access-hardening | C3.084 TASK: doPost/handler real; archivo privado permitido, público/papelera/no verificable denegados; entrega ajena/ambigua sin Drive | TASK preview E2E PASS; ACADEMIC/ACCOUNTING/USER E2E pendiente |
+| 5. Descarga, firma y exportación respetan el ámbito | academic-student-document-secure-stream; accounting-employee-document-download; accounting-payroll-receipt-download; user-document-delivery-permission; user-signature-document-ownership; task141-document-access-hardening | C3.084 TASK preview E2E PASS; C3.085 ACADEMIC token/stream E2E PASS con single-use, scope, ownership, binding, integridad y lock | TASK + ACADEMIC E2E PASS; ACCOUNTING/USER E2E pendiente |
 | 6. Roles globales funcionan solo por permisos explícitos | role-scope-consumers; exam-resource-ownership-scope; user-global-audit-scope; user-global-leaderboard-scope; user-global-omnibox-search-scope | C3.080 prueba el gate de rol, no la matriz positiva completa de roles globales | Contrato PASS; E2E positivo pendiente |
 
 ## Alcance E2E de C3.080
@@ -28,13 +28,12 @@
 - TASK/EXAM: `tests/e2e/task-exam-departmental-isolation.e2e.test.js` PASS en GitHub Actions `47459105136`; 1,454 PASS / 0 FAIL. Se probaron IDs falsificados, ownership cross-department/cross-tenant/ausente/duplicado/inactivo y no mutación de tareas ajenas.
 - No se detectó brecha productiva en los flujos cubiertos; la lógica backend TASK/EXAM no cambió.
 
-## Actualización C3.084
-- TASK submission preview: E2E PASS en `tests/e2e/task-submission-document-privacy.e2e.test.js`; archivos públicos, en papelera o con sharing no verificable fallan cerrado antes de emitir enlaces.
-- Código productivo TASK ahora comprueba privacidad y papelera del archivo; no altera ACL.
+## Actualización C3.084–C3.085
+- TASK submission preview: E2E PASS; archivos públicos, en papelera o con sharing no verificable fallan cerrado antes de emitir enlaces.
+- ACADEMIC secure stream: E2E PASS; token efímero HMAC single-use, scope/ownership real, binding de sesión/operación, integridad SHA-256 y lock; token issuance valida identidad/claims/permiso una vez.
 
 ## Próxima cobertura
-1. ACADEMIC: token HMAC/stream binario y revocación de un solo uso por doPost.
-2. ACCOUNTING: descarga de documentos laborales y boletas PDF por doPost.
-3. USER: adjuntos administrativos y firma avanzada con ownership por doPost.
-4. Búsquedas/listados/importaciones: datasets completos por routers y filtros departamentales.
-5. Roles globales: casos positivos y negativos por permiso explícito.
+1. ACCOUNTING: descarga de documentos laborales y boletas PDF por doPost.
+2. USER: adjuntos administrativos y firma avanzada con ownership por doPost.
+3. Búsquedas/listados/importaciones: datasets completos por routers y filtros departamentales.
+4. Roles globales: casos positivos y negativos por permiso explícito.
