@@ -1,7 +1,7 @@
 # Investigación comparativa de plataformas de referencia — IMA
 
 **Tipo:** documento técnico de referencia para el Plan Maestro (no sustituye requisitos IMA).  
-**Versión:** 1.0 · **Fecha de corte:** 2026-12-05  
+**Versión:** 1.1 · **Fecha de corte:** 2026-12-05  
 **Regla:** observar funcionamiento, modelos y lecciones de producto; no copiar código, activos, marcas ni diseños protegidos.
 
 ## 1. Método obligatorio por tarea
