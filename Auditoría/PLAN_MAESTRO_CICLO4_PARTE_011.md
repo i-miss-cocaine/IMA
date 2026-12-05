@@ -49,3 +49,11 @@ C3.040 Plan Maestro; C3.041 Plan Maestro y tareas; C3.042 tareas/checkpoints; C3
 ## Eliminación verificada de informes
 - 50 informes AUDITORIA_* retirados en cinco lotes después de migrar hallazgos y referencias; 7 shards de tareas retirados después de copia literal verificada; matriz TASK-153 retirada después de comparar que el destino contiene íntegramente su contenido.
 - Quedan archivos de Plan Maestro, planes de implementación, checkpoints, contratos, índices y contexto histórico; no son informes AUDITORIA_* y no se eliminan hasta completar C4-001.
+
+
+## Migración íntegra de planes de auditoría al Plan Maestro
+- 34 planes PROC-IMA-001 copiados íntegramente y verificados en partes 015–017; los 34 originales se eliminaron después de confirmar que cada destino contiene el contenido fuente exacto.
+- 17 planes AUD-NG-393, EXAM y TASK-153 copiados íntegramente y verificados en partes 018–020; los 17 originales se eliminaron tras verificación exacta.
+- Matriz TASK-153 copiada íntegra a parte 012 y original eliminado.
+- En total: 50 informes AUDITORIA_* + 51 planes de auditoría/proceso + 7 shards de tareas + 1 matriz retirados tras migración. Los hallazgos, planes y criterios ahora residen en Plan Maestro Ciclo 4, partes 001–020.
+- Se conservan checkpoints, contratos, índices, fuentes históricas, planes oficiales y pointers; no son informes de auditoría eliminables sin una clasificación específica.
