@@ -78,7 +78,7 @@ function createHarness(service) {
         "FechaRecepcion", "FechaVencimiento", "EstadoRevision", "SubidoPor", "ValidadoPor", "Observaciones",
         "VersionDocumento", "SHA256", "HashLegacy", "ImportBatchID", "DocumentoReferenciaID", "Sensibilidad"],
       ["DOC-1", "EXP-1", "SOL-1", "Acta", "Acta privada.pdf", "FILE-PRIVATE", "https://drive.invalid/private",
-        "2026-01-01", "2026-02-01", "Validado", "OWNER", "VALIDATOR", "Nota privada", "1", "", "", "", "", "CONFIDENCIAL"]
+        "2026-01-01", "2026-02-01", "Validado", "OWNER", "VALIDATOR", "Nota privada", "1", "", "", "", "", "NORMAL"]
     ]);
   } else {
     sheets.ExpedientesLaborales = makeSheet([["ExpedienteID", "UserId"], ["EXP-1", "EMPLOYEE-OWNER"]]);
@@ -181,6 +181,13 @@ function createHarness(service) {
     try { return originalAudit.apply(this, arguments); }
     catch (error) { state.auditErrors.push(String(error && error.message || error)); throw error; }
   };
+  const originalDocumentPermission = context.assertDocumentOperationPermission_;
+  if (typeof originalDocumentPermission === "function") {
+    context.assertDocumentOperationPermission_ = function() {
+      state.documentPermissionChecks++;
+      return originalDocumentPermission.apply(this, arguments);
+    };
+  }
   const originalConsumer = context[consumerName];
   context[consumerName] = function() {
     try {
