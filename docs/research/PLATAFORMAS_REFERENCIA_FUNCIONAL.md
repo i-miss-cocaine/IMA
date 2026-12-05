@@ -143,3 +143,7 @@ Esta investigación inicial no sustituye la investigación específica de cada t
 - Evidencia oficial de cómo cada proveedor responde a problemas reportados mediante versiones, soporte, controles, configuración o documentación.
 
 **Estado:** investigación base incorporada; investigación específica de C3.089 y siguientes debe adjuntarse a cada tarea antes de su auditoría integrada y ejecución.
+
+
+## 6. Investigación ampliada
+- [Parte 2 — Califik, SACE, Canvas, PowerSchool, Zoho Books y Sage](PLATAFORMAS_REFERENCIA_FUNCIONAL_PARTE_002.md) — investigación técnica, opiniones de usuarios y límites de evidencia.
