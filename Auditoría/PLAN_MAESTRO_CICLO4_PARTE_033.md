@@ -75,3 +75,7 @@ TASK-497 y AUD-NG-218 se confirmaron como el mismo entregable de control atómic
 
 ## Reconciliación Otros — mapa de seguridad canónico
 Se corrigió la ubicación de los hallazgos de identidad: AUD-NG-222 corresponde a TASK-502; F40-TASK03 a TASK-501; F21-TASK02 a TASK-502; TAREA-F4-P0-01 se distribuye entre TASK-636/502/501; TASK-645 se relaciona con TASK-636, no es alias. TASK-153 permanece separado para su alcance documental/autoservicio. El mapa queda en parte 041. TASK-346 se cotejará con AUD-NG-230 antes de abrir trabajo duplicado.
+
+
+## Reconciliación Otros — duplicados de arquitectura por fases
+Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (microservicios), 007/032 (despliegue configurable), 008/033 (registro de servicios), 009/034 (salud/diagnóstico) y 010/035 (logs/comandos); además 011/036 (respaldos), 012/037 (seguridad/permisos), 013/038 (despliegue/rollback), 014/039 (configuración/dependencias) y 015/040 (rendimiento/recuperación). Se conservaron los criterios CA-071–173 agregados en las versiones posteriores. Fichas 042–044.
