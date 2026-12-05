@@ -40,7 +40,7 @@ function makeHarness(options = {}) {
   const sheets = {
     DocumentosLaborales: makeSheet([
       EMPLOYEE_HEADERS,
-      ["DOC-1", "EXP-1", "Contrato", "Contrato laboral", "https://drive.google.com/file/d/FILEID1234567890/view", "2026-01-01", "EMP-1", "PrivadoEmpleado", "", employeeHash, "DOC-1:v1:2026-01-01", "FILEID1234567890", 3, "application/pdf", "DOC-1", 1, "ORIGINAL", "2026-01-01", "ADMIN-1"],
+      ["DOC-1", "EXP-1", "Contrato", "Contrato laboral", "https://drive.google.com/file/d/FILEID1234567890/view", "2026-01-01", "EMP-1", "PrivadoEmpleado", "", options.expectedEmployeeHash || employeeHash, "DOC-1:v1:2026-01-01", "FILEID1234567890", 3, "application/pdf", "DOC-1", 1, "ORIGINAL", "2026-01-01", "ADMIN-1"],
       ["DOC-2", "EXP-2", "Contrato", "Otro contrato", "https://drive.google.com/file/d/FILEID2234567890/view", "2026-01-02", "EMP-2", "PrivadoEmpleado", "", employeeHash, "DOC-2:v1:2026-01-02", "FILEID2234567890", 3, "application/pdf", "DOC-2", 1, "ORIGINAL", "2026-01-02", "ADMIN-1"]
     ]),
     ExpedientesLaborales: makeSheet([
@@ -162,7 +162,7 @@ test("ACCOUNTING doPost deniega documento laboral público o con hash alterado",
   assert.equal(publicResult.status, "error");
   assert.equal(publicResult.fileData, undefined);
   assert.equal(publicFile.state.blobReads, 0);
-  const altered = makeHarness({ employeeHash: "b".repeat(64) });
+  const altered = makeHarness({ expectedEmployeeHash: "b".repeat(64) });
   const alteredResult = call(altered, "getEmployeeDocumentFile", { documentoId: "DOC-1" });
   assert.equal(alteredResult.status, "error");
   assert.equal(alteredResult.code, "DOCUMENT_INTEGRITY_MISMATCH");
