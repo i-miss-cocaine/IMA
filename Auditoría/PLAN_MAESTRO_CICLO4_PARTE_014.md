@@ -160,3 +160,24 @@ El árbol de la rama contiene también las partes activas 015–020, que no esta
 - Parte 020 (17,410): TASK-153, pruebas E2E y privacidad de preview.
 
 Estas partes no contienen las claves TASK-012/TASK-013/TASK-016 ni sus aliases F18; no duplican los nuevos registros canónicos. Su omisión del índice es un defecto de navegación/trazabilidad, no motivo para recrearlas o moverlas. Se deben agregar al índice sin modificar sus contenidos. Las nuevas fichas de consolidación C4-003 usarán las partes 021 en adelante.
+
+
+### Segundo grupo de consolidaciones — nómina y compensaciones de Contabilidad
+
+Se compararon los bloques completos de TASK-009/010/011 con F17-TASK03/04/05, sus dependencias y hallazgos de auditoría. Los tres pares describen el mismo entregable; los registros F17 amplían la especificación y se conservan como aliases, no como tareas independientes:
+
+| ID canónico provisional | Alias | Resultado | Extensiones que se conservan |
+|---|---|---|---|
+| TASK-009 | F17-TASK03 | Mismo cálculo de aportaciones patronales | Versionado de bases/tasas por vigencia, asiento de gasto/pasivo, reportes por empleado/departamento/período, AUD-NG-022 y AUD-NG-141 |
+| TASK-010 | F17-TASK04 | Mismo motor ISR progresivo/anualizado | Proyección por meses restantes, descuento de retenciones previas, deducciones y parámetros versionados; AUD-NG-021 y AUD-NG-141 |
+| TASK-011 | F17-TASK05 | Mismo procesamiento 13º/14º mes | Intervalos contractuales, cálculo proporcional, boleta PDF real, asiento diferenciado y prevención de fallback patronal; AUD-NG-028 |
+
+**Mapa histórico del Plan Maestro:** TASK-009/TASK-010 y F17-TASK03/F17-TASK04 aparecen en la parte histórica 012; TASK-011/F17-TASK05 aparecen en la parte histórica 023. Se revisaron las 71 partes para estas seis claves; no se encontraron apariciones en las demás partes. La consolidación se registra en la parte activa 023.
+
+**Conflictos y cautelas:**
+- No se detectó una contradicción funcional entre los pares; los registros F17 agregan detalle y hallazgos.
+- Las tasas aproximadas IHSS patronal ~7.2%, RAP 1.5%, INFOP 1.0%, deducción médica histórica L 40,000 y tramos ISR exento/15%/20%/25% son datos de referencia histórica, no valores vigentes confirmados. Deben verificarse con publicaciones oficiales por ejercicio y parametrizarse por fecha de vigencia; no codificarlos como constantes.
+- TASK-011 dependía históricamente de F17-Task03; normalizar esa dependencia a TASK-009 en el mapa operativo, manteniendo el alias en la procedencia.
+- Las tres tareas conservan prioridad P0 y estado PENDIENTE DE REVALIDACIÓN en Ciclo 4. No se heredaron cierres ni se retiraron fuentes.
+
+**Acumulado de C4-003:** seis grupos de mismo entregable/alias identificados en Contabilidad (tres de compras/cuentas por pagar y tres de nómina/compensaciones). Los dos conflictos de aceptación de TASK-012/013 y la discrepancia de prioridad TASK-016/F18-TASK06 siguen abiertos. La deduplicación global continúa pendiente.
