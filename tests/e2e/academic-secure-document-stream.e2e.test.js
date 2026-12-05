@@ -82,7 +82,7 @@ function makeHarness(options = {}) {
     "getVerifiedAcademicIdentity_", "getVerifiedRequestSessionClaims_",
     "getRequestSessionToken_", "assertStudentDocumentScopeAccess_",
     "assertStudentExpedienteScopeAccess_", "getStudentPersonIdForUser_",
-    "getVerifiedAcademicDepartmentScope_", "assertResourceOwnershipForScope_",
+    "assertResourceOwnershipForScope_",
     "clearRequestAuthorizationContext_", "getPermissionMatrixInstitutionId_",
     "apiResponseCorrelationId_"
   ];
