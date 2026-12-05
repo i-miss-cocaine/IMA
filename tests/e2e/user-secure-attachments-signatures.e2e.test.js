@@ -206,7 +206,7 @@ test("USER doPost registra conformidad sobre documento laboral propio con una id
 test("USER doPost deniega firma si el ownership del documento está fuera del departamento", () => {
   const h = makeHarness({ ownershipDenied: true });
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
-  assert.equal(result.status, "error");
+  assert.equal(result.status, "error", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.equal(result.code, "RESOURCE_SCOPE_DENIED");
   assert.equal(h.state.driveReads, 0);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
@@ -219,7 +219,7 @@ test("USER doPost crea solicitud de firma avanzada privada con una identidad y p
     documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1", firmanteId: "EMP-1",
     mecanismoFirma: "FirmaAvanzadaCualificada", proveedorId: "PROVIDER-1", documentoHash: HASH
   });
-  assert.equal(result.status, "success");
+  assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.ok(result.transaccionId);
   assert.equal(h.state.identityCalls, 1);
   assert.equal(h.state.permissionCalls, 1);
