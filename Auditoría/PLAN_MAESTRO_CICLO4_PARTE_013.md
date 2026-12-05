@@ -145,3 +145,12 @@ F11-TASK05 (confirmaciones de lectura y autorizaciones familiares) se incorporó
 - TASK-039 (SHA-256 del PDF final) permanece como subrequisito independiente y dependencia de TASK-040/041; no se fusionan las tres capas.
 - TASK-085 (acceso temporal), TASK-346 (revocación de permisos) y F11-TASK05 (consentimiento familiar) continúan como subrequisitos distintos de TASK-153, sin duplicarse entre sí.
 - Evidencia de cierre de TASK-040/041 permanece pendiente: certificado persistido y disparador válido, llamada PSC real, callback criptográfico y custodia segura de secretos no están demostrados en las fuentes.
+
+
+### Secretaría — deduplicación de firma documental y multifirmante
+
+- TASK-148 y TASK-039 se consolidaron bajo TASK-148: el hash SHA-256 del binario y el bloqueo de versión son requisitos del sellado criptográfico, no un segundo motor independiente.
+- TASK-040/F22-TASK03 se consolidaron como certificado probatorio; TASK-041/F22-TASK04 como integración PSC/firma avanzada.
+- TASK-156, TASK-213 y F22-TASK06 se consolidaron como un solo ciclo multifirmante bajo TASK-156. Se preserva conflicto de prioridad: P0 en TASK-156 frente a P1 en TASK-213/F22-TASK06.
+- TASK-156 (orquestación), TASK-148 (integridad criptográfica), TASK-040 (certificado) y TASK-041 (proveedor PSC) son capas complementarias; no fusionarlas entre sí.
+- Las fichas y aliases quedaron en partes 028–030. Evidencia de cierre de certificado/PSC/multifirmante permanece pendiente.
