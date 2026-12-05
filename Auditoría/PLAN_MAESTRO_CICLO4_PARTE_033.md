@@ -56,3 +56,7 @@ AUD-NG-123 (padres/tutores solo consultan representados vigentes) y AUD-NG-125 (
 
 ## Reconciliación de transporte escolar
 TASK-204 (cambios familiares), TASK-206 (movilidad/accesibilidad), TASK-208 (inspección preoperacional), TASK-384 (viajes extraordinarios) y TASK-385 (planificación anual) se incorporaron por separado en parte 038. Se relacionan con TASK-197 (portal), TASK-199 (notificaciones), TASK-203 (asistencia) y TASK-392 (catálogo), sin duplicarse.
+
+
+## Reconciliación de justificaciones y salidas anticipadas
+F34-TASK01 y F10-TASK05 tienen solapamiento parcial: se usa un único flujo idempotente para justificar asistencia y sincronizar USER/ACADEMIC; F10-TASK05 conserva el ciclo ampliado de salidas anticipadas y retiro por adultos autorizados. Se preserva la prioridad P0/P1 y el límite beta BETA-FUNC-100. Ficha en parte 039.
