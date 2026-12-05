@@ -84,9 +84,13 @@ Cada tarea final tendrá: ID canónico/aliases; título; área/módulo; objetivo
 ## Avance ejecutado C4-003 — cruces Contabilidad/Dirección
 
 - TASK-007/F17-TASK01 y TASK-008/F17-TASK02 se confirmaron como el mismo entregable funcional entre los backlogs de Contabilidad y Dirección; sus ampliaciones AUD-NG-019 y AUD-NG-020 se incorporaron en la parte 024.
-- F17-TASK06 se mantuvo independiente: amortización mensual de préstamos/anticipos ordinarios, relacionada con TASK-011 solo para coordinar anticipos de beneficios extraordinarios.
+- F17-TASK06 se clasificó inicialmente como independiente; un barrido posterior de los 30 segmentos de Contabilidad localizó TASK-174 con el mismo entregable. La clasificación vigente es TASK-174 canónico provisional / F17-TASK06 alias. TASK-174 es RELATED_TO TASK-011 solo para coordinar anticipos de beneficios extraordinarios, no duplicado de TASK-011.
 - Se revisaron las 71 partes históricas del Plan Maestro para estas claves: TASK-007/008 en parte 012; F17-TASK02 en parte 004 y referencias de ampliación en 027/029; F17-TASK01/F17-TASK06 en parte 013.
 - El factor de recargo 1.25 citado por la reconciliación F17-TASK02 no aparece en el bloque TASK-008 recuperado; se registra como discrepancia de origen pendiente de corroboración. No fijar tasa hasta validar fuente original y normativa laboral.
 - No se modificó código ni se eliminaron fuentes.
 
 **Acumulado provisional:** ocho pares de mismo entregable/alias y una relación funcional independiente documentados en las partes 021–024. C4-003 continúa EN EJECUCIÓN; falta el cotejo semántico de las demás áreas y la reconciliación global de IDs/requisitos.
+
+
+### Corrección posterior — TASK-174 / F17-TASK06
+El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que cubre la misma amortización mensual de anticipos/préstamos que F17-TASK06. Se consolidó en parte 024 con TASK-174 como ID canónico provisional y F17-TASK06 como alias. El mapa histórico se verificó: F17-TASK06 en parte 013, TASK-174 en parte 017 y evidencia C1.703 en parte 057. El cierre C1.703 reportó pruebas beta pendientes y no cierra el alcance ampliado en Ciclo 4.
