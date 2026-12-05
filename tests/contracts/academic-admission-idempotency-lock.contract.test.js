@@ -1,5 +1,7 @@
 "use strict";
 
+// Simula la carrera entre el fast path de caché y la adquisición del lock.
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
