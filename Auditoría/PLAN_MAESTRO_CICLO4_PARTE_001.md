@@ -52,14 +52,14 @@ C. Habilitar reintento real de email pendiente sin duplicar la notificación int
 D. Probar carreras entre register/retry/revoke/dispatch y cambios de documento/destinatario/consentimiento.
 E. Ejecutar Node contracts/E2E, node --check, diff-check y Actions. Beta real se registra aparte.
 
-**Criterio de cierre:** todos los requisitos y escenarios anteriores pasan con evidencia; solo entonces [x] y checkpoint. Apps Script/Sheets/Drive real se clasifica separadamente como beta.
+**Criterio de cierre:** todos los requisitos y escenarios anteriores pasan con evidencia; solo entonces marcada como completada y checkpoint. Apps Script/Sheets/Drive real se clasifica separadamente como beta.
 
 ## C4-003 — Deduplicación global de tareas
 **Estado:** PENDIENTE. Contrastar ID, título, objetivo, criterios, dependencias y comportamiento entre Plan Maestro, siete backlogs y hallazgos. Clasificar duplicado exacto / solapamiento parcial / independiente. Registrar ID canónico, aliases, requisitos fusionados, dependencias y procedencia. No eliminar IDs ni fusionar tareas distintas.
 
 ## C4-004 — Normalización de formato y estados
 **Estado:** PENDIENTE. Formato obligatorio: ID/aliases; título; departamento/módulo; objetivo; requisitos funcionales/técnicos; seguridad/privacidad/integridad; alcance/exclusiones; dependencias; referencias; archivos; criterios numerados; pruebas local/CI/beta; prioridad/orden; estado; evidencia/commit/checkpoint; siguiente tarea.
-Ninguna tarea hereda [x] en Ciclo 4. Los checks previos son historia; cada cierre exige revalidación y evidencia nueva.
+Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son historia; cada cierre exige revalidación y evidencia nueva.
 
 ## C4-001 — Consolidación normativa y migración de artefactos de auditoría
 **Estado:** EN EJECUCIÓN. NDASC 1.10 concentra el proceso operativo; las auditorías dejan de ser fuente de tareas. Migrar todas las tareas abiertas/hallazgos accionables al Plan Maestro, reconciliar IDs/duplicados y retirar informes únicamente después de verificar su contenido. El árbol tiene 583 archivos bajo Auditoría, incluidos informes, planes, contratos, índices, checkpoints y partes históricas; no se borran en lote.
@@ -72,7 +72,7 @@ Ninguna tarea hereda [x] en Ciclo 4. Los checks previos son historia; cada cierr
 - Commit de contratos: bcbf34529fbb2e865214db6fdab205dfc9602ecf.
 - GitHub Actions Developer Service Registry, run 47466262634, SHA bcbf345: **1,501/1,501 Node tests PASS**, 0 fallos; node --check de los servicios/archivos del workflow PASS; git diff --check PASS.
 - IMA Critical Data Operations run 47466249565, SHA 30d4: contratos contables/académicos y sintaxis PASS; diff-check del commit PASS. El paso adicional de diff acumulado desde C3.020 falló por whitespace histórico en archivos legacy no modificados por esta tarea; no es un fallo de prueba funcional.
-- **C4-002 sigue EN EJECUCIÓN:** falta implementar el reintento real de correo pendiente, cobertura E2E de los cuatro handlers y pruebas integradas de idempotencia/concurrencia. No marcar [x] todavía.
+- **C4-002 sigue EN EJECUCIÓN:** falta implementar el reintento real de correo pendiente, cobertura E2E de los cuatro handlers y pruebas integradas de idempotencia/concurrencia. No marcar marcada como completada todavía.
 
 
 ## Migración del registro activo de tareas de auditoría — fuente 2026-12-04
