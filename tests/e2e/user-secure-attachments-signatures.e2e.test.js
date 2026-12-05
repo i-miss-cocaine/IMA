@@ -161,7 +161,7 @@ function call(h, action, payload = {}) {
 test("USER doPost entrega adjunto privado íntegro al solicitante autenticado", () => {
   const h = makeHarness({ actorId: "STUDENT-1", role: "Estudiante" });
   const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
-  assert.equal(result.status, "success");
+  assert.equal(result.status, "success", JSON.stringify(result));
   assert.equal(result.integrityVerified, true);
   assert.equal(result.fileData, Buffer.from("%PDF-1.7").toString("base64"));
   assert.equal(h.state.driveReads, 1);
@@ -171,7 +171,7 @@ test("USER doPost entrega adjunto privado íntegro al solicitante autenticado", 
 test("USER doPost deniega adjunto de solicitud ajena antes de abrir Drive", () => {
   const h = makeHarness({ actorId: "STUDENT-2", role: "Estudiante" });
   const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
-  assert.equal(result.status, "error");
+  assert.equal(result.status, "error", JSON.stringify(result));
   assert.equal(result.code, "RESOURCE_NOT_FOUND");
   assert.equal(h.state.driveReads, 0);
   assert.equal(h.state.blobReads, 0);
