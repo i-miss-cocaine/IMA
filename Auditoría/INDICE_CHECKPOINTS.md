@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C3.083 | IMA-ITER-20261205-003 | EXAM submitExam: una autorización por request; estado mutable/ownership bajo lock; E2E cross-department; 1,461 PASS | Cerrado / TASK preview privacy C3.084 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.084 | IMA-ITER-20261205-004 | TASK preview: privacidad Drive fail-closed; no filtración de errores; E2E 1,463 PASS | Cerrado / descargas, streams, boletas y firma C3.085 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.085 | IMA-ITER-20261205-005 | ACADEMIC secure stream E2E + single auth en token issuance; 1,469 PASS; Critical Data Ops baseline whitespace pendiente | Cerrado / ACCOUNTING descarga y payroll receipt siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C3.086 | IMA-ITER-20261205-006 | ACCOUNTING descargas laborales y boletas E2E por doPost; una identidad/permiso por request; 1,476 PASS | Cerrado / USER adjuntos y firma siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-003-P02 | IMA-ITER-20261205-010 | Fichas canónicas provisionales TASK-012/013/016; partes PM 021/022; índice PM 015–022 corregido; C4-003 en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0010.txt |
 | C4-003-P03 | IMA-ITER-20261205-011 | Seis grupos Contabilidad reconciliados provisionalmente; fichas PM 021–023; índice PM 015–023 | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0011.txt |
 | C4-003-P04 | IMA-ITER-20261205-012 | Duplicados Contabilidad/Dirección; TASK-174/F17-TASK06 corregido; AUD-NG-140/122/124/150 reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0012.txt |
+| C4-003-P05 | IMA-ITER-20261205-013 | Firma, multifirmante, OCR, notificaciones, repositorio, CUV y seguridad reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0013.txt |
