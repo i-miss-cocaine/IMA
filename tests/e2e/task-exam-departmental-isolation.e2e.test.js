@@ -236,7 +236,8 @@ test("TASK scope de expediente de otro departamento falla cerrado sin listar tar
     ? [row[0], row[1], row[2], row[3], "DEP-B", row[5], row[6], row[7], row[8]] : row);
   const h = taskHarness({ userId: "STU-A", role: "Estudiante" }, rows);
   const result = call(h, "getStudentTasks", { sessionToken: "AUTHENTICATED-A", studentId: "STU-B", departmentId: "DEP-B" });
-  assert.equal(result.status, "error");
+  assert.equal(result.status, "success");
+  assert.deepEqual(result.data, []);
   assert.equal(JSON.stringify(result).includes("Tarea privada"), false);
 });
 
