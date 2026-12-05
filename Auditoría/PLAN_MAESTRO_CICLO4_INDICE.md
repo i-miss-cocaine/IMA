@@ -33,16 +33,16 @@
 | [Parte 025](PLAN_MAESTRO_CICLO4_PARTE_025.md) | C4-003: AUD-NG-122/124/150, requisitos Docente independientes y relacionados con TASK-153/Task-Service |
 | [Parte 026](PLAN_MAESTRO_CICLO4_PARTE_026.md) | C4-003: TASK-157/158/168/210, flujos financieros familiares relacionados pero no duplicados |
 | [Parte 027](PLAN_MAESTRO_CICLO4_PARTE_027.md) | C4-003: TASK-163/194 notificaciones y TASK-197/203/211/392 servicios, relacionados pero independientes |
-| [Parte 028](PLAN_MAESTRO_CICLO4_PARTE_028.md) | C4-003: TASK-148/TASK-039 integridad criptográfica y TASK-040/F22-TASK03 certificado |
+| [Parte 028](PLAN_MAESTRO_CICLO4_PARTE_028.md) | C4-003: TASK-148/TASK-039/F22-TASK02/F40-TASK04 y TASK-040/F22-TASK03 |
 | [Parte 029](PLAN_MAESTRO_CICLO4_PARTE_029.md) | C4-003: TASK-041/F22-TASK04 integración PSC y firma avanzada |
-| [Parte 030](PLAN_MAESTRO_CICLO4_PARTE_030.md) | C4-003: TASK-156/TASK-213/F22-TASK06, ciclo de firma multifirmante |
+| [Parte 030](PLAN_MAESTRO_CICLO4_PARTE_030.md) | C4-003: TASK-156/TASK-213/F22-TASK06/F41-TASK04, ciclo multifirmante |
 | [Parte 031](PLAN_MAESTRO_CICLO4_PARTE_031.md) | C4-003: TASK-335/353/393 motor OCR unificado; TASK-448 editor PDF relacionado e independiente |
 | [Parte 032](PLAN_MAESTRO_CICLO4_PARTE_032.md) | C4-003: TASK-297/TASK-313/TASK-472, cobertura de firma y legajo documental sin fusiones indebidas |
 | [Parte 033](PLAN_MAESTRO_CICLO4_PARTE_033.md) | C4-003: continuidad y resumen de consolidaciones; siguiente bloque Secretaría |
 | [Parte 034](PLAN_MAESTRO_CICLO4_PARTE_034.md) | C4-003: TASK-108 outbox documental y TASK-227 contrato/eventos de notificación, complementarios |
 | [Parte 035](PLAN_MAESTRO_CICLO4_PARTE_035.md) | C4-003: TASK-316 idempotencia/preferencias y consumidores F34-TASK06/F10-TASK12 |
 | [Parte 036](PLAN_MAESTRO_CICLO4_PARTE_036.md) | C4-003: TASK-212 explorador, TASK-340 búsqueda OCR y TASK-444 clasificación, capas complementarias |
-| [Parte 037](PLAN_MAESTRO_CICLO4_PARTE_037.md) | C4-003: TASK-262/F29-TASK11 migración hash; TASK-351 CUV; TASK-441 QR; TASK-458 marcas de agua |
+| [Parte 037](PLAN_MAESTRO_CICLO4_PARTE_037.md) | C4-003: TASK-262/F29-TASK11 migración; TASK-351 CUV; TASK-441 QR; TASK-458 marcas de agua; F34-TASK04 adjuntos |
 | [Parte 038](PLAN_MAESTRO_CICLO4_PARTE_038.md) | C4-003: TASK-204/206/208/384/385, flujos operativos de transporte distintos |
 | [Parte 039](PLAN_MAESTRO_CICLO4_PARTE_039.md) | C4-003: F34-TASK01 y F10-TASK05, justificación compartida y extensión de salidas anticipadas |
 
