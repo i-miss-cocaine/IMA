@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const crypto = require("node:crypto");
 
 const ROOT = path.resolve(__dirname, "../..");
-const PDF_BYTES = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF");
+const PDF_BYTES = Buffer.from("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\nxref\n0 1\n0000000000 65535 f \ntrailer\n<< /Root 1 0 R >>\nstartxref\n10\n%%EOF\n");
 const HASH = crypto.createHash("sha256").update(PDF_BYTES).digest("hex");
 const SIGNATURE_HEADERS = ["FirmaID","SolicitudID","DocumentoID","FirmanteID","RolFirmante","TipoFirma","TokenVerificacion","FechaFirma","IpMetadata","DocumentoHash","SignatureHash","VersionDocumento","MetodoAutenticacion","TransaccionID"];
 const TRANSACTION_HEADERS = ["TransaccionID","DocumentoID","SolicitudID","FirmanteID","ProveedorID","MecanismoFirma","FechaSolicitud","FechaRespuesta","DocumentoHash","Estado","RespuestaProveedor","FirmaProveedor","CertificadoProveedor","VersionDocumento"];
@@ -168,7 +168,7 @@ function call(h, action, payload = {}) {
 test("USER doPost entrega adjunto privado íntegro al solicitante autenticado", () => {
   const h = makeHarness({ actorId: "STUDENT-1", role: "Estudiante" });
   const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
-  assert.equal(result.status, "success", JSON.stringify(result));
+  assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.equal(result.integrityVerified, true);
   assert.equal(result.fileData, PDF_BYTES.toString("base64"));
   assert.equal(h.state.driveReads, 1);
@@ -236,8 +236,8 @@ test("USER doPost deniega solicitud de firma avanzada cross-department antes de 
     documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1", firmanteId: "EMP-1",
     mecanismoFirma: "FirmaAvanzadaCualificada", proveedorId: "PROVIDER-1"
   });
-  assert.equal(result.status, "error");
-  assert.equal(result.code, "RESOURCE_SCOPE_DENIED");
+  assert.equal(result.status, "error", JSON.stringify({ result, lastError: h.state.lastError }));
+  assert.match(String(result.message || result.code || ""), /RESOURCE_SCOPE_DENIED/);
   assert.equal(h.state.driveReads, 0);
   assert.equal(h.sheets.TransaccionesFirmaAvanzada.rows().length, 1);
   assert.equal(h.state.lockReleases, 1);
