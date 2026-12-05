@@ -1,0 +1,131 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+
+const SOURCE=fs.readFileSync(path.join(__dirname,"../../backend/user-service/Code.gs"),"utf8");
+function extract(name){
+ const start=SOURCE.indexOf("function "+name+"(");
+ assert.notEqual(start,-1,"Missing production function "+name);
+ const next=/^function\\s+[A-Za-z0-9_$]+\\s*\\(/gm;
+ next.lastIndex=start+10;
+ const match=next.exec(SOURCE);
+ return SOURCE.slice(start,match?match.index:SOURCE.length);
+}
+function makeSheet(rows){
+ const values=rows.map(row=>row.slice());
+ return {
+  getLastRow:()=>values.length,
+  getLastColumn:()=>Math.max(1,...values.map(row=>row.length)),
+  getDataRange:()=>({getValues:()=>values.map(row=>row.slice())}),
+  getRange:(row,col,numRows=1,numCols=1)=>({
+   getValues:()=>Array.from({length:numRows},(_,r)=>Array.from({length:numCols},(_,c)=>(values[row-1+r]||[])[col-1+c]??"")),
+   setValue:value=>{if(!values[row-1])values[row-1]=[];values[row-1][col-1]=value;},
+   setValues:matrix=>matrix.forEach((line,r)=>line.forEach((value,c)=>{if(!values[row-1+r])values[row-1+r]=[];values[row-1+r][col-1+c]=value;}))
+  }),
+  rows:()=>values
+ };
+}
+function makeHarness(options={}){
+ const headers=["NotificacionID","UserId","Titulo","Mensaje","Tipo","Categoria","Leido","EnlaceAccion","FechaRegistro","ClaveDeduplicacion","EstadoEntregaExterna","CorreoDestino","FechaUltimoIntentoCorreo"];
+ const notifRow=[
+  options.notificationId||"NTF-1","REC-1","Documento disponible","Aviso institucional","EntregaDocumental","Documentos",false,
+  "https://portal.example.test/delivery","2026-12-01T00:00:00Z",
+  options.deduplicationKey===undefined?"ENTREGA_DOCUMENTAL:ENT-1":options.deduplicationKey,
+  options.status||"Pendiente_Reintento",options.email||"recipient@example.test",options.lastAttempt||""
+ ];
+ const notificationSheet=makeSheet([headers,notifRow]);
+ const docMap={EntregaID:0,DestinatarioUserID:1,EstadoEnlace:2,FechaExpiracionEnlace:3,EstadoCorreo:4,UltimoError:5,HistorialEventosJSON:6};
+ const docRow=["ENT-1","REC-1",options.linkState||"ACTIVO",options.expiry||new Date(Date.now()+86400000),options.documentEmailState||"PENDIENTE_REINTENTO","","[]"];
+ const docSheet=makeSheet([["EntregaID","DestinatarioUserID","EstadoEnlace","FechaExpiracionEnlace","EstadoCorreo","UltimoError","HistorialEventosJSON"],docRow]);
+ const stats={lockHeld:false,lockAttempts:0,lockReleases:0,mailCalls:0,events:0,writes:0,syncs:0,recipientChecks:0};
+ const lock={
+  waitLock:()=>{if(stats.lockHeld)throw new Error("LOCK_BUSY");stats.lockHeld=true;stats.lockAttempts++;},
+  releaseLock:()=>{stats.lockHeld=false;stats.lockReleases++;}
+ };
+ const context={
+  SPREADSHEET_ID:"SS-1",
+  SpreadsheetApp:{openById:()=>({getSheetByName:name=>name==="BandejaNotificaciones"?notificationSheet:name==="EntregasDocumentales"?docSheet:null})},
+  getOrCreateSheet:(_ss,name)=>{assert.equal(name,"BandejaNotificaciones");return notificationSheet;},
+  LockService:{getScriptLock:()=>lock},
+  MailApp:{sendEmail:args=>{assert.equal(stats.lockHeld,false,"MailApp must run outside ScriptLock");stats.mailCalls++;stats.emailArgs=args; if(options.mailFails)throw new Error("MAIL_TEMPORARY_FAILURE");}},
+  escapeNotificationHtml_:value=>String(value),
+  logStructuredEvent:()=>{},
+  getDocumentDeliverySheetForRead_:()=>({status:"success",sheet:docSheet,map:docMap}),
+  findDocumentDeliveryRow_:()=>({status:"success",rowNumber:2,row:docRow.slice()}),
+  getDocumentDeliveryRecipient_:()=>{stats.recipientChecks++;return options.recipient||{status:"success",userId:"REC-1",email:"recipient@example.test",emailConsent:true};},
+  appendDocumentDeliveryEvent_:()=>{stats.events++;},
+  writeDocumentDeliveryRow_:(_sheet,_rowNumber,row)=>{stats.writes++;docRow.splice(0,docRow.length,...row);},
+  syncDepartmentalDocumentEmailRetry_:()=>{stats.syncs++;return{status:"success",deliveryId:"ENT-1"};},
+  getStats:()=>stats,
+  notificationSheet,
+  docSheet,
+  docRow,
+  docMap
+ };
+ vm.runInNewContext([
+  extract("validateDepartmentalDocumentEmailRetry_"),
+  extract("updateDepartmentalDocumentEmailRetryState_"),
+  extract("retryFailedNotificationsQueue")
+ ].join("\n"),context,{timeout:3000});
+ return context;
+}
+
+test("document email retry validates consent and sends outside ScriptLock",()=>{
+ const h=makeHarness();
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.status,"success");
+ assert.equal(result.retriedCount,1);
+ assert.equal(result.resolvedCount,1);
+ assert.equal(h.getStats().mailCalls,1);
+ assert.equal(h.getStats().lockHeld,false);
+ assert.equal(h.getStats().lockReleases,2);
+ assert.equal(h.getStats().syncs,1);
+ assert.equal(h.notificationSheet.rows()[1][10],"Entregado");
+});
+
+test("document email retry cancels when consent has been revoked",()=>{
+ const h=makeHarness({recipient:{status:"success",userId:"REC-1",email:"recipient@example.test",emailConsent:false}});
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.retriedCount,0);
+ assert.equal(result.skippedPolicy,1);
+ assert.equal(h.getStats().mailCalls,0);
+ assert.equal(h.notificationSheet.rows()[1][10],"Cancelado_Por_Consentimiento");
+ assert.equal(h.docRow[h.docMap.EstadoCorreo],"CONSENTIMIENTO_REVOCADO");
+ assert.equal(h.getStats().writes,1);
+});
+
+test("document email retry cancels when the delivery link is revoked",()=>{
+ const h=makeHarness({linkState:"REVOCADO"});
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.skippedPolicy,1);
+ assert.equal(h.getStats().mailCalls,0);
+ assert.equal(h.notificationSheet.rows()[1][10],"Cancelado_Enlace_No_Activo");
+ assert.equal(h.docRow[h.docMap.EstadoCorreo],"ENLACE_NO_ACTIVO");
+});
+
+test("recent in-progress email reservation is not sent twice; stale reservation is recoverable",()=>{
+ const recent=makeHarness({status:"Enviando_Correo",lastAttempt:new Date().toISOString()});
+ const recentResult=recent.retryFailedNotificationsQueue({});
+ assert.equal(recentResult.retriedCount,0);
+ assert.equal(recent.getStats().mailCalls,0);
+
+ const stale=makeHarness({status:"Enviando_Correo",lastAttempt:new Date(Date.now()-11*60*1000)});
+ const staleResult=stale.retryFailedNotificationsQueue({});
+ assert.equal(staleResult.retriedCount,1);
+ assert.equal(staleResult.resolvedCount,1);
+ assert.equal(staleResult.recoveredReservations,1);
+ assert.equal(stale.getStats().mailCalls,1);
+});
+
+test("failed email returns to pending retry without losing notification identity",()=>{
+ const h=makeHarness({mailFails:true});
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.retriedCount,1);
+ assert.equal(result.resolvedCount,0);
+ assert.equal(h.notificationSheet.rows()[1][10],"Pendiente_Reintento");
+ assert.equal(h.notificationSheet.rows()[1][0],"NTF-1");
+ assert.equal(h.getStats().mailCalls,1);
+});
