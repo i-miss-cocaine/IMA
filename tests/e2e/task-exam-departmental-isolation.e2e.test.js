@@ -294,3 +294,13 @@ test("TASK updateTask/deleteTask rechazan IDs de otro departamento sin modificar
   assert.equal(deleted.status, "error");
   assert.deepEqual(h.sheets.Tareas.rows(), before);
 });
+
+
+test("TASK personal de DEP-A no puede listar tareas de estudiante de DEP-B aunque falsifique departmentId", () => {
+  const h = taskHarness({ userId: "DIR-A", role: "Dirección" }, taskOwnership());
+  const result = call(h, "getStudentTasks", {
+    sessionToken: "AUTHENTICATED-DIR-A", studentId: "STU-B", userId: "STU-B", departmentId: "DEP-B"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(JSON.stringify(result).includes("Tarea privada B"), false);
+});
