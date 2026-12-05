@@ -42,7 +42,7 @@ function makeHarness(options = {}) {
   const state = {
     actorId: options.actorId || "DIR-1",
     role: options.role || "Director",
-    identityCalls: 0, permissionCalls: 0, ownershipCalls: 0,
+    identityCalls: 0, permissionCalls: 0, ownershipCalls: 0, lastError: "",
     lockAttempts: 0, lockReleases: 0, driveReads: 0, blobReads: 0,
     ownershipDenied: options.ownershipDenied === true,
     sharing: options.sharing || "PRIVATE",
@@ -91,7 +91,12 @@ function makeHarness(options = {}) {
     "createAdvancedSignatureRequest", "ensureDocumentSignatureSchema_",
     "validateFileBinaryIntegrity", "computeDocumentSHA256"
   ];
-  const code = names.map(name => extractFunction(source, name)).join("\n");
+  const code = names.map(name => {
+    const fn = extractFunction(source, name);
+    return name === "getAdministrativeRequestAttachment"
+      ? fn.replace("  } catch (error) {", "  } catch (error) { state.lastError = String(error && error.stack || error);")
+      : fn;
+  }).join("\n");
   const context = {
     SERVICE_CONTRACT_VERSION: "test", SPREADSHEET_ID: "SS-1",
     getUserVerifiedRole: payload => {
@@ -180,7 +185,7 @@ test("USER doPost deniega adjunto de solicitud ajena antes de abrir Drive", () =
 test("USER doPost deniega adjunto público sin entregar bytes", () => {
   const h = makeHarness({ actorId: "STUDENT-1", role: "Estudiante", sharing: "ANYONE" });
   const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
-  assert.equal(result.status, "error");
+  assert.equal(result.status, "error", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.equal(result.code, "ATTACHMENT_NOT_PRIVATE");
   assert.equal(result.fileData, undefined);
   assert.equal(h.state.blobReads, 0);
@@ -189,7 +194,7 @@ test("USER doPost deniega adjunto público sin entregar bytes", () => {
 test("USER doPost registra conformidad sobre documento laboral propio con una identidad y permiso", () => {
   const h = makeHarness();
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
-  assert.equal(result.status, "success");
+  assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.ok(result.firmaId);
   assert.equal(h.state.identityCalls, 1);
   assert.equal(h.state.permissionCalls, 1);
