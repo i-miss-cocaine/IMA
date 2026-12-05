@@ -18,6 +18,7 @@
 | [Parte 010](PLAN_MAESTRO_CICLO4_PARTE_010.md) | Avance de implementación y pruebas C4-002 / TASK-153 |
 | [Parte 011](PLAN_MAESTRO_CICLO4_PARTE_011.md) | Migración de auditorías C3.081–C3.084 y mapa de 50 informes |
 | [Parte 012](PLAN_MAESTRO_CICLO4_PARTE_012.md) | Matriz de aceptación original TASK-153, seis criterios y brechas actuales |
+| [Parte 013](PLAN_MAESTRO_CICLO4_PARTE_013.md) | C4-003: auditoría integrada y plan de deduplicación global |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
