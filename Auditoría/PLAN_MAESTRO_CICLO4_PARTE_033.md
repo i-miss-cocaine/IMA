@@ -48,3 +48,7 @@ Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, T
 - TASK-262/F29-TASK11 se consolidaron como migración documental con verificación hash/ACL/manifiesto; se conserva conflicto de prioridad P1/P2.
 - TASK-351 conserva el verificador público CUV y minimización; TASK-441 añade QR como extensión; TASK-458 conserva marcas de agua en copias derivadas. Son capas distintas y no alteran el original.
 - Fichas en parte 037; relación con TASK-148/TASK-040/TASK-085/TASK-153 registrada.
+
+
+## Reconciliación adicional de asistencia familiar
+AUD-NG-123 (padres/tutores solo consultan representados vigentes) y AUD-NG-125 (historial append-only de correcciones) se incorporaron a TASK-153 en parte 012 como subrequisitos independientes. Se distinguen de AUD-NG-122 (ámbito docente), AUD-NG-124 (calificaciones) y AUD-NG-140 (autoservicio de empleados).
