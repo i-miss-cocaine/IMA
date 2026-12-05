@@ -10,13 +10,14 @@ Demostrar para USER, ACADEMIC y ACCOUNTING el ciclo grant → lectura de metadat
 
 ## Implementación
 
-1. Construir fixtures de dos departamentos y ownership único por institución, sin datos externos ni llamadas de red.
-2. Ejecutar las acciones públicas de gestión mediante doPost en USER, ACADEMIC y ACCOUNTING, conservando la autenticación/permiso del servicio.
-3. Ejecutar los consumidores reales de lectura documental (USER: autorización de referencia; ACADEMIC: getStudentDocuments; ACCOUNTING: getEmployeeDocuments) y comprobar que solo devuelven los campos y documentos autorizados.
-4. Revocar la concesión por la API pública correspondiente y repetir la lectura; la respuesta debe ser no reveladora y no contener metadata.
-5. Añadir casos negativos para ID ajeno, documento fuera de allowlist, campo no permitido, grant expirado/revocado y duplicidad/ownership ambiguo donde el fixture permita comprobarlo.
-6. Integrar la suite en el workflow existente, evitando duplicar la suite de dispatch.
-7. Revisar el diff, ejecutar Node tests, node --check y git diff --check en GitHub Actions; corregir fallos antes del checkpoint.
+1. Definir en USER `RESOURCE_OWNERSHIP_HEADERS_` con el esquema canónico ya utilizado por `registerResourceOwnership`; añadir regresión para lectura/alta de ownership y gestión de grants. No migrar ni reescribir filas.
+2. Construir fixtures de dos departamentos y ownership único por institución, sin datos externos ni llamadas de red.
+3. Ejecutar las acciones públicas de gestión mediante doPost en USER, ACADEMIC y ACCOUNTING, conservando la autenticación/permiso del servicio.
+4. Ejecutar los consumidores reales de lectura documental (USER: autorización de referencia; ACADEMIC: getStudentDocuments; ACCOUNTING: getEmployeeDocuments) y comprobar que solo devuelven los campos y documentos autorizados.
+5. Revocar la concesión por la API pública correspondiente y repetir la lectura; la respuesta debe ser no reveladora y no contener metadata.
+6. Añadir casos negativos para ID ajeno, documento fuera de allowlist, campo no permitido, grant expirado/revocado y duplicidad/ownership ambiguo donde el fixture permita comprobarlo.
+7. Integrar la suite en el workflow existente, evitando duplicar la suite de dispatch.
+8. Revisar el diff, ejecutar Node tests, node --check y git diff --check en GitHub Actions; corregir fallos antes del checkpoint.
 
 ## Aceptación
 
