@@ -235,9 +235,9 @@ test("TASK deniega ownership de tarea ajena y no expone títulos de DEP-B", () =
   assert.equal(JSON.stringify(result).includes("Tarea privada B"), false);
 });
 
-test("TASK scope de expediente de otro departamento falla cerrado sin listar tareas", () => {
+test("TASK scope de expediente con ownership de otra institución falla cerrado sin listar tareas", () => {
   const rows = taskOwnership().map(row => row[2] === "EXPEDIENTE_ESTUDIANTE" && row[3] === "EXP-A"
-    ? [row[0], row[1], row[2], row[3], "DEP-B", row[5], row[6], row[7], row[8]] : row);
+    ? [row[0], "INST-2", row[2], row[3], "DEP-A", row[5], row[6], row[7], row[8]] : row);
   const h = taskHarness({ userId: "STU-A", role: "Estudiante" }, rows);
   const result = call(h, "getStudentTasks", { sessionToken: "AUTHENTICATED-A", studentId: "STU-B", departmentId: "DEP-B" });
   assert.equal(result.status, "success");
