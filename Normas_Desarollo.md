@@ -1,7 +1,7 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.8  
-**Vigencia:** 2026-12-04  
+**Versión:** 1.9  
+**Vigencia:** 2026-12-05  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
 **Rama base:** `NG_beta_0.0.0.1` (solo lectura)
@@ -12,13 +12,21 @@ Este archivo es el punto de entrada normativo único de IMA. Sus reglas y los cu
 ## 2. Ciclo obligatorio antes de cada tarea
 1. Comprender todos los requisitos técnicos/funcionales y criterios de aceptación.
 2. Verificar repositorio, rama autorizada, HEAD, estado, archivos, dependencias y consumidores.
-3. Auditar el alcance antes de editar; no modificar código durante la auditoría.
-4. Registrar hallazgos accionables y evidencia en el registro de auditoría existente.
-5. Diseñar y registrar el plan antes de implementar, vinculando hallazgos, requisitos, archivos, pruebas y criterios de aceptación.
-6. Implementar solo las brechas verificadas, sin repetir trabajo correcto.
-7. Revisar diff y ejecutar pruebas proporcionales al riesgo.
-8. Corregir fallos y repetir las pruebas afectadas.
-9. Registrar resultados, checkpoint y commit de la unidad; luego iniciar la siguiente tarea elegible.
+3. Realizar **una única auditoría integrada por tarea**, suficiente para identificar brechas, riesgos, dependencias, criterios de aceptación y pruebas necesarias. La auditoría no debe convertirse en una fase repetitiva ni en una cadena de documentos.
+4. Registrar una sola vez los hallazgos accionables y su evidencia en el registro de auditoría existente; vincularlos directamente con el plan de implementación.
+5. Diseñar y registrar el plan de la tarea junto con esa auditoría, vinculando hallazgos, requisitos, archivos, cambios, pruebas y criterios de aceptación. No abrir una segunda auditoría para volver a examinar el mismo alcance.
+6. **Iniciar la implementación inmediatamente después de cerrar la auditoría y el plan.** No esperar aprobaciones ni confirmaciones del usuario para decisiones técnicas ordinarias que estén dentro de la norma y del alcance autorizado.
+7. Implementar todas las brechas verificadas de la tarea, sin repetir trabajo correcto ni dejar cambios para una iteración posterior cuando puedan completarse en la actual.
+8. Revisar el diff y ejecutar las pruebas proporcionales al riesgo; corregir los fallos y repetir únicamente las pruebas afectadas.
+9. Registrar resultados, checkpoint y commit de la unidad; **continuar inmediatamente con la siguiente tarea elegible en la misma iteración**, hasta completar las tareas pendientes o encontrar un bloqueo real.
+
+### 2.1 Prohibición de auditorías repetitivas y prioridad de avance
+- La cantidad ordinaria permitida es **una auditoría integrada por tarea**. Una vez documentados los hallazgos y el plan, la siguiente acción obligatoria es implementar; no se permite repetir auditorías generales, reabrir el análisis ya cerrado ni producir auditorías adicionales que no generen un cambio concreto.
+- Solo se permite una revisión/auditoría adicional, acotada al hallazgo nuevo, cuando durante la implementación aparezca evidencia de un riesgo **material y no identificado** para seguridad, privacidad, integridad de datos, autorización o regresión grave. Debe explicarse qué evidencia nueva la justifica, qué decisión técnica depende de ella y cómo se reanuda la implementación. No se usa esta excepción para volver a revisar el alcance completo.
+- Si una prueba falla, se corrige la causa y se repite la prueba afectada; **un fallo de prueba no autoriza por sí solo otra auditoría general**.
+- La falta de acceso a un entorno, servicio o prueba externa se registra como BLOCKED/NOT RUN con su causa y alternativa verificable. No debe detener el trabajo independiente que sí puede ejecutarse.
+- La prioridad operativa es **avanzar y terminar el proyecto**. La calidad, seguridad y cumplimiento se preservan mediante controles concretos, pruebas y evidencia, no acumulando ciclos de auditoría o documentación sin implementación.
+- El responsable del desarrollo debe mantener una secuencia visible de tarea actual → cambio implementado → verificación → commit/checkpoint → siguiente tarea. No debe detenerse tras entregar únicamente un diagnóstico o una lista de recomendaciones cuando existen cambios autorizados y ejecutables.
 
 ## 3. Preservación de requisitos
 La auditoría, el plan, la optimización o la migración documental nunca pueden eliminar, omitir, simplificar ni debilitar requisitos técnicos, funcionales, seguridad, privacidad, integridad, compatibilidad, accesibilidad o aceptación. Si un requisito no está claro, se registra como pendiente; no se reemplaza por una suposición.
