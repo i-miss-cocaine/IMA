@@ -9,7 +9,7 @@ const SOURCE=fs.readFileSync(path.join(__dirname,"../../backend/user-service/Cod
 function extract(name){
  const start=SOURCE.indexOf("function "+name+"(");
  assert.notEqual(start,-1,"Missing production function "+name);
- const next=/^function\\s+[A-Za-z0-9_$]+\\s*\\(/gm;
+ const next=/^function\s+[A-Za-z0-9_$]+\s*\(/gm;
  next.lastIndex=start+10;
  const match=next.exec(SOURCE);
  return SOURCE.slice(start,match?match.index:SOURCE.length);
