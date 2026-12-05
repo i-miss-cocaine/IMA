@@ -42,3 +42,9 @@ Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, T
 - TASK-316 aporta idempotencia, preferencias, agrupación y reintentos a TASK-227; F34-TASK06 y F10-TASK12 son consumidores específicos, no aliases.
 - TASK-212 (explorador), TASK-340 (motor de búsqueda/indexación por metadatos y OCR) y TASK-444 (clasificación/etiquetas/filtros avanzados) se mantienen como capas complementarias, con un solo repositorio/índice y controles de acceso compartidos.
 - Fichas en partes 034–036; no se modificó código.
+
+
+## Reconciliación documental — migración, CUV y protección de copias
+- TASK-262/F29-TASK11 se consolidaron como migración documental con verificación hash/ACL/manifiesto; se conserva conflicto de prioridad P1/P2.
+- TASK-351 conserva el verificador público CUV y minimización; TASK-441 añade QR como extensión; TASK-458 conserva marcas de agua en copias derivadas. Son capas distintas y no alteran el original.
+- Fichas en parte 037; relación con TASK-148/TASK-040/TASK-085/TASK-153 registrada.
