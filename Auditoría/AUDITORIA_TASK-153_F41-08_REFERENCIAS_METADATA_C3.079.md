@@ -34,3 +34,11 @@ Revisar las lecturas de metadatos documentales entre departamentos en ACCOUNTING
 No se cambiaron roles, grants, allowlists, vigencia, revocación, política fail-closed, operaciones públicas ni esquemas. No se agregaron locks ni llamadas a USER. Los helpers independientes conservan su lock y resolución local.
 
 **Resultado:** C3.079 CERRADO. TASK-153 global permanece ABIERTA hasta completar matriz de aceptación transversal y pruebas E2E.
+
+
+## 6. Matriz CI y límites de ejecución
+- **PASS focalizado:** IMA Critical Data Operations, run `47455975622`: 109 + 14 + 11 = 134 contratos PASS; todos los pasos `node --check` y `git diff --check HEAD^ HEAD` PASS.
+- **ADVERTENCIA CI:** el workflow Critical termina FAILURE únicamente en la comprobación de diff acumulado desde C3.020 por whitespace histórico en documentos legacy de unidades anteriores. El diff del commit de esta unidad pasa; no se alteraron esos archivos.
+- **NOT RUN local:** clone/checkout local no disponible por fallo DNS; el árbol no contiene `package.json` ni entrypoint `cli/bin`. Node.js 24 y `node --test` se ejecutaron en Actions.
+
+**Verificación local:** no se pudo completar checkout por DNS; no se declara ejecución local de Node/CLI. La ausencia de `package.json` y de entrypoint `cli/bin` fue confirmada en el árbol Git no truncado.

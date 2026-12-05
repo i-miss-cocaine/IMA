@@ -23,3 +23,11 @@
 
 ## Continuidad
 C3.079 CERRADO. TASK-153 permanece ABIERTA. Siguiente: construir matriz de aceptación de los seis criterios y pruebas E2E integradas de aislamiento por servicio/flujo.
+
+
+## Advertencia adicional de CI
+- **PASS focalizado:** IMA Critical Data Operations, run `47455975622`: 109 + 14 + 11 = 134 contratos PASS; todos los pasos `node --check` y `git diff --check HEAD^ HEAD` PASS.
+- **ADVERTENCIA CI:** el workflow Critical termina FAILURE únicamente en la comprobación de diff acumulado desde C3.020 por whitespace histórico en documentos legacy de unidades anteriores. El diff del commit de esta unidad pasa; no se alteraron esos archivos.
+- **NOT RUN local:** clone/checkout local no disponible por fallo DNS; el árbol no contiene `package.json` ni entrypoint `cli/bin`. Node.js 24 y `node --test` se ejecutaron en Actions.
+
+El fallo agregado no corresponde a pruebas funcionales ni a `git diff --check HEAD^ HEAD` del cambio actual. No se limpiaron documentos legacy ajenos a la tarea.

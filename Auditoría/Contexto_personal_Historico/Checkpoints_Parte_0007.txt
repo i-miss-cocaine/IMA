@@ -150,6 +150,9 @@ TASK-153 / F41-08 — reutilización del contexto en referencias documentales AC
 - PASS: 16 `node --check`.
 - PASS: `git diff --check HEAD^ HEAD`.
 - PASS: 8 verificaciones focalizadas V8 y contratos negativos de referencia local.
+- PASS focalizado: IMA Critical Data Operations run `47455975622`: 134/134 contratos y pasos Node/diff del commit PASS.
+- ADVERTENCIA: workflow Critical FAILURE solo por diff acumulado desde C3.020 con whitespace histórico legacy; diff del commit actual PASS.
+- NOT RUN local: checkout por DNS; sin `package.json` ni CLI independiente. Node.js 24/Node --test se ejecutaron en Actions.
 - NOT RUN: beta real Apps Script/Sheets/Drive.
 
 ## 4. Estado y continuidad
