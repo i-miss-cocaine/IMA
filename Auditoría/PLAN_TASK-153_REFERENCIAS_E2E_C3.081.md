@@ -32,3 +32,8 @@ Demostrar dentro de ACADEMIC y ACCOUNTING el ciclo grant → lectura de metadata
 ## Restricciones de alcance
 
 No cambiar los esquemas de grants, ownership, roles o permisos ni debilitar guards para facilitar los tests. USER no se usa como autoridad interservicio; cualquier retiro del endpoint heredado requiere una tarea separada. No usar stubs para reemplazar la decisión de ownership o autorización que se pretende verificar. Si una parte no puede atravesar un endpoint público por diseño, documentar el límite y ejecutar el consumidor real con el contexto verificado del router.
+
+
+## Resultado
+
+**CERRADO C3.081.** E2E local terminado para ACADEMIC y ACCOUNTING, incluidos negativos de política estricta, campo/documento fuera de allowlist y revocación. GitHub Actions `47458455608`: 1,446 PASS / 0 FAIL; `node --check` y `git diff --check` PASS. Ejecución local y beta real: NOT RUN. Siguiente tarea elegible: TASK-153 criterio 2, aislamiento de IDs cruzados de estudiante/departamento en TASK y EXAM mediante `doPost` y funciones reales de lectura/mutación.

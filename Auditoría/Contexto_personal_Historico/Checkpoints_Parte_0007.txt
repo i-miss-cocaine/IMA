@@ -187,3 +187,33 @@ TASK-153 / F41-08 — eliminación de revalidación local redundante en administ
 
 ## 4. Estado y continuidad
 C3.080 CERRADO. TASK-153 global sigue ABIERTA. Siguiente: C3.081 — matriz de aceptación y pruebas E2E de entrada pública.
+
+
+# Checkpoint C3.081 — IMA-ITER-20261205-001
+
+**Fecha:** 2026-12-05  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `a8fe449d2e403dad37070713fba83449afd03326`  
+**HEAD de salida verificado:** `e354b744b666f09eb8e7fcbccaf77b8b72bc0069`  
+**Commit de implementación E2E:** `e354b744b666f09eb8e7fcbccaf77b8b72bc0069`
+
+## 1. Unidad ejecutada
+TASK-153 criterio 4 — ciclo local de referencias documentales ACADEMIC/ACCOUNTING. Auditoría: `Auditoría/AUDITORIA_TASK-153_REFERENCIAS_E2E_C3.081.md`. Plan: `Auditoría/PLAN_TASK-153_REFERENCIAS_E2E_C3.081.md`.
+
+## 2. Implementación
+- Nueva suite `tests/e2e/department-reference-lifecycle.e2e.test.js`.
+- Ejecuta `setDepartmentReferencePolicy`, `createDepartmentReferenceGrant`, `getStudentDocuments`/`getEmployeeDocuments` y `revokeDepartmentReferenceGrant` por los `doPost` reales.
+- Usa las funciones productivas locales de ownership, validación de grant, allowlists, vigencia, permisos documentales, auditoría y revocación.
+- Verifica política estricta predeterminada, lectura autorizada con metadata allowlisted, campo y documento fuera de allowlist, revocación inmediata y lectura posterior denegada.
+- Verifica que no se invoca USER ni Drive en lectura de metadata y que no se filtran títulos, URLs/IDs de archivo ni observaciones privadas.
+- No se modificó lógica productiva ACADEMIC/ACCOUNTING: el ciclo local pasó con sus reglas actuales. USER como autoridad interservicio queda excluido conforme a NDASC 1.8 §17.8.
+- Commit de implementación E2E: `e354b744b666f09eb8e7fcbccaf77b8b72bc0069`.
+
+## 3. Pruebas y evidencia
+- PASS: GitHub Actions `47458455608`, HEAD `e354b744b666f09eb8e7fcbccaf77b8b72bc0069`; Node.js runner: 1,446 PASS / 0 FAIL.
+- PASS: `node --check` de servicios backend y scripts frontend configurados en el workflow.
+- PASS: `git diff --check HEAD^ HEAD`.
+- NOT RUN: Node/CLI local. NOT RUN: Apps Script desplegado, Sheets/Drive reales, pruebas de navegador ni datos productivos.
+
+## 4. Estado y continuidad
+C3.081 CERRADO. TASK-153 global permanece ABIERTA. Siguiente: criterio 2 — TASK/EXAM, probar IDs cruzados de estudiante/departamento por `doPost` y funciones reales de lectura/mutación, con negativos y no filtración.

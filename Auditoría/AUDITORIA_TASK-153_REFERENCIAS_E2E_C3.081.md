@@ -36,3 +36,16 @@ La brecha verificada es de integración y aceptación. Implementar una suite E2E
 - USER queda excluido como autoridad interservicio conforme a NDASC 1.8 §17.8; los helpers locales no deben ejecutar `UrlFetchApp` ni depender de USER.
 - La suite usa los `doPost` reales para policy/grant/revoke y los consumidores reales `getStudentDocuments` y `getEmployeeDocuments`. La decisión de ownership/grant/allowlist/revocación no está stubbeada.
 - La denegación inicial de scope y el permiso documental estándar son fixtures de frontera; la decisión local de referencia permanece productiva.
+
+
+## Resultado de ejecución C3.081
+
+- PASS: `tests/e2e/department-reference-lifecycle.e2e.test.js` ejecuta el ciclo grant → metadata allowlisted → revoke → lectura denegada en ACADEMIC y ACCOUNTING mediante sus `doPost` reales y consumidores documentales reales.
+- PASS: incluye denegación por política estricta predeterminada, campo fuera de allowlist, documento fuera de allowlist y lectura posterior a revocación.
+- PASS: la lógica productiva local de ownership, concesión, vigencia, allowlist, permisos documentales, auditoría y revocación se ejecuta sin sustituirla por stubs.
+- PASS: la suite comprueba ausencia de llamadas a USER y a Drive durante lectura de metadata, y ausencia de títulos, URLs/IDs de archivo y observaciones privadas en la respuesta.
+- PASS: GitHub Actions `47458455608`, HEAD `e354b744b666f09eb8e7fcbccaf77b8b72bc0069`: 1,446 pruebas Node PASS / 0 FAIL; `node --check` y `git diff --check` PASS.
+- NOT RUN: Node/CLI local; la ejecución se realizó en el runner de GitHub Actions. NOT RUN: beta desplegada Apps Script/Sheets/Drive.
+- Sin cambios a la lógica productiva ACADEMIC/ACCOUNTING: el flujo local pasó con sus reglas actuales. USER como autoridad interservicio queda excluido conforme a NDASC 1.8 §17.8.
+
+**Estado:** C3.081 CERRADO. TASK-153 global permanece ABIERTA.
