@@ -81,3 +81,12 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - GitHub Actions 47456130183: 1,438/1,438 contratos PASS; 16 node --check PASS; git diff-check PASS.
 - Beta real Apps Script/Sheets/Drive: NOT RUN.
 - **Siguiente:** matriz de aceptación de los seis criterios y pruebas E2E integradas por servicio/flujo. TASK-153 permanece ABIERTA.
+
+
+### Cierre C3.080 — TASK-153 / F41-08
+- Eliminada revalidación redundante de identidad/scope/permiso en administración de referencias ACADEMIC/ACCOUNTING; contexto validado una sola vez dentro del lock.
+- ACADEMIC reutiliza autorización cacheada; ACCOUNTING conserva identidad cacheada.
+- Developer Service Registry 47457318298: 1,444/1,444 Node contracts + E2E PASS; 16 node --check y diff-check PASS.
+- Critical Data Operations 47455975622: 134/134 contratos PASS; warning de diff acumulado por whitespace legacy anterior.
+- Beta real Apps Script/Sheets/Drive: NOT RUN.
+- **Siguiente:** C3.081 matriz de seis criterios y E2E por endpoint. TASK-153 permanece ABIERTA.

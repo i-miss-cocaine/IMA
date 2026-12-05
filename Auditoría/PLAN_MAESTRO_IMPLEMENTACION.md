@@ -135,3 +135,12 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Beta real Apps Script/Sheets/Drive NOT RUN.
 - C3.079 CERRADO; TASK-153 global permanece ABIERTA.
 - Siguiente: matriz de seis criterios y pruebas E2E integradas de aislamiento por servicio/flujo.
+
+
+## Avance TASK-153 / F41-08 — C3.080
+- Eliminadas revalidaciones locales redundantes en ACADEMIC/ACCOUNTING; no quedan llamadas/definiciones a `revalidateLocalDepartmentReferenceAdmin_`.
+- Las operaciones mutantes reutilizan el contexto admin dentro del mismo ScriptLock; ACADEMIC aprovecha cache del router, ACCOUNTING mantiene identidad cacheada.
+- Developer Service Registry 47457318298: 1,444 Node contracts + E2E PASS; 16 node --check y diff-check PASS.
+- Critical Data Operations 47455975622: 134/134 contratos PASS; warning separado por whitespace histórico del diff acumulado.
+- C3.080 CERRADO; TASK-153 global permanece ABIERTA.
+- Siguiente: C3.081 — matriz de seis criterios y E2E de entrada pública.

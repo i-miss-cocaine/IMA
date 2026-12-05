@@ -24,3 +24,15 @@ Eliminar las revalidaciones redundantes de identidad/scope/permiso en la adminis
 
 ## Resultado
 Pendiente de implementación y pruebas. TASK-153 global permanece abierta.
+
+
+## Resultado ejecutado — C3.080
+- PASS: no quedan definiciones ni llamadas a `revalidateLocalDepartmentReferenceAdmin_`.
+- PASS: las cuatro operaciones de administración de referencias usan el mismo contexto `admin` dentro del lock, sin revalidación redundante.
+- PASS: ACADEMIC reutiliza autorización cacheada del router y mantiene fallback dinámico cuando no existe contexto.
+- PASS: ACCOUNTING conserva identidad cacheada; los contratos prueban una sola verificación.
+- PASS: Developer Service Registry 47457318298; Node contracts + E2E, 1,444/1,444 PASS, 16 node --check y diff-check SUCCESS.
+- PASS focalizado: Critical Data Operations 47455975622, 134/134 contratos; warning separado por whitespace histórico acumulado desde C3.020.
+- NOT RUN: beta real Apps Script/Sheets/Drive.
+
+C3.080 CERRADO. Siguiente: C3.081 — matriz de seis criterios y E2E de entrada pública para USER, ACADEMIC, ACCOUNTING, TASK y EXAM.

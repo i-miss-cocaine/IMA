@@ -27,3 +27,17 @@ No se relajan roles, grants, allowlists, expiración, revocación, ownership, au
 
 ## 5. Estado
 Auditoría completada. Implementación pendiente. TASK-153 global permanece abierta.
+
+
+## 6. Implementación y verificación — C3.080
+- Commit funcional: `5dae4ebfee907c792b6c4cb1b429176c042f4bfc`.
+- Se eliminó `revalidateLocalDepartmentReferenceAdmin_` en ACADEMIC y ACCOUNTING; las cuatro operaciones mutantes reutilizan el objeto `admin` validado una sola vez después de adquirir su ScriptLock.
+- ACADEMIC conserva el contexto del router y reutiliza `getCachedRequestAuthorization_`; solo realiza el chequeo dinámico cuando no hay autorización cacheada.
+- ACCOUNTING deja de eliminar `__imaVerifiedAccountingIdentity`; no invalida el contexto previo para volver a verificarlo dentro de la misma operación.
+- Los contratos de gestión verifican una sola identidad/permiso y que la denegación inicial no modifique grants ni políticas.
+- **PASS:** Developer Service Registry run `47457318298`; Node contracts + E2E, 1,444 PASS / 0 FAIL; 16 node --check y diff-check SUCCESS.
+- **PASS focalizado:** IMA Critical Data Operations run `47455975622`: 134/134 contratos y pasos Node/diff del commit PASS.
+- **ADVERTENCIA CI:** el workflow Critical termina FAILURE únicamente en el diff acumulado desde C3.020 por whitespace histórico en documentos legacy previos; el diff del commit actual pasa y no se alteraron esos archivos.
+- **NOT RUN:** beta real Apps Script/Sheets/Drive.
+
+**Resultado:** C3.080 CERRADO. TASK-153 global permanece ABIERTA.
