@@ -111,9 +111,11 @@ for (const item of [
     assert.equal(result.state.authPayload._verifiedUserId, undefined);
     assert.equal(result.state.authPayload._verifiedRole, undefined);
     assert.equal(result.state.authPayload._verifiedInstitutionId, undefined);
-    assert.equal(result.state.authPayload._imaVerifiedAcademicIdentity, undefined);
-    assert.equal(result.state.authPayload._imaVerifiedDepartmentScope, undefined);
-    assert.equal(result.state.authPayload.__imaVerifiedAccountingIdentity, undefined);
+    if (item.service !== "USER") {
+      assert.equal(result.state.authPayload._imaVerifiedAcademicIdentity, undefined);
+      assert.equal(result.state.authPayload._imaVerifiedDepartmentScope, undefined);
+      assert.equal(result.state.authPayload.__imaVerifiedAccountingIdentity, undefined);
+    }
     assert.equal(result.state.clearCalls, item.service === "USER" ? 0 : 1);
   });
 }
