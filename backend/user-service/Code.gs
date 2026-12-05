@@ -18710,7 +18710,6 @@ function assertRecordOwnership(payload, resourceType, resourceId, operation) {
  * verificados por el servidor. No lee ni escribe hojas y no sustituye RBAC,
  * autorización estándar del recurso ni persistencia del evento de auditoría.
  */
-const RESOURCE_OWNERSHIP_HEADERS_ = ["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status", "RegisteredBy", "CreatedAt", "UpdatedAt"];
 const DEPARTMENT_REFERENCE_POLICY_KEY_ = "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL";
 const DEPARTMENT_REFERENCE_POLICY_STRICT_ = "BLOQUEO_TOTAL_CROSS_DEPARTAMENTO";
 const DEPARTMENT_REFERENCE_POLICY_READ_ONLY_ = "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL";
@@ -19410,7 +19409,7 @@ function registerResourceOwnership(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getOrCreateSheet(ss, "ResourceOwnership");
     if (sheet.getLastRow() === 0) {
-      sheet.appendRow(RESOURCE_OWNERSHIP_HEADERS_);
+      sheet.appendRow(["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status", "RegisteredBy", "CreatedAt", "UpdatedAt"]);
     }
     lock = LockService.getScriptLock();
     if (!lock.tryLock(5000)) return { status: "error", code: "RESOURCE_OWNERSHIP_LOCK_TIMEOUT" };
