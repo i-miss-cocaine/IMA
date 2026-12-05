@@ -39,6 +39,8 @@
 | [Parte 031](PLAN_MAESTRO_CICLO4_PARTE_031.md) | C4-003: TASK-335/353/393 motor OCR unificado; TASK-448 editor PDF relacionado e independiente |
 | [Parte 032](PLAN_MAESTRO_CICLO4_PARTE_032.md) | C4-003: TASK-297/TASK-313/TASK-472, cobertura de firma y legajo documental sin fusiones indebidas |
 | [Parte 033](PLAN_MAESTRO_CICLO4_PARTE_033.md) | C4-003: continuidad y resumen de consolidaciones; siguiente bloque Secretaría |
+| [Parte 034](PLAN_MAESTRO_CICLO4_PARTE_034.md) | C4-003: TASK-108 outbox documental y TASK-227 contrato/eventos de notificación, complementarios |
+| [Parte 035](PLAN_MAESTRO_CICLO4_PARTE_035.md) | C4-003: TASK-316 idempotencia/preferencias y consumidores F34-TASK06/F10-TASK12 |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
