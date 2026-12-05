@@ -1,0 +1,49 @@
+# Plan Maestro IMA — Ciclo 4, parte activa 013
+**Tarea:** C4-003 — deduplicación semántica y reconciliación global de tareas.  
+**Estado:** EN EJECUCIÓN · **Fecha:** 2026-12-05 · **Norma:** NDASC 1.11.
+
+## 1. Requisito y alcance
+Comparar IDs, títulos, objetivos, criterios, dependencias y comportamiento de las tareas del Plan Maestro, los siete backlogs departamentales y los hallazgos migrados. Unificar solo duplicados reales. Preservar requisitos técnicos, procedencia, aliases, estados históricos y relaciones. No eliminar IDs ni tareas distintas por similitud textual.
+
+## 2. Investigación de referencia aplicada
+La tarea es de gobierno de backlog, no una función académica/contable de usuario; por ello la investigación aplicable es de gestión de trabajo:
+- GitHub Issues permite marcar un issue como duplicado vinculándolo a un issue canónico; la acción queda en la línea de tiempo y puede deshacerse. Sus estados distinguen Backlog, Todo, In progress, Done y Duplicate.
+- Jira distingue relaciones duplicates/is duplicated by, blocks/is blocked by, relates to y clones; requiere permiso Link Issues. La documentación también advierte que importaciones repetidas pueden crear enlaces duplicados.
+- Decisión IMA: conservar el ID canónico y los IDs históricos como aliases; registrar relación DUPLICATE_OF solo tras comparación semántica; distinguir RELATED_TO y BLOCKED_BY de duplicados; conservar historia y poder revertir la clasificación. Nunca borrar tareas ni mezclar requisitos antes de validar.
+Fuentes:
+- https://docs.github.com/en/issues/tracking-your-work-with-issues/administering-issues/marking-issues-or-pull-requests-as-a-duplicate
+- https://docs.github.com/en/issues/tracking-your-work-with-issues/learning-about-issues/about-issue-statuses
+- https://confluence.atlassian.com/jiracore/linking-issues-1528304081.html
+- https://support.atlassian.com/jira/kb/how-to-clear-duplicate-issue-links-or-issues-in-epic-in-jira/
+
+## 3. Auditoría integrada única — fuentes actuales
+- Plan Maestro histórico: 71 partes; longitud agregada aproximada 1.16M caracteres; conteo histórico documentado 1,351 IDs únicos. Los checks de completado fueron retirados; cero marcas activas de completado en el índice y partes Ciclo 4, y cero marcas en las 71 partes históricas tras normalizar cuatro referencias narrativas.
+- Backlogs departamentales: siete fuentes, con archivos legacy segmentados: Contabilidad 30 partes/477,638 caracteres; Dirección 36/561,185; Docente 23/363,616; Estudiante 3/38,219; Otros 103 partes en snapshot original más índices/adendas; Padre 4/48,465; Secretaría 49/776,789. Los índices no contienen las tareas completas; la comparación requiere leer las partes legacy.
+- Registro histórico de auditoría migrado: siete partes, 114,701 caracteres, 100 encabezados de tarea/seguimiento y 92 IDs únicos. Los IDs repetidos más frecuentes son seguimientos cronológicos de una misma tarea.
+- Duplicado confirmado: dos encabezados AUD-NG-393 describían el mismo objetivo; consolidados en un registro canónico PM-HIST-003 con discrepancias históricas preservadas.
+- TASK-685 apareció como definición inicial más ampliaciones AUD-NG-371/372/373; unificado en una tarea con requisitos combinados.
+- TASK-637, TASK-636, TASK-638, TASK-678, TASK-153 y TASK-502 se repiten como seguimientos; no se cuentan como duplicados sin encontrar dos definiciones independientes.
+- 50 informes AUDITORIA_* están clasificados en parte 011; 13 informes TASK-153 mapeados, dos AUD-NG-393 consolidados, uno EXAM mapeado y 34 PROC-IMA-001 clasificados como migración documental.
+- C3.075 reportó 1,351 IDs únicos en el Plan Maestro, 689 en backlogs actuales, 671 faltantes de Otros localizados en snapshot, nueve IDs actuales no indexados y diez legacy-only. Son cifras históricas que deben revalidarse contra los 248 segmentos de backlog; no son un conteo actual verificado.
+- **Brecha de auditoría:** todavía no se han parseado y comparado semánticamente las 248 partes departamentales contra las 71 partes del Plan Maestro. Por tanto, no se declara completada la deduplicación global ni se afirma que no existan más duplicados.
+
+## 4. Plan de implementación inmediato
+1. Crear inventario de fuentes y segmentos con ruta, SHA, longitud, área y rango de IDs.
+2. Extraer cada ID y bloque de tarea de las 71 partes del Plan Maestro y 248 partes departamentales; conservar el texto original para comparación.
+3. Normalizar títulos/objetivos/requisitos/criterios sin alterar el original.
+4. Comparar por ID y por semántica: duplicado exacto, duplicado parcial/solapamiento, relacionado, dependencia o independiente.
+5. Para duplicados, seleccionar ID canónico, unir todos los requisitos y criterios, conservar IDs fuente como aliases y registrar la procedencia. Para solapamientos, dividir el alcance sin perder requisitos.
+6. Migrar tareas nuevas a partes oficiales del Plan Maestro; no crear backlogs paralelos.
+7. Verificar que cada ID de origen tenga un destino; reconciliar los conteos y explicar diferencias.
+8. Solo después de validar el mapa, retirar los registros redundantes. No eliminar snapshots fuente únicos hasta demostrar que sus requisitos y evidencias están preservados.
+
+## 5. Formato uniforme y criterios de aceptación
+Cada tarea final tendrá: ID canónico/aliases; título; área/módulo; objetivo; requisitos funcionales; requisitos técnicos; seguridad/privacidad/integridad; alcance/exclusiones; dependencias tipadas; investigación/referencias; archivos/componentes; criterios numerados; pruebas local/CI/beta; prioridad/orden; estado Ciclo 4; evidencia/commit/checkpoint; siguiente tarea.
+- Cada ID de origen se vincula a una tarea canónica o a un registro histórico no ejecutable con justificación.
+- Ningún requisito, criterio, dependencia o restricción desaparece en una fusión.
+- Duplicados exactos y parciales se clasifican por separado; relaciones no duplicadas se preservan.
+- Conteos reconciliados por área y globalmente.
+- Ninguna tarea del Plan Maestro tiene marca de completado heredada; cierre nuevo exige evidencia bajo NDASC 1.11.
+- No se elimina ninguna fuente hasta validar todos sus destinos.
+
+**Resultado:** auditoría integrada única cerrada; implementación del inventario y reconciliación iniciada. No se repetirá auditoría general; solo revisión acotada si aparece evidencia nueva de riesgo material.
