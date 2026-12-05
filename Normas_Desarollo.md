@@ -1,13 +1,13 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.10  
+**Versión:** 1.11  
 **Vigencia:** 2026-12-05  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
 **Rama base:** `NG_beta_0.0.0.1` (solo lectura)
 
 ## 1. Autoridad normativa
-Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.10.
+Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.11.
 
 ## 2. Ciclo obligatorio de implementación por tarea
 El orden es obligatorio y no puede invertirse ni omitirse:
