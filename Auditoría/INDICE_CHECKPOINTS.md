@@ -15,7 +15,6 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 
 
 
-| C3.066 | IMA-ITER-20261204-059 | PROC-IMA-001 Fase C-15: backlog de Contabilidad preservado en segmentos exactos | Cerrado / Dirección siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0005.txt |
 | C3.067 | IMA-ITER-20261204-060 | PROC-IMA-001 Fase C-16: backlog de Dirección preservado en 36 segmentos; rollover a checkpoint Parte_0006 | Cerrado / Docente siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.068 | IMA-ITER-20261204-061 | PROC-IMA-001 Fase C-17: backlog de Docente preservado en 23 segmentos exactos | Cerrado / Estudiante siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.069 | IMA-ITER-20261204-062 | PROC-IMA-001 Fase C-18: backlog de Estudiante preservado en segmentos exactos | Cerrado / Padre siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
@@ -25,3 +24,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.04
 | C3.073 | IMA-ITER-20261204-066 | PROC-IMA-001: verificación global PASS, 909 documentos textuales bajo 20,000 caracteres; tarea cerrada | Cerrado / TASK-153 global siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.074 | IMA-ITER-20261204-067 | AUD-NG-393: snapshot original Otros recuperado en 102 segmentos; conciliación de 11 casos pendiente | Parcial / Plan Maestro y otros backlogs siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.075 | IMA-ITER-20261204-068 | AUD-NG-393: 671 IDs Otros localizados; 9 IDs actuales preservados; Docente sin faltantes | Parcial / diferencia histórica de conteo pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
+| C3.076 | IMA-ITER-20261204-069 | AUD-NG-393: conciliación de 1,351 IDs; 671 recuperables, nueve actuales, diez legacy-only; cierre P0 | Cerrado / TASK-153 F41-08 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |

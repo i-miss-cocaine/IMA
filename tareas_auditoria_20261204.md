@@ -46,3 +46,12 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Nueve IDs actuales no indexados:** `TASK-685`–`TASK-693`, con bloques completos preservados en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
 - **Legado:** 11 IDs históricos fuera del Plan Maestro permanecen archivados; `AUD-NG-254` y `AUD-NG-393` están en el snapshot actual y no en el original C1.277.
 - **Pendiente para cerrar:** explicar la diferencia entre 1,346 (resumen inicial), 1,350 (C1.964) y 1,351 (tabla vigente), y localizar la evidencia de recuperación del faltante Docente.
+
+
+### Cierre C3.076 — AUD-NG-393
+- **Estado:** CERRADA tras conciliación de la tabla vigente y siete backlogs actuales/originales.
+- **Evidencia:** 1,351 IDs en Plan Maestro; 689 IDs actuales; 671 faltantes de Otros con bloques originales localizables; nueve IDs actuales TASK-685…TASK-693 preservados; diez legacy-only archivados; reasignación TAREA-F4-P1-07 a Dirección; Docente 129/129.
+- **Conteos:** 1,346 es la intersección del snapshot original; 1,350 no se reproduce; 1,351 es el conteo vigente.
+- **Limitación:** no se localizó commit de recuperación para el faltante Docente histórico; no se afirma una trazabilidad inexistente.
+- **Checkpoint:** C3.076.
+- **Siguiente:** TASK-153 / F41-08, PM-01/P0/orden 1; auditar getNews, getIdempotencyPayloadSignature y el flujo de justificaciones de ausencia.

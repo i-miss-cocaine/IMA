@@ -39,3 +39,31 @@ AUD-NG-393 — conciliación de IDs y preservación de bloques completos. Audito
 
 ## Estado
 AUD-NG-393 permanece ABIERTA por la conciliación de conteo y trazabilidad. No se modificaron requisitos ni estados de tareas.
+
+
+# Checkpoint C3.076 — IMA-ITER-20261204-069
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `89111e230ddd4a25fb48c4a4fc20a6bb4fe83136`  
+**HEAD de salida:** `0a26e24bba1345c108211d6a9edbe1f24b306b44`
+
+## 1. Unidad ejecutada
+AUD-NG-393 P0 — cierre de conciliación del backlog. Auditoría: `Auditoría/AUDITORIA_AUD-NG-393_CIERRE_C3.076.md`. Plan: `Auditoría/PLAN_AUD-NG-393_CIERRE_C3.076.md`.
+
+## 2. Evidencia consolidada
+- Plan Maestro vigente: 1,351 IDs únicos.
+- Siete backlogs actuales: 689 IDs; intersección 680; 671 faltantes asignados a Otros; nueve IDs actuales TASK-685…TASK-693 preservados en adenda.
+- Siete backlogs originales C1.277: 1,356 IDs; intersección con Plan Maestro 1,346; cinco IDs posteriores del Plan Maestro; diez IDs legacy-only.
+- TAREA-F4-P1-07 reasignada a Dirección; no es faltante global.
+- Docente 129/129 en original y actual. El supuesto faltante histórico no se reproduce.
+- Los 671 bloques tienen origen íntegro localizable y crosswalk; no se promueven automáticamente los diez IDs legacy-only.
+
+## 3. Pruebas y límites
+- PASS: reconciliación y clasificación de IDs según los snapshots y crosswalks preservados.
+- PASS: diferencias 1,346/1,350/1,351 explicadas; 1,350 no se reproduce en la tabla vigente.
+- NOT RUN: Node.js, CLI y GitHub Actions; unidad de conciliación documental.
+- La trazabilidad de la supuesta recuperación Docente no se demuestra; se registra como hallazgo histórico no confirmado, sin inventar un commit.
+
+## 4. Estado y continuidad
+AUD-NG-393 CERRADA. No se modificaron los bloques originales ni estados de tareas. Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; subalcance pendiente: `getNews`, `getIdempotencyPayloadSignature` y duplicados del flujo de justificaciones.
