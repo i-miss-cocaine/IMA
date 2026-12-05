@@ -66,3 +66,35 @@ Plan: `Auditoría/PLAN_TASK-153_ACCOUNTING_SECURE_DOWNLOADS_C3.086.md`.
 
 ## 4. Estado y continuidad
 C3.086 CERRADO para descargas ACCOUNTING. TASK-153 criterio 5: TASK, ACADEMIC y ACCOUNTING E2E PASS; USER pendiente. Siguiente: USER adjuntos administrativos y firma avanzada por doPost.
+
+
+# Checkpoint C3.087 — IMA-ITER-20261205-007
+
+**Fecha:** 2026-12-05  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1  
+**HEAD de entrada:** 7812f3b22cee629c425df76da72a02cc52c50a0c  
+**HEAD de verificación de implementación:** 5a1b23115cf7eacef6f669c4fe9dbd0427519a6d  
+**Commits principales:** a9df0cd67c203d57f3a4fecfee93f2441f2368e1, dab947edb0b2d07a5927d01bbb11e671b27e80f9, 1c4f11a6494446f977cc39c02484da39ad07d6b4, 104858cad83fc9af346ed9d1651df72f63e2d480, cfb5d6cb0f1fed1e24cccd76b85b18a4dc317426, 5a1b23115cf7eacef6f669c4fe9dbd0427519a6d  
+**Auditoría:** Auditoría/AUDITORIA_TASK-153_USER_ATTACHMENTS_SIGNATURE_C3.087.md  
+**Plan:** Auditoría/PLAN_TASK-153_USER_ATTACHMENTS_SIGNATURE_C3.087.md
+
+## 1. Tarea ejecutada
+TASK-153 criterio 5 — USER adjuntos administrativos, registro de firma y solicitud de firma avanzada por doPost.
+
+## 2. Implementación
+- getAdministrativeRequestAttachment exige una única coincidencia de SolicitudID; duplicados fallan cerrados antes de leer Drive.
+- En la ruta doPost, el handler reutiliza __imaRouteAuthorizedAction que el router escribe tras validar permiso; el marcador entrante del cliente se limpia antes del preflight. Llamadas directas al handler sin marcador conservan su validación.
+- registerDocumentSignature y createAdvancedSignatureRequest reutilizan la identidad/permiso del límite de request; eliminada la segunda autenticación post-lock conforme a NDASC §4.
+- Se conservan ScriptLock, scope/ownership documental, signer scope, permisos documentales, proveedor, privacidad, validación PDF, versión/hash, relectura del archivo y escrituras atómicas.
+
+## 3. Verificaciones
+- PASS: GitHub Actions Developer Service Registry 47462589326, SHA 5a1b23115cf7eacef6f669c4fe9dbd0427519a6d.
+- PASS: 1,487 tests / 0 fail.
+- PASS: 16/16 node --check y git diff --check HEAD^ HEAD.
+- FAIL: IMA Critical Data Operations Contracts 47462589388, solo git diff --check 3579be5157743a27101bbb214dc543f22040d764...HEAD por whitespace histórico en documentos de auditoría anteriores y no modificados por C3.087. Sus contratos seleccionados, sintaxis y diff-check del commit pasan.
+- Node CLI local: NOT RUN; CI remoto Node.js 24.22.3.
+- Apps Script/Sheets/Drive reales, navegador y beta: NOT RUN.
+
+## 4. Estado y continuidad
+C3.087 CERRADO para USER attachments/signature. TASK-153 criterio 5 permanece PARCIAL por USER departmental delivery E2E pendiente. Siguiente tarea elegible: C3.088 — USER departmental document delivery por doPost (registro, outbox, apertura, reintento y revocación).

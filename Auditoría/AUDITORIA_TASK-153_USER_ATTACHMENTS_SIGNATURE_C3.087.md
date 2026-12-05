@@ -35,3 +35,16 @@ La cobertura existente protege el helper de ownership, pero no demuestra la ruta
 ## Límites
 
 No se modifican en esta unidad los flujos de registro/revocación/despacho de entregas departamentales; su revalidación de permiso y notificación requiere unidad separada. Apps Script/Drive reales quedan NOT RUN.
+
+
+## Resultado C3.087
+- E2E por doPost real: getAdministrativeRequestAttachment, registerDocumentSignature y createAdvancedSignatureRequest.
+- getAdministrativeRequestAttachment ahora exige una única fila para SolicitudID; IDs duplicados fallan cerrados antes de Drive. En la ruta pública reutiliza el permiso ya validado por doPost mediante __imaRouteAuthorizedAction; la llamada directa al handler conserva su propia validación. doPost elimina el marcador recibido del cliente antes del preflight, por lo que no puede falsificarse.
+- registerDocumentSignature y createAdvancedSignatureRequest reutilizan identidad/permiso verificados en el límite; se elimina revalidación duplicada post-lock conforme a NDASC §4. Se mantienen bajo lock scope/ownership documental, signer scope, proveedor, versión/hash, privacidad, relectura de bytes y escrituras.
+- E2E cubre solicitante legítimo, gestión administrativa, marcador falsificado, fallback de handler directo, SolicitudID ambiguo, archivo privado, PDF/hash, firma institucional, firma avanzada y denegación cross-department antes de leer Drive.
+- El harness ejecuta la validación PDF y SHA-256 productivas; fija adaptadores de identidad/RBAC, ownership/signer scope, proveedor, idempotencia y Apps Script. Los contratos unitarios siguen cubriendo las reglas de permisos/ownership subyacentes.
+- PASS: GitHub Actions Developer Service Registry 47462589326, SHA 5a1b23115cf7eacef6f669c4fe9dbd0427519a6d.
+- PASS: 1,487 tests / 0 fail; 16/16 node --check; git diff --check HEAD^ HEAD.
+- FAIL: IMA Critical Data Operations Contracts 47462589388, exclusivamente en diff-check desde C3.020 por trailing whitespace histórico en documentos AUD-NG-393 y otros archivos de auditoría anteriores a C3.087. Las pruebas de contrato seleccionadas, sintaxis y diff-check del commit pasan. No se alteraron archivos ajenos para ocultar ese hallazgo.
+- Node CLI local: NOT RUN; suite remota en GitHub Actions Node.js 24.22.3. Apps Script/Drive/Sheets reales, navegador y beta: NOT RUN.
+- C3.087 CERRADO para adjuntos administrativos y firma USER. TASK-153 criterio 5 permanece PARCIAL: USER departmental delivery E2E pendiente.

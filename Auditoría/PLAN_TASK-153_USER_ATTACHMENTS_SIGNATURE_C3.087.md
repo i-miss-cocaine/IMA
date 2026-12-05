@@ -32,3 +32,13 @@ Completar el recorrido público E2E de adjuntos y firmas USER, y corregir la dob
 ## Restricciones
 
 No hacer públicos archivos, no cambiar ACL, no relajar ownership, no eliminar relectura del archivo durante firma, no tocar flujos de notificación/entrega fuera del alcance.
+
+
+## Resultado y cierre C3.087
+- Implementados los tres recorridos USER por doPost real: adjunto administrativo, registro de firma y solicitud de firma avanzada.
+- Reutilización de autorización de ruta para adjunto administrativo; llamada directa al handler mantiene fallback de permiso. SolicitudID ambiguo falla cerrado antes de Drive.
+- Firma manual y avanzada: una identidad/permiso por solicitud; ScriptLock, ownership/scope, signer scope, hash, versión, archivo privado y relectura de bytes permanecen.
+- GitHub Actions Developer Service Registry 47462589326: 1,487 PASS / 0 FAIL; 16 comprobaciones de sintaxis y diff-check PASS.
+- IMA Critical Data Operations Contracts 47462589388: FAIL solo en diff-scoped desde C3.020 por whitespace histórico en documentos no modificados; todos sus tests seleccionados, syntax checks y diff-check HEAD^ HEAD PASS.
+- CLI local, Apps Script/Drive/Sheets reales y beta: NOT RUN.
+- Siguiente tarea elegible C3.088: USER departmental document delivery E2E (registro, outbox, apertura por destinatario, reintento y revocación).
