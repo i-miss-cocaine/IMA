@@ -3655,6 +3655,6 @@ function getSubmissionDocumentPreviewUrl(payload) {
       previewUrl:"https://drive.google.com/file/d/"+fileId+"/preview",downloadUrl:"https://drive.google.com/uc?export=download&id="+fileId};
   } catch (error) {
     Logger.log("Error en getSubmissionDocumentPreviewUrl: "+error.message);
-    return {status:"error",message:"Error al generar URL de previsualización: "+error.message};
+    return {status:"error",code:"DOCUMENT_PREVIEW_UNAVAILABLE",message:"Archivo no disponible."};
   }
 }

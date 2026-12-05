@@ -163,6 +163,24 @@ test("TASK falla cerrado si Drive no permite verificar el estado de sharing", ()
   assert.equal("previewUrl" in result, false);
 });
 
+test("TASK no expone errores internos de Drive al construir el preview", () => {
+  const h = makeHarness({ file: {
+    isTrashed: () => false,
+    getSharingAccess: () => "PRIVATE",
+    getMimeType: () => { throw new Error("Drive denied FILE-A private document"); },
+    getName: () => "secreto.pdf",
+    getSize: () => 1024
+  } });
+  const result = call(h);
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "DOCUMENT_PREVIEW_UNAVAILABLE");
+  assert.equal("previewUrl" in result, false);
+  assert.equal("downloadUrl" in result, false);
+  assert.equal(JSON.stringify(result).includes("FILE-A"), false);
+  assert.equal(JSON.stringify(result).includes("Drive denied"), false);
+  assert.equal(JSON.stringify(result).includes("secreto.pdf"), false);
+});
+
 test("TASK no abre Drive si la entrega pertenece a otro estudiante", () => {
   const deliveries = [
     ["EntregaID", "TareaID", "EstudianteID", "Fecha", "FileID", "Calificacion", "Estado", "Comentario", "MimeType"],
