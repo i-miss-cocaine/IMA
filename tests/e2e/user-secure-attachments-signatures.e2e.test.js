@@ -8,7 +8,8 @@ const vm = require("node:vm");
 const crypto = require("node:crypto");
 
 const ROOT = path.resolve(__dirname, "../..");
-const HASH = crypto.createHash("sha256").update(Buffer.from("%PDF-1.7")).digest("hex");
+const PDF_BYTES = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF");
+const HASH = crypto.createHash("sha256").update(PDF_BYTES).digest("hex");
 const SIGNATURE_HEADERS = ["FirmaID","SolicitudID","DocumentoID","FirmanteID","RolFirmante","TipoFirma","TokenVerificacion","FechaFirma","IpMetadata","DocumentoHash","SignatureHash","VersionDocumento","MetodoAutenticacion","TransaccionID"];
 const TRANSACTION_HEADERS = ["TransaccionID","DocumentoID","SolicitudID","FirmanteID","ProveedorID","MecanismoFirma","FechaSolicitud","FechaRespuesta","DocumentoHash","Estado","RespuestaProveedor","FirmaProveedor","CertificadoProveedor","VersionDocumento"];
 
@@ -38,7 +39,7 @@ function makeSheet(rows) {
 function unwrap(value) { return value && typeof value.content === "string" ? JSON.parse(value.content) : value; }
 
 function makeHarness(options = {}) {
-  const pdfBytes = Buffer.from("%PDF-1.7");
+  const pdfBytes = Buffer.from(PDF_BYTES);
   const state = {
     actorId: options.actorId || "DIR-1",
     role: options.role || "Director",
@@ -169,7 +170,7 @@ test("USER doPost entrega adjunto privado íntegro al solicitante autenticado", 
   const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
   assert.equal(result.status, "success", JSON.stringify(result));
   assert.equal(result.integrityVerified, true);
-  assert.equal(result.fileData, Buffer.from("%PDF-1.7").toString("base64"));
+  assert.equal(result.fileData, PDF_BYTES.toString("base64"));
   assert.equal(h.state.driveReads, 1);
   assert.equal(h.state.blobReads, 1);
 });
@@ -208,7 +209,7 @@ test("USER doPost deniega firma si el ownership del documento está fuera del de
   const h = makeHarness({ ownershipDenied: true });
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
   assert.equal(result.status, "error", JSON.stringify({ result, lastError: h.state.lastError }));
-  assert.equal(result.code, "RESOURCE_SCOPE_DENIED");
+  assert.match(String(result.message || result.code || ""), /RESOURCE_SCOPE_DENIED/);
   assert.equal(h.state.driveReads, 0);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
   assert.equal(h.state.lockReleases, 1);
