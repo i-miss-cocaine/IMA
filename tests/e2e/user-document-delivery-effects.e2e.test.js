@@ -71,6 +71,9 @@ function makeHarness(options={}){
    return {authorized:!state.permissionDenied&&state.deniedActions.indexOf(action)===-1,role:state.role};
   },
   checkAndRegisterIdempotencyKey:()=>null,
+  getIdempotencyPayloadSignature:payload=>JSON.stringify(payload),
+  saveIdempotentResult:()=>{},
+  clearIdempotencyReservation_:()=>{},
   textResponse:value=>({content:JSON.stringify(value)}),
   logStructuredEvent:()=>{},
   getDocumentDeliverySenderContext_:(payload,action)=>{
