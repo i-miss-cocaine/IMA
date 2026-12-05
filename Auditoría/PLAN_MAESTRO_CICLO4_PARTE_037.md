@@ -209,3 +209,14 @@
 - TASK-262 verifica integridad del traslado; TASK-148 vincula firma al binario firmado; no son la misma operación.
 - TASK-351 limita la respuesta pública del CUV; TASK-040 conserva el certificado probatorio privado.
 - TASK-441 añade QR; TASK-458 añade marca de agua a copias derivadas. Ninguno altera el original ni su hash.
+
+
+## F34-TASK04 — Hash SHA-256 a adjuntos y evidencias documentales
+**ID independiente:** F34-TASK04 · **Prioridad:** P0 · **Estado:** Pendiente.  
+**Fuente:** `Otros/Original_legacy/Parte_006.md`, blob `1490572e73936edfe508e74ea430eb5203463b36`.
+
+- Calcular SHA-256 sobre bytes al subir adjuntos; guardar hash, tamaño, MIME, propietario, timestamp y referencia.
+- Verificar hash al consultar, descargar o incorporar archivo a una decisión.
+- Discrepancia bloquea uso y genera incidente; ACL permanece privada.
+- Pruebas de sustitución, corrupción, archivo eliminado y re-subida legítima.
+- No es alias de TASK-148: F34-TASK04 protege todos los adjuntos recibidos; TASK-148 sella el PDF final firmado. Tampoco sustituye TASK-262, que verifica integridad durante migración/traslado.
