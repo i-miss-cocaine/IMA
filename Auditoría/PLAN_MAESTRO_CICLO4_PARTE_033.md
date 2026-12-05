@@ -103,3 +103,7 @@ Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (
 
 ## Reconciliación Otros — auditorías 081–090
 Se agregó matriz de cobertura en parte 050: firma/adjuntos, RBAC/ABAC, contratos de servicio, HMAC/auditoría, health checks, backup, búsqueda y requisitos de dominio. Los hallazgos AUD-NG/FASE2/T-UX se vinculan a tareas canónicas sin declarar cierre ni duplicar motores. Las funciones de reporte de problemas y módulos de dominio se conservan como entregables independientes.
+
+
+## Reconciliación Otros — resiliencia interservicio
+TASK-224/F23-TASK13 se consolidaron como un solo motor general de colas, reintentos, backoff, circuit breaker y dead-letter. TASK-065 conserva la cola offline del cliente; TASK-281 las cuotas/prioridad de notificaciones; TASK-246 la importación masiva; TASK-265 los lotes de migración; TASK-058 la deduplicación de registros y TASK-339 la similitud documental. TASK-048 protocolo/credenciales y TASK-053 consultas distribuidas son capas distintas. Ficha en parte 051.
