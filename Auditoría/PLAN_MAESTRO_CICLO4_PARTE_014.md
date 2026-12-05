@@ -147,3 +147,16 @@ Se revisaron los 71 blobs históricos del Plan Maestro para las seis claves de l
 - Partes históricas 001–011 y 018–071: no se encontraron coincidencias de esas seis claves.
 
 Este barrido valida dónde aparecen las claves dentro del Plan Maestro histórico; no sustituye el cotejo semántico global de las 1,530 definiciones departamentales ni la reconciliación de los otros IDs del registro migrado. No se altera el contenido histórico.
+
+
+### Hallazgo de integridad del índice del Plan Maestro
+
+El árbol de la rama contiene también las partes activas 015–020, que no estaban listadas en `PLAN_MAESTRO_CICLO4_INDICE.md`. Se verificó su contenido y tamaño:
+- Parte 015 (15,168 caracteres): plan de migración PROC-IMA-001, Fases A/C.
+- Parte 016 (14,808): planes PROC-IMA-001 de migración documental.
+- Parte 017 (16,018): planes PROC-IMA-001 y migración de backlogs departamentales.
+- Parte 018 (13,052): AUD-NG-393, EXAM y TASK-153 C3.083–C3.085.
+- Parte 019 (16,025): TASK-153 C3.077–C3.080 y avances relacionados.
+- Parte 020 (17,410): TASK-153, pruebas E2E y privacidad de preview.
+
+Estas partes no contienen las claves TASK-012/TASK-013/TASK-016 ni sus aliases F18; no duplican los nuevos registros canónicos. Su omisión del índice es un defecto de navegación/trazabilidad, no motivo para recrearlas o moverlas. Se deben agregar al índice sin modificar sus contenidos. Las nuevas fichas de consolidación C4-003 usarán las partes 021 en adelante.
