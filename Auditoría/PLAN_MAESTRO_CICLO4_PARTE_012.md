@@ -149,3 +149,22 @@ Los tres se relacionan con TASK-153, pero no son duplicados entre sí. TASK-085 
 - Evidencia de cierre: pendiente; la fuente declara ausencia de motor unificado y aprobación solo parcial.
 
 **Relaciones:** TASK-085 protege el acceso temporal al documento; TASK-346 gobierna revocación de permisos residuales; F11-TASK05 registra consentimiento/lectura. Son tres responsabilidades distintas dentro del gobierno de identidad y autorizaciones de TASK-153.
+
+
+## Reconciliación de AUD-NG-123 y AUD-NG-125 — ámbito familiar e historial de asistencia
+
+**Ubicación canónica:** TASK-153 / criterios de ámbito, ownership y trazabilidad académica; mantener los IDs como subrequisitos distintos.  
+**Fuente:** `pendientes/Secretaria/Pendientes_legacy/Parte_048.md`, blob `e7cb9c2b20a0606d7e473d8a95ce1690930de29a`.
+
+### AUD-NG-123 — Consulta de asistencia de padres/tutores limitada a representados
+- Verificar cada consulta con la relación familiar activa en `RelacionesFamiliares`; no confiar en `userId`, `sesionId` ni filtros del cliente.
+- `getDailyAttendance`, `getClassAttendance` y `getStudentAttendanceSummary` no pueden devolver fechas/grupos completos ni estudiantes no vinculados.
+- Padre/Tutor/Responsable consulta solo representados vigentes; estudiante solo ve su propia asistencia.
+- Pruebas cruzadas con dos familias, IDs ajenos, sesión omitida y consultas amplias. Estado Pendiente.
+
+### AUD-NG-125 — Historial inmutable de correcciones de asistencia
+- Antes de actualizar una fila de asistencia, insertar evento append-only con estado/observación/justificación anterior y nuevo, actor verificado, fecha y motivo.
+- La fila actual refleja el último estado; el historial no puede editarse ni borrarse.
+- Correcciones autorizadas siguen permitidas; pruebas cubren múltiples correcciones y concurrencia. Estado Pendiente.
+
+**Distinción:** AUD-NG-122 controla el ámbito del docente; AUD-NG-123 el ámbito familiar; AUD-NG-125 la trazabilidad de correcciones. No se fusionan con AUD-NG-124 (historial de calificaciones) ni AUD-NG-140 (autoservicio/asistencia/boletas de empleado).
