@@ -43,7 +43,7 @@ test("revalidateAccountingIdentityAfterLock falla cerrado si la sesión ya no es
  assert.equal(result.authorized,false);
  assert.equal(result.code,"SESSION_REVOKED");
 });
-for(const name of ["getEmployeeDocumentFile","uploadEmployeeDocument","generateSchoolDocument","verifySchoolDocumentByCUV","uploadPaymentVoucher","getPaymentVouchers","revokeLegacyPaymentVoucherPublicLinks","getPaymentVoucherFile","reviewPaymentVoucher"]){
+for(const name of ["uploadEmployeeDocument","generateSchoolDocument","verifySchoolDocumentByCUV","uploadPaymentVoucher","getPaymentVouchers","revokeLegacyPaymentVoucherPublicLinks","getPaymentVoucherFile","reviewPaymentVoucher"]){
  test(name+" refresca la identidad después de adquirir el lock",()=>{
   const fn=extract(name);
   const lockIndex=fn.indexOf("lock.tryLock");
@@ -52,6 +52,14 @@ for(const name of ["getEmployeeDocumentFile","uploadEmployeeDocument","generateS
   assert.ok(refreshIndex>lockIndex,"La identidad debe refrescarse después del lock");
  });
 }
+test("getEmployeeDocumentFile reutiliza identidad y permiso validados antes del lock",()=>{
+ const fn=extract("getEmployeeDocumentFile");
+ const lockIndex=fn.indexOf("lock.tryLock");
+ assert.ok(lockIndex>=0,"La descarga debe conservar su lock");
+ assert.doesNotMatch(fn,/revalidateAccountingIdentityAfterLock_/);
+ assert.equal((fn.match(/validateRolePermission\\(/g)||[]).length,1,"El permiso se evalúa una sola vez por solicitud");
+});
+
 test("uploadEmployeeDocument reutiliza el actor fresco para validar ownership",()=>{
  const fn=extract("uploadEmployeeDocument");
  assert.match(fn,/assertEmployeeExpedienteScopeAccess_\(\s*input\s*,\s*ss\s*,\s*expedienteId\s*,\s*refreshedActor\s*\)/);
