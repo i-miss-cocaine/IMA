@@ -677,7 +677,7 @@ TASK-677	056	1
 AUD-NG-110	084	1
 F29-TASK08	005	1
 
-## IDs históricos de Otros fuera del inventario del Plan Maestro
+## IDs históricos de Otros fuera de la asignación Otros del Plan Maestro
 
 - AUD-NG-178
 - AUD-NG-179
@@ -689,12 +689,18 @@ F29-TASK08	005	1
 - T-UX-18 / AUD-NG-208
 - T-UX-18 / AUD-NG-209
 - T-UX-20 / AUD-NG-212 / AUD-NG-213
-- TAREA-F4-P1-07
 
-## IDs del Plan Maestro de Otros no presentes en el snapshot original
+## ID histórico de Otros reasignado a otro departamento
 
-- AUD-NG-254
-- AUD-NG-393
+- `TAREA-F4-P1-07`: aparece en el snapshot original de Otros, pero el Plan Maestro y el backlog actual lo asignan a Dirección; el ID está presente en ambos conjuntos y no es un faltante global.
+
+## IDs del Plan Maestro no presentes en el snapshot original
+
+- `TASK-694` (Dirección)
+- `TASK-695` (Dirección)
+- `TASK-696` (Dirección)
+- `AUD-NG-254` (Otros)
+- `AUD-NG-393` (Otros)
 
 ## IDs actuales no indexados en el Plan Maestro
 
@@ -707,3 +713,10 @@ F29-TASK08	005	1
 - TASK-691
 - TASK-692
 - TASK-693
+
+
+## Conciliación global de conteos
+- Plan Maestro: 1,351 IDs únicos; backlogs actuales: 689; faltan 671 (todos Otros); 9 IDs actuales no están en Plan Maestro.
+- Siete backlogs originales: 1,356 IDs únicos; intersección con Plan Maestro: 1,346; 5 IDs del Plan Maestro no estaban en los originales y 10 IDs originales no están en Plan Maestro.
+- El ID `TAREA-F4-P1-07` explica una diferencia aparente entre Otros y Dirección: está en el original de Otros, pero clasificado en Dirección en Plan Maestro y backlog actual.
+- Docente: 129/129 IDs presentes en el original y el corte actual; el faltante Docente de C1.964 no se reproduce.

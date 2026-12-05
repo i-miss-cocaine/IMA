@@ -95,3 +95,13 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Los 671 bloques de Otros están localizados en el snapshot histórico y mapeados por `pendientes/Otros/Recuperadas_671.md`; no hay IDs no recuperables en ese conjunto.
 - 11 IDs históricos de Otros no forman parte de la tabla del Plan Maestro; permanecen archivados sin promoverse. Dos IDs del Plan Maestro no están en el snapshot histórico, pero sí en el snapshot actual: `AUD-NG-254` y `AUD-NG-393`.
 - **Discrepancia de conteo abierta:** el resumen histórico de esta sección indica 1,346 IDs y C1.964 informó 1,350; la tabla vigente arroja 1,351. Se preservan los conteos históricos y se auditará la diferencia de cinco filas antes de cerrar AUD-NG-393.
+
+
+## Cierre de conciliación AUD-NG-393 — C3.076
+
+- **Tabla vigente:** 1,351 IDs únicos. **Backlogs actuales:** 689 IDs únicos. **Faltantes:** 671, todos de Otros; **IDs actuales no indexados:** 9 (`TASK-685`–`TASK-693`).
+- **Backlogs originales C1.277:** 1,356 IDs únicos; intersección con Plan Maestro 1,346; cinco IDs del Plan Maestro no estaban en los originales (`TASK-694`, `TASK-695`, `TASK-696`, `AUD-NG-254`, `AUD-NG-393`); diez IDs originales no aparecen en el Plan Maestro.
+- `TAREA-F4-P1-07` aparece en el original de Otros, pero está clasificado en Dirección tanto en el Plan Maestro como en el backlog actual; no es un faltante global.
+- Docente tiene 129/129 IDs del Plan Maestro presentes en el original y en el corte actual. El faltante Docente reportado en C1.964 no se reproduce; no hay commit posterior que lo haya restaurado.
+- Los 671 bloques faltantes están localizados en `pendientes/Otros/Original_legacy.md` y mapeados por `pendientes/Otros/Recuperadas_671.md`; los nueve bloques actuales completos están en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- El resumen histórico 1,346 corresponde a la intersección de los siete backlogs originales con el Plan Maestro; la tabla vigente agrega cinco IDs posteriores. C1.964 reportó 1,350, un conteo inferior en un ID respecto a la tabla actual.
