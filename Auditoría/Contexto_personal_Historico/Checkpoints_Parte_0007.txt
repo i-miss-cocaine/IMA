@@ -278,27 +278,26 @@ C3.083 CERRADO.
 
 # Checkpoint C3.084 — IMA-ITER-20261205-004
 
-**Fecha:** 2026-12-05  
-**Rama:** `NG_beta_0.0.0.1_work`  
-**HEAD de entrada:** `4654a57679d7df137ca8ad35f4d380cdee6fd084`  
-**Commit de suite:** `7551e5efef635d84afb1d796eb510394dcde2ebe`  
-**Commit de producción:** `9b896e84f812c5413f01144606c7b769463452a7`  
-**HEAD al registrar checkpoint:** `0b245f04ab2f195320b38fa2d98e3d7e43c35e0b`
+**Fecha:** 2026-12-05
+**Rama:** `NG_beta_0.0.0.1_work`
+**HEAD de entrada:** `0b245f04ab2f195320b38fa2d98e3d7e43c35e0b`
+**HEAD de verificación:** `a0607454a633c84ac77b8541790153694b1e4707`
+**Commits de implementación:** `9b896e84f812c5413f01144606c7b769463452a7`, `ca5ab60c89d0b738f931ef81c08e427b88c33d0d`, `a0607454a633c84ac77b8541790153694b1e4707`
 
 ## 1. Unidad ejecutada
-TASK-153 criterio 5 — privacidad de adjuntos de entrega TASK en preview/download. Auditoría: `Auditoría/AUDITORIA_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`. Plan: `Auditoría/PLAN_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`.
+TASK-153 criterio 5 — privacidad de preview/download URL para entregas TASK. Auditoría: `Auditoría/AUDITORIA_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`. Plan: `Auditoría/PLAN_TASK-153_TASK_PREVIEW_PRIVACY_C3.084.md`.
 
 ## 2. Implementación
-- `getSubmissionDocumentPreviewUrl` ahora exige archivo no eliminado y sharing exactamente `DriveApp.Access.PRIVATE` antes de devolver URLs.
-- Si no puede verificarse papelera/sharing, falla cerrado. No cambia ACL ni convierte archivos a privados.
-- Suite E2E por `doPost` con helpers reales de identidad, entrega, scope y ownership: privado permitido; público, papelera, sharing no verificable, entrega ajena y FileID ambiguo denegados.
-- No se modificó ownership, RBAC, roles ni esquema.
+- Solo genera URLs después de validar actor, entrega única, versión y ownership.
+- Exige `isTrashed() === false` y sharing `DriveApp.Access.PRIVATE`; cualquier estado no verificable falla cerrado.
+- No cambia ACL. Errores internos se registran en Logger y devuelven `DOCUMENT_PREVIEW_UNAVAILABLE` genérico, sin IDs/nombre/detalles.
+- E2E por doPost real: privado permitido; público, papelera, estado no verificable, sharing no verificable, error interno, estudiante ajeno y FileID ambiguo denegados.
 
 ## 3. Pruebas
-- PASS: GitHub Actions `47459633347`, SHA de código `9b896e84f812c5413f01144606c7b769463452a7`.
-- PASS: 1,461 pruebas contracts/E2E / 0 fallos.
-- PASS: Node syntax checks y `git diff --check HEAD^ HEAD`.
+- PASS: GitHub Actions Developer Service Registry `47460014459`, SHA `a0607454a633c84ac77b8541790153694b1e4707`.
+- PASS: 1,463 tests / 0 fail.
+- PASS: Node syntax checks para backend/js y `git diff --check HEAD^ HEAD`.
 - NOT RUN: CLI local, Apps Script/Drive reales y navegador.
 
 ## 4. Estado y continuidad
-C3.084 CERRADO para TASK preview. TASK-153 criterio 5 permanece PARCIAL. Siguiente: E2E de token/stream académico, descarga de documentos y boletas ACCOUNTING, adjuntos y firma USER; luego búsquedas/listados e importaciones y roles globales.
+C3.084 CERRADO únicamente para preview de entregas TASK. TASK-153 criterio 5 permanece PARCIAL: descargas binarias, firmas, exportaciones y servicios ACADEMIC/ACCOUNTING/USER siguen pendientes. Siguiente: C3.085 flujos de descarga/stream, boletas y firma por servicio propietario.

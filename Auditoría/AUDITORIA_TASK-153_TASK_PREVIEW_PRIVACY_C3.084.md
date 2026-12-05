@@ -16,6 +16,13 @@
 - En cualquier fallo no devolver URL, fileId, nombre ni metadatos del archivo.
 - No cambiar ACL del archivo automáticamente; un archivo público se rechaza, no se modifica.
 - El chequeo se repite en cada solicitud de preview/download URL. La autorización efectiva del contenido continúa dependiendo del ACL de Drive en el momento de acceso.
+## Resultado C3.084
+- GitHub Actions Developer Service Registry `47460014459`, SHA `a0607454a633c84ac77b8541790153694b1e4707`: SUCCESS.
+- Suite contracts/E2E: 1,463 PASS / 0 FAIL.
+- Node syntax checks y `git diff --check HEAD^ HEAD`: PASS.
+- `isTrashed()` debe devolver explícitamente `false`; `undefined` y cualquier valor no booleano no se consideran archivo seguro.
+- C3.084 CERRADO para preview TASK.
+
 ## Límites
 Este alcance cubre únicamente generación de preview/download URL para entregas TASK. No demuestra el endpoint de descarga binaria, firmas, exportaciones ni los flujos equivalentes de ACADEMIC/ACCOUNTING/USER. Apps Script y Drive reales permanecen NOT RUN.
 

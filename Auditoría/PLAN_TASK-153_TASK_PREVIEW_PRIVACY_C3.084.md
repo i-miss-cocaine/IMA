@@ -25,3 +25,10 @@ C3.084 cierra únicamente el preview de entregas TASK. C3.085 debe auditar y pro
 
 ## Regresión fail-closed
 Añadir caso donde `isTrashed()` devuelve `undefined`; solo el booleano `false` permite generar preview/download URLs.
+
+
+## Resultado y evidencia
+- Implementación final: `backend/task-service/Code.gs::getSubmissionDocumentPreviewUrl`.
+- Regresiones E2E incluyen estado `isTrashed()` no booleano y excepción interna de Drive sin filtrar detalles.
+- Actions `47460014459`: 1,463 PASS / 0 FAIL; sintaxis Node y diff-check PASS.
+- C3.084 cerrado solo para preview TASK; descargas binarias, firmas, exportaciones y otros servicios siguen pendientes.
