@@ -114,3 +114,14 @@ El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que c
 - AUD-NG-140 se mantiene como subrequisito de TASK-153 en la parte activa 012; no se confunde con estos tres IDs.
 
 **Acumulado provisional:** ocho grupos de mismo entregable/alias; relaciones independientes preservadas (TASK-174/TASK-011, AUD-NG-122/124/TASK-153 y dominios de asistencia/materiales). C4-003 continúa EN EJECUCIÓN; faltan las áreas restantes y la reconciliación global de los 92 IDs.
+
+
+## Reconciliación Padre/Familia — pagos, billetera y servicios
+
+- TASK-157 (billetera), TASK-158 (pago conjunto), TASK-168 (reasignación) y TASK-210 (consumos de cafetería/tienda) se migraron íntegros a la parte 026. Comparten el dominio financiero familiar, pero tienen objetivos y estados distintos; no se fusionaron.
+- Relaciones: TASK-158 puede transferir excedentes a TASK-157; TASK-168 puede transferir remanentes a TASK-157; TASK-210 usa crédito familiar autorizado por PIN, distinto del saldo a favor de TASK-157. TASK-359 aporta idempotencia/concurrencia transversal; TASK-163 notifica eventos; TASK-392 configura servicios, sin sustituir los procesos financieros.
+- TASK-085 y TASK-346 se mapearon como subrequisitos distintos de TASK-153 en la parte 012: acceso temporal a documentos y revocación de permisos residuales, respectivamente.
+- TASK-163/TASK-194 permanecen como flujos de notificación diferentes (eventos financieros vs biblioteca); TASK-197/203/211 son servicios específicos relacionados con TASK-392, no duplicados del catálogo central.
+- La parte 026 y el índice se actualizaron; no se modificó código ni se retiraron fuentes.
+
+**Acumulado provisional:** ocho pares de mismo entregable/alias; además, relaciones funcionales preservadas entre tareas financieras, servicios y seguridad. C4-003 sigue EN EJECUCIÓN; faltan Secretaría y Otros, y la conciliación de los 92 IDs únicos.
