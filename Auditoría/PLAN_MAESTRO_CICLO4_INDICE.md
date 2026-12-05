@@ -37,6 +37,7 @@
 | [Parte 029](PLAN_MAESTRO_CICLO4_PARTE_029.md) | C4-003: TASK-041/F22-TASK04 integración PSC y firma avanzada |
 | [Parte 030](PLAN_MAESTRO_CICLO4_PARTE_030.md) | C4-003: TASK-156/TASK-213/F22-TASK06, ciclo de firma multifirmante |
 | [Parte 031](PLAN_MAESTRO_CICLO4_PARTE_031.md) | C4-003: TASK-335/353/393 motor OCR unificado; TASK-448 editor PDF relacionado e independiente |
+| [Parte 032](PLAN_MAESTRO_CICLO4_PARTE_032.md) | C4-003: TASK-297/TASK-313/TASK-472, cobertura de firma y legajo documental sin fusiones indebidas |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
