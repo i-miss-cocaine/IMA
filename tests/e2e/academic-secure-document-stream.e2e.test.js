@@ -27,7 +27,7 @@ function makeSheet(rows) {
     getRange: (row, col, count, width) => ({
       getValues: () => values.slice(row - 1, row - 1 + (count || 1)).map(item => item.slice(col - 1, col - 1 + (width || item.length)))
     }),
-    rows: () => values.map(row => row.slice())
+    rows: () => values
   };
 }
 function unwrap(result) { return result && typeof result.content === "string" ? JSON.parse(result.content) : result; }
@@ -177,7 +177,7 @@ function stream(h, token, operation = "DOWNLOAD", sessionToken = "SESSION-A") {
 test("ACADEMIC doPost emite token y entrega binario íntegro una sola vez", () => {
   const h = makeHarness();
   const issued = issue(h);
-  assert.equal(issued.status, "success");
+  assert.equal(issued.status, "success", JSON.stringify(issued));
   assert.ok(issued.accessToken);
   assert.equal(h.state.verifySessionCalls, 1);
   assert.deepEqual(h.state.permissionCalls, ["getStudentDocumentFile"]);
@@ -224,8 +224,8 @@ test("ACADEMIC stream rechaza cambios de ownership antes de entregar bytes", () 
 
 test("ACADEMIC stream rechaza cambio de versión/hash y archivo no privado o eliminado", () => {
   for (const mutate of [
-    h => { h.documentRow[13] = "2.0"; },
-    h => { h.documentRow[15] = "b".repeat(64); },
+    h => { h.sheets.DocumentosEstudiante.rows()[1][13] = "2.0"; },
+    h => { h.sheets.DocumentosEstudiante.rows()[1][15] = "b".repeat(64); },
     h => { h.state.fileSharing = "ANYONE"; },
     h => { h.state.fileTrashed = true; }
   ]) {
