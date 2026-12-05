@@ -55,7 +55,7 @@ E. Ejecutar Node contracts/E2E, node --check, diff-check y Actions. Beta real se
 **Criterio de cierre:** todos los requisitos y escenarios anteriores pasan con evidencia; solo entonces marcada como completada y checkpoint. Apps Script/Sheets/Drive real se clasifica separadamente como beta.
 
 ## C4-003 — Deduplicación global de tareas
-**Estado:** PENDIENTE. Contrastar ID, título, objetivo, criterios, dependencias y comportamiento entre Plan Maestro, siete backlogs y hallazgos. Clasificar duplicado exacto / solapamiento parcial / independiente. Registrar ID canónico, aliases, requisitos fusionados, dependencias y procedencia. No eliminar IDs ni fusionar tareas distintas.
+**Estado:** EN EJECUCIÓN. Auditoría integrada y plan en parte 013; inventario de 248 segmentos en INVENTARIO_FUENTES_PARTE_001/002; primer barrido Contabilidad en parte 014. Contrastar ID, título, objetivo, criterios, dependencias y comportamiento entre Plan Maestro, siete backlogs y hallazgos. Clasificar duplicado exacto / solapamiento parcial / independiente. Registrar ID canónico, aliases, requisitos fusionados, dependencias y procedencia. No eliminar IDs ni fusionar tareas distintas.
 
 ## C4-004 — Normalización de formato y estados
 **Estado:** PENDIENTE. Formato obligatorio: ID/aliases; título; departamento/módulo; objetivo; requisitos funcionales/técnicos; seguridad/privacidad/integridad; alcance/exclusiones; dependencias; referencias; archivos; criterios numerados; pruebas local/CI/beta; prioridad/orden; estado; evidencia/commit/checkpoint; siguiente tarea.
