@@ -47,6 +47,9 @@
 | [Parte 039](PLAN_MAESTRO_CICLO4_PARTE_039.md) | C4-003: F34-TASK01 y F10-TASK05, justificación compartida y extensión de salidas anticipadas |
 | [Parte 040](PLAN_MAESTRO_CICLO4_PARTE_040.md) | C4-003: TASK-497/AUD-NG-218, control atómico y antiabuso de autenticación |
 | [Parte 041](PLAN_MAESTRO_CICLO4_PARTE_041.md) | C4-003: seguridad: TASK-636/501/502/496, aliases y relaciones sin colapsar en TASK-153 |
+| [Parte 042](PLAN_MAESTRO_CICLO4_PARTE_042.md) | C4-003: duplicados ampliados TAREA-F6-004/029, 007/032, 008/033 |
+| [Parte 043](PLAN_MAESTRO_CICLO4_PARTE_043.md) | C4-003: duplicados ampliados TAREA-F6-009/034 y 010/035 |
+| [Parte 044](PLAN_MAESTRO_CICLO4_PARTE_044.md) | C4-003: duplicados ampliados TAREA-F6-011/036 a 015/040 |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
