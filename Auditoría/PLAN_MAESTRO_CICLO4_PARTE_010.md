@@ -1,5 +1,5 @@
 # Plan Maestro IMA — Ciclo 4, parte activa 010
-**Fecha:** 2026-12-05 · **Tarea:** C4-002 / TASK-153 · **Estado:** EN EJECUCIÓN.
+**Fecha:** 2026-12-05 · **Tarea:** C4-002 / TASK-153 · **Estado:** COMPLETADA EN CÓDIGO/CI · BETA PENDIENTE.
 
 ## Implementación parcial y verificación
 
@@ -28,6 +28,8 @@
 - Se añadieron dos contratos más para email cambiado y enlace expirado. Actions 47467387490: **1,515/1,515 PASS**, 0 fallos; git diff --check, 16 pasos node --check y suite contracts/E2E PASS.
 
 ## Pendiente de cierre C4-002
-- Revisar el diff final y añadir casos de despacho con estado no reintentable si la inspección del código revela una brecha adicional.
-- Ejecutar regresión completa tras cualquier cambio; crear checkpoint y commit de cierre.
-- Apps Script real, Sheets/Drive, MailApp y beta institucional siguen NOT RUN; deben quedar como limitación explícita, no como PASS.
+- Criterios de aceptación de código y CI completados: register/retry/revoke/dispatch por doPost, idempotencia, snapshot, permisos/scope, revocación concurrente, consentimiento, email actual, enlace activo/expirado, reserva sin lock durante MailApp, reintentos y errores temporales.
+- Commits funcionales principales: 30d4c54184a2dda804ee82d7bf27838f4f34427c y 87b5362d1c4d6ae89114eeeb804a0d48f48d00af. Commits de cobertura: bcbf34529fbb2e865214db6fdab205dfc9602ecf, 5da63f11533740b79f1490f46040b04925c1a0e4 y caa8b7edb38d8e245f53e7dff75b37e803722914.
+- Resultado final Actions 47467387490: **1,515/1,515 PASS**, 0 fallos; diff-check y 16 node --check PASS.
+- Apps Script real, Sheets/Drive, MailApp y beta institucional siguen NOT RUN. Se mantienen como validación beta separada y no se presentan como PASS.
+- Siguiente tarea: C4-003, deduplicación semántica global de tareas y reconciliación de IDs.
