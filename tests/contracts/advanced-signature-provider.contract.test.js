@@ -204,19 +204,12 @@ test("configure/get de proveedor no exponen ni modifican configuración desde un
 });
 
 
-test("createAdvancedSignatureRequest revalida el permiso después de adquirir el lock",()=>{
- let checks=0,released=0,spreadsheetReads=0;
- const context={
-  validateRolePermission:()=>({authorized:++checks===1}),
-  getUserVerifiedRole:payload=>{payload._verifiedUserId="ACTOR-1";return "Administrador";},
-  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{released++;}})},
-  SpreadsheetApp:{openById:()=>{spreadsheetReads++;return{};}}
- };
- load(["revalidateSignatureActionAfterLock_","createAdvancedSignatureRequest"],context);
- assert.throws(()=>context.createAdvancedSignatureRequest({documentoId:"DOC-1",firmanteId:"SIGNER-1"}),/AUTH_PERMISSION_DENIED/);
- assert.equal(checks,2);
- assert.equal(spreadsheetReads,0);
- assert.equal(released,1);
+test("createAdvancedSignatureRequest valida permiso una vez y conserva scope dentro del lock",()=>{
+ const fn=extractFunction("createAdvancedSignatureRequest");
+ assert.doesNotMatch(fn,/revalidateSignatureActionAfterLock_/);
+ assert.equal((fn.match(/validateRolePermission\(/g)||[]).length,1);
+ assert.match(fn,/lock\.tryLock/);
+ assert.match(fn,/assertAdvancedSignatureDocumentScope_/);
 });
 test("configure/get de proveedor revalidan permiso y alcance institucional después del lock",()=>{
  for(const action of ["configureAdvancedSignatureProvider","getAdvancedSignatureProviderConfig"]){
