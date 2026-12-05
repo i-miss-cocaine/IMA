@@ -32,3 +32,18 @@ No cambiar la política de aislamiento, roles, ownership, esquema de concesiones
 - Ejecutar suite Node completa, `node --check` sobre fuentes modificadas y `git diff --check` mediante GitHub Actions si el entorno local no ofrece checkout ejecutable. Beta Apps Script/Sheets/Drive real permanece separada.
 
 **Estado de auditoría:** hallazgos focalizados confirmados; listo para plan e implementación.
+
+
+## 6. Reinspección del HEAD vigente — corrección de hallazgos
+La lectura línea por línea del código actual corrige tres hipótesis de la primera pasada:
+- **No hay lock anidado activo:** `getEmployeeDocuments` ya pasa `lockAlreadyHeld:true` y el helper ACCOUNTING adquiere/libera su propio lock solo cuando el caller no lo tiene.
+- **ACCOUNTING ya reutiliza actor/scope y permiso único:** el caller valida identidad y permiso una vez antes del lock; pasa actor/scope al helper. El helper calcula `referencePermission` una sola vez. No existe revalidación de identidad/rol dentro del lock en el HEAD actual.
+- **ACADEMIC ya reutiliza el actor de salida:** `getStudentDocuments` consume `referenceAccess._verifiedActor`; no vuelve a invocar identidad después del helper.
+
+Hallazgos realmente pendientes:
+1. **Reapertura redundante de SpreadsheetApp:** ambos helpers llaman `SpreadsheetApp.openById` aunque el consumidor ya abrió y conserva `ss`. Pasar el objeto de spreadsheet como contexto interno y reutilizarlo.
+2. **Contexto cacheado ACADEMIC no pasado explícitamente:** `getStudentDocuments` ya tiene `request._imaVerifiedAcademicIdentity.actor` y `request._imaVerifiedDepartmentScope.scope` tras el control de alcance. Pasarlos al helper para evitar resolver de nuevo actor/scope; mantener fallback seguro para llamadas independientes.
+3. **Permiso dinámico ACADEMIC duplicado:** `authorizeAcademicDepartmentReferenceRead_` consulta `getDynamicPermissionsForRole` dos veces. Calcular una vez y reutilizar el booleano.
+4. **Departamento de propiedad ACCOUNTING:** devolver `departmentId` desde el ownership local en el resultado interno, para que RBAC documental no dependa de un fallback del payload.
+
+La suite existente confirma el comportamiento actual de lock heredado y actor/scope ACCOUNTING. No se eliminarán controles ya correctos ni se añadirán locks.
