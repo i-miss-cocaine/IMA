@@ -7914,9 +7914,9 @@ function getAdministrativeRequestAttachment(payload) {
   let map;
   try { map = requestAttachmentHeaderMap_(sheet); } catch (_) { return { status: "error", code: "REQUEST_ATTACHMENT_SCHEMA_INVALID" }; }
   const rows = sheet.getDataRange().getValues();
-  const index = rows.findIndex(function(row, i) { return i > 0 && String(row[map.SolicitudID] || "").trim() === solicitudId; });
-  if (index < 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
-  const row = rows[index];
+  const matchingRequests = rows.filter(function(row, i) { return i > 0 && String(row[map.SolicitudID] || "").trim() === solicitudId; });
+  if (matchingRequests.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
+  const row = matchingRequests[0];
   const normalizedRole = String(role).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
   const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
@@ -7937,7 +7937,9 @@ function getAdministrativeRequestAttachment(payload) {
       hasExplicitGuardianDomainPermission_(linkedMatches[0], "permisoDocumental");
   }
   if (!authorized && studentRoles.indexOf(normalizedRole) === -1 && guardianRoles.indexOf(normalizedRole) === -1) {
-    authorized = !!validateRolePermission("getAdministrativeRequests", payload).authorized;
+    const routePreauthorized = String(payload && payload.__imaRouteAuthorizedAction || "").trim() === "getAdministrativeRequestAttachment";
+    const permission = routePreauthorized ? { authorized: true } : validateRolePermission("getAdministrativeRequests", payload);
+    authorized = !!(permission && permission.authorized === true);
   }
   if (!authorized) {
     logStructuredEvent("USER","getAdministrativeRequestAttachment","WARN","ATTACHMENT_ACCESS_DENIED",

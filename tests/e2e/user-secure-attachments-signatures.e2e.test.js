@@ -46,6 +46,7 @@ function makeHarness(options = {}) {
     identityCalls: 0, permissionCalls: 0, ownershipCalls: 0, lastError: "",
     lockAttempts: 0, lockReleases: 0, driveReads: 0, blobReads: 0,
     ownershipDenied: options.ownershipDenied === true,
+    permissionDenied: options.permissionDenied === true,
     sharing: options.sharing || "PRIVATE",
     pdfBytes
   };
@@ -110,7 +111,7 @@ function makeHarness(options = {}) {
       payload._verifiedClaims = { institutionId: "INST-1", membershipId: "MEM-1" };
       return state.role;
     },
-    validateRolePermission: () => { state.permissionCalls++; return { authorized: true }; },
+    validateRolePermission: () => { state.permissionCalls++; return { authorized: !state.permissionDenied }; },
     checkAndRegisterIdempotencyKey: () => null,
     getIdentityInstitutionId_: () => "INST-1",
     getUserContextScope: payload => ({
@@ -176,8 +177,51 @@ test("USER doPost entrega adjunto privado íntegro al solicitante autenticado", 
   assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.equal(result.integrityVerified, true);
   assert.equal(result.fileData, PDF_BYTES.toString("base64"));
+  for (const key of ["fileUrl", "driveUrl", "archivoUrl", "url", "driveFileId", "fileId"]) assert.equal(result[key], undefined);
+  assert.equal(h.state.permissionCalls, 1);
   assert.equal(h.state.driveReads, 1);
   assert.equal(h.state.blobReads, 1);
+});
+
+test("USER doPost reutiliza el permiso de ruta para adjunto administrativo de gestión", () => {
+  const h = makeHarness({ actorId: "DIR-1", role: "Director" });
+  const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
+  assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
+  assert.equal(h.state.identityCalls, 1);
+  assert.equal(h.state.permissionCalls, 1, "router permission must not be evaluated twice");
+  assert.equal(h.state.driveReads, 1);
+});
+
+test("USER doPost no acepta un marcador de autorización falsificado por el cliente", () => {
+  const h = makeHarness({ actorId: "DIR-1", role: "Director", permissionDenied: true });
+  const result = call(h, "getAdministrativeRequestAttachment", {
+    solicitudId: "SOL-1", __imaRouteAuthorizedAction: "getAdministrativeRequestAttachment"
+  });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "AUTH_PERMISSION_DENIED");
+  assert.equal(h.state.permissionCalls, 1);
+  assert.equal(h.state.driveReads, 0);
+});
+
+test("USER handler directo conserva su propia autorización cuando no existe preflight de doPost", () => {
+  const h = makeHarness({ actorId: "DIR-1", role: "Director" });
+  const result = h.context.getAdministrativeRequestAttachment({ solicitudId: "SOL-1" });
+  assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
+  assert.equal(h.state.permissionCalls, 1);
+  assert.equal(h.state.driveReads, 1);
+});
+
+test("USER doPost falla cerrado si SolicitudID aparece en más de una fila", () => {
+  const h = makeHarness({ actorId: "STUDENT-1", role: "Estudiante" });
+  const rows = h.sheets.SolicitudesTramites.rows();
+  rows.push(rows[1].slice());
+  rows[2][1] = "STUDENT-2";
+  rows[2][2] = "STUDENT-2";
+  const result = call(h, "getAdministrativeRequestAttachment", { solicitudId: "SOL-1" });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RESOURCE_NOT_FOUND");
+  assert.equal(h.state.driveReads, 0);
+  assert.equal(h.state.blobReads, 0);
 });
 
 test("USER doPost deniega adjunto de solicitud ajena antes de abrir Drive", () => {
