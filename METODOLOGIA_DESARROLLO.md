@@ -6,4 +6,4 @@ La metodología anterior se conserva en nueve segmentos históricos bajo legacy/
 
 - Longitud histórica original: 94,330 caracteres Unicode.
 - Segmentos históricos: 9; máximo 19,548 caracteres.
-- Las reglas operativas actuales son las de NDASC 1.10; ante contradicción prevalece NDASC.
+- Las reglas operativas actuales son las de NDASC 1.11; ante contradicción prevalece NDASC.
