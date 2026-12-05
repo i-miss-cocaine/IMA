@@ -1,0 +1,44 @@
+# Checkpoint de continuidad C4-003-P01 — IMA-ITER-20261205-009
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `4ec56932c5a3dfe4ba998fe01dc82dcf8b8f6a43`  
+**HEAD de salida verificado:** `d556c54db3765f05dea665d3f31b3307b7d6e2a1`  
+**Estado:** EN EJECUCIÓN — checkpoint de continuidad, no cierre de C4-003.
+
+## 1. Tarea y alcance trabajado
+C4-003 — deduplicación semántica y reconciliación global de tareas. Se registró la interrupción de la sesión anterior, se retomó desde el HEAD verificado y se realizó un cotejo dirigido de tres pares del área Contabilidad entre el backlog consolidado y los registros derivados de auditoría.
+
+## 2. Resultado del cotejo
+- TASK-012 / F18-TASK01: mismo entregable de recepciones parciales; queda conflicto abierto sobre sobre-recepción excepcional autorizada.
+- TASK-013 / F18-TASK02: mismo motor de conciliación de tres vías; queda conflicto abierto entre tolerancia monetaria parametrizable y bloqueo ante cualquier diferencia de precio >0%.
+- TASK-016 / F18-TASK06: mismo ciclo de cuentas por pagar; TASK-016 incorpora hallazgos AUD-NG-046 y siguientes. Conservar todos los requisitos y evidencias.
+- Se verificaron las seis claves contra las 71 partes históricas del Plan Maestro. Las coincidencias quedaron localizadas en las partes 012, 016 y 017. No se modificó el contenido histórico.
+- Los IDs canónicos propuestos siguen siendo provisionales; no se eliminaron aliases ni fuentes y no se heredó ningún estado histórico de completado.
+
+## 3. Archivos y commits
+Archivo actualizado: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_014.md`.
+- `644d47a0518ace6524f252726a34640a54afc7b7` — registro de recuperación y primer crosswalk.
+- `89886fa78a5d1af117c7ee957d7fd3badaba4b74` — precisión de clasificación y conflictos.
+- `d556c54db3765f05dea665d3f31b3307b7d6e2a1` — barrido dirigido de las 71 partes históricas.
+- HEAD de salida comprobado en la rama autorizada: `d556c54db3765f05dea665d3f31b3307b7d6e2a1`.
+
+## 4. Verificaciones
+- PASS: rama y HEAD remoto comprobados.
+- PASS: contenido releído desde la rama de trabajo; 13,670 caracteres Unicode, dentro del límite documental de 20,000.
+- PASS: solo se modificó el archivo oficial `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_014.md` en los commits de esta iteración.
+- NOT RUN: pruebas Node.js/CLI; no hubo cambios de código.
+- NOT RUN: GitHub Actions; no se encontraron ejecuciones push asociadas a los commits.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se afirma PASS de sintaxis, lógica ni pruebas de aplicación porque esta iteración solo registró trazabilidad documental.
+
+## 5. Riesgos y pendientes
+- C4-003 no está completada: falta la comparación semántica cruzada de las 1,530 definiciones departamentales contra las 71 partes del Plan Maestro y los 92 IDs únicos del registro histórico migrado.
+- Los conflictos de aceptación TASK-012/F18-TASK01 y TASK-013/F18-TASK02 deben resolverse con evidencia de requisitos, no por suposición.
+- No retirar fuentes ni fusionar definitivamente aliases hasta demostrar cobertura completa de requisitos y procedencia.
+- No repetir los barridos departamentales ya documentados; continuar con el cotejo cruzado pendiente.
+
+## 6. Siguiente tarea elegible
+Continuar C4-003: completar la matriz de relaciones entre áreas, identificar duplicados exactos/solapamientos/dependencias/relaciones, preservar contradicciones y registrar cada requisito con su destino canónico. C4-004 permanece pendiente hasta que C4-003 cumpla sus criterios de aceptación.
