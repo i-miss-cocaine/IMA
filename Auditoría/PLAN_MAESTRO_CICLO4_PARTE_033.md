@@ -60,3 +60,10 @@ TASK-204 (cambios familiares), TASK-206 (movilidad/accesibilidad), TASK-208 (ins
 
 ## Reconciliación de justificaciones y salidas anticipadas
 F34-TASK01 y F10-TASK05 tienen solapamiento parcial: se usa un único flujo idempotente para justificar asistencia y sincronizar USER/ACADEMIC; F10-TASK05 conserva el ciclo ampliado de salidas anticipadas y retiro por adultos autorizados. Se preserva la prioridad P0/P1 y el límite beta BETA-FUNC-100. Ficha en parte 039.
+
+
+## Reconciliación ampliada de hallazgos Otros
+- F22-TASK02 y F40-TASK04 se agregaron como aliases de TASK-148 (hash/versión del PDF firmado); F41-TASK04 como alias de TASK-156 (ciclo de vida de firmas).
+- F30-TASK04 se consolidó como alias de TASK-085 (enlaces temporales HMAC).
+- F40-TASK03 (Auditor read-only), TAREA-F4-P0-01 (autenticación unificada de cinco microservicios) y F21-TASK02 (aislamiento de transporte) se añadieron a TASK-153 como subrequisitos distintos.
+- F34-TASK04 (hash de adjuntos recibidos) se conserva independiente de TASK-148 (PDF final firmado) y TASK-262 (integridad de migración); añadido a parte 037.
