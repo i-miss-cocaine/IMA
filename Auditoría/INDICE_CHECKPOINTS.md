@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C3.084 | IMA-ITER-20261205-004 | TASK preview: privacidad Drive fail-closed; no filtración de errores; E2E 1,463 PASS | Cerrado / descargas, streams, boletas y firma C3.085 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.085 | IMA-ITER-20261205-005 | ACADEMIC secure stream E2E + single auth en token issuance; 1,469 PASS; Critical Data Ops baseline whitespace pendiente | Cerrado / ACCOUNTING descarga y payroll receipt siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C3.086 | IMA-ITER-20261205-006 | ACCOUNTING descargas laborales y boletas E2E por doPost; una identidad/permiso por request; 1,476 PASS | Cerrado / USER adjuntos y firma siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C3.087 | IMA-ITER-20261205-007 | USER adjuntos administrativos y firma avanzada E2E por doPost; single auth; 1,487 PASS | Cerrado / USER departmental delivery C3.088 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-003-P03 | IMA-ITER-20261205-011 | Seis grupos Contabilidad reconciliados provisionalmente; fichas PM 021–023; índice PM 015–023 | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0011.txt |
 | C4-003-P04 | IMA-ITER-20261205-012 | Duplicados Contabilidad/Dirección; TASK-174/F17-TASK06 corregido; AUD-NG-140/122/124/150 reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0012.txt |
 | C4-003-P05 | IMA-ITER-20261205-013 | Firma, multifirmante, OCR, notificaciones, repositorio, CUV y seguridad reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0013.txt |
+| C4-003-P06 | IMA-ITER-20261205-014 | Transporte escolar y justificaciones: relaciones y solapamientos preservados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0014.txt |
