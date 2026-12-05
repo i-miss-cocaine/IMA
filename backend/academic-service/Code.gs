@@ -2401,8 +2401,9 @@ function createAdmissionRequest(payload) {
       throw new Error("Servicio ocupado procesando solicitudes de admisión en paralelo. Por favor reintente en unos segundos.");
     }
 
-    // Revalidar dentro de la misma sección crítica: otra ejecución pudo completar
-    // y guardar el resultado después del fast path y mientras esta llamada esperaba el lock.
+    // El primer check es solo un fast path para evitar tomar el lock si ya existe respuesta.
+    // Revalidar dentro de la sección crítica: otra ejecución pudo completar y guardar el resultado
+    // mientras esta llamada esperaba el lock; esta segunda lectura es la comprobación autoritativa.
     const lockedCachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
     if (lockedCachedResult) return lockedCachedResult;
 
