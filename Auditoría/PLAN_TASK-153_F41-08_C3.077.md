@@ -12,9 +12,10 @@ Cerrar el subalcance verificable de continuidad sin reabrir comunicados, notific
 2. Alinear la firma ACADEMIC con v2: normalización recursiva, exclusión de credenciales no confiables, identidad verificada incluida, rechazo de arrays como payload y compatibilidad con firmas legacy.
 3. Actualizar lectura/escritura de caché ACADEMIC para reconocer firmas legacy compatibles y almacenar nuevas firmas con `signatureVersion: 2`, conservando la clave actual.
 4. Añadir al helper canónico de justificaciones una búsqueda bajo lock por estudiante, fechas normalizadas exactas y período. Reutilizar coincidencias idénticas; rechazar contenido diferente y duplicados ambiguos; permitir nuevas solicitudes después de Rechazada/Cancelada.
-5. Añadir contratos para canonicalización, compatibilidad legacy, deduplicación, conflicto, ambigüedad y estados terminales.
-6. Revisar diff completo, sintaxis, concurrencia/lock y ejecutar `node --test tests/contracts/*.test.js`, `node --check` del workflow y `git diff --check` mediante GitHub Actions.
-7. Registrar resultados reales, limitaciones beta, checkpoint y commit. TASK-153 global permanece abierta.
+5. Restringir la entrada directa ACADEMIC a Estudiante/Alumno sobre sí mismos y roles familiares con estudiante explícito; la validación contextual debe comprobar el vínculo familiar. Rechazar personal no presentador, incluidos docentes.
+6. Añadir contratos para canonicalización, compatibilidad legacy, deduplicación, conflicto, ambigüedad, estados terminales y ámbito de actor.
+7. Revisar diff completo, sintaxis, concurrencia/lock y ejecutar `node --test tests/contracts/*.test.js`, `node --check` del workflow y `git diff --check` mediante GitHub Actions.
+8. Registrar resultados reales, limitaciones beta, checkpoint y commit. TASK-153 global permanece abierta.
 
 ## Criterios de aceptación de esta unidad
 - Firmas ACADEMIC/USER compatibles en el esquema v2 para el mismo payload lógico.

@@ -44,3 +44,8 @@ USER `submitStudentAbsenceJustification` busca solicitudes activas por estudiant
 
 ## 4. Estado de auditoría
 **AUDITORÍA COMPLETADA para este subalcance.** H2 y H3 requieren implementación y contratos. H1 se conserva sin cambios. Pruebas de esta unidad todavía no ejecutadas en este HEAD.
+
+### H4 — ámbito de la entrada directa ACADEMIC
+La validación contextual de ACADEMIC comprueba el vínculo de tutores cuando se envía un estudiante explícito y limita a Estudiante/Alumno a su propio ID. No contiene una comprobación docente específica para `submitAttendanceJustification`; sin embargo, el handler permitía `Profesor` y aceptaba un `userId` arbitrario. Se requiere rechazar roles de personal no presentador y exigir al tutor un estudiante explícito; el control de vínculo familiar sigue siendo responsabilidad de `validateRolePermission`/`validateContextualAccess`.
+
+**Decisión adicional:** la entrada directa solo admite Estudiante/Alumno sobre sí mismos y roles familiares autorizados con estudiante objetivo explícito. No se alteran los permisos docentes de consulta/revisión.
