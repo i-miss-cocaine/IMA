@@ -27,3 +27,11 @@
 
 ## Siguiente trabajo elegible
 Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, TASK-316, F10-TASK12, F34-TASK06), transporte (TASK-197/TASK-199/TASK-204/TASK-384/TASK-385), firmas y legajo (TASK-148/156/297/313/472), OCR y búsqueda documental (TASK-335/353/393/448, TASK-212/340/444), y reconciliar las referencias contra el Plan Maestro histórico. Después continuar Otros, conciliar 92 IDs únicos y la cobertura global de las 1,530 definiciones. C4-004 permanece pendiente.
+
+
+## Reconciliación de notificaciones — Secretaría y consumidores
+- TASK-108 (bandeja de salida y acuses formales) se mantiene separado de TASK-227 (contrato/esquema y eventos de notificación).
+- TASK-316 es la capa de deduplicación persistente, concurrencia, preferencias, agrupación y reintentos; depende de TASK-227.
+- F34-TASK06 (transiciones de trámites) y F10-TASK12 (asistencia/convivencia) son consumidores de dominio, no aliases.
+- TASK-163 (finanzas), TASK-194 (biblioteca) y TASK-199 (transporte) son productores/consumidores distintos. Todos comparten infraestructura, pero no sus reglas de negocio.
+- Fichas activas incorporadas en partes 034/035. No se alteró código.
