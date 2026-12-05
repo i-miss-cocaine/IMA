@@ -137,3 +137,5 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 - **C3.086 / TASK-153 ACCOUNTING secure downloads:** descarga de documentos laborales y boletas con ownership, scope, hash, privacidad, PDF y no bytes ante denegación; E2E doPost real. Una sola identidad/permiso antes del lock; ownership/integridad/bytes dentro. Actions 47461206122: 1,476 PASS; sintaxis y diff-check PASS. Apps Script/Sheets/Drive reales NOT RUN.
 - **C3.087:** adjuntos administrativos y firma USER cerrados en código/CI; criterio 5 global permaneció parcial por los cuatro efectos externos USER.
 - **Estado Ciclo 4:** esta evidencia se conserva y debe revalidarse cuando TASK-153/TASK-685 sean elegibles. Los cierres C3 no se copian como cierres vigentes ni como aceptación beta.
+
+- Eliminación ejecutada: 50 informes AUDITORIA_* y 7 shards de tareas, más la matriz TASK-153, retirados tras migración; árbol actual: 542 archivos bajo Auditoría, cero AUDITORIA_* activos. Restan planes, checkpoints, contratos, legacy y documentos oficiales que requieren clasificación individual.
