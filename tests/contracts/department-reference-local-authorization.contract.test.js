@@ -1,4 +1,6 @@
 "use strict";
+
+// Contratos de reutilización del contexto autenticado y del Spreadsheet ya abierto.
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const accountingSource=fs.readFileSync(path.join(__dirname,"../../backend/accounting-service/Code.gs"),"utf8");
 const academicSource=fs.readFileSync(path.join(__dirname,"../../backend/academic-service/Code.gs"),"utf8");
