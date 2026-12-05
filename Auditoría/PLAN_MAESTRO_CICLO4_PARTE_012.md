@@ -168,3 +168,20 @@ Los tres se relacionan con TASK-153, pero no son duplicados entre sí. TASK-085 
 - Correcciones autorizadas siguen permitidas; pruebas cubren múltiples correcciones y concurrencia. Estado Pendiente.
 
 **Distinción:** AUD-NG-122 controla el ámbito del docente; AUD-NG-123 el ámbito familiar; AUD-NG-125 la trazabilidad de correcciones. No se fusionan con AUD-NG-124 (historial de calificaciones) ni AUD-NG-140 (autoservicio/asistencia/boletas de empleado).
+
+
+## Reconciliación adicional de seguridad transversal — TASK-153
+
+### TASK-085 / F30-TASK04 — enlaces temporales firmados para documentos sensibles
+F30-TASK04 es el mismo entregable de enlaces temporales HMAC de TASK-085 y queda como alias. TASK-085 sigue como subrequisito de TASK-153/criterio 5. Se preservan validación de destinatario, documento, institución, expiración y uso; auditoría de emisión/consumo; revocación al cambiar permisos; bloqueo de enlaces públicos/permanentes. Fuente F30: `Otros/Original_legacy/Parte_005.md`, blob `d2971174eeb0026673815a90792570796cd6be04`.
+
+### F40-TASK03 — rol Auditor segregado de solo lectura
+**Ubicación:** TASK-153 / criterios 1–3, subrequisito independiente. Fuente: `Otros/Original_legacy/Parte_008.md`, blob `e213a3ee9b7a5651044e6156b233a23a5c2162c8`. Exige matriz explícita por operación, lecturas limitadas al ámbito, mutaciones/aprobaciones/configuración/eliminación denegadas en backend y auditoría de lectura/descarga. No heredar permisos de Director/Admin. Estado Pendiente; E2E-06 reportado fallido.
+
+### TAREA-F4-P0-01 — autenticación y autorización unificadas en cinco microservicios
+**Ubicación:** TASK-153 / identidad y autorización central, subrequisito arquitectónico. Fuente: `Otros/Original_legacy/Parte_009.md`, blob `a7e7283bde1b4e23b838a808172eca1bde263f77`. Unificar validación de identidad/permisos en User, Academic, Accounting, Exam y Task; mantener ámbito por servicio, negar por defecto y no confiar en claims del payload. El ID de origen se conserva; no crear una segunda capa de autenticación paralela.
+
+### F21-TASK02 — aislamiento RBAC/ABAC de asignaciones de transporte
+**Ubicación:** TASK-153 / criterio de aislamiento por ámbito, subrequisito de transporte. Fuente: `Otros/Original_legacy/Parte_002.md`, blob `ef61ea91d2f3c8ffd611f4846b460684a2c19695`. Padres solo consultan menores vinculados; conductores solo rutas/viajes asignados; GPS no se expone públicamente; intentos no autorizados se auditan. No duplicar el portal/operación de transporte de TASK-197.
+
+**Distinción:** F34-TASK04 (hash de bytes de adjuntos recibidos) es distinto de TASK-148 (hash del documento final firmado); se registra como integridad de adjuntos, no como alias del motor de firma.
