@@ -194,4 +194,4 @@ Se prohíben auditorías repetidas y registros sin implementación. Solo se perm
 
 
 ## Parte activa del Plan Maestro — Ciclo 4
-- [Ciclo 4, parte activa 001](PLAN_MAESTRO_CICLO4_PARTE_001.md) — tareas C4-001 a C4-004 y auditoría/plan integrados de C4-002.
+- [Índice operativo completo del Ciclo 4](PLAN_MAESTRO_CICLO4_INDICE.md) — partes activas 001–008, incluyendo tareas migradas de hallazgos.
