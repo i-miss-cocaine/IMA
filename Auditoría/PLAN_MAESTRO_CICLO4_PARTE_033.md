@@ -71,3 +71,7 @@ F34-TASK01 y F10-TASK05 tienen solapamiento parcial: se usa un único flujo idem
 
 ## Reconciliación Otros — autenticación antiabuso
 TASK-497 y AUD-NG-218 se confirmaron como el mismo entregable de control atómico y rate limiting de `loginUser`. TASK-497 queda como ID canónico provisional y AUD-NG-218 como hallazgo de origen; se preservan los requisitos de ventana, recuperación, límite por señal confiable, no enumeración y coordinación AUD-NG-005. Ficha en parte 040.
+
+
+## Reconciliación Otros — mapa de seguridad canónico
+Se corrigió la ubicación de los hallazgos de identidad: AUD-NG-222 corresponde a TASK-502; F40-TASK03 a TASK-501; F21-TASK02 a TASK-502; TAREA-F4-P0-01 se distribuye entre TASK-636/502/501; TASK-645 se relaciona con TASK-636, no es alias. TASK-153 permanece separado para su alcance documental/autoservicio. El mapa queda en parte 041. TASK-346 se cotejará con AUD-NG-230 antes de abrir trabajo duplicado.
