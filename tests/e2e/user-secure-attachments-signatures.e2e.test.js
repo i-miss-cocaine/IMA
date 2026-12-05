@@ -94,7 +94,7 @@ function makeHarness(options = {}) {
   const code = names.map(name => {
     const fn = extractFunction(source, name);
     return name === "getAdministrativeRequestAttachment"
-      ? fn.replace("  } catch (error) {", "  } catch (error) { state.lastError = String(error && error.stack || error);")
+      ? fn.replace("catch (error) {", "catch (error) { state.lastError = String(error && error.stack || error);")
       : fn;
   }).join("\n");
   const context = {
@@ -110,6 +110,7 @@ function makeHarness(options = {}) {
       return state.role;
     },
     validateRolePermission: () => { state.permissionCalls++; return { authorized: true }; },
+    checkAndRegisterIdempotencyKey: () => null,
     getIdentityInstitutionId_: () => "INST-1",
     getUserContextScope: payload => ({
       status: "success", userId: payload._verifiedUserId, role: payload._verifiedRole,
