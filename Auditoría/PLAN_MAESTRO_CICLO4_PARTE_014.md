@@ -125,3 +125,14 @@ Se compararon los bloques completos disponibles, sus criterios, componentes, dep
 5. No declarar C4-003 completada: resta cotejar los demás cruces semánticos entre las siete áreas, las 71 partes del Plan Maestro y los 92 IDs únicos del registro migrado; además debe verificarse que cada requisito tenga un destino canónico.
 
 **Resultado de esta iteración:** tres pares de duplicados funcionales identificados y trazados contra el mapa histórico. C4-003 continúa EN EJECUCIÓN. No se retiraron IDs ni fuentes. Siguiente trabajo: integrar los requisitos completos de estos pares en los registros oficiales y continuar el cotejo cruzado sin repetir los barridos departamentales ya ejecutados.
+
+
+### Precisión de clasificación tras revisar los bloques completos
+
+La clasificación inicial como “duplicado funcional” requiere dos matices porque los requisitos originales contienen diferencias materiales:
+
+- **TASK-012 / F18-TASK01 — solapamiento del mismo entregable con conflicto de aceptación.** TASK-012 permite que una sobre-recepción sea restringida o requiera autorización excepcional documentada; F18-TASK01 formula el criterio como prohibición de superar cantidades autorizadas. La excepción no puede eliminarse ni darse por aprobada: queda como conflicto explícito a resolver con la fuente normativa/funcional aplicable.
+- **TASK-013 / F18-TASK02 — solapamiento del mismo motor con conflicto de tolerancias.** F18-TASK02 bloquea discrepancias de precio superiores a 0%; TASK-013 contempla tolerancias monetarias parametrizables para redondeo (ejemplo ±L 0.05), sin tolerar cantidades no recibidas. Debe definirse el umbral y su configuración sin debilitar el bloqueo por cantidades.
+- **TASK-016 / F18-TASK06 — mismo entregable ampliado.** TASK-016 contiene la especificación extensa de pagos parciales, saldos, notas de crédito, vencimientos y asientos, además de los hallazgos AUD-NG-046 y siguientes. F18-TASK06 es una definición más breve del mismo ciclo. No se ha identificado contradicción en el alcance revisado; deben conservarse todas las extensiones AUD-NG.
+
+Por tanto, los tres pares se clasifican como **mismo entregable / alias candidato**, pero los dos primeros mantienen conflictos de aceptación abiertos. No se autoriza todavía la fusión final ni la eliminación de ningún ID. La propuesta de ID canónico queda provisional hasta concluir el cotejo global y comprobar que no existe una definición canónica anterior en otra parte del Plan Maestro.
