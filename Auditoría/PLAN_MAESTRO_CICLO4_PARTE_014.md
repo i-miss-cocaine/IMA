@@ -192,3 +192,8 @@ Se compararon los bloques completos de TASK-009/010/011 con F17-TASK03/04/05, su
 Mapa histórico: TASK-007/008 en parte 012; F17-TASK02 en parte 004 y referencias de ampliación en partes 027/029; F17-TASK01 y F17-TASK06 en parte 013. Las claves fueron buscadas en las 71 partes; no se hallaron apariciones adicionales. Las fichas consolidadas y la relación independiente se registran en parte activa 024.
 
 **Acumulado provisional:** ocho pares de mismo entregable/alias de Contabilidad y cruces con Dirección, más una relación funcional independiente. C4-003 continúa EN EJECUCIÓN; el resto de las áreas y el cotejo global siguen pendientes.
+
+
+### Corrección de identidad — amortización de préstamos
+
+La clasificación previa de F17-TASK06 como independiente se corrige: el barrido de los 30 segmentos de Contabilidad localizó TASK-174, cuyo alcance coincide con la amortización mensual de préstamos/anticipos descrita por F17-TASK06. El ID canónico provisional es TASK-174 y F17-TASK06 queda como alias. TASK-174 es distinto de TASK-011; solo se relaciona con él para coordinar anticipos específicos de 13º/14º mes. El Plan Maestro histórico contiene F17-TASK06 en parte 013, TASK-174 en parte 017 y evidencia C1.703 en parte 057. La ficha corregida está en parte activa 024. No se elimina ningún ID ni fuente.
