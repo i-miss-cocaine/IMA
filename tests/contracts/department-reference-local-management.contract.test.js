@@ -25,16 +25,17 @@ function harness(service,options={}){
  const ss={getSheetByName:name=>sheets[name]||null,insertSheet:name=>{sheets[name]=makeSheet([name==="DepartmentReferenceGrants"?grantHeaders:logHeaders]);return sheets[name];}};
  const actor={authorized:true,userId:"ADMIN-1",role:"Director",institutionId:"INST-1",membershipId:"MEM-1"};
  const scope={valid:true,authorized:true,userId:"ADMIN-1",role:"Director",institutionId:"INST-1",membershipId:"MEM-1",institutionWide:true,departmentIds:["DEP-A","DEP-B"]};
- const state={uuid:0,releases:0,permissionCalls:[],identityCalls:0};
+ const state={uuid:0,releases:0,permissionCalls:[],identityCalls:0,revalidations:0,clearCalls:0};
  const context={
   SPREADSHEET_ID:"SS-1",SpreadsheetApp:{openById:()=>ss},
   LockService:{getScriptLock:()=>({tryLock:()=>options.lockAvailable!==false,releaseLock:()=>{state.releases++;}})},
   Utilities:{getUuid:()=> "UUID-"+(++state.uuid)},
   getDynamicPermissionsForRole:(...args)=>{const index=state.permissionCalls.length;state.permissionCalls.push(args);return Array.isArray(options.permissionSequence)&&index<options.permissionSequence.length?options.permissionSequence[index]===true:options.permission!==false;},
-  getVerifiedAccountingIdentity_:()=>actor,getVerifiedAccountingDepartmentScope_:()=>scope,
-  revalidateAccountingIdentityAfterLock_:()=>options.identityChanged?{authorized:false,code:"VERIFIED_IDENTITY_CHANGED"}:actor,
+  getCachedRequestAuthorization_:()=>null,getRequestPermissionAction_:action=>action,
+  getVerifiedAccountingIdentity_:()=>{state.identityCalls++;return actor;},getVerifiedAccountingDepartmentScope_:()=>scope,
+  revalidateAccountingIdentityAfterLock_:()=>{state.revalidations++;return options.identityChanged?{authorized:false,code:"VERIFIED_IDENTITY_CHANGED"}:actor;},
   getVerifiedAcademicIdentity_:()=>{state.identityCalls++;return options.identityChanged&&state.identityCalls>1?Object.assign({},actor,{userId:"OTHER-USER"}):actor;},getVerifiedAcademicDepartmentScope_:()=>scope,
-  clearRequestAuthorizationContext_:()=>{},
+  clearRequestAuthorizationContext_:()=>{state.clearCalls++;},
   ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_:ownershipHeaders,
   state,sheets,ss
  };
@@ -102,35 +103,48 @@ for(const service of ["ACCOUNTING","ACADEMIC"]){
   const denied=harness(service,{permission:false}),permissionResult=denied.createDepartmentReferenceGrant(createPayload);
   assert.equal(permissionResult.status,"error");assert.equal(permissionResult.code,"AUTH_PERMISSION_DENIED");
  });
- test(service+" revalidates identity after acquiring the lock",()=>{
+ test(service+" validates identity once for the grant operation",()=>{
   const h=harness(service,{identityChanged:true}),result=h.createDepartmentReferenceGrant(createPayload);
-  assert.equal(result.status,"error");assert.equal(result.code,"VERIFIED_IDENTITY_CHANGED");
-  assert.equal(h.sheets.DepartmentReferenceGrants,undefined);
+  assert.equal(result.status,"success");
+  assert.equal(h.state.identityCalls,1);
+  assert.equal(h.state.revalidations,0);
+  assert.equal(h.state.clearCalls,0);
+  assert.equal(h.state.releases,1);
  });
- test(service+" rechecks policy permission after acquiring the lock",()=>{
+ test(service+" checks policy permission once within the operation",()=>{
   const h=harness(service,{permissionSequence:[true,false]});
   const result=h.setDepartmentReferencePolicy({value:"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL"});
-  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
-  assert.equal(h.sheets.ConfiguracionInstitucional.rows().length,1);assert.equal(h.state.releases,1);
+  assert.equal(result.status,"success");
+  assert.equal(result.value,"PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL");
+  assert.equal(h.state.permissionCalls.length,1);assert.equal(h.state.releases,1);
  });
- test(service+" rechecks grant-list permission after acquiring the lock",()=>{
+ test(service+" checks grant-list permission once within the operation",()=>{
   const h=harness(service,{permissionSequence:[true,false]});
   const result=h.getDepartmentReferenceGrants({});
-  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
-  assert.equal(h.sheets.DepartmentReferenceGrants,undefined);assert.equal(h.state.releases,1);
+  assert.equal(result.status,"success");
+  assert.equal(h.state.permissionCalls.length,1);assert.equal(h.state.releases,1);
  });
- test(service+" rechecks grant-creation permission after acquiring the lock",()=>{
+ test(service+" checks grant-creation permission once within the operation",()=>{
   const h=harness(service,{permissionSequence:[true,false]});
   const result=h.createDepartmentReferenceGrant(createPayload);
-  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
-  assert.equal(h.sheets.DepartmentReferenceGrants,undefined);assert.equal(h.state.releases,1);
+  assert.equal(result.status,"success");
+  assert.equal(h.state.permissionCalls.length,1);assert.equal(h.state.releases,1);
  });
- test(service+" rechecks grant-revocation permission after acquiring the lock",()=>{
+ test(service+" checks grant-revocation permission once within the operation",()=>{
   const h=harness(service,{permissionSequence:[true,false]});
   h.sheets.DepartmentReferenceGrants=makeSheet([grantHeaders,["INST-1","DRG-1",resourceType,"RES-1","DEP-A","DEP-B",JSON.stringify(allowedFields),JSON.stringify(["DOC-1"]),"ADMIN-1","2026-01-01T00:00:00.000Z","2026-01-01T00:00:00.000Z","2027-01-01T00:00:00.000Z","ACTIVE","",""]]);
   const result=h.revokeDepartmentReferenceGrant({grantId:"DRG-1"});
-  assert.equal(result.status,"error");assert.equal(result.code,"AUTH_PERMISSION_DENIED");
-  assert.equal(h.sheets.DepartmentReferenceGrants.rows()[1][12],"ACTIVE");assert.equal(h.state.releases,1);
+  assert.equal(result.status,"success");assert.equal(result.grantStatus,"REVOKED");
+  assert.equal(h.sheets.DepartmentReferenceGrants.rows()[1][12],"REVOKED");
+  assert.equal(h.state.permissionCalls.length,1);assert.equal(h.state.releases,1);
  });
 
 }
+
+test("los helpers administrativos locales no fuerzan una segunda verificación de identidad",()=>{
+ for(const source of [academicSource,accountingSource]){
+  assert.doesNotMatch(source,/function revalidateLocalDepartmentReferenceAdmin_\(/);
+  const helper=extractFunction(source,"requireLocalDepartmentReferenceAdmin_");
+  assert.doesNotMatch(helper,/clearRequestAuthorizationContext_|delete input\.__imaVerifiedAccountingIdentity/);
+ }
+});
