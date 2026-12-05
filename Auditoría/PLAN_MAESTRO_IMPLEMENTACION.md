@@ -144,3 +144,50 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Critical Data Operations 47455975622: 134/134 contratos PASS; warning separado por whitespace histórico del diff acumulado.
 - C3.080 CERRADO; TASK-153 global permanece ABIERTA.
 - Siguiente: C3.081 — matriz de seis criterios y E2E de entrada pública.
+
+
+---
+
+# Ciclo 4 — Registro operativo vigente (2026-12-05)
+
+**Precedencia:** esta cola es el registro activo. Las 71 partes anteriores conservan requisitos e historia; sus checks son estados históricos, no cierres automáticos del Ciclo 4. Solo se marca [x] tras revalidar todos los criterios y registrar evidencia nueva.
+
+## Flujo obligatorio por tarea
+1. Entender requisitos, criterios, restricciones y dependencias originales completos.
+2. Verificar rama, HEAD, código, consumidores y pruebas actuales.
+3. Investigar plataformas de referencia pertinentes: funcionamiento, detalles técnicos oficiales, permisos, estados, integraciones, límites, opiniones, problemas y respuesta del proveedor.
+4. Realizar una auditoría integrada única comparando requisitos, investigación y código.
+5. Registrar hallazgos y plan directamente en la tarea del Plan Maestro; ningún trabajo accionable queda solo en auditorías.
+6. Implementar inmediatamente los requisitos pendientes.
+7. Ejecutar pruebas pertinentes, corregir y verificar regresiones.
+8. Marcar [x] solo con evidencia PASS de todos los criterios aplicables; beta se registra separadamente.
+9. Crear commit/checkpoint y comenzar automáticamente la siguiente tarea elegible en la misma iteración.
+
+Se prohíben auditorías repetidas y registros sin implementación. Solo se permite una revisión adicional focalizada ante evidencia nueva de riesgo material. Investigación base: docs/research/PLATAFORMAS_REFERENCIA_FUNCIONAL.md.
+
+## Cola activa
+
+### C4-001 — Consolidación de reglamentos y migración de tareas de auditoría
+- **Estado:** EN EJECUCIÓN.
+- **Objetivo:** consolidar reglas de proceso en Normas_Desarollo.md; migrar al Plan Maestro hallazgos accionables y tareas abiertas; reconciliar IDs y duplicados; normalizar tareas y estados; retirar archivos de auditoría solo después de verificar migración íntegra.
+- **Aceptación:** inventario y mapa origen→destino; cada hallazgo migrado o vinculado; duplicados clasificados como exactos/solapados/independientes; requisitos fusionados sin pérdida; ningún archivo eliminado antes de verificar su contenido; historia Git preservada.
+- **Límite:** el árbol contiene 583 archivos bajo Auditoría, incluidos informes, planes, contratos, índices, checkpoints y partes históricas. No se borran en lote ni se asumen equivalentes.
+
+### C4-002 — TASK-153 USER departmental document delivery / efectos externos (C3.089)
+- **Estado:** PENDIENTE DE REINICIO BAJO CICLO 4 · **Prioridad:** P0.
+- **Alcance:** registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, revokeDepartmentalDocumentDeliveryLink y dispatchDocumentDelivery_.
+- **Requisitos:** identidad/ámbito del remitente; SHARE/REVOKE_ACCESS; documento emitido y snapshot; destinatario/hash/versión; institución/departamento; consentimiento; idempotencia; ScriptLock; autorización antes y después de notificaciones externas; evitar despachos duplicados; estados pending/retry/accepted/revoked; eventos auditables; recuperación de errores externos; no filtrar datos/URLs privados.
+- **Investigación:** comparar flujos de entrega documental, enlaces/invitaciones, expiración, revocación, reintento, consentimiento, confirmación y trazabilidad de plataformas académicas y empresariales. Completar referencias específicas antes de la auditoría integrada; reutilizar C3.088 sin repetirlo.
+- **Aceptación:** E2E por doPost de registro/reintento/revocación/despacho; carreras/idempotencia; denegaciones por institución/departamento/acción; revalidación pre/post efecto; eventos/estados coherentes y lock liberado; Node, sintaxis, diff-check y Actions; beta separada.
+
+### C4-003 — Deduplicación y normalización global de tareas
+- **Estado:** PENDIENTE.
+- **Objetivo:** contrastar ID, título, objetivo, criterios, dependencias y comportamiento entre Plan Maestro, siete backlogs y hallazgos de auditoría. No fusionar por similitud textual solamente.
+- **Salida:** ID canónico, IDs fuente/aliases, clasificación (duplicado exacto, solapamiento parcial o independiente), requisitos fusionados, dependencias y evidencia. No eliminar IDs históricos ni tareas distintas.
+- **Formato obligatorio:** ID/aliases; título; departamento/módulo; objetivo; requisitos funcionales/técnicos; seguridad/privacidad/integridad; alcance/exclusiones; dependencias; referencias investigadas; archivos; criterios numerados; pruebas local/CI/beta; prioridad/orden; estado; evidencia/commit/checkpoint; siguiente tarea.
+- **Estado Ciclo 4:** ninguna tarea hereda [x]. Todas se revalidan antes de cierre; los checks anteriores quedan como historia y no como aceptación vigente.
+
+## Avance
+- NDASC 1.10 actualizada con el flujo entender → investigar → auditoría única → plan → implementar → verificar → cerrar → siguiente tarea automática.
+- Investigación comparativa base académica/contable creada en docs/research/PLATAFORMAS_REFERENCIA_FUNCIONAL.md.
+- Migración total, deduplicación, normalización de tareas y retiro de archivos de auditoría: PENDIENTES; no se declara cierre ni borrado antes de reconciliar.
