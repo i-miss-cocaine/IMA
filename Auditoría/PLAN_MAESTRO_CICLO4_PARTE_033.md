@@ -35,3 +35,10 @@ Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, T
 - F34-TASK06 (transiciones de trámites) y F10-TASK12 (asistencia/convivencia) son consumidores de dominio, no aliases.
 - TASK-163 (finanzas), TASK-194 (biblioteca) y TASK-199 (transporte) son productores/consumidores distintos. Todos comparten infraestructura, pero no sus reglas de negocio.
 - Fichas activas incorporadas en partes 034/035. No se alteró código.
+
+
+## Reconciliación adicional de Secretaría — repositorio documental
+- TASK-108 (outbox y acuses formales) y TASK-227 (contrato/eventos de notificación) son infraestructuras complementarias.
+- TASK-316 aporta idempotencia, preferencias, agrupación y reintentos a TASK-227; F34-TASK06 y F10-TASK12 son consumidores específicos, no aliases.
+- TASK-212 (explorador), TASK-340 (motor de búsqueda/indexación por metadatos y OCR) y TASK-444 (clasificación/etiquetas/filtros avanzados) se mantienen como capas complementarias, con un solo repositorio/índice y controles de acceso compartidos.
+- Fichas en partes 034–036; no se modificó código.
