@@ -71,6 +71,7 @@ function makeAbsenceHarness(existingRecords = []) {
   const ss = { getSheetByName: name => sheets[name] || null };
   const context = {
     SPREADSHEET_ID: "SYNTHETIC-ONLY",
+    Utilities: { getUuid: () => "UUID-TEST-12345678" },
     ABSENCE_JUSTIFICATION_HEADERS_: headers,
     ABSENCE_ATTENDANCE_HEADERS_: attendanceHeaders,
     LockService: { getScriptLock: () => ({
