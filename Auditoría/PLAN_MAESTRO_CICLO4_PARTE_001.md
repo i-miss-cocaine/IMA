@@ -108,3 +108,17 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 - **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN integral. Estos cuatro checkpoints se mantienen como evidencia histórica consolidada, no como cierre automático.
 
 **Resultado de migración:** 10 entradas fuente (incluidos dos encabezados repetidos de AUD-NG-393 y cuatro avances C3.077–C3.080) se reorganizan en cuatro registros canónicos. Ningún ID ni discrepancia histórica se elimina; las entradas repetidas se unifican semánticamente.
+
+## Avance C4-001 — consolidación normativa y saneamiento inicial
+- Fuente normativa unificada: Normas_Desarollo.md 1.10, ahora integra el ciclo operativo, los estándares de presentaciones, el manual psicométrico de reactivos y los controles técnicos detallados de las cuatro partes NDASC anteriores. Tamaño verificado al escribir: 107,653 caracteres; excepción exclusiva de la norma: máximo 120,000.
+- Normas_Presentaciones.md, js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md, metodología y anexos NDASC antiguos quedaron como índices/redirects; no son fuentes normativas activas.
+- Auditoría/README.md declara el directorio como histórico/migración, no como registro operativo.
+- tareas_auditoria_20261204.md fue migrado a esta parte activa en cuatro registros canónicos; los dos registros AUD-NG-393 se consolidaron en una sola tarea y se preservaron las diferencias históricas 102/103 segmentos y los conteos conciliados.
+- Inspección de las 71 partes del Plan Maestro: se detectaron cuatro marcas históricas [x] en las partes 001, 004, 025 y 033; eran referencias narrativas/contradicciones históricas, no criterios activos. Se transformaron a texto histórico y la verificación posterior confirmó cero marcas de completado en el índice activo y la parte activa del Ciclo 4. El resto de las partes no contenía marcas.
+- Pendiente: migrar el registro histórico tareas_auditoria.txt y sus siete partes (113,921 caracteres), revisar los 62 informes de auditoría no legacy y demás hallazgos, cotejar las siete listas departamentales y terminar la deduplicación. El inventario inicial contiene 583 archivos bajo Auditoría. No se borra ninguno hasta terminar el mapa de migración y verificar evidencia única.
+
+### C4-005 — Reconciliación de estándares de presentaciones
+- Estado: PENDIENTE.
+- La fuente integrada conserva sin alterar las contradicciones detectadas en el documento original: propósito menciona 14 diapositivas, la sección principal exige 16, la numeración asigna diapositivas 15/16, el protocolo de validación vuelve a exigir 14; además se mencionan dos bloques de preguntas de cinco y un cuestionario de diez en una diapositiva.
+- Objetivo: contrastar con las plantillas aprobadas y el comportamiento real del generador, decidir una única estructura vigente y armonizar cantidad, secuencia, evaluación y pruebas. No corregir por suposición ni eliminar requisitos sin evidencia.
+- Aceptación: una sola cantidad y secuencia de diapositivas; número de reactivos y distribución coherentes; checklist de validación alineado; plantilla y pruebas coincidentes; ninguna referencia contradictoria.
