@@ -1,7 +1,7 @@
 # Plan Maestro IMA — Ciclo 4, parte activa 001
 
 **Fecha:** 2026-12-05 · **Rama:** NG_beta_0.0.0.1_work  
-**Autoridad:** Normas_Desarollo.md 1.10  
+**Autoridad:** Normas_Desarollo.md 1.11  
 **Función:** registro oficial de tareas activas del Ciclo 4. Complementa el índice del Plan Maestro; no es un registro de auditoría.
 
 ## C4-002 — TASK-153 USER departmental document delivery / efectos externos (C3.089)
@@ -62,7 +62,7 @@ E. Ejecutar Node contracts/E2E, node --check, diff-check y Actions. Beta real se
 Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son historia; cada cierre exige revalidación y evidencia nueva.
 
 ## C4-001 — Consolidación normativa y migración de artefactos de auditoría
-**Estado:** EN EJECUCIÓN. NDASC 1.10 concentra el proceso operativo; las auditorías dejan de ser fuente de tareas. Migrar todas las tareas abiertas/hallazgos accionables al Plan Maestro, reconciliar IDs/duplicados y retirar informes únicamente después de verificar su contenido. El árbol tiene 583 archivos bajo Auditoría, incluidos informes, planes, contratos, índices, checkpoints y partes históricas; no se borran en lote.
+**Estado:** EN EJECUCIÓN. NDASC 1.11 concentra el proceso operativo; las auditorías dejan de ser fuente de tareas. Migrar todas las tareas abiertas/hallazgos accionables al Plan Maestro, reconciliar IDs/duplicados y retirar informes únicamente después de verificar su contenido. El árbol tiene 583 archivos bajo Auditoría, incluidos informes, planes, contratos, índices, checkpoints y partes históricas; no se borran en lote.
 
 
 ### Avance parcial C4-002 — corrección de carrera de revocación/expiración
@@ -110,7 +110,7 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 **Resultado de migración:** 10 entradas fuente (incluidos dos encabezados repetidos de AUD-NG-393 y cuatro avances C3.077–C3.080) se reorganizan en cuatro registros canónicos. Ningún ID ni discrepancia histórica se elimina; las entradas repetidas se unifican semánticamente.
 
 ## Avance C4-001 — consolidación normativa y saneamiento inicial
-- Fuente normativa unificada: Normas_Desarollo.md 1.10, ahora integra el ciclo operativo, los estándares de presentaciones, el manual psicométrico de reactivos y los controles técnicos detallados de las cuatro partes NDASC anteriores. Tamaño verificado al escribir: 107,653 caracteres; excepción exclusiva de la norma: máximo 120,000.
+- Fuente normativa unificada: Normas_Desarollo.md 1.11, ahora integra el ciclo operativo, los estándares de presentaciones, el manual psicométrico de reactivos y los controles técnicos detallados de las cuatro partes NDASC anteriores. Tamaño verificado al escribir: 107,653 caracteres; excepción exclusiva de la norma: máximo 120,000.
 - Normas_Presentaciones.md, js/Banco_Preguntas/NORMAS_Y_DISEÑO_REACTIVOS.md, metodología y anexos NDASC antiguos quedaron como índices/redirects; no son fuentes normativas activas.
 - Auditoría/README.md declara el directorio como histórico/migración, no como registro operativo.
 - tareas_auditoria_20261204.md fue migrado a esta parte activa en cuatro registros canónicos; los dos registros AUD-NG-393 se consolidaron en una sola tarea y se preservaron las diferencias históricas 102/103 segmentos y los conteos conciliados.
