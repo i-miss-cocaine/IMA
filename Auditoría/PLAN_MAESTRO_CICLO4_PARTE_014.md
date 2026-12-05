@@ -92,3 +92,36 @@ Contabilidad 193 + Dirección 179 + Docente 134 + Estudiante 7 + Padre/Familia 1
 - Otros: 743 definiciones, 741 IDs únicos (2 duplicados consolidados).
 - **Total observado:** 1,530 encabezados de tarea y 1,528 IDs únicos dentro de cada área, con dos duplicados confirmados en Otros.
 - Este total no se compara todavía con los 1,351 IDs históricos del Plan Maestro ni entre áreas; las colisiones semánticas con IDs distintos siguen pendientes. No se declara deduplicación global terminada.
+
+
+## Registro de continuidad y cotejo cruzado — IMA-ITER-20261205-009
+
+**Reanudación:** 2026-12-05. La sesión anterior terminó sin cambios en el repositorio porque se alcanzó el límite de llamadas del conector durante la lectura por lotes. Estado comprobado al reanudar: rama `NG_beta_0.0.0.1_work`, HEAD de entrada `4ec56932c5a3dfe4ba998fe01dc82dcf8b8f6a43`. En aquella sesión no se modificaron archivos, no se creó commit/checkpoint y no se ejecutaron pruebas; por tanto, se registra como interrupción operativa, no como tarea cerrada ni evidencia PASS. Se reutilizan los inventarios y barridos ya existentes.
+
+### Cotejo semántico Contabilidad — pares confirmados entre registros fuente
+
+Se compararon los bloques completos disponibles, sus criterios, componentes, dependencias y su presencia en el mapa histórico del Plan Maestro (71 partes):
+
+| ID canónico propuesto | Alias de origen | Coincidencia comprobada | Tratamiento |
+|---|---|---|---|
+| TASK-012 | F18-TASK01 | Mismo defecto y resultado: recepción parcial, acumulación por partida, saldo pendiente y cierre solo al completar cantidades conformes. Ambos afectan `recordPurchaseReceipt`, `OrdenesCompra` y `RecepcionesCompra`. TASK-012 contiene más detalle sobre incidencias, devoluciones, Kardex e idempotencia. | Duplicado funcional. Conservar TASK-012 como ID canónico propuesto y F18-TASK01 como alias; integrar toda la especificación adicional y la evidencia histórica de F18-TASK01. |
+| TASK-013 | F18-TASK02 | Mismo motor de conciliación orden–recepción–factura, mismos componentes y resultado de bloquear obligaciones con diferencias no autorizadas. TASK-013 contiene requisitos adicionales de comparación por partida, proveedor, cantidades, precios, impuestos y cargos. | Duplicado funcional. Conservar TASK-013 como ID canónico propuesto y F18-TASK02 como alias; integrar íntegramente los requisitos de ambos registros. |
+| TASK-016 | F18-TASK06 | Mismo ciclo de cuentas por pagar: abonos parciales, saldo, notas de crédito, vencimientos y bloqueo de pagos sin conciliación satisfactoria. TASK-016 incorpora requisitos de registro, asientos, reversos, idempotencia y controles adicionales procedentes de AUD-NG-046 y siguientes. | Duplicado funcional con hallazgos adicionales. Conservar TASK-016 como ID canónico propuesto y F18-TASK06 como alias; incorporar todos los hallazgos AUD-NG vinculados sin reducirlos al resumen de F18-TASK06. |
+
+### Verificación contra el mapa histórico del Plan Maestro
+
+- Parte histórica 012: aparecen F18-TASK01 y F18-TASK06.
+- Parte histórica 016: aparecen F18-TASK02, TASK-012 y TASK-013.
+- Parte histórica 017: aparece TASK-016.
+- La presencia de ambos IDs en el mapa histórico confirma que la duplicación está representada en el Plan Maestro, no solo en los backlogs fuente. La clasificación se basa en los bloques de requisitos, no únicamente en el título.
+- Dependencias a normalizar en el registro canónico: TASK-013 depende de TASK-012 (origen F18-TASK01); TASK-016 depende de TASK-013 (origen F18-TASK02). Mantener los nombres originales en la trazabilidad histórica y usar el ID canónico en dependencias operativas nuevas.
+
+### Salvaguardas de migración
+
+1. No borrar ni alterar las fuentes departamentales ni las 71 partes históricas.
+2. No heredar estados históricos de completado: los tres registros permanecen pendientes de revalidación Ciclo 4.
+3. Fusionar los requisitos completos y criterios de aceptación; la tabla anterior es una decisión de identidad, no sustituto de las especificaciones.
+4. Conservar cada AUD-NG de TASK-016 como requisito trazable, incluyendo sus criterios, archivos y dependencias.
+5. No declarar C4-003 completada: resta cotejar los demás cruces semánticos entre las siete áreas, las 71 partes del Plan Maestro y los 92 IDs únicos del registro migrado; además debe verificarse que cada requisito tenga un destino canónico.
+
+**Resultado de esta iteración:** tres pares de duplicados funcionales identificados y trazados contra el mapa histórico. C4-003 continúa EN EJECUCIÓN. No se retiraron IDs ni fuentes. Siguiente trabajo: integrar los requisitos completos de estos pares en los registros oficiales y continuar el cotejo cruzado sin repetir los barridos departamentales ya ejecutados.
