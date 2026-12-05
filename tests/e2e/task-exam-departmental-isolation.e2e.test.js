@@ -165,7 +165,10 @@ function examHarness(actor, ownershipRows) {
     EXAM_RESOURCE_OWNERSHIP_HEADERS_: OWNERSHIP_HEADERS,
     EXAM_RESOURCE_OWNERSHIP_REQUEST_CACHE_: new WeakMap(),
     SpreadsheetApp: { openById: () => ss },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    LockService: { getScriptLock: () => ({
+      tryLock: () => { state.lockAttempts++; return true; },
+      releaseLock: () => { state.lockReleases++; }
+    }) },
     getSheetOrThrow: (spreadsheet, name) => {
       const sheet = spreadsheet.getSheetByName(name);
       if (!sheet) throw new Error("SHEET_NOT_FOUND:" + name);
