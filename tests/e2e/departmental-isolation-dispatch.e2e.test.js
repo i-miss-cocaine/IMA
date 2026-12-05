@@ -1,4 +1,5 @@
 const test = require("node:test");
+// End-to-end de dispatch público con claims de cliente falsificados.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
