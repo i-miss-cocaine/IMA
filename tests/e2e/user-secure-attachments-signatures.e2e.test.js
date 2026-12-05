@@ -147,6 +147,11 @@ function makeHarness(options = {}) {
       getUuid: (() => { let n = 0; return () => "00000000-0000-4000-8000-" + String(++n).padStart(12, "0"); })(),
       base64Encode: bytes => Buffer.from(bytes).toString("base64"),
       base64Decode: value => Buffer.from(value, "base64"),
+      newBlob: (bytes, mimeType) => {
+        const data = Buffer.from(bytes);
+        return { getBytes: () => Array.from(data), getDataAsString: () => data.toString("utf8"),
+          getContentType: () => mimeType || "application/octet-stream" };
+      },
       computeDigest: (_algorithm, bytes) => Array.from(crypto.createHash("sha256").update(Buffer.from(bytes)).digest())
     },
     validateFileBinaryIntegrity: (_encoded, name, config) => ({
