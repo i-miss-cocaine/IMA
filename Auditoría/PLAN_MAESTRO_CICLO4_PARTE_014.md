@@ -58,3 +58,17 @@ Se leyeron los 30 segmentos completos de Contabilidad y se extrajeron encabezado
 - No se detectaron duplicados por ID dentro de Docente. Las repeticiones en el texto son referencias históricas/cruzadas.
 - Acumulado de áreas escaneadas: Contabilidad 193 + Dirección 179 + Docente 134 = **506 definiciones**, sin IDs de encabezado repetidos dentro de cada área.
 - No equivale a deduplicación global: falta cotejar semánticamente entre áreas, contra las 71 partes del Plan Maestro y contra los otros cuatro backlogs.
+
+## Cuarto barrido semántico — Estudiante y Padre/Familia
+- Estudiante: 3 segmentos; **7** definiciones, 7 IDs únicos, 0 encabezados repetidos.
+- Padre/Familia: 4 segmentos; **13** definiciones, 13 IDs únicos, 0 encabezados repetidos.
+- No se detectaron duplicados por ID dentro de cada área.
+
+## Quinto barrido semántico — Secretaría
+- Se leyeron los 49 segmentos completos de Secretaría.
+- Definiciones: **261**; IDs únicos en encabezados: **261**; encabezados duplicados dentro de Secretaría: **0**.
+- No se detectaron duplicados por ID dentro de Secretaría.
+
+## Acumulado provisional de áreas analizadas
+Contabilidad 193 + Dirección 179 + Docente 134 + Estudiante 7 + Padre/Familia 13 + Secretaría 261 = **787 definiciones** en seis áreas, sin IDs de encabezado repetidos dentro de cada área.
+**Falta Otros (103 segmentos) y comparación semántica cruzada** entre áreas y con Plan Maestro. Los conteos son definiciones detectadas por patrón de encabezado; no equivalen al total histórico de IDs que aparecen en referencias, notas o texto.
