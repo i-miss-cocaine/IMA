@@ -325,7 +325,7 @@ test("EXAM submitExam deniega examId de DEP-B sin escribir y reutiliza una sola 
   assert.equal(h.state.permissionCalls, 1);
   assert.equal(h.state.sessionClaimsCalls, 1);
   assert.equal(h.state.clearCalls, 1);
-  assert.equal(h.state.lockAttempts, 1);
+  assert.equal(h.state.lockAttempts, 1, JSON.stringify({ result, state: h.state }));
   assert.equal(h.state.lockReleases, 1);
 });
 
