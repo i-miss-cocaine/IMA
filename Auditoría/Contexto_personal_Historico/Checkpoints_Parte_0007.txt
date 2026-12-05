@@ -245,4 +245,4 @@ TASK-153 criterio 1 — aislamiento de IDs cruzados en TASK y EXAM. Auditoría: 
 - NOT RUN: Apps Script desplegado, Sheets/Drive reales, navegador o datos productivos.
 
 ## 4. Estado y continuidad
-C3.082 CERRADO para criterio 1. TASK-153 global permanece ABIERTA. Siguiente: criterio 5 — consultas, búsquedas/listados e importaciones con filtros departamentales por los routers; luego descarga/firma/exportación y roles globales según dependencias de la matriz.
+C3.082 CERRADO para criterio 1. TASK-153 global permanece ABIERTA. Siguiente: descarga, firma y exportación segura por servicio propietario; después búsquedas/listados/importaciones con filtros departamentales y roles globales según la matriz.
