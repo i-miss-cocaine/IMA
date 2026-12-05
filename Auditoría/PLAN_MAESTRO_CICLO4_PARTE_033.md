@@ -92,3 +92,10 @@ Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (
 - TASK-208/F21-TASK11 se consolidaron como checklist preoperacional (P1/P2); TASK-204/F21-TASK12 tiene solapamiento parcial (cambio de parada); TASK-384/F21-TASK13 se consolidaron como viajes extraordinarios.
 - TASK-448/F32-TASK10 se consolidaron como OCR asistido del editor PDF; TASK-323/F35-TASK09 como asistente de importación; TASK-458/F40-TASK29 como marcas de agua. F40-TASK28 es clasificación asistida y no duplica TASK-140.
 - Fichas en partes 047/048.
+
+
+## Reconciliación Otros — seguridad académica e importación
+- FASE2-T12/AUD-NG-178 se añadió como evaluación medible de necesidad de almacenamiento transaccional dentro de TAREA-F6-015; no ordena migración automática ni bloquea tareas independientes.
+- AUD-NG-013/032 se consolidaron en AUD-NG-032 (expedientes confidenciales); AUD-NG-027 se mapea a TASK-148; AUD-NG-036 a F11-TASK05; AUD-NG-034 a comunicaciones TASK-227/316; AUD-NG-026 complementa F23-TASK14/TASK-278.
+- TASK-459 es motor de simulación/validación de importación y TASK-460 su consola; TASK-323 es la UX del asistente. TAREA-F6-001/016/018/021/022/027 y TASK-389 conservan sus relaciones específicas.
+- Fichas en partes 044 y 049.
