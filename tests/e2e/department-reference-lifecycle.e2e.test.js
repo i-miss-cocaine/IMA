@@ -99,7 +99,7 @@ function createHarness(service) {
   const actorFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminActor : readerActor;
   const scopeFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminScope : readerScope;
   let uuidSequence = 0;
-  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0, logs: [], handlerResults: [], handlerErrors: [] };
+  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0, remoteCalls: 0, driveCalls: 0, logs: [], handlerResults: [], handlerErrors: [] };
 
   const context = {
     SPREADSHEET_ID: "SS-1",
@@ -264,6 +264,6 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
     assert.equal(h.state.remoteCalls, 0, "los servicios locales no deben llamar a USER para autorizar");
     assert.equal(h.state.auditErrors.length, 0);
     assert.ok(h.sheets.LogsSistema.rows().length >= 6, "cada cambio/decisión de referencia debe quedar auditado");
-    if (!academic) assert.ok(h.state.driveCalls >= 0);
+    assert.equal(h.state.driveCalls, 0, "la lectura de metadata no debe abrir Drive ni descargar bytes");
   });
 }
