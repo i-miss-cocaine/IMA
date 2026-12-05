@@ -21,6 +21,7 @@ function makeHarness(checkResults, options) {
   options = options || {};
   const state = { locked: false, lockCalls: 0, releaseCalls: 0, checks: [] };
   const context = {
+    SPREADSHEET_ID: "SYNTHETIC-ONLY",
     checkAndRegisterIdempotencyKey(action, payload) {
       state.checks.push({ action, payload, locked: state.locked });
       return checkResults.shift() || null;
