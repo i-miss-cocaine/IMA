@@ -68,3 +68,14 @@ Cada tarea final tendrá: ID canónico/aliases; título; área/módulo; objetivo
 3. Conciliar los 92 IDs únicos del registro histórico migrado y mapear cada requisito a una tarea canónica o a un registro histórico no ejecutable justificado.
 4. Recién entonces completar la matriz de aliases/dependencias, validar cobertura y decidir retiros documentales seguros.
 5. C4-004 sigue pendiente hasta que C4-003 cumpla todos sus criterios.
+
+
+## Avance ejecutado C4-003 — nómina y compensaciones
+
+- Se compararon TASK-009/F17-TASK03, TASK-010/F17-TASK04 y TASK-011/F17-TASK05 por objetivo, requisitos, criterios, dependencias y procedencia.
+- Las tres parejas describen el mismo entregable con ampliaciones de auditoría; se registran como aliases provisionales bajo TASK-009/010/011 en la parte 023.
+- Se revisaron las 71 partes históricas del Plan Maestro para las seis claves: TASK-009/010 y F17-TASK03/04 en parte 012; TASK-011/F17-TASK05 en parte 023; sin coincidencias adicionales en las demás partes.
+- Los parámetros numéricos fiscales/laborales citados en fuentes antiguas quedan como referencias históricas, no como tasas vigentes. Requieren verificación oficial por ejercicio y versionado.
+- No se modificó código ni se heredó ningún estado histórico de completado.
+
+**Acumulado provisional:** seis grupos de mismo entregable/alias del área Contabilidad consolidados en las partes activas 021–023. C4-003 sigue EN EJECUCIÓN; falta cotejo semántico de las demás áreas y conciliación global de IDs/requisitos.
