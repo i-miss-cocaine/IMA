@@ -41,6 +41,7 @@
 | [Parte 033](PLAN_MAESTRO_CICLO4_PARTE_033.md) | C4-003: continuidad y resumen de consolidaciones; siguiente bloque Secretaría |
 | [Parte 034](PLAN_MAESTRO_CICLO4_PARTE_034.md) | C4-003: TASK-108 outbox documental y TASK-227 contrato/eventos de notificación, complementarios |
 | [Parte 035](PLAN_MAESTRO_CICLO4_PARTE_035.md) | C4-003: TASK-316 idempotencia/preferencias y consumidores F34-TASK06/F10-TASK12 |
+| [Parte 036](PLAN_MAESTRO_CICLO4_PARTE_036.md) | C4-003: TASK-212 explorador, TASK-340 búsqueda OCR y TASK-444 clasificación, capas complementarias |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
