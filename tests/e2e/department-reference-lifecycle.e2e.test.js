@@ -8,6 +8,7 @@ const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "../..");
 const SOURCES = {
+  USER: fs.readFileSync(path.join(ROOT, "backend/user-service/Code.gs"), "utf8"),
   ACADEMIC: fs.readFileSync(path.join(ROOT, "backend/academic-service/Code.gs"), "utf8"),
   ACCOUNTING: fs.readFileSync(path.join(ROOT, "backend/accounting-service/Code.gs"), "utf8")
 };
@@ -231,3 +232,132 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
     assert.ok(h.state.documentPermissionChecks > 0);
   });
 }
+
+
+function createUserHarness() {
+  const source = SOURCES.USER;
+  const ownershipDeclaration = source.match(/^const RESOURCE_OWNERSHIP_HEADERS_ = .*;$/m);
+  assert.ok(ownershipDeclaration, "USER debe declarar el esquema canónico ResourceOwnership");
+  const policyHeaders = ["InstitutionID", "ConfigKey", "ConfigValue", "UpdatedBy", "UpdatedAt"];
+  const grantHeaders = ["InstitutionID", "GrantID", "ResourceType", "ResourceID", "OwnerDepartmentID", "TargetDepartmentID",
+    "AllowedFieldsJSON", "AllowedDocumentIDsJSON", "AuthorizedBy", "AuthorizedAt", "ValidFrom", "ExpiresAt", "Status", "RevokedAt", "RevokedBy"];
+  const assignmentHeaders = ["AsignacionAmbitoID", "UserID", "RoleID", "ScopeType", "ScopeValues", "Estado", "CreadoPor",
+    "FechaCreacion", "FechaInicio", "FechaFin", "EsSuplente", "SuplenteDeUserID", "InstitutionID", "MembershipID"];
+  const sheets = {
+    ResourceOwnership: makeSheet([["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status",
+      "RegisteredBy", "CreatedAt", "UpdatedAt"], ["OWN-1", "INST-1", "EXPEDIENTE_ESTUDIANTE", "EXP-1", "DEP-A", "ACTIVE", "OWNER", "2026-01-01", "2026-01-01"]]),
+    ConfiguracionInstitucional: makeSheet([policyHeaders,
+      ["INST-1", "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL", "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL", "ADMIN", "2026-01-01"]]),
+    AsignacionesAmbitosRoles: makeSheet([assignmentHeaders,
+      ["ASG-1", "USER-X", "Director", "DEPARTAMENTO", '["DEP-B"]', "ACTIVO", "ADMIN", "2026-01-01", "", "", false, "", "INST-1", "MEM-X"]]),
+    LogsSistema: makeSheet([LOG_HEADERS])
+  };
+  let uuidSequence = 0;
+  const ss = {
+    getSheetByName: name => sheets[name] || null,
+    insertSheet(name) {
+      const headers = name === "DepartmentReferenceGrants" ? grantHeaders
+        : name === "LogsSistema" ? LOG_HEADERS : [];
+      sheets[name] = makeSheet(headers.length ? [headers] : []);
+      return sheets[name];
+    }
+  };
+  const actorFor = payload => String(payload && payload.sessionToken || "") === "ADMIN"
+    ? { userId: "ADMIN-1", role: "Director", membershipId: "MEM-ADMIN", institutionId: "INST-1" }
+    : { userId: "READER-1", role: "Director", membershipId: "MEM-READER", institutionId: "INST-1" };
+  const scopeFor = payload => {
+    const actor = actorFor(payload);
+    const admin = actor.userId === "ADMIN-1";
+    return {
+      status: "success", authorized: true, userId: actor.userId, role: actor.role,
+      membershipId: actor.membershipId, institutionId: "INST-1",
+      institutionWide: admin, activeDepartmentId: admin ? "DEP-A" : "DEP-B",
+      departmentIds: admin ? ["DEP-A", "DEP-B"] : ["DEP-B"],
+      scopes: admin ? [{ scopeType: "INSTITUCION", scopeValues: ["INST-1"] }] : [{ scopeType: "DEPARTAMENTO", scopeValues: ["DEP-B"] }]
+    };
+  };
+  const context = {
+    SPREADSHEET_ID: "SS-USER",
+    RESOURCE_OWNERSHIP_HEADERS_: ["OwnershipID", "InstitutionID", "ResourceType", "ResourceID", "DepartmentID", "Status", "RegisteredBy", "CreatedAt", "UpdatedAt"],
+    DEPARTMENT_REFERENCE_POLICY_KEY_: "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL",
+    DEPARTMENT_REFERENCE_POLICY_STRICT_: "BLOQUEO_TOTAL_CROSS_DEPARTAMENTO",
+    DEPARTMENT_REFERENCE_POLICY_READ_ONLY_: "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL",
+    DEPARTMENT_REFERENCE_POLICY_HEADERS_: policyHeaders,
+    DEPARTMENT_REFERENCE_GRANT_SHEET_: "DepartmentReferenceGrants",
+    DEPARTMENT_REFERENCE_GRANT_HEADERS_: grantHeaders,
+    DEPARTMENT_REFERENCE_GRANT_SCOPE_HEADERS_: assignmentHeaders,
+    SpreadsheetApp: { openById: () => ss },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    Utilities: { getUuid: () => "USER-E2E-" + (++uuidSequence) },
+    textResponse: value => ({ content: JSON.stringify(value) }),
+    sanitizePayloadForLog: () => "[sanitized]",
+    logStructuredEvent: () => {},
+    getUserVerifiedRole(payload) {
+      const actor = actorFor(payload);
+      payload._verifiedUserId = actor.userId;
+      payload._verifiedRole = actor.role;
+      payload._verifiedClaims = actor;
+      payload.__identityVerified = true;
+      return actor.role;
+    },
+    validateRolePermission(action, payload) {
+      const role = context.getUserVerifiedRole(payload);
+      return { authorized: true, role, userId: payload._verifiedUserId };
+    },
+    getDynamicPermissionsForRole: () => true,
+    getUserContextScope: payload => scopeFor(payload),
+    checkAndRegisterIdempotencyKey: () => null,
+    getIdempotencyPayloadSignature: () => "E2E-SIGNATURE",
+    ss,
+    sheets
+  };
+  const declarations = [
+    ownershipDeclaration[0],
+    'const DEPARTMENT_REFERENCE_POLICY_KEY_ = "POLITICA_ESTRICTA_AISLAMIENTO_DEPARTAMENTAL";',
+    'const DEPARTMENT_REFERENCE_POLICY_STRICT_ = "BLOQUEO_TOTAL_CROSS_DEPARTAMENTO";',
+    'const DEPARTMENT_REFERENCE_POLICY_READ_ONLY_ = "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL";',
+    'const DEPARTMENT_REFERENCE_POLICY_HEADERS_ = ["InstitutionID", "ConfigKey", "ConfigValue", "UpdatedBy", "UpdatedAt"];',
+    'const DEPARTMENT_REFERENCE_GRANT_SHEET_ = "DepartmentReferenceGrants";',
+    'const DEPARTMENT_REFERENCE_GRANT_HEADERS_ = ["InstitutionID", "GrantID", "ResourceType", "ResourceID", "OwnerDepartmentID", "TargetDepartmentID", "AllowedFieldsJSON", "AllowedDocumentIDsJSON", "AuthorizedBy", "AuthorizedAt", "ValidFrom", "ExpiresAt", "Status", "RevokedAt", "RevokedBy"];',
+    'const DEPARTMENT_REFERENCE_GRANT_SCOPE_HEADERS_ = ["AsignacionAmbitoID", "UserID", "RoleID", "ScopeType", "ScopeValues", "Estado", "CreadoPor", "FechaCreacion", "FechaInicio", "FechaFin", "EsSuplente", "SuplenteDeUserID", "InstitutionID", "MembershipID"];'
+  ].join("\n");
+  const names = ["getDepartmentReferencePolicy_", "ensureDepartmentReferencePolicySheet_", "appendDepartmentReferenceAuditEvent_",
+    "ensureDepartmentReferenceGrantsSheet_", "parseDepartmentReferenceAllowlist_", "isDepartmentReferenceTargetActive_",
+    "getDepartmentReferenceOwner_", "requireDepartmentReferenceGrantAdmin_", "createDepartmentReferenceGrant",
+    "getDepartmentReferenceGrants", "revokeDepartmentReferenceGrant", "authorizeDepartmentReferenceRead",
+    "evaluateDepartmentReferenceAccess_", "doPost"];
+  vm.runInNewContext(declarations + "\n" + names.map(name => extractFunction(source, name)).join("\n"), context, { timeout: 3000 });
+  return { context, sheets };
+}
+
+test("USER completa grant → autorización de metadata → revoke → autorización denegada por doPost", () => {
+  const h = createUserHarness();
+  const call = (action, payload) => {
+    const output = h.context.doPost({ postData: { contents: JSON.stringify({ action, payload: Object.assign({ sessionToken: "ADMIN" }, payload || {}) }) } });
+    return output && typeof output.content === "string" ? JSON.parse(output.content) : output;
+  };
+  const created = call("createDepartmentReferenceGrant", {
+    resourceType: "EXPEDIENTE_ESTUDIANTE", resourceId: "EXP-1", targetDepartmentId: "DEP-B",
+    allowedFields: ["tipoDocumento"], allowedDocumentIds: ["DOC-1"],
+    validFrom: "2026-01-01T00:00:00.000Z", expiresAt: "2027-01-01T00:00:00.000Z"
+  });
+  assert.equal(created.status, "success", JSON.stringify(created));
+  const allowed = call("authorizeDepartmentReferenceRead", {
+    sessionToken: "READER", resourceType: "EXPEDIENTE_ESTUDIANTE", resourceId: "EXP-1",
+    requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
+  });
+  assert.equal(allowed.status, "success", JSON.stringify(allowed));
+  assert.equal(allowed.authorized, true);
+  assert.deepEqual(allowed.approvedFields, ["tipoDocumento"]);
+  assert.deepEqual(allowed.approvedDocumentIds, ["DOC-1"]);
+  const revoked = call("revokeDepartmentReferenceGrant", { grantId: created.grantId });
+  assert.equal(revoked.status, "success", JSON.stringify(revoked));
+  assert.equal(revoked.grantStatus, "REVOKED");
+  const denied = call("authorizeDepartmentReferenceRead", {
+    sessionToken: "READER", resourceType: "EXPEDIENTE_ESTUDIANTE", resourceId: "EXP-1",
+    requestedFields: ["tipoDocumento"], requestedDocumentIds: ["DOC-1"]
+  });
+  assert.equal(denied.status, "error");
+  assert.equal(denied.authorized, false);
+  assert.equal(h.sheets.DepartmentReferenceGrants.rows()[1][12], "REVOKED");
+});
