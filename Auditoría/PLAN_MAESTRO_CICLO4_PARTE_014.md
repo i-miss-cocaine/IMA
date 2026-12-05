@@ -136,3 +136,14 @@ La clasificación inicial como “duplicado funcional” requiere dos matices po
 - **TASK-016 / F18-TASK06 — mismo entregable ampliado.** TASK-016 contiene la especificación extensa de pagos parciales, saldos, notas de crédito, vencimientos y asientos, además de los hallazgos AUD-NG-046 y siguientes. F18-TASK06 es una definición más breve del mismo ciclo. No se ha identificado contradicción en el alcance revisado; deben conservarse todas las extensiones AUD-NG.
 
 Por tanto, los tres pares se clasifican como **mismo entregable / alias candidato**, pero los dos primeros mantienen conflictos de aceptación abiertos. No se autoriza todavía la fusión final ni la eliminación de ningún ID. La propuesta de ID canónico queda provisional hasta concluir el cotejo global y comprobar que no existe una definición canónica anterior en otra parte del Plan Maestro.
+
+
+### Barrido dirigido de las 71 partes históricas del Plan Maestro
+
+Se revisaron los 71 blobs históricos del Plan Maestro para las seis claves de los tres pares anteriores (`TASK-012`, `TASK-013`, `TASK-016`, `F18-TASK01`, `F18-TASK02`, `F18-TASK06`). Las coincidencias se localizaron en:
+- Parte histórica 012: F18-TASK01 y F18-TASK06.
+- Parte histórica 016: F18-TASK02, TASK-012 y TASK-013.
+- Parte histórica 017: TASK-016.
+- Partes históricas 001–011 y 018–071: no se encontraron coincidencias de esas seis claves.
+
+Este barrido valida dónde aparecen las claves dentro del Plan Maestro histórico; no sustituye el cotejo semántico global de las 1,530 definiciones departamentales ni la reconciliación de los otros IDs del registro migrado. No se altera el contenido histórico.
