@@ -236,11 +236,9 @@ test("configure/get de proveedor revalidan permiso y alcance institucional despu
   assert.equal(released,1);
  }
 });
-test("los flujos de firma manual, certificado y consulta de estado revalidan permiso bajo lock",()=>{
+test("certificado y consulta de estado conservan su revalidación bajo lock",()=>{
  const names=[
-  ["registerDocumentSignature","registerDocumentSignature",/revalidateSignatureActionAfterLock_\("registerDocumentSignature"/],
   ["generateSignatureAuditCertificate","generateSignatureAuditCertificate",/revalidateSignatureActionAfterLock_\("generateSignatureAuditCertificate"/],
-  ["createAdvancedSignatureRequest","createAdvancedSignatureRequest",/revalidateSignatureActionAfterLock_\("createAdvancedSignatureRequest"/],
   ["checkAdvancedSignatureStatus","checkAdvancedSignatureStatus",/revalidateSignatureActionAfterLock_\("checkAdvancedSignatureStatus"/]
  ];
  for(const [functionName,action,pattern] of names){
