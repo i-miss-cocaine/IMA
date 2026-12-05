@@ -98,6 +98,7 @@ function createHarness(service) {
     membershipId: "MEM-READER", institutionWide: false, departmentIds: ["DEP-B"], activeDepartmentId: "DEP-B" };
   const actorFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminActor : readerActor;
   const scopeFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminScope : readerScope;
+  let uuidSequence = 0;
   const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0 };
 
   const context = {
@@ -136,7 +137,8 @@ function createHarness(service) {
       releaseLock: () => { state.lockReleases++; }
     }) },
     SpreadsheetApp: { openById: () => { state.spreadsheetOpens++; return ss; } },
-    Utilities: { getUuid: () => "E2E-GRANT-1" },
+    Utilities: { getUuid: () => "E2E-GRANT-" + (++uuidSequence) },
+    ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_: ownershipHeaders,
     sheets,
     state
   };
