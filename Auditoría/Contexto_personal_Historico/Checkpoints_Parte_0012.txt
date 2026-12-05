@@ -1,0 +1,58 @@
+# Checkpoint de continuidad C4-003-P04 — IMA-ITER-20261205-012
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `4ec56932c5a3dfe4ba998fe01dc82dcf8b8f6a43`  
+**HEAD verificado antes de este checkpoint:** `aeb964a772bc30a4d3a3aee4b903df7eec22aad6`  
+**Estado:** EN EJECUCIÓN — checkpoint de progreso, no cierre de C4-003.
+
+## 1. Tarea
+C4-003 — deduplicación semántica y reconciliación global.
+
+## 2. Trabajo realizado
+- Se mantienen seis grupos de mismo entregable/alias de Contabilidad:
+  - TASK-012/F18-TASK01 (recepciones parciales; conflicto sobre sobre-recepción excepcional).
+  - TASK-013/F18-TASK02 (conciliación de tres vías; conflicto de tolerancia monetaria).
+  - TASK-016/F18-TASK06 (cuentas por pagar; AUD-NG-046…054; discrepancia P0/P1).
+  - TASK-009/F17-TASK03 (aportaciones patronales).
+  - TASK-010/F17-TASK04 (ISR progresivo/anualizado).
+  - TASK-011/F17-TASK05 (13º/14º mes).
+- Se consolidaron duplicados entre Contabilidad y Dirección: TASK-007/F17-TASK01 y TASK-008/F17-TASK02.
+- Se corrigió la clasificación de F17-TASK06: es alias de TASK-174, no una tarea independiente. TASK-174 se relaciona con TASK-011, pero ambos ciclos no se fusionan.
+- Se incorporó AUD-NG-140 como subrequisito de seguridad de TASK-153 en parte activa 012, preservando C1.672–C1.677 y límites beta.
+- Se migraron AUD-NG-122, AUD-NG-124 y AUD-NG-150 como requisitos docentes independientes en parte 025; se registraron sus relaciones con TASK-153/Task-Service sin fusionarlos entre sí.
+- Se revisaron 30 segmentos de Contabilidad, 36 de Dirección y 23 de Docente para los cruces de nómina, préstamos y asistencia descritos en el plan. Las relaciones y los hallazgos que no son duplicados se conservaron.
+- Se corrigieron referencias del Plan Maestro y se mantuvieron indexadas las partes activas 015–025.
+- No se eliminaron fuentes, IDs ni requisitos; no se heredaron cierres históricos.
+
+## 3. Archivos modificados
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_012.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_013.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_014.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_024.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_025.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+Commits principales: `4ee34181204525fd98c0205e5d987dd27029d49f`, `78251e6f5b0bab2b9e8735eeeecc640e26310783`, `9d0baa6d850ac10bf3ff80eb89e45cfdefec07bb`, `fad37114f6f5ce1b5d2234b3e23819c6d08e5ee7`, `b7ac688ca3ddead60227a2dbbdad77cbc0a1e436`, `55095982277a046117c32943b0754bb5467e55bd`, `75555304c0c258e2aabe538a6be4b53483155959`, `b269258d7d1292509dbb47fa41f1a284414d49d8`, `aeb964a772bc30a4d3a3aee4b903df7eec22aad6`.
+
+## 4. Verificaciones
+- PASS: rama autorizada y HEAD remoto comprobados.
+- PASS: partes 012, 013, 014, 021–025 e índices releídos; cada archivo permanece por debajo de 20,000 caracteres Unicode.
+- PASS: TASK-174/F17-TASK06 quedó corregido como alias; no se fusionó con TASK-011.
+- PASS: AUD-NG-140 quedó vinculado a TASK-153; AUD-NG-122/124/150 quedaron separados en parte 025.
+- NOT RUN: Node.js/CLI; no hubo cambios de código.
+- NOT RUN: GitHub Actions; los cambios son documentales y no se encontraron ejecuciones push asociadas.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se declara PASS de sintaxis, lógica, concurrencia ni pruebas funcionales de la aplicación.
+
+## 5. Pendientes y riesgos
+- C4-003 sigue abierta: faltan Estudiante, Otros, Padre/Familia y Secretaría, además del cotejo completo de las 1,530 definiciones departamentales y 92 IDs únicos migrados.
+- Permanecen conflictos de aceptación en TASK-012/F18-TASK01 y TASK-013/F18-TASK02; prioridad P0/P1 de TASK-016/F18-TASK06; recargos de TASK-008/F17-TASK02 por corroborar.
+- Parámetros fiscales y laborales requieren fuente oficial vigente por ejercicio.
+- No retirar fuentes ni declarar cierre de tareas sin cobertura verificable.
+
+## 6. Siguiente trabajo elegible
+Continuar C4-003 con los backlogs Estudiante, Otros, Padre/Familia y Secretaría; identificar duplicados, solapamientos, dependencias y relaciones contra el Plan Maestro; conciliar los 92 IDs y conservar requisitos no duplicados. C4-004 permanece pendiente.
