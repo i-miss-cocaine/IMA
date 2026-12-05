@@ -138,4 +138,4 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 - **C3.087:** adjuntos administrativos y firma USER cerrados en código/CI; criterio 5 global permaneció parcial por los cuatro efectos externos USER.
 - **Estado Ciclo 4:** esta evidencia se conserva y debe revalidarse cuando TASK-153/TASK-685 sean elegibles. Los cierres C3 no se copian como cierres vigentes ni como aceptación beta.
 
-- Eliminación ejecutada: 50 informes AUDITORIA_* y 7 shards de tareas, más la matriz TASK-153, retirados tras migración; árbol actual: 542 archivos bajo Auditoría, cero AUDITORIA_* activos. Restan planes, checkpoints, contratos, legacy y documentos oficiales que requieren clasificación individual.
+- Eliminación ejecutada: 50 informes AUDITORIA_*, 51 planes de auditoría/proceso, 7 shards de tareas y la matriz TASK-153 retirados tras migración; árbol actual pendiente de reconteo, cero AUDITORIA_* activos. Restan planes, checkpoints, contratos, legacy y documentos oficiales que requieren clasificación individual.
