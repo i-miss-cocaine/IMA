@@ -13,4 +13,4 @@
 - Todo hallazgo accionable debe migrarse a la tarea correspondiente del Plan Maestro, conservando ID, evidencia, requisitos, criterios y procedencia.
 - Antes de eliminar un informe, comprobar que todos sus hallazgos/tareas estén migrados o enlazados y que no contenga evidencia única, contratos, decisiones o datos históricos necesarios.
 - No eliminar índices, contratos, checkpoints ni archivos históricos como si fueran informes duplicados.
-- La historia Git conserva la procedencia; los archivos no se borran hasta que C4-001 cumpla sus criterios.
+- La historia Git conserva la procedencia. Se retiraron 50 informes AUDITORIA_* y 7 shards de tareas tras migrar su contenido accionable; quedan planes, checkpoints, contratos, índices y contexto histórico. El árbol contiene 542 archivos bajo Auditoría y cero informes AUDITORIA_* activos. No eliminar los artefactos restantes hasta clasificarlos y comprobar su destino en el Plan Maestro.
