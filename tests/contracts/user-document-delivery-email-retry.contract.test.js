@@ -129,3 +129,23 @@ test("failed email returns to pending retry without losing notification identity
  assert.equal(h.notificationSheet.rows()[1][0],"NTF-1");
  assert.equal(h.getStats().mailCalls,1);
 });
+
+
+test("document email retry cancels when recipient email has changed",()=>{
+ const h=makeHarness({recipient:{status:"success",userId:"REC-1",email:"new-address@example.test",emailConsent:true}});
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.skippedPolicy,1);
+ assert.equal(h.getStats().mailCalls,0);
+ assert.equal(h.notificationSheet.rows()[1][10],"Cancelado_Direccion_Desactualizada");
+ assert.equal(h.docRow[h.docMap.EstadoCorreo],"EMAIL_DESTINO_CAMBIADO");
+});
+
+test("document email retry expires a stale link before sending",()=>{
+ const h=makeHarness({expiry:new Date(Date.now()-1000)});
+ const result=h.retryFailedNotificationsQueue({});
+ assert.equal(result.skippedPolicy,1);
+ assert.equal(h.getStats().mailCalls,0);
+ assert.equal(h.notificationSheet.rows()[1][10],"Cancelado_Enlace_No_Activo");
+ assert.equal(h.docRow[h.docMap.EstadoEnlace],"EXPIRADO");
+ assert.equal(h.docRow[h.docMap.EstadoCorreo],"ENLACE_NO_ACTIVO");
+});
