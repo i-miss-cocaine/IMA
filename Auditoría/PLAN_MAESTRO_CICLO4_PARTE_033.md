@@ -67,3 +67,7 @@ F34-TASK01 y F10-TASK05 tienen solapamiento parcial: se usa un único flujo idem
 - F30-TASK04 se consolidó como alias de TASK-085 (enlaces temporales HMAC).
 - F40-TASK03 (Auditor read-only), TAREA-F4-P0-01 (autenticación unificada de cinco microservicios) y F21-TASK02 (aislamiento de transporte) se añadieron a TASK-153 como subrequisitos distintos.
 - F34-TASK04 (hash de adjuntos recibidos) se conserva independiente de TASK-148 (PDF final firmado) y TASK-262 (integridad de migración); añadido a parte 037.
+
+
+## Reconciliación Otros — autenticación antiabuso
+TASK-497 y AUD-NG-218 se confirmaron como el mismo entregable de control atómico y rate limiting de `loginUser`. TASK-497 queda como ID canónico provisional y AUD-NG-218 como hallazgo de origen; se preservan los requisitos de ventana, recuperación, límite por señal confiable, no enumeración y coordinación AUD-NG-005. Ficha en parte 040.
