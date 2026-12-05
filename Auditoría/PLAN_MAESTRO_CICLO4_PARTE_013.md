@@ -125,3 +125,8 @@ El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que c
 - La parte 026 y el índice se actualizaron; no se modificó código ni se retiraron fuentes.
 
 **Acumulado provisional:** ocho pares de mismo entregable/alias; además, relaciones funcionales preservadas entre tareas financieras, servicios y seguridad. C4-003 sigue EN EJECUCIÓN; faltan Secretaría y Otros, y la conciliación de los 92 IDs únicos.
+
+
+### Extensión de gobierno de identidad — F11-TASK05
+
+F11-TASK05 (confirmaciones de lectura y autorizaciones familiares) se incorporó a TASK-153/PM-01 en la parte 012 como subrequisito independiente: tutor verificado, lectura separada de aprobación, consentimiento versionado y trazabilidad de actor/fecha/evidencia. Se conserva el ID de origen y no se fusiona con TASK-085 (acceso temporal) ni TASK-346 (revocación de permisos residuales). Evidencia de cierre sigue pendiente.
