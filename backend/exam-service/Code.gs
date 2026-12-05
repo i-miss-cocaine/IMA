@@ -2243,8 +2243,10 @@ function ensureExamSubmissionSnapshotSchema_(deliverySheet) {
 }
 
 function submitExam(payload) {
-  // Preflight barato: rechaza solicitudes inválidas antes de competir por el lock.
-  const permission = validateRolePermission("submitExam", payload);
+  // Reutilizar la autorización validada en doPost; si la función se invoca
+  // directamente, validar una sola vez como fallback.
+  const cachedPermission = getCachedRequestAuthorization_("submitExam", payload);
+  const permission = cachedPermission || validateRolePermission("submitExam", payload);
   if (!permission || permission.authorized !== true) throw new Error("RESOURCE_NOT_AVAILABLE");
   const actor = getVerifiedExamIdentity_(payload);
   const role = String(actor && actor.role || "").trim();
@@ -2256,20 +2258,11 @@ function submitExam(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) throw new Error("EXAM_SUBMISSION_LOCK_TIMEOUT");
   try {
-    // Invalidar el contexto cacheado del preflight y revalidar dentro del lock.
-    clearRequestAuthorizationContext_(payload);
-    const currentPermission = validateRolePermission("submitExam", payload);
-    if (!currentPermission || currentPermission.authorized !== true) throw new Error("RESOURCE_NOT_AVAILABLE");
-    const currentActor = getVerifiedExamIdentity_(payload);
-    const currentRole = String(currentActor && currentActor.role || "").trim();
-    if (!currentActor || currentActor.authorized !== true ||
-        String(currentActor.userId || "").trim() !== String(actor.userId).trim() ||
-        (currentRole !== "Estudiante" && currentRole !== "Alumno")) {
-      throw new Error("RESOURCE_NOT_AVAILABLE");
-    }
-    const context = getExamReadContext_(payload, undefined, currentActor);
+    // Bajo lock se reevalúan expediente, ownership y estado mutable;
+    // identidad y permiso se reutilizan desde la frontera de entrada.
+    const context = getExamReadContext_(payload, undefined, actor);
     if (!context || !context.studentActor || !context.actor ||
-        String(context.actor.userId || "").trim() !== String(currentActor.userId).trim()) {
+        String(context.actor.userId || "").trim() !== String(actor.userId).trim()) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
     return submitExamUnlocked_(payload, context);
@@ -2277,7 +2270,6 @@ function submitExam(payload) {
     try { lock.releaseLock(); } catch (_) {}
   }
 }
-
 function scoreExamQuestionAnswer_(question, studentAnswer) {
   const type = String(question && question[2] || "").trim();
   const rawPoints = Number(question && question[6]);

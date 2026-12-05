@@ -89,7 +89,10 @@ function taskHarness(actor, ownershipRows) {
     TASK_RESOURCE_OWNERSHIP_REQUEST_CACHE_: new WeakMap(),
     PropertiesService: { getScriptProperties: () => ({ getProperty: key => key === "IMA_INSTITUTION_ID" ? "INST-1" : null }) },
     SpreadsheetApp: { openById: () => ss },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    LockService: { getScriptLock: () => ({
+      tryLock: () => { state.lockAttempts++; return true; },
+      releaseLock: () => { state.lockReleases++; }
+    }) },
     getSheetOrThrow: (spreadsheet, name) => {
       const sheet = spreadsheet.getSheetByName(name);
       if (!sheet) throw new Error("SHEET_NOT_FOUND:" + name);
@@ -133,6 +136,7 @@ function examHarness(actor, ownershipRows) {
       ["EX-A", "Examen privado A", "Matemáticas", "7", "A", "", 60, "Activo", "TEACH-A", "P1"],
       ["EX-B", "Examen privado B", "Matemáticas", "7", "A", "", 60, "Activo", "TEACH-B", "P1"]
     ],
+    PreguntasExamen: [["PreguntaID", "ExamenID", "Texto"], ["Q-B", "EX-B", "Pregunta B"]],
     EntregasExamen: [["EntregaID", "ExamenID", "EstudianteID", "Fecha", "Respuestas", "Calificacion", "Estado", "Comentario"]]
   };
   const sheets = Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, makeSheet(rows)]));
@@ -141,6 +145,8 @@ function examHarness(actor, ownershipRows) {
   const code = [
     extractFunction(source, "doPost"),
     extractFunction(source, "getStudentExams"),
+    extractFunction(source, "submitExam"),
+    extractFunction(source, "submitExamUnlocked_"),
     extractFunction(source, "withAuthorizedExamRead_"),
     extractFunction(source, "getAuthorizedExamReadContext_"),
     extractFunction(source, "getExamReadContext_"),
@@ -152,6 +158,7 @@ function examHarness(actor, ownershipRows) {
     extractFunction(source, "getVerifiedExamIdentity_"),
     extractFunction(source, "getRequestSessionToken_")
   ].join("\n");
+  const state = { permissionCalls: 0, sessionClaimsCalls: 0, clearCalls: 0, lockAttempts: 0, lockReleases: 0 };
   const context = {
     SERVICE_CONTRACT_VERSION: "test",
     SPREADSHEET_ID: "SS-1",
@@ -166,6 +173,7 @@ function examHarness(actor, ownershipRows) {
     },
     getRequestSessionToken_: payload => String(payload && payload.sessionToken || ""),
     getVerifiedRequestSessionClaims_: payload => {
+      state.sessionClaimsCalls++;
       const claims = { userId: actor.userId, role: actor.role, institutionId: "INST-1" };
       if (!payload || !payload.sessionToken) return null;
       return claims;
@@ -175,10 +183,33 @@ function examHarness(actor, ownershipRows) {
       authorized: true, userId: actor.userId, role: actor.role, institutionId: "INST-1",
       departmentIds: ["DEP-A"], institutionWide: false
     }),
-    validateRolePermission: () => ({ authorized: true, role: actor.role }),
+    getCachedRequestAuthorization_: (action, payload) => {
+      const cache = payload && payload._imaAuthorizationCache;
+      const token = String(payload && payload.sessionToken || "");
+      if (!cache || !token || cache.token !== token || !cache.actions ||
+          !Object.prototype.hasOwnProperty.call(cache.actions, action)) return null;
+      return { authorized: true, role: cache.actions[action] };
+    },
+    cacheRequestAuthorization_: (action, payload, role) => {
+      const token = String(payload && payload.sessionToken || "");
+      if (!token || !payload) return;
+      const cache = payload._imaAuthorizationCache && payload._imaAuthorizationCache.token === token
+        ? payload._imaAuthorizationCache : { token, actions: {} };
+      cache.actions[action] = role || actor.role;
+      payload._imaAuthorizationCache = cache;
+    },
+    validateRolePermission: (action, payload) => {
+      const cached = context.getCachedRequestAuthorization_(action, payload);
+      if (cached) return cached;
+      state.permissionCalls++;
+      context.cacheRequestAuthorization_(action, payload, actor.role);
+      return { authorized: true, role: actor.role };
+    },
     clearRequestAuthorizationContext_: payload => {
+      state.clearCalls++;
       ["_verifiedUserId", "_verifiedRole", "_verifiedInstitutionId", "_verifiedDepartmentId",
-        "_imaVerifiedExamIdentity", "_imaVerifiedSessionClaims", "_imaVerifiedSessionToken"].forEach(key => { if (payload) delete payload[key]; });
+        "_imaVerifiedExamIdentity", "_imaVerifiedSessionClaims", "_imaVerifiedSessionToken",
+        "_imaAuthorizationCache"].forEach(key => { if (payload) delete payload[key]; });
     },
     getSaceExamSourceRevisionLocked_: () => "REV-1",
     isInTeacherList: (section, list) => String(list || "").split(",").map(value => value.trim()).includes(String(section || "").trim()),
@@ -188,7 +219,7 @@ function examHarness(actor, ownershipRows) {
     sheets
   };
   vm.runInNewContext(code, context, { timeout: 3000 });
-  return { context, sheets };
+  return { context, sheets, state };
 }
 
 function taskOwnership(overrides = []) {
@@ -270,6 +301,23 @@ test("EXAM deniega recurso de otro departamento, otro tenant, duplicado o inacti
     assert.deepEqual(result.data, [], label);
     assert.equal(JSON.stringify(result).includes("Examen privado A"), false, label);
   }
+});
+
+test("EXAM submitExam deniega examId de DEP-B sin escribir y reutiliza una sola autorización/identidad", () => {
+  const h = examHarness({ userId: "STU-A", role: "Estudiante" }, examOwnership());
+  const result = call(h, "submitExam", {
+    sessionToken: "AUTHENTICATED-A",
+    examenId: "EX-B",
+    respuestas: [{ preguntaId: "Q-B", respuestaEstudiante: "respuesta" }]
+  });
+  assert.equal(result.status, "error");
+  assert.equal(JSON.stringify(result).includes("Examen privado B"), false);
+  assert.equal(h.sheets.EntregasExamen.rows().length, 1);
+  assert.equal(h.state.permissionCalls, 1);
+  assert.equal(h.state.sessionClaimsCalls, 1);
+  assert.equal(h.state.clearCalls, 1);
+  assert.equal(h.state.lockAttempts, 1);
+  assert.equal(h.state.lockReleases, 1);
 });
 
 test("EXAM personal de DEP-A no puede consultar estudiante de DEP-B aunque falsifique departmentId", () => {
