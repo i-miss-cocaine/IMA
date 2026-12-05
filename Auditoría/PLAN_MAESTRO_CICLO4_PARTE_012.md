@@ -89,3 +89,40 @@
 
 ### Clasificación de deduplicación
 AUD-NG-140 es un subrequisito de seguridad de TASK-153 y un flujo relacionado con nómina/asistencia. No debe fusionarse con TASK-007/008 ni con TASK-174: esos cubren cálculo contractual, novedades económicas y amortización de préstamos, respectivamente. Reutilizar la evidencia C1.672–C1.677 y revalidar únicamente brechas/criterios pendientes, sin repetir implementación ya demostrada.
+
+
+## Reconciliación de TASK-085 y TASK-346 — subrequisitos de seguridad TASK-153
+
+### TASK-085 — Acceso seguro y temporal a documentos institucionales sensibles
+**Ubicación canónica:** TASK-153 / criterio 5 (descarga, entrega y acceso documental), como subrequisito con ID de origen preservado.  
+**Fuente:** `pendientes/Padre/Pendientes_legacy/Parte_001.md`; Plan Maestro histórico parte 019.  
+**Relación:** se solapa con la transmisión segura de documentos TASK-153 C3.085/C3.086, pero sus criterios específicos de ciclo de vida del token se mantienen visibles.
+
+Requisitos que deben verificarse:
+1. Token HMAC firmado y ligado a `documentId`, `userId`, `operation`, `issuedAt`, `expiresAt` y nonce.
+2. URL temporal de corta vigencia; el servidor valida identidad, permiso, ámbito, estado del documento y expiración antes de entregar bytes.
+3. Revocación ante cambio de rol, cuenta, ownership o estado del documento; un token antiguo no conserva acceso tras perderse la autorización.
+4. Cada acceso queda auditado; no exponer URL pública permanente ni confiar en identidad/operación del cliente.
+5. Pruebas de token vencido, alterado, reutilizado, revocado, usuario ajeno y operación no autorizada.
+
+**Evidencia histórica relacionada:** TASK-153 C3.085 documentó token HMAC ligado a documento/versión/usuario/sesión/operación, single-use/replay, scope/ownership, SHA-256 y archivo privado; C3.086 cubrió descargas contables con ownership, scope, hash y no entrega de bytes ante denegación. Revalidar explícitamente revocación por cambios de cuenta/rol/documento y auditoría del acceso. No crear una segunda implementación paralela.
+
+### TASK-346 — Revisión automática de permisos obsoletos y accesos residuales
+**Ubicación canónica:** TASK-153 / criterios 1–3 (gobierno de identidad, ámbito y autorización), como subrequisito independiente.  
+**Fuente:** `pendientes/Padre/Pendientes_legacy/Parte_003.md`; Plan Maestro histórico parte 006.  
+**Prioridad:** P1 · **Estado:** Pendiente de revalidación.
+
+Requisitos que deben verificarse:
+1. Detectar eventos de desvinculación laboral, cambio de departamento/rol, fin de contrato, egreso de estudiante, cambio de tutor legal y expiración de autorizaciones temporales.
+2. Identificar permisos directos, heredados y excepcionales tanto en Drive como en la aplicación.
+3. Generar alertas ante accesos incompatibles que persisten tras cambios institucionales.
+4. Revocar automáticamente solo cuando la política lo autorice expresamente; casos ambiguos generan tarea de revisión para la autoridad responsable.
+5. Preservar documentos, autoría e historial de auditoría del usuario desvinculado.
+
+**Criterios de aceptación:** desvincular empleado identifica permisos documentales; cambios de rol recalculan accesos; permisos temporales expirados dejan de autorizar; la revocación no elimina documentos ni historial.
+
+### Distinción entre subrequisitos
+- TASK-085 regula tokens temporales y acceso a documentos sensibles.
+- TASK-346 regula el ciclo de vida de permisos ante cambios institucionales.
+- AUD-NG-140 regula autoservicio, asistencia y boletas de empleado.
+Los tres se relacionan con TASK-153, pero no son duplicados entre sí. TASK-085 cuenta con evidencia parcial en C3.085/C3.086; TASK-346 permanece pendiente de evidencia de implementación. No se declara cierre global de TASK-153.
