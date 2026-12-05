@@ -113,13 +113,16 @@ function createHarness(service) {
       ["_verifiedUserId", "_verifiedRole", "_verifiedMembershipId", "_verifiedInstitutionId",
         "_imaVerifiedAcademicIdentity", "_imaVerifiedDepartmentScope", "__imaVerifiedAccountingIdentity"].forEach(key => delete payload[key]);
     },
-    validateRolePermission(action, payload) {
-      const actor = actorFor(payload);
-      payload._verifiedUserId = actor.userId;
-      payload._verifiedRole = actor.role;
-      if (academic) {
-        payload._imaVerifiedAcademicIdentity = { actor };
-        payload._imaVerifiedDepartmentScope = { scope: scopeFor(payload) };
+    validateRolePermission(action, payload, request) {
+      const input = request && typeof request === "object" ? request : payload && typeof payload === "object" ? payload : null;
+      const actor = action && typeof action === "object" && action.authorized === true ? action : actorFor(input);
+      if (input) {
+        input._verifiedUserId = actor.userId;
+        input._verifiedRole = actor.role;
+        if (academic) {
+          input._imaVerifiedAcademicIdentity = { actor };
+          input._imaVerifiedDepartmentScope = { scope: scopeFor(input) };
+        }
       }
       return { authorized: true, role: actor.role };
     },
