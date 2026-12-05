@@ -173,9 +173,15 @@ function examHarness(actor, ownershipRows) {
     },
     getRequestSessionToken_: payload => String(payload && payload.sessionToken || ""),
     getVerifiedRequestSessionClaims_: payload => {
+      const token = String(payload && payload.sessionToken || "");
+      if (!token) return null;
+      if (payload._imaVerifiedSessionToken === token && payload._imaVerifiedSessionClaims) {
+        return payload._imaVerifiedSessionClaims;
+      }
       state.sessionClaimsCalls++;
       const claims = { userId: actor.userId, role: actor.role, institutionId: "INST-1" };
-      if (!payload || !payload.sessionToken) return null;
+      payload._imaVerifiedSessionToken = token;
+      payload._imaVerifiedSessionClaims = claims;
       return claims;
     },
     getPermissionMatrixInstitutionId_: () => "INST-1",
