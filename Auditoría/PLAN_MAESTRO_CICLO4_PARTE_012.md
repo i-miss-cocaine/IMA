@@ -65,3 +65,27 @@
 - Criterios 3 y 6 permanecen brechas E2E: búsquedas/listados/importaciones con datasets completos por router y matriz positiva/negativa de roles globales.
 - Beta desplegada Apps Script/Sheets/Drive y navegador real permanece NOT RUN.
 - La tarea TASK-153 global no se declara cerrada hasta satisfacer los seis criterios completos; los criterios 3 y 6 no se consideran satisfechos por la cobertura parcial existente.
+
+
+## Reconciliación de AUD-NG-140 / REQ-EXP-014 — autoservicio, asistencia y boletas con identidad verificada
+
+**Ubicación canónica:** TASK-153 / PM-01, como criterio/subrequisito de seguridad independiente.  
+**Fuente:** `pendientes/Dirección/Pendientes_legacy/Parte_023.md` (AUD-NG-140); Plan Maestro histórico parte 004 y evidencias C1.672–C1.677 en partes 054–055.  
+**Relación:** se vincula con los flujos de nómina/asistencia y con TASK-153; no es duplicado de TASK-007/008 (cálculo de salario e integración de novedades).
+
+### Requisitos que deben mantenerse en la matriz
+1. El autoservicio deriva actor/rol de identidad verificada (`_verifiedUserId`, `_verifiedRole`); no confía en `authRole` ni `authUserId` enviados por el cliente.
+2. `recordStaffCheckIn` no acepta `empleadoId` ni horario esperado arbitrarios desde payload: la identidad del actor y el horario deben derivarse de contrato/horario autorizado. Solo RR. HH. o roles autorizados registran asistencia de terceros.
+3. `getStaffAttendanceLogs` limita al empleado a sus propios registros; ausencia de ID no puede convertirse en lectura global. RR. HH. queda limitado al ámbito autorizado.
+4. `generatePayrollReceiptPDF`/descarga usa identidad y ownership verificados; empleado solo accede a su boleta; el PDF debe existir, ser real, privado y no una URL ficticia o controlada por el cliente.
+5. Mantener pruebas de IDOR/suplantación, cruce departamental, rol no autorizado, colección vacía, error, observaciones XSS y acceso a PDF privado.
+
+### Evidencia histórica preservada
+- **C1.672:** integración cliente de boletas PDF privadas en autoservicio; identidad firmada/ownership y descarga Base64 como Blob.
+- **C1.673:** pestaña “Mi Asistencia”; obtiene `effectiveUserId` desde `getEmployeeSelfServicePortal` y lo usa para consultar `getStaffAttendanceLogs`; no envía tokens ni identidad elegida por controles del cliente; harness aislado PASS para render, vacío, error y texto XSS.
+- **C1.676:** cierre de contratos ACCOUNTING/ACADEMIC/USER/TASK; corrección de harness y del scope delegado tutor-estudiante.
+- **C1.677:** consolidación de identidad verificada, autoservicio, asistencia y recibos. Department Scope run 43364730161 SUCCESS (19 pasos); Task-Service run 43364715823 SUCCESS. Harness local Node.js 22.16.0 y `node --check` PASS; suite local completa NOT RUN por DNS.
+- **Límites:** navegador real y Apps Script/Sheets/Drive desplegados NOT RUN; BETA-FUNC-050/051 permanecen pendientes beta. El estado del requisito continúa Pendiente de revalidación Ciclo 4; la evidencia histórica no cierra TASK-153 global.
+
+### Clasificación de deduplicación
+AUD-NG-140 es un subrequisito de seguridad de TASK-153 y un flujo relacionado con nómina/asistencia. No debe fusionarse con TASK-007/008 ni con TASK-174: esos cubren cálculo contractual, novedades económicas y amortización de préstamos, respectivamente. Reutilizar la evidencia C1.672–C1.677 y revalidar únicamente brechas/criterios pendientes, sin repetir implementación ya demostrada.
