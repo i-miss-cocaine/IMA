@@ -17,3 +17,25 @@ AUD-NG-393 P0 — recuperación del snapshot original de `pendientes/Otros/Pendi
 
 ## 3. Estado y continuidad
 AUD-NG-393 sigue ABIERTA. Siguiente: reconciliar los 682 candidatos contra Plan Maestro y los otros seis backlogs; no promover títulos a requisitos ni cerrar tareas.
+
+
+# Checkpoint C3.075 — IMA-ITER-20261204-068
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de implementación:** `ab23fcb9aed2f18ff21d103a28ce019b303a2b2e`  
+**HEAD de registro:** `PENDING_COMMIT_SHA`
+
+## Unidad
+AUD-NG-393 — conciliación de IDs y preservación de bloques completos. Auditoría: `Auditoría/AUD-NG-393_RECONCILIACION_C3.075.md`.
+
+## Evidencia
+- Plan Maestro: 1,351 IDs únicos en tabla vigente; backlogs actuales: 689; diferencia: 671, todos de Otros.
+- 671 IDs tienen bloque original localizable en el snapshot C1.277; crosswalk: `pendientes/Otros/Recuperadas_671.md`.
+- 9 IDs actuales no indexados (`TASK-685`–`TASK-693`) y sus bloques exactos están preservados en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- Docente: 129/129 presentes; el faltante histórico C1.964 no está presente en el corte actual.
+- 11 IDs históricos fuera del Plan Maestro y 2 IDs solo en el snapshot actual están preservados y clasificados.
+- Pendiente: diferencia de conteo histórica 1,346/1,350/1,351 y trazabilidad del faltante Docente.
+
+## Estado
+AUD-NG-393 permanece ABIERTA por la conciliación de conteo y trazabilidad. No se modificaron requisitos ni estados de tareas.

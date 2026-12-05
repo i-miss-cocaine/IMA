@@ -85,3 +85,13 @@ Leer las partes en orden numérico. Los rangos son offsets de caracteres Unicode
 
 ## Integridad
 Las partes son fragmentos contiguos y ordenados del archivo previo. No se han resumido ni modificado tareas. La fuente normativa sigue siendo `Normas_Desarollo.md`; este índice y sus partes conservan el contenido del plan de trabajo y su historial.
+
+
+## Adenda de conciliación de IDs — C3.075
+
+- Inventario de filas/IDs únicos en la tabla vigente de partes 001–028: **1,351**; distribución: Contabilidad 184, Dirección 148, Docente 129, Estudiante 7, Otros 676, Padre 13, Secretaría 194.
+- Backlogs actuales: **689 IDs únicos**; faltan **671**, todos asignados a Otros; Docente tiene 129/129 IDs del Plan Maestro presentes.
+- Los **9 IDs actuales no indexados** son `TASK-685` a `TASK-693`; sus bloques exactos se conservan en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- Los 671 bloques de Otros están localizados en el snapshot histórico y mapeados por `pendientes/Otros/Recuperadas_671.md`; no hay IDs no recuperables en ese conjunto.
+- 11 IDs históricos de Otros no forman parte de la tabla del Plan Maestro; permanecen archivados sin promoverse. Dos IDs del Plan Maestro no están en el snapshot histórico, pero sí en el snapshot actual: `AUD-NG-254` y `AUD-NG-393`.
+- **Discrepancia de conteo abierta:** el resumen histórico de esta sección indica 1,346 IDs y C1.964 informó 1,350; la tabla vigente arroja 1,351. Se preservan los conteos históricos y se auditará la diferencia de cinco filas antes de cerrar AUD-NG-393.

@@ -14,3 +14,11 @@
 
 ## Estado
 **EN RECUPERACIÓN.** No se ha declarado recuperado el conjunto de 671 hasta completar la conciliación global. Ninguna tarea se cierra por este traslado.
+
+
+## Restauración conciliada — C3.075
+- **671 IDs del Plan Maestro** ausentes del backlog actual de Otros están localizados en el snapshot original y listados en [Recuperadas_671.md](Recuperadas_671.md), con referencia a los segmentos que contienen el bloque íntegro.
+- Fuente íntegra: [Original_legacy.md](Original_legacy.md). Las 11 entradas históricas fuera del Plan Maestro permanecen preservadas en el archivo, sin promoverse a tareas activas.
+- Los dos IDs de Otros del Plan Maestro que no estaban en el snapshot original (`AUD-NG-254` y `AUD-NG-393`) se conservan en [Actualizaciones_Ciclo3.md](Actualizaciones_Ciclo3.md).
+- La adenda de nueve IDs actuales no indexados está en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- El registro C1.964 reportó un faltante Docente; el corte actual contiene los 129 IDs Docente del Plan Maestro (cero faltantes).
