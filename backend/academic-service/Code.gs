@@ -5467,7 +5467,7 @@ function createStudentDocumentAccessToken(payload) {
       userId: String(actor.userId), role: String(actor.role), sessionId: String(sessionClaims.sessionId), fileId: fileId, hashSHA256: expectedHash,
       expedienteId: String(row[1] || "").trim(), solicitudId: String(row[2] || "").trim(), operation: operation, issuedAt: issuedAt,
       expiresAt: issuedAt + STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_ * 1000 };
-    const encodedClaims = Utilities.base64Encode(JSON.stringify(claims)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    const encodedClaims = Utilities.base64Encode(JSON.stringify(claims)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     const token = encodedClaims + "." + studentDocumentTokenSignature_(encodedClaims);
     CacheService.getScriptCache().put("STUDENT_DOC_ACCESS_" + claims.tokenId, studentDocumentTokenDigest_(token), STUDENT_DOCUMENT_ACCESS_TOKEN_TTL_SECONDS_);
     try { logStructuredEvent("ACADEMIC", "createStudentDocumentAccessToken", "INFO", "DOCUMENT_ACCESS_TOKEN_ISSUED",
