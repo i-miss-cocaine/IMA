@@ -51,3 +51,10 @@ Se leyeron los 30 segmentos completos de Contabilidad y se extrajeron encabezado
 - Resultado: no se detectó duplicado por ID dentro de Dirección. Repeticiones en prosa son referencias, no definiciones.
 - **Comparación cruzada pendiente:** no se ha concluido el cotejo semántico entre las 193 definiciones de Contabilidad y las 179 de Dirección, ni contra Plan Maestro y otras áreas. Los posibles solapamientos de cálculos, cuentas, pagos, reportes y administración de usuarios no se fusionan por título solamente.
 - Progreso total inicial: **372 definiciones** en dos áreas, sin duplicados de encabezado dentro de cada área. C4-003 sigue EN EJECUCIÓN.
+
+## Tercer barrido semántico — Docente
+- Se leyeron los 23 segmentos completos de Docente y se extrajeron encabezados.
+- Definiciones: **134**; IDs únicos en encabezados: **134**; encabezados duplicados dentro del área: **0**.
+- No se detectaron duplicados por ID dentro de Docente. Las repeticiones en el texto son referencias históricas/cruzadas.
+- Acumulado de áreas escaneadas: Contabilidad 193 + Dirección 179 + Docente 134 = **506 definiciones**, sin IDs de encabezado repetidos dentro de cada área.
+- No equivale a deduplicación global: falta cotejar semánticamente entre áreas, contra las 71 partes del Plan Maestro y contra los otros cuatro backlogs.
