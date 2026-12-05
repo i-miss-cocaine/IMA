@@ -100,3 +100,7 @@
 
 ## Estado
 Dos entregables con dos IDs cada uno. Las extensiones posteriores se absorben sin crear implementaciones duplicadas. P1; pendientes de revalidación.
+
+
+### Alias adicional TASK-399 — monitoreo distribuido de salud
+TASK-399 se incorpora como alias ampliado de TAREA-F6-009 (además de TAREA-F6-034). Añade verificación multicuenta, latencia, comunicación bidireccional, permisos de Spreadsheet, validez HMAC, distinción entre caída de red y error de autenticación, alertas inmediatas y detección de fallos posteriores a despliegue/rotación de credenciales. **Prioridad conflictiva:** TAREA-F6-009 P1 frente a TASK-399 P2; conservar ambos datos hasta priorización vigente. Fuente: `Otros/Original_legacy/Parte_101.md`, blob `591021297f6b50f5d99d49a0437de32a2ff8a4db`.
