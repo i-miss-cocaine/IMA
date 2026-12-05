@@ -1,0 +1,50 @@
+# Checkpoint de continuidad C4-003-P02 — IMA-ITER-20261205-010
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `4ec56932c5a3dfe4ba998fe01dc82dcf8b8f6a43`  
+**HEAD verificado antes de este checkpoint:** `c77ee8a90defe913155c8926f373806e676e6227`  
+**Estado:** EN EJECUCIÓN — checkpoint de progreso, no cierre de C4-003.
+
+## 1. Tarea
+C4-003 — deduplicación semántica y reconciliación global de tareas.
+
+## 2. Trabajo realizado
+- Se registró la interrupción anterior sin presentarla como tarea completada ni como prueba PASS.
+- Se cotejaron tres grupos de Contabilidad: TASK-012/F18-TASK01, TASK-013/F18-TASK02 y TASK-016/F18-TASK06.
+- Se preservaron conflictos: sobre-recepción excepcional; tolerancia monetaria de Three-Way Match; prioridad P0/P1 de cuentas por pagar.
+- Se mapearon los hallazgos AUD-NG-046…054 como subrequisitos individuales de TASK-016.
+- Se revisaron las 71 partes históricas del Plan Maestro para las seis claves; coincidencias localizadas en partes 012, 016 y 017.
+- Se detectó y corrigió la omisión de las partes 015–020 en el índice del Plan Maestro.
+- Se incorporaron fichas canónicas provisionales en las partes 021 y 022 y se actualizó el Plan Maestro (parte 013) y su índice.
+- No se eliminaron IDs, fuentes ni requisitos; no se heredaron estados históricos de completado.
+
+## 3. Archivos modificados en la iteración
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_013.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_014.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_021.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_022.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0009.txt` (checkpoint anterior, sin modificar en esta iteración)
+
+Commits principales de la iteración: `644d47a0518ace6524f252726a34640a54afc7b7`, `89886fa78a5d1af117c7ee957d7fd3badaba4b74`, `d556c54db3765f05dea665d3f31b3307b7d6e2a1`, `eef0a77e2aefdec048b74ab106e0b5616ecf7773`, `048b54cc0fc9266ed1f7f8a5accbd708518df835`, `34e4d0ee239c564200f490b7bb950b342572ec09`, `3af3b290c66a741542cdbf701276527ca02e97c9`, `da5f6d4e8c03c093859fcbe36b61fe37f3ec34a6`, `e7da92ecd3a06d596ad28219f5df7ccbb2cb868f`, `c77ee8a90defe913155c8926f373806e676e6227`.
+
+## 4. Verificaciones
+- PASS: rama autorizada y HEAD remoto comprobados.
+- PASS: partes 013, 014, 021, 022 e índice releídos desde la rama; cada archivo está bajo 20,000 caracteres Unicode.
+- PASS: la parte 021 contiene TASK-012/TASK-013 y aliases F18-TASK01/F18-TASK02.
+- PASS: la parte 022 contiene TASK-016/F18-TASK06 y AUD-NG-046…054.
+- PASS: el índice lista las partes 015–022.
+- NOT RUN: pruebas Node.js/CLI; no hubo cambios de código.
+- NOT RUN: GitHub Actions; los commits fueron documentales y no se encontraron ejecuciones push asociadas.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se declara PASS de pruebas funcionales, de sintaxis o concurrencia de la aplicación.
+
+## 5. Estado y riesgos
+C4-003 continúa EN EJECUCIÓN. La consolidación es provisional hasta resolver los conflictos y completar el cotejo semántico de las 1,530 definiciones departamentales, las 71 partes del Plan Maestro y los 92 IDs únicos del registro histórico migrado. No se retiraron fuentes.
+
+## 6. Siguiente trabajo elegible
+Continuar C4-003 con la comparación cruzada pendiente entre áreas y Plan Maestro, registrar duplicados/solapamientos/dependencias/relaciones con aliases y procedencia, y verificar que cada requisito tenga destino canónico. C4-004 sigue pendiente hasta cerrar C4-003.
