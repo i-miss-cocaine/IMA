@@ -43,9 +43,24 @@ USER `submitStudentAbsenceJustification` busca solicitudes activas por estudiant
 - La beta real de Apps Script/Sheets/Drive no puede inferirse de contratos Node.
 
 ## 4. Estado de auditoría
-**AUDITORÍA COMPLETADA para este subalcance.** H2 y H3 requieren implementación y contratos. H1 se conserva sin cambios. Pruebas de esta unidad todavía no ejecutadas en este HEAD.
+**AUDITORÍA COMPLETADA y ejecutada.** H1 se conserva sin cambios; H2 y H3 implementados y cubiertos por contratos. H4 añade control de rol/estudiante objetivo en la entrada directa ACADEMIC.
 
 ### H4 — ámbito de la entrada directa ACADEMIC
 La validación contextual de ACADEMIC comprueba el vínculo de tutores cuando se envía un estudiante explícito y limita a Estudiante/Alumno a su propio ID. No contiene una comprobación docente específica para `submitAttendanceJustification`; sin embargo, el handler permitía `Profesor` y aceptaba un `userId` arbitrario. Se requiere rechazar roles de personal no presentador y exigir al tutor un estudiante explícito; el control de vínculo familiar sigue siendo responsabilidad de `validateRolePermission`/`validateContextualAccess`.
 
 **Decisión adicional:** la entrada directa solo admite Estudiante/Alumno sobre sí mismos y roles familiares autorizados con estudiante objetivo explícito. No se alteran los permisos docentes de consulta/revisión.
+
+
+## 5. Implementación y verificación
+- Commit final de implementación: `6d02b2fd872feaacaa76ba9f0bf4c14b4f3ba95f`.
+- ACADEMIC firma v2 con canonicalización recursiva, exclusión de credenciales transitorias, identidad verificada y compatibilidad de caché legacy; nuevas escrituras guardan `signatureVersion: 2`.
+- El helper canónico aplica deduplicación bajo ScriptLock por estudiante, conjunto exacto de fechas y período; coincidencias idénticas pueden reutilizar el ID en la ruta directa ACADEMIC; el envelope USER rechaza la adopción de un ID diferente. Contenido distinto produce conflicto; múltiples coincidencias producen ambigüedad; Rechazada/Cancelada no bloquean una nueva solicitud.
+- La entrada directa restringe Estudiante/Alumno a su propia identidad y exige estudiante explícito para roles familiares; personal no presentador, incluidos docentes, es rechazado.
+- **PASS:** GitHub Actions `Developer Service Registry Contract`, ejecución `47454360525`: `node --test tests/contracts/*.test.js`, 1,430 pruebas, 1,430 PASS, 0 FAIL.
+- **PASS:** `node --check` de los seis servicios backend y scripts frontend incluidos en el workflow.
+- **PASS:** `git diff --check HEAD^ HEAD` en el commit de implementación.
+- **PASS:** 18 comprobaciones focalizadas en V8 para canonicalización, compatibilidad legacy, deduplicación, conflicto, ambigüedad, estados terminales, control de actor y getNews.
+- **ADVERTENCIA:** `IMA Critical Data Operations Contracts` `47454360523` terminó FAILURE únicamente en el paso de diff acumulado desde C3.020 por espacios finales/líneas vacías en documentos legacy preservados de unidades anteriores. Sus pruebas de datos, comprobaciones Node y `git diff --check HEAD^ HEAD` pasaron; no se modificaron esos archivos históricos.
+- **NOT RUN:** pruebas beta reales en Apps Script, Sheets y Drive.
+
+**Resultado:** F41-08 de esta unidad CERRADA. TASK-153 global permanece ABIERTA.

@@ -29,3 +29,14 @@ Cerrar el subalcance verificable de continuidad sin reabrir comunicados, notific
 
 ## Siguiente
 Tras cerrar esta unidad, reevaluar el Plan Maestro y los criterios restantes de TASK-153; no declarar cerrada la tarea global por este subalcance.
+
+
+## Resultado ejecutado — C3.077
+- PASS: firma ACADEMIC v2, compatibilidad legacy y guardado con `signatureVersion: 2`.
+- PASS: deduplicación canónica bajo lock; conflicto, ambigüedad y estados terminales.
+- PASS: restricciones de rol para la entrada directa ACADEMIC.
+- PASS: GitHub Actions `47454360525`: 1,430/1,430 contratos; sintaxis Node y `git diff --check HEAD^ HEAD`.
+- PASS: 18 verificaciones focalizadas V8.
+- Advertencia separada: workflow `47454360523` falla en la comparación acumulada desde C3.020 por whitespace heredado en archivos legacy; el diff del commit actual pasa.
+- NOT RUN: beta real Apps Script/Sheets/Drive.
+- TASK-153 global continúa abierta. Siguiente: revisar reserva atómica del motor idempotente ACADEMIC y los criterios restantes del backlog.

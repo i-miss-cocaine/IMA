@@ -55,3 +55,13 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Limitación:** no se localizó commit de recuperación para el faltante Docente histórico; no se afirma una trazabilidad inexistente.
 - **Checkpoint:** C3.076.
 - **Siguiente:** TASK-153 / F41-08, PM-01/P0/orden 1; auditar getNews, getIdempotencyPayloadSignature y el flujo de justificaciones de ausencia.
+
+
+### Cierre de subalcance C3.077 — TASK-153 / F41-08
+- **getNews:** conservado; suite existente y pruebas focalizadas PASS.
+- **Idempotencia:** firma ACADEMIC v2, canonicalización recursiva, identidad verificada, exclusión de credenciales transitorias y compatibilidad legacy.
+- **Justificaciones:** deduplicación bajo ScriptLock por estudiante/fechas/período; conflicto y ambigüedad explícitos; estados Rechazada/Cancelada terminales; entrada directa limitada por rol y estudiante objetivo.
+- **Pruebas:** GitHub Actions 47454360525, 1,430/1,430 PASS; node --check y diff-check del commit PASS; 18 verificaciones focalizadas PASS.
+- **Advertencia:** 47454360523 falla solo por whitespace en diff acumulado desde C3.020 en legacy preservados; diff del commit actual y pruebas pasan.
+- **Checkpoint:** C3.077.
+- **Siguiente:** auditar la reserva atómica de idempotencia ACADEMIC y continuar criterios restantes de TASK-153. La tarea global permanece ABIERTA.

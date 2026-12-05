@@ -105,3 +105,15 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Docente tiene 129/129 IDs del Plan Maestro presentes en el original y en el corte actual. El faltante Docente reportado en C1.964 no se reproduce; no hay commit posterior que lo haya restaurado.
 - Los 671 bloques faltantes están localizados en `pendientes/Otros/Original_legacy.md` y mapeados por `pendientes/Otros/Recuperadas_671.md`; los nueve bloques actuales completos están en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
 - El resumen histórico 1,346 corresponde a la intersección de los siete backlogs originales con el Plan Maestro; la tabla vigente agrega cinco IDs posteriores. C1.964 reportó 1,350, un conteo inferior en un ID respecto a la tabla actual.
+
+
+## Avance TASK-153 / F41-08 — C3.077
+- `getNews` USER permanece sin cambios; autorización y audiencias verificadas.
+- ACADEMIC firma v2 y conserva caché legacy compatible; identidad verificada se mantiene en el ámbito de firma.
+- Justificaciones: deduplicación canónica bajo ScriptLock por estudiante, fechas exactas y período; conflicto/ambigüedad; Rechazada/Cancelada permiten nueva solicitud.
+- Entrada directa ACADEMIC restringida a estudiante propio o rol familiar con estudiante explícito; docentes y personal no presentador rechazados.
+- GitHub Actions 47454360525: 1,430 contratos PASS; node --check y git diff --check del commit PASS; 18 pruebas focalizadas V8 PASS.
+- Workflow 47454360523: falla solo en diff acumulado desde C3.020 por whitespace heredado de archivos legacy preservados; el diff del commit actual pasa.
+- Beta real Apps Script/Sheets/Drive: NOT RUN.
+- F41-08 de este subalcance CERRADA; TASK-153 global sigue ABIERTA.
+- Siguiente: revisar atomicidad/reserva del motor idempotente ACADEMIC y restantes criterios de TASK-153.

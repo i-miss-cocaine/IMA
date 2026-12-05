@@ -67,3 +67,33 @@ AUD-NG-393 P0 — cierre de conciliación del backlog. Auditoría: `Auditoría/A
 
 ## 4. Estado y continuidad
 AUD-NG-393 CERRADA. No se modificaron los bloques originales ni estados de tareas. Siguiente tarea elegible: TASK-153 / F41-08, PM-01/P0/orden 1; subalcance pendiente: `getNews`, `getIdempotencyPayloadSignature` y duplicados del flujo de justificaciones.
+
+
+# Checkpoint C3.077 — IMA-ITER-20261204-070
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `83a45c4ff63783351bb849d1fd40179ffeabf81e`  
+**HEAD de implementación:** `6d02b2fd872feaacaa76ba9f0bf4c14b4f3ba95f`
+
+## 1. Unidad ejecutada
+TASK-153 / F41-08 — getNews, firma idempotente y duplicados de justificaciones. Auditoría: `Auditoría/AUDITORIA_TASK-153_F41-08_C3.077.md`. Plan: `Auditoría/PLAN_TASK-153_F41-08_C3.077.md`.
+
+## 2. Implementación
+- getNews USER conservado sin cambios; autorización y audiencia permanecen verificadas.
+- ACADEMIC actualizado a firma v2, normalización recursiva, credenciales transitorias excluidas, identidad verificada preservada y compatibilidad de caché legacy.
+- Deduplicación canónica bajo ScriptLock por estudiante + fechas exactas normalizadas + período. Coincidencia idéntica reutiliza ID solo donde la ruta puede adoptarlo; el envelope USER falla cerrado ante ID canónico distinto. Contenido diferente: conflicto; múltiples coincidencias: ambigüedad.
+- Rechazada/Cancelada permiten nueva solicitud.
+- Entrada directa ACADEMIC limitada a estudiante propio o tutor/rol familiar con estudiante explícito y validación contextual; docentes rechazados.
+- Commit final de implementación: `6d02b2fd872feaacaa76ba9f0bf4c14b4f3ba95f`.
+
+## 3. Pruebas
+- PASS: GitHub Actions `47454360525`; `node --test tests/contracts/*.test.js`: 1,430 PASS / 0 FAIL.
+- PASS: `node --check` en servicios backend/scripts frontend del workflow.
+- PASS: `git diff --check HEAD^ HEAD` para el commit de implementación.
+- PASS: 18 comprobaciones focalizadas V8.
+- ADVERTENCIA: workflow `47454360523` falla solo en diff acumulado desde C3.020 por trailing whitespace/líneas vacías en archivos legacy preservados de unidades anteriores; su diff de commit y pruebas Node pasan.
+- NOT RUN: beta real Apps Script/Sheets/Drive.
+
+## 4. Estado y continuidad
+F41-08 de esta unidad CERRADA. TASK-153 global permanece ABIERTA. Siguiente: revisar la reserva atómica del motor idempotente ACADEMIC y los criterios restantes de TASK-153.
