@@ -220,6 +220,11 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
       ? { sessionToken: "READER", expedienteId: "EXP-1", referenceRequestedFields: allowedFields, referenceDocumentIds: ["DOC-1"] }
       : { sessionToken: "READER", expedienteId: "EXP-1", referenceRequestedFields: allowedFields, referenceDocumentIds: ["DOC-1"] };
 
+    const defaultDenied = callEndpoint(h, readAction, readPayload);
+    assert.equal(defaultDenied.status, "error", service + " default strict: " + JSON.stringify(defaultDenied));
+    assert.equal(JSON.stringify(defaultDenied).includes("DOC-1"), false);
+    assert.equal(JSON.stringify(defaultDenied).includes("FILEPRIVATE12345"), false);
+
     const policy = callEndpoint(h, "setDepartmentReferencePolicy", {
       value: "PERMITIR_REFERENCIA_SOLO_LECTURA_INTERDEPARTAMENTAL"
     });
@@ -249,6 +254,20 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
     assert.equal(JSON.stringify(beforeRevoke).includes("FILEPRIVATE12345"), false);
     assert.equal(JSON.stringify(beforeRevoke).includes("FILE-PRIVATE"), false);
     assert.equal(JSON.stringify(beforeRevoke).includes("Nota privada"), false);
+
+    const deniedField = callEndpoint(h, readAction, Object.assign({}, readPayload, {
+      referenceRequestedFields: allowedFields.concat(["observaciones"])
+    }));
+    assert.equal(deniedField.status, "error", service + " denied field: " + JSON.stringify(deniedField));
+    assert.equal(JSON.stringify(deniedField).includes("Acta privada.pdf"), false);
+    assert.equal(JSON.stringify(deniedField).includes("Contrato privado"), false);
+
+    const deniedDocument = callEndpoint(h, readAction, Object.assign({}, readPayload, {
+      referenceDocumentIds: ["DOC-OUTSIDE-ALLOWLIST"]
+    }));
+    assert.equal(deniedDocument.status, "error", service + " denied document: " + JSON.stringify(deniedDocument));
+    assert.equal(JSON.stringify(deniedDocument).includes("DOC-1"), false);
+    assert.equal(JSON.stringify(deniedDocument).includes("FILEPRIVATE12345"), false);
 
     const revoked = callEndpoint(h, "revokeDepartmentReferenceGrant", { grantId: created.grantId });
     assert.equal(revoked.status, "success", service + " revoke: " + JSON.stringify(revoked));
