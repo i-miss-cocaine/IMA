@@ -99,3 +99,7 @@ Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (
 - AUD-NG-013/032 se consolidaron en AUD-NG-032 (expedientes confidenciales); AUD-NG-027 se mapea a TASK-148; AUD-NG-036 a F11-TASK05; AUD-NG-034 a comunicaciones TASK-227/316; AUD-NG-026 complementa F23-TASK14/TASK-278.
 - TASK-459 es motor de simulación/validación de importación y TASK-460 su consola; TASK-323 es la UX del asistente. TAREA-F6-001/016/018/021/022/027 y TASK-389 conservan sus relaciones específicas.
 - Fichas en partes 044 y 049.
+
+
+## Reconciliación Otros — auditorías 081–090
+Se agregó matriz de cobertura en parte 050: firma/adjuntos, RBAC/ABAC, contratos de servicio, HMAC/auditoría, health checks, backup, búsqueda y requisitos de dominio. Los hallazgos AUD-NG/FASE2/T-UX se vinculan a tareas canónicas sin declarar cierre ni duplicar motores. Las funciones de reporte de problemas y módulos de dominio se conservan como entregables independientes.
