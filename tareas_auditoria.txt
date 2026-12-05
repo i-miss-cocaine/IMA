@@ -1,17 +1,3 @@
-# Registro histórico de tareas — Índice
+# Registro histórico migrado al Plan Maestro
 
-**Ruta de entrada estable:** `tareas_auditoria.txt`  
-**Contenido original:** 113,921 caracteres Unicode · **Partes:** 7  
-**Registro activo de nuevas tareas:** [`tareas_auditoria_20261204.md`](tareas_auditoria_20261204.md)
-
-El archivo anterior se conserva íntegro en las siete partes legacy siguientes. Las entradas mantienen sus IDs, fechas, estados, evidencias y referencias originales; el traslado no cierra ni reabre ninguna tarea. Leer las partes en orden numérico.
-
-| Parte | Rango Unicode | Caracteres | Archivo |
-|---:|---:|---:|---|
-| 001 | 0–16491 | 16491 | [Parte 001](Auditoría/legacy/tareas_auditoria_legacy_Parte_001.txt) |
-| 002 | 16491–32549 | 16058 | [Parte 002](Auditoría/legacy/tareas_auditoria_legacy_Parte_002.txt) |
-| 003 | 32549–48051 | 15502 | [Parte 003](Auditoría/legacy/tareas_auditoria_legacy_Parte_003.txt) |
-| 004 | 48051–64517 | 16466 | [Parte 004](Auditoría/legacy/tareas_auditoria_legacy_Parte_004.txt) |
-| 005 | 64517–80925 | 16408 | [Parte 005](Auditoría/legacy/tareas_auditoria_legacy_Parte_005.txt) |
-| 006 | 80925–97224 | 16299 | [Parte 006](Auditoría/legacy/tareas_auditoria_legacy_Parte_006.txt) |
-| 007 | 97224–113921 | 16697 | [Parte 007](Auditoría/legacy/tareas_auditoria_legacy_Parte_007.txt) |
+Las siete partes originales de este registro fueron copiadas íntegramente y verificadas en el Plan Maestro Ciclo 4, partes 002–008. El índice operativo es [PLAN_MAESTRO_CICLO4_INDICE.md](Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md). Los archivos fuente originales se retiran tras verificar que cada destino contiene exactamente el texto fuente. Los estados y evidencias conservan su carácter histórico y deben revalidarse bajo NDASC 1.11.
