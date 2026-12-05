@@ -85,3 +85,10 @@ Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (
 - TASK-265/TASK-320 (lotes/reanudación), TASK-267/F29-TASK18 (bitácora/incidencias/capacidad) y TASK-322/F35-TASK17 (catálogo importable) se consolidaron por entregable; otros componentes del pipeline permanecen independientes. Parte 045.
 - TASK-278/F30-TASK06 se consolidaron para Trace ID/correlationId. TASK-281 (cuotas/fallback de notificaciones) y F23-TASK13 (cola asíncrona general) comparten infraestructura, pero conservan objetivos distintos.
 - TASK-280 consume salud/diagnóstico y TASK-227/316; TASK-475 protege secretos/sanitización; F23-TASK14 registra auditoría de negocio. Fichas en parte 046.
+
+
+## Reconciliación Otros — retención, transporte y herramientas documentales
+- TASK-499/F40-TASK06 se consolidaron como motor de retención/archivo/Legal Hold; TASK-500 conserva anonimización como subproceso distinto.
+- TASK-208/F21-TASK11 se consolidaron como checklist preoperacional (P1/P2); TASK-204/F21-TASK12 tiene solapamiento parcial (cambio de parada); TASK-384/F21-TASK13 se consolidaron como viajes extraordinarios.
+- TASK-448/F32-TASK10 se consolidaron como OCR asistido del editor PDF; TASK-323/F35-TASK09 como asistente de importación; TASK-458/F40-TASK29 como marcas de agua. F40-TASK28 es clasificación asistida y no duplica TASK-140.
+- Fichas en partes 047/048.
