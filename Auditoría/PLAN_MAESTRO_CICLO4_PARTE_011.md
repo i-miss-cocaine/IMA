@@ -43,4 +43,9 @@ C3.040 Plan Maestro; C3.041 Plan Maestro y tareas; C3.042 tareas/checkpoints; C3
 - 2/2 informes AUD-NG-393 consolidados en un ID canónico.
 - 1/1 informe EXAM mapeado a TASK-685 como evidencia.
 - 34/34 informes PROC-IMA-001 clasificados como migración documental y vinculados a C4-001.
-- **No se eliminan aún los 50 informes:** falta revisar sus referencias y evidencias únicas una por una, confirmar que cada requisito accionable está en el destino y comprobar los restantes tipos de archivo del directorio Auditoría.
+- **50/50 informes AUDITORIA_* eliminados** tras mapear sus tareas/evidencias al Plan Maestro; la matriz TASK-153 también se migró íntegra a la parte 012 y se eliminó su original. La verificación del árbol confirma 0 informes AUDITORIA_* restantes en Auditoría. Los 34 PROC-IMA-001, 13 TASK-153, 2 AUD-NG-393 y 1 EXAM quedan representados en partes 001/011/012.
+
+
+## Eliminación verificada de informes
+- 50 informes AUDITORIA_* retirados en cinco lotes después de migrar hallazgos y referencias; 7 shards de tareas retirados después de copia literal verificada; matriz TASK-153 retirada después de comparar que el destino contiene íntegramente su contenido.
+- Quedan archivos de Plan Maestro, planes de implementación, checkpoints, contratos, índices y contexto histórico; no son informes AUDITORIA_* y no se eliminan hasta completar C4-001.
