@@ -3635,7 +3635,21 @@ function getSubmissionDocumentPreviewUrl(payload) {
         (!isCurrentFile && !isRecordedVersion)) {
       return { status:"error",code:"AUTH_PERMISSION_DENIED",message:"No tiene autorización sobre el documento solicitado." };
     }
-    const file = DriveApp.getFileById(fileId), mimeType = file.getMimeType(), fileName = file.getName(), fileSize = file.getSize();
+    const file = DriveApp.getFileById(fileId);
+    if (!file || typeof file.isTrashed !== "function" || typeof file.getSharingAccess !== "function" ||
+        !DriveApp.Access || !DriveApp.Access.PRIVATE) {
+      return {status:"error",code:"DOCUMENT_FILE_PRIVACY_UNVERIFIABLE",message:"Archivo no disponible."};
+    }
+    let fileIsTrashed, fileSharingAccess;
+    try {
+      fileIsTrashed = file.isTrashed();
+      fileSharingAccess = file.getSharingAccess();
+    } catch (_) {
+      return {status:"error",code:"DOCUMENT_FILE_PRIVACY_UNVERIFIABLE",message:"Archivo no disponible."};
+    }
+    if (fileIsTrashed === true) return {status:"error",code:"DOCUMENT_FILE_UNAVAILABLE",message:"Archivo no disponible."};
+    if (fileSharingAccess !== DriveApp.Access.PRIVATE) return {status:"error",code:"DOCUMENT_FILE_NOT_PRIVATE",message:"Archivo no disponible."};
+    const mimeType = file.getMimeType(), fileName = file.getName(), fileSize = file.getSize();
     return {status:"success",fileId:fileId,fileName:fileName,fileSizeMb:(fileSize/(1024*1024)).toFixed(2),mimeType:mimeType,
       isPdf:mimeType==="application/pdf"||fileName.toLowerCase().endsWith(".pdf"),
       previewUrl:"https://drive.google.com/file/d/"+fileId+"/preview",downloadUrl:"https://drive.google.com/uc?export=download&id="+fileId};
