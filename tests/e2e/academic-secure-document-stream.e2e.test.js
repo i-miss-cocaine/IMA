@@ -53,7 +53,7 @@ function makeHarness(options = {}) {
   };
   const ss = { getSheetByName: name => sheets[name] || null };
   const state = {
-    lockHeld: false, lockBusy: false, lockAttempts: 0, lockReleases: 0,
+    lockHeld: false, lockBusy: false, lockAttempts: 0, lockReleases: 0, lastError: "",
     permissionCalls: [], verifySessionCalls: 0, uuid: 0,
     tokenCache: new Map(), driveReads: 0, deniedActions: new Set(options.deniedActions || []),
     fileSharing: options.fileSharing || "PRIVATE", fileTrashed: options.fileTrashed === true,
@@ -86,7 +86,12 @@ function makeHarness(options = {}) {
     "clearRequestAuthorizationContext_", "getPermissionMatrixInstitutionId_",
     "apiResponseCorrelationId_"
   ];
-  const code = names.map(name => extractFunction(source, name)).join("\n");
+  const code = names.map(name => {
+    const fn = extractFunction(source, name);
+    return name === "createStudentDocumentAccessToken"
+      ? fn.replace('} catch (_) { return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_ISSUE_FAILED", ""); }','} catch (error) { state.lastError = String(error && error.stack || error); return studentDocumentAccessError_(request, initialActor, documentId, "DOCUMENT_ACCESS_TOKEN_ISSUE_FAILED", ""); }')
+      : fn;
+  }).join("\n");
   const cache = {
     put: (key, value, ttl) => state.tokenCache.set(key, { value, expiresAt: Date.now() + ttl * 1000 }),
     get: key => {
@@ -177,7 +182,7 @@ function stream(h, token, operation = "DOWNLOAD", sessionToken = "SESSION-A") {
 test("ACADEMIC doPost emite token y entrega binario íntegro una sola vez", () => {
   const h = makeHarness();
   const issued = issue(h);
-  assert.equal(issued.status, "success", JSON.stringify(issued));
+  assert.equal(issued.status, "success", JSON.stringify({ issued, lastError: h.state.lastError }));
   assert.ok(issued.accessToken);
   assert.equal(h.state.verifySessionCalls, 1);
   assert.deepEqual(h.state.permissionCalls, ["getStudentDocumentFile"]);
