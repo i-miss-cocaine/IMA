@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C3.081 | IMA-ITER-20261205-001 | TASK-153 criterio 4: ciclo E2E grant/metadata/revoke en ACADEMIC/ACCOUNTING; 1,446 PASS | Cerrado / TASK/EXAM IDs cruzados C3.082 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.082 | IMA-ITER-20261205-002 | TASK-153 criterio 1: E2E IDs cruzados TASK/EXAM; 1,454 PASS | Cerrado / consultas y búsquedas departamentales siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.083 | IMA-ITER-20261205-003 | EXAM submitExam: una autorización por request; estado mutable/ownership bajo lock; E2E cross-department; 1,461 PASS | Cerrado / TASK preview privacy C3.084 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.084 | IMA-ITER-20261205-004 | TASK preview: privacidad Drive fail-closed; no filtración de errores; E2E 1,463 PASS | Cerrado / descargas, streams, boletas y firma C3.085 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C3.088 | IMA-ITER-20261205-008 | USER departmental delivery: schema, outbox y apertura E2E por doPost; 1,499 PASS | Cerrado / register-retry-revoke-dispatch C3.089 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C4-003-P01 | IMA-ITER-20261205-009 | Recuperación de sesión y cotejo semántico inicial; tres pares Contabilidad, conflictos preservados; C4-003 sigue en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0009.txt |
 | C4-003-P02 | IMA-ITER-20261205-010 | Fichas canónicas provisionales TASK-012/013/016; partes PM 021/022; índice PM 015–022 corregido; C4-003 en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0010.txt |
+| C4-003-P03 | IMA-ITER-20261205-011 | Seis grupos Contabilidad reconciliados provisionalmente; fichas PM 021–023; índice PM 015–023 | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0011.txt |
