@@ -42,19 +42,17 @@ const justificationHeaders = [
 ];
 
 function makeSheet(headers, rows, state) {
-  return {
-    headers,
-    rows: rows.map(row => row.slice()),
-    getDataRange: () => ({
-      getValues: () => {
-        if (state && state.requireLock) assert.equal(state.locked, true, "La deduplicación debe ocurrir bajo ScriptLock");
-        return [headers.slice(), ...this.rows].map(row => row.slice());
-      }
-    }),
-    getLastColumn: () => headers.length,
-    getLastRow: () => this.rows.length + 1,
-    appendRow: row => this.rows.push(row.slice())
-  };
+  const sheet = { headers, rows: rows.map(row => row.slice()) };
+  sheet.getDataRange = () => ({
+    getValues: () => {
+      if (state && state.requireLock) assert.equal(state.locked, true, "La deduplicación debe ocurrir bajo ScriptLock");
+      return [headers.slice(), ...sheet.rows].map(row => row.slice());
+    }
+  });
+  sheet.getLastColumn = () => headers.length;
+  sheet.getLastRow = () => sheet.rows.length + 1;
+  sheet.appendRow = row => sheet.rows.push(row.slice());
+  return sheet;
 }
 
 function makeAbsenceHarness(existingRecords = []) {

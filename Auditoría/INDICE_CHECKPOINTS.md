@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.042. La regla de cierre por tarea y continuidad inmediata quedó vigente en `Normas_Desarollo.md` §2.1. C3.001/C3.002 son antecedentes históricos cerrados.
+Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.076. La regla de cierre por tarea y continuidad inmediata quedó vigente en `Normas_Desarollo.md` §2.1. C3.001/C3.002 son antecedentes históricos cerrados.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
