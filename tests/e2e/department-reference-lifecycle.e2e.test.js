@@ -100,7 +100,7 @@ function createHarness(service) {
   const actorFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminActor : readerActor;
   const scopeFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminScope : readerScope;
   let uuidSequence = 0;
-  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0, logs: [] };
+  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0, logs: [], handlerResults: [], handlerErrors: [] };
 
   const context = {
     SPREADSHEET_ID: "SS-1",
@@ -172,6 +172,17 @@ function createHarness(service) {
     try { return originalAudit.apply(this, arguments); }
     catch (error) { state.auditErrors.push(String(error && error.message || error)); throw error; }
   };
+  const originalConsumer = context[consumerName];
+  context[consumerName] = function() {
+    try {
+      const result = originalConsumer.apply(this, arguments);
+      state.handlerResults.push(result);
+      return result;
+    } catch (error) {
+      state.handlerErrors.push(String(error && (error.stack || error.message) || error));
+      throw error;
+    }
+  };
   return { context, state, sheets, actorFor, scopeFor, academic };
 }
 
@@ -207,7 +218,7 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
     assert.equal(created.grantStatus, "ACTIVE");
 
     const beforeRevoke = callEndpoint(h, readAction, readPayload);
-    assert.equal(beforeRevoke.status, "success", service + " read: " + JSON.stringify(beforeRevoke) + " logs=" + JSON.stringify(h.state.logs));
+    assert.equal(beforeRevoke.status, "success", service + " read: " + JSON.stringify(beforeRevoke) + " logs=" + JSON.stringify(h.state.logs) + " handlerResults=" + JSON.stringify(h.state.handlerResults) + " handlerErrors=" + JSON.stringify(h.state.handlerErrors));
     assert.equal(beforeRevoke.referenceOnly, true);
     const documents = academic ? beforeRevoke.documents : beforeRevoke.documentos;
     assert.equal(documents.length, 1);
