@@ -1,76 +1,67 @@
 # Plan Maestro IMA — Ciclo 4, parte activa 028
 **Tarea matriz:** C4-003 · **Fecha:** 2026-12-05 · **Norma:** `Normas_Desarollo.md` 1.11.
 
-## Reconciliación de hash y certificado probatorio
-**Decisión:** TASK-040 y F22-TASK03 son el mismo entregable de certificado probatorio inmutable. Se conserva TASK-040 como ID canónico provisional y F22-TASK03 como alias. TASK-039 es un subrequisito técnico distinto (hash SHA-256 del PDF final) y dependencia de TASK-040.
+## Reconciliación de integridad criptográfica y certificado
+- **TASK-148 / TASK-039:** mismo entregable de vinculación criptográfica de firma, aprobación y versión documental mediante SHA-256/HMAC y bloqueo de versión. Se conserva TASK-148 como ID canónico provisional y TASK-039 como alias histórico. Los requisitos originales de TASK-039 se absorben sin pérdida en TASK-148; no implementar un segundo motor hash.
+- **TASK-040 / F22-TASK03:** mismo entregable de certificado de finalización/expediente probatorio. Se conserva TASK-040 como ID canónico provisional y F22-TASK03 como alias.
+- TASK-148 y TASK-040 son capas distintas: TASK-148 sella y verifica el documento firmado; TASK-040 genera y persiste el certificado probatorio.
+- **Prioridad:** P0 para los cuatro registros. **Estado:** Pendiente de ejecución/revalidación.
 
-**Fuentes:** `pendientes/Secretaria/Pendientes_legacy/Parte_006.md` (TASK-039/TASK-040, blob `c55a280e35c4ee997ae492fe8f357e17366d8aed`); `Parte_001.md` (F22-TASK03, blob `9371093aa8c208805cc458c8ebfb556d16dbbf02`). Plan Maestro histórico: partes 019 y 020. Ambos requisitos P0 y pendientes de revalidación.
+**Fuentes:** `pendientes/Secretaria/Pendientes_legacy/Parte_006.md` (TASK-039/040, blob `c55a280e35c4ee997ae492fe8f357e17366d8aed`); `Parte_001.md` (F22-TASK03, blob `9371093aa8c208805cc458c8ebfb556d16dbbf02`); `Parte_027.md` (TASK-148, blob `0e0d13ef9879b3e8a2d72952b60b8c1638663f70`). Plan Maestro histórico: parte 019 y parte 020.
 
 ---
 
-## TASK-039 — Hash SHA-256 y vinculación criptográfica de las firmas con los documentos
-**ID canónico:** TASK-039 · **Prioridad:** P0 · **Estado:** Pendiente de ejecución/revalidación.  
-**Dependencia de:** TASK-040 y TASK-041; no fusionar.
+## TASK-148 — Vincular criptográficamente firmas, aprobaciones y documentos finales
+**ID canónico provisional:** TASK-148 · **Alias:** TASK-039 · **Prioridad:** P0.
 
-<!-- ID: TASK-039 | Fuentes: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T05.md ; Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
-### [ ] [TASK-039] Hash SHA-256 y vinculación criptográfica de las firmas con los documentos
+<!-- ID: TASK-148 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
+### [ ] [TASK-148] [P0] Vincular criptográficamente firmas, aprobaciones y documentos finales (F40-04)
 - **Requisito transversal C2:** aplica `IMA-REQ-20261123-PORTAL-SERVICES-ROLES-01` (Plan Maestro §1.1); conservar íntegros todos los requisitos originales.
-- **Hallazgo de origen:** AUD-NG-059; requisito 9; emisión y verificación CUV.
-- **Severidad:** Crítica. **Objetivo:** demostrar integridad del archivo emitido y detectar alteraciones posteriores, no solo conservar un hash de metadatos.
-- **Acción ejecutable:** generar/obtener el PDF definitivo; calcular SHA-256 sobre sus bytes; persistir hash asociado a versión/archivo; recuperar el binario durante verificación CUV y recalcular hash; bloquear o marcar como alterado si falta el archivo o el hash no coincide.
-- **Archivos/módulos:** `backend/accounting-service/Code.gs`; `computeDocumentSHA256`; `generateSchoolDocument`; `verifySchoolDocumentByCUV`; `DocumentosEscolaresEmitidos`; almacenamiento Drive.
-- **Dependencias/riesgos:** generación y custodia real del PDF; TASK-351 para estado/privacidad CUV; riesgo de confundir hash de metadatos con integridad binaria.
-- **Alcance:** integridad del binario final y su versión exacta; SHA-256 no prueba por sí solo autoría ni validez legal de una firma.
-- **Criterios de aceptación:** el PDF existe como archivo persistido; hash calculado sobre bytes; hash se conserva por versión; verificación vuelve a calcular y comparar; alteración, ausencia o sustitución genera rechazo/alerta; pruebas de corrupción y re-subida.
-- **Prioridad:** P0. **Estado:** Pendiente de ejecución/revalidación.
-- **Evidencia de cierre:** pendiente; el informe indica hash de metadatos y referencia Drive sintética, sin recálculo de bytes del PDF.
-- **Origen del Hallazgo:** `AUDITORIA_FASE_22_GESTION_DOCUMENTAL_FORMULARIOS_FIRMA_ELECTRONICA.md` / Sección E (F22-15), Sección G (Defecto 2) y Plan de Trabajo TAREA 22-02
-- **Prioridad:** P0
-- **Severidad/Clasificación:** Crítica (Integridad documental matemática, valor probatorio inalterable y no repudio)
-- **Archivos Involucrados:**
-  - `backend/accounting-service/Code.gs` (`generateSchoolDocument`, `verifySchoolDocumentByCUV`)
+- **Prioridad:** P0 (Prioridad crítica / Bloqueante)
+- **Orden de Ejecución:** 10 (No repudio y validación de versiones aprobadas)
+- **Componentes Afectados:**
   - `backend/user-service/Code.gs` (`registerDocumentSignature`)
-  - `DocumentosEscolaresEmitidos`
-  - `FirmasConformidades`
-- **Dependencias Expuestas:** Generación documental, almacenamiento de Drive, registros de firmas, control de versiones y certificados de finalización.
-- **Descripción del Alcance:**
-  El sistema registra una conformidad digital mediante un token, una fecha y una dirección IP, pero no demuestra criptográficamente que el archivo firmado sea exactamente el mismo que existía al momento de la aceptación.
-  Requerimientos Funcionales Detallados:
-  1. Huella criptográfica SHA-256 sobre bytes definitivos:
-     - Calcular una huella criptográfica SHA-256 del documento definitivo que será aceptado o firmado:
-       `hashSHA256 = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, documentBytes)`
-       `hashHex = bytesToHex(hashSHA256)`
-     - Calcular el hash sobre los bytes del archivo PDF definitivo, no únicamente sobre el HTML de la plantilla o los datos JSON utilizados para generarlo.
-     - Asociar la huella al registro de firma y al documento correspondiente en `FirmasConformidades` y `DocumentosEscolaresEmitidos`.
-  2. Metadatos de la vinculación criptográfica:
-     - Registrar: identificador del documento, identificador de la solicitud de firma, hash SHA-256, versión del documento, identidad del firmante, rol del firmante, fecha y hora de aceptación, método de autenticación utilizado e identificador de la transacción.
-     - Diferenciar entre: Hash del documento antes de la firma, Hash del documento final firmado y Hash de los anexos o evidencias (cuando corresponda).
-  3. Verificación de inmutabilidad:
-     - Impedir que una modificación posterior del documento se presente como parte de la misma firma.
-     - Permitir verificar la integridad de un documento comparando su hash actual con el hash registrado al momento de la firma.
-     - Si el documento cambia, generar una nueva versión y solicitar nuevamente las firmas que correspondan; una nueva versión nunca hereda las firmas anteriores.
-     - Vincular cada firma con una versión concreta e inmutable del documento.
+  - `backend/accounting-service/Code.gs` (`generateSchoolDocument`)
+  - Hoja de Cálculo: `FirmasConformidades`
+- **Subcapacidades Relacionadas:** F40-07, F40-08.
+- **Origen del Hallazgo:** `AUDITORIA_FASE_40_SEGURIDAD_DOCUMENTAL_TRAZABILIDAD_Y_CONSERVACION.md` / Secciones C (F40-08), D (E2E-03) y Especificación Técnica ChatGPT/Jules.
+- **Problema Detectado y Riesgos:**
+  El registro de firmas usa un token pseudoaleatorio `VERIF-` (`Math.random()`) desconectado del contenido binario del documento. Alterar el archivo con posterioridad a la aprobación no invalida la firma, vulnerando el no repudio.
+- **Requerimientos Funcionales y Técnicos Convergentes:**
+  1. *Sellado criptográfico y HMAC:*
+     - Vincular la firma a: ID de documento, ID de versión, SHA-256 del binario exacto, Identidad del firmante, Fecha/hora ISO, Tipo de aceptación, Contexto de aprobación, Estado de validez.
+     - Sustituir el token aleatorio por un identificador seguro HMAC-SHA256 (`Utilities.computeHmacSha256Signature`).
+     - Separar conceptualmente: Aceptación interna del usuario, Firma electrónica institucional, Firma electrónica avanzada/certificada externa.
+  2. *Bloqueo de versión y versiones correctivas:*
+     - Si el documento se modifica tras ser firmado, conservar la versión firmada intacta y registrar la nueva como documento correctivo derivado.
+     - Permitir verificar la firma contra el hash del documento y el historial de eventos.
+     - Mantener el CUV ampliándolo para verificar la integridad del archivo emitido.
 - **Criterios de Aceptación:**
-  - [ ] Cada documento firmado tiene un hash SHA-256 asociado y persistido en la base de datos.
-  - [ ] El hash corresponde al archivo PDF definitivo generado en Drive.
-  - [ ] La verificación de un archivo sin modificaciones devuelve un resultado válido.
-  - [ ] La modificación de un solo byte provoca que la verificación de integridad falle inmediatamente.
-  - [ ] Una nueva versión del documento no hereda las firmas de una versión anterior.
-  - [ ] Las firmas conservan su vínculo con el documento y versión originales.
-  - [ ] El historial permite identificar cuándo se generó cada huella y a qué archivo corresponde.
+  - [ ] Registrar firma almacena el hash SHA-256 de la versión exacta firmada.
+  - [ ] Verificar documento original confirma la validez de la firma.
+  - [ ] Alterar el binario provoca que la verificación de firma falle de inmediato.
+  - [ ] Sustituir directamente el archivo firmado mediante operaciones ordinarias queda bloqueado.
+  - [ ] Crear versiones correctivas preserva la versión firmada original y registra la nueva relación.
+  - [ ] El sistema no atribuye validez de firma avanzada certificada si solo representa conformidad interna.
+- **Dependencias:** F40-Task06, F40-Task08.
 - **Estado:** [ ] Pendiente
 
-<!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 2153-2200; clave TASK-040; asignación única: Secretaria -->
+<!-- Fuente: RECUPERACION/Pendientes_RECUPERADO.md, líneas 6371-6405; clave TASK-149; asignación única: Secretaria -->
 
 ---
 
 
+
+### Requisitos preservados desde TASK-039
+- Calcular SHA-256 sobre los bytes exactos del PDF final, no sobre texto, URL o metadatos.
+- Guardar el hash junto al ID/versión documental, firmante, fecha/hora y contexto de aprobación.
+- La verificación del original debe pasar; cualquier alteración del binario debe invalidar la firma.
+- El CUV debe permitir verificar integridad; impedir sustitución directa y conservar versiones correctivas.
 
 ---
 
 ## TASK-040 — Certificado de finalización y expediente probatorio de cada firma
-**ID canónico provisional:** TASK-040 · **Alias:** F22-TASK03 · **Prioridad:** P0 · **Estado:** Pendiente de ejecución/revalidación.  
-**Dependencias:** TASK-039 (hash del binario), TASK-351 (estado/privacidad CUV), flujo multifirmante.
+**ID canónico provisional:** TASK-040 · **Alias:** F22-TASK03 · **Prioridad:** P0.
 
 <!-- ID: TASK-040 | Fuentes: AUDITORIAS/AUDITORIA_COMPLETADAS_FASE2-T05.md ; Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
 ### [ ] [TASK-040] Certificado de finalización y expediente probatorio de cada firma
@@ -117,5 +108,5 @@
 - Correcciones generan evidencia nueva versionada; no reconstruir el certificado únicamente en memoria.
 - AUD-NG-061 detecta certificado en memoria, sin persistencia/disparador automático y clasificación incorrecta de estados. Evidencia de cierre pendiente.
 
-## Relación
-TASK-039 valida integridad binaria; TASK-040 emite el expediente probatorio. Son capas distintas del mismo ciclo documental. F11-TASK05 (consentimiento familiar) y TASK-085 (acceso temporal) se relacionan, pero no son duplicados.
+## Relaciones
+TASK-156 orquesta múltiples firmantes; TASK-148 sella la versión firmada; TASK-040 emite el certificado probatorio; TASK-041 integra PSC. Son capas complementarias, no duplicados entre sí.
