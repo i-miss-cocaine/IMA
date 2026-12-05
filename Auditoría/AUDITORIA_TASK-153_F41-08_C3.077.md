@@ -1,10 +1,10 @@
 # Auditoría — TASK-153 / F41-08 — C3.077
 
-**Fecha:** 2026-12-04  
-**Rama:** `NG_beta_0.0.0.1_work`  
-**HEAD de entrada:** `83a45c4ff63783351bb849d1fd40179ffeabf81e`  
-**Normativa:** `Normas_Desarollo.md` v1.8  
-**Tarea:** TASK-153 · P0 · PM-01 · orden 1  
+**Fecha:** 2026-12-04
+**Rama:** `NG_beta_0.0.0.1_work`
+**HEAD de entrada:** `83a45c4ff63783351bb849d1fd40179ffeabf81e`
+**Normativa:** `Normas_Desarollo.md` v1.8
+**Tarea:** TASK-153 · P0 · PM-01 · orden 1
 **Alcance de esta unidad:** getNews, firma idempotente y duplicados del flujo de justificaciones de ausencia.
 
 ## 1. Fuentes y archivos inspeccionados

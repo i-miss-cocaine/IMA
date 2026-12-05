@@ -1,7 +1,7 @@
 # Plan de implementación — TASK-153 / F41-08 — C3.077
 
-**Auditoría:** `Auditoría/AUDITORIA_TASK-153_F41-08_C3.077.md`  
-**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Auditoría:** `Auditoría/AUDITORIA_TASK-153_F41-08_C3.077.md`
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`
 **HEAD de entrada:** `83a45c4ff63783351bb849d1fd40179ffeabf81e`
 
 ## Objetivo
