@@ -129,7 +129,7 @@ test("document reference callers reuse verified identity and avoid nested ACCOUN
  assert.equal((fn.match(/getVerifiedAccountingIdentity_\(/g)||[]).length,1);
  assert.doesNotMatch(fn,/revalidateAccountingIdentityAfterLock_/);
  assert.match(fn,/lockAlreadyHeld:true/);
- assert.match(fn,/var referenceActor = actor/);
+ assert.match(fn,/var referenceActor = referenceAccess\._verifiedActor \|\| actor/);
  const academic=extractFunction(academicSource,"getStudentDocuments");
  const referenceBranch=academic.slice(academic.indexOf("const referenceAccess ="),academic.indexOf("const rows = documentSheet.getDataRange().getValues().slice(1);"));
  assert.match(referenceBranch,/referenceAccess\._verifiedActor/);
