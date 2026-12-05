@@ -74,6 +74,7 @@ function makeAbsenceHarness(existingRecords = []) {
     Utilities: { getUuid: () => "UUID-TEST-12345678" },
     ABSENCE_JUSTIFICATION_HEADERS_: headers,
     ABSENCE_ATTENDANCE_HEADERS_: attendanceHeaders,
+    Utilities: { getUuid: () => "12345678-1234-1234-1234-123456789abc" },
     LockService: { getScriptLock: () => ({
       waitLock: () => { state.lockCalls++; state.locked = true; },
       releaseLock: () => { state.releases++; state.locked = false; }
@@ -240,7 +241,35 @@ test("una justificación Rechazada o Cancelada no bloquea una nueva solicitud", 
       fechaAfectada: "2026-12-04", periodo: "PERIOD-1", motivoDeclarado: "Motivo de ausencia"
     });
     assert.equal(result.status, "success", state);
-    assert.equal(result.idempotent, false, state);
+    assert.notEqual(result.data.justificacionId, "JUST-EXISTING-12345678", state);
     assert.equal(h.justSheet.rows.length, 2, state);
   }
+});
+
+
+test("la entrada directa rechaza docentes y tutores sin estudiante explícito", () => {
+  const h = makeAbsenceHarness();
+  const teacher = h.context.submitAttendanceJustification({
+    _verifiedUserId: "TEACH-1", _verifiedRole: "Profesor", userId: "STU-1",
+    fechaAfectada: "2026-12-04", periodo: "PERIOD-1", motivoDeclarado: "Motivo"
+  });
+  const guardian = h.context.submitAttendanceJustification({
+    _verifiedUserId: "TUTOR-1", _verifiedRole: "Tutor",
+    fechaAfectada: "2026-12-04", periodo: "PERIOD-1", motivoDeclarado: "Motivo"
+  });
+  assert.equal(teacher.code, "ABSENCE_SUBMISSION_ROLE_NOT_ALLOWED");
+  assert.equal(guardian.code, "GUARDIAN_STUDENT_REQUIRED");
+  assert.equal(h.justSheet.rows.length, 0);
+  assert.equal(h.state.lockCalls, 0);
+});
+
+test("un reintento con el mismo ID conserva la misma justificación", () => {
+  const h = makeAbsenceHarness();
+  const first = h.context.createCanonicalAbsenceJustification_(payload());
+  const retry = h.context.createCanonicalAbsenceJustification_(payload());
+  assert.equal(first.status, "success");
+  assert.equal(retry.status, "success");
+  assert.equal(retry.idempotent, true);
+  assert.equal(retry.data.justificacionId, "JUST-NEW-12345678");
+  assert.equal(h.justSheet.rows.length, 1);
 });

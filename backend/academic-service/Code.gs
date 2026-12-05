@@ -15489,8 +15489,8 @@ function createCanonicalAbsenceJustificationUnlocked_(payload, options) {
     var candidate = existing[duplicateIndex];
     if (String(candidate[justMap.UserId] || "").trim() !== studentId ||
         String(candidate[justMap.Periodo] || "").trim() !== period) continue;
-    var candidateState = String(candidate[justMap.EstadoRevision] || "").trim();
-    if (["Rechazada", "Cancelada"].indexOf(candidateState) !== -1) continue;
+    var candidateState = String(candidate[justMap.EstadoRevision] || "").trim().toLowerCase();
+    if (["rechazada", "cancelada"].indexOf(candidateState) !== -1) continue;
     var candidateDates = [];
     try { candidateDates = JSON.parse(String(candidate[justMap.FechasAfectadasJSON] || "[]")); }
     catch (_) { candidateDates = []; }
@@ -16471,13 +16471,23 @@ function submitAttendanceJustification(payload) {
   const p = payload || {};
   const actorId = String(p._verifiedUserId || "").trim();
   const actorRole = String(p._verifiedRole || "").trim();
-  const targetUserId = String(p.userId || actorId).trim();
+  const normalizedRole = actorRole.toLowerCase();
+  const requestedStudentId = String(p.studentId || p.estudianteId || p.userId || "").trim();
+  const targetUserId = requestedStudentId || actorId;
   if (!actorId || !actorRole) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (String(p.adjuntoUrl || "").trim() || String(p.adjuntoFileId || "").trim() || String(p.adjuntoData || "").trim()) {
     return { status: "error", code: "UNTRUSTED_ATTACHMENT_REFERENCE" };
   }
-  if (["estudiante","alumno"].indexOf(actorRole.toLowerCase()) !== -1 && targetUserId !== actorId) {
+  const studentRoles = ["estudiante", "alumno"];
+  const guardianRoles = ["padre", "madre", "tutor", "responsable", "responsablefamiliar"];
+  if (studentRoles.indexOf(normalizedRole) !== -1 && targetUserId !== actorId) {
     return { status: "error", code: "STUDENT_OWNERSHIP_MISMATCH" };
+  }
+  if (guardianRoles.indexOf(normalizedRole) !== -1 && (!requestedStudentId || targetUserId === actorId)) {
+    return { status: "error", code: "GUARDIAN_STUDENT_REQUIRED" };
+  }
+  if (studentRoles.indexOf(normalizedRole) === -1 && guardianRoles.indexOf(normalizedRole) === -1) {
+    return { status: "error", code: "ABSENCE_SUBMISSION_ROLE_NOT_ALLOWED", httpStatus: 403 };
   }
   const id = "JUST-" + Utilities.getUuid();
   const result = createCanonicalAbsenceJustification_({
