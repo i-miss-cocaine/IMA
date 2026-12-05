@@ -181,3 +181,14 @@ Se compararon los bloques completos de TASK-009/010/011 con F17-TASK03/04/05, su
 - Las tres tareas conservan prioridad P0 y estado PENDIENTE DE REVALIDACIÓN en Ciclo 4. No se heredaron cierres ni se retiraron fuentes.
 
 **Acumulado de C4-003:** seis grupos de mismo entregable/alias identificados en Contabilidad (tres de compras/cuentas por pagar y tres de nómina/compensaciones). Los dos conflictos de aceptación de TASK-012/013 y la discrepancia de prioridad TASK-016/F18-TASK06 siguen abiertos. La deduplicación global continúa pendiente.
+
+
+### Tercer grupo — duplicados entre Contabilidad y Dirección
+
+- **TASK-007 / F17-TASK01:** mismo salario contractual dinámico por empleado/período. F17 amplía la gestión de contratos sucesivos no superpuestos y AUD-NG-019; se conserva TASK-007 como canónico provisional y F17-TASK01 como alias.
+- **TASK-008 / F17-TASK02:** mismo ingreso de novedades aprobadas al cálculo de nómina. F17 amplía recargos por tipo de jornada e incapacidades/subsidios (AUD-NG-020); se conserva TASK-008 y F17-TASK02 como alias. La diferencia reportada entre factor 1.25 y recargos 25/50/75 permanece abierta y el factor 1.25 no apareció en el bloque TASK-008 consultado; verificar fuente original y norma antes de decidir.
+- **F17-TASK06:** no es duplicado de TASK-011. Su alcance es amortización mensual de préstamos/anticipos ordinarios; TASK-011 solo coordina anticipos específicos de 13º/14º mes. Mantener F17-TASK06 independiente con relación RELATED_TO TASK-011.
+
+Mapa histórico: TASK-007/008 en parte 012; F17-TASK02 en parte 004 y referencias de ampliación en partes 027/029; F17-TASK01 y F17-TASK06 en parte 013. Las claves fueron buscadas en las 71 partes; no se hallaron apariciones adicionales. Las fichas consolidadas y la relación independiente se registran en parte activa 024.
+
+**Acumulado provisional:** ocho pares de mismo entregable/alias de Contabilidad y cruces con Dirección, más una relación funcional independiente. C4-003 continúa EN EJECUCIÓN; el resto de las áreas y el cotejo global siguen pendientes.
