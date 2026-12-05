@@ -2401,6 +2401,11 @@ function createAdmissionRequest(payload) {
       throw new Error("Servicio ocupado procesando solicitudes de admisión en paralelo. Por favor reintente en unos segundos.");
     }
 
+    // Revalidar dentro de la misma sección crítica: otra ejecución pudo completar
+    // y guardar el resultado después del fast path y mientras esta llamada esperaba el lock.
+    const lockedCachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
+    if (lockedCachedResult) return lockedCachedResult;
+
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const targetAno = String(anolectivo || "2026").trim();
     const routing = getPublicAdmissionDepartmentRouting_(ss,targetAno,gradoSolicitado);
