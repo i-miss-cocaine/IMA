@@ -240,8 +240,7 @@ test("TASK scope de expediente con ownership de otra institución falla cerrado 
     ? [row[0], "INST-2", row[2], row[3], "DEP-A", row[5], row[6], row[7], row[8]] : row);
   const h = taskHarness({ userId: "STU-A", role: "Estudiante" }, rows);
   const result = call(h, "getStudentTasks", { sessionToken: "AUTHENTICATED-A", studentId: "STU-B", departmentId: "DEP-B" });
-  assert.equal(result.status, "success");
-  assert.deepEqual(result.data, []);
+  assert.equal(result.status, "error");
   assert.equal(JSON.stringify(result).includes("Tarea privada"), false);
 });
 
