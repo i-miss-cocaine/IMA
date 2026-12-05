@@ -130,3 +130,10 @@ El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que c
 ### Extensión de gobierno de identidad — F11-TASK05
 
 F11-TASK05 (confirmaciones de lectura y autorizaciones familiares) se incorporó a TASK-153/PM-01 en la parte 012 como subrequisito independiente: tutor verificado, lectura separada de aprobación, consentimiento versionado y trazabilidad de actor/fecha/evidencia. Se conserva el ID de origen y no se fusiona con TASK-085 (acceso temporal) ni TASK-346 (revocación de permisos residuales). Evidencia de cierre sigue pendiente.
+
+
+### Padre/Familia — notificaciones y servicios complementarios
+
+- TASK-163 (notificaciones financieras) y TASK-194 (notificaciones de biblioteca) comparten infraestructura multicanal, pero sus eventos y reglas son distintos; se conservaron separados.
+- TASK-197 (transporte), TASK-203 (asistencia a servicios complementarios) y TASK-211 (actividades extracurriculares) son servicios operativos distintos. TASK-392 es el catálogo central; se relaciona con ellos y con TASK-210, pero no los sustituye.
+- Las fichas y sus requisitos originales se incorporaron en la parte 027. TASK-210 permanece en parte 026; no se duplicó.
