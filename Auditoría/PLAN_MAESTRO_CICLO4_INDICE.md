@@ -20,6 +20,15 @@
 | [Parte 012](PLAN_MAESTRO_CICLO4_PARTE_012.md) | Matriz de aceptación original TASK-153, seis criterios y brechas actuales |
 | [Parte 013](PLAN_MAESTRO_CICLO4_PARTE_013.md) | C4-003: auditoría integrada y plan de deduplicación global |
 
+| [Parte 015](PLAN_MAESTRO_CICLO4_PARTE_015.md) | PROC-IMA-001: plan de migración documental y avances históricos C3.040–C3.048 |
+| [Parte 016](PLAN_MAESTRO_CICLO4_PARTE_016.md) | PROC-IMA-001: planes de migración de artefactos y registros |
+| [Parte 017](PLAN_MAESTRO_CICLO4_PARTE_017.md) | PROC-IMA-001: metodología, reactivos y migración de backlogs departamentales |
+| [Parte 018](PLAN_MAESTRO_CICLO4_PARTE_018.md) | AUD-NG-393, recuperación/conciliación y TASK-153/EXAM C3.083–C3.085 |
+| [Parte 019](PLAN_MAESTRO_CICLO4_PARTE_019.md) | TASK-153 F41-08: avances C3.077–C3.080 y evidencia asociada |
+| [Parte 020](PLAN_MAESTRO_CICLO4_PARTE_020.md) | TASK-153: ciclos E2E, aislamiento y privacidad de preview C3.081–C3.084 |
+| [Parte 021](PLAN_MAESTRO_CICLO4_PARTE_021.md) | C4-003: consolidación de TASK-012/F18-TASK01 y TASK-013/F18-TASK02, conflictos preservados |
+| [Parte 022](PLAN_MAESTRO_CICLO4_PARTE_022.md) | C4-003: TASK-016/F18-TASK06 y hallazgos AUD-NG-046–054 |
+
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
 
