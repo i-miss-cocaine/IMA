@@ -150,7 +150,7 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 
 # Ciclo 4 — Registro operativo vigente (2026-12-05)
 
-**Precedencia:** esta cola es el registro activo. Las 71 partes anteriores conservan requisitos e historia; sus checks son estados históricos, no cierres automáticos del Ciclo 4. Solo se marca [x] tras revalidar todos los criterios y registrar evidencia nueva.
+**Precedencia:** esta cola es el registro activo. Las 71 partes anteriores conservan requisitos e historia; sus checks son estados históricos, no cierres automáticos del Ciclo 4. Solo se marca marcada como completada tras revalidar todos los criterios y registrar evidencia nueva.
 
 ## Flujo obligatorio por tarea
 1. Entender requisitos, criterios, restricciones y dependencias originales completos.
@@ -160,7 +160,7 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 5. Registrar hallazgos y plan directamente en la tarea del Plan Maestro; ningún trabajo accionable queda solo en auditorías.
 6. Implementar inmediatamente los requisitos pendientes.
 7. Ejecutar pruebas pertinentes, corregir y verificar regresiones.
-8. Marcar [x] solo con evidencia PASS de todos los criterios aplicables; beta se registra separadamente.
+8. Marcar marcada como completada solo con evidencia PASS de todos los criterios aplicables; beta se registra separadamente.
 9. Crear commit/checkpoint y comenzar automáticamente la siguiente tarea elegible en la misma iteración.
 
 Se prohíben auditorías repetidas y registros sin implementación. Solo se permite una revisión adicional focalizada ante evidencia nueva de riesgo material. Investigación base: docs/research/PLATAFORMAS_REFERENCIA_FUNCIONAL.md.
@@ -185,7 +185,7 @@ Se prohíben auditorías repetidas y registros sin implementación. Solo se perm
 - **Objetivo:** contrastar ID, título, objetivo, criterios, dependencias y comportamiento entre Plan Maestro, siete backlogs y hallazgos de auditoría. No fusionar por similitud textual solamente.
 - **Salida:** ID canónico, IDs fuente/aliases, clasificación (duplicado exacto, solapamiento parcial o independiente), requisitos fusionados, dependencias y evidencia. No eliminar IDs históricos ni tareas distintas.
 - **Formato obligatorio:** ID/aliases; título; departamento/módulo; objetivo; requisitos funcionales/técnicos; seguridad/privacidad/integridad; alcance/exclusiones; dependencias; referencias investigadas; archivos; criterios numerados; pruebas local/CI/beta; prioridad/orden; estado; evidencia/commit/checkpoint; siguiente tarea.
-- **Estado Ciclo 4:** ninguna tarea hereda [x]. Todas se revalidan antes de cierre; los checks anteriores quedan como historia y no como aceptación vigente.
+- **Estado Ciclo 4:** ninguna tarea hereda marcada como completada. Todas se revalidan antes de cierre; los checks anteriores quedan como historia y no como aceptación vigente.
 
 ## Avance
 - NDASC 1.10 actualizada con el flujo entender → investigar → auditoría única → plan → implementar → verificar → cerrar → siguiente tarea automática.
