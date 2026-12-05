@@ -622,15 +622,38 @@ function ensureAdmissionTokenColumn(sheet, headerName) {
 }
 
 // [FASE2-T02] [Fase 2 - Idempotencia de Operaciones] - Mecanismo de verificación de claves de idempotencia, caché de resultados y prevención de duplicación por reintentos HTTP.
-function getIdempotencyPayloadSignature(payload) {
-  if (!payload || typeof payload !== "object") return "";
-  const copy = {};
-  Object.keys(payload).sort().forEach(k => {
-    if (["idempotencyToken", "idempotencyKey", "requestId", "timestamp", "authRole"].indexOf(k) === -1) {
-      copy[k] = payload[k];
-    }
+function normalizeIdempotencyValue_(value) {
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value.toISOString();
+  if (Array.isArray(value)) return value.map(normalizeIdempotencyValue_);
+  if (value && typeof value === "object") {
+    var normalized = {};
+    Object.keys(value).sort().forEach(function(key) { normalized[key] = normalizeIdempotencyValue_(value[key]); });
+    return normalized;
+  }
+  return value;
+}
+
+function sanitizeIdempotencyPayload_(payload) {
+  var excluded = ["idempotencyToken","idempotencyKey","requestId","timestamp","authRole","authUserId",
+    "sessionToken","authToken","accessToken","csrfToken","token"];
+  var sanitized = {};
+  Object.keys(payload || {}).sort().forEach(function(key) {
+    if (excluded.indexOf(key) === -1) sanitized[key] = normalizeIdempotencyValue_(payload[key]);
   });
-  return JSON.stringify(copy);
+  return sanitized;
+}
+
+function isLegacyIdempotencyPayloadSignatureCompatible_(storedSignature, payload) {
+  try {
+    var legacyPayload = JSON.parse(String(storedSignature || ""));
+    if (!legacyPayload || typeof legacyPayload !== "object" || Array.isArray(legacyPayload)) return false;
+    return JSON.stringify(sanitizeIdempotencyPayload_(legacyPayload)) === JSON.stringify(sanitizeIdempotencyPayload_(payload));
+  } catch (_) { return false; }
+}
+
+function getIdempotencyPayloadSignature(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return "";
+  return "v2:" + JSON.stringify(sanitizeIdempotencyPayload_(payload));
 }
 
 function checkAndRegisterIdempotencyKey(action, payload) {
@@ -645,16 +668,18 @@ function checkAndRegisterIdempotencyKey(action, payload) {
   if (cachedRaw) {
     try {
       const parsed = JSON.parse(cachedRaw);
-      if (parsed.signature && parsed.signature !== currentSignature) {
-        throw new Error("Clave de idempotencia reutilizada con datos incompatibles.");
-      }
+      if (!parsed || typeof parsed !== "object" || !parsed.signature) throw new Error("IDEMPOTENCY_CACHE_CORRUPT");
+      const version = Number(parsed.signatureVersion || 1);
+      const signatureMatches = parsed.signature === currentSignature ||
+        (version < 2 && isLegacyIdempotencyPayloadSignatureCompatible_(parsed.signature, payload));
+      if (!signatureMatches) throw new Error("Clave de idempotencia reutilizada con datos incompatibles.");
       if (parsed.result) {
         const copyResult = JSON.parse(JSON.stringify(parsed.result));
         copyResult.cachedIdempotentResult = true;
         return copyResult;
       }
     } catch (e) {
-      if (e.message.indexOf("incompatibles") !== -1) throw e;
+      if (e && (e.message.indexOf("incompatibles") !== -1 || e.message === "IDEMPOTENCY_CACHE_CORRUPT")) throw e;
     }
   }
   return null;
@@ -668,7 +693,7 @@ function saveIdempotentResult(action, payload, result) {
   const signature = getIdempotencyPayloadSignature(payload);
   const cache = CacheService.getScriptCache();
   try {
-    cache.put(cacheKey, JSON.stringify({ signature, result }), 21600);
+    cache.put(cacheKey, JSON.stringify({ signatureVersion:2, signature, result }), 21600);
   } catch (e) {
     console.warn("No se pudo guardar la clave de idempotencia en caché:", e);
   }
@@ -15365,15 +15390,15 @@ function absenceTeacherConformityComplete_(ss, justId, sessionIds) {
   });
 }
 
-function createCanonicalAbsenceJustification_(payload) {
+function createCanonicalAbsenceJustification_(payload, options) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
   try {
-    advanceSaceAcademicSourceRevisionLocked_(); return createCanonicalAbsenceJustificationUnlocked_(payload); }
+    advanceSaceAcademicSourceRevisionLocked_(); return createCanonicalAbsenceJustificationUnlocked_(payload, options); }
   finally { lock.releaseLock(); }
 }
 
-function createCanonicalAbsenceJustificationUnlocked_(payload) {
+function createCanonicalAbsenceJustificationUnlocked_(payload, options) {
   var p = payload || {};
   var id = String(p.justificacionId || p.solicitudId || "").trim();
   var studentId = String(p.studentId || p.userId || "").trim();
@@ -15459,6 +15484,55 @@ function createCanonicalAbsenceJustificationUnlocked_(payload) {
     if (!same) return { status: "error", code: "IDEMPOTENCY_CONFLICT" };
     return { status: "success", idempotent: true, data: { justificacionId: id, sesionIds: JSON.parse(String(existing[i][justMap.SesionIDsJSON] || "[]")) } };
   }
+  var duplicateMatches = [];
+  for (var duplicateIndex = 1; duplicateIndex < existing.length; duplicateIndex++) {
+    var candidate = existing[duplicateIndex];
+    if (String(candidate[justMap.UserId] || "").trim() !== studentId ||
+        String(candidate[justMap.Periodo] || "").trim() !== period) continue;
+    var candidateState = String(candidate[justMap.EstadoRevision] || "").trim();
+    if (["Rechazada", "Cancelada"].indexOf(candidateState) !== -1) continue;
+    var candidateDates = [];
+    try { candidateDates = JSON.parse(String(candidate[justMap.FechasAfectadasJSON] || "[]")); }
+    catch (_) { candidateDates = []; }
+    if (!Array.isArray(candidateDates) || !candidateDates.length) candidateDates = [candidate[justMap.FechaAfectada]];
+    candidateDates = candidateDates.map(absenceDateKey_);
+    if (!candidateDates.length || candidateDates.some(function(value) { return !value; })) {
+      return { status: "error", code: "ABSENCE_JUSTIFICATION_EXISTING_SCOPE_CORRUPT" };
+    }
+    candidateDates.sort();
+    if (JSON.stringify(candidateDates) !== JSON.stringify(dateKeys)) continue;
+    duplicateMatches.push(candidate);
+  }
+  if (duplicateMatches.length > 1) return { status: "error", code: "ABSENCE_JUSTIFICATION_RECORD_AMBIGUOUS" };
+  if (duplicateMatches.length === 1) {
+    var duplicate = duplicateMatches[0];
+    var duplicateEvidenceIds = [];
+    try { duplicateEvidenceIds = JSON.parse(String(duplicate[justMap.EvidenciaIDsJSON] || "[]")); }
+    catch (_) { return { status: "error", code: "ABSENCE_JUSTIFICATION_EVIDENCE_CORRUPT" }; }
+    if (!Array.isArray(duplicateEvidenceIds)) return { status: "error", code: "ABSENCE_JUSTIFICATION_EVIDENCE_CORRUPT" };
+    duplicateEvidenceIds = duplicateEvidenceIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean).sort();
+    var sameDuplicatePayload =
+      String(duplicate[justMap.MotivoDeclarado] || "").trim() === reason &&
+      String(duplicate[justMap.AdjuntoUrl] || "").trim() === attachmentFileId &&
+      String(duplicate[justMap.AdjuntoSHA256] || "").trim().toLowerCase() === attachmentHash &&
+      Number(duplicate[justMap.AdjuntoVersion] || 0) === attachmentVersion &&
+      Number(duplicate[justMap.AdjuntoSizeBytes] || 0) === attachmentSizeBytes &&
+      String(duplicate[justMap.AdjuntoMimeType] || "").trim().toLowerCase() === attachmentMimeType &&
+      String(duplicate[justMap.AdjuntoFechaRecepcion] || "").trim() === attachmentReceivedAt &&
+      JSON.stringify(duplicateEvidenceIds) === JSON.stringify(requestedEvidenceIds);
+    if (!sameDuplicatePayload) return { status: "error", code: "IDEMPOTENCY_CONFLICT" };
+    var duplicateId = String(duplicate[justMap.JustificacionID] || "").trim();
+    if (!/^JUST-[A-Za-z0-9-]{8,100}$/.test(duplicateId)) return { status: "error", code: "ABSENCE_REQUEST_ID_INVALID" };
+    if (!(options && options.allowExistingDuplicateReuse === true)) {
+      return { status: "error", code: "ABSENCE_JUSTIFICATION_DUPLICATE_EXISTS" };
+    }
+    var duplicateSessions = [];
+    try { duplicateSessions = JSON.parse(String(duplicate[justMap.SesionIDsJSON] || "[]")); }
+    catch (_) { return { status: "error", code: "ABSENCE_JUSTIFICATION_SESSION_HISTORY_CORRUPT" }; }
+    if (!Array.isArray(duplicateSessions)) return { status: "error", code: "ABSENCE_JUSTIFICATION_SESSION_HISTORY_CORRUPT" };
+    return { status: "success", idempotent: true, data: { justificacionId: duplicateId, sesionIds: duplicateSessions } };
+  }
+
   var sessions;
   try { sessions = absenceResolveSessionsForDates_(ss, studentId, dateKeys, p.sesionIds, regSheet, regMap); }
   catch (sessionError) { return { status: "error", code: sessionError.message || "ATTENDANCE_SESSION_RESOLUTION_FAILED" }; }
@@ -16410,7 +16484,7 @@ function submitAttendanceJustification(payload) {
     justificacionId: id, solicitudId: id, studentId: targetUserId, fechaAfectada: p.fechaAfectada,
     periodo: p.periodo, motivoDeclarado: p.motivoDeclarado, adjuntoUrl: p.adjuntoUrl,
     actorId: actorId, actorRole: actorRole, correlationId: p.correlationId
-  });
+  }, { allowExistingDuplicateReuse: true });
   if (result.status !== "success") return result;
   return { status: "success", message: "Justificación registrada en el flujo oficial de asistencia.", data: result.data };
 }
