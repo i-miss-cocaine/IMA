@@ -141,3 +141,14 @@
 ===============================================================================
 
 
+
+
+## C4-003 — consolidación de criterios de TASK-501 / AUD-NG-221
+La aparición del mismo ID TASK-501 en `Otros/Original_legacy/Parte_103.md` no crea tarea nueva. Se incorporan al registro activo estos criterios adicionales:
+- Evaluación obligatoria de `role + module + action + scope`, incluidas denegaciones explícitas.
+- Invalidar caché cuando cambien reglas y exponer al dashboard capacidades efectivas, no el catálogo completo.
+- Un mismo rol puede acceder a un módulo/ámbito y ser denegado en otro.
+- Regla ausente, módulo desconocido o error de consulta no concede acceso.
+- Corregir la clave de upsert para que no colisione solo por rol+acción; pruebas positivas/negativas en USER, ACADEMIC, ACCOUNTING, TASK y EXAM.
+**Estado:** el cierre de código histórico se conserva; BETA-FUNC-124 continúa pendiente y no se declara beta PASS.
+**Fuente:** `Otros/Original_legacy/Parte_103.md`, blob `85dbcf24866ffd86ab5e8926b7c63372b02c154a`.
