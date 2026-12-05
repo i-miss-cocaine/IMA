@@ -23,8 +23,9 @@ Se continúa TASK-153, criterio 4: las referencias compartidas solo exponen meta
 
 1. La evidencia actual separa gestión y autorización en harnesses distintos; no prueba revocación inmediata a través del límite de servicio.
 2. La cobertura pública consolidada de C3.080 es una prueba de despacho, no de flujo de dominio.
-3. No se ha demostrado un defecto funcional concreto en la lógica productiva de grants; no se cambiarán reglas de autorización ni esquemas por suposición.
+3. Se confirma una brecha productiva en USER: falta la constante de encabezados de ownership usada por el flujo de referencias y migración. La corrección debe reutilizar exactamente el esquema que `registerResourceOwnership` ya persiste, sin alterar datos ni encabezados.
 4. La ejecución de Actions de la cabeza previa debe considerarse por su SHA y no sustituirse por pruebas locales no ejecutadas.
+5. En USER, `getDepartmentReferenceOwner_`, `registerMigratedResourceOwnership_` y `compensateMigratedResourceOwnership_` referencian `RESOURCE_OWNERSHIP_HEADERS_`, pero no existe declaración de esa constante en `backend/user-service/Code.gs` ni en los archivos `backend/shared`. La función `registerResourceOwnership` ya escribe el esquema canónico literal `OwnershipID, InstitutionID, ResourceType, ResourceID, DepartmentID, Status, RegisteredBy, CreatedAt, UpdatedAt`; ese esquema es la fuente de compatibilidad.
 
 ## Decisión
 
