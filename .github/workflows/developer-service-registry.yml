@@ -1,4 +1,5 @@
 name: Developer Service Registry Contract
+# E2E lifecycle diagnostics
 on:
   push:
     branches: [NG_beta_0.0.0.1_work]
