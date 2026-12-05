@@ -244,9 +244,10 @@ test("guardar routing rechaza usuarios departamentales y permisos revocados bajo
 function admissionContext(ss,options) {
   options = options || {};
   const requestSheet = ss.getSheetByName("SolicitudesAdmision");
-  const calls = {idempotency:[],saved:[]};
+  const calls = {idempotency:[],idempotencyLocked:[],saved:[]};
+  const lockState = {locked:false};
   const ctx = Object.assign(baseContext(ss),{
-    checkAndRegisterIdempotencyKey:(action) => {calls.idempotency.push(action);return null;},
+    checkAndRegisterIdempotencyKey:(action) => {calls.idempotency.push(action);calls.idempotencyLocked.push(lockState.locked);return null;},
     saveIdempotentResult:(action) => calls.saved.push(action),
     getOrCreateSheet:(spreadsheet,name) => spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name),
     ensureAdmissionTokenColumn:() => 16,
@@ -256,7 +257,10 @@ function admissionContext(ss,options) {
     generateOpaqueAdmissionAccessToken:() => "PUBLIC_TOKEN_1234567890",
     hashOpaqueAdmissionAccessToken:() => "HASHED_PUBLIC_TOKEN",
     logStructuredEvent:() => {},
-    LockService:{getScriptLock:() => ({tryLock:() => true,releaseLock:() => {}})}
+    LockService:{getScriptLock:() => ({
+      tryLock:() => {lockState.locked=true;return true;},
+      releaseLock:() => {lockState.locked=false;}
+    })}
   });
   return {ctx:ctx,calls:calls,requestSheet:requestSheet};
 }
@@ -271,7 +275,8 @@ test("intake público registra ownership desde routing confiable e ignora depart
   load(["validateAdmissionDepartmentRoutingConfig_","getPublicAdmissionDepartmentRouting_","registerPublicAdmissionOwnership_","revokePublicAdmissionOwnership_","createAdmissionRequest"],setup.ctx);
   const result = setup.ctx.createAdmissionRequest({anolectivo:"2027",gradoSolicitado:"Décimo",nombresAspirante:"Ana",apellidosAspirante:"Prueba",identificacion:"0801199000000",departmentId:"DEP-B"});
   assert.equal(result.status,"success");
-  assert.deepEqual(setup.calls.idempotency,["createAdmissionRequest_v2"]);
+  assert.deepEqual(setup.calls.idempotency,["createAdmissionRequest_v2","createAdmissionRequest_v2"]);
+  assert.deepEqual(setup.calls.idempotencyLocked,[false,true]);
   assert.deepEqual(setup.calls.saved,["createAdmissionRequest_v2"]);
   const owner = ss.getSheetByName("ResourceOwnership").getDataRange().getValues()[1];
   assert.equal(owner[2],"SOLICITUD_ADMISION");
