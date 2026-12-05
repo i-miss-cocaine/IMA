@@ -16,7 +16,7 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.08
 
 
 
-| C3.073 | IMA-ITER-20261204-066 | PROC-IMA-001: verificación global PASS, 909 documentos textuales bajo 20,000 caracteres; tarea cerrada | Cerrado / TASK-153 global siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
+
 | C3.074 | IMA-ITER-20261204-067 | AUD-NG-393: snapshot original Otros recuperado en 102 segmentos; conciliación de 11 casos pendiente | Parcial / Plan Maestro y otros backlogs siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0006.txt |
 | C3.075 | IMA-ITER-20261204-068 | AUD-NG-393: 671 IDs Otros localizados; 9 IDs actuales preservados; Docente sin faltantes | Parcial / diferencia histórica de conteo pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.076 | IMA-ITER-20261204-069 | AUD-NG-393: conciliación de 1,351 IDs; 671 recuperables, nueve actuales, diez legacy-only; cierre P0 | Cerrado / TASK-153 F41-08 siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
@@ -26,3 +26,4 @@ Estado operativo: ciclo 3 en implementación continua. Último checkpoint: C3.08
 | C3.080 | IMA-ITER-20261204-074 | TASK-153 F41-08: elimina revalidación local redundante de grants/políticas; 1,444 Node/E2E PASS | Cerrado / matriz E2E transversal C3.081 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.081 | IMA-ITER-20261205-001 | TASK-153 criterio 4: ciclo E2E grant/metadata/revoke en ACADEMIC/ACCOUNTING; 1,446 PASS | Cerrado / TASK/EXAM IDs cruzados C3.082 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
 | C3.082 | IMA-ITER-20261205-002 | TASK-153 criterio 1: E2E IDs cruzados TASK/EXAM; 1,454 PASS | Cerrado / consultas y búsquedas departamentales siguiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |
+| C3.083 | IMA-ITER-20261205-003 | EXAM submitExam: una autorización por request; estado mutable/ownership bajo lock; E2E cross-department; 1,461 PASS | Cerrado / TASK preview privacy C3.084 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0007.txt |

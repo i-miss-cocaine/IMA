@@ -23,3 +23,11 @@
 
 ## Restricciones
 No debilitar guards ni retirar el lock. No modificar otras operaciones EXAM no incluidas en la evidencia de esta unidad. No usar stubs para sustituir el ownership del examen.
+
+
+## Resultado y evidencia
+- Implementación productiva: `backend/exam-service/Code.gs::submitExam`.
+- Prueba E2E integrada en `tests/e2e/task-exam-departmental-isolation.e2e.test.js`: examen de DEP-B denegado al actor de DEP-A sin escritura.
+- Se mantiene la protección de concurrencia: lock y lecturas de ownership/estado mutable dentro del lock; solo se reutiliza identidad y permiso de entrada.
+- Actions `47459633347` en SHA `9b896e84f812c5413f01144606c7b769463452a7`: SUCCESS; 1,461 PASS / 0 FAIL; sintaxis Node y diff-check PASS.
+- C3.083 CERRADO. Apps Script real y CLI local NOT RUN.

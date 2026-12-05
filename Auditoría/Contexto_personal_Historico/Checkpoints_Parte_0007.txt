@@ -246,3 +246,31 @@ TASK-153 criterio 1 — aislamiento de IDs cruzados en TASK y EXAM. Auditoría: 
 
 ## 4. Estado y continuidad
 C3.082 CERRADO para criterio 1. TASK-153 global permanece ABIERTA. Siguiente: descarga, firma y exportación segura por servicio propietario; después búsquedas/listados/importaciones con filtros departamentales y roles globales según la matriz.
+
+
+# Checkpoint C3.083 — IMA-ITER-20261205-003
+
+**Fecha:** 2026-12-05  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de referencia de la auditoría:** `9a84c09d0c0d5ec33877420da7dce0565ff22c45`  
+**HEAD de verificación integrado:** `9b896e84f812c5413f01144606c7b769463452a7`  
+**Commit de implementación:** `7813293edbc8bbf40a64a2d515bd71d4824f9d42`
+
+## 1. Unidad ejecutada
+EXAM `submitExam` — reutilización de un único contexto de autorización por request, conservando protección de estado mutable bajo ScriptLock. Auditoría: `Auditoría/AUDITORIA_EXAM_SUBMIT_SINGLE_AUTH_C3.083.md`. Plan: `Auditoría/PLAN_EXAM_SUBMIT_SINGLE_AUTH_C3.083.md`.
+
+## 2. Implementación
+- Se reutiliza permiso cacheado por `doPost`; fallback de validación solo en llamada directa.
+- Se verifica el actor una vez y se pasa a `getExamReadContext_` bajo lock.
+- Se eliminan la invalidación de autorización y revalidaciones de identidad/permisos dentro del lock.
+- Se mantienen bajo lock expediente, scope, ownership, estado/intentabilidad, límite de intentos y escritura.
+- E2E deniega envío de EX-B de DEP-B por STU-A de DEP-A; no crea fila de entrega y verifica una validación efectiva y liberación del lock.
+
+## 3. Pruebas
+- PASS: GitHub Actions `47459633347`, SHA `9b896e84f812c5413f01144606c7b769463452a7`.
+- PASS: suite contratos/E2E combinada 1,461 PASS / 0 FAIL.
+- PASS: Node syntax checks y `git diff --check HEAD^ HEAD`.
+- NOT RUN: CLI local, Apps Script desplegado y datos reales.
+
+## 4. Estado
+C3.083 CERRADO.

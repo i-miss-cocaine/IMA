@@ -25,3 +25,13 @@ La invalidación de contexto y la revalidación bajo lock aumentan la ventana de
 
 ## 5. Límites
 No se cambian roles, permisos, ownership ni esquema de entregas. No se elimina el lock ni la comprobación de ownership. Apps Script desplegado y datos reales permanecen NOT RUN.
+
+
+## Resultado de ejecución C3.083
+- Se modificó `backend/exam-service/Code.gs::submitExam` para reutilizar `getCachedRequestAuthorization_("submitExam", payload)`, usar validación fallback solo si se invoca sin cache y conservar el actor ya verificado.
+- Se eliminó la invalidación de contexto y la segunda validación de permiso/identidad dentro de ScriptLock.
+- Se conservó el lock y se reevalúan dentro de él el expediente, scope, ownership, estado/intentabilidad del examen y escritura mediante `submitExamUnlocked_`.
+- E2E por `doPost`: STU-A de DEP-A intenta enviar EX-B de DEP-B; denegado, sin nueva fila de entrega, con una validación efectiva de permiso/claims y liberación del lock.
+- GitHub Actions Developer Service Registry run `47459633347`, SHA `9b896e84f812c5413f01144606c7b769463452a7`: SUCCESS; suite completa 1,461 PASS / 0 FAIL, Node syntax checks y `git diff --check HEAD^ HEAD`: PASS.
+- Apps Script desplegado/datos reales y CLI local: NOT RUN.
+- C3.083 CERRADO.
