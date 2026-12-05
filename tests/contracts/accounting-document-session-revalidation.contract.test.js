@@ -57,7 +57,7 @@ test("getEmployeeDocumentFile reutiliza identidad y permiso validados antes del 
  const lockIndex=fn.indexOf("lock.tryLock");
  assert.ok(lockIndex>=0,"La descarga debe conservar su lock");
  assert.doesNotMatch(fn,/revalidateAccountingIdentityAfterLock_/);
- assert.equal((fn.match(/validateRolePermission\\(/g)||[]).length,1,"El permiso se evalúa una sola vez por solicitud");
+ assert.equal((fn.match(/validateRolePermission\(/g)||[]).length,1,"El permiso se evalúa una sola vez por solicitud");
 });
 
 test("uploadEmployeeDocument reutiliza el actor fresco para validar ownership",()=>{
