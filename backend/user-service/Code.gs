@@ -3075,7 +3075,7 @@ function doPost(e) {
     if (request && request.sourceService) return textResponse(handleTrustedMigrationEnvelope_(request));
     const { action, payload } = request;
     if (payload && typeof payload === "object") {
-      ["__identityVerified", "_verifiedUserId", "_verifiedRole", "_verifiedMembershipId", "_verifiedInstitutionId",
+      ["__identityVerified", "__imaRouteAuthorizedAction", "_verifiedUserId", "_verifiedRole", "_verifiedMembershipId", "_verifiedInstitutionId",
         "_verifiedSessionId", "_verifiedClaims", "_delegatedFrom", "_delegationId", "_executorUserId"].forEach(function(key) { delete payload[key]; });
     }
     const requestedContractVersion = String(payload && payload.contractVersion || "").trim();
@@ -3086,6 +3086,8 @@ function doPost(e) {
       logStructuredEvent("USER", action, "WARN", "AUTH_PERMISSION_DENIED", `Acceso denegado a acción ${action} para rol ${authCheck.role}`, auditPayload, authCheck.role);
       return textResponse({ status: "error", code: "AUTH_PERMISSION_DENIED", message: "Acceso denegado: El rol " + authCheck.role + " no tiene permiso para la acción " + action + "." });
     }
+
+    if (payload && typeof payload === "object") payload.__imaRouteAuthorizedAction = action;
 
     // [TASK-045] Reservar la clave antes de ejecutar; evita que dos solicitudes concurrentes muten dos veces.
     if (action.indexOf("get") !== 0 && action !== "saveFormDraftSubmission" && !(payload && payload.previewOnly === true)) {
@@ -14708,7 +14710,8 @@ function registerDocumentSignature(payload) {
   const requestedRequestId = String(p.solicitudId || "").trim();
   const documentId = String(p.documentoId || "").trim();
   if (!documentId) throw new Error("documentoId es requerido.");
-  const permission = validateRolePermission("registerDocumentSignature",p);
+  const permission = p.__imaRouteAuthorizedAction === "registerDocumentSignature"
+    ? { authorized: true } : validateRolePermission("registerDocumentSignature",p);
   if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actorRole = String(getUserVerifiedRole(p) || "").trim();
   const actorUserId = String(p._verifiedUserId || "").trim();
@@ -15554,7 +15557,8 @@ function createAdvancedSignatureRequest(payload) {
     throw new Error("documentoId y firmanteId son requeridos para iniciar la transacción de firma avanzada.");
   }
 
-  const permission = validateRolePermission("createAdvancedSignatureRequest", payload);
+  const permission = payload && payload.__imaRouteAuthorizedAction === "createAdvancedSignatureRequest"
+    ? { authorized: true } : validateRolePermission("createAdvancedSignatureRequest", payload);
   if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actorRole = getUserVerifiedRole(payload);
   const actorUserId = String((payload && payload._verifiedUserId) || "").trim();
