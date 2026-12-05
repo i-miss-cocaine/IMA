@@ -297,7 +297,7 @@ test("getStudentDocuments devuelve solo metadatos autorizados y no lee historial
       assert.deepEqual(fields, ["tipoDocumento"]);
       assert.deepEqual(ids, ["DOC-1"]);
       return { status: "success", approvedFields: ["tipoDocumento"], approvedDocumentIds: ["DOC-1"],
-        grantId: "DRG-1", auditEventId: "LOG-1" };
+        grantId: "DRG-1", auditEventId: "LOG-1", _verifiedActor:{authorized:true,userId:"U-1",role:"Director",institutionId:"INST-1"} };
     }
   };
   run(academicSource, ["getStudentDocuments"], context);
@@ -399,7 +399,8 @@ test("getStudentDocuments admite referencias de solo lectura vinculadas a una so
     authorizeAcademicDepartmentReferenceRead_: (request, type, id, fields, ids) => {
       referenceRequest = { type, id, fields, ids };
       return { status: "success", approvedFields: ["tipoDocumento", "estadoRevision"],
-        approvedDocumentIds: ["DOC-ADM-1"], grantId: "DRG-ADM-1", auditEventId: "LOG-ADM-1" };
+        approvedDocumentIds: ["DOC-ADM-1"], grantId: "DRG-ADM-1", auditEventId: "LOG-ADM-1",
+        _verifiedActor:{authorized:true,userId:"U-READER",role:"Director",institutionId:"INST-1"} };
     }
   };
   run(academicSource, ["getStudentDocuments"], context);

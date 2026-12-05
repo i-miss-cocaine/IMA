@@ -114,7 +114,7 @@ test("ACCOUNTING reuses the caller lock, actor and scope without duplicate permi
  const h=harness("ACCOUNTING",{sameDept:true});
  const result=h.authorizeAccountingDepartmentReferenceRead_({}, "EXPEDIENTE_LABORAL","RES-1",
   ["categoriaDoc"],["DOC-1"],{actor:h.actor,scope:h.scope,lockAlreadyHeld:true});
- assert.equal(result.status,"success");
+ assert.equal(result.status,"success",JSON.stringify(result));
  assert.equal(h.state.lockAttempts,0);assert.equal(h.state.lockReleases,0);
  assert.equal(h.state.identityCalls,0);assert.equal(h.state.scopeCalls,0);
  assert.equal(h.state.permissionCalls,1);
