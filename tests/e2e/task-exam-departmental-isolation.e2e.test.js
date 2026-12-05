@@ -146,7 +146,6 @@ function examHarness(actor, ownershipRows) {
     extractFunction(source, "assertExamResourceOwnershipForScope_"),
     extractFunction(source, "isExamAssignedToStudent_"),
     extractFunction(source, "getVerifiedExamIdentity_"),
-    extractFunction(source, "getVerifiedRequestSessionClaims_"),
     extractFunction(source, "getRequestSessionToken_")
   ].join("\n");
   const context = {
