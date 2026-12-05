@@ -52,3 +52,7 @@ Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, T
 
 ## Reconciliación adicional de asistencia familiar
 AUD-NG-123 (padres/tutores solo consultan representados vigentes) y AUD-NG-125 (historial append-only de correcciones) se incorporaron a TASK-153 en parte 012 como subrequisitos independientes. Se distinguen de AUD-NG-122 (ámbito docente), AUD-NG-124 (calificaciones) y AUD-NG-140 (autoservicio de empleados).
+
+
+## Reconciliación de transporte escolar
+TASK-204 (cambios familiares), TASK-206 (movilidad/accesibilidad), TASK-208 (inspección preoperacional), TASK-384 (viajes extraordinarios) y TASK-385 (planificación anual) se incorporaron por separado en parte 038. Se relacionan con TASK-197 (portal), TASK-199 (notificaciones), TASK-203 (asistencia) y TASK-392 (catálogo), sin duplicarse.
