@@ -100,3 +100,25 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - TASK-683 y TASK-684 son IDs distintos y conservan objetivos separados.
 - TASK-694/TASK-695 se mencionan como diseño completado dentro del hallazgo TASK-696, sin definición ejecutable independiente; no crear duplicados.
 - La deduplicación semántica contra las siete listas departamentales y el Plan Maestro histórico continúa en C4-003; esta lista no declara cerrada esa conciliación.
+
+## AUD-NG-230 — Automatizar, persistir y verificar la revisión periódica de privilegios y cuentas
+- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN · **Prioridad:** P2 · **Área:** Otros/Seguridad.
+- **Origen:** pendientes/Otros/Original_legacy/Parte_077.md (stub) y Parte_078.md (definición completa), C1.90 / TAREA-F4-P3-01.
+- **Objetivo:** automatizar la revisión periódica de privilegios/cuentas y conservar evidencia verificable.
+- **Requisitos:** definir frecuencia, propietario, zona horaria y activador temporal; prevenir ejecuciones duplicadas; persistir informe con periodo, versión de política, métricas, detalle permitido, ejecución y resultado; entregar a responsables autorizados y registrar recepción/revisión/decisiones; consultar delegaciones con contexto autenticado y filtro correcto estado Activa; errores parciales explícitos y reintentos seguros.
+- **Aceptación:** pruebas de permisos, cuentas privilegiadas/sin login/inactivas, delegaciones Activa/Revocada/Expirada, ejecución duplicada, fallo de entrega y persistencia. No considerar el log como sustituto del informe.
+- **Duplicado unificado:** Parte 077 solo contenía el encabezado/origen; Parte 078 contenía la definición completa. Se conserva un único ID y la procedencia de ambos.
+
+## AUD-NG-231 — Hacer fail-safe y trazable la auto-reconciliación de identidades
+- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Área:** Otros/Integridad/Seguridad.
+- **Origen:** pendientes/Otros/Original_legacy/Parte_078.md, C1.92 / TAREA-F4-P3-03.
+- **Objetivo:** evitar revocaciones/desactivaciones destructivas cuando la hoja maestra Usuarios está ausente/vacía y hacer la reconciliación segura, concurrente y auditable.
+- **Requisitos técnicos:** abortar sin mutaciones si Usuarios no existe, no tiene esquema válido, está vacía o cae bajo umbral de seguridad; modo diagnóstico por defecto; mutar solo con autoFix === true booleano; lock/compare-and-set y finally; prevalidar candidatos; fallos parciales explícitos y recuperación; delegaciones por ruta de dominio que invalide cache y registre motivo/actor/fecha; adscripciones con actor/motivo/fecha de cierre; evidencia por fila con ID, referencia, estado anterior/nuevo, motivo, actor, timestamp y resultado; validar userId, delegante/delegado, deptId y cargoId contra catálogos/estados.
+- **Aceptación:** pruebas hoja ausente/vacía/solo encabezado, autoFix false/"false"/true, fila huérfana, fallo intermedio, concurrencia, cache activa y auditoría por fila.
+- **Relaciones:** AUD-NG-219 ciclo de vida/cache de delegaciones; AUD-NG-161 pruebas conductuales; AUD-NG-229 read-modify-write perfiles; AUD-NG-005 propagación de estado. No ampliar este alcance a esos otros controles.
+- **Duplicado unificado:** las dos definiciones en Parte 078 son textualmente idénticas; queda una sola tarea canónica.
+
+### Duplicados confirmados en Otros — resultado parcial
+- AUD-NG-230: 2 encabezados en partes 077/078; uno era stub, se fusionó con la definición completa.
+- AUD-NG-231: 2 encabezados idénticos dentro de Parte 078; se conserva una sola definición.
+- Estos IDs quedan pendientes de comparación cruzada con las 71 partes del Plan Maestro y las otras seis áreas antes de declarar la deduplicación global cerrada.
