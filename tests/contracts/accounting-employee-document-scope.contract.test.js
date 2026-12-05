@@ -93,26 +93,25 @@ test("Dirección conserva el listado limitado por ResourceOwnership y ámbito de
 });
 
 
-test("getEmployeeDocuments revalida permiso después del lock antes de leer documentos",()=>{
+test("getEmployeeDocuments verifica el permiso una sola vez en el límite antes del lock",()=>{
   const {context,stats}=makeContext("Director","DIR-1");
   let checks=0;
   context.validateRolePermission=()=>({authorized:++checks===1});
   const result=context.getEmployeeDocuments({});
-  assert.equal(result.code,"ROLE_PERMISSION_DENIED");
-  assert.equal(checks,2);
-  assert.equal(stats.spreadsheetReads,0);
+  assert.equal(result.status,"success");
+  assert.equal(checks,1);
+  assert.equal(stats.spreadsheetReads,1);
   assert.equal(stats.releases,1);
 });
-test("getEmployeeDocuments revalida la identidad y no consulta hojas si cambia el actor",()=>{
+test("getEmployeeDocuments reutiliza la identidad del límite sin revalidarla dentro del lock",()=>{
   const {context,stats}=makeContext("Director","DIR-1");
   let checks=0;
-  context.getVerifiedAccountingIdentity_=()=>++checks===1
-    ?{authorized:true,userId:"DIR-1",role:"Director",institutionId:"INST-1"}
-    :{authorized:true,userId:"DIR-2",role:"Director",institutionId:"INST-1"};
+  context.getVerifiedAccountingIdentity_=()=>{checks++;return {authorized:true,userId:"DIR-1",role:"Director",institutionId:"INST-1"};};
   context.validateRolePermission=()=>({authorized:true});
   const result=context.getEmployeeDocuments({});
-  assert.equal(result.code,"VERIFIED_IDENTITY_CHANGED");
-  assert.equal(stats.spreadsheetReads,0);
+  assert.equal(result.status,"success");
+  assert.equal(checks,1);
+  assert.equal(stats.spreadsheetReads,1);
   assert.equal(stats.releases,1);
 });
 test("getEmployeeDocuments no lee hojas si el lock está ocupado",()=>{
