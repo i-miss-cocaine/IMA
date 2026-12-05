@@ -14723,7 +14723,6 @@ function registerDocumentSignature(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado registrando conformidades. Por favor reintente.");
-    revalidateSignatureActionAfterLock_("registerDocumentSignature",p,actorUserId,actorRole);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
     if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
@@ -15566,7 +15565,6 @@ function createAdvancedSignatureRequest(payload) {
   try {
     hasLock = lock.tryLock(10000);
     if (!hasLock) throw new Error("Servicio ocupado creando solicitudes de firma. Por favor reintente.");
-    revalidateSignatureActionAfterLock_("createAdvancedSignatureRequest",payload,actorUserId,actorRole);
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const documentAccess = assertAdvancedSignatureDocumentScope_(
