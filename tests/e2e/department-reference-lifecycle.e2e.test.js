@@ -164,7 +164,7 @@ function createHarness(service) {
   const ownershipConstant = academic
     ? "const ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_ = " + JSON.stringify(ownershipHeaders) + ";\n"
     : "";
-  const code = ownershipConstant + source.slice(marker) + "\n" + extractFunction(source, consumerName) + "\n" + extractFunction(source, "doPost");
+  const code = source.slice(marker) + "\n" + extractFunction(source, consumerName) + "\n" + extractFunction(source, "doPost");
   vm.runInNewContext(code, context, { timeout: 3000 });
   const originalAudit = context.appendLocalDepartmentReferenceAuditEvent_;
   state.auditErrors = [];
