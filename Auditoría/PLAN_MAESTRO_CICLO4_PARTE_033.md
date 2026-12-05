@@ -79,3 +79,9 @@ Se corrigió la ubicación de los hallazgos de identidad: AUD-NG-222 corresponde
 
 ## Reconciliación Otros — duplicados de arquitectura por fases
 Se unificaron como entregables únicos con aliases ampliados: TAREA-F6-004/029 (microservicios), 007/032 (despliegue configurable), 008/033 (registro de servicios), 009/034 (salud/diagnóstico) y 010/035 (logs/comandos); además 011/036 (respaldos), 012/037 (seguridad/permisos), 013/038 (despliegue/rollback), 014/039 (configuración/dependencias) y 015/040 (rendimiento/recuperación). Se conservaron los criterios CA-071–173 agregados en las versiones posteriores. Fichas 042–044.
+
+
+## Reconciliación Otros — importación y notificaciones interservicio
+- TASK-265/TASK-320 (lotes/reanudación), TASK-267/F29-TASK18 (bitácora/incidencias/capacidad) y TASK-322/F35-TASK17 (catálogo importable) se consolidaron por entregable; otros componentes del pipeline permanecen independientes. Parte 045.
+- TASK-278/F30-TASK06 se consolidaron para Trace ID/correlationId. TASK-281 (cuotas/fallback de notificaciones) y F23-TASK13 (cola asíncrona general) comparten infraestructura, pero conservan objetivos distintos.
+- TASK-280 consume salud/diagnóstico y TASK-227/316; TASK-475 protege secretos/sanitización; F23-TASK14 registra auditoría de negocio. Fichas en parte 046.
