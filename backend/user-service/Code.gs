@@ -8502,8 +8502,29 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     var current = findDocumentDeliveryRow_(sheet, map, row[map.EntregaID]);
     if (current.status !== "success") return current;
     var updated = current.row;
+    var currentLinkState = String(updated[map.EstadoEnlace] || "").trim().toUpperCase();
+    if (currentLinkState === "REVOCADO") {
+      return { status: "error", code: "DELIVERY_LINK_REVOKED", deliveryId: String(updated[map.EntregaID] || "") };
+    }
+    if (currentLinkState === "EXPIRADO") {
+      return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
+    }
+    if (currentLinkState !== "ACTIVO") {
+      return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE", deliveryId: String(updated[map.EntregaID] || "") };
+    }
+    var currentExpiry = updated[map.FechaExpiracionEnlace] ? new Date(updated[map.FechaExpiracionEnlace]) : null;
+    if (currentExpiry && (!isFinite(currentExpiry.getTime()) || currentExpiry.getTime() <= Date.now())) {
+      updated[map.EstadoEnlace] = "EXPIRADO";
+      updated[map.UltimoError] = "DELIVERY_LINK_EXPIRED";
+      appendDocumentDeliveryEvent_(updated, map, "DELIVERY_LINK_EXPIRED", actorId, actorRole, {});
+      writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
+      return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
+    }
     if (String(updated[map.EstadoDespacho]) === "ACEPTADO_POR_PLATAFORMA") {
       return { status: "success", idempotent: true, deliveryId: String(updated[map.EntregaID]), estadoDespacho: String(updated[map.EstadoDespacho]), estadoAcuse: String(updated[map.EstadoAcuse]), notificationId: String(updated[map.NotificacionID] || "") };
+    }
+    if (["PENDIENTE_DESPACHO", "PENDIENTE_REINTENTO"].indexOf(String(updated[map.EstadoDespacho] || "")) === -1) {
+      return { status: "error", code: "DELIVERY_STATE_NOT_RETRYABLE", deliveryId: String(updated[map.EntregaID] || "") };
     }
     if (dispatchError) {
       updated[map.EstadoDespacho] = "PENDIENTE_REINTENTO";
