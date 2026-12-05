@@ -21,7 +21,7 @@
 - No se afirma E2E de navegador, Apps Script desplegado ni red entre proyectos.
 
 ## Próxima cobertura
-1. USER/ACADEMIC/ACCOUNTING: flujo real de grant de referencia, lectura metadata, revocación y lectura posterior denegada.
+1. ACADEMIC/ACCOUNTING: flujo local real de grant, lectura metadata, revocación y lectura posterior denegada. USER queda excluido como autoridad interservicio por NDASC 1.8 §17.8.
 2. TASK/EXAM: IDs cruzados de estudiante/departamento a través del `doPost` y funciones de lectura/mutación.
 3. USER/ACCOUNTING/ACADEMIC: descarga, firma, exportación y no filtrado de bytes.
 4. Roles globales: casos positivos y negativos por permiso explícito.

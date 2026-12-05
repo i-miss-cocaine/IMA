@@ -3,12 +3,12 @@
 **Sesión:** IMA-ITER-20261205-001  
 **Fecha:** 2026-12-05  
 **Rama:** `NG_beta_0.0.0.1_work`  
-**HEAD de entrada:** `b2eea4f176ddc824baeecda09cf965f3e5390efe`  
-**Checkpoint operativo previo:** C3.079; C3.080 contiene la matriz y la primera capa E2E, pero el índice de checkpoints no fue actualizado.
+**HEAD de entrada C3.081:** `a8fe449d2e403dad37070713fba83449afd03326`  
+**Checkpoint operativo previo:** C3.080 (revalidación administrativa local). La matriz y el smoke de dispatch se habían implementado en commits previos y quedaron consolidados en el índice; C3.081 continúa con el ciclo de dominio.
 
 ## Alcance y requisito original
 
-Se continúa TASK-153, criterio 4: las referencias compartidas solo exponen metadata expresamente autorizada y la revocación debe surtir efecto inmediatamente. La secuencia pendiente identificada en `Auditoría/MATRIZ_ACEPTACION_TASK-153_C3.080.md` es grant → read → revoke → read denegada para USER, ACADEMIC y ACCOUNTING.
+Se continúa TASK-153, criterio 4: las referencias compartidas solo exponen metadata expresamente autorizada y la revocación debe surtir efecto inmediatamente. La secuencia pendiente identificada en `Auditoría/MATRIZ_ACEPTACION_TASK-153_C3.080.md` es grant → read → revoke → read denegada dentro de ACADEMIC y ACCOUNTING, donde viven los consumidores y la ownership local.
 
 ## Evidencia inspeccionada
 
@@ -16,17 +16,23 @@ Se continúa TASK-153, criterio 4: las referencias compartidas solo exponen meta
 - `tests/contracts/department-reference-local-management.contract.test.js` prueba creación, listado y revocación local en ACADEMIC y ACCOUNTING invocando funciones directamente; no atraviesa doPost ni el consumidor documental.
 - `tests/contracts/department-reference-local-authorization.contract.test.js` verifica directamente las decisiones locales de acceso, allowlists y aislamiento; no demuestra el ciclo completo desde la API pública.
 - `tests/contracts/department-reference-authorization.contract.test.js` cubre el evaluador USER y parte de sus consumidores, pero no demuestra el ciclo completo de extremo a extremo.
-- USER expone acciones de gestión y autorización de referencias por doPost. ACADEMIC y ACCOUNTING exponen gestión local; sus decisiones de lectura se aplican dentro de los consumidores documentales.
+- USER conserva un endpoint antiguo `authorizeDepartmentReferenceRead` y migración de ownership de `EXPEDIENTE_LABORAL`, pero ACADEMIC/ACCOUNTING no lo invocan. NDASC 1.8 §17.8 prohíbe usar autorización interservicio como dependencia del flujo local. No se repara ni se usa ese endpoint en C3.081; queda como legado aislado para evaluación de deprecación independiente.
 - El workflow `Developer Service Registry Contract` ejecuta `tests/contracts/*.test.js` y `tests/e2e/*.test.js`.
 
 ## Hallazgos accionables
 
 1. La evidencia actual separa gestión y autorización en harnesses distintos; no prueba revocación inmediata a través del límite de servicio.
 2. La cobertura pública consolidada de C3.080 es una prueba de despacho, no de flujo de dominio.
-3. Se confirma una brecha productiva en USER: falta la constante de encabezados de ownership usada por el flujo de referencias y migración. La corrección debe reutilizar exactamente el esquema que `registerResourceOwnership` ya persiste, sin alterar datos ni encabezados.
-4. La ejecución de Actions de la cabeza previa debe considerarse por su SHA y no sustituirse por pruebas locales no ejecutadas.
-5. En USER, `getDepartmentReferenceOwner_`, `registerMigratedResourceOwnership_` y `compensateMigratedResourceOwnership_` referencian `RESOURCE_OWNERSHIP_HEADERS_`, pero no existe declaración de esa constante en `backend/user-service/Code.gs` ni en los archivos `backend/shared`. La función `registerResourceOwnership` ya escribe el esquema canónico literal `OwnershipID, InstitutionID, ResourceType, ResourceID, DepartmentID, Status, RegisteredBy, CreatedAt, UpdatedAt`; ese esquema es la fuente de compatibilidad.
+3. El endpoint USER de referencias pertenece a un flujo de autorización interservicio heredado y no tiene consumidor interno activo en ACADEMIC/ACCOUNTING. Su constante de ownership ausente no se corrige aquí: reparar ese endpoint reactivaría una dependencia prohibida por NDASC 1.8 §17.8.
+4. La ejecución de Actions debe evaluarse por SHA; los fallos de harness se corrigen antes del checkpoint y no se sustituyen por pruebas locales.
 
 ## Decisión
 
 La brecha verificada es de integración y aceptación. Implementar una suite E2E que componga las funciones productivas de gestión y lectura de cada servicio con sus entradas públicas/consumidores reales y fixtures aislados. Si la suite descubre una falla de producción, corregir únicamente el comportamiento probado y añadir regresión específica. No afirmar pruebas Apps Script/Sheets/Drive desplegadas.
+
+
+## Corrección normativa y ejecución C3.081
+- El ciclo E2E queda limitado a ACADEMIC y ACCOUNTING. Ambos poseen su propio ownership, grants, helper de lectura y consumidor documental.
+- USER queda excluido como autoridad interservicio conforme a NDASC 1.8 §17.8; los helpers locales no deben ejecutar `UrlFetchApp` ni depender de USER.
+- La suite usa los `doPost` reales para policy/grant/revoke y los consumidores reales `getStudentDocuments` y `getEmployeeDocuments`. La decisión de ownership/grant/allowlist/revocación no está stubbeada.
+- La denegación inicial de scope y el permiso documental estándar son fixtures de frontera; la decisión local de referencia permanece productiva.

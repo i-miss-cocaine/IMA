@@ -2,26 +2,26 @@
 
 **Auditoría:** `Auditoría/AUDITORIA_TASK-153_REFERENCIAS_E2E_C3.081.md`  
 **Rama exclusiva:** `NG_beta_0.0.0.1_work`  
-**HEAD de entrada:** `b2eea4f176ddc824baeecda09cf965f3e5390efe`
+**HEAD de entrada C3.081:** `a8fe449d2e403dad37070713fba83449afd03326`
 
 ## Objetivo
 
-Demostrar para USER, ACADEMIC y ACCOUNTING el ciclo grant → lectura de metadata permitida → revocación → lectura posterior denegada, respetando ownership, departamento propietario, departamento destino, allowlists, permisos estándar y auditoría.
+Demostrar dentro de ACADEMIC y ACCOUNTING el ciclo grant → lectura de metadata permitida → revocación → lectura posterior denegada, respetando ownership, departamento propietario, departamento destino, allowlists, permisos estándar y auditoría. No usar USER como autoridad interservicio.
 
 ## Implementación
 
-1. Definir en USER `RESOURCE_OWNERSHIP_HEADERS_` con el esquema canónico ya utilizado por `registerResourceOwnership`; añadir regresión para lectura/alta de ownership y gestión de grants. No migrar ni reescribir filas.
-2. Construir fixtures de dos departamentos y ownership único por institución, sin datos externos ni llamadas de red.
-3. Ejecutar las acciones públicas de gestión mediante doPost en USER, ACADEMIC y ACCOUNTING, conservando la autenticación/permiso del servicio.
-4. Ejecutar los consumidores reales de lectura documental (USER: autorización de referencia; ACADEMIC: getStudentDocuments; ACCOUNTING: getEmployeeDocuments) y comprobar que solo devuelven los campos y documentos autorizados.
-5. Revocar la concesión por la API pública correspondiente y repetir la lectura; la respuesta debe ser no reveladora y no contener metadata.
-6. Añadir casos negativos para ID ajeno, documento fuera de allowlist, campo no permitido, grant expirado/revocado y duplicidad/ownership ambiguo donde el fixture permita comprobarlo.
-7. Integrar la suite en el workflow existente, evitando duplicar la suite de dispatch.
-8. Revisar el diff, ejecutar Node tests, node --check y git diff --check en GitHub Actions; corregir fallos antes del checkpoint.
+1. No reparar ni invocar el endpoint USER heredado de autorización interservicio; documentar su aislamiento conforme a NDASC 1.8 §17.8.
+2. Construir fixtures ACADEMIC/ACCOUNTING de dos departamentos y ownership único por institución, sin datos externos ni llamadas de red.
+3. Ejecutar setPolicy/createGrant/revokeGrant mediante doPost real en cada servicio.
+4. Ejecutar los consumidores reales getStudentDocuments/getEmployeeDocuments y comprobar metadata allowlisted, sin títulos, URLs ni bytes privados.
+5. Repetir lectura después de revocar; debe denegar sin revelar existencia ni metadata.
+6. Añadir negativos de ID ajeno, documento fuera de allowlist, campo no permitido, grant expirado/revocado y ownership ambiguo donde corresponda.
+7. Mantener la suite en el workflow existente `tests/e2e/*.test.js`; no duplicar el smoke de dispatch.
+8. Revisar diff, ejecutar Node tests, node --check y git diff --check en GitHub Actions; corregir fallos antes del checkpoint.
 
 ## Aceptación
 
-- La secuencia completa se ejecuta para los tres servicios con lógica productiva.
+- La secuencia completa se ejecuta en ACADEMIC y ACCOUNTING con lógica productiva.
 - Antes de revocar, solo se exponen IDs/documentos/campos autorizados.
 - Después de revocar, el mismo acceso deja de autorizarse inmediatamente.
 - Los fallos no revelan si existe un recurso ajeno ni devuelven bytes/URLs privados.
@@ -31,4 +31,4 @@ Demostrar para USER, ACADEMIC y ACCOUNTING el ciclo grant → lectura de metadat
 
 ## Restricciones de alcance
 
-No cambiar los esquemas de grants, ownership, roles o permisos ni debilitar guards para facilitar los tests. No usar stubs para reemplazar la decisión de ownership o autorización que se pretende verificar. Si una parte no puede atravesar un endpoint público por diseño, documentar el límite y ejecutar el consumidor real con el contexto verificado del router.
+No cambiar los esquemas de grants, ownership, roles o permisos ni debilitar guards para facilitar los tests. USER no se usa como autoridad interservicio; cualquier retiro del endpoint heredado requiere una tarea separada. No usar stubs para reemplazar la decisión de ownership o autorización que se pretende verificar. Si una parte no puede atravesar un endpoint público por diseño, documentar el límite y ejecutar el consumidor real con el contexto verificado del router.
