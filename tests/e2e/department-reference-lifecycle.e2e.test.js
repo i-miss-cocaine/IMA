@@ -100,14 +100,14 @@ function createHarness(service) {
   const actorFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminActor : readerActor;
   const scopeFor = payload => String(payload && payload.sessionToken || "") === "ADMIN" ? adminScope : readerScope;
   let uuidSequence = 0;
-  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0 };
+  const state = { lockAttempts: 0, lockReleases: 0, spreadsheetOpens: 0, permissionChecks: 0, documentPermissionChecks: 0, logs: [] };
 
   const context = {
     SPREADSHEET_ID: "SS-1",
     apiResponseCorrelationId_: () => "CORR-REFERENCE-E2E",
     textResponse: value => ({ content: JSON.stringify(value) }),
     sanitizePayloadForLog: () => "[sanitized]",
-    logStructuredEvent: () => {},
+    logStructuredEvent: function(){ state.logs.push(Array.from(arguments)); },
     clearRequestAuthorizationContext_(payload) {
       if (!payload || typeof payload !== "object") return;
       ["_verifiedUserId", "_verifiedRole", "_verifiedMembershipId", "_verifiedInstitutionId",
@@ -162,7 +162,7 @@ function createHarness(service) {
   assert.notEqual(marker, -1, "Falta el bloque local de referencias en " + service);
   const consumerName = academic ? "getStudentDocuments" : "getEmployeeDocuments";
   const ownershipConstant = academic
-    ? "const ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_ = " + JSON.stringify(ownershipHeaders) + ";\\n"
+    ? "const ACADEMIC_RESOURCE_OWNERSHIP_HEADERS_ = " + JSON.stringify(ownershipHeaders) + ";\n"
     : "";
   const code = ownershipConstant + source.slice(marker) + "\n" + extractFunction(source, consumerName) + "\n" + extractFunction(source, "doPost");
   vm.runInNewContext(code, context, { timeout: 3000 });
@@ -207,7 +207,7 @@ for (const service of ["ACADEMIC", "ACCOUNTING"]) {
     assert.equal(created.grantStatus, "ACTIVE");
 
     const beforeRevoke = callEndpoint(h, readAction, readPayload);
-    assert.equal(beforeRevoke.status, "success", service + " read: " + JSON.stringify(beforeRevoke));
+    assert.equal(beforeRevoke.status, "success", service + " read: " + JSON.stringify(beforeRevoke) + " logs=" + JSON.stringify(h.state.logs));
     assert.equal(beforeRevoke.referenceOnly, true);
     const documents = academic ? beforeRevoke.documents : beforeRevoke.documentos;
     assert.equal(documents.length, 1);
@@ -294,7 +294,7 @@ function createUserHarness() {
     Utilities: { getUuid: () => "USER-E2E-" + (++uuidSequence) },
     textResponse: value => ({ content: JSON.stringify(value) }),
     sanitizePayloadForLog: () => "[sanitized]",
-    logStructuredEvent: () => {},
+    logStructuredEvent: function(){ state.logs.push(Array.from(arguments)); },
     getUserVerifiedRole(payload) {
       const actor = actorFor(payload);
       payload._verifiedUserId = actor.userId;
