@@ -206,3 +206,15 @@ Cinco pares comparten el mismo entregable; se conserva el primer ID como canóni
 
 ## Decisión de implementación
 Cada par es una sola línea de trabajo con requisitos ampliados. No ejecutar duplicados por alias. La seguridad TAREA-F6-012/037 se integra por criterios con TASK-636/501/502; los respaldos, despliegues y configuración conservan su propia identidad y dependencias. Todos P1 y pendientes de revalidación.
+
+
+## FASE2-T12 / AUD-NG-178 — Criterios medibles para evolución a almacenamiento transaccional
+**Relación:** subrequisito de evaluación de capacidad/recuperación de TAREA-F6-015; no es una orden automática de migrar a SQL ni un bloqueo para tareas independientes. **Prioridad:** P2.  
+**Fuente:** `Otros/Original_legacy/Parte_061.md`, blob `999f2653a3740815820fad5f2bf4aae2395c0faf`.
+
+- Unificar `evaluateTransactionalStorageMigrationNeed` duplicada en Academic y Accounting; el diseño actual solo cuenta filas/tiempo de `getLastRow()` y usa umbrales arbitrarios.
+- Inventariar entidades/operaciones críticas y transacciones multi-entidad.
+- Medir crecimiento, concurrencia, latencia, errores, ejecución completa y consultas representativas; registrar métricas longitudinales.
+- Definir criterios verificables con pruebas y límites documentados; comparar hojas y alternativas transaccionales por integridad, consultas, coste, mantenimiento y recuperación.
+- Si se propone migración, preservar IDs, relaciones, historial, permisos y fuente de verdad; sincronización gradual, validación y rollback; no mantener dos fuentes editables sin política.
+- No decidir migración solo por número fijo de filas o latencia aislada. El entregable inicial es una evaluación reproducible, no la sustitución inmediata del almacenamiento.
