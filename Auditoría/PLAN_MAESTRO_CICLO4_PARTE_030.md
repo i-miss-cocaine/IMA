@@ -2,7 +2,7 @@
 **Tarea matriz:** C4-003 · **Fecha:** 2026-12-05 · **Norma:** `Normas_Desarollo.md` 1.11.
 
 ## Reconciliación de firma multifirmante
-**Decisión:** TASK-156, TASK-213 y F22-TASK06 describen el mismo flujo de solicitudes multifirmantes con orden secuencial/paralelo, participantes y condición de cierre. Se conserva **TASK-156** como ID canónico provisional; **TASK-213** y **F22-TASK06** quedan como aliases históricos. No crear tres implementaciones.
+**Decisión:** TASK-156, TASK-213 y F22-TASK06 describen el mismo flujo de solicitudes multifirmantes con orden secuencial/paralelo, participantes y condición de cierre. Se conserva **TASK-156** como ID canónico provisional; **TASK-213**, **F22-TASK06** y **F41-TASK04** quedan como aliases históricos. No crear tres implementaciones.
 **Prioridad en conflicto:** TASK-156 declara P0; TASK-213 y F22-TASK06 declaran P1. No resolver por suposición; preservar la discrepancia para priorización formal del Plan Maestro.
 **Estado:** Pendiente de ejecución/revalidación. No se acredita cierre en las fuentes.
 
@@ -11,7 +11,7 @@
 ---
 
 ## TASK-156 — Gestión integral del ciclo de vida de solicitudes de firma multifirmante
-**ID canónico provisional:** TASK-156 · **Aliases:** TASK-213, F22-TASK06.
+**ID canónico provisional:** TASK-156 · **Aliases:** TASK-213, F22-TASK06, F41-TASK04.
 
 <!-- ID: TASK-156 | Fuentes: Pendientes.md ; pendientes/Secretaria/Pendientes.md -->
 ### [ ] [TASK-156] [P0] Gestión integral del ciclo de vida de solicitudes de firma multifirmante
@@ -68,5 +68,12 @@
 - Certificado final identifica todos los firmantes, rol, orden, fecha y evidencia.
 - Reintentos/firmas duplicadas son idempotentes; una transacción incompleta nunca se presenta como finalizada.
 
-## Relaciones con TASK-039/040/041
+
+### Requisitos adicionales preservados desde F41-TASK04
+- Estados verificables Borrador, Enviado, Entregado, Visto, Firmado, Rechazado, Cancelado y Vencido.
+- Tokens criptográficamente seguros, de un solo uso, revocables y con expiración.
+- Reintentos de notificación no duplican eventos ni firmas; registrar cada transición.
+- El registro final no sustituye evidencia separada de entrega/lectura.
+
+## Relaciones con TASK-148/040/041
 TASK-156 orquesta participantes y estados. TASK-148/TASK-039 vincula criptográficamente documento/versión/firma; TASK-040 genera certificado probatorio; TASK-041 integra PSC. Son capas complementarias, no duplicados de la orquestación multifirmante.
