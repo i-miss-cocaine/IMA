@@ -1,0 +1,58 @@
+# Checkpoint de continuidad C4-003-P03 — IMA-ITER-20261205-011
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada de la iteración:** `4ec56932c5a3dfe4ba998fe01dc82dcf8b8f6a43`  
+**HEAD verificado antes de este checkpoint:** `c29f90e92926bac6ff53d27efad5545a523b27d1`  
+**Estado:** EN EJECUCIÓN — checkpoint de progreso, no cierre de C4-003.
+
+## 1. Tarea
+C4-003 — deduplicación semántica y reconciliación global de tareas.
+
+## 2. Trabajo realizado
+- Recuperación de la interrupción anterior registrada; no se repitieron los barridos previos.
+- Comprendidos y clasificados seis grupos de mismo entregable/alias en Contabilidad:
+  - TASK-012 / F18-TASK01 — recepciones parciales; conflicto sobre sobre-recepción excepcional.
+  - TASK-013 / F18-TASK02 — conciliación de tres vías; conflicto sobre tolerancia monetaria.
+  - TASK-016 / F18-TASK06 — cuentas por pagar; AUD-NG-046…054 conservados como subrequisitos; prioridad histórica P0/P1 discrepante.
+  - TASK-009 / F17-TASK03 — aportaciones patronales.
+  - TASK-010 / F17-TASK04 — ISR progresivo anualizado.
+  - TASK-011 / F17-TASK05 — 13º/14º mes.
+- Los tres últimos grupos se registraron como fichas canónicas provisionales en parte 023. Valores fiscales/laborales antiguos quedan como referencias históricas, no como constantes vigentes.
+- Se cotejaron las claves de ambos grupos contra las 71 partes históricas del Plan Maestro. Se preservaron las ubicaciones y aliases; no se alteró el contenido histórico.
+- Se actualizó el Plan Maestro activo (partes 013/014), se añadieron las partes 021/022/023 y se actualizó su índice. Las partes existentes 015–020 también quedaron indexadas.
+- No se eliminaron fuentes, IDs ni requisitos. No se heredaron cierres históricos.
+
+## 3. Archivos modificados en esta iteración
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_013.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_014.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_021.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_022.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_023.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+Commits de esta iteración: `34e4d0ee239c564200f490b7bb950b342572ec09`, `3af3b290c66a741542cdbf701276527ca02e97c9`, `da5f6d4e8c03c093859fcbe36b61fe37f3ec34a6`, `e7da92ecd3a06d596ad28219f5df7ccbb2cb868f`, `c77ee8a90defe913155c8926f373806e676e6227`, `57d91b05d83b42a41a05ea1577a06d071f924ae0`, `7f49147ce2def4b0c647d28492da4c3e354ab77b`, `a1a1339583503af50412b0028ea1d1937115de59`, `c29f90e92926bac6ff53d27efad5545a523b27d1`.
+
+## 4. Verificaciones
+- PASS: rama autorizada y HEAD remoto comprobados.
+- PASS: archivos oficiales releídos; límites documentales verificados en las partes 013/014/021/022 y en los índices.
+- PASS: la parte 023 contiene TASK-009/010/011, aliases F17-TASK03/04/05 y los requisitos consolidados.
+- PASS: índice del Plan Maestro incluye las partes 015–023.
+- NOT RUN: pruebas Node.js/CLI; esta iteración no modificó código.
+- NOT RUN: GitHub Actions; no se encontraron ejecuciones push asociadas a los commits documentales.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se declara PASS de sintaxis, lógica, concurrencia ni pruebas funcionales de la aplicación.
+
+## 5. Pendientes y riesgos
+- C4-003 no está completada: falta el cotejo semántico de las otras seis áreas y la reconciliación global de las 1,530 definiciones departamentales, 71 partes históricas y 92 IDs únicos del registro migrado.
+- TASK-012/F18-TASK01 conserva conflicto sobre excepciones de sobre-recepción.
+- TASK-013/F18-TASK02 conserva conflicto sobre tolerancias de precio.
+- TASK-016/F18-TASK06 conserva discrepancia de prioridad P0/P1.
+- Las tasas y deducciones de nómina deben verificarse contra fuentes oficiales vigentes por ejercicio.
+- No retirar fuentes hasta demostrar cobertura de todos los requisitos y evidencias.
+
+## 6. Siguiente trabajo elegible
+Continuar C4-003 con el cotejo semántico entre Dirección, Docente, Estudiante, Otros, Padre/Familia y Secretaría, comparando contra el Plan Maestro y el registro migrado. Registrar duplicados, solapamientos, dependencias y relaciones sin fusionar tareas distintas. C4-004 permanece pendiente.
