@@ -1,0 +1,44 @@
+# Plan Maestro IMA — Ciclo 4, parte activa 014
+**Tarea:** C4-003 · **Resultado:** inventario de fuentes y primer barrido de Contabilidad.
+
+## Inventario Git verificado
+Se localizaron **248 segmentos fuente** de backlogs en la rama de trabajo. Se generaron dos inventarios con ruta, blob SHA y bytes GitHub:
+- PLAN_MAESTRO_CICLO4_INVENTARIO_FUENTES_PARTE_001.md
+- PLAN_MAESTRO_CICLO4_INVENTARIO_FUENTES_PARTE_002.md
+
+| Área | Segmentos | Bytes |
+|---|---:|---:|
+| Contabilidad | 30 | 483,412 |
+| Dirección | 36 | 568,458 |
+| Docente | 23 | 368,289 |
+| Estudiante | 3 | 38,636 |
+| Otros (snapshot original) | 103 | 1,647,200 |
+| Padre/Familia | 4 | 49,103 |
+| Secretaría | 49 | 786,397 |
+| **Total** | **248** | **3,941,495** |
+
+Los bytes son tamaños GitHub, no caracteres Unicode. Los índices de backlog reportan longitudes Unicode originales distintas; no sustituir una métrica por otra.
+
+## Primer barrido semántico — Contabilidad
+Se leyeron los 30 segmentos completos de Contabilidad y se extrajeron encabezados de tarea:
+- Definiciones de tarea encontradas: **193**.
+- IDs canónicos en encabezados: **193**.
+- IDs de encabezado repetidos dentro de Contabilidad: **0**.
+- Los IDs repetidos en texto de los segmentos son referencias cruzadas o menciones históricas; no se cuentan como definiciones duplicadas.
+- Resultado: no se detectó duplicado por ID dentro del backlog Contabilidad. Esto no descarta solapamientos semánticos con Dirección, Plan Maestro u otras áreas.
+- Ejemplos de IDs/áreas: F11/F17/F18/F19/F20/F21/F23/F29/F30/F37, TASK-001…TASK-021, AUD-NG-046…054, TASK-535/TASK-637/TASK-638/TASK-667. Se preservan tal cual.
+
+## Decisiones de clasificación
+- No fusionar TASK-009 y F17-TASK03 solo por tratar nómina/aportaciones: se requiere comparar objetivo, cálculo, actores, reglas legales, criterios y dependencias.
+- No fusionar TASK-010 y F17-TASK04 sin comprobar si son mismo motor ISR o capas distintas.
+- No fusionar TASK-011 y F17-TASK05 sin comparar cálculo y liquidación de décimo tercero/catorceavo.
+- TASK-016 y F18-TASK06 pueden referirse a la misma gestión de cuentas por pagar; queda como candidato de solapamiento para comparar bloques completos, no como duplicado confirmado.
+- TASK-012/F18-TASK01 y TASK-013/F18-TASK02 son candidatos a solapamiento parcial (recepción parcial vs conciliación de tres vías), no duplicados confirmados.
+- El registro no se modifica ni se marca completado hasta concluir comparación con Plan Maestro y otras áreas.
+
+## Próxima ejecución automática C4-003
+1. Barrer los 36 segmentos de Dirección y comparar sus definiciones con Contabilidad.
+2. Continuar Docente, Secretaría, Padre, Estudiante y Otros.
+3. Cruzar cada ID con las 71 partes del Plan Maestro y el registro migrado.
+4. Clasificar candidatos como duplicado exacto, solapamiento parcial, relacionado, dependencia o independiente.
+5. Fusionar únicamente después de comparar los requisitos completos y registrar aliases/procedencia.
