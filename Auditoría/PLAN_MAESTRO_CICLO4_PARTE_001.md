@@ -73,3 +73,38 @@ Ninguna tarea hereda [x] en Ciclo 4. Los checks previos son historia; cada cierr
 - GitHub Actions Developer Service Registry, run 47466262634, SHA bcbf345: **1,501/1,501 Node tests PASS**, 0 fallos; node --check de los servicios/archivos del workflow PASS; git diff --check PASS.
 - IMA Critical Data Operations run 47466249565, SHA 30d4: contratos contables/académicos y sintaxis PASS; diff-check del commit PASS. El paso adicional de diff acumulado desde C3.020 falló por whitespace histórico en archivos legacy no modificados por esta tarea; no es un fallo de prueba funcional.
 - **C4-002 sigue EN EJECUCIÓN:** falta implementar el reintento real de correo pendiente, cobertura E2E de los cuatro handlers y pruebas integradas de idempotencia/concurrencia. No marcar [x] todavía.
+
+
+## Migración del registro activo de tareas de auditoría — fuente 2026-12-04
+
+**Fuente migrada:** tareas_auditoria_20261204.md (8,702 caracteres). Se incorpora al Plan Maestro y deja de ser fuente operativa. Estados previos son historia; el estado Ciclo 4 queda PENDIENTE DE REVALIDACIÓN. Las entradas repetidas se consolidan sin borrar requisitos ni procedencia.
+
+### PM-HIST-001 — TASK-153-INV-01 / Inventario institucional (F41-08)
+- **Histórico:** C3.039; Developer Service Registry Contract #47438815736, 1,421/1,421 PASS y runtime focalizado PASS.
+- **Alcance preservado:** ubicaciones, Kardex, conteos físicos, movimientos/transferencias, valorización, exportaciones y reposición; ownership institucional mientras no exista ownership departamental canónico.
+- **Relación:** subalcance TASK-153 global; no cierra otros recursos ni aceptación beta.
+- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN de requisitos/código/pruebas; no hereda cierre.
+
+### PM-HIST-002 — PROC-IMA-001 / Migración documental y checkpoints
+- **Histórico:** cierre C3.073 tras 911 documentos textuales revisados; se reportaron 0 archivos por encima de 20,000 caracteres en el inventario de entonces.
+- **Fases preservadas:** normas, Plan Maestro, tareas/checkpoints, contexto histórico, organigrama/inventario, plan funcional, completadas, pendientes, metodología, beta_test, changelogs, mapa SACE, inventario de repositorio, instrucciones, estándares de reactivos, backlogs departamentales y mapa de dependencias.
+- **Relación actual:** la consolidación normativa y la migración de hallazgos solicitada ahora es una nueva unidad C4-001; el cierre histórico C3.073 no la cubre.
+- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN de inventario y cierre.
+
+### PM-HIST-003 — AUD-NG-393 / Recuperación y conciliación de tareas (duplicado unificado)
+- **Duplicación encontrada:** dos encabezados AUD-NG-393 en el registro fuente describían el mismo objetivo, prioridad y origen. Se consolidan bajo un único ID canónico; no se crean dos tareas.
+- **Procedencia preservada:** C3.074 reportó 102 segmentos en un registro y 103 en otro; ambos conteos se mantienen como discrepancia histórica del empaquetado. El snapshot recuperado desde commit 6644610a62551c1327e8665103f3698ea85ffb7e reportó 685 IDs únicos en 702 bloques.
+- **Conciliación C3.075/C3.076:** Plan Maestro vigente 1,351 IDs únicos; backlogs actuales 689; 671 faltantes de Otros con bloque original localizable; nueve IDs actuales no indexados TASK-685…TASK-693 preservados; diez IDs legacy-only; Docente 129/129. TAREA-F4-P1-07 reasignada a Dirección.
+- **Conteos históricos:** 1,346 fue la intersección del snapshot original; 1,350 no se reprodujo; 1,351 es el conteo vigente documentado. No se localizó commit de recuperación del faltante Docente histórico, por lo que no se inventa esa trazabilidad.
+- **Resultado histórico:** C3.076 registró la conciliación cerrada. 
+- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN de unicidad/IDs contra las fuentes actuales; la duplicación textual del registro queda consolidada aquí.
+
+### PM-HIST-004 — TASK-153 / F41-08 — secuencia C3.077 a C3.080
+- **C3.077:** getNews conservado; firma ACADEMIC v2 con canonicalización recursiva, identidad verificada, exclusión de credenciales transitorias y compatibilidad legacy; justificaciones con deduplicación bajo ScriptLock por estudiante/fechas/período, conflictos/ambigüedad explícitos y estados Rechazada/Cancelada terminales. Actions 47454360525: 1,430/1,430 PASS; 18 verificaciones V8 PASS. Run 47454360523 reportó whitespace acumulado en legacy.
+- **C3.078:** recheck idempotente de createAdmissionRequest bajo ScriptLock y retorno cacheado antes de abrir Sheets; Actions 47454973120: contratos Node, 16 node --check, diff-check PASS y 4 verificaciones V8 PASS.
+- **C3.079:** ACADEMIC/ACCOUNTING reutilizan Spreadsheet/contexto local, sin autorización interservicio/lock adicional; ACADEMIC permiso dinámico una vez, ACCOUNTING mantiene lock/ownership local; Actions 47456130183: 1,438/1,438 PASS, 16 node --check y diff-check PASS.
+- **C3.080:** elimina revalidación local redundante de grants/políticas y reutiliza contexto verificado; Developer Service Registry 47457318298: 1,444/1,444 Node/E2E PASS, 16 node --check y diff-check PASS; Critical Data Operations 47455975622: 134/134 contratos PASS, con warning de whitespace histórico.
+- **Siguiente alcance histórico:** matriz de aceptación de seis criterios y E2E por endpoint; TASK-153 global permanecía abierta.
+- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN integral. Estos cuatro checkpoints se mantienen como evidencia histórica consolidada, no como cierre automático.
+
+**Resultado de migración:** 10 entradas fuente (incluidos dos encabezados repetidos de AUD-NG-393 y cuatro avances C3.077–C3.080) se reorganizan en cuatro registros canónicos. Ningún ID ni discrepancia histórica se elimina; las entradas repetidas se unifican semánticamente.
