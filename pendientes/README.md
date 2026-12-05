@@ -67,3 +67,12 @@ La cifra de migración de 1.346 tareas es histórica. En el HEAD de inicio del c
 - Diferencia bruta: 682 IDs históricos no presentes en el archivo actual. C1.964 establece 671 ausentes asignados a Otros; los 11 casos adicionales quedan pendientes de conciliación contra Plan Maestro y otros departamentos.
 - Fuente original preservada en `Otros/Original_legacy.md` (103 segmentos); snapshot actual preservado en `Otros/Actualizaciones_Ciclo3.md`.
 - No se declara recuperado el conjunto de 671 hasta completar la conciliación. Ningún requisito se inventa desde títulos.
+
+
+## Conciliación C3.075 — AUD-NG-393
+- Tabla vigente del Plan Maestro: 1,351 IDs únicos; backlogs actuales: 689 IDs únicos.
+- 671 IDs de Otros faltantes, todos con bloque fuente localizable; crosswalk en `Otros/Recuperadas_671.md`.
+- Docente: 129/129 presentes; el faltante histórico ya no está activo en el corte actual.
+- Nueve IDs actuales no indexados: `TASK-685` a `TASK-693`; bloques exactos en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- 11 IDs legacy-only preservados; 2 IDs del Plan Maestro que no estaban en el snapshot original están en el snapshot actual.
+- AUD-NG-393 sigue abierta por la discrepancia de conteos 1,346/1,350/1,351 y la trazabilidad del faltante Docente histórico.

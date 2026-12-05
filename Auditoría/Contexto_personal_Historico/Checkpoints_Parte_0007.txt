@@ -24,7 +24,7 @@ AUD-NG-393 sigue ABIERTA. Siguiente: reconciliar los 682 candidatos contra Plan 
 **Fecha:** 2026-12-04  
 **Rama:** `NG_beta_0.0.0.1_work`  
 **HEAD de implementación:** `ab23fcb9aed2f18ff21d103a28ce019b303a2b2e`  
-**HEAD de registro:** `PENDING_COMMIT_SHA`
+**HEAD de registro:** `3180c3e8cc8d1f0bd451f222df77318f6f369ca9`
 
 ## Unidad
 AUD-NG-393 — conciliación de IDs y preservación de bloques completos. Auditoría: `Auditoría/AUD-NG-393_RECONCILIACION_C3.075.md`.

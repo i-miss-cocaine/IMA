@@ -37,3 +37,12 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - **Unidad C3.074:** snapshot histórico de Otros recuperado desde commit `6644610a62551c1327e8665103f3698ea85ffb7e`; 685 IDs únicos en 702 bloques; 103 segmentos exactos.
 - **Hallazgo abierto:** 682 IDs históricos no aparecen en el archivo actual; 671 es la cifra C1.964 que debe reconciliarse contra Plan Maestro y otros departamentos; 11 casos aún no clasificados.
 - **Siguiente:** comparar IDs del Plan Maestro y los otros seis backlogs; recuperar únicamente los 671 confirmados, localizar el único ID faltante de Docente y reconciliar 9 IDs actuales no indexados.
+
+
+### Actualización C3.075 — conciliación de AUD-NG-393
+- **Plan Maestro vigente:** 1,351 IDs únicos en la tabla; backlogs actuales: 689 IDs únicos.
+- **Faltantes actuales:** 671, todos de Otros; los 671 tienen bloque original localizable en el snapshot C1.277 y están mapeados en `pendientes/Otros/Recuperadas_671.md`.
+- **Docente:** 129/129 IDs del Plan Maestro presentes en el corte actual; el faltante mencionado en C1.964 ya no está activo, queda por rastrear su commit de recuperación.
+- **Nueve IDs actuales no indexados:** `TASK-685`–`TASK-693`, con bloques completos preservados en `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`.
+- **Legado:** 11 IDs históricos fuera del Plan Maestro permanecen archivados; `AUD-NG-254` y `AUD-NG-393` están en el snapshot actual y no en el original C1.277.
+- **Pendiente para cerrar:** explicar la diferencia entre 1,346 (resumen inicial), 1,350 (C1.964) y 1,351 (tabla vigente), y localizar la evidencia de recuperación del faltante Docente.
