@@ -126,3 +126,26 @@ Requisitos que deben verificarse:
 - TASK-346 regula el ciclo de vida de permisos ante cambios institucionales.
 - AUD-NG-140 regula autoservicio, asistencia y boletas de empleado.
 Los tres se relacionan con TASK-153, pero no son duplicados entre sí. TASK-085 cuenta con evidencia parcial en C3.085/C3.086; TASK-346 permanece pendiente de evidencia de implementación. No se declara cierre global de TASK-153.
+
+
+## Reconciliación de F11-TASK05 — confirmaciones de lectura y autorizaciones familiares
+
+**Ubicación canónica:** TASK-153 / PM-01 como subrequisito de identidad, tutoría y autorización; mantener F11-TASK05 como ID de origen, sin convertirlo en alias de TASK-085 ni de TASK-346.  
+**Fuente:** `pendientes/Padre/Pendientes_legacy/Parte_001.md` (bloque F11-TASK05); Plan Maestro histórico parte 006 (PM-01, P1).
+
+### Requisitos
+1. Emitir solicitudes de consentimiento a tutores legalmente vinculados y verificados para cada trámite que lo requiera.
+2. Registrar por separado lectura, respuesta y decisión: leer un comunicado no equivale a aprobar una autorización.
+3. Asociar cada decisión con trámite, estudiante, versión del consentimiento, actor verificado, fecha/hora y evidencia de firma.
+4. Permitir revocación/corrección conforme a reglas institucionales, conservando historial inmutable y versión anterior.
+5. Integrar notificaciones y `SolicitudesAutorizacion`/`ApprovalWorkflows`; impedir que una persona no vinculada al estudiante pueda consentir.
+6. La firma/consentimiento digital no sustituye requisitos legales externos no especificados en el informe.
+
+### Criterios de aceptación
+- Solo tutores autorizados pueden consentir.
+- Cada decisión se vincula al trámite y versión exactos, con actor y marca temporal.
+- Lectura y aprobación son estados distintos.
+- El historial puede consultarse y no se altera retroactivamente.
+- Evidencia de cierre: pendiente; la fuente declara ausencia de motor unificado y aprobación solo parcial.
+
+**Relaciones:** TASK-085 protege el acceso temporal al documento; TASK-346 gobierna revocación de permisos residuales; F11-TASK05 registra consentimiento/lectura. Son tres responsabilidades distintas dentro del gobierno de identidad y autorizaciones de TASK-153.
