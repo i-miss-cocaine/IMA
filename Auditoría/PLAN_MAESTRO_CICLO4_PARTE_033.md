@@ -1,0 +1,29 @@
+# Plan Maestro IMA — Ciclo 4, parte activa 033
+**Tarea matriz:** C4-003 — deduplicación semántica y reconciliación global.  
+**Fecha:** 2026-12-05 · **Norma:** `Normas_Desarollo.md` 1.11.  
+**Estado:** EN EJECUCIÓN; registro de continuidad después de la parte 032.
+
+## Consolidaciones confirmadas
+1. **Contabilidad:** seis pares de mismo entregable/alias: TASK-012/F18-TASK01; TASK-013/F18-TASK02; TASK-016/F18-TASK06; TASK-009/F17-TASK03; TASK-010/F17-TASK04; TASK-011/F17-TASK05.
+2. **Contabilidad/Dirección:** TASK-007/F17-TASK01 y TASK-008/F17-TASK02.
+3. **Préstamos/anticipos:** TASK-174/F17-TASK06; se corrigió la clasificación inicial y se mantuvo relación funcional con TASK-011, sin fusionar sus ciclos.
+4. **Firma documental:** TASK-148/TASK-039 (integridad SHA-256/HMAC); TASK-040/F22-TASK03 (certificado probatorio); TASK-041/F22-TASK04 (integración PSC).
+5. **Multifirmante:** TASK-156/TASK-213/F22-TASK06. Conflicto de prioridad P0 en TASK-156 frente a P1 en TASK-213/F22-TASK06; no resuelto.
+6. **OCR:** TASK-353/TASK-335/TASK-393 (motor OCR y revisión humana). Conflicto de prioridad P1/P2. TASK-448 se conserva independiente como asistencia del editor PDF.
+7. **Firma compuesta y legajo:** TASK-297 se clasifica como requisitos repartidos entre TASK-148/040/041/156; TASK-313 mantiene el entregable de expediente digital unificado; TASK-472 es optimización de interfaz/consulta con estado contradictorio que requiere evidencia.
+
+## Requisitos y relaciones preservados
+- TASK-085 (acceso temporal a documentos), TASK-346 (revocación de permisos residuales), F11-TASK05 (consentimiento familiar) y AUD-NG-140 (autoservicio/asistencia/boletas) se mapearon bajo TASK-153 como subrequisitos distintos.
+- AUD-NG-122 (ámbito docente de asistencia), AUD-NG-124 (propiedad/historial de calificaciones) y AUD-NG-150 (guías vs tareas evaluables) se preservaron como requisitos independientes en parte 025.
+- TASK-157 (billetera), TASK-158 (pago conjunto), TASK-168 (reasignación) y TASK-210 (cafetería/tienda) se mantienen separados en parte 026, con dependencias/relaciones explícitas.
+- TASK-163/TASK-194 son notificaciones de dominios distintos; TASK-197/TASK-203/TASK-211 son servicios operativos; TASK-392 es catálogo central. Fichas en parte 027.
+
+## Estado de las fuentes y verificaciones
+- Se revisaron los segmentos de Contabilidad, Dirección, Docente y Padre/Familia pertinentes a los cruces documentados.
+- En Secretaría se identificaron clústeres de firmas, OCR, notificaciones, transporte, repositorio y expediente. Se continúa su reconciliación por bloques; no se afirma revisión exhaustiva de cada criterio de los 49 segmentos.
+- Partes activas C4-003: 021–032 y esta parte 033; el índice es el punto de entrada.
+- No se modificó código; Node.js/CLI y GitHub Actions no se ejecutaron en esta iteración documental. No se declara PASS de pruebas funcionales.
+- No se eliminaron fuentes ni IDs; no se heredaron cierres históricos.
+
+## Siguiente trabajo elegible
+Continuar el cruce de Secretaría: revisar notificaciones (TASK-108, TASK-227, TASK-316, F10-TASK12, F34-TASK06), transporte (TASK-197/TASK-199/TASK-204/TASK-384/TASK-385), firmas y legajo (TASK-148/156/297/313/472), OCR y búsqueda documental (TASK-335/353/393/448, TASK-212/340/444), y reconciliar las referencias contra el Plan Maestro histórico. Después continuar Otros, conciliar 92 IDs únicos y la cobertura global de las 1,530 definiciones. C4-004 permanece pendiente.
