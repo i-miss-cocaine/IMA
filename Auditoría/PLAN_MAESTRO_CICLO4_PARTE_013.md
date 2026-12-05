@@ -137,3 +137,11 @@ F11-TASK05 (confirmaciones de lectura y autorizaciones familiares) se incorporó
 - TASK-163 (notificaciones financieras) y TASK-194 (notificaciones de biblioteca) comparten infraestructura multicanal, pero sus eventos y reglas son distintos; se conservaron separados.
 - TASK-197 (transporte), TASK-203 (asistencia a servicios complementarios) y TASK-211 (actividades extracurriculares) son servicios operativos distintos. TASK-392 es el catálogo central; se relaciona con ellos y con TASK-210, pero no los sustituye.
 - Las fichas y sus requisitos originales se incorporaron en la parte 027. TASK-210 permanece en parte 026; no se duplicó.
+
+
+### Secretaría — firma electrónica, hash y certificados
+
+- TASK-040/F22-TASK03 se consolidaron como el mismo certificado probatorio; TASK-041/F22-TASK04 como la misma integración PSC/firma avanzada. Las fichas están en partes 028/029.
+- TASK-039 (SHA-256 del PDF final) permanece como subrequisito independiente y dependencia de TASK-040/041; no se fusionan las tres capas.
+- TASK-085 (acceso temporal), TASK-346 (revocación de permisos) y F11-TASK05 (consentimiento familiar) continúan como subrequisitos distintos de TASK-153, sin duplicarse entre sí.
+- Evidencia de cierre de TASK-040/041 permanece pendiente: certificado persistido y disparador válido, llamada PSC real, callback criptográfico y custodia segura de secretos no están demostrados en las fuentes.
