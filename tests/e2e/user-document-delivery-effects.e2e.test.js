@@ -117,7 +117,7 @@ test("doPost registra entrega, valida snapshot, crea enlace activo y despacha un
  assert.equal(row[map.EstadoDespacho],"ACEPTADO_POR_PLATAFORMA");
  assert.equal(row[map.SHA256Documento],HASH);
  assert.equal(row[map.NotificacionID],"NOTIF-1");
- assert.deepEqual(JSON.parse(row[map.HistorialEventosJSON]).map(e=>e.eventType),["DELIVERY_REQUESTED","DISPATCH_ACCEPTED_BY_PLATFORM"]);
+ assert.deepEqual(JSON.parse(row[map.HistorialEventosJSON]).map(e=>e.action),["DELIVERY_REQUESTED","DISPATCH_ACCEPTED_BY_PLATFORM"]);
  assert.equal(h.state.notificationCalls,1);
  assert.equal(h.state.lockHeld,false);
  assert.equal(h.state.lockReleases,2);
@@ -172,7 +172,7 @@ test("doPost revoca el enlace bajo lock y una segunda revocación es idempotente
  assert.equal(second.idempotent,true);
  const row=rows(h)[0],map=Object.fromEntries(h.headers.map((x,i)=>[x,i]));
  assert.equal(row[map.EstadoEnlace],"REVOCADO");
- assert.equal(JSON.parse(row[map.HistorialEventosJSON]).filter(e=>e.eventType==="DELIVERY_LINK_REVOKED").length,1);
+ assert.equal(JSON.parse(row[map.HistorialEventosJSON]).filter(e=>e.action==="DELIVERY_LINK_REVOKED").length,1);
  assert.equal(h.state.lockHeld,false);
 });
 
