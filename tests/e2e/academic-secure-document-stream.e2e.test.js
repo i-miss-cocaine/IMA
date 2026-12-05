@@ -46,10 +46,18 @@ function makeHarness(options = {}) {
     DocumentosEstudiante: documentSheet,
     ExpedientesEstudiantes: makeSheet([["ExpedienteID", "PersonaID"], ["EXP-1", "PER-1"]]),
     Usuarios: makeSheet([
-      ["UserID", "", "", "", "", "", "", "", "", "PersonaID"],
-      ["USER-1", "", "", "", "", "", "", "", "", "PER-1"]
+      ["UserID", "", "", "", "", "", "Role", "", "", "PersonaID", "Estado"],
+      ["USER-1", "", "", "", "", "", "Secretaría", "", "", "PER-1", "Activa"]
     ]),
-    ResourceOwnership: ownershipSheet
+    ResourceOwnership: ownershipSheet,
+    AsignacionesAmbitosRoles: makeSheet([
+      ["AsignacionAmbitoID", "UserID", "RoleID", "ScopeType", "ScopeValues", "Estado", "CreadoPor", "FechaCreacion", "FechaInicio", "FechaFin", "EsSuplente", "SuplenteDeUserID", "InstitutionID", "MembershipID", "ResponsibilityID"],
+      ["ASIG-1", "USER-1", "Secretaría", "DEPARTAMENTO", "DEP-A", "ACTIVA", "SYS", "2026-01-01", "", "", "", "", "INST-1", "", "RESP-1"]
+    ]),
+    CatalogoRolesInternos: makeSheet([
+      ["RolInternoID", "CodigoInterno", "NombreResponsabilidad", "Descripcion", "Departamento", "AreaAcademica", "TipoResponsabilidad", "VigenciaMeses", "PermiteSuplencia", "Estado", "CreadoPor", "FechaCreacion", "FechaActualizacion"],
+      ["RESP-1", "SEC", "Gestión de expedientes", "", "DEP-A", "", "GESTION", "", false, "ACTIVO", "SYS", "2026-01-01", ""]
+    ])
   };
   const ss = { getSheetByName: name => sheets[name] || null };
   const state = {
@@ -82,7 +90,8 @@ function makeHarness(options = {}) {
     "getVerifiedAcademicIdentity_", "getVerifiedRequestSessionClaims_",
     "getRequestSessionToken_", "assertStudentDocumentScopeAccess_",
     "assertStudentExpedienteScopeAccess_", "getStudentPersonIdForUser_",
-    "assertResourceOwnershipForScope_",
+    "getVerifiedAcademicDepartmentScope_", "getVerifiedDepartmentScopeForSession_",
+    "resolveInternalResponsibilityForRoleScope_", "assertResourceOwnershipForScope_",
     "clearRequestAuthorizationContext_", "getPermissionMatrixInstitutionId_",
     "apiResponseCorrelationId_"
   ];
@@ -141,10 +150,6 @@ function makeHarness(options = {}) {
       if (token !== "SESSION-A" && token !== "SESSION-B") return null;
       return { userId: "USER-1", role: "Secretaría", institutionId: "INST-1", sessionId: token };
     },
-    getVerifiedAcademicDepartmentScope_: (_payload, _ss, actor) => ({
-      authorized: true, userId: actor.userId, role: actor.role, institutionId: "INST-1",
-      departmentIds: ["DEP-A"], institutionWide: false
-    }),
     validateRolePermission: action => {
       state.permissionCalls.push(action);
       return { authorized: !state.deniedActions.has(action), role: "Secretaría" };
