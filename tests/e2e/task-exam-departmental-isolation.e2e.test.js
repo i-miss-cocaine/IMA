@@ -104,7 +104,7 @@ function taskHarness(actor, ownershipRows) {
       ["_verifiedUserId", "_verifiedRole", "_verifiedInstitutionId", "_verifiedDepartmentId",
         "_imaVerifiedTaskIdentity", "_imaVerifiedSessionClaims"].forEach(key => { if (payload) delete payload[key]; });
     },
-    ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: outputValue },
+    ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: value => ({ content: value, setMimeType() { return this; } }) },
     Logger: { log: () => {} },
     logDebug: () => {},
     textResponse: value => value,
@@ -256,7 +256,7 @@ test("EXAM deniega recurso de otro departamento, otro tenant, duplicado o inacti
   const cases = [
     ["cross-department", [["OWN-X", "INST-1", "EXAMEN", "EX-A", "DEP-B", "ACTIVE", "SYS", "2026-01-01", ""]]],
     ["cross-tenant", [["OWN-X", "INST-2", "EXAMEN", "EX-A", "DEP-A", "ACTIVE", "SYS", "2026-01-01", ""]]],
-    ["duplicate", [["OWN-X", "INST-1", "EXAMEN", "EX-A", "DEP-A", "ACTIVE", "SYS", "2026-01-02", ""]]],
+    ["duplicate", [["OWN-X", "INST-1", "EXAMEN", "EX-A", "DEP-A", "ACTIVE", "SYS", "2026-01-02", ""], ["OWN-Y", "INST-1", "EXAMEN", "EX-A", "DEP-A", "ACTIVE", "SYS", "2026-01-03", ""]]],
     ["inactive", [["OWN-X", "INST-1", "EXAMEN", "EX-A", "DEP-A", "REVOKED", "SYS", "2026-01-02", ""]]]
   ];
   for (const [label, overrides] of cases) {
