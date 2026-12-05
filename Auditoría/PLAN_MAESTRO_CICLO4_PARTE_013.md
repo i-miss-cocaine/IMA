@@ -154,3 +154,8 @@ F11-TASK05 (confirmaciones de lectura y autorizaciones familiares) se incorporó
 - TASK-156, TASK-213 y F22-TASK06 se consolidaron como un solo ciclo multifirmante bajo TASK-156. Se preserva conflicto de prioridad: P0 en TASK-156 frente a P1 en TASK-213/F22-TASK06.
 - TASK-156 (orquestación), TASK-148 (integridad criptográfica), TASK-040 (certificado) y TASK-041 (proveedor PSC) son capas complementarias; no fusionarlas entre sí.
 - Las fichas y aliases quedaron en partes 028–030. Evidencia de cierre de certificado/PSC/multifirmante permanece pendiente.
+
+
+### Secretaría — OCR documental
+
+TASK-335/TASK-353/TASK-393 se consolidaron bajo TASK-353 (motor OCR con revisión humana, extracción configurable e indexación); se preserva discrepancia de prioridad P1/P2. TASK-448 se mantiene independiente como asistente del editor PDF que detecta páginas rasterizadas y sugiere campos overlay; consume OCR, pero no reemplaza el motor. Fichas en parte 031.
