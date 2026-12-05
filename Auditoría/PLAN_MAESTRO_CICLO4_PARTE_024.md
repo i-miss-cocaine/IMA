@@ -6,15 +6,15 @@
 ## Decisión de identidad y relaciones
 - TASK-007 y F17-TASK01 describen el mismo entregable de salario contractual dinámico; se conserva TASK-007 y F17-TASK01 queda como alias.
 - TASK-008 y F17-TASK02 describen el mismo entregable de integración de novedades aprobadas; se conserva TASK-008 y F17-TASK02 queda como alias. La discrepancia de recargos señalada por auditoría permanece abierta.
-- F17-TASK06 es una tarea distinta de amortización mensual de préstamos/anticipos. No se fusiona con TASK-011: TASK-011 trata anticipos específicos de 13º/14º mes, mientras F17-TASK06 trata cuotas ordinarias mensuales. Relación: RELATED_TO TASK-011; mantenerla separada.
+- F17-TASK06 y TASK-174 describen el mismo entregable de amortización mensual de préstamos/anticipos; se conserva TASK-174 como ID canónico provisional y F17-TASK06 como alias. TASK-174 no se fusiona con TASK-011: TASK-011 trata anticipos específicos de 13º/14º mes, mientras TASK-174 trata cuotas ordinarias mensuales. Relación: RELATED_TO TASK-011.
 
 | ID canónico provisional | Alias | Relación | Plan Maestro histórico |
 |---|---|---|---|
 | TASK-007 | F17-TASK01 | Mismo entregable, ampliado por AUD-NG-019 | Parte 012 / parte 013 |
 | TASK-008 | F17-TASK02 | Mismo entregable, ampliado por AUD-NG-020 y discrepancia de recargos | Parte 012 / parte 004; referencias de seguimiento en partes 027 y 029 |
-| F17-TASK06 | — | Independiente; RELATED_TO TASK-011 | Parte 013 |
+| TASK-174 | F17-TASK06 | Mismo entregable; TASK-174 es la ficha canónica ampliada | Partes 013 y 017; avance histórico C1.703 en parte 057 |
 
-**Fuentes:** `pendientes/Contabilidad/Pendientes_legacy/Parte_004.md` (TASK-007/008, blob `46930e3d466cc145c83bc508863d471079529061`); `pendientes/Dirección/Pendientes_legacy/Parte_001.md` (F17-TASK01/02, blob `a8a6f1677a22b872c195745a3c1a151a8c092b1c`); `pendientes/Dirección/Pendientes_legacy/Parte_010.md` (F17-TASK06, blob `26a52168e9914bed84a3e6f90d8455a14632121f`). Las claves se cotejaron contra las 71 partes históricas del Plan Maestro.
+**Fuentes:** `pendientes/Contabilidad/Pendientes_legacy/Parte_004.md` (TASK-007/008, blob `46930e3d466cc145c83bc508863d471079529061`); `pendientes/Dirección/Pendientes_legacy/Parte_001.md` (F17-TASK01/02, blob `a8a6f1677a22b872c195745a3c1a151a8c092b1c`); `pendientes/Contabilidad/Pendientes_legacy/Parte_014.md` (TASK-174, blob `88ffde5492a3227fe76d6499efa3461117a99bfe`) y continuación en `Parte_015.md` (blob `57f01a7dfdc2097535725227ccec9d1d32a49a0c`); `pendientes/Dirección/Pendientes_legacy/Parte_010.md` (F17-TASK06, blob `26a52168e9914bed84a3e6f90d8455a14632121f`). Las claves se cotejaron contra las 71 partes históricas del Plan Maestro.
 
 ---
 
@@ -77,22 +77,39 @@ F17-TASK02 agrega AUD-NG-020: incapacidades aprobadas podían marcarse procesada
 
 ---
 
-## F17-TASK06 — Amortización mensual de préstamos y anticipos
-**ID independiente:** F17-TASK06 · **Prioridad:** P1 · **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN  
-**Área/módulo:** Nómina / Cuentas por cobrar a empleados  
-**Componentes:** `backend/accounting-service/Code.gs`, `calculatePayrollPeriod`, `updatePayrollPeriodStatus`, `AnticiposPrestamosEmpleado`, `PlanillasNomenclatura`.
+## TASK-174 — Amortización mensual de anticipos y préstamos
+**ID canónico provisional:** TASK-174 · **Alias:** F17-TASK06  
+**Área/módulo:** Contabilidad / Nómina / Cuentas por cobrar a empleados  
+**Prioridad:** P1 · **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN  
+**Componentes:** `backend/accounting-service/Code.gs`, `requestEmployeeLoanAdvance`, `approveEmployeeLoanAdvance`, `getLoanAmortizationSchedule`, `calculatePayrollPeriod`, `updatePayrollPeriodStatus`, `AnticiposPrestamosEmpleado`, `PlanillasNomenclatura`.
 
-### Requisitos y criterios preservados
-- Incluir en `otrasDeducciones` únicamente cuotas mensuales aprobadas/vigentes de préstamos y anticipos ordinarios.
-- Al cerrar la planilla, actualizar saldo pendiente y cuotas pagadas de forma atómica e idempotente.
-- Distinguir préstamos ordinarios de anticipos específicos de aguinaldo/14º mes; estos últimos se coordinan con TASK-011, no se duplican.
-- Cada cuota se aplica una vez por planilla; rectificación/reapertura no duplica movimientos; recibo refleja la deducción.
-- Dependencias/riesgos: autorización del préstamo, calendario de cuotas, cierre/rectificación e idempotencia.
-- Evidencia de cierre: pendiente. La evidencia de anticipos de 13º/14º no demuestra amortización mensual general.
+### Requisitos consolidados
+1. Recuperar obligaciones aprobadas/vigentes por empleado e identificar la cuota correspondiente al período de nómina.
+2. Incorporar la cuota automáticamente en `otrasDeducciones`, sin captura manual.
+3. Distinguir anticipos salariales recuperables en una cuota de préstamos institucionales amortizables en N cuotas.
+4. El descuento no puede exceder `SaldoPendiente` ni producir salario neto negativo.
+5. Actualizar saldo y cuotas pagadas únicamente cuando la planilla esté `Cerrada` o `Aprobada`; un cálculo `Calculada` no reduce saldo.
+6. Anulación/reversión debe restituir saldo o registrar reverso compensatorio auditable.
+7. Evitar dos descuentos del mismo préstamo en el mismo período; reintentos/recalculados son idempotentes.
+8. Permitir suspensión, renegociación o liquidación anticipada con autorización documentada.
+9. Distinguir préstamos ordinarios y anticipos específicos de 13º/14º mes. Estos últimos se coordinan con TASK-011; no duplicar la deducción ni fusionar los ciclos.
+10. Dependencias: `AnticiposPrestamosEmpleado`, `PlanillasNomenclatura`, F17-TASK02 (alias de TASK-008), F17-Task07; mantener la procedencia original.
+
+### Criterios de aceptación
+- Cuota aprobada se incorpora automáticamente a nómina.
+- El saldo permanece intacto en estado preliminar `Calculada`.
+- Al cierre, saldo disminuye exactamente por la cuota y actualiza cuotas restantes.
+- La última cuota deja saldo 0.00 y estado `Liquidado`.
+- Reintentar/recalcular no duplica descuentos.
+- Anular planilla restituye saldo con auditoría inmutable.
+- Cuotas aprobadas/vigentes se aplican una vez por planilla; el recibo refleja la deducción.
+
+### Evidencia histórica del alias F17-TASK06
+La fuente F17-TASK06 declara pendiente el cierre; la evidencia de anticipos de 13º/14º no demuestra amortización mensual general. El Plan Maestro histórico registra C1.703 para TASK-174 como implementación y contratos CI completados, con pruebas de entorno beta pendientes. Ese cierre histórico no acredita el alcance ampliado de F17-TASK06 ni cierra Ciclo 4; revalidar atomicidad, idempotencia, anulación, límites de saldo y autorización.
 
 ## Restricciones de consolidación
 - F17-TASK01 y F17-TASK02 se conservan como aliases históricos de TASK-007 y TASK-008.
-- F17-TASK06 conserva su ID independiente; la relación con TASK-011 es de coordinación funcional, no de duplicación.
+- F17-TASK06 se conserva como alias de TASK-174; TASK-174 mantiene relación RELATED_TO TASK-011 por la coordinación de anticipos extraordinarios, sin fusionar ambos ciclos.
 - Las tres fichas permanecen pendientes de revalidación Ciclo 4. No se eliminaron fuentes ni se heredaron cierres históricos.
 - Los parámetros y recargos legales requieren verificación oficial vigente.
 - No se modificó código en esta consolidación documental.
