@@ -188,7 +188,7 @@ Se prohíben auditorías repetidas y registros sin implementación. Solo se perm
 - **Estado Ciclo 4:** ninguna tarea hereda marcada como completada. Todas se revalidan antes de cierre; los checks anteriores quedan como historia y no como aceptación vigente.
 
 ## Avance
-- NDASC 1.10 actualizada con el flujo entender → investigar → auditoría única → plan → implementar → verificar → cerrar → siguiente tarea automática.
+- NDASC 1.11 actualizada con el flujo entender → investigar → auditoría única → plan → implementar → verificar → cerrar → siguiente tarea automática.
 - Investigación comparativa base académica/contable creada en docs/research/PLATAFORMAS_REFERENCIA_FUNCIONAL.md.
 - Migración total, deduplicación, normalización de tareas y retiro de archivos de auditoría: PENDIENTES; no se declara cierre ni borrado antes de reconciliar.
 
