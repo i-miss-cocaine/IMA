@@ -24,10 +24,10 @@
 - Añadido tests/e2e/user-document-delivery-effects.e2e.test.js: registro, idempotencia, retry, snapshot modificado, revocación idempotente, carrera revoke-vs-dispatch y denegaciones de consentimiento/scope/permiso.
 - Primera ejecución 47467190160 falló por mocks incompletos de idempotencia en doPost; el harness se corrigió agregando getIdempotencyPayloadSignature/saveIdempotentResult/clearIdempotencyReservation_.
 - Commit del harness corregido: 5da63f11533740b79f1490f46040b04925c1a0e4.
-- **Estado de CI:** pendiente de resultado de Actions 47467262567. No declarar PASS hasta revisar el resultado final.
+- Actions 47467262567: **1,513/1,513 PASS**, incluyendo los siete casos E2E; sintaxis y diff-check PASS.
+- Se añadieron dos contratos más para email cambiado y enlace expirado. Actions 47467387490: **1,515/1,515 PASS**, 0 fallos; git diff --check, 16 pasos node --check y suite contracts/E2E PASS.
 
 ## Pendiente de cierre C4-002
-- Corregir cualquier fallo del nuevo E2E.
-- Añadir pruebas adicionales de consentimiento cambiado durante reintento y de despacho con estado no reintentable si el resultado de CI revela brechas.
-- Ejecutar regresión completa; verificar diff; crear checkpoint y commit de cierre.
+- Revisar el diff final y añadir casos de despacho con estado no reintentable si la inspección del código revela una brecha adicional.
+- Ejecutar regresión completa tras cualquier cambio; crear checkpoint y commit de cierre.
 - Apps Script real, Sheets/Drive, MailApp y beta institucional siguen NOT RUN; deben quedar como limitación explícita, no como PASS.
