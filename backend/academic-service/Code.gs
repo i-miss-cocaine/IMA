@@ -14275,7 +14275,7 @@ function authorizeAcademicDepartmentReferenceRead_(request,resourceType,resource
   try{audit=appendLocalDepartmentReferenceAuditEvent_(ss,"ACADEMIC","authorizeDepartmentReferenceRead",decision.authorized?"DEPARTMENT_REFERENCE_READ_ALLOWED":"DEPARTMENT_REFERENCE_READ_DENIED",decision.authorized?"Referencia autorizada localmente; el consumidor debe aplicar RBAC estándar.":"Referencia denegada localmente.",decision.auditEvent,role);}
   catch(error){return{status:"error",authorized:false,code:"DEPARTMENT_REFERENCE_AUDIT_PERSIST_FAILED"};}
   if(!decision.authorized)return{status:"error",authorized:false,code:decision.code,auditEventId:audit.id};
-  return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice()};
+  return{status:"success",authorized:true,code:decision.code,auditEventId:audit.id,grantId:String(decision.auditEvent.grantId||""),requiresStandardAuthorization:true,approvedFields:fields.slice(),approvedDocumentIds:documents.slice(),_verifiedActor:actor};
 
   }finally{try{lock.releaseLock();}catch(_){}}
 }
@@ -19311,7 +19311,7 @@ function getStudentDocuments(payload) {
     if (referenceDocuments.some(function(document) { return !document; })) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", message: "No existen documentos disponibles dentro del ámbito autorizado." };
     }
-    const referenceActor = getVerifiedAcademicIdentity_(request);
+    const referenceActor = referenceAccess._verifiedActor;
     if (!referenceActor || referenceActor.authorized !== true) return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
     const referencePermissions = referenceDocuments.map(function(document) {
       const sourceRow = candidatesForReference.find(function(item) {
