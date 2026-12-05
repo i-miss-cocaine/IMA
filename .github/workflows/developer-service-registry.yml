@@ -30,6 +30,7 @@ on:
       - "js/admission-department-routing-admin.js"
       - "js/teacher.js"
       - "tests/contracts/**"
+      - "tests/e2e/**"
       - ".github/workflows/developer-service-registry.yml"
       - "tests/contracts/academic-student-document-secure-stream.contract.test.js"
       - "tests/contracts/academic-student-file-read-scope.contract.test.js"
@@ -91,4 +92,4 @@ jobs:
       - run: node --check < js/secretary.js
       - run: node --check < js/admission-department-routing-admin.js
       - run: node --check < js/teacher.js
-      - run: node --test tests/contracts/*.test.js
+      - run: node --test tests/contracts/*.test.js tests/e2e/*.test.js
