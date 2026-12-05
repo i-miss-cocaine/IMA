@@ -73,3 +73,11 @@ Este archivo es un shard activo del registro de tareas. El registro histórico `
 - GitHub Actions 47454973120: suite Node contracts, 16 node --check y diff-check SUCCESS; 4 pruebas focalizadas V8 PASS.
 - Beta real Apps Script/Sheets: NOT RUN.
 - **Siguiente:** auditar autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y criterios restantes de TASK-153. TASK-153 permanece ABIERTA.
+
+
+### Cierre C3.079 — TASK-153 / F41-08
+- ACCOUNTING y ACADEMIC reutilizan Spreadsheet ya abierto y contexto verificado; no se agregan locks ni consultas interservicio.
+- ACADEMIC recibe actor/scope cacheados y evalúa permiso dinámico una vez; ACCOUNTING conserva lock heredado y ownership-derived departmentId.
+- GitHub Actions 47456130183: 1,438/1,438 contratos PASS; 16 node --check PASS; git diff-check PASS.
+- Beta real Apps Script/Sheets/Drive: NOT RUN.
+- **Siguiente:** matriz de aceptación de los seis criterios y pruebas E2E integradas por servicio/flujo. TASK-153 permanece ABIERTA.

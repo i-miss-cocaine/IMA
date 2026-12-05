@@ -125,3 +125,32 @@ TASK-153 / F41-08 — revalidación idempotente de admisiones bajo ScriptLock. A
 
 ## 4. Estado y continuidad
 C3.078 CERRADO. TASK-153 global sigue ABIERTA. Siguiente: auditar autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y continuar criterios pendientes.
+
+
+# Checkpoint C3.079 — IMA-ITER-20261204-072
+
+**Fecha:** 2026-12-04  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `7be9fcf0ce1139e96e37db1bfedca9ca63c28d59`  
+**HEAD de implementación:** `1853fc4eb083ad74b4aa89a21626df1070a390ca`  
+**HEAD de verificación:** `33946754659361769386314472ac0133ffd4b179`
+
+## 1. Unidad ejecutada
+TASK-153 / F41-08 — reutilización del contexto en referencias documentales ACCOUNTING/ACADEMIC. Auditoría: `Auditoría/AUDITORIA_TASK-153_F41-08_REFERENCIAS_METADATA_C3.079.md`. Plan: `Auditoría/PLAN_TASK-153_F41-08_REFERENCIAS_METADATA_C3.079.md`.
+
+## 2. Implementación
+- Ambos helpers reutilizan el objeto Spreadsheet abierto por el consumidor.
+- ACCOUNTING conserva lock heredado, actor/scope verificados y permiso único; el resultado interno incluye actor y departamento de ownership.
+- ACADEMIC recibe actor/scope cacheados desde el request, conserva fallback local para llamadas independientes y consulta el permiso dinámico una sola vez.
+- Los actores internos no se incluyen en DTO públicos; grants, allowlists, revocación, expiración y política fail-closed permanecen intactos.
+- Commit funcional: `1853fc4eb083ad74b4aa89a21626df1070a390ca`.
+
+## 3. Pruebas
+- PASS: GitHub Actions `47456130183`; Node contracts: 1,438 PASS / 0 FAIL.
+- PASS: 16 `node --check`.
+- PASS: `git diff --check HEAD^ HEAD`.
+- PASS: 8 verificaciones focalizadas V8 y contratos negativos de referencia local.
+- NOT RUN: beta real Apps Script/Sheets/Drive.
+
+## 4. Estado y continuidad
+C3.079 CERRADO. TASK-153 global sigue ABIERTA. Siguiente: matriz de aceptación transversal y pruebas E2E integradas de aislamiento por servicio/flujo.

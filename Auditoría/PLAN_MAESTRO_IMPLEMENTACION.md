@@ -126,3 +126,12 @@ Las partes son fragmentos contiguos y ordenados del archivo previo. No se han re
 - Beta real Apps Script/Sheets NOT RUN.
 - C3.078 CERRADO; TASK-153 global continúa ABIERTA.
 - Siguiente: autorización local de referencias metadata ACCOUNTING/ACADEMIC conforme NDASC 1.6 §17.8 y restantes criterios.
+
+
+## Avance TASK-153 / F41-08 — C3.079
+- ACCOUNTING/ACADEMIC reutilizan Spreadsheet abierto, actor y scope; no hay autorización interservicio ni lock adicional.
+- ACADEMIC evalúa permiso dinámico una sola vez; ACCOUNTING conserva lock heredado y devuelve departmentId desde ownership local.
+- GitHub Actions 47456130183: 1,438 contratos PASS; 16 node --check y diff-check PASS.
+- Beta real Apps Script/Sheets/Drive NOT RUN.
+- C3.079 CERRADO; TASK-153 global permanece ABIERTA.
+- Siguiente: matriz de seis criterios y pruebas E2E integradas de aislamiento por servicio/flujo.
