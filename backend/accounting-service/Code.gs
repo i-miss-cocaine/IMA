@@ -6026,14 +6026,6 @@ function getEmployeeDocumentFile(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "LOCK_TIMEOUT" };
   try {
-    var verifiedActor = revalidateAccountingIdentityAfterLock_(input, actor);
-    if (!verifiedActor || verifiedActor.authorized !== true) {
-      return { status: "error", code: verifiedActor && verifiedActor.code || "VERIFIED_IDENTITY_CHANGED" };
-    }
-    var lockedPermission = validateRolePermission(verifiedActor, "getEmployeeDocumentFile", input);
-    if (!lockedPermission || lockedPermission.authorized !== true) {
-      return { status: "error", code: lockedPermission && lockedPermission.code || "ROLE_PERMISSION_DENIED" };
-    }
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var documentSheet = ss.getSheetByName("DocumentosLaborales");
     var employeeSheet = ss.getSheetByName("ExpedientesLaborales");
@@ -6058,11 +6050,11 @@ function getEmployeeDocumentFile(payload) {
     var documentRow = matches[0];
     var expedienteId = String(documentRow[documentIndex.ExpedienteID] || "").trim();
     if (!expedienteId) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-    var role = String(verifiedActor.role || "").trim().toLowerCase();
+    var role = String(actor.role || "").trim().toLowerCase();
     var isSelfRole = role === "empleado" || role === "profesor";
     var scope = null, ownershipSnapshot = null;
     if (!isSelfRole) {
-      scope = getVerifiedAccountingDepartmentScope_(input, ss, verifiedActor);
+      scope = getVerifiedAccountingDepartmentScope_(input, ss, actor);
       if (!scope || scope.valid !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
       var ownershipSheet = ss.getSheetByName("ResourceOwnership");
       ownershipSnapshot = {
@@ -6072,11 +6064,11 @@ function getEmployeeDocumentFile(payload) {
     }
     var employeeSnapshot = { values: employeeValues, expedienteIndex: expedienteIndex, userIndex: userIndex };
     var access = assertEmployeeExpedienteScopeAccess_(
-      input, ss, expedienteId, verifiedActor, scope, employeeSnapshot, ownershipSnapshot
+      input, ss, expedienteId, actor, scope, employeeSnapshot, ownershipSnapshot
     );
     if (!access || access.authorized !== true) {
       logDocumentPermissionDenial_(ss, {
-        service:"ACCOUNTING", institutionId:verifiedActor.institutionId, userId:verifiedActor.userId, role:verifiedActor.role, actor:verifiedActor, payload:input,
+        service:"ACCOUNTING", institutionId:actor.institutionId, userId:actor.userId, role:actor.role, actor:actor, payload:input,
         documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
         sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
         departmentId:String(scope && scope.departmentId || input.departmentId || "*"),
@@ -6085,7 +6077,7 @@ function getEmployeeDocumentFile(payload) {
       return { status: "error", code: "RESOURCE_NOT_FOUND" };
     }
     var documentPermission = assertDocumentOperationPermission_(ss, {
-      institutionId:verifiedActor.institutionId, service:"ACCOUNTING", userId:verifiedActor.userId, role:verifiedActor.role, legacyAction:"getEmployeeDocumentFile", payload:input, actor:verifiedActor,
+      institutionId:actor.institutionId, service:"ACCOUNTING", userId:actor.userId, role:actor.role, legacyAction:"getEmployeeDocumentFile", payload:input, actor:actor,
       documentId:documentId, category:String(documentRow[documentIndex.CategoriaDoc] || "*"),
       sensitivity:documentIndex.Sensibilidad === undefined ? "*" : String(documentRow[documentIndex.Sensibilidad] || "*"),
       departmentId:String(access.departmentId || access.resourceDepartmentId || (scope && scope.departmentId) || "*"),
@@ -6104,7 +6096,7 @@ function getEmployeeDocumentFile(payload) {
     var expectedSize = documentIndex.SizeBytes === undefined ? "" : documentRow[documentIndex.SizeBytes];
     var expectedMime = documentIndex.MimeType === undefined ? "" : documentRow[documentIndex.MimeType];
     var verified = verifyAccountingDocumentIntegritySha256_(
-      fileId, expectedHash, expectedSize, expectedMime, documentId, "getEmployeeDocumentFile", verifiedActor
+      fileId, expectedHash, expectedSize, expectedMime, documentId, "getEmployeeDocumentFile", actor
     );
     if (!verified || verified.status !== "success") return { status: "error", code: verified && verified.code || "DOCUMENT_INTEGRITY_CHECK_FAILED" };
     return {
@@ -14509,14 +14501,7 @@ function getPayrollReceiptPDFFile(payload){
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {status:"error",code:"LOCK_TIMEOUT",message:"Archivo no disponible."};
   try{
-    try{delete p.__imaVerifiedAccountingIdentity;}catch(_){}
-    const lockedActor=getVerifiedAccountingIdentity_(p);
-    if(!lockedActor||lockedActor.authorized!==true||String(lockedActor.userId||"")!==String(actor.userId||"")||
-       String(lockedActor.role||"")!==String(actor.role||"")||String(lockedActor.institutionId||"")!==String(actor.institutionId||""))
-      return {status:"error",code:"VERIFIED_IDENTITY_CHANGED",message:"Acceso denegado."};
-    const lockedPermission=validateRolePermission(lockedActor,"getPayrollReceiptPDFFile",p);
-    if(!lockedPermission||lockedPermission.authorized!==true)return {status:"error",code:"ROLE_PERMISSION_DENIED",message:"Acceso denegado."};
-    return getPayrollReceiptPDFFileLocked_(p,lockedActor,boletaId);
+    return getPayrollReceiptPDFFileLocked_(p,actor,boletaId);
   }finally{lock.releaseLock();}
 }
 
