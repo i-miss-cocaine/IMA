@@ -94,3 +94,12 @@ Cada tarea final tendrá: ID canónico/aliases; título; área/módulo; objetivo
 
 ### Corrección posterior — TASK-174 / F17-TASK06
 El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que cubre la misma amortización mensual de anticipos/préstamos que F17-TASK06. Se consolidó en parte 024 con TASK-174 como ID canónico provisional y F17-TASK06 como alias. El mapa histórico se verificó: F17-TASK06 en parte 013, TASK-174 en parte 017 y evidencia C1.703 en parte 057. El cierre C1.703 reportó pruebas beta pendientes y no cierra el alcance ampliado en Ciclo 4.
+
+
+## Reconciliación adicional — AUD-NG-140 / REQ-EXP-014
+
+- Se identificó AUD-NG-140 en el backlog de Dirección (Parte_023) y en el mapa histórico del Plan Maestro (parte 004); sus avances C1.672–C1.677 constan en partes históricas 054–055.
+- Clasificación: subrequisito de seguridad de TASK-153 (autoservicio, asistencia y recibos de nómina con identidad verificada), no duplicado de TASK-007/008 ni de TASK-174.
+- Se incorporó a la matriz oficial TASK-153 en la parte activa 012, conservando identidad verificada, ownership, aislamiento, PDF privado y pruebas IDOR/XSS.
+- C1.672–C1.677 aportan evidencia histórica de código/CI, pero navegador real y Apps Script/Sheets/Drive desplegados permanecen NOT RUN; BETA-FUNC-050/051 pendientes beta. TASK-153 no se declara cerrado.
+- Se escanearon los 36 segmentos del backlog de Dirección para temas de nómina/asistencia y los 30 segmentos de Contabilidad para préstamos/amortización; se identificaron relaciones y se evitaron fusiones de entregables distintos.
