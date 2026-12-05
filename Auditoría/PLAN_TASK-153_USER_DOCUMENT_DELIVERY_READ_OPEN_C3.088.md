@@ -47,3 +47,12 @@ registerDepartmentalDocumentDelivery, retryDepartmentalDocumentDelivery, revokeD
 - E2E por doPost cubre los casos positivos/negativos definidos y pasa.
 - Sin regresiones en contratos de revalidación de registro/retry/revoke/dispatch.
 - Checkpoint C3.088 creado con commit propio; siguiente tarea C3.089.
+
+
+## Resultado y cierre C3.088
+- Esquema DOCUMENT_DELIVERY_HEADERS_ declarado y verificado contra todos los map.* usados.
+- Outbox y my-outbox reutilizan autorización del router mediante acción canónica; fallback directo sigue protegido.
+- Apertura comprueba PREVIEW_CONTENT antes de leer Drive; lock, privacidad, hash, versión, destinatario, expiración, idempotencia e historial conservados.
+- GitHub Actions Developer Service Registry 47463707586: 1,499 PASS / 0 FAIL; 16 node --check y git diff --check PASS.
+- CLI local, Apps Script/Drive/Sheets reales y beta: NOT RUN.
+- Siguiente tarea elegible C3.089: USER departmental delivery con efectos externos — register, retry, revoke y dispatch; preservar revalidaciones post-lock y controles antes/después de notificaciones.

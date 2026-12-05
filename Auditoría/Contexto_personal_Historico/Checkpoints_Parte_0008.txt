@@ -98,3 +98,36 @@ TASK-153 criterio 5 — USER adjuntos administrativos, registro de firma y solic
 
 ## 4. Estado y continuidad
 C3.087 CERRADO para USER attachments/signature. TASK-153 criterio 5 permanece PARCIAL por USER departmental delivery E2E pendiente. Siguiente tarea elegible: C3.088 — USER departmental document delivery por doPost (registro, outbox, apertura, reintento y revocación).
+
+
+# Checkpoint C3.088 — IMA-ITER-20261205-008
+
+**Fecha:** 2026-12-05  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1  
+**HEAD de entrada:** 51caad21dc10eba5e1784050811cdca255d0a6a0  
+**HEAD de verificación de implementación:** 193f84cab8e52c2192b1a38615da0142b7db17bb  
+**Commits:** f0addbc27ac6f22eab37a2a96f7317fce27c65c2 (auditoría/plan), bb8d9806919115cd7b16ca3b8e6027385841d84b (esquema/RBAC/orden de autorización), 193f84cab8e52c2192b1a38615da0142b7db17bb (E2E).
+**Auditoría:** Auditoría/AUDITORIA_TASK-153_USER_DOCUMENT_DELIVERY_READ_OPEN_C3.088.md  
+**Plan:** Auditoría/PLAN_TASK-153_USER_DOCUMENT_DELIVERY_READ_OPEN_C3.088.md
+
+## 1. Tarea ejecutada
+TASK-153 criterio 5 — USER departmental document delivery: consultas de outbox y apertura autenticada por destinatario.
+
+## 2. Implementación
+- Declarado DOCUMENT_DELIVERY_HEADERS_ con 33 campos y cobertura de todos los map.* usados por el módulo.
+- getDocumentDeliverySenderContext_ reutiliza la autorización de doPost con comparación de acción canónica; fallback directo sigue validando.
+- openDepartmentalDocumentDelivery comprueba PREVIEW_CONTENT antes de obtener el snapshot de Drive. Denegación documental no lee Drive.
+- Se conservan ScriptLock, ownership por destinatario, institución, estado/expiración, despacho aceptado, privacidad, hash, versión, unicidad, idempotencia e historial.
+- E2E nuevo: tests/e2e/user-document-delivery-read-open.e2e.test.js.
+
+## 3. Verificaciones
+- PASS: GitHub Actions Developer Service Registry 47463707586, SHA 193f84cab8e52c2192b1a38615da0142b7db17bb.
+- PASS: 1,499 tests / 0 fail.
+- PASS: 16/16 node --check y git diff --check HEAD^ HEAD.
+- Node CLI local: NOT RUN; CI remoto Node.js 24.22.3.
+- Apps Script/Sheets/Drive reales, navegador y beta: NOT RUN.
+- No se observó otro workflow activado para este commit.
+
+## 4. Estado y continuidad
+C3.088 CERRADO para outbox y apertura USER. TASK-153 criterio 5 permanece PARCIAL por register/retry/revoke/dispatch USER pendientes. Siguiente tarea elegible: C3.089 — USER departmental delivery con efectos externos, manteniendo revalidaciones post-lock y controles de notificación.

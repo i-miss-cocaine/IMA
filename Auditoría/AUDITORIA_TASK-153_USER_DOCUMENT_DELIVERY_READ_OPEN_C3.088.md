@@ -51,3 +51,15 @@ Existe contrato unitario para permisos del remitente y revalidación de acciones
 - No se dispone de ejecución contra la hoja real de producción; una hoja existente con encabezados diferentes debe fallar cerrado y requerirá migración planificada, no adaptación silenciosa.
 - Los adaptadores de sesión/RBAC y permisos documentales del E2E serán deterministas; las funciones de router, filtro, ownership por destinatario, snapshot, hash, privacidad, lock y escritura de apertura se ejecutarán desde el código productivo.
 - No se ejecutará despliegue ni escritura en Apps Script real.
+
+
+## Resultado C3.088
+- Se declaró DOCUMENT_DELIVERY_HEADERS_ en backend/user-service/Code.gs con los 33 campos consumidos por el módulo. La prueba E2E carga la declaración productiva y verifica que cubre todos los campos map.* usados en el módulo, sin encabezados duplicados.
+- getDocumentDeliverySenderContext_ canoniza el marcador __imaRouteAuthorizedAction mediante DOCUMENT_PERMISSION_LEGACY_PERMISSION_ACTION_MAP_. getDepartmentalOutbox y getMyDepartmentalOutbox reutilizan el preflight de doPost; llamadas directas sin marcador conservan validateRolePermission. El marcador del cliente se elimina al entrar al router.
+- openDepartmentalDocumentDelivery ejecuta PREVIEW_CONTENT antes de getIssuedDocumentSnapshot_; una denegación documental no lee Drive. Se conservan ScriptLock, destinatario/institución, estado/expiración del enlace, despacho aceptado, unicidad de entrega/documento, archivo privado, SHA-256, versión, idempotencia y evento.
+- E2E por doPost cubre outbox por institución/departamento, my-outbox por remitente, permiso canónico, marcador falsificado, fallback directo, apertura, destinatario incorrecto, enlace revocado/expirado, permiso denegado antes de Drive, archivo público, hash/version, IDs ambiguos, idempotencia y timeout de lock.
+- PASS: GitHub Actions Developer Service Registry 47463707586, SHA 193f84cab8e52c2192b1a38615da0142b7db17bb.
+- PASS: 1,499 tests / 0 fail; 16/16 node --check; git diff --check HEAD^ HEAD.
+- Solo se activó Developer Service Registry para este commit; no se observó ejecución de otro workflow.
+- Node CLI local: NOT RUN; suite remota en GitHub Actions Node.js 24.22.3. Apps Script/Drive/Sheets reales, navegador y beta: NOT RUN.
+- C3.088 CERRADO para outbox y apertura USER. TASK-153 criterio 5 permanece PARCIAL: registro, retry, revoke y dispatch USER pendientes para C3.089.

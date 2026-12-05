@@ -10,7 +10,7 @@
 | 2. Endpoints directos aplican las restricciones de la UI | role-scope-consumers; session-context-reuse; guards específicos por servicio | USER, ACADEMIC, TASK y EXAM rechazan antes de dispatch; ACCOUNTING propaga RESOURCE_SCOPE_DENIED desde el handler | E2E endpoint PASS al validar CI |
 | 3. Búsquedas/listados no revelan recursos no autorizados | academic-admission-list-scope; user-directory-department-scope; user-global-omnibox-search-scope; task-service-delegated-student-scope; exam-grade-distribution-student-ownership; accounting-operational-read-scope | No se simula todavía el dataset completo a través de todos los routers | Contrato PASS; E2E pendiente |
 | 4. Referencias compartidas solo exponen metadata autorizada y revocación inmediata | department-reference-local-authorization; department-reference-local-management (USER legacy aislado) | C3.081 ejecuta grant→read metadata→revoke→read denegada en ACADEMIC/ACCOUNTING; incluye política estricta, campo y documento fuera de allowlist | E2E local PASS; USER interservicio excluido por NDASC 1.8 §17.8; beta NOT RUN |
-| 5. Descarga, firma y exportación respetan el ámbito | academic-student-document-secure-stream; accounting-employee-document-download; accounting-payroll-receipt-download; user-document-delivery-permission; user-signature-document-ownership; task141-document-access-hardening | C3.084 TASK preview PASS; C3.085 ACADEMIC stream PASS; C3.086 ACCOUNTING downloads PASS; C3.087 USER attachments/signature PASS por doPost | TASK + ACADEMIC + ACCOUNTING + USER attachments/signature E2E PASS; USER departmental delivery E2E pendiente |
+| 5. Descarga, firma y exportación respetan el ámbito | academic-student-document-secure-stream; accounting-employee-document-download; accounting-payroll-receipt-download; user-document-delivery-permission; user-signature-document-ownership; task141-document-access-hardening | C3.084 TASK preview PASS; C3.085 ACADEMIC stream PASS; C3.086 ACCOUNTING downloads PASS; C3.087 USER attachments/signature PASS; C3.088 USER outbox/open PASS | TASK + ACADEMIC + ACCOUNTING + USER attachments/signature/outbox/open E2E PASS; USER register/retry/revoke/dispatch E2E pendiente |
 | 6. Roles globales funcionan solo por permisos explícitos | role-scope-consumers; exam-resource-ownership-scope; user-global-audit-scope; user-global-leaderboard-scope; user-global-omnibox-search-scope | C3.080 prueba el gate de rol, no la matriz positiva completa de roles globales | Contrato PASS; E2E positivo pendiente |
 
 ## Alcance E2E de C3.080
@@ -34,7 +34,7 @@
 - ACCOUNTING: E2E PASS para documentos laborales y boletas PDF; scope/ownership real, integridad/privacidad y una identidad/permiso por request.
 
 ## Próxima cobertura
-1. USER: departmental document delivery E2E por doPost (registro, outbox, apertura, retry y revoke).
+1. USER: register/retry/revoke/dispatch E2E por doPost, con revalidación post-lock y notificaciones.
 2. Búsquedas/listados/importaciones: datasets completos por routers y filtros departamentales.
 3. Roles globales: casos positivos y negativos por permiso explícito.
 
@@ -45,3 +45,10 @@
 - Firmas: una identidad/permiso por solicitud; scope/ownership, signer, privacidad, versión/hash y lock conservados.
 - GitHub Actions 47462589326: 1,487 PASS / 0 FAIL; 16 node --check y git diff --check PASS.
 - IMA Critical Data Operations 47462589388 falla solo en comparación histórica C3.020 por whitespace preexistente en archivos de auditoría no modificados; el diff del commit actual pasa.
+
+
+## Actualización C3.088
+- USER departmental delivery: outbox y my-outbox por doPost; apertura autenticada por destinatario.
+- Corregido esquema de hoja ausente, RBAC duplicado del helper y orden de autorización antes de Drive.
+- GitHub Actions 47463707586: 1,499 PASS / 0 FAIL; 16 node --check y git diff --check PASS.
+- Registro, retry, revoke y dispatch, incluidas notificaciones y revalidaciones post-lock, permanecen pendientes para C3.089.
