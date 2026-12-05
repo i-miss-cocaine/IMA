@@ -103,3 +103,14 @@ El cotejo completo de los 30 segmentos de Contabilidad encontró TASK-174, que c
 - Se incorporó a la matriz oficial TASK-153 en la parte activa 012, conservando identidad verificada, ownership, aislamiento, PDF privado y pruebas IDOR/XSS.
 - C1.672–C1.677 aportan evidencia histórica de código/CI, pero navegador real y Apps Script/Sheets/Drive desplegados permanecen NOT RUN; BETA-FUNC-050/051 pendientes beta. TASK-153 no se declara cerrado.
 - Se escanearon los 36 segmentos del backlog de Dirección para temas de nómina/asistencia y los 30 segmentos de Contabilidad para préstamos/amortización; se identificaron relaciones y se evitaron fusiones de entregables distintos.
+
+
+## Reconciliación Docente — asistencia, calificaciones y tipo de recurso
+
+- Se revisaron los 23 segmentos del backlog Docente para detectar solapamientos con nómina/asistencia de Contabilidad/Dirección.
+- F10-TASK03/04/06 (modelo, registro masivo y alertas de asistencia), TASK-105/107 (justificaciones), TASK-026/TASK-192 (préstamos de biblioteca) y TASK-263 (migración de asistencia) son alcances relacionados o de dominio distinto; no se fusionan con cálculo de nómina, amortización de préstamos a empleados ni novedades salariales.
+- AUD-NG-122 (ámbito docente de asistencia) y AUD-NG-124 (propiedad/historial de calificaciones) permanecen como requisitos independientes relacionados con aislamiento TASK-153. AUD-NG-150 (separación de guías y tareas evaluables) es un requisito funcional independiente de Task-Service. Se incorporaron al Plan Maestro activo en la parte 025.
+- Mapa histórico: AUD-NG-122/124 en parte histórica 013; AUD-NG-150 en parte 005; AUD-NG-124 también referenciado como alcance separado en parte 061. No se detectaron aliases que justifiquen fusionarlos.
+- AUD-NG-140 se mantiene como subrequisito de TASK-153 en la parte activa 012; no se confunde con estos tres IDs.
+
+**Acumulado provisional:** ocho grupos de mismo entregable/alias; relaciones independientes preservadas (TASK-174/TASK-011, AUD-NG-122/124/TASK-153 y dominios de asistencia/materiales). C4-003 continúa EN EJECUCIÓN; faltan las áreas restantes y la reconciliación global de los 92 IDs.
