@@ -35,3 +35,12 @@ Cerrar la brecha de evidencia E2E para el criterio original de TASK-153 sobre ma
 ## Restricciones
 
 No cambiar esquemas, roles, ownership ni permisos para facilitar tests. No usar mocks para reemplazar funciones productivas de scope/ownership. No introducir llamadas interservicio. Mantener el cambio limitado a TASK/EXAM y sus pruebas requeridas.
+
+
+## Resultado y evidencia
+- Suite ejecutada: `tests/e2e/task-exam-departmental-isolation.e2e.test.js`.
+- TASK/EXAM: pruebas públicas `doPost`, handlers reales, IDs manipulados, aislamiento de departamentos/tenant, ownership ausente/duplicado/inactivo, denegación de staff cruzado y no mutación de filas ajenas.
+- Actions `47459105136` en SHA `ecf109243fcf5300539d3a5ffae9e3631721e9d1`: SUCCESS; 1,454 PASS / 0 FAIL; sintaxis Node y diff-check PASS.
+- No hubo brecha productiva reproducible; backend TASK/EXAM no se modificó. Los fallos previos fueron defectos en las expectativas/fixtures E2E y se corrigieron antes del cierre.
+- Node/CLI local y beta real Apps Script/Sheets/Drive: NOT RUN.
+- C3.082 CERRADO. Siguiente cobertura elegible: descargas, firmas y exportaciones seguras dentro de USER/ACADEMIC/ACCOUNTING/TASK, seguida de búsquedas/listados y roles globales conforme a la matriz.

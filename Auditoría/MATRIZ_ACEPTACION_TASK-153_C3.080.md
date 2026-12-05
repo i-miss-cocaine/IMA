@@ -6,7 +6,7 @@
 
 | Criterio | Contratos de dominio existentes | E2E C3.080 | Estado |
 |---|---|---|---|
-| 1. Manipular IDs no permite leer recursos de otro departamento | ACADEMIC admission/document scope; ACCOUNTING employee ownership/document scope; TASK delegated student scope/task mutation integrity; EXAM resource ownership; USER signature ownership | La entrada pública se prueba por servicio; los guards de dominio siguen en contratos | Contrato PASS; E2E de dominio pendiente |
+| 1. Manipular IDs no permite leer recursos de otro departamento | ACADEMIC admission/document scope; ACCOUNTING employee ownership/document scope; TASK delegated student scope/task mutation integrity; EXAM resource ownership; USER signature ownership | C3.082 E2E por doPost/handlers reales TASK/EXAM: IDs de estudiante falsificados, ownership cruzado/ausente/duplicado/inactivo, cross-tenant, no mutación ajena | E2E TASK/EXAM PASS; ACADEMIC/ACCOUNTING cubiertos en criterios locales; USER signature pendiente |
 | 2. Endpoints directos aplican las restricciones de la UI | role-scope-consumers; session-context-reuse; guards específicos por servicio | USER, ACADEMIC, TASK y EXAM rechazan antes de dispatch; ACCOUNTING propaga RESOURCE_SCOPE_DENIED desde el handler | E2E endpoint PASS al validar CI |
 | 3. Búsquedas/listados no revelan recursos no autorizados | academic-admission-list-scope; user-directory-department-scope; user-global-omnibox-search-scope; task-service-delegated-student-scope; exam-grade-distribution-student-ownership; accounting-operational-read-scope | No se simula todavía el dataset completo a través de todos los routers | Contrato PASS; E2E pendiente |
 | 4. Referencias compartidas solo exponen metadata autorizada y revocación inmediata | department-reference-local-authorization; department-reference-local-management (USER legacy aislado) | C3.081 ejecuta grant→read metadata→revoke→read denegada en ACADEMIC/ACCOUNTING; incluye política estricta, campo y documento fuera de allowlist | E2E local PASS; USER interservicio excluido por NDASC 1.8 §17.8; beta NOT RUN |
@@ -24,8 +24,11 @@
 - ACADEMIC/ACCOUNTING: ciclo local real grant→read→revoke→read denegada PASS en `tests/e2e/department-reference-lifecycle.e2e.test.js`.
 - USER conserva un endpoint heredado de autorización interservicio, pero no se usa como autoridad de los consumidores locales; no reparado ni invocado conforme a NDASC 1.8 §17.8.
 
+## Actualización C3.082
+- TASK/EXAM: `tests/e2e/task-exam-departmental-isolation.e2e.test.js` PASS en GitHub Actions `47459105136`; 1,454 PASS / 0 FAIL. Se probaron IDs falsificados, ownership cross-department/cross-tenant/ausente/duplicado/inactivo y no mutación de tareas ajenas.
+- No se detectó brecha productiva en los flujos cubiertos; la lógica backend TASK/EXAM no cambió.
+
 ## Próxima cobertura
-1. TASK/EXAM: IDs cruzados de estudiante/departamento a través del `doPost` y funciones reales de lectura/mutación.
-2. USER/ACCOUNTING/ACADEMIC: descarga, firma, exportación y no filtrado de bytes, dentro del servicio propietario.
-3. Búsquedas/listados: recorrer datasets completos a través de los routers.
-4. Roles globales: casos positivos y negativos por permiso explícito.
+1. USER/ACCOUNTING/ACADEMIC/TASK: descarga, firma, exportación y no filtrado de bytes, dentro del servicio propietario.
+2. Búsquedas/listados/importaciones: recorrer datasets completos a través de routers con filtros departamentales.
+3. Roles globales: casos positivos y negativos por permiso explícito.

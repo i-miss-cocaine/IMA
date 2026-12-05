@@ -217,3 +217,32 @@ TASK-153 criterio 4 — ciclo local de referencias documentales ACADEMIC/ACCOUNT
 
 ## 4. Estado y continuidad
 C3.081 CERRADO. TASK-153 global permanece ABIERTA. Siguiente: criterio 2 — TASK/EXAM, probar IDs cruzados de estudiante/departamento por `doPost` y funciones reales de lectura/mutación, con negativos y no filtración.
+
+
+# Checkpoint C3.082 — IMA-ITER-20261205-002
+
+**Fecha:** 2026-12-05  
+**Rama:** `NG_beta_0.0.0.1_work`  
+**HEAD de entrada:** `744763c0c8570584728d6593e8dd1048cd78ae98`  
+**HEAD de verificación:** `ecf109243fcf5300539d3a5ffae9e3631721e9d1`  
+**Commit de suite inicial:** `0c6063ecb5586ac5772da12905e40e3aa541e7fc`
+
+## 1. Unidad ejecutada
+TASK-153 criterio 1 — aislamiento de IDs cruzados en TASK y EXAM. Auditoría: `Auditoría/AUDITORIA_TASK-153_TASK_EXAM_E2E_C3.082.md`. Plan: `Auditoría/PLAN_TASK-153_TASK_EXAM_E2E_C3.082.md`.
+
+## 2. Implementación
+- Nueva suite `tests/e2e/task-exam-departmental-isolation.e2e.test.js` usando `doPost` y handlers/helpers productivos.
+- TASK: ID del estudiante falsificado, ownership ajeno/ausente y cross-tenant, personal DEP-A contra estudiante DEP-B, mutaciones update/delete con IDs de otro departamento sin efectos laterales.
+- EXAM: ID del estudiante falsificado, ownership cross-department/cross-tenant/duplicado/inactivo, y personal DEP-A contra estudiante DEP-B.
+- Scope, ownership, filtrado y decisión de autorización de dominio no están stubbeados; solo se fija la frontera de autenticación/permisos y servicios de infraestructura.
+- No se modificó código backend: las funciones productivas cubiertas pasaron las pruebas.
+
+## 3. Pruebas y evidencia
+- PASS: GitHub Actions Developer Service Registry `47459105136`, SHA `ecf109243fcf5300539d3a5ffae9e3631721e9d1`.
+- PASS: Node contracts + E2E, 1,454 PASS / 0 FAIL.
+- PASS: 16 `node --check` y `git diff --check HEAD^ HEAD`.
+- NOT RUN: Node/CLI local.
+- NOT RUN: Apps Script desplegado, Sheets/Drive reales, navegador o datos productivos.
+
+## 4. Estado y continuidad
+C3.082 CERRADO para criterio 1. TASK-153 global permanece ABIERTA. Siguiente: criterio 5 — consultas, búsquedas/listados e importaciones con filtros departamentales por los routers; luego descarga/firma/exportación y roles globales según dependencias de la matriz.
