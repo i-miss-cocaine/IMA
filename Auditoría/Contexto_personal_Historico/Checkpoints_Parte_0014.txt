@@ -1,0 +1,53 @@
+# Checkpoint de continuidad C4-003-P06 — IMA-ITER-20261205-014
+
+**Fecha:** 2026-12-05  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD del checkpoint anterior:** `e1387c8f82d459b96390f5a04ffda46749b1c46e`  
+**HEAD verificado antes de este checkpoint:** `4dc9ffffda70d9e18d02c71affe64058efd5a6a9`  
+**Estado:** EN EJECUCIÓN — checkpoint de progreso, no cierre de C4-003.
+
+## 1. Tarea
+C4-003 — deduplicación semántica y reconciliación global.
+
+## 2. Trabajo realizado desde P05
+- Se incorporó la reconciliación de transporte escolar en parte 038:
+  - TASK-204 solicitudes familiares de cambios temporales/permanentes.
+  - TASK-206 movilidad/accesibilidad y confidencialidad.
+  - TASK-208 inspección preoperacional.
+  - TASK-384 viajes extraordinarios.
+  - TASK-385 planificación anual.
+  Se mantienen independientes y relacionados con TASK-197/199/203/392.
+- Se incorporó el solapamiento parcial F34-TASK01/F10-TASK05 en parte 039:
+  - F34-TASK01 conserva la unificación idempotente de justificaciones USER/ACADEMIC y sincronización con asistencia.
+  - F10-TASK05 conserva el ciclo ampliado de permisos y salidas anticipadas/retiro por adultos autorizados.
+  - Se preservó prioridad P0/P1 y BETA-FUNC-100 pendiente; no se heredó cierre a la extensión.
+- Se actualizó el índice del Plan Maestro para incluir partes 038/039 y se actualizó el registro de continuidad parte 033.
+- No se modificó código ni se retiraron fuentes/IDs.
+
+## 3. Archivos modificados
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_033.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_038.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_039.md` (nuevo)
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0014.txt` (este checkpoint)
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## 4. Verificaciones
+- PASS: rama autorizada y HEAD remoto comprobados.
+- PASS: partes 033/038/039 e índices revisados; archivos por debajo de 20,000 caracteres Unicode.
+- PASS: parte 038 conserva los cinco flujos de transporte por separado.
+- PASS: parte 039 conserva el solapamiento de justificaciones y la extensión de salidas anticipadas.
+- NOT RUN: Node.js/CLI; no hubo cambios de código.
+- NOT RUN: GitHub Actions; no se encontraron ejecuciones push asociadas a los commits documentales.
+- NOT RUN: Apps Script/Sheets/Drive reales y beta.
+- No se declara PASS de pruebas funcionales, sintaxis, lógica o concurrencia.
+
+## 5. Pendientes y riesgos
+- C4-003 sigue abierta: falta reconciliar los 103 segmentos de `pendientes/Otros/Original_legacy`, los 49 segmentos de Secretaría de forma exhaustiva y el cotejo global de 92 IDs únicos/1,530 definiciones.
+- Persisten conflictos de prioridad y estados anotados en P05; TASK-472 conserva contradicción de cierre.
+- No eliminar fuentes ni declarar tareas completadas sin evidencia verificable.
+
+## 6. Siguiente trabajo elegible
+Continuar con `pendientes/Otros/Original_legacy` por lotes pequeños, identificando IDs repetidos, solapamientos y dependencias con las áreas ya reconciliadas. Después completar Secretaría y conciliar los 92 IDs únicos y 1,530 definiciones. C4-004 permanece pendiente.
