@@ -13,7 +13,7 @@ function extractFunction(name) {
  return backend.slice(start, end + 3);
 }
 test("el límite de doPost limpia cualquier identidad interna enviada por el cliente antes de autorizar", () => {
- const clear = backend.indexOf('["__identityVerified", "_verifiedUserId", "_verifiedRole"');
+ const clear = backend.indexOf('["__identityVerified", "__imaRouteAuthorizedAction", "_verifiedUserId"');
  const auth = backend.indexOf("const authCheck = validateRolePermission(action, payload)");
  assert.ok(clear >= 0 && auth > clear);
 });
