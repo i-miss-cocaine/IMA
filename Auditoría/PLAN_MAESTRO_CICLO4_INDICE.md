@@ -56,6 +56,7 @@
 | [Parte 048](PLAN_MAESTRO_CICLO4_PARTE_048.md) | C4-003: TASK-448/F32-TASK10 OCR editor; TASK-323/F35-TASK09 importador; TASK-458/F40-TASK29 watermark |
 | [Parte 049](PLAN_MAESTRO_CICLO4_PARTE_049.md) | C4-003: AUD-NG-013/032/027/034/036/026, TASK-459/460 y relaciones académicas/importación |
 | [Parte 050](PLAN_MAESTRO_CICLO4_PARTE_050.md) | C4-003: cobertura de hallazgos AUD-NG/FASE2/T-UX, partes Otros 081–090 |
+| [Parte 051](PLAN_MAESTRO_CICLO4_PARTE_051.md) | C4-003: TASK-224/F23-TASK13 resiliencia interservicio y relaciones con colas offline/importación/notificaciones |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
