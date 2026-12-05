@@ -16,6 +16,7 @@
 | [Parte 008](PLAN_MAESTRO_CICLO4_PARTE_008.md) | Migración íntegra del registro histórico de tareas derivadas de auditoría, parte 007 |
 | [Parte 009](PLAN_MAESTRO_CICLO4_PARTE_009.md) | Tareas nuevas normalizadas TASK-683–TASK-693 y TASK-696; deduplicación semántica inicial |
 | [Parte 010](PLAN_MAESTRO_CICLO4_PARTE_010.md) | Avance de implementación y pruebas C4-002 / TASK-153 |
+| [Parte 011](PLAN_MAESTRO_CICLO4_PARTE_011.md) | Migración de auditorías C3.081–C3.084 y mapa de 50 informes |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
