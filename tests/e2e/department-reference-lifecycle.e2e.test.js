@@ -137,7 +137,6 @@ function createHarness(service) {
     }) },
     SpreadsheetApp: { openById: () => { state.spreadsheetOpens++; return ss; } },
     Utilities: { getUuid: () => "E2E-GRANT-1" },
-    ss,
     sheets,
     state
   };
