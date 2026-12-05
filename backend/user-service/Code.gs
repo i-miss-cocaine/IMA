@@ -9823,67 +9823,199 @@ function retryFailedEventsQueue(payload) {
 }
 
 // [F10-Task12] [P1] - Optimizar las notificaciones y las comunicaciones escolares
+function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail) {
+  var prefix = "ENTREGA_DOCUMENTAL:";
+  var key = String(deduplicationKey || "");
+  if (key.indexOf(prefix) !== 0) return { status: "success", documentDelivery: false };
+  var deliveryId = key.slice(prefix.length);
+  if (!deliveryId) return { status: "error", code: "DOCUMENT_DELIVERY_ID_INVALID", deliveryId: deliveryId };
+  var read = getDocumentDeliverySheetForRead_(ss);
+  if (read.status !== "success" || !read.sheet) return { status: "error", code: read.code || "DOCUMENT_DELIVERY_NOT_FOUND", deliveryId: deliveryId };
+  var found = findDocumentDeliveryRow_(read.sheet, read.map, deliveryId);
+  if (found.status !== "success") return { status: "error", code: found.code, deliveryId: deliveryId };
+  var row = found.row, map = read.map;
+  if (String(row[map.EstadoEnlace] || "").trim().toUpperCase() !== "ACTIVO") {
+    return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE", deliveryId: deliveryId };
+  }
+  var expiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
+  if (expiry && (!isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) {
+    row[map.EstadoEnlace] = "EXPIRADO";
+    row[map.UltimoError] = "DELIVERY_LINK_EXPIRED";
+    appendDocumentDeliveryEvent_(row, map, "DELIVERY_LINK_EXPIRED", "SYSTEM", "Sistema", {});
+    writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
+    return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: deliveryId };
+  }
+  var recipient = getDocumentDeliveryRecipient_(ss, row[map.DestinatarioUserID]);
+  if (!recipient || recipient.status !== "success") {
+    return { status: "error", code: recipient && recipient.code || "DELIVERY_RECIPIENT_NOT_FOUND", deliveryId: deliveryId };
+  }
+  if (recipient.emailConsent !== true) return { status: "error", code: "EMAIL_CONSENT_REQUIRED", deliveryId: deliveryId };
+  if (String(recipient.email || "").trim().toLowerCase() !== String(targetEmail || "").trim().toLowerCase()) {
+    return { status: "error", code: "DELIVERY_RECIPIENT_EMAIL_CHANGED", deliveryId: deliveryId };
+  }
+  return { status: "success", documentDelivery: true, deliveryId: deliveryId };
+}
+
+function updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, emailState, errorCode) {
+  var prefix = "ENTREGA_DOCUMENTAL:";
+  var key = String(deduplicationKey || "");
+  if (key.indexOf(prefix) !== 0) return { status: "skipped", reason: "NOT_A_DOCUMENT_DELIVERY" };
+  var deliveryId = key.slice(prefix.length);
+  var read = getDocumentDeliverySheetForRead_(ss);
+  if (read.status !== "success" || !read.sheet) return { status: "error", code: read.code || "DOCUMENT_DELIVERY_NOT_FOUND", deliveryId: deliveryId };
+  var found = findDocumentDeliveryRow_(read.sheet, read.map, deliveryId);
+  if (found.status !== "success") return { status: "error", code: found.code, deliveryId: deliveryId };
+  var row = found.row, map = read.map;
+  if (String(row[map.EstadoCorreo] || "") === "ENVIADO") return { status: "success", idempotent: true, deliveryId: deliveryId };
+  row[map.EstadoCorreo] = String(emailState || "ENVIO_CANCELADO");
+  row[map.UltimoError] = String(errorCode || "DOCUMENT_EMAIL_RETRY_BLOCKED");
+  appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_BLOCKED", "SYSTEM", "Sistema", { errorCode: row[map.UltimoError] });
+  writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
+  return { status: "success", deliveryId: deliveryId, estadoCorreo: row[map.EstadoCorreo] };
+}
+
+// [F10-Task12] [P1] - Reintentos de correo con reserva corta y validación del destinatario.
 function retryFailedNotificationsQueue(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  if (!sheet) return { status: "success", retriedCount: 0, resolvedCount: 0 };
+  if (!sheet) return { status: "success", retriedCount: 0, resolvedCount: 0, skippedLocked: 0 };
+  const header = sheet.getRange(1, 1, 1, Math.max(13, sheet.getLastColumn())).getValues()[0];
+  if (!String(header[12] || "").trim()) sheet.getRange(1, 13).setValue("FechaUltimoIntentoCorreo");
   const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", retriedCount: 0, resolvedCount: 0 };
-  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0;
+  if (data.length <= 1) return { status: "success", retriedCount: 0, resolvedCount: 0, skippedLocked: 0 };
+  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, recoveredReservations = 0;
+  const staleReservationMs = 10 * 60 * 1000;
 
   for (let i = 1; i < data.length; i++) {
-    const lock = LockService.getScriptLock();
-    try { lock.waitLock(10000); }
+    let reservation = null;
+    const reserveLock = LockService.getScriptLock();
+    try { reserveLock.waitLock(10000); }
     catch (_) { skippedLocked++; continue; }
     try {
-      const current = sheet.getRange(i + 1, 1, 1, 12).getValues()[0];
+      const current = sheet.getRange(i + 1, 1, 1, 13).getValues()[0];
       const deliveryStatus = String(current[10] || "").trim();
       const targetEmail = String(current[11] || "").trim();
-      if (deliveryStatus !== "Pendiente_Reintento" || !targetEmail) continue;
-      retriedCount++;
-      const notifId = String(current[0] || "");
-      const titulo = String(current[3] || "");
-      const mensaje = String(current[4] || "");
-      try {
-        if (typeof MailApp === "undefined" || !MailApp.sendEmail) throw new Error("MAIL_SERVICE_UNAVAILABLE");
-        const link = /^https:\/\/[^\s"'<>]+$/i.test(String(current[8] || "")) ? String(current[8]) : "";
-        const html = '<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px"><h2>New Generation Christian Academy</h2><h3>' +
-          escapeNotificationHtml_(titulo) + '</h3><p>' + escapeNotificationHtml_(mensaje).replace(/\n/g, "<br>") + '</p>' +
-          (link ? '<p><a href="' + escapeNotificationHtml_(link) + '">Abrir portal institucional</a></p>' : "") +
-          '<p style="font-size:12px;color:#6b7280">Aviso automático. La apertura del correo no constituye acuse formal de recepción documental.</p></div>';
-        MailApp.sendEmail({ to: targetEmail, subject: "[IMA] " + titulo, body: mensaje, htmlBody: html });
-        sheet.getRange(i + 1, 11).setValue("Entregado");
-        var deduplicationKey = String(current[9] || "");
-        if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-          var deliverySync = syncDepartmentalDocumentEmailRetry_(ss, deduplicationKey, notifId);
+      const lastAttempt = current[12] ? new Date(current[12]) : null;
+      const stale = deliveryStatus === "Enviando_Correo" &&
+        (!lastAttempt || !isFinite(lastAttempt.getTime()) || Date.now() - lastAttempt.getTime() >= staleReservationMs);
+      if (deliveryStatus !== "Pendiente_Reintento" && !stale) continue;
+      if (!targetEmail) continue;
+
+      const deduplicationKey = String(current[9] || "");
+      if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+        const validation = validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail);
+        if (validation.status !== "success") {
+          let notificationState = "Cancelado_Destinatario_No_Valido";
+          let documentState = "DESTINATARIO_NO_VALIDO";
+          if (validation.code === "EMAIL_CONSENT_REQUIRED") {
+            notificationState = "Cancelado_Por_Consentimiento";
+            documentState = "CONSENTIMIENTO_REVOCADO";
+          } else if (validation.code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") {
+            notificationState = "Cancelado_Direccion_Desactualizada";
+            documentState = "EMAIL_DESTINO_CAMBIADO";
+          } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
+            notificationState = "Cancelado_Enlace_No_Activo";
+            documentState = "ENLACE_NO_ACTIVO";
+          }
+          sheet.getRange(i + 1, 11).setValue(notificationState);
+          sheet.getRange(i + 1, 13).setValue(new Date());
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, documentState, validation.code);
+          if (sync.status === "error") {
+            logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+              "El reintento se canceló por consentimiento/destinatario/enlace; el estado documental requiere reconciliación.",
+              { deliveryId: validation.deliveryId || "", code: validation.code }, "Sistema");
+          }
+          skippedPolicy++;
+          continue;
+        }
+      }
+
+      if (deliveryStatus === "Enviando_Correo") recoveredReservations++;
+      sheet.getRange(i + 1, 11).setValue("Enviando_Correo");
+      sheet.getRange(i + 1, 13).setValue(new Date());
+      reservation = {
+        rowNumber: i + 1,
+        notificationId: String(current[0] || ""),
+        targetEmail: targetEmail,
+        title: String(current[3] || ""),
+        message: String(current[4] || ""),
+        link: String(current[8] || ""),
+        deduplicationKey: deduplicationKey
+      };
+    } finally {
+      reserveLock.releaseLock();
+    }
+    if (!reservation) continue;
+
+    retriedCount++;
+    let emailSent = false;
+    let sendError = "";
+    try {
+      if (typeof MailApp === "undefined" || !MailApp.sendEmail) throw new Error("MAIL_SERVICE_UNAVAILABLE");
+      const link = /^https:\/\/[^\s"'<>]+$/i.test(reservation.link) ? reservation.link : "";
+      const html = '<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px"><h2>New Generation Christian Academy</h2><h3>' +
+        escapeNotificationHtml_(reservation.title) + '</h3><p>' + escapeNotificationHtml_(reservation.message).replace(/\n/g, "<br>") + '</p>' +
+        (link ? '<p><a href="' + escapeNotificationHtml_(link) + '">Abrir portal institucional</a></p>' : "") +
+        '<p style="font-size:12px;color:#6b7280">Aviso automático. La apertura del correo no constituye acuse formal de recepción documental.</p></div>';
+      MailApp.sendEmail({ to: reservation.targetEmail, subject: "[IMA] " + reservation.title, body: reservation.message, htmlBody: html });
+      emailSent = true;
+    } catch (error) {
+      sendError = String(error && error.message || error);
+    }
+
+    const finalizeLock = LockService.getScriptLock();
+    try { finalizeLock.waitLock(10000); }
+    catch (_) {
+      skippedLocked++;
+      logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "MAIL_RETRY_FINALIZE_LOCK_FAILED",
+        "El correo se procesó, pero el estado de la cola requiere reconciliación.",
+        { notificationId: reservation.notificationId, emailSent: emailSent }, payload && payload.authRole || "Sistema");
+      continue;
+    }
+    try {
+      const latest = sheet.getRange(reservation.rowNumber, 1, 1, 13).getValues()[0];
+      if (String(latest[0] || "") !== reservation.notificationId ||
+          String(latest[10] || "") !== "Enviando_Correo" ||
+          String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase()) {
+        logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "MAIL_RETRY_RESERVATION_CHANGED",
+          "La reserva de correo cambió durante el envío; no se sobrescribe el estado actual.",
+          { notificationId: reservation.notificationId }, payload && payload.authRole || "Sistema");
+        continue;
+      }
+      sheet.getRange(reservation.rowNumber, 11).setValue(emailSent ? "Entregado" : "Pendiente_Reintento");
+      sheet.getRange(reservation.rowNumber, 13).setValue(new Date());
+      if (emailSent) {
+        if (reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+          const deliverySync = syncDepartmentalDocumentEmailRetry_(ss, reservation.deduplicationKey, reservation.notificationId);
           if (deliverySync.status === "error") {
             logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
               "Correo enviado, pero el estado de la bandeja documental requiere reconciliación.",
-              { notifId: notifId, deliveryId: deliverySync.deliveryId || "" }, "Sistema");
+              { notificationId: reservation.notificationId, deliveryId: deliverySync.deliveryId || "" }, "Sistema");
           }
         }
         resolvedCount++;
-      } catch (error) {
+      } else {
         logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "RETRY_MAIL_SEND_FAILED",
           "Reintento de correo fallido; la notificación permanece pendiente.",
-          { notifId: notifId, error: String(error && error.message || error) }, payload && payload.authRole || "Sistema");
+          { notificationId: reservation.notificationId, error: sendError }, payload && payload.authRole || "Sistema");
       }
     } finally {
-      lock.releaseLock();
+      finalizeLock.releaseLock();
     }
   }
 
   logStructuredEvent("USER", "retryFailedNotificationsQueue", "INFO", "NOTIFICATIONS_RETRIED",
     "Reintento de notificaciones fallidas completado.",
-    { retriedCount: retriedCount, resolvedCount: resolvedCount, skippedLocked: skippedLocked },
+    { retriedCount: retriedCount, resolvedCount: resolvedCount, skippedLocked: skippedLocked,
+      skippedPolicy: skippedPolicy, recoveredReservations: recoveredReservations },
     payload && payload.authRole || "Sistema");
   return {
     status: "success", retriedCount: retriedCount, resolvedCount: resolvedCount, skippedLocked: skippedLocked,
+    skippedPolicy: skippedPolicy, recoveredReservations: recoveredReservations,
     message: "Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
   };
 }
 
-// [F10-Task12] [P1] - Motor multicanal de notificaciones automáticas con deduplicación estricta y reintentos seguros
 function escapeNotificationHtml_(value) {
   return String(value === undefined || value === null ? "" : value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
