@@ -1,0 +1,34 @@
+# Checkpoint C4-002-P16 — IMA-ITER-20261206-010
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `9d50954d9faaea065d433ed4a1d5f958c721d849`  
+**Commit funcional adicional:** `94293561c5cb605538ca17a48f6dc95fc106db40`  
+**Commit documental:** `dd66f63452e3633cfd3870fb534d033e944deab9`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Extender el criterio 6 de TASK-153 a los endpoints globales de salud operativa y métricas.
+
+## 2. Hallazgo e implementación
+- `getServiceHealthReport` concedía acceso por nombre de rol Administrador/Desarrollador/Director. Ahora exige identidad verificada, permiso dinámico específico y ámbito institucional.
+- `getOperationalCapacityMetrics` leía bitácoras globales sin guardas propias. Ahora exige identidad verificada, permiso dinámico específico y ámbito institucional.
+- `validateRolePermission` ya no trata `getServiceHealthReport` ni `getNotificationAuditLogs` como acciones autorizadas para todos los roles; ambas pasan por la matriz dinámica en el límite doPost.
+- La consulta de métricas desde el dashboard de seguridad conserva el contexto verificado y necesita también el permiso específico de métricas.
+
+## 3. Requisitos → cambio → evidencia
+- Salud operativa sin bypass nominal → permiso getServiceHealthReport + institución → commit `94293561c5cb605538ca17a48f6dc95fc106db40`.
+- Métricas globales sin lectura departamental → permiso getOperationalCapacityMetrics + institución → mismo commit.
+- Autorización de entrada coherente → retiro de ambas acciones de la excepción allow-all → mismo commit.
+- Plan actualizado: `dd66f63452e3633cfd3870fb534d033e944deab9`.
+
+## 4. Verificación y límites
+- Revisión manual del diff: guards de identidad/permisos/scope y eliminación de excepción general inspeccionados; no es PASS funcional.
+- BLOCKED: escenarios manuales beta con matriz real y usuarios institucionales no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Escenarios manuales pendientes: Admin/Director sin permiso, rol no nominal con permiso explícito, permiso con ámbito departamental y permiso+ámbito institucional.
+
+## 5. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN. El criterio 6 tiene guards explícitos en los consumidores globales USER identificados, pero aún requiere cotejo integral y prueba manual beta. La siguiente tarea sigue siendo continuar el criterio 3 de búsquedas/listados, después de revisar consumidores globales restantes. No cerrar TASK-153.
