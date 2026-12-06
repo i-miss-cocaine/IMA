@@ -472,9 +472,11 @@ test("las solicitudes de autorización notifican después de liberar el lock de 
 
 test("los rollbacks de adjuntos en pagos y solicitudes ocurren antes de adquirir o después de liberar el lock", () => {
   const payment = extract("submitJointFamilyPayment");
-  assert.ok(payment.indexOf("rollbackPrivateAttachment_(") < payment.indexOf("lock.tryLock("));
+  assert.ok(payment.indexOf("lock.tryLock(") < payment.indexOf("rollbackPrivateAttachment_("));
+  assert.ok(payment.indexOf("rollbackPrivateAttachment_(") < payment.indexOf("const pagoId"));
   assert.ok(payment.lastIndexOf("rollbackPrivateAttachment_(") > payment.indexOf("lock.releaseLock()"));
   const request = extract("submitAdministrativeRequest");
-  assert.ok(request.indexOf("rollbackPrivateAttachment_(") < request.indexOf("lock.tryLock("));
+  assert.ok(request.indexOf("if (!acquired)") < request.indexOf("rollbackPrivateAttachment_("));
+  assert.ok(request.indexOf("rollbackPrivateAttachment_(") < request.indexOf("const authAfter"));
   assert.ok(request.lastIndexOf("rollbackPrivateAttachment_(") > request.indexOf("lock.releaseLock()"));
 });
