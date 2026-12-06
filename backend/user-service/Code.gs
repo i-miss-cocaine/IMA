@@ -1958,9 +1958,10 @@ function getUserVerifiedRole(payload) {
 }
 function getUserRoleMemberships(payload) {
   try {
-    var role = getUserVerifiedRole(payload);
-    var userId = String((payload && payload._verifiedUserId) || "").trim();
-    if (!userId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", message: "Se requiere una sesión firmada y activa." };
+    var auth = getVerifiedUserActionContext_(payload, "getUserRoleMemberships");
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "Se requiere una sesión firmada y activa." };
+    var role = auth.role;
+    var userId = auth.userId;
     var institutionId = String(getIdentityInstitutionId_()).trim();
     var state = getUserRoleMembershipState_(userId, institutionId);
     return { status: "success", userId: userId, activeRoleId: role, memberships: state.memberships, legacyRoleOnly: !state.initialized || !state.hasRecords };
@@ -2864,12 +2865,14 @@ function advanceSaceUserSourceRevisionLocked_() {
   if(p.getProperty(k)!==next)throw Error("SACE_SOURCE_REVISION_WRITE_FAILED");return next;
 }
 function getSaceStudentIdentityDirectory_(payload) {
-  const request = payload || {};
-  const role = getUserVerifiedRole(request);
+  const auth = getVerifiedUserActionContext_(payload, "getSaceStudentIdentityDirectory");
+  if (!auth.authorized) throw new Error(auth.code || "SACE_IDENTITY_CALLER_INVALID");
+  const request = auth.request;
+  const role = auth.role;
   const claims = request._verifiedClaims || {};
   const teacherUserId = String(request.teacherUserId || "").trim();
   const institutionId = String(request.institutionId || "").trim();
-  const verifiedActorId = String(request._verifiedUserId || "").trim();
+  const verifiedActorId = auth.userId;
   const configuredInstitutionId = String(getIdentityInstitutionId_() || "").trim();
   if (role !== "Profesor" || !claims.userId || String(claims.userId).trim() !== teacherUserId ||
       verifiedActorId !== teacherUserId || !claims.institutionId ||
@@ -9564,10 +9567,11 @@ function sendInternalMessage(payload) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto de notificaciones unificadas
 function getUnifiedNotifications(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var p = auth.request;
+  var role = auth.role;
+  var actorId = auth.userId;
   var categoryFilter = String(p.categoria || "").trim().toLowerCase();
   var readFilter = null;
   if (p.leido !== undefined && p.leido !== null && p.leido !== "") {
@@ -10859,7 +10863,9 @@ function getNotificationPreferences(payload) {
 }
 
 function getUserNotifications(payload) {
-  return getUnifiedNotifications(payload);
+  var auth = getVerifiedUserActionContext_(payload, "getUserNotifications");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [], unreadCount: 0 };
+  return getUnifiedNotifications(auth.request);
 }
 
 function markNotificationAsRead(payload) {
@@ -11410,12 +11416,12 @@ function submitStudentAbsenceJustification(payload) {
 
 
 function getStudentAbsenceJustifications(payload) {
-  const request = payload || {};
-  const callerRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
+  const auth = getVerifiedUserActionContext_(payload, "getStudentAbsenceJustifications");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const actorId = auth.userId;
   let { estudianteId, userId } = request;
-
-  if (!actorId || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (callerRole === "Estudiante" || callerRole === "Alumno") {
     userId = actorId;
     estudianteId = actorId;
