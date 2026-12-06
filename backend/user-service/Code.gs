@@ -17780,7 +17780,95 @@ function getSystemConfigurations(payload) {
       optionType:row[4], defaultValue:row[5], visibilityRule:row[6], status:row[8] };
   });
   return { status:"success", data:{ role:role, systemConfigurations:configs, dashboardConfigurations:dashConfigs } };
-}function saveSystemConfiguration(payload) {
+}function getHierarchicalConfigurationCatalog(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "getHierarchicalConfigurationCatalog");
+  if (!auth.authorized) return { status:"error", code:auth.code };
+  var request = auth.request, role = auth.role, actor = auth.userId;
+  var scope = getInstitutionalDepartmentScope_(request, role);
+  var institutionWide = !!scope && scope.status === "success" && scope.institutionWide === true;
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("ConfiguracionSistema");
+  if(!sheet||sheet.getLastRow()<=1)return {status:"success",data:[]};
+  var snapshot=configurationRows_(sheet),ix=snapshot.index,seen={};
+  var catalog=[];
+  snapshot.rows.forEach(function(row){
+    var key=String(row[ix.Clave]||"").trim(),scope=String(row[ix.Ambito]||"GLOBAL").trim().toUpperCase();
+    if(!key||scope!=="GLOBAL")return;if(seen[key])throw new Error("CONFIGURATION_SCOPE_CONFLICT");seen[key]=true;
+    var policy=configurationPolicyFromRow_(row,ix);
+    if(policy.sensitive&&(["Administrador","Director"].indexOf(role)===-1||!institutionWide))return;
+    if(["Administrador","Director"].indexOf(role)===-1&&
+      policy.allowedScopes.indexOf("DEPARTAMENTAL")===-1&&policy.allowedScopes.indexOf("PERSONAL")===-1)return;
+    catalog.push({configId:row[ix.ConfigID],clave:key,tipo:row[ix.Tipo]||"TEXTO",categoria:row[ix.Categoria]||"GENERAL",
+      descripcion:row[ix.Descripcion]||"",politicaAlcance:policy.policy,ambitosPermitidos:policy.allowedScopes,
+      permiteHerencia:policy.inheritance,permiteSobrescritura:policy.override,rolesAutorizados:policy.roles,
+      dependencias:policy.dependencies,esSensible:policy.sensitive,version:row[ix.Version]||"1.0",estado:row[ix.Estado]||"ACTIVO"});
+  });
+  return {status:"success",data:catalog};
+}
+
+function resolveHierarchicalConfiguration(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "resolveHierarchicalConfiguration");
+  if (!auth.authorized) return { status:"error", code:auth.code };
+  var request = auth.request, role = auth.role, actor = auth.userId, key = String(request.clave || "").trim();
+  if(!actor||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  if(!key)return {status:"error",code:"CONFIGURATION_KEY_REQUIRED"};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),system=ss.getSheetByName("ConfiguracionSistema");
+  if(!system||system.getLastRow()<=1)return {status:"error",code:"CONFIGURATION_NOT_FOUND"};
+  var snapshot=configurationRows_(system),ix=snapshot.index,rows=snapshot.rows;
+  var candidates=rows.filter(function(row){return String(row[ix.Clave]||"").trim()===key;});
+  var globalRows=candidates.filter(function(row){var scope=String(row[ix.Ambito]||"GLOBAL").trim().toUpperCase();return scope==="GLOBAL"&&!String(row[ix.InstitutionID]||"").trim();});
+  if(globalRows.length!==1)return {status:"error",code:globalRows.length?"CONFIGURATION_SCOPE_CONFLICT":"CONFIGURATION_NOT_FOUND"};
+  var base=globalRows[0],policy=configurationPolicyFromRow_(base,ix),institutionId=String(getIdentityInstitutionId_()).trim();
+  var effective=base,sourceScope="GLOBAL",institutionRow=null,departmentRow=null,personalRow=null,departmentId=String(request.departamentoId||request.activeDepartmentId||"").trim();
+  var allowed=policy.allowedScopes;
+  if(departmentId&&!institutionId)return {status:"error",code:"CONFIGURATION_INSTITUTION_REQUIRED"};
+  if(departmentId&&allowed.indexOf("DEPARTAMENTAL")===-1)return {status:"error",code:"CONFIGURATION_SCOPE_NOT_ALLOWED"};
+  if(departmentId&&!policy.inheritance)return {status:"error",code:"CONFIGURATION_INHERITANCE_DISABLED"};
+  if(policy.inheritance&&institutionId&&allowed.indexOf("INSTITUCIONAL")!==-1){
+    var institutional=configurationFindUnique_(candidates,function(row){return String(row[ix.Ambito]||"").toUpperCase()==="INSTITUCIONAL"&&String(row[ix.InstitutionID]||"").trim()===institutionId;},"CONFIGURATION_INSTITUTION_CONFLICT");
+    if(institutional&&String(institutional[ix.Estado]||"ACTIVO").toUpperCase()==="ACTIVO"){institutionRow=institutional;effective=institutional;sourceScope="INSTITUCIONAL";}
+  }
+  if(policy.inheritance&&departmentId&&allowed.indexOf("DEPARTAMENTAL")!==-1){
+    configurationDepartmentContext_(request,departmentId);
+    if(!policy.override)return {status:"error",code:"CONFIGURATION_OVERRIDE_FORBIDDEN"};
+    var departmentSheet=ss.getSheetByName("ConfiguracionDepartamental");
+    if(departmentSheet&&departmentSheet.getLastRow()>1){
+      var deptSnapshot=configurationRows_(departmentSheet),di=deptSnapshot.index;
+      departmentRow=configurationFindUnique_(deptSnapshot.rows,function(row){return String(row[di.ConfigID]||"")===String(base[ix.ConfigID]||"")&&String(row[di.InstitutionID]||"")===institutionId&&String(row[di.DepartmentID]||"")===departmentId&&String(row[di.Status]||"").toUpperCase()==="ACTIVO";},"CONFIGURATION_DEPARTMENT_CONFLICT");
+      if(departmentRow){effective=departmentRow;sourceScope="DEPARTAMENTAL";}
+    }
+  }else if(policy.inheritance&&allowed.indexOf("DEPARTAMENTAL")!==-1&&request.requireDepartmentContext===true){
+    return {status:"error",code:"CONFIGURATION_DEPARTMENT_REQUIRED"};
+  }
+  var targetUser=String(request.userId||actor).trim();
+  if(targetUser!==actor){
+    if(["Administrador","Director"].indexOf(role)===-1)return {status:"error",code:"CONFIGURATION_PERSONAL_SCOPE_DENIED"};
+    var targetScope=getInstitutionalDepartmentScope_(request,role);
+    if(!targetScope||targetScope.status!=="success"||targetScope.institutionWide!==true)return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+  }
+  if(policy.inheritance&&policy.override&&institutionId&&allowed.indexOf("PERSONAL")!==-1&&targetUser){
+    personalRow=configurationFindUnique_(candidates,function(row){return String(row[ix.Ambito]||"").toUpperCase()==="PERSONAL"&&String(row[ix.InstitutionID]||"").trim()===institutionId&&String(row[ix.UserID]||"").trim()===targetUser;},"CONFIGURATION_PERSONAL_CONFLICT");
+    if(personalRow&&String(personalRow[ix.Estado]||"ACTIVO").toUpperCase()==="ACTIVO"){effective=personalRow;sourceScope="PERSONAL";}
+  }
+  if(policy.sensitive&&!configurationRoleAllowed_(ss,role,key,"READ",sourceScope,policy))return {status:"error",code:"CONFIGURATION_READ_FORBIDDEN"};
+  var canReadGlobal=!policy.sensitive||configurationRoleAllowed_(ss,role,key,"READ","GLOBAL",policy);
+  var canReadInstitution=!policy.sensitive||configurationRoleAllowed_(ss,role,key,"READ","INSTITUCIONAL",policy);
+  var canReadDepartment=!policy.sensitive||configurationRoleAllowed_(ss,role,key,"READ","DEPARTAMENTAL",policy);
+  var departmentIndex=departmentRow?configurationHeaderMap_(departmentSheet.getDataRange().getValues()[0]):null;
+  var value=sourceScope==="DEPARTAMENTAL"?configurationDepartmentStoredValue_(effective[departmentIndex.ValueJSON],effective[departmentIndex.ValueType]):configurationStoredValue_(effective[ix.Valor],effective[ix.Tipo]);
+  return {status:"success",configId:base[ix.ConfigID],clave:key,valor:value,valorEfectivo:value,tipo:base[ix.Tipo]||"TEXTO",
+    politicaAlcance:policy.policy,ambitosPermitidos:allowed,origenEfectivo:sourceScope,
+    estadoHerencia:sourceScope==="DEPARTAMENTAL"||sourceScope==="PERSONAL"?"SOBRESCRITO":(sourceScope==="GLOBAL"?"PREDETERMINADO":"HEREDADO"),
+    heredado:sourceScope==="GLOBAL"||sourceScope==="INSTITUCIONAL",sobrescrito:sourceScope==="DEPARTAMENTAL"||sourceScope==="PERSONAL",
+    valorGlobal:canReadGlobal?configurationStoredValue_(base[ix.Valor],base[ix.Tipo]):null,
+    valorInstitucional:institutionRow&&canReadInstitution?configurationStoredValue_(institutionRow[ix.Valor],institutionRow[ix.Tipo]):null,
+    valorDepartamental:departmentRow&&canReadDepartment?configurationDepartmentStoredValue_(departmentRow[departmentIndex.ValueJSON],departmentRow[departmentIndex.ValueType]):null,
+    version:effective[ix.Version]||"1.0",updatedAt:sourceScope==="DEPARTAMENTAL"?effective[departmentIndex.UpdatedAt]:effective[ix.UpdatedAt],
+    updatedBy:sourceScope==="DEPARTAMENTAL"?effective[departmentIndex.UpdatedBy]:effective[ix.UpdatedBy],
+    institutionId:institutionId,departmentId:departmentId||null,userId:sourceScope==="PERSONAL"?targetUser:null,
+    dependencias:policy.dependencies,esSensible:policy.sensitive};
+}
+
+function saveSystemConfiguration(payload) {
   var auth = getVerifiedUserActionContext_(payload, "saveSystemConfiguration");
   if (!auth.authorized) throw new Error(auth.code || "AUTH_PERMISSION_DENIED");
   payload = auth.request;
