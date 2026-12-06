@@ -11726,7 +11726,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     return { status: "error", code: uploadError.message || "EVIDENCE_ATTACHMENT_INVALID" };
   }
 
-  var lock = LockService.getScriptLock(), newRecords = [], priorRecords = [], committed = false;
+  var lock = LockService.getScriptLock(), newRecords = [], priorRecords = [], committed = false, failureCode = "";
   try { lock.waitLock(10000); }
   catch (_) {
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitRequestEvidenceCorrection-lock"); });
@@ -11792,13 +11792,14 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
         evidenceSchema.sheet.getRange(current._rowNumber, evidenceSchema.map.EsVersionActual + 1).setValue(item.EsVersionActual);
       }
     });
-    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitRequestEvidenceCorrection"); });
-    return { status: "error", code: error.message || "EVIDENCE_CORRECTION_FAILED" };
+    failureCode = error.message || "EVIDENCE_CORRECTION_FAILED";
   } finally {
-    if (!committed) {
-      // Files and evidence rows were compensated above; the lock is always released.
-    }
     lock.releaseLock();
+  }
+  if (failureCode) {
+    // Drive cleanup is intentionally deferred until after the Spreadsheet mutation lock is released.
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitRequestEvidenceCorrection"); });
+    return { status: "error", code: failureCode };
   }
 }
 
@@ -23271,7 +23272,7 @@ function submitFormCorrectionRevision(payload) {
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "formCorrectionUploadRollback"); });
     throw uploadError;
   }
-  var lock = LockService.getScriptLock(), newEvidence = [], priorEvidence = [], appended = null, committed = false, response = null, notification = null;
+  var lock = LockService.getScriptLock(), newEvidence = [], priorEvidence = [], appended = null, committed = false, response = null, notification = null, failure = null;
   if (!lock.tryLock(15000)) {
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "formCorrectionLockTimeout"); });
     throw new Error("FORM_CORRECTION_LOCKED");
@@ -23396,9 +23397,13 @@ function submitFormCorrectionRevision(payload) {
         }
       } catch (_) {}
     });
-    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "FORM_CORRECTION_ROLLBACK"); });
-    throw error;
+    failure = error;
   } finally { lock.releaseLock(); }
+  if (failure) {
+    // Drive cleanup is intentionally deferred until after the Spreadsheet mutation lock is released.
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "FORM_CORRECTION_ROLLBACK"); });
+    throw failure;
+  }
   if (notification) {
     try { response.notificacion = dispatchWorkflowStatusNotification_(notification); }
     catch (_) { response.notificacion = { status: "error", code: "WORKFLOW_NOTIFICATION_FAILED" }; }
