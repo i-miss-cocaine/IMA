@@ -10,7 +10,7 @@ function context(options={}){const state={scopeCalls:0,openCalls:0,reads:0};cons
  Usuarios:sheet([["UserID","Nombre","Email","Telefono","EmailContacto","Fecha","Rol","Estado","InstitutionID","PersonaID","EstadoCuenta","X","UltimoAcceso"],["USER-1","Persona 1","","","user@example.test","","Director","","INST-1","","Activa","","2026-11-30"]])};
  const ss={getSheetByName:n=>{state.reads++;return sheets[n]||null;}};
  return{SPREADSHEET_ID:"SS-1",getUserVerifiedRole:()=>options.role===null?"NO_ACCESS":options.role||"Director",
- getInstitutionalDepartmentScope_:()=>{state.scopeCalls++;if(options.scopeError)throw Error(options.scopeError);return options.scope||departmentScope;},
+ getInstitutionalDepartmentScope_:()=>{state.scopeCalls++;if(options.scopeError)throw Error(options.scopeError);return options.scope||departmentScope;},getDynamicPermissionsForRole:()=>true,
  SpreadsheetApp:{openById:()=>{state.openCalls++;return ss;}},getSheetOrThrow:(s,n)=>{const v=s.getSheetByName(n);if(!v)throw Error("SHEET_NOT_FOUND");return v;},
  getSecurityDelegations:()=>({status:"success",delegations:[]}),logStructuredEvent:()=>{},state};}
 const helper=extract("getVerifiedInstitutionWideAuditContext_");
