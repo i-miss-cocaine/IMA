@@ -5922,78 +5922,75 @@ function resetPassword(payload) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto en actualización de perfil de usuario
 function updateUserProfile(payload) {
-  const auth = getSignedUserRequestContext_(payload);
-  if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED" };
-  const request = auth.request;
-  const callerRole = auth.role;
-  const callerId = auth.userId;
-  let targetUserId = String(request.userId || callerId).trim();
+  const auth = getVerifiedUserActionContext_(payload, "updateUserProfile");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const request = auth.request, callerRole = auth.role, callerId = auth.userId;
+  if (!callerId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
 
-  if (["Estudiante","Alumno","Padre","Tutor"].indexOf(callerRole) !== -1) targetUserId = callerId;
-  if (!targetUserId) return { status:"error", code:"USER_ID_REQUIRED" };
+  const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  const selfOnlyRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
+  let targetUserId = String(request.userId || callerId).trim();
+  if (selfOnlyRoles.indexOf(normalizedRole) !== -1) targetUserId = callerId;
+  if (!targetUserId) return { status: "error", code: "USER_ID_REQUIRED" };
 
   const isSelf = targetUserId === callerId;
-  if (!isSelf) {
-    const permission = validateRolePermission("updateUserProfile", request);
-    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-    const scope = _getUserContextScope_(request);
-    if (!scope || scope.status !== "success") return { status:"error", code:scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-    const scopeSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const directory = getDepartmentScopedUserIds_(request, scopeSpreadsheet, scope);
-    if (!directory.authorized || directory.userIds[targetUserId] !== true) {
-      return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
-    }
-    if (request.password) return { status:"error", code:"PASSWORD_CHANGE_SELF_ONLY" };
-  }
-
   const password = String(request.password || "");
   const currentPassword = String(request.currentPassword || "");
-  const nombre = request.nombre;
-  const email = request.email;
-  const telefono = request.telefono;
-  const numeroLista = request.numeroLista;
-  if (password && !currentPassword) return { status:"error", code:"CURRENT_PASSWORD_REQUIRED" };
+  if (!isSelf && password) return { status: "error", code: "PASSWORD_CHANGE_SELF_ONLY" };
+  if (password && !currentPassword) return { status: "error", code: "CURRENT_PASSWORD_REQUIRED" };
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { status:"error", code:"PROFILE_UPDATE_LOCK_TIMEOUT" };
+  if (!lock.tryLock(10000)) return { status: "error", code: "PROFILE_UPDATE_LOCK_TIMEOUT" };
   let oldValues = null, newValues = null, passwordChanged = false;
   try {
-    const authAfter = getSignedUserRequestContext_(request);
+    const authAfter = getVerifiedUserActionContext_(request, "updateUserProfile");
     if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== callerRole) {
-      return { status:"error", code:"SESSION_CHANGED" };
+      return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
     }
+    const effectiveRequest = authAfter.request;
+    const effectiveTargetUserId = String(effectiveRequest.userId || callerId).trim();
+    if (!isSelf && effectiveTargetUserId !== targetUserId) return { status: "error", code: "PROFILE_TARGET_CHANGED" };
+
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     if (!isSelf) {
-      const permissionAfter = validateRolePermission("updateUserProfile", authAfter.request);
-      if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-      const scopeAfter = _getUserContextScope_(authAfter.request);
-      if (!scopeAfter || scopeAfter.status !== "success") return { status:"error", code:"DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-      const directoryAfter = getDepartmentScopedUserIds_(authAfter.request, ss, scopeAfter);
-      if (!directoryAfter.authorized || directoryAfter.userIds[targetUserId] !== true) return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
+      const scope = _getUserContextScope_(effectiveRequest);
+      if (!scope || scope.status !== "success" || scope.authorized !== true ||
+          String(scope.userId || "").trim() !== callerId ||
+          String(scope.institutionId || "").trim() !== String(getIdentityInstitutionId_() || "").trim()) {
+        return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+      }
+      const directory = getDepartmentScopedUserIds_(effectiveRequest, ss, scope);
+      if (!directory || directory.authorized !== true || !directory.userIds || directory.userIds[targetUserId] !== true) {
+        return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+      }
     }
+
     const sheet = getSheetOrThrow(ss, "Usuarios");
     const data = sheet.getDataRange().getValues();
     const matches = [];
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][0] || "").trim() === targetUserId) matches.push(i);
     }
-    if (matches.length !== 1) return { status:"error", code:matches.length ? "USER_ID_AMBIGUOUS" : "USER_NOT_FOUND" };
-    const idx = matches[0];
-    const userRow = data[idx].slice();
+    if (matches.length !== 1) return { status: "error", code: matches.length ? "USER_ID_AMBIGUOUS" : "USER_NOT_FOUND" };
+    const idx = matches[0], previousRow = data[idx].slice(), userRow = data[idx].slice();
 
+    const nombre = effectiveRequest.nombre;
+    const email = effectiveRequest.email;
+    const telefono = effectiveRequest.telefono;
+    const numeroLista = effectiveRequest.numeroLista;
     if (email !== undefined && String(email || "").trim()) {
       const normalizedEmail = String(email).toLowerCase().trim();
       const duplicateEmails = data.filter((row, index) =>
         index > 0 && index !== idx && String(row[4] || "").toLowerCase().trim() === normalizedEmail
       );
-      if (duplicateEmails.length) return { status:"error", code:"EMAIL_ALREADY_REGISTERED" };
+      if (duplicateEmails.length) return { status: "error", code: "EMAIL_ALREADY_REGISTERED" };
       userRow[4] = normalizedEmail;
     }
     if (password) {
       const currBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, currentPassword);
       const currArr = Array.from ? Array.from(currBytes) : [].slice.call(currBytes);
       const currentHash = currArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
-      if (userRow[5] !== currentHash) return { status:"error", code:"CURRENT_PASSWORD_INVALID" };
+      if (userRow[5] !== currentHash) return { status: "error", code: "CURRENT_PASSWORD_INVALID" };
       const newBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
       const newArr = Array.from ? Array.from(newBytes) : [].slice.call(newBytes);
       userRow[5] = newArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
@@ -6003,13 +6000,13 @@ function updateUserProfile(payload) {
     if (telefono !== undefined) userRow[7] = String(telefono).trim();
     if (numeroLista !== undefined) userRow[8] = String(numeroLista).trim();
 
-    oldValues = { nombre:data[idx][1], email:data[idx][4], telefono:data[idx][7], numeroLista:data[idx][8] };
-    newValues = { nombre:userRow[1], email:userRow[4], telefono:userRow[7], numeroLista:userRow[8] };
+    oldValues = { nombre: previousRow[1], email: previousRow[4], telefono: previousRow[7], numeroLista: previousRow[8] };
+    newValues = { nombre: userRow[1], email: userRow[4], telefono: userRow[7], numeroLista: userRow[8] };
     advanceSaceUserSourceRevisionLocked_();
     sheet.getRange(idx + 1, 1, 1, userRow.length).setValues([userRow]);
     if (passwordChanged && incrementSecurityVersionLocked_("USER_ROLE:" + targetUserId, callerId) === false) {
-      sheet.getRange(idx + 1, 1, 1, data[idx].length).setValues([data[idx]]);
-      return { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED" };
+      sheet.getRange(idx + 1, 1, 1, previousRow.length).setValues([previousRow]);
+      return { status: "error", code: "ROLE_VERSION_INVALIDATION_FAILED" };
     }
   } finally {
     lock.releaseLock();
@@ -6017,27 +6014,8 @@ function updateUserProfile(payload) {
 
   recordEntityChangeLog("Usuario", targetUserId, oldValues || {}, newValues || {}, "PROFILE_UPDATED", callerId);
   invalidateUserRoleCache(targetUserId);
-  return { status:"success", message:"Perfil actualizado." };
+  return { status: "success", message: "Perfil actualizado." };
 }
-
-// [TAREA-F4-P1-06] [Fase 4: Trazabilidad e Historial de Versiones] - Sanitización de campos sensibles para auditoría
-function sanitizeValueForAudit(obj) {
-  if (!obj || typeof obj !== "object") return obj;
-  const copy = Array.isArray(obj) ? [] : {};
-  Object.keys(obj).forEach(key => {
-    const lKey = key.toLowerCase();
-    if (lKey.indexOf("pass") !== -1 || lKey.indexOf("token") !== -1 || lKey.indexOf("secret") !== -1 || lKey.indexOf("clave") !== -1) {
-      copy[key] = "[REDACTED]";
-    } else if (typeof obj[key] === "object" && obj[key] !== null) {
-      copy[key] = sanitizeValueForAudit(obj[key]);
-    } else {
-      copy[key] = obj[key];
-    }
-  });
-  return copy;
-}
-
-// [TAREA-F4-P1-06] [Fase 4: Trazabilidad e Historial de Versiones] - Registro de cambios sanitizados con versión anterior y posterior
 function recordEntityChangeLog(entityType, entityId, previousValue, newValue, action, callerUserId, correlationId) {
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
