@@ -6267,6 +6267,14 @@ function getUserInstitutionalAffiliations(payload) {
     return { status: "error", code: "DEPARTMENT_SCOPE_DENIED", data: [] };
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var usersSheet = ss.getSheetByName("Usuarios");
+  if (!usersSheet) return { status: "error", code: "USER_DIRECTORY_NOT_CONFIGURED", data: [] };
+  var targetAccounts = usersSheet.getDataRange().getValues().slice(1).filter(function(row) {
+    return String(row[0] || "").trim() === target;
+  });
+  if (targetAccounts.length !== 1) {
+    return { status: "error", code: targetAccounts.length ? "USER_ACCOUNT_AMBIGUOUS" : "USER_NOT_FOUND", data: [] };
+  }
   var sheet = ss.getSheetByName("HistorialAdscripciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [], total: 0, limit: limit, offset: offset, nextOffset: null, hasMore: false };
   var map = getInstitutionalAffiliationColumnMap_(sheet);
