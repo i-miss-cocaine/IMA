@@ -18213,20 +18213,22 @@ function registerLegalCustodyRestriction(payload) {
 function getStudentGuardianConsolidatedList(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
+  const role = getUserVerifiedRole(request);
   const expedienteId = String(request.expedienteId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(role, "getStudentGuardianConsolidatedList") !== true) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+  }
   if (!expedienteId) return { status: "error", code: "EXPEDIENTE_ID_REQUIRED" };
 
-  const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO" ||
-      (normalizedRole !== "ADMINISTRADOR" && normalizedRole !== "DESARROLLADOR")) {
+  let institutionWideAllowed = false;
+  try {
+    const context = getInstitutionalDepartmentScope_(request, role);
+    institutionWideAllowed = !!context && context.status === "success" && context.institutionWide === true;
+  } catch (_) {}
+  if (!institutionWideAllowed) {
     const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
     if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  } else {
-    let context;
-    try { context = getInstitutionalDepartmentScope_(request, role); } catch (_) { context = null; }
-    if (!context || context.status !== "success" || context.institutionWide !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
   }
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
