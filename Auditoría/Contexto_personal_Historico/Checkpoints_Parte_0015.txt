@@ -1,0 +1,45 @@
+# Checkpoint C4-003-P07 — IMA-ITER-20261206-001
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `d929c54d2c4f1c03e851656d874637a86f447ad4`  
+**Commit funcional:** `80dd053bca246180772c9515fd769d3bdb4e6563`  
+**HEAD antes del registro del checkpoint:** `80dd053bca246180772c9515fd769d3bdb4e6563`  
+**Estado:** CERRADO — ajuste operativo de verificación; C4-003 continúa abierta.
+
+## 1. Solicitud
+Reducir el tiempo dedicado a pruebas automatizadas de Node.js/CLI/GitHub Actions, priorizar verificaciones manuales y retirar artefactos de automatización de pruebas innecesarios.
+
+## 2. Auditoría y decisión
+- Se leyeron `Normas_Desarollo.md` v1.11 y los dos workflows activos.
+- Se identificaron dos workflows que ejecutaban suites Node.js y análisis automáticos en push/PR:
+  - `.github/workflows/accounting-import-batch-resume.yml`
+  - `.github/workflows/developer-service-registry.yml`
+- Se inspeccionó el árbol del repositorio: 157 archivos fuente de pruebas en `tests/contracts` y `tests/e2e`; no son artefactos generados, contienen verificaciones de seguridad, permisos, integridad y regresión. Se preservan para consulta/evidencia y no se eliminan indiscriminadamente.
+- No se identificaron carpetas de salida generada como `coverage`, `test-results`, `playwright-report` o `.nyc_output` en el árbol inspeccionado.
+- La interfaz disponible permitió listar/consultar ejecuciones, pero no borrar artefactos remotos de Actions; no se afirma que se hayan eliminado.
+- Los workflows se retiraron para detener ejecuciones automáticas de pruebas en push/PR. La verificación manual será el método operativo prioritario. Las pruebas pertinentes se seleccionarán por riesgo y alcance; no se ejecutarán suites completas por rutina.
+
+## 3. Archivos modificados
+- Eliminado `.github/workflows/accounting-import-batch-resume.yml`.
+- Eliminado `.github/workflows/developer-service-registry.yml`.
+- Creado este checkpoint.
+- Actualizado `Auditoría/INDICE_CHECKPOINTS.md`.
+
+## 4. Verificaciones y limitaciones
+- PASS: rama autorizada confirmada antes de modificar.
+- PASS: HEAD de entrada confirmado y actualización de ref con expected SHA.
+- PASS: ambos workflows eliminados en un commit único.
+- PASS: fuentes de prueba conservadas; no se borraron pruebas de contrato/E2E.
+- NOT RUN: Node.js/CLI y suites automatizadas, conforme al cambio solicitado.
+- NOT RUN: pruebas funcionales manuales; este cambio modifica el mecanismo de verificación, no una función de la plataforma.
+- NOT RUN: borrado de artefactos alojados remotamente en GitHub Actions; la herramienta disponible no expone esa operación.
+- NOT RUN: Apps Script/Sheets/Drive reales.
+
+## 5. Resultado
+Se eliminan los dos workflows de pruebas automáticas del repositorio. No se eliminan los 157 archivos fuente de pruebas, ya que no son salidas generadas y conservan evidencia útil de seguridad y regresión. La rama base no fue modificada.
+
+## 6. Continuidad
+C4-003 sigue abierta. Reanudar la reconciliación de Secretaría y el cotejo global de IDs/definiciones. En tareas funcionales futuras, aplicar pruebas manuales focalizadas y registrar cada escenario ejecutado, resultado y evidencia; no lanzar suites completas automáticamente.
