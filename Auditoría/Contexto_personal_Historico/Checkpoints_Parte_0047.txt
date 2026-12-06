@@ -25,7 +25,7 @@ Endurecer revisión de justificaciones de ausencia, guardado de formularios inst
 
 ## 4. Archivos
 - Código: backend/user-service/Code.gs.
-- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_076.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0047.txt.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_078.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0047.txt.
 
 ## 5. Siguiente tarea elegible
 Handlers de workflow/autorización: processWorkflowDecision, recordWorkflowDecisionCorrection, respondToAuthorizationRequest y getWorkflowHistory.

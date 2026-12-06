@@ -27,7 +27,7 @@ Aislar por institución los agregados de aprendizaje y gamificación: Logros, Le
 
 ## 4. Archivos
 - Código: backend/user-service/Code.gs.
-- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_076.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0046.txt.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_077.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0046.txt.
 
 ## 5. Siguiente tarea elegible
 Revisar y asegurar handlers USER que aún lean marcadores internos directamente: reviewAbsenceJustification, saveInstitutionalForm y registerPhysicalFormReception.

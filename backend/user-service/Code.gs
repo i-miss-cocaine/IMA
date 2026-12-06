@@ -12077,7 +12077,7 @@ function resolveAdministrativeRequestScope_(payload, ss, requestId, requestRow, 
   if (studentId) {
     const studentScope = resolveAuthorizationRequestStudentScope_(payload, ss, studentId, operation);
     if (!studentScope || studentScope.authorized !== true) return deny(studentScope && studentScope.code);
-    if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+    if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1) {
       const links = getAuthorizationRequestGuardianLinks_(payload, ss, actorUserId);
       if (!links || links.authorized !== true) return deny(links && links.code);
       const linked = links.links.filter(function(item) {
@@ -13981,7 +13981,7 @@ function bookAppointment(payload) {
   }
   if (!estudianteId && (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO")) estudianteId = actorId;
   if (estudianteId && estudianteId !== actorId) {
-    if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+    if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1) {
       const guardian = request._verifiedGuardianStudent;
       if (!guardian || (String(guardian.studentUserId || "").trim() !== estudianteId &&
           String(guardian.expedienteId || "").trim() !== estudianteId)) {
@@ -14969,7 +14969,7 @@ function getAuthorizationRequestGuardianLinks_(payload, ss, guardianUserId) {
   const accountState = String(matches[0][stateIndex] || "Activa").trim().toUpperCase();
   const role = String(matches[0][roleIndex] || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   if (["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) === -1 ||
-      ["PADRE", "TUTOR", "RESPONSABLE"].indexOf(role) === -1) return deny("SIGNATURE_SIGNER_SCOPE_DENIED");
+      ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(role) === -1) return deny("SIGNATURE_SIGNER_SCOPE_DENIED");
 
   const lookupPayload = Object.assign({}, payload || {}, { userId: guardianId, userIdResponsable: guardianId });
   const linked = getGuardianStudents(lookupPayload);
@@ -15160,7 +15160,7 @@ function getAuthorizationRequests(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesAutorizacion");
     if (!sheet) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
-    const schema = validateAuthorizationRequestTenantSchema_(sheet);
+    const schema = ensureAuthorizationRequestTenantSchema_(sheet);
     if (!schema || schema.status !== "success") return { status:"error", code:schema && schema.code || "AUTHORIZATION_REQUEST_SCHEMA_INVALID", solicitudes:[] };
     const data = schema.values || [];
     if (data.length <= 1) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
@@ -15272,7 +15272,7 @@ function respondToAuthorizationRequest(payload) {
     if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
     const institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
     if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
-    const schema = validateAuthorizationRequestTenantSchema_(sheet);
+    const schema = ensureAuthorizationRequestTenantSchema_(sheet);
     if (!schema || schema.status !== "success") return { status:"error", code:schema && schema.code || "AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
     const data = schema.values || [];
     const matches = [];
