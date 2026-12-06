@@ -12884,7 +12884,7 @@ function registerPhysicalFormReception(payload) {
     created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-lock"); });
     return { status: "error", code: "PHYSICAL_RECEPTION_LOCK_TIMEOUT", retryable: true };
   }
-  var appendedRequest = false, originalMetadata = null;
+  var appendedRequest = false, originalMetadata = null, cleanupCreatedAfterLock = false, replayResponse = null, failure = null;
   try {
     var authAfter = getVerifiedUserActionContext_(p, "registerPhysicalFormReception");
     if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
@@ -12899,14 +12899,15 @@ function registerPhysicalFormReception(payload) {
       if (concurrentReplayRows.length === 1) {
         var replay = concurrentReplayRows[0], replayManifest = [];
         try { replayManifest = JSON.parse(replay[requestMap.DocumentosEntregadosJSON] || "[]"); } catch (_) {}
-        created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-idempotent-replay"); });
-        return { status: "success", solicitudId: String(replay[requestMap.SolicitudID] || ""),
+        cleanupCreatedAfterLock = true;
+        replayResponse = { status: "success", solicitudId: String(replay[requestMap.SolicitudID] || ""),
           formId: String(replay[requestMap.FormID] || ""), version: String(replay[requestMap.VersionFormulario] || ""),
           modalidad: String(replay[requestMap.ModalidadPresentacion] || "FISICA"),
           fechaRecepcion: String(replay[requestMap.FechaRecepcionFisica] || ""),
           documentos: replayManifest.map(function(item) { return item.evidenciaId; }), idempotentReplay: true };
       }
     }
+    if (!replayResponse) {
     var lockedForm = getInstitutionalFormSnapshot_(ss, formId, version);
     if (!lockedForm || lockedForm.status !== "success") throw new Error(lockedForm && lockedForm.code || "FORM_NOT_FOUND");
     if (String(lockedForm.version || "") !== String(form.version || "")) throw new Error("FORM_VERSION_CHANGED_RETRY");
@@ -13034,6 +13035,7 @@ function registerPhysicalFormReception(payload) {
       appendedRequest = true;
       requestSheet.appendRow(row);
     }
+    }
   } catch (error) {
     evidence.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "PHYSICAL_RECEPTION_ROLLBACK"); });
     documentRows.forEach(function(item) {
@@ -13058,11 +13060,16 @@ function registerPhysicalFormReception(payload) {
         }
       } catch (_) {}
     }
-    created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-rollback"); });
-    return { status: "error", code: error.message || "PHYSICAL_RECEPTION_FAILED" };
+    cleanupCreatedAfterLock = true;
+    failure = error;
   } finally {
     lock.releaseLock();
   }
+  if (cleanupCreatedAfterLock) {
+    created.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "physicalFormReception-rollback"); });
+  }
+  if (failure) return { status: "error", code: failure.message || "PHYSICAL_RECEPTION_FAILED" };
+  if (replayResponse) return replayResponse;
   return { status: "success", solicitudId: requestId, formId: formId, version: form.version,
     modalidad: modality || "FISICA",
     fechaRecepcion: receivedAt, documentos: evidence.map(function(item) { return item.EvidenciaID; }) };
