@@ -8520,11 +8520,62 @@ function verifyLegacyRequestAttachmentForDecision_(ss, solicitudId, requestRow, 
   }
 }
 
-function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, parentHasAttachment, legacyRequestRow, legacyRequestMap) {
+function getAbsenceReviewRequestFingerprint_(row, map) {
+  var keys = ["SolicitudID","InstitutionID","UserId","EstudianteID","TipoTramite","JustificacionID",
+    "FechaAfectada","FechasAfectadasJSON","Periodo","MotivoJustificacion","EvidenciaIDsJSON",
+    "AdjuntoUrl","AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType",
+    "AdjuntoFechaRecepcion","AdjuntoIntegridadEstado"];
+  var snapshot = {};
+  keys.forEach(function(key) { snapshot[key] = map[key] === undefined ? null : row[map[key]]; });
+  return computeDocumentSHA256(JSON.stringify(snapshot)).toLowerCase();
+}
+
+function getEvidenceRecordSetFingerprint_(records) {
+  var snapshot = (Array.isArray(records) ? records : []).map(function(record) {
+    return {
+      id: String(record.EvidenciaID || ""),
+      groupId: String(record.EvidenciaGrupoID || ""),
+      version: Number(record.VersionNumero || 0),
+      sha256: String(record.SHA256 || "").toLowerCase(),
+      driveFileId: String(record.DriveFileID || ""),
+      current: String(record.EsVersionActual || "").toUpperCase() === "TRUE" || record.EsVersionActual === true
+    };
+  }).sort(function(a, b) {
+    return a.groupId.localeCompare(b.groupId) || a.id.localeCompare(b.id);
+  });
+  return computeDocumentSHA256(JSON.stringify(snapshot)).toLowerCase();
+}
+
+function clearAbsenceReviewReservation_(ss, solicitudId, institutionId, reservationId) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (_) { return false; }
+  try {
+    var sheet = ss.getSheetByName("SolicitudesTramites");
+    if (!sheet) return false;
+    var map = ensureUserAbsenceRequestSchema_(sheet);
+    var rows = sheet.getDataRange().getValues(), match = -1;
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][map.SolicitudID] || "").trim() === String(solicitudId || "").trim() &&
+          String(rows[i][map.InstitutionID] || "").trim() === String(institutionId || "").trim()) {
+        if (match !== -1) return false;
+        match = i;
+      }
+    }
+    if (match < 1 || String(rows[match][map.DecisionReservationID] || "") !== String(reservationId || "")) return false;
+    sheet.getRange(match + 1, map.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+      .setValues([[ "", "", "", "" ]]);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    return true;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, parentHasAttachment, legacyRequestRow, legacyRequestMap, recordsOverride) {
   var ids = Array.isArray(evidenceIds) ? evidenceIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
   var snapshot = [], warning = false;
   if (ids.length) {
-    var records = getEvidenceRecordsForRequest_(ss, solicitudId, true);
+    var records = Array.isArray(recordsOverride) ? recordsOverride : getEvidenceRecordsForRequest_(ss, solicitudId, true);
     var selected = records.filter(function(record) { return ids.indexOf(String(record.EvidenciaID || "").trim()) !== -1; });
     if (selected.length !== ids.length) return { status: "error", code: "EVIDENCE_RECORD_MISSING" };
     selected.forEach(function(record) {
@@ -11666,7 +11717,9 @@ function getAdministrativeRequests(payload) {
 }
 const REQUEST_ATTACHMENT_INTEGRITY_HEADERS_ = ["AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType","AdjuntoFechaRecepcion","AdjuntoIntegridadEstado","EvidenciaIDsJSON","InstitutionID"];
 const EVIDENCE_DOCUMENT_HEADERS_ = ["EvidenciaID","SolicitudID","EvidenciaGrupoID","VersionNumero","NombreOriginal","MimeType","SizeBytes","FechaRecepcionISO","UserId","SHA256","DriveFileID","Estado","DecisionHash","DecisionID","DecisionTimestamp","EsVersionActual","CreadoEn","CreadoPor","TipoEvidencia","CorrelationID","InstitutionID"];
-const USER_ABSENCE_REQUEST_EXTRA_HEADERS_ = ["JustificacionID","FechaAfectada","Periodo","SesionIDsJSON","SyncEstado","MotivoJustificacion","UltimoError","SesionIDsSolicitadasJSON","AlcanceAprobacion","FechasAfectadasJSON"].concat(REQUEST_ATTACHMENT_INTEGRITY_HEADERS_);
+const ABSENCE_REVIEW_RESERVATION_TTL_MS_ = 8 * 60 * 1000;
+const ABSENCE_REVIEW_RESERVATION_HEADERS_ = ["DecisionReservationID","DecisionReservationActorID","DecisionReservationAt","DecisionReservationAction"];
+const USER_ABSENCE_REQUEST_EXTRA_HEADERS_ = ["JustificacionID","FechaAfectada","Periodo","SesionIDsJSON","SyncEstado","MotivoJustificacion","UltimoError","SesionIDsSolicitadasJSON","AlcanceAprobacion","FechasAfectadasJSON"].concat(REQUEST_ATTACHMENT_INTEGRITY_HEADERS_, ABSENCE_REVIEW_RESERVATION_HEADERS_);
 
 
 
@@ -11685,6 +11738,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
   try {
     schemaLock.waitLock(10000); schemaLocked = true;
     ensureRequestAttachmentIntegritySchema_(sheet);
+    if (permissionKey === "permisoAsistencia") ensureUserAbsenceRequestSchema_(sheet);
     map = ensurePhysicalRequestMetadataSchema_(sheet);
   } finally { if (schemaLocked) schemaLock.releaseLock(); }
   function findRequest(rows) {
@@ -11698,6 +11752,15 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
   }
   function validateRequest(item) {
     var state = String(item.row[map.Estado] || "").trim().toUpperCase();
+    if (permissionKey === "permisoAsistencia" && map.DecisionReservationID !== undefined) {
+      var reservationId = String(item.row[map.DecisionReservationID] || "").trim();
+      if (reservationId) {
+        var reservationAt = Date.parse(String(item.row[map.DecisionReservationAt] || ""));
+        if (!Number.isFinite(reservationAt) || Date.now() - reservationAt < ABSENCE_REVIEW_RESERVATION_TTL_MS_) {
+          throw new Error("ABSENCE_REVIEW_IN_PROGRESS");
+        }
+      }
+    }
     if (["OBSERVADO", "OBSERVADA", "REQUIERE_INFORMACION", "REQUIEREINFORMACION", "PENDIENTE_SUBSANACION", "PENDIENTESUBSANACION", "DEVUELTA"].indexOf(state) === -1) {
       throw new Error("EVIDENCE_CORRECTION_REQUIRES_OBSERVATION");
     }
@@ -11742,6 +11805,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     p = authAfter.request;
     var currentSheet = getOrCreateSheet(ss, "SolicitudesTramites");
     ensureRequestAttachmentIntegritySchema_(currentSheet);
+    if (permissionKey === "permisoAsistencia") ensureUserAbsenceRequestSchema_(currentSheet);
     var currentMap = ensurePhysicalRequestMetadataSchema_(currentSheet);
     map = currentMap;
     var currentRequest = findRequest(currentSheet.getDataRange().getValues());
@@ -11767,6 +11831,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     currentEvidence.sort(function(a, b) { return String(a.EvidenciaGrupoID || "").localeCompare(String(b.EvidenciaGrupoID || "")); });
     var primary = currentEvidence.find(function(item) { return String(item.EvidenciaGrupoID || "") === "ADJUNTO-1"; }) || currentEvidence[0];
     var updatedRow = currentRequest.row.slice();
+    if (permissionKey === "permisoAsistencia") ABSENCE_REVIEW_RESERVATION_HEADERS_.forEach(function(key) { if (currentMap[key] !== undefined) updatedRow[currentMap[key]] = ""; });
     updatedRow[currentMap.EvidenciaIDsJSON] = JSON.stringify(currentEvidence.map(function(item) { return String(item.EvidenciaID); }));
     updatedRow[currentMap.AdjuntoUrl] = String(primary.DriveFileID || "");
     if (currentMap.AdjuntoSHA256 !== undefined) updatedRow[currentMap.AdjuntoSHA256] = String(primary.SHA256 || "");
@@ -12121,102 +12186,215 @@ function reviewAbsenceJustification(payload) {
   var p = auth.request, actorRole = auth.role, actorId = auth.userId;
   var institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
   if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
-  const solicitudId = String(p.solicitudId || "").trim();
+  var solicitudId = String(p.solicitudId || "").trim();
   if (!actorId || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (["Secretaría", "Director", "Subdirector", "Administrador"].indexOf(actorRole) === -1) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
   if (!solicitudId || !p.nuevoEstado) return { status: "error", code: "INVALID_PAYLOAD" };
-  const reviewLock = LockService.getScriptLock();
-  try { reviewLock.waitLock(10000); } catch (_) { return { status: "error", code: "ABSENCE_REVIEW_LOCK_TIMEOUT", retryable: true }; }
+
+  var reviewLock = LockService.getScriptLock(), operation = null;
+  try { reviewLock.waitLock(10000); }
+  catch (_) { return { status: "error", code: "ABSENCE_REVIEW_LOCK_TIMEOUT", retryable: true }; }
   try {
-  var lockedAuth = getVerifiedUserActionContext_(p, "reviewAbsenceJustification");
-  if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== actorRole) return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
-  p = lockedAuth.request;
-  if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return { status:"error", code:"SESSION_OR_TENANT_CHANGED" };
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
-  const map = ensureUserAbsenceRequestSchema_(sheet);
-  if (map.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED" };
-  const rows = sheet.getDataRange().getValues();
-  var rowIndex = -1;
-  for (var i = 1; i < rows.length; i++) if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
-      String(rows[i][map.InstitutionID] || "").trim() === institutionId) {
-    if (rowIndex !== -1) return { status: "error", code: "RESOURCE_AMBIGUOUS" };
-    rowIndex = i;
-  }
-  if (rowIndex < 1 || String(rows[rowIndex][3] || "") !== "Justificación de Ausencia") return { status: "error", code: "RESOURCE_NOT_FOUND" };
-  var row = rows[rowIndex];
-  var studentUserId = String(row[map.EstudianteID] || row[2] || "").trim();
-  var studentResource = resolveAbsenceReviewExpedienteId_(ss, studentUserId);
-  if (!studentResource || studentResource.status !== "success") return { status: "error", code: studentResource && studentResource.code || "RESOURCE_OWNERSHIP_UNVERIFIED" };
-  if (actorRole === "Administrador") {
-    var institutionScope = null;
-    try { institutionScope = getInstitutionalDepartmentScope_(p, actorRole); } catch (_) {}
-    if (!institutionScope || institutionScope.status !== "success" || institutionScope.institutionWide !== true ||
-        String(institutionScope.institutionId || "").trim() !== institutionId) {
-      return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+    var lockedAuth = getVerifiedUserActionContext_(p, "reviewAbsenceJustification");
+    if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== actorRole) {
+      return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
     }
-  } else {
-    var resourceAccess = assertRecordOwnership(p, "EXPEDIENTE_ESTUDIANTE", studentResource.expedienteId, "UPDATE");
-    if (!resourceAccess || resourceAccess.authorized !== true) return { status: "error", code: resourceAccess && resourceAccess.code || "RESOURCE_SCOPE_DENIED" };
+    p = lockedAuth.request;
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return { status:"error", code:"SESSION_OR_TENANT_CHANGED" };
+
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "SolicitudesTramites");
+    var map = ensureUserAbsenceRequestSchema_(sheet);
+    if (map.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED" };
+    var rows = sheet.getDataRange().getValues(), rowIndex = -1;
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
+          String(rows[i][map.InstitutionID] || "").trim() === institutionId) {
+        if (rowIndex !== -1) return { status: "error", code: "RESOURCE_AMBIGUOUS" };
+        rowIndex = i;
+      }
+    }
+    if (rowIndex < 1 || String(rows[rowIndex][map.TipoTramite] || "") !== "Justificación de Ausencia") {
+      return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
+    var row = rows[rowIndex];
+    var currentReservationId = String(row[map.DecisionReservationID] || "").trim();
+    if (currentReservationId) {
+      var currentReservationAt = Date.parse(String(row[map.DecisionReservationAt] || ""));
+      if (!Number.isFinite(currentReservationAt)) return { status: "error", code: "ABSENCE_REVIEW_RESERVATION_INVALID" };
+      if (Date.now() - currentReservationAt < ABSENCE_REVIEW_RESERVATION_TTL_MS_) {
+        return { status: "error", code: "ABSENCE_REVIEW_IN_PROGRESS", retryable: true };
+      }
+    }
+
+    var studentUserId = String(row[map.EstudianteID] || row[2] || "").trim();
+    var studentResource = resolveAbsenceReviewExpedienteId_(ss, studentUserId);
+    if (!studentResource || studentResource.status !== "success") {
+      return { status: "error", code: studentResource && studentResource.code || "RESOURCE_OWNERSHIP_UNVERIFIED" };
+    }
+    if (actorRole === "Administrador") {
+      var institutionScope = null;
+      try { institutionScope = getInstitutionalDepartmentScope_(p, actorRole); } catch (_) {}
+      if (!institutionScope || institutionScope.status !== "success" || institutionScope.institutionWide !== true ||
+          String(institutionScope.institutionId || "").trim() !== institutionId) {
+        return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+      }
+    } else {
+      var resourceAccess = assertRecordOwnership(p, "EXPEDIENTE_ESTUDIANTE", studentResource.expedienteId, "UPDATE");
+      if (!resourceAccess || resourceAccess.authorized !== true) {
+        return { status: "error", code: resourceAccess && resourceAccess.code || "RESOURCE_SCOPE_DENIED" };
+      }
+    }
+
+    var justId = String(row[map.JustificacionID] || row[map.SolicitudID] || "").trim();
+    var evidenceIds = [];
+    try { evidenceIds = JSON.parse(String(map.EvidenciaIDsJSON === undefined ? "[]" : row[map.EvidenciaIDsJSON] || "[]")); }
+    catch (_) { return { status: "error", code: "EVIDENCE_LINKAGE_CORRUPT" }; }
+    if (!Array.isArray(evidenceIds)) return { status: "error", code: "EVIDENCE_LINKAGE_CORRUPT" };
+    var evidenceRecords = getEvidenceRecordsForRequest_(ss, solicitudId, true);
+    if (!evidenceIds.length) evidenceIds = evidenceRecords.map(function(item) { return String(item.EvidenciaID); });
+    var hasParentAttachment = !!String(row[map.AdjuntoUrl] || "").trim();
+    var requestFingerprint = getAbsenceReviewRequestFingerprint_(row, map);
+    var evidenceFingerprint = getEvidenceRecordSetFingerprint_(evidenceRecords);
+    var reservationId = "ARV-" + Utilities.getUuid();
+    var reservedAt = new Date().toISOString();
+    sheet.getRange(rowIndex + 1, map.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+      .setValues([[reservationId, actorId, reservedAt, String(p.nuevoEstado || "").trim()]]);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+
+    var createPayload = null;
+    if (String(row[map.SyncEstado] || "") !== "SINCRONIZADO") {
+      var legacyDescription = String(row[4] || "");
+      var legacyDateMatch = /fecha\s+(\d{4}-\d{2}-\d{2})/i.exec(legacyDescription);
+      var legacyReasonMatch = /Motivo:\s*([^.]*)/i.exec(legacyDescription);
+      var storedAffectedDates = [];
+      try { storedAffectedDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : row[map.FechasAfectadasJSON] || "[]")); } catch (_) {}
+      if (!Array.isArray(storedAffectedDates) || !storedAffectedDates.length) {
+        storedAffectedDates = [row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1])].filter(Boolean);
+      }
+      createPayload = {
+        justificacionId: justId, solicitudId: justId, studentId: String(row[2] || "").trim(), institutionId: institutionId,
+        fechaAfectada: row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1]), fechasAfectadas: storedAffectedDates,
+        periodo: row[map.Periodo] || "",
+        motivoDeclarado: row[map.MotivoJustificacion] || (legacyReasonMatch && legacyReasonMatch[1]) || legacyDescription,
+        adjuntoUrl: row[5] || "", adjuntoSHA256: String(row[map.AdjuntoSHA256] || ""),
+        adjuntoVersion: row[map.AdjuntoVersion] || "", adjuntoSizeBytes: row[map.AdjuntoSizeBytes] || "",
+        adjuntoMimeType: String(row[map.AdjuntoMimeType] || ""), adjuntoFechaRecepcion: String(row[map.AdjuntoFechaRecepcion] || ""),
+        evidenciaIds: evidenceIds, actorId: String(row[1] || "").trim(), actorRole: "Solicitante"
+      };
+    }
+    operation = {
+      ss: ss, map: map, row: row.slice(), rowIndex: rowIndex, reservationId: reservationId,
+      requestFingerprint: requestFingerprint, evidenceFingerprint: evidenceFingerprint, evidenceRecords: evidenceRecords,
+      evidenceIds: evidenceIds, hasParentAttachment: hasParentAttachment, justificacionId: justId,
+      actorId: actorId, actorRole: actorRole, institutionId: institutionId, solicitudId: solicitudId,
+      createPayload: createPayload, request: p, nuevoEstado: String(p.nuevoEstado).trim()
+    };
+  } catch (error) {
+    return { status: "error", code: error.message || "ABSENCE_REVIEW_RESERVATION_FAILED" };
+  } finally {
+    reviewLock.releaseLock();
   }
-  var justId = String(row[map.JustificacionID] || row[map.SolicitudID] || "").trim();
-  var evidenceIds = [];
-  try { evidenceIds = JSON.parse(String(map.EvidenciaIDsJSON === undefined ? "[]" : row[map.EvidenciaIDsJSON] || "[]")); } catch (_) { return { status: "error", code: "EVIDENCE_LINKAGE_CORRUPT" }; }
-  if (!Array.isArray(evidenceIds)) return { status: "error", code: "EVIDENCE_LINKAGE_CORRUPT" };
-  if (!evidenceIds.length) evidenceIds = getEvidenceRecordsForRequest_(ss, solicitudId, true).map(function(item) { return String(item.EvidenciaID); });
-  var hasParentAttachment = !!String(row[map.AdjuntoUrl] || "").trim();
-  if (String(row[map.SyncEstado] || "") !== "SINCRONIZADO") {
-    var legacyDescription = String(row[4] || "");
-    var legacyDateMatch = /fecha\s+(\d{4}-\d{2}-\d{2})/i.exec(legacyDescription);
-    var legacyReasonMatch = /Motivo:\s*([^.]*)/i.exec(legacyDescription);
-    var storedAffectedDates = [];
-    try { storedAffectedDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : row[map.FechasAfectadasJSON] || "[]")); } catch (_) {}
-    if (!Array.isArray(storedAffectedDates) || !storedAffectedDates.length) storedAffectedDates = [row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1])].filter(Boolean);
-    var create = callAcademicAbsenceService_("createCanonicalAbsenceJustification", {
-      justificacionId: justId, solicitudId: justId, studentId: String(row[2] || "").trim(), institutionId:institutionId,
-      fechaAfectada: row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1]), fechasAfectadas: storedAffectedDates,
-      periodo: row[map.Periodo] || "",
-      motivoDeclarado: row[map.MotivoJustificacion] || (legacyReasonMatch && legacyReasonMatch[1]) || legacyDescription,
-      adjuntoUrl: row[5] || "",
-      adjuntoSHA256: String(row[map.AdjuntoSHA256] || ""),
-      adjuntoVersion: row[map.AdjuntoVersion] || "",
-      adjuntoSizeBytes: row[map.AdjuntoSizeBytes] || "",
-      adjuntoMimeType: String(row[map.AdjuntoMimeType] || ""),
-      adjuntoFechaRecepcion: String(row[map.AdjuntoFechaRecepcion] || ""), evidenciaIds: evidenceIds,
-      actorId: String(row[1] || "").trim(), actorRole: "Solicitante"
-    });
-    if (!create || create.status !== "success") return { status: "error", code: create && create.code || "ATTENDANCE_SYNC_PENDING", retryable: true };
+
+  if (!operation) return { status: "error", code: "ABSENCE_REVIEW_RESERVATION_FAILED", retryable: true };
+  if (operation.createPayload) {
+    var create = callAcademicAbsenceService_("createCanonicalAbsenceJustification", operation.createPayload);
+    if (!create || create.status !== "success") {
+      clearAbsenceReviewReservation_(operation.ss, solicitudId, institutionId, operation.reservationId);
+      return { status: "error", code: create && create.code || "ATTENDANCE_SYNC_PENDING", retryable: true };
+    }
   }
-  var evidenceSnapshot = { status: "success", evidenceIds: evidenceIds, snapshotHash: "", integrityWarning: false };
-  if (String(p.nuevoEstado).trim() === "Aprobada") {
-    try { evidenceSnapshot = getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, hasParentAttachment, row, map); }
-    catch (evidenceError) { return { status: "error", code: evidenceError.message || "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" }; }
-    if (!evidenceSnapshot || evidenceSnapshot.status !== "success") return evidenceSnapshot || { status: "error", code: "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" };
+
+  var evidenceSnapshot = { status: "success", evidenceIds: operation.evidenceIds, snapshotHash: "", integrityWarning: false };
+  if (operation.nuevoEstado === "Aprobada") {
+    try {
+      evidenceSnapshot = getEvidenceSnapshotForDecision_(operation.ss, solicitudId, operation.evidenceIds,
+        actorId, actorRole, operation.hasParentAttachment, operation.row, operation.map, operation.evidenceRecords);
+    } catch (evidenceError) {
+      clearAbsenceReviewReservation_(operation.ss, solicitudId, institutionId, operation.reservationId);
+      return { status: "error", code: evidenceError.message || "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" };
+    }
+    if (!evidenceSnapshot || evidenceSnapshot.status !== "success") {
+      clearAbsenceReviewReservation_(operation.ss, solicitudId, institutionId, operation.reservationId);
+      return evidenceSnapshot || { status: "error", code: "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" };
+    }
   }
+
   var result = callAcademicAbsenceService_("reviewCanonicalAbsenceJustification", {
-    justificacionId: justId, nuevoEstado: p.nuevoEstado,
-    observacionesAdmin: p.observacionesAdmin || "", observacionesPublicas: p.observacionesPublicas || "",
-    actorId: actorId, actorRole: actorRole, institutionId:institutionId, sesionIdsAprobadas: Array.isArray(p.sesionIdsAprobadas) ? p.sesionIdsAprobadas : undefined,
+    justificacionId: operation.justificacionId, nuevoEstado: operation.request.nuevoEstado,
+    observacionesAdmin: operation.request.observacionesAdmin || "", observacionesPublicas: operation.request.observacionesPublicas || "",
+    actorId: actorId, actorRole: actorRole, institutionId: institutionId,
+    sesionIdsAprobadas: Array.isArray(operation.request.sesionIdsAprobadas) ? operation.request.sesionIdsAprobadas : undefined,
     evidenceIds: evidenceSnapshot.evidenceIds, evidenceSnapshotHash: evidenceSnapshot.snapshotHash,
-    evidenceIntegrityWarning: evidenceSnapshot.integrityWarning,
-    correlationId: String(p.correlationId || "")
+    evidenceIntegrityWarning: evidenceSnapshot.integrityWarning, correlationId: String(operation.request.correlationId || "")
   });
-  if (!result || result.status !== "success") return result || { status: "error", code: "ABSENCE_INTERSERVICE_FAILED" };
-  if (String(p.nuevoEstado).trim() === "Aprobada" && evidenceIds.length) {
-    try { markEvidenceDecision_(ss, solicitudId, evidenceIds, evidenceSnapshot.snapshotHash, justId + ":APPROVAL", evidenceSnapshot.integrityWarning); }
-    catch (bindingError) {
-      logStructuredEvent("USER", "reviewAbsenceJustification", "ERROR", "EVIDENCE_DECISION_BINDING_FAILED",
-        "La decisión canónica se registró, pero la vinculación de la huella de evidencias requiere reconciliación.",
-        { solicitudId: solicitudId, evidenceIds: evidenceIds, code: bindingError.message || "BINDING_FAILED" }, actorRole);
-      return { status: "error", code: "EVIDENCE_DECISION_BINDING_FAILED", decisionRecorded: true };
-    }
+  if (!result || result.status !== "success") {
+    clearAbsenceReviewReservation_(operation.ss, solicitudId, institutionId, operation.reservationId);
+    return result || { status: "error", code: "ABSENCE_INTERSERVICE_FAILED" };
   }
+
+  var finalLock = LockService.getScriptLock(), finalSheet = null, finalMap = null, finalRowIndex = -1;
+  try { finalLock.waitLock(10000); }
+  catch (_) { return { status: "error", code: "ABSENCE_REVIEW_FINALIZE_LOCK_TIMEOUT", retryable: true, decisionRecorded: true }; }
+  try {
+    finalSheet = operation.ss.getSheetByName("SolicitudesTramites");
+    if (!finalSheet) return { status: "error", code: "RESOURCE_NOT_FOUND", decisionRecorded: true };
+    finalMap = ensureUserAbsenceRequestSchema_(finalSheet);
+    var finalRows = finalSheet.getDataRange().getValues();
+    for (var fi = 1; fi < finalRows.length; fi++) {
+      if (String(finalRows[fi][finalMap.SolicitudID] || "").trim() === solicitudId &&
+          String(finalRows[fi][finalMap.InstitutionID] || "").trim() === institutionId) {
+        if (finalRowIndex !== -1) return { status: "error", code: "RESOURCE_AMBIGUOUS", decisionRecorded: true };
+        finalRowIndex = fi;
+      }
+    }
+    if (finalRowIndex < 1) return { status: "error", code: "RESOURCE_NOT_FOUND", decisionRecorded: true };
+    var finalRow = finalRows[finalRowIndex];
+    if (String(finalRow[finalMap.DecisionReservationID] || "") !== operation.reservationId) {
+      return { status: "error", code: "ABSENCE_REVIEW_RESERVATION_LOST", decisionRecorded: true };
+    }
+    var currentRequestFingerprint = getAbsenceReviewRequestFingerprint_(finalRow, finalMap);
+    var currentEvidenceRecords = getEvidenceRecordsForRequest_(operation.ss, solicitudId, true);
+    var currentEvidenceFingerprint = getEvidenceRecordSetFingerprint_(currentEvidenceRecords);
+    if (currentRequestFingerprint !== operation.requestFingerprint || currentEvidenceFingerprint !== operation.evidenceFingerprint) {
+      finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+        .setValues([[ "", "", "", "" ]]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+      logStructuredEvent("USER", "reviewAbsenceJustification", "ERROR", "ABSENCE_REVIEW_SNAPSHOT_CHANGED",
+        "La decisión canónica se registró, pero el snapshot local cambió antes de vincular la evidencia.",
+        { solicitudId: solicitudId, reservationId: operation.reservationId }, actorRole);
+      return { status: "error", code: "ABSENCE_REVIEW_SNAPSHOT_CHANGED", decisionRecorded: true };
+    }
+    if (operation.nuevoEstado === "Aprobada" && operation.evidenceIds.length) {
+      markEvidenceDecision_(operation.ss, solicitudId, operation.evidenceIds, evidenceSnapshot.snapshotHash,
+        operation.justificacionId + ":APPROVAL", evidenceSnapshot.integrityWarning);
+    }
+    finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+      .setValues([[ "", "", "", "" ]]);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+  } catch (bindingError) {
+    if (finalSheet && finalMap && finalRowIndex >= 1) {
+      try {
+        var reservationValue = finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1).getValue();
+        if (String(reservationValue || "") === operation.reservationId) {
+          finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+            .setValues([[ "", "", "", "" ]]);
+          if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+        }
+      } catch (_) {}
+    }
+    logStructuredEvent("USER", "reviewAbsenceJustification", "ERROR", "EVIDENCE_DECISION_BINDING_FAILED",
+      "La decisión canónica se registró, pero la vinculación de la huella de evidencias requiere reconciliación.",
+      { solicitudId: solicitudId, evidenceIds: operation.evidenceIds, code: bindingError.message || "BINDING_FAILED" }, actorRole);
+    return { status: "error", code: "EVIDENCE_DECISION_BINDING_FAILED", decisionRecorded: true };
+  } finally {
+    finalLock.releaseLock();
+  }
+
   var reviewData = result.data && result.data.data ? result.data.data : result.data;
   return { status: "success", message: "Decisión registrada en el ciclo canónico; la asistencia se sincronizó cuando correspondía.",
     evidenceIntegrityWarning: evidenceSnapshot.integrityWarning === true, data: reviewData || {} };
-  } finally { reviewLock.releaseLock(); }
 }
-
 function getAdministrativeRequestsHistory(payload) {
   var request = Object.assign({}, payload || {}, { _documentPermissionOperation:"READ_HISTORY", _documentPermissionLegacyAction:"getAdministrativeRequestsHistory" });
   return getAdministrativeRequests(request);
