@@ -9675,8 +9675,7 @@ function closeConversationThread(payload) {
       if (sender) participants.add(sender);
       if (recipient) participants.add(recipient);
     });
-    if (!participants.has(actorId) || participants.size !== 2 ||
-        Array.from(participants).some(id => id !== actorId)) {
+    if (!participants.has(actorId) || participants.size !== 2) {
       return { status: "error", code: "CONVERSATION_PARTICIPANT_REQUIRED" };
     }
 
