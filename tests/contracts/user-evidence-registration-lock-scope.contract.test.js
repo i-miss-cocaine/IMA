@@ -191,3 +191,42 @@ test("el scope de documentos laborales admite snapshot verificado sin leer Drive
   assert.match(fn, /verifiedSnapshot/);
   assert.match(fn, /DOCUMENT_CHANGED_DURING_SIGNING/);
 });
+
+test("el certificado de auditoría verifica el PDF fuera del lock de autenticación", () => {
+  const fn = extract("generateSignatureAuditCertificate");
+  const releaseAt = fn.indexOf("authLock.releaseLock()");
+  const verifyAt = fn.indexOf("verifySignatureSourceFile_(");
+  assert.ok(releaseAt >= 0 && verifyAt > releaseAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /revalidateSignatureActionAfterLock_/);
+});
+
+test("la consulta de estado de firma verifica el PDF fuera del lock de autenticación", () => {
+  const fn = extract("checkAdvancedSignatureStatus");
+  const releaseAt = fn.indexOf("authLock.releaseLock()");
+  const verifyAt = fn.indexOf("verifySignatureSourceFile_(");
+  assert.ok(releaseAt >= 0 && verifyAt > releaseAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /DOCUMENT_INTEGRITY_MISMATCH/);
+});
+
+test("el despacho de documentos usa dos verificaciones Drive externas y solo snapshot Sheets bajo lock", () => {
+  const fn = extract("registerDepartmentalDocumentDelivery");
+  const secondSnapshotAt = fn.indexOf("var secondSnapshot = getIssuedDocumentSnapshot_");
+  const lockAt = fn.indexOf("var lock = LockService.getScriptLock()");
+  const metadataOnlyAt = fn.indexOf("skipDriveVerification:true");
+  const releaseAt = fn.indexOf("lock.releaseLock()");
+  const dispatchAt = fn.indexOf("dispatchDocumentDelivery_(");
+  assert.ok(secondSnapshotAt > 0 && lockAt > secondSnapshotAt);
+  assert.ok(metadataOnlyAt > lockAt && releaseAt > metadataOnlyAt);
+  assert.ok(dispatchAt > releaseAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+});
+
+test("el snapshot de documento emitido omite Drive solo cuando el caller pide metadata-only", () => {
+  const fn = extract("getIssuedDocumentSnapshot_");
+  const skipAt = fn.indexOf("skipDriveVerification");
+  const driveAt = fn.indexOf("DriveApp.getFileById");
+  assert.ok(skipAt >= 0 && driveAt > skipAt);
+  assert.match(fn, /metadataOnly:true/);
+});
