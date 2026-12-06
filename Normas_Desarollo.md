@@ -1,6 +1,6 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.11  
+**Versión:** 1.12  
 **Vigencia:** 2026-12-05  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
@@ -36,6 +36,19 @@ El orden es obligatorio y no puede invertirse ni omitirse:
 - Un fallo de prueba no autoriza otra auditoría general; se corrige la causa y se repiten las pruebas afectadas.
 - La falta de acceso a un entorno se registra como BLOCKED/NOT RUN y no detiene trabajo independiente ejecutable.
 - La prioridad es terminar tareas mediante cambios y pruebas; la documentación es soporte de la implementación, nunca su sustituto.
+### 2.3 Política obligatoria de verificación manual y prioridad de implementación
+
+Esta política es obligatoria y prevalece sobre cualquier instrucción histórica incompatible de este documento, incluidos ejemplos o registros anteriores que describan suites automatizadas como paso rutinario.
+
+- **Método ordinario:** la verificación funcional será manual, focalizada y basada en escenarios reales del flujo modificado. No ejecutar suites completas de Node.js, CLI, CI/GitHub Actions ni baterías E2E por rutina.
+- **Alcance mínimo:** antes de implementar, definir los escenarios manuales directamente relacionados con los criterios de aceptación y riesgos del cambio. Después de implementar, recorrer esos escenarios en la interfaz o entorno disponible, incluidos al menos el caso positivo principal, validaciones/errores relevantes y permisos/aislamiento cuando el cambio los afecte.
+- **Evidencia:** registrar por escenario el entorno, versión/commit, precondiciones, pasos realizados, resultado esperado, resultado observado y evidencia concreta. Clasificar cada resultado como PASS, FAIL, BLOCKED o NOT RUN. Nunca declarar PASS por inspección de código ni inventar una ejecución.
+- **Pruebas automatizadas existentes:** conservar los archivos fuente de pruebas como evidencia y recurso de diagnóstico, salvo que se demuestre que un archivo es obsoleto o un artefacto generado. No ejecutarlos ni mantener workflows de ejecución automática como rutina. Una prueba automatizada puntual solo se permite si es el medio más corto para aclarar un defecto concreto que no pueda verificarse manualmente; debe limitarse al caso afectado y no convertirse en una suite recurrente.
+- **Bloqueos de entorno:** si la interfaz, credenciales, despliegue o servicio real no están disponibles, registrar BLOCKED/NOT RUN y continuar con implementación independiente. No sustituir una prueba real por una afirmación de éxito; separar claramente la inspección estática de la verificación funcional.
+- **Prioridad de trabajo:** tras entender los requisitos y hacer una auditoría integrada única, implementar inmediatamente. No invertir iteraciones en auditorías repetidas, reorganización documental o suites generales cuando exista una tarea funcional elegible. Los cambios documentales se limitan a lo necesario para especificar, trazar y cerrar la implementación.
+- **Cierre:** una tarea solo se cierra si sus criterios funcionales están implementados y los escenarios manuales ejecutables pertinentes pasan. Los escenarios que dependan de despliegue real quedan Pendiente beta, sin bloquear tareas independientes.
+- **Continuidad:** cada tarea cerrada recibe commit y checkpoint con evidencia manual; a continuación se inicia la siguiente tarea funcional elegible sin esperar otra instrucción.
+
 ## 3. Preservación de requisitos
 La auditoría, el plan, la optimización o la migración documental nunca pueden eliminar, omitir, simplificar ni debilitar requisitos técnicos, funcionales, seguridad, privacidad, integridad, compatibilidad, accesibilidad o aceptación. Si un requisito no está claro, se registra como pendiente; no se reemplaza por una suposición.
 
