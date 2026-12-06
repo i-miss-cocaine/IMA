@@ -28,6 +28,11 @@
 | Logs solo de trámites | Filtrado por expediente/ID sin categoría | Categoría Administrativa + prefijo WORKFLOW + requestId | Commit `bcf74b382907f05eb938b1021f4c94cca4b60da9` |
 | No mezclar módulos | Posible coincidencia por destinatario/ID | Se exige clave WORKFLOW y solicitud perteneciente al expediente | Diff del commit |
 
+### Extensión — cuenta única del titular del historial
+`getUserInstitutionalAffiliations` ahora verifica que el UID objetivo exista exactamente una vez en `Usuarios` antes de consultar `HistorialAdscripciones`. Si la cuenta falta o está duplicada, falla cerrado (`USER_NOT_FOUND` / `USER_ACCOUNT_AMBIGUOUS`).
+
+Commit funcional adicional: `a70efbbf9ff12c39b46093d8bc16207fd878ec30`.
+
 ### Verificación y límites
 - Revisión manual de diffs y del productor `dispatchWorkflowStatusNotification_`: realizada; no es PASS funcional.
 - **BLOCKED:** pruebas manuales beta con historial de varios departamentos, tutores y notificaciones mixtas no disponibles.
