@@ -74,6 +74,7 @@
 | [Parte 066](PLAN_MAESTRO_CICLO4_PARTE_066.md) | C4-002 / TASK-153: claims verificados y scope en listado de estudiantes vinculados |
 | [Parte 067](PLAN_MAESTRO_CICLO4_PARTE_067.md) | C4-002 / TASK-153: permiso y scope para adscripciones y logs de procedimientos |
 | [Parte 068](PLAN_MAESTRO_CICLO4_PARTE_068.md) | C4-002 / TASK-153: claims firmados y permiso explícito en getGuardianStudents |
+| [Parte 069](PLAN_MAESTRO_CICLO4_PARTE_069.md) | C4-002 / TASK-153: separar ownership estudiantil y laboral en directorios |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
