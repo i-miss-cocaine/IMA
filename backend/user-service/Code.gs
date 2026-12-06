@@ -16914,194 +16914,136 @@ function generateSignatureAuditCertificate(payload) {
   if (!requestedSolicitudId && !requestedDocumentId && !requestedTransactionId) {
     throw new Error("solicitudId, documentoId o transactionId es requerido para generar el certificado de auditoría.");
   }
-
   const permission = validateRolePermission("generateSignatureAuditCertificate", payload);
   if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actorRole = getUserVerifiedRole(payload);
   const actorUserId = String((payload && payload._verifiedUserId) || "").trim();
   if (!actorUserId || !actorRole || actorRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
 
-  const lock = LockService.getScriptLock();
-  let hasLock = false;
+  var authLock = LockService.getScriptLock(), authLockHeld = false;
   try {
-    hasLock = lock.tryLock(10000);
-    if (!hasLock) throw new Error("Servicio ocupado generando el certificado de auditoría. Por favor reintente.");
+    authLockHeld = authLock.tryLock(10000);
+    if (!authLockHeld) throw new Error("Servicio ocupado validando el certificado de auditoría. Por favor reintente.");
     revalidateSignatureActionAfterLock_("generateSignatureAuditCertificate",payload,actorUserId,actorRole);
-
-    // Una búsqueda por solicitud debe acreditar primero la propiedad de esa solicitud.
-    // No se consulta FirmasConformidades para solicitudes ajenas.
-    if (!requestedDocumentId && requestedSolicitudId) {
-      const requestAccess = assertRecordOwnership(
-        payload, "SOLICITUD_ADMISION", requestedSolicitudId, "READ"
-      );
-      if (!requestAccess || requestAccess.authorized !== true) {
-        throw new Error("RESOURCE_NOT_FOUND");
-      }
-    }
-
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    // La consulta es de solo lectura: no crear hojas al generar un resumen.
-    const firmSheet = ss.getSheetByName("FirmasConformidades");
-    let resolvedDocumentId = requestedDocumentId;
-    let resolvedSolicitudId = requestedSolicitudId;
-    let keyRows = null;
-
-    const readSignatureKeys = function() {
-      if (keyRows !== null) return keyRows;
-      if (!firmSheet) {
-        keyRows = [];
-        return keyRows;
-      }
-      const lastRow = firmSheet.getLastRow();
-      if (lastRow <= 1) {
-        keyRows = [];
-        return keyRows;
-      }
-      keyRows = firmSheet.getRange(2, 1, lastRow - 1, 7).getValues();
-      return keyRows;
-    };
-
-    if (!resolvedDocumentId) {
-      const candidates = readSignatureKeys().filter(function(row) {
-        const matchesRequest = !resolvedSolicitudId || String(row[1] || "").trim() === resolvedSolicitudId;
-        const matchesTransaction = !requestedTransactionId ||
-          String(row[0] || "").trim() === requestedTransactionId ||
-          String(row[6] || "").trim() === requestedTransactionId;
-        return matchesRequest && matchesTransaction;
-      });
-      const pairs = {};
-      candidates.forEach(function(row) {
-        const docId = String(row[2] || "").trim();
-        const reqId = String(row[1] || "").trim();
-        if (docId && reqId) pairs[reqId + "\u0000" + docId] = { solicitudId: reqId, documentoId: docId };
-      });
-      const resolvedPairs = Object.keys(pairs).map(function(key) { return pairs[key]; });
-      if (resolvedPairs.length !== 1) {
-        // Sin solicitud previamente autorizada, no distinguir inexistencia de ambigüedad.
-        if (!requestedSolicitudId) throw new Error("RESOURCE_NOT_FOUND");
-        throw new Error(resolvedPairs.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "NO_SIGNATURES_FOUND");
-      }
-      resolvedDocumentId = resolvedPairs[0].documentoId;
-      resolvedSolicitudId = resolvedPairs[0].solicitudId;
-    }
-
-    const documentAccess = assertAdvancedSignatureDocumentScope_(
-      payload, ss, resolvedDocumentId, resolvedSolicitudId, "READ"
-    );
-    if (!documentAccess || documentAccess.authorized !== true) {
-      // Respuesta indistinguible para recurso inexistente, ambiguo o fuera de ámbito.
-      throw new Error("RESOURCE_NOT_FOUND");
-    }
-    resolvedDocumentId = String(documentAccess.documentId || "").trim();
-    resolvedSolicitudId = String(documentAccess.solicitudId || resolvedSolicitudId || "").trim();
-
-    if (!resolvedDocumentId) throw new Error("RESOURCE_NOT_FOUND");
-
-    // El permiso granular se evalúa después de resolver ownership: nunca se acepta
-    // departmentId del cliente ni un documento comodín para autorizar el historial.
-    var auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
-      legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,
-      documentId:resolvedDocumentId,category:"SIGNATURE_AUDIT",sensitivity:"*",
-      departmentId:String(documentAccess.departmentId||""),relationship:String(documentAccess.accessType||"DEPARTMENT")
-    });
-    if(!auditPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
-
-    if (!resolvedSolicitudId) {
-      const candidates = readSignatureKeys().filter(function(row) {
-        const matchesDocument = String(row[2] || "").trim() === resolvedDocumentId;
-        const matchesTransaction = !requestedTransactionId ||
-          String(row[0] || "").trim() === requestedTransactionId ||
-          String(row[6] || "").trim() === requestedTransactionId;
-        return matchesDocument && matchesTransaction;
-      });
-      const requestIds = Array.from(new Set(candidates.map(function(row) {
-        return String(row[1] || "").trim();
-      }).filter(Boolean)));
-      if (requestIds.length !== 1) {
-        throw new Error(requestIds.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "NO_SIGNATURES_FOUND");
-      }
-      resolvedSolicitudId = requestIds[0];
-    }
-
-    const expectedDocumentVersion = String(documentAccess.documentVersion || "").trim();
-    const expectedDocumentHash = String(documentAccess.storedDocumentHash || "").trim().toLowerCase();
-    if (!expectedDocumentVersion || !/^[a-f0-9]{64}$/.test(expectedDocumentHash)) {
-      throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
-    }
-    if (!firmSheet) throw new Error("NO_SIGNATURES_FOUND");
-    const firmData = firmSheet.getDataRange().getValues();
-    const matches = firmData.slice(1).filter(function(row) {
-      return String(row[1] || "").trim() === resolvedSolicitudId &&
-        String(row[2] || "").trim() === resolvedDocumentId &&
-        String(row[9] || "").trim().toLowerCase() === expectedDocumentHash &&
-        String(row[11] || "").trim() === expectedDocumentVersion;
-    });
-    if (matches.length === 0) throw new Error("NO_SIGNATURES_FOUND");
-    if (requestedTransactionId && !matches.some(function(row) {
-      return String(row[0] || "").trim() === requestedTransactionId ||
-        String(row[6] || "").trim() === requestedTransactionId;
-    })) {
-      throw new Error("SIGNATURE_TRANSACTION_NOT_FOUND");
-    }
-
-    const documentHashes = Array.from(new Set(matches.map(function(row) {
-      return String(row[9] || "").trim();
-    }).filter(Boolean)));
-    if (documentHashes.length > 1) throw new Error("SIGNATURE_DOCUMENT_HASH_CONFLICT");
-
-    const issuedAt = new Date().toISOString();
-    const auditSigners = matches.map(function(row) {
-      let timestampUTC = null;
-      if (row[7]) {
-        const parsedDate = new Date(row[7]);
-        if (!Number.isNaN(parsedDate.getTime())) timestampUTC = parsedDate.toISOString();
-      }
-      return {
-        firmaId: row[0] || null,
-        firmanteId: row[3] || null,
-        rolFirmante: row[4] || null,
-        tipoMecanismo: row[5] || null,
-        timestampUTC: timestampUTC,
-        documentoHashVinculado: row[9] || null,
-        versionDocumento: row[11] || null,
-        signatureHash: row[10] || null
-      };
-    });
-
-    const certificate = {
-      status: "success",
-      certificadoId: "CERT-AUDIT-" + Date.now(),
-      solicitudId: resolvedSolicitudId,
-      documentoId: resolvedDocumentId,
-      versionDocumento: expectedDocumentVersion,
-      documentoOriginalSHA256: documentHashes.length === 1 ? documentHashes[0] : null,
-      fechaEmisionUTC: issuedAt,
-      naturalezaCertificado: "RESUMEN_AUDITORIA_NO_PROBATORIO",
-      verificacionCriptografica: "NO_VERIFICADA",
-      requiereValidacionAutenticadaProveedor: true,
-      alcanceIntegridadSHA256: "Huella del resumen serializado antes de incorporar este campo; no es firma electrónica, sello de tiempo ni validación de identidad.",
-      totalFirmantes: auditSigners.length,
-      pistaAuditoriaFirmantes: auditSigners,
-      message: "Resumen de registros de conformidad. No acredita identidad, autoría, integridad del documento fuente ni validez criptográfica de una firma; la IP de origen se omite por privacidad."
-    };
-    certificate.certificadoIntegridadSHA256 = computeDocumentSHA256(JSON.stringify(certificate));
-
-    try {
-      logStructuredEvent("USER", "generateSignatureAuditCertificate", "INFO", "SIGNATURE_AUDIT_CERTIFICATE_VIEWED",
-        "Se generó un resumen de auditoría de conformidades dentro del ámbito autorizado.",
-        { certificadoId: certificate.certificadoId, solicitudId: resolvedSolicitudId,
-          documentoId: resolvedDocumentId, totalFirmantes: auditSigners.length,
-          actorUserId: actorUserId, departmentId: documentAccess.departmentId || "" },
-        documentAccess.role || actorRole);
-    } catch (_) {}
-    return certificate;
   } finally {
-    if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
-    }
+    if (authLockHeld) { try { authLock.releaseLock(); } catch (_) {} }
   }
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!requestedDocumentId && requestedSolicitudId) {
+    const requestAccess = assertRecordOwnership(payload,"SOLICITUD_ADMISION",requestedSolicitudId,"READ");
+    if (!requestAccess || requestAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+  }
+  const firmSheet = ss.getSheetByName("FirmasConformidades");
+  let resolvedDocumentId = requestedDocumentId;
+  let resolvedSolicitudId = requestedSolicitudId;
+  let keyRows = null;
+  const readSignatureKeys = function() {
+    if (keyRows !== null) return keyRows;
+    if (!firmSheet || firmSheet.getLastRow() <= 1) { keyRows = []; return keyRows; }
+    keyRows = firmSheet.getRange(2,1,firmSheet.getLastRow()-1,7).getValues();
+    return keyRows;
+  };
+  if (!resolvedDocumentId) {
+    const candidates = readSignatureKeys().filter(function(row) {
+      const matchesRequest = !resolvedSolicitudId || String(row[1] || "").trim() === resolvedSolicitudId;
+      const matchesTransaction = !requestedTransactionId ||
+        String(row[0] || "").trim() === requestedTransactionId || String(row[6] || "").trim() === requestedTransactionId;
+      return matchesRequest && matchesTransaction;
+    });
+    const pairs = {};
+    candidates.forEach(function(row) {
+      const docId = String(row[2] || "").trim(), reqId = String(row[1] || "").trim();
+      if (docId && reqId) pairs[reqId + "\u0000" + docId] = {solicitudId:reqId,documentoId:docId};
+    });
+    const resolvedPairs = Object.keys(pairs).map(function(key) { return pairs[key]; });
+    if (resolvedPairs.length !== 1) {
+      if (!requestedSolicitudId) throw new Error("RESOURCE_NOT_FOUND");
+      throw new Error(resolvedPairs.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "NO_SIGNATURES_FOUND");
+    }
+    resolvedDocumentId = resolvedPairs[0].documentoId;
+    resolvedSolicitudId = resolvedPairs[0].solicitudId;
+  }
+
+  const preflightAccess = assertAdvancedSignatureDocumentScope_(payload,ss,resolvedDocumentId,resolvedSolicitudId,"READ",{skipBinaryRead:true});
+  if (!preflightAccess || preflightAccess.authorized !== true) throw new Error("RESOURCE_NOT_FOUND");
+  const verifiedSnapshot = verifySignatureSourceFile_(preflightAccess,"",false);
+  const documentAccess = assertAdvancedSignatureDocumentScope_(payload,ss,resolvedDocumentId,resolvedSolicitudId,"READ",{verifiedSnapshot:verifiedSnapshot});
+  if (!documentAccess || documentAccess.authorized !== true ||
+      String(documentAccess.driveFileId || "") !== verifiedSnapshot.driveFileId ||
+      String(documentAccess.documentVersion || "") !== verifiedSnapshot.documentVersion ||
+      String(documentAccess.storedDocumentHash || "").toLowerCase() !== verifiedSnapshot.storedDocumentHash) {
+    throw new Error("RESOURCE_NOT_FOUND");
+  }
+  resolvedDocumentId = String(documentAccess.documentId || "").trim();
+  resolvedSolicitudId = String(documentAccess.solicitudId || resolvedSolicitudId || "").trim();
+  if (!resolvedDocumentId) throw new Error("RESOURCE_NOT_FOUND");
+  const auditPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
+    legacyAction:"generateSignatureAuditCertificate",spreadsheet:ss,documentId:resolvedDocumentId,
+    category:"SIGNATURE_AUDIT",sensitivity:"*",departmentId:String(documentAccess.departmentId||""),
+    relationship:String(documentAccess.accessType||"DEPARTMENT")
+  });
+  if (!auditPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+  if (!resolvedSolicitudId) {
+    const candidates = readSignatureKeys().filter(function(row) {
+      const matchesDocument = String(row[2] || "").trim() === resolvedDocumentId;
+      const matchesTransaction = !requestedTransactionId ||
+        String(row[0] || "").trim() === requestedTransactionId || String(row[6] || "").trim() === requestedTransactionId;
+      return matchesDocument && matchesTransaction;
+    });
+    const requestIds = Array.from(new Set(candidates.map(function(row) { return String(row[1] || "").trim(); }).filter(Boolean)));
+    if (requestIds.length !== 1) throw new Error(requestIds.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "NO_SIGNATURES_FOUND");
+    resolvedSolicitudId = requestIds[0];
+  }
+
+  const expectedDocumentVersion = verifiedSnapshot.documentVersion;
+  const expectedDocumentHash = verifiedSnapshot.storedDocumentHash;
+  if (!expectedDocumentVersion || !/^[a-f0-9]{64}$/.test(expectedDocumentHash)) throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
+  if (!firmSheet) throw new Error("NO_SIGNATURES_FOUND");
+  const firmData = firmSheet.getDataRange().getValues();
+  const matches = firmData.slice(1).filter(function(row) {
+    return String(row[1] || "").trim() === resolvedSolicitudId &&
+      String(row[2] || "").trim() === resolvedDocumentId &&
+      String(row[9] || "").trim().toLowerCase() === expectedDocumentHash &&
+      String(row[11] || "").trim() === expectedDocumentVersion;
+  });
+  if (matches.length === 0) throw new Error("NO_SIGNATURES_FOUND");
+  if (requestedTransactionId && !matches.some(function(row) {
+    return String(row[0] || "").trim() === requestedTransactionId || String(row[6] || "").trim() === requestedTransactionId;
+  })) throw new Error("SIGNATURE_TRANSACTION_NOT_FOUND");
+  const documentHashes = Array.from(new Set(matches.map(function(row) { return String(row[9] || "").trim(); }).filter(Boolean)));
+  if (documentHashes.length > 1) throw new Error("SIGNATURE_DOCUMENT_HASH_CONFLICT");
+  const issuedAt = new Date().toISOString();
+  const auditSigners = matches.map(function(row) {
+    let timestampUTC = null;
+    if (row[7]) {
+      const parsedDate = new Date(row[7]);
+      if (!Number.isNaN(parsedDate.getTime())) timestampUTC = parsedDate.toISOString();
+    }
+    return {firmaId:row[0]||null,firmanteId:row[3]||null,rolFirmante:row[4]||null,
+      tipoMecanismo:row[5]||null,timestampUTC:timestampUTC,documentoHashVinculado:row[9]||null,
+      versionDocumento:row[11]||null,signatureHash:row[10]||null};
+  });
+  const certificate = {
+    status:"success",certificadoId:"CERT-AUDIT-" + Date.now(),solicitudId:resolvedSolicitudId,
+    documentoId:resolvedDocumentId,versionDocumento:expectedDocumentVersion,documentoOriginalSHA256:documentHashes.length===1?documentHashes[0]:null,
+    fechaEmisionUTC:issuedAt,naturalezaCertificado:"RESUMEN_AUDITORIA_NO_PROBATORIO",
+    verificacionCriptografica:"NO_VERIFICADA",requiereValidacionAutenticadaProveedor:true,
+    alcanceIntegridadSHA256:"Huella del resumen serializado antes de incorporar este campo; no es firma electrónica, sello de tiempo ni validación de identidad.",
+    totalFirmantes:auditSigners.length,pistaAuditoriaFirmantes:auditSigners,
+    message:"Resumen de registros de conformidad. No acredita identidad, autoría, integridad del documento fuente ni validez criptográfica de una firma; la IP de origen se omite por privacidad."
+  };
+  certificate.certificadoIntegridadSHA256 = computeDocumentSHA256(JSON.stringify(certificate));
+  revalidateSignatureActionAfterLock_("generateSignatureAuditCertificate",payload,actorUserId,actorRole);
+  try {
+    logStructuredEvent("USER","generateSignatureAuditCertificate","INFO","SIGNATURE_AUDIT_CERTIFICATE_VIEWED",
+      "Se generó un resumen de auditoría de conformidades dentro del ámbito autorizado.",
+      {certificadoId:certificate.certificadoId,solicitudId:resolvedSolicitudId,documentoId:resolvedDocumentId,
+       totalFirmantes:auditSigners.length,actorUserId:actorUserId,departmentId:documentAccess.departmentId||""},
+      documentAccess.role||actorRole);
+  } catch (_) {}
+  return certificate;
 }
-// [TASK-041] [F22-Task04] - Integración con Proveedores de Firma Electrónica Avanzada (Decreto Legislativo 149-2013)
 function getAdvancedSignatureProviderSecretPropertyKey_(providerId, suffix) {
   const id = String(providerId || "").trim(), kind = String(suffix || "").trim();
   if (!/^[A-Z0-9_-]{1,64}$/.test(id) || !/^(API_KEY|HMAC_SECRET)$/.test(kind)) throw new Error("SIGNATURE_PROVIDER_ID_INVALID");
@@ -17766,72 +17708,71 @@ function checkAdvancedSignatureStatus(payload) {
   const { transaccionId, respuestaProveedor } = payload || {};
   const transactionId = String(transaccionId || "").trim();
   if (!transactionId) throw new Error("transaccionId es requerido.");
-  if (respuestaProveedor !== undefined && respuestaProveedor !== null) {
-    throw new Error("SIGNATURE_CALLBACK_AUTHENTICATION_REQUIRED");
-  }
-  const permission = validateRolePermission("checkAdvancedSignatureStatus", payload);
+  if (respuestaProveedor !== undefined && respuestaProveedor !== null) throw new Error("SIGNATURE_CALLBACK_AUTHENTICATION_REQUIRED");
+  const permission = validateRolePermission("checkAdvancedSignatureStatus",payload);
   if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actorRole = getUserVerifiedRole(payload);
   const actorUserId = String((payload && payload._verifiedUserId) || "").trim();
   if (!actorUserId || !actorRole || actorRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
 
-  const lock = LockService.getScriptLock();
-  let hasLock = false;
+  var authLock = LockService.getScriptLock(), authLockHeld = false;
   try {
-    hasLock = lock.tryLock(10000);
-    if (!hasLock) throw new Error("Servicio ocupado consultando el estado de firma. Por favor reintente.");
+    authLockHeld = authLock.tryLock(10000);
+    if (!authLockHeld) throw new Error("Servicio ocupado validando estado de firma. Por favor reintente.");
     revalidateSignatureActionAfterLock_("checkAdvancedSignatureStatus",payload,actorUserId,actorRole);
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const txSheet = getOrCreateSheet(ss, "TransaccionesFirmaAvanzada");
-    const lastRow = txSheet.getLastRow();
-    if (lastRow < 2) throw new Error("RESOURCE_NOT_FOUND");
-    // Resolver solo ID, documento y solicitud; no leer firmante/hash/certificado antes del ownership.
-    const keys = txSheet.getRange(2, 1, lastRow - 1, 3).getValues();
-    const matches = keys.map(function(row, index) { return { row: row, index: index }; })
-      .filter(function(item) { return String(item.row[0] || "").trim() === transactionId; });
-    if (matches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
-    const rowNumber = matches[0].index + 2;
-    const documentId = String(matches[0].row[1] || "").trim();
-    const requestId = String(matches[0].row[2] || "").trim();
-    const documentAccess = assertAdvancedSignatureDocumentScope_(
-      payload, ss, documentId, requestId && requestId !== "N/A" ? requestId : null, "READ");
-    if (!documentAccess || documentAccess.authorized !== true) {
-      throw new Error(documentAccess && documentAccess.code || "RESOURCE_SCOPE_DENIED");
-    }
-    const statusPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
-      legacyAction:"checkAdvancedSignatureStatus",spreadsheet:ss,
-      documentId:String(documentAccess.documentId||documentId),category:"SIGNATURE_AUDIT",sensitivity:"*",
-      departmentId:String(documentAccess.departmentId||""),relationship:String(documentAccess.accessType||"DEPARTMENT")
-    });
-    if(!statusPermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
-    const row = txSheet.getRange(rowNumber, 1, 1, 14).getValues()[0];
-    if (String(row[0] || "").trim() !== transactionId ||
-        String(row[1] || "").trim() !== documentId || String(row[2] || "").trim() !== requestId) {
-      throw new Error("RESOURCE_NOT_FOUND");
-    }
-    try {
-      logStructuredEvent("USER", "checkAdvancedSignatureStatus", "INFO", "ADVANCED_SIGNATURE_STATUS_VIEWED",
-        "Estado de transacción de firma consultado por usuario autorizado.",
-        { transaccionId: transactionId, documentoId: documentId, actorUserId: actorUserId }, actorRole);
-    } catch (_) {}
-    const completedAwaitingVerification = String(row[9] || "").trim() === "Completada";
-    return { status: "success", transaccionId: row[0], documentoId: row[1],
-      firmanteId: row[3], mecanismoFirma: row[6], proveedorId: row[7],
-      estadoTransaccion: row[9], versionDocumento: String(row[13] || "").trim() || null, esFirmadoValido: false,
-      verificacionCriptograficaPendiente: completedAwaitingVerification,
-      requiereValidacionAutenticadaProveedor: true };
   } finally {
-    if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
-    }
+    if (authLockHeld) { try { authLock.releaseLock(); } catch (_) {} }
   }
-}
-const SOURCE_REGISTRY_HEADERS_ = [
-  "FuenteID", "DominioArea", "AnoLectivo", "SpreadsheetID", "UrlAcceso", "Estado",
-  "SchemaVersion", "Observaciones", "DepartamentoID", "Servicio", "TipoInformacion",
-  "OwnerUserID", "CreatedAt", "UpdatedAt"
-];
 
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const txSheet = getOrCreateSheet(ss,"TransaccionesFirmaAvanzada");
+  const lastRow = txSheet.getLastRow();
+  if (lastRow < 2) throw new Error("RESOURCE_NOT_FOUND");
+  const keys = txSheet.getRange(2,1,lastRow-1,3).getValues();
+  const matches = keys.map(function(row,index) { return {row:row,index:index}; })
+    .filter(function(item) { return String(item.row[0] || "").trim() === transactionId; });
+  if (matches.length !== 1) throw new Error("RESOURCE_NOT_FOUND");
+  const rowNumber = matches[0].index + 2;
+  const documentId = String(matches[0].row[1] || "").trim();
+  const requestId = String(matches[0].row[2] || "").trim();
+  const requestReference = requestId && requestId !== "N/A" ? requestId : null;
+  const preflightAccess = assertAdvancedSignatureDocumentScope_(payload,ss,documentId,requestReference,"READ",{skipBinaryRead:true});
+  if (!preflightAccess || preflightAccess.authorized !== true) throw new Error(preflightAccess && preflightAccess.code || "RESOURCE_SCOPE_DENIED");
+  const verifiedSnapshot = verifySignatureSourceFile_(preflightAccess,"",false);
+  const documentAccess = assertAdvancedSignatureDocumentScope_(payload,ss,documentId,requestReference,"READ",{verifiedSnapshot:verifiedSnapshot});
+  if (!documentAccess || documentAccess.authorized !== true ||
+      String(documentAccess.driveFileId || "") !== verifiedSnapshot.driveFileId ||
+      String(documentAccess.documentVersion || "") !== verifiedSnapshot.documentVersion ||
+      String(documentAccess.storedDocumentHash || "").toLowerCase() !== verifiedSnapshot.storedDocumentHash) {
+    throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
+  }
+  const statusPermission = assertUserDocumentOperationPermission_(payload,"READ_HISTORY",{
+    legacyAction:"checkAdvancedSignatureStatus",spreadsheet:ss,documentId:String(documentAccess.documentId||documentId),
+    category:"SIGNATURE_AUDIT",sensitivity:"*",departmentId:String(documentAccess.departmentId||""),
+    relationship:String(documentAccess.accessType||"DEPARTMENT")
+  });
+  if (!statusPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+  const row = txSheet.getRange(rowNumber,1,1,14).getValues()[0];
+  if (String(row[0] || "").trim() !== transactionId ||
+      String(row[1] || "").trim() !== documentId || String(row[2] || "").trim() !== requestId) {
+    throw new Error("RESOURCE_NOT_FOUND");
+  }
+  if (String(row[8] || "").trim().toLowerCase() !== verifiedSnapshot.storedDocumentHash ||
+      String(row[13] || "").trim() !== verifiedSnapshot.documentVersion) {
+    throw new Error("DOCUMENT_INTEGRITY_MISMATCH");
+  }
+  revalidateSignatureActionAfterLock_("checkAdvancedSignatureStatus",payload,actorUserId,actorRole);
+  try {
+    logStructuredEvent("USER","checkAdvancedSignatureStatus","INFO","ADVANCED_SIGNATURE_STATUS_VIEWED",
+      "Estado de transacción de firma consultado por usuario autorizado.",
+      {transaccionId:transactionId,documentoId:documentId,actorUserId:actorUserId},actorRole);
+  } catch (_) {}
+  const completedAwaitingVerification = String(row[9] || "").trim() === "Completada";
+  return {status:"success",transaccionId:row[0],documentoId:row[1],firmanteId:row[3],
+    mecanismoFirma:row[6],proveedorId:row[7],estadoTransaccion:row[9],
+    versionDocumento:String(row[13] || "").trim() || null,esFirmadoValido:false,
+    verificacionCriptograficaPendiente:completedAwaitingVerification,requiereValidacionAutenticadaProveedor:true};
+}
 function normalizeSpreadsheetSourceHeader_(value) {
   return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 }
