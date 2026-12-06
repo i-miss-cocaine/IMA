@@ -5430,7 +5430,9 @@ function manageAccountState(payload) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
-    advanceSaceUserSourceRevisionLocked_();
+    const authAfter = getVerifiedUserActionContext_(payload, "manageAccountState");
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole) throw new Error("SESSION_CHANGED");
+    payload = authAfter.request;
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getSheetOrThrow(ss, "Usuarios");
@@ -5457,6 +5459,7 @@ function manageAccountState(payload) {
       }
     }
 
+    if (oldState !== newState) advanceSaceUserSourceRevisionLocked_();
     sheet.getRange(idx + 1, 11).setValue(newState);
     if (oldState !== newState && incrementSecurityVersionLocked_("USER_ROLE:" + String(userId).trim(), actorId) === false) {
       try { sheet.getRange(idx + 1, 11).setValue(oldState); } catch (compensationError) { throw new Error("ACCOUNT_STATE_COMPENSATION_REQUIRED"); }
@@ -5544,15 +5547,20 @@ function registerUser(payload) {
           const passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
           const passArr = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
           const hashedPassword = passArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
+          const oldUserRow = data[existingIndex].slice();
           sheet.getRange(existingIndex + 1, 1, 1, 13).setValues([[
             userId, nombre, grado || "", seccion || "", lowerEmail, hashedPassword,
             "Estudiante", telefono || "", numeroLista || "",
             personaId || data[existingIndex][9] || "", "Activa",
             data[existingIndex][11] || now, now
           ]]);
-          incrementSecurityVersionLocked_("USER_ROLE:" + userId, actorId);
-          updatedUserId = userId;
-          existingResult = { status: "success", userId:userId, message:"Cuenta actualizada." };
+          if (incrementSecurityVersionLocked_("USER_ROLE:" + userId, actorId) === false) {
+            sheet.getRange(existingIndex + 1, 1, 1, oldUserRow.length).setValues([oldUserRow]);
+            existingResult = { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED", message:"No fue posible invalidar las sesiones de la cuenta." };
+          } else {
+            updatedUserId = userId;
+            existingResult = { status: "success", userId:userId, message:"Cuenta actualizada." };
+          }
         }
       }
     }
@@ -6037,6 +6045,14 @@ function updateUserProfile(payload) {
       return { status:"error", code:"SESSION_CHANGED" };
     }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (!isSelf) {
+      const permissionAfter = validateRolePermission("updateUserProfile", authAfter.request);
+      if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
+      const scopeAfter = getUserContextScope(authAfter.request);
+      if (!scopeAfter || scopeAfter.status !== "success") return { status:"error", code:"DEPARTMENT_SCOPE_NOT_ASSIGNED" };
+      const directoryAfter = getDepartmentScopedUserIds_(authAfter.request, ss, scopeAfter);
+      if (!directoryAfter.authorized || directoryAfter.userIds[targetUserId] !== true) return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
+    }
     const sheet = getSheetOrThrow(ss, "Usuarios");
     const data = sheet.getDataRange().getValues();
     const matches = [];
@@ -6072,8 +6088,11 @@ function updateUserProfile(payload) {
     oldValues = { nombre:data[idx][1], email:data[idx][4], telefono:data[idx][7], numeroLista:data[idx][8] };
     newValues = { nombre:userRow[1], email:userRow[4], telefono:userRow[7], numeroLista:userRow[8] };
     advanceSaceUserSourceRevisionLocked_();
-    if (passwordChanged) incrementSecurityVersionLocked_("USER_ROLE:" + targetUserId, callerId);
     sheet.getRange(idx + 1, 1, 1, userRow.length).setValues([userRow]);
+    if (passwordChanged && incrementSecurityVersionLocked_("USER_ROLE:" + targetUserId, callerId) === false) {
+      sheet.getRange(idx + 1, 1, 1, data[idx].length).setValues([data[idx]]);
+      return { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED" };
+    }
   } finally {
     lock.releaseLock();
   }
