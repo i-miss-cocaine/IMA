@@ -1,0 +1,46 @@
+# Checkpoint C4-002-P10 — IMA-ITER-20261206-004
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `ae8ecee644aef6e6d3b1998fec7d4e004a22b025`  
+**Commits funcionales:** `7f8d327499203b43c3fffbcf3593a1fd32b2297a`, `4a3524e3059133ab9de13d5b225a839ebc12b8e1`  
+**HEAD documental antes del checkpoint:** `b3fbbb50f2caf0fc5981ee990403a7033fab38e5`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Comprobar que el documento emitido y el destinatario sigan vigentes durante el flujo de despacho documental, no solo al registrar o solicitar reintento.
+
+## 2. Hallazgo e implementación
+- Se añadió `validateDepartmentalDocumentDeliverySnapshot_` para verificar enlace/expiración, documento emitido, solicitud, destinatario, versión, SHA-256, archivo privado y cuenta activa.
+- `validateDepartmentalDocumentEmailRetry_` reutiliza el helper y añade consentimiento y coincidencia del correo.
+- El envío inicial valida snapshot incluso para canal solo plataforma; el preflight del correo vuelve a validar antes de reservar MailApp.
+- Al terminar el efecto externo, `dispatchDocumentDelivery_` comprueba nuevamente documento y destinatario. Si la versión/hash/archivo/destinatario ya no coinciden, registra evento y no marca el despacho como aceptado.
+- La cola mapea errores de integridad/vigencia a `Cancelado_Documento_No_Vigente` y `DOCUMENTO_NO_VIGENTE`.
+
+## 3. Requisitos → cambios → evidencia
+- Snapshot coincidente → helper compara ID, solicitud, destinatario, versión y hash → diff inspeccionado.
+- Archivo privado e íntegro → getIssuedDocumentSnapshot_ reutilizado antes del efecto → ramas de archivo/hash revisadas.
+- Destinatario activo → consulta de cuenta antes y después → ramas de destinatario revisadas.
+- No aceptar documento cambiado → recheck post-dispatch → evento y retorno de error revisados.
+- Estados de cancelación trazables → mapeo explícito de errores de documento → diff revisado.
+
+## 4. Verificación y límites
+- PASS: inspección manual del diff de los commits funcionales.
+- PASS: revisión manual de las ramas de documento no emitido, archivo no disponible/no privado, hash/versión/solicitud cambiados y destinatario inactivo.
+- BLOCKED: prueba manual desplegada con Drive/Sheets concurrentes; requiere entorno institucional real no disponible en esta sesión.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Límite: un cambio externo de Drive después del preflight no queda bloqueado por ScriptLock. El recheck posterior detecta la discrepancia y evita aceptar el despacho, pero no puede retirar una notificación ya enviada.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_055.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional principal: `7f8d327499203b43c3fffbcf3593a1fd32b2297a`.
+- Recheck de destinatario y errores: `4a3524e3059133ab9de13d5b225a839ebc12b8e1`.
+- Registro de Plan Maestro: `11f2343235e1ce705c4b4fe6c1d985e296c4796b`.
+- Índice Plan Maestro: `b3fbbb50f2caf0fc5981ee990403a7033fab38e5`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN; no cerrar. Continúan pendientes las pruebas manuales reales de beta y criterios completos de registro/despacho, idempotencia, carreras y recuperación. Siguiente acción funcional: revisar el estado de despacho/acuse y la recuperación tras un fallo parcial para evitar inferir aceptación, apertura o recepción de un efecto que no se confirmó.
