@@ -10067,6 +10067,7 @@ function confirmDepartmentalDocumentReceipt(payload) {
 function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
   var sheet = ss && ss.getSheetByName("BandejaNotificaciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", cancelledCount: 0 };
+  ensureNotificationRetrySchema_(sheet);
   var rows = sheet.getDataRange().getValues();
   var key = "ENTREGA_DOCUMENTAL:" + String(deliveryId || "").trim();
   if (key === "ENTREGA_DOCUMENTAL:") return { status: "error", code: "DOCUMENT_DELIVERY_ID_INVALID" };
@@ -10077,6 +10078,7 @@ function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
     if (state !== "Pendiente_Reintento" && state !== "Enviando_Correo") continue;
     sheet.getRange(i + 1, 11).setValue("Cancelado_Enlace_No_Activo");
     sheet.getRange(i + 1, 13).setValue(new Date());
+    sheet.getRange(i + 1, 14).setValue("");
     cancelled++;
   }
   if (cancelled) {
