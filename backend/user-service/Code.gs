@@ -8356,6 +8356,7 @@ function registerDocumentEvidence_(ss, args) {
   var rows = sheet.getDataRange().getValues(), previous = [];
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
+        String(rows[i][map.InstitutionID] || "").trim() === institutionId &&
         String(rows[i][map.EvidenciaGrupoID] || "").trim() === groupId) previous.push({ index: i, row: rows[i] });
   }
   var version = 1;
@@ -8364,7 +8365,11 @@ function registerDocumentEvidence_(ss, args) {
     if (requestSheet) {
       var requestRows = requestSheet.getDataRange().getValues();
       var requestHeaders = requestRows[0] || [], idIndex = requestHeaders.indexOf("SolicitudID"), stateIndex = requestHeaders.indexOf("Estado");
-      var requestRow = requestRows.slice(1).find(function(row) { return String(row[idIndex] || "").trim() === solicitudId; });
+      var requestTenantIndex = requestHeaders.indexOf("InstitutionID");
+      var requestRow = requestRows.slice(1).find(function(row) {
+        return String(row[idIndex] || "").trim() === solicitudId && requestTenantIndex >= 0 &&
+          String(row[requestTenantIndex] || "").trim() === institutionId;
+      });
       requestState = requestRow && stateIndex >= 0 ? String(requestRow[stateIndex] || "").trim().toUpperCase() : "";
     }
     if (previous.some(function(item) {
@@ -8480,11 +8485,14 @@ function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, 
 
 function markEvidenceDecision_(ss, solicitudId, evidenceIds, snapshotHash, decisionId, integrityWarning) {
   if (!Array.isArray(evidenceIds) || !evidenceIds.length) return true;
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
   var schema = ensureEvidenceDocumentSchema_(ss), rows = schema.sheet.getDataRange().getValues();
+  if (!institutionId || schema.map.InstitutionID === undefined) throw new Error("EVIDENCE_TENANT_SCHEMA_REQUIRED");
   var now = new Date().toISOString(), found = {};
   for (var i = 1; i < rows.length; i++) {
     var id = String(rows[i][schema.map.EvidenciaID] || "").trim();
-    if (evidenceIds.indexOf(id) === -1 || String(rows[i][schema.map.SolicitudID] || "").trim() !== solicitudId) continue;
+    if (evidenceIds.indexOf(id) === -1 || String(rows[i][schema.map.SolicitudID] || "").trim() !== solicitudId ||
+        String(rows[i][schema.map.InstitutionID] || "").trim() !== institutionId) continue;
     schema.sheet.getRange(i + 1, schema.map.DecisionHash + 1).setValue(snapshotHash);
     schema.sheet.getRange(i + 1, schema.map.DecisionID + 1).setValue(decisionId);
     schema.sheet.getRange(i + 1, schema.map.DecisionTimestamp + 1).setValue(now);
@@ -8611,7 +8619,7 @@ function getAdministrativeRequestAttachment(payload) {
   let staffRequestScope = null;
   if (!isRequestOwner && !isStudentOwner && guardianRoles.indexOf(normalizedRole) === -1) {
     staffRequestScope = resolveAdministrativeRequestScope_(payload, ss, solicitudId, row, "READ");
-    if (!staffRequestScope || staffRequestScope.authorized !== true) {
+    if (!staffRequestScope || staffRequestScope.authorized !== true || String(staffRequestScope.institutionId || "").trim() !== institutionId) {
       return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
     }
     const rowDepartmentId = map.DepartmentID === undefined ? "" : String(row[map.DepartmentID] || "").trim();
@@ -11443,7 +11451,7 @@ function getAdministrativeRequests(payload) {
   const isSelfService = selfServiceRoles.indexOf(normalizedRole) !== -1;
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, callerRole); } catch (_) {}
-  const hasScope = !!scope && scope.status === "success";
+  const hasScope = !!scope && scope.status === "success" && String(scope.institutionId || "").trim() === institutionId;
 
   let userId = isSelfService ? actorId : String(request.userId || "").trim();
   let estudianteId = isSelfService
