@@ -14140,7 +14140,7 @@ function resolveAuthorizationRequestStudentScope_(payload, ss, requestedStudentI
   const departmentId = String(ownershipRows[0][4] || "").trim();
   if (!departmentId) return deny("RESOURCE_DEPARTMENT_UNRESOLVED");
 
-  if (isStaff && role !== "ADMINISTRADOR") {
+  if (isStaff) {
     const access = assertRecordOwnership(payload, "EXPEDIENTE_ESTUDIANTE", expedienteId, operation);
     if (!access || access.authorized !== true ||
         String(access.institutionId || "").trim() !== institutionId) {
