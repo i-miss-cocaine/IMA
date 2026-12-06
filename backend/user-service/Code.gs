@@ -15314,6 +15314,8 @@ function createInstitutionalAnnouncement(payload) {
   var urgency = String(p.nivelUrgencia || "Normal").trim();
   var state = String(p.estado || (startDate.getTime() > now.getTime() ? "Programado" : "Publicado")).trim();
   var comunicadoId = String(p.comunicadoId || "").trim();
+  var notificationPayload = null, notificationSkipped = false, response = null;
+  var successEventPayload = null;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error", code:"LOCK_UNAVAILABLE" };
   try {
@@ -15360,27 +15362,39 @@ function createInstitutionalAnnouncement(payload) {
     } else {
       sheet.appendRow(rowData);
     }
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
     var shouldNotify = p.notificar === true || ["urgente", "critico"].indexOf(normalizeAnnouncementToken_(urgency)) !== -1;
     if (shouldNotify && audience.isGeneral === true) {
-      try {
-        sendMultiChannelNotification({
-          userId:"TODOS", title:"Nuevo comunicado institucional: " + title,
-          message:content, type:"COMUNICADO_INSTITUCIONAL", authRole:role
-        });
-      } catch (notificationError) {
-        try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_FAILED","No se pudo notificar el comunicado.",{comunicadoId:comunicadoId,actorId:actorId},role); } catch (ignore) {}
-      }
+      notificationPayload = {
+        userId:"TODOS", title:"Nuevo comunicado institucional: " + title,
+        message:content, type:"COMUNICADO_INSTITUCIONAL", authRole:role
+      };
     } else if (shouldNotify) {
-      try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_SKIPPED_TARGETED","Se omitió la difusión global para una audiencia restringida.",{comunicadoId:comunicadoId,actorId:actorId},role); } catch (ignore) {}
+      notificationSkipped = true;
     }
-    try { logStructuredEvent("USER","createInstitutionalAnnouncement","INFO","ANNOUNCEMENT_SAVED","Comunicado institucional guardado.",{comunicadoId:comunicadoId,actorId:actorId,estado:state},role); } catch (ignore) {}
-    return { status:"success", message:"Comunicado institucional guardado.", comunicadoId:comunicadoId, data:{comunicadoId:comunicadoId} };
+    successEventPayload = {comunicadoId:comunicadoId,actorId:actorId,estado:state};
+    response = { status:"success", message:"Comunicado institucional guardado.", comunicadoId:comunicadoId, data:{comunicadoId:comunicadoId} };
   } catch (error) {
     try { logStructuredEvent("USER","createInstitutionalAnnouncement","ERROR","ANNOUNCEMENT_SAVE_FAILED","No se pudo guardar el comunicado.",{actorId:actorId},role); } catch (ignore) {}
     return { status:"error", code:"ANNOUNCEMENT_SAVE_FAILED" };
   } finally {
     lock.releaseLock();
   }
+  if (notificationPayload) {
+    try { sendMultiChannelNotification(notificationPayload); }
+    catch (notificationError) {
+      try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_FAILED",
+        "No se pudo notificar el comunicado.",{comunicadoId:response && response.comunicadoId,actorId:actorId},role); } catch (ignore) {}
+    }
+  } else if (notificationSkipped) {
+    try { logStructuredEvent("USER","createInstitutionalAnnouncement","WARN","ANNOUNCEMENT_NOTIFICATION_SKIPPED_TARGETED",
+      "Se omitió la difusión global para una audiencia restringida.",{comunicadoId:response && response.comunicadoId,actorId:actorId},role); } catch (ignore) {}
+  }
+  if (successEventPayload) {
+    try { logStructuredEvent("USER","createInstitutionalAnnouncement","INFO","ANNOUNCEMENT_SAVED",
+      "Comunicado institucional guardado.",successEventPayload,role); } catch (ignore) {}
+  }
+  return response;
 }
 
 
