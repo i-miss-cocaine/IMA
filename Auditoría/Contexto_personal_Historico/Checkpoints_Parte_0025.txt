@@ -1,0 +1,42 @@
+# Checkpoint C4-002-P17 — IMA-ITER-20261206-011
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `8ab7ddf6919a2fef409c4ba32d1a832d8c86fc87`  
+**Commit funcional:** `219630ade2aa5a8a42b1669fbbf1ee5508a2c219`  
+**HEAD documental antes del checkpoint:** `444963df102ce451e76d4c15fa3fac7100f556de`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Proteger el listado consolidado de tutores/relaciones familiares asociado a un expediente, aplicando permiso explícito y ownership cuando no exista ámbito institucional global.
+
+## 2. Hallazgo e implementación
+- `getStudentGuardianConsolidatedList` usaba el nombre Administrador/Desarrollador para omitir ownership y llegar al flujo institucional.
+- Ahora el rol se obtiene mediante `getUserVerifiedRole` y se exige permiso dinámico `getStudentGuardianConsolidatedList`.
+- El bypass de ownership requiere ámbito institucional vigente, independientemente del nombre del rol.
+- Si no hay ámbito institucional global, se requiere ownership READ del expediente.
+- Se conservan los controles de integridad de expediente/persona, unicidad de relaciones, permisos JSON, estado activo de tutores y restricciones de custodia.
+
+## 3. Requisitos → cambio → evidencia
+- Global por permiso explícito → gate dinámico antes de leer → diff `219630ade2aa5a8a42b1669fbbf1ee5508a2c219`.
+- Global por ámbito institucional → scope independiente del rol nominal → diff.
+- Acceso restringido por expediente → ownership READ cuando no hay scope global → diff.
+- Rol de servidor → `getUserVerifiedRole` → diff.
+
+## 4. Verificación y límites
+- Revisión manual del diff realizada; no es PASS funcional.
+- BLOCKED: prueba manual beta con roles globales/departamentales y expedientes reales no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_061.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `219630ade2aa5a8a42b1669fbbf1ee5508a2c219`.
+- Registro Plan Maestro: `63d1af3e8ef1411e38b9ccf8c625a2e1e0c0f9c5`.
+- Índice Plan Maestro: `444963df102ce451e76d4c15fa3fac7100f556de`.
+
+## 6. Estado y continuidad
+Criterios 3 y 6 de TASK-153 permanecen parcialmente abiertos. Siguiente acción: cotejar otros listados USER de expedientes/familiares que puedan consultar usuarios o responsables arbitrarios, sin cambiar funciones internas sin revisar todos sus consumidores. TASK-153 no se cierra.
