@@ -16734,6 +16734,43 @@ function revalidateSignatureActionAfterLock_(action, payload, expectedUserId, ex
   return {userId:userId,role:role};
 }
 
+function verifySignatureSourceFile_(access, suppliedHash, allowSha256Prefix) {
+  if (!access || !access.authorized || !String(access.driveFileId || "").trim()) {
+    throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
+  }
+  var file;
+  try { file = DriveApp.getFileById(String(access.driveFileId).trim()); }
+  catch (_) { throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE"); }
+  if (!file || (file.isTrashed && file.isTrashed())) throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
+  if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
+  var fileName = String(file.getName ? file.getName() : access.fileName || "").trim();
+  if (!/\.pdf$/i.test(fileName)) throw new Error("SIGNATURE_DOCUMENT_MUST_BE_PDF");
+  var bytes;
+  try { bytes = file.getBlob().getBytes(); }
+  catch (_) { throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE"); }
+  if (!bytes || !bytes.length) throw new Error("SIGNATURE_SOURCE_FILE_EMPTY");
+  var validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes), fileName,
+    {maxSizeBytes:10 * 1024 * 1024, allowedExtensions:[".pdf"]});
+  if (!validation || validation.valid !== true || validation.detectedFormat !== "pdf" || validation.byteLength !== bytes.length) {
+    throw new Error("DOCUMENT_FILE_BINARY_INVALID");
+  }
+  var documentHash = String(computeDocumentSHA256(bytes) || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(documentHash)) throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
+  var expectedHash = String(access.storedDocumentHash || "").trim().toLowerCase();
+  if (expectedHash && documentHash !== expectedHash) throw new Error("DOCUMENT_INTEGRITY_MISMATCH");
+  var supplied = String(suppliedHash || "").trim();
+  if (allowSha256Prefix) supplied = supplied.replace(/^sha256:/i, "");
+  supplied = supplied.toLowerCase();
+  if (supplied && allowSha256Prefix && !/^[a-f0-9]{64}$/.test(supplied)) throw new Error("DOCUMENT_HASH_FORMAT_INVALID");
+  if (supplied && supplied !== documentHash) throw new Error("DOCUMENT_HASH_MISMATCH");
+  return {
+    documentId:String(access.documentId || ""), solicitudId:String(access.solicitudId || ""),
+    driveFileId:String(access.driveFileId || ""), fileName:fileName,
+    documentVersion:String(access.documentVersion || "") || ("sha256:" + documentHash),
+    storedDocumentHash:documentHash, sizeBytes:bytes.length
+  };
+}
+
 function registerDocumentSignature(payload) {
   const p = payload || {};
   const requestedRequestId = String(p.solicitudId || "").trim();
@@ -16750,56 +16787,68 @@ function registerDocumentSignature(payload) {
   const signerId = actorUserId;
   const signatureType = String(p.tipoFirma || "Conformidad Digital Institucional").trim();
   if (/avanzada|cualificada|qualified|x\.509|cades|pkcs7/i.test(signatureType)) throw new Error("SIGNATURE_PROVIDER_CALLBACK_REQUIRED");
-  const lock = LockService.getScriptLock();
-  let hasLock = false;
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+  var preflightAccess = null;
+  var firstLock = LockService.getScriptLock(), firstAcquired = false;
   try {
-    hasLock = lock.tryLock(10000);
-    if (!hasLock) throw new Error("Servicio ocupado registrando conformidades. Por favor reintente.");
+    firstAcquired = firstLock.tryLock(10000);
+    if (!firstAcquired) throw new Error("Servicio ocupado validando conformidades. Por favor reintente.");
     revalidateSignatureActionAfterLock_("registerDocumentSignature",p,actorUserId,actorRole);
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE");
-    if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
-    const signaturePermission = assertUserDocumentOperationPermission_(p,"SIGN",{
-      legacyAction:"registerDocumentSignature", spreadsheet:ss,documentId:String(access.documentId||documentId),category:String(access.documentSource||"DOCUMENTO"),
-      sensitivity:String(access.sensitivity||"*"),departmentId:String(access.departmentId||"*"),
-      relationship:String(access.accessType||"DEPARTMENT"),legacyAction:"registerDocumentSignature"
+    preflightAccess = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE",{skipBinaryRead:true});
+    if (!preflightAccess || preflightAccess.authorized !== true) throw new Error(preflightAccess && preflightAccess.code || "RESOURCE_SCOPE_DENIED");
+    const preflightPermission = assertUserDocumentOperationPermission_(p,"SIGN",{
+      legacyAction:"registerDocumentSignature", spreadsheet:ss,documentId:String(preflightAccess.documentId||documentId),
+      category:String(preflightAccess.documentSource||"DOCUMENTO"), sensitivity:String(preflightAccess.sensitivity||"*"),
+      departmentId:String(preflightAccess.departmentId||"*"), relationship:String(preflightAccess.accessType||"DEPARTMENT")
     });
-    if(!signaturePermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
-    const signerAccess = assertAdvancedSignatureSignerScope_(ss, access, signerId, p);
+    if (!preflightPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+    const preflightSigner = assertAdvancedSignatureSignerScope_(ss,preflightAccess,signerId,p);
+    if (!preflightSigner || preflightSigner.authorized !== true || String(preflightSigner.userId || "").trim() !== actorUserId) {
+      throw new Error(preflightSigner && preflightSigner.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
+    }
+    if (String(preflightAccess.userId || "").trim() !== actorUserId || String(preflightAccess.role || "").trim() !== actorRole) {
+      throw new Error("VERIFIED_IDENTITY_REQUIRED");
+    }
+  } finally {
+    if (firstAcquired) { try { firstLock.releaseLock(); } catch (_) {} }
+  }
+
+  const verifiedSnapshot = verifySignatureSourceFile_(preflightAccess,p.documentoHash,false);
+  var response = null, eventPayload = null;
+  var finalLock = LockService.getScriptLock(), finalAcquired = false;
+  try {
+    finalAcquired = finalLock.tryLock(10000);
+    if (!finalAcquired) throw new Error("Servicio ocupado finalizando conformidades. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("registerDocumentSignature",p,actorUserId,actorRole);
+    const access = assertAdvancedSignatureDocumentScope_(p,ss,documentId,requestedRequestId,"UPDATE",{verifiedSnapshot:verifiedSnapshot});
+    if (!access || access.authorized !== true) throw new Error(access && access.code || "RESOURCE_SCOPE_DENIED");
+    if (String(access.documentId || "") !== verifiedSnapshot.documentId ||
+        String(access.solicitudId || "") !== verifiedSnapshot.solicitudId ||
+        String(access.driveFileId || "") !== verifiedSnapshot.driveFileId ||
+        String(access.documentVersion || "") !== verifiedSnapshot.documentVersion ||
+        String(access.storedDocumentHash || "").toLowerCase() !== verifiedSnapshot.storedDocumentHash ||
+        String(access.userId || "") !== actorUserId || String(access.role || "") !== actorRole) {
+      throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
+    }
+    const signaturePermission = assertUserDocumentOperationPermission_(p,"SIGN",{
+      legacyAction:"registerDocumentSignature", spreadsheet:ss,documentId:String(access.documentId||documentId),
+      category:String(access.documentSource||"DOCUMENTO"), sensitivity:String(access.sensitivity||"*"),
+      departmentId:String(access.departmentId||"*"), relationship:String(access.accessType||"DEPARTMENT")
+    });
+    if (!signaturePermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+    const signerAccess = assertAdvancedSignatureSignerScope_(ss,access,signerId,p);
     if (!signerAccess || signerAccess.authorized !== true || String(signerAccess.userId || "").trim() !== actorUserId) {
       throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
-    }
-    if (String(access.userId || "").trim() !== actorUserId || String(access.role || "").trim() !== actorRole) {
-      throw new Error("VERIFIED_IDENTITY_REQUIRED");
     }
     const requestId = String(access.solicitudId || requestedRequestId || ("DOC:" + access.documentId)).trim();
     if (!requestId) throw new Error("SIGNATURE_REQUEST_REFERENCE_REQUIRED");
     const driveFileId = String(access.driveFileId || "").trim();
     const version = String(access.documentVersion || "").trim();
-    const expectedStoredHash = String(access.storedDocumentHash || "").trim().toLowerCase();
+    const documentHash = verifiedSnapshot.storedDocumentHash;
     if (!driveFileId) throw new Error("DOCUMENT_FILE_REFERENCE_MISSING");
-    if (!version || !/^[a-f0-9]{64}$/.test(expectedStoredHash)) throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
-    const file = DriveApp.getFileById(driveFileId);
-    if (!file || (file.isTrashed && file.isTrashed())) throw new Error("DOCUMENT_FILE_UNAVAILABLE");
-    if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
-    const fileName = String(file.getName ? file.getName() : access.fileName || "").trim();
-    if (!/\.pdf$/i.test(fileName)) throw new Error("SIGNATURE_DOCUMENT_MUST_BE_PDF");
-    const bytes = file.getBlob().getBytes();
-    if (!bytes || !bytes.length) throw new Error("DOCUMENT_FILE_EMPTY");
-    const validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes),fileName,
-      {maxSizeBytes:10*1024*1024,allowedExtensions:[".pdf"]});
-    if (!validation || validation.valid !== true || validation.detectedFormat !== "pdf" || validation.byteLength !== bytes.length) {
-      throw new Error("DOCUMENT_FILE_BINARY_INVALID");
-    }
-    const documentHash = computeDocumentSHA256(bytes).toLowerCase();
-    if (documentHash !== expectedStoredHash) throw new Error("DOCUMENT_INTEGRITY_MISMATCH");
-    const suppliedHash = String(p.documentoHash || "").trim().toLowerCase();
-    if (suppliedHash && suppliedHash !== documentHash) throw new Error("DOCUMENT_HASH_MISMATCH");
-    const fileCheck = DriveApp.getFileById(driveFileId);
-    if (!fileCheck || (fileCheck.isTrashed && fileCheck.isTrashed())) throw new Error("DOCUMENT_FILE_UNAVAILABLE");
-    if (!fileCheck.getSharingAccess || fileCheck.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
-    const secondBytes = fileCheck.getBlob().getBytes();
-    if (computeDocumentSHA256(secondBytes).toLowerCase() !== documentHash) throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
+    if (!version || !/^[a-f0-9]{64}$/.test(documentHash)) throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
+
     const sheet = ensureDocumentSignatureSchema_(getOrCreateSheet(ss,"FirmasConformidades"));
     const data = sheet.getDataRange().getValues();
     const existing = data.slice(1).filter(function(row) {
@@ -16827,22 +16876,22 @@ function registerDocumentSignature(payload) {
     const signatureHash = computeDocumentSHA256(signatureBase);
     sheet.appendRow([firmaId,requestId,access.documentId,signerId,actorRole,signatureType,token,nowISO,
       "NO_DISPONIBLE",documentHash,signatureHash,version,method,firmaId]);
-    try {
-      logStructuredEvent("USER","registerDocumentSignature","INFO","DOCUMENT_CONFORMITY_REGISTERED",
-        "Conformidad institucional manual vinculada a los bytes y versión verificados del archivo.",
-        {firmaId:firmaId,solicitudId:requestId,documentoId:access.documentId,documentSource:access.documentSource || "",
-          firmanteId:signerId,actorUserId:actorUserId,departmentId:access.departmentId,documentHash:documentHash,
-          documentVersion:version,signatureType:signatureType,transactionId:firmaId},actorRole);
-    } catch(_) {}
-    return {status:"success",firmaId:firmaId,tokenVerificacion:token,signatureHash:signatureHash,
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    response = {status:"success",firmaId:firmaId,tokenVerificacion:token,signatureHash:signatureHash,
       documentoHash:documentHash,versionDocumento:version,transaccionId:firmaId,fechaFirma:nowISO,
       message:"Conformidad institucional manual registrada sobre los bytes verificados. No equivale a firma avanzada cualificada de un PSC."};
+    eventPayload = {firmaId:firmaId,solicitudId:requestId,documentoId:access.documentId,documentSource:access.documentSource || "",
+      firmanteId:signerId,actorUserId:actorUserId,departmentId:access.departmentId,documentHash:documentHash,
+      documentVersion:version,signatureType:signatureType,transactionId:firmaId};
   } finally {
-    if (hasLock) { try { lock.releaseLock(); } catch(_) {} }
+    if (finalAcquired) { try { finalLock.releaseLock(); } catch(_) {} }
   }
+  if (eventPayload) {
+    try { logStructuredEvent("USER","registerDocumentSignature","INFO","DOCUMENT_CONFORMITY_REGISTERED",
+      "Conformidad institucional manual vinculada a los bytes y versión verificados del archivo.",eventPayload,actorRole); } catch(_) {}
+  }
+  return response;
 }
-
-
 function generateSignatureAuditCertificate(payload) {
   const { solicitudId, documentoId, transactionId } = payload || {};
   const requestedSolicitudId = String(solicitudId || "").trim();
@@ -17191,7 +17240,7 @@ function getAdvancedSignatureProviderConfig(payload) {
 }
 
 
-function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicitudId, operation) {
+function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicitudId, operation, verificationOptions) {
   const verifiedRole = getUserVerifiedRole(payload);
   const verifiedUserId = String((payload && payload._verifiedUserId) || "").trim();
   if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return {authorized:false,code:"VERIFIED_IDENTITY_REQUIRED"};
@@ -17362,36 +17411,53 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
     const driveFileId = /^[A-Za-z0-9_-]{10,}$/.test(fileUrl) ? fileUrl : (fileMatch && (fileMatch[1] || fileMatch[2]) || "");
     if (!driveFileId) return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
 
-    let file, bytes, fileName;
-    try {
-      file = DriveApp.getFileById(driveFileId);
-      if (!file || (file.isTrashed && file.isTrashed())) {
+    var verifiedSnapshot = verificationOptions && verificationOptions.verifiedSnapshot;
+    var skipBinaryRead = verificationOptions && verificationOptions.skipBinaryRead === true;
+    var fileName = String((employeeDocumentIndex.title >= 0 ? row[employeeDocumentIndex.title] : "") || "").trim();
+    var storedDocumentHash = "";
+    if (verifiedSnapshot) {
+      if (String(verifiedSnapshot.documentId || "") !== cleanDocumentId ||
+          String(verifiedSnapshot.driveFileId || "") !== driveFileId) {
+        return {authorized:false,code:"DOCUMENT_CHANGED_DURING_SIGNING"};
+      }
+      fileName = String(verifiedSnapshot.fileName || fileName).trim();
+      storedDocumentHash = String(verifiedSnapshot.storedDocumentHash || "").trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(storedDocumentHash) ||
+          String(verifiedSnapshot.documentVersion || "") !== "sha256:" + storedDocumentHash) {
+        return {authorized:false,code:"DOCUMENT_BINARY_METADATA_MISSING"};
+      }
+    } else if (!skipBinaryRead) {
+      let file, bytes;
+      try {
+        file = DriveApp.getFileById(driveFileId);
+        if (!file || (file.isTrashed && file.isTrashed())) {
+          return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
+        }
+        if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+          return {authorized:false,code:"DOCUMENT_FILE_NOT_PRIVATE"};
+        }
+        fileName = String(file.getName ? file.getName() : fileName).trim();
+        if (!/\.pdf$/i.test(fileName)) return {authorized:false,code:"SIGNATURE_DOCUMENT_MUST_BE_PDF"};
+        bytes = file.getBlob().getBytes();
+      } catch (_) {
         return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
       }
-      if (!file.getSharingAccess || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-        return {authorized:false,code:"DOCUMENT_FILE_NOT_PRIVATE"};
+      if (!bytes || !bytes.length) return {authorized:false,code:"DOCUMENT_FILE_EMPTY"};
+      var validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes), fileName,
+        {maxSizeBytes:10*1024*1024,allowedExtensions:[".pdf"]});
+      if (!validation || validation.valid !== true || validation.detectedFormat !== "pdf" || validation.byteLength !== bytes.length) {
+        return {authorized:false,code:"DOCUMENT_FILE_BINARY_INVALID"};
       }
-      fileName = String(file.getName ? file.getName() : (employeeDocumentIndex.title >= 0 ? row[employeeDocumentIndex.title] : "") || "").trim();
-      if (!/\.pdf$/i.test(fileName)) return {authorized:false,code:"SIGNATURE_DOCUMENT_MUST_BE_PDF"};
-      bytes = file.getBlob().getBytes();
-    } catch (_) {
-      return {authorized:false,code:"DOCUMENT_FILE_UNAVAILABLE"};
-    }
-    if (!bytes || !bytes.length) return {authorized:false,code:"DOCUMENT_FILE_EMPTY"};
-    const validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes), fileName,
-      {maxSizeBytes:10*1024*1024,allowedExtensions:[".pdf"]});
-    if (!validation || validation.valid !== true || validation.detectedFormat !== "pdf" || validation.byteLength !== bytes.length) {
-      return {authorized:false,code:"DOCUMENT_FILE_BINARY_INVALID"};
-    }
-    const storedDocumentHash = String(computeDocumentSHA256(bytes) || "").trim().toLowerCase();
-    if (!/^[a-f0-9]{64}$/.test(storedDocumentHash)) {
-      return {authorized:false,code:"DOCUMENT_BINARY_METADATA_MISSING"};
+      storedDocumentHash = String(computeDocumentSHA256(bytes) || "").trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(storedDocumentHash)) {
+        return {authorized:false,code:"DOCUMENT_BINARY_METADATA_MISSING"};
+      }
     }
 
     return {
       authorized:true,documentId:cleanDocumentId,documentSource:"DOCUMENTO_LABORAL",
       expedienteId:expedienteId,solicitudId:employeeSolicitudId,driveFileId:driveFileId,
-      fileName:fileName,documentVersion:"sha256:" + storedDocumentHash,storedDocumentHash:storedDocumentHash,
+      fileName:fileName,documentVersion:storedDocumentHash ? "sha256:" + storedDocumentHash : "",storedDocumentHash:storedDocumentHash,
       employeeUserId:employeeUserId,departmentId:ownership.departmentId || "",
       accessType:ownership.accessType || (context.institutionWide === true ? "INSTITUTION" : "DEPARTMENT"),
       userId:context.userId,role:context.role,institutionId:context.institutionId
@@ -17574,60 +17640,71 @@ function assertAdvancedSignatureProviderActive_(ss, providerId) {
 
 function createAdvancedSignatureRequest(payload) {
   const {
-    documentoId,
-    solicitudId,
-    firmanteId,
-    tipoDocumento,
-    mecanismoFirma,
-    proveedorId,
-    documentoHash
+    documentoId, solicitudId, firmanteId, tipoDocumento, mecanismoFirma, proveedorId, documentoHash
   } = payload || {};
-
   if (!documentoId || !firmanteId) {
     throw new Error("documentoId y firmanteId son requeridos para iniciar la transacción de firma avanzada.");
   }
-
   const permission = payload && payload.__imaRouteAuthorizedAction === "createAdvancedSignatureRequest"
     ? { authorized: true } : validateRolePermission("createAdvancedSignatureRequest", payload);
   if (!permission || permission.authorized !== true) throw new Error("AUTH_PERMISSION_DENIED");
   const actorRole = getUserVerifiedRole(payload);
   const actorUserId = String((payload && payload._verifiedUserId) || "").trim();
   if (!actorUserId || !actorRole || actorRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
-  const lock = LockService.getScriptLock();
-  let hasLock = false;
+  var preflightAccess = null;
+  var firstLock = LockService.getScriptLock(), firstAcquired = false;
   try {
-    hasLock = lock.tryLock(10000);
-    if (!hasLock) throw new Error("Servicio ocupado creando solicitudes de firma. Por favor reintente.");
+    firstAcquired = firstLock.tryLock(10000);
+    if (!firstAcquired) throw new Error("Servicio ocupado validando solicitudes de firma. Por favor reintente.");
     revalidateSignatureActionAfterLock_("createAdvancedSignatureRequest",payload,actorUserId,actorRole);
+    preflightAccess = assertAdvancedSignatureDocumentScope_(payload,ss,documentoId,solicitudId,"UPDATE",{skipBinaryRead:true});
+    if (!preflightAccess || preflightAccess.authorized !== true) throw new Error(preflightAccess && preflightAccess.code || "RESOURCE_SCOPE_DENIED");
+    const preflightPermission = assertUserDocumentOperationPermission_(payload,"SIGN",{
+      legacyAction:"createAdvancedSignatureRequest",spreadsheet:ss,
+      documentId:String(preflightAccess.documentId||documentoId),category:String(preflightAccess.documentSource||"DOCUMENTO"),
+      sensitivity:String(preflightAccess.sensitivity||"*"),departmentId:String(preflightAccess.departmentId||""),
+      relationship:String(preflightAccess.accessType||"DEPARTMENT")
+    });
+    if (!preflightPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+    const preflightSigner = assertAdvancedSignatureSignerScope_(ss,preflightAccess,firmanteId,payload);
+    if (!preflightSigner || preflightSigner.authorized !== true) throw new Error(preflightSigner && preflightSigner.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
+  } finally {
+    if (firstAcquired) { try { firstLock.releaseLock(); } catch (_) {} }
+  }
 
-    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const documentAccess = assertAdvancedSignatureDocumentScope_(
-      payload, ss, documentoId, solicitudId, "UPDATE"
-    );
-    if (!documentAccess || documentAccess.authorized !== true) {
-      throw new Error(documentAccess && documentAccess.code || "RESOURCE_SCOPE_DENIED");
+  const verifiedSnapshot = verifySignatureSourceFile_(preflightAccess,documentoHash,true);
+  var response = null, eventPayload = null;
+  var finalLock = LockService.getScriptLock(), finalAcquired = false;
+  try {
+    finalAcquired = finalLock.tryLock(10000);
+    if (!finalAcquired) throw new Error("Servicio ocupado finalizando solicitudes de firma. Por favor reintente.");
+    revalidateSignatureActionAfterLock_("createAdvancedSignatureRequest",payload,actorUserId,actorRole);
+    const documentAccess = assertAdvancedSignatureDocumentScope_(payload,ss,documentoId,solicitudId,"UPDATE",{verifiedSnapshot:verifiedSnapshot});
+    if (!documentAccess || documentAccess.authorized !== true) throw new Error(documentAccess && documentAccess.code || "RESOURCE_SCOPE_DENIED");
+    if (String(documentAccess.documentId || "") !== verifiedSnapshot.documentId ||
+        String(documentAccess.solicitudId || "") !== verifiedSnapshot.solicitudId ||
+        String(documentAccess.driveFileId || "") !== verifiedSnapshot.driveFileId ||
+        String(documentAccess.documentVersion || "") !== verifiedSnapshot.documentVersion ||
+        String(documentAccess.storedDocumentHash || "").toLowerCase() !== verifiedSnapshot.storedDocumentHash) {
+      throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
     }
     const signaturePermission = assertUserDocumentOperationPermission_(payload,"SIGN",{
       legacyAction:"createAdvancedSignatureRequest",spreadsheet:ss,
-      documentId:String(documentAccess.documentId||documentoId),
-      category:String(documentAccess.documentSource||"DOCUMENTO"),
-      sensitivity:String(documentAccess.sensitivity||"*"),
-      departmentId:String(documentAccess.departmentId||""),
+      documentId:String(documentAccess.documentId||documentoId),category:String(documentAccess.documentSource||"DOCUMENTO"),
+      sensitivity:String(documentAccess.sensitivity||"*"),departmentId:String(documentAccess.departmentId||""),
       relationship:String(documentAccess.accessType||"DEPARTMENT")
     });
-    if(!signaturePermission.authorized)throw new Error("DOCUMENT_PERMISSION_DENIED");
-    const signerAccess = assertAdvancedSignatureSignerScope_(ss, documentAccess, firmanteId, payload);
-    if (!signerAccess || signerAccess.authorized !== true) {
-      throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
-    }
+    if (!signaturePermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
+    const signerAccess = assertAdvancedSignatureSignerScope_(ss,documentAccess,firmanteId,payload);
+    if (!signerAccess || signerAccess.authorized !== true) throw new Error(signerAccess && signerAccess.code || "SIGNATURE_SIGNER_SCOPE_DENIED");
     const canonicalSignerId = signerAccess.userId;
     const canonicalSignerName = signerAccess.nombre;
     const canonicalSignerEmail = signerAccess.email;
-
     const sMecanismo = mecanismoFirma || "FirmaAvanzadaCualificada";
-    const sProveedor = assertAdvancedSignatureProviderActive_(ss, proveedorId);
-    const txSheet = getOrCreateSheet(ss, "TransaccionesFirmaAvanzada");
+    const sProveedor = assertAdvancedSignatureProviderActive_(ss,proveedorId);
+    const txSheet = getOrCreateSheet(ss,"TransaccionesFirmaAvanzada");
     const data = txSheet.getDataRange().getValues();
     const pendingDuplicate = data.slice(1).some(function(row) {
       return String(row[1] || "").trim() === documentAccess.documentId &&
@@ -17635,112 +17712,42 @@ function createAdvancedSignatureRequest(payload) {
         String(row[9] || "").trim() === "Pendiente";
     });
     if (pendingDuplicate) throw new Error("SIGNATURE_REQUEST_ALREADY_PENDING");
-
-    const now = new Date();
-    const txId = "TX-SIG-ADV-" + Utilities.getUuid();
-    // Snapshot exact, previously persisted document version and hash after ownership verification.
     const sourceFileId = String(documentAccess.driveFileId || "").trim();
     const sourceVersion = String(documentAccess.documentVersion || "").trim();
-    const expectedStoredHash = String(documentAccess.storedDocumentHash || "").trim().toLowerCase();
+    const resolvedDocumentHash = String(verifiedSnapshot.storedDocumentHash || "").trim().toLowerCase();
     if (!sourceFileId) throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    if (!sourceVersion || !/^[a-f0-9]{64}$/.test(expectedStoredHash)) {
-      throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
-    }
-    let sourceFile;
-    try {
-      sourceFile = DriveApp.getFileById(sourceFileId);
-    } catch (_) {
-      throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    }
-    if (!sourceFile || (sourceFile.isTrashed && sourceFile.isTrashed())) {
-      throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    }
-    if (!sourceFile.getSharingAccess || sourceFile.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-      throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
-    }
-    const sourceFileName = String(sourceFile.getName ? sourceFile.getName() : documentAccess.fileName || "").trim();
-    if (!/\.pdf$/i.test(sourceFileName)) throw new Error("SIGNATURE_DOCUMENT_MUST_BE_PDF");
-    let sourceBytes;
-    try {
-      sourceBytes = sourceFile.getBlob().getBytes();
-    } catch (_) {
-      throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    }
-    if (!sourceBytes || !sourceBytes.length) throw new Error("SIGNATURE_SOURCE_FILE_EMPTY");
-    const digestBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sourceBytes);
-    const resolvedDocumentHash = digestBytes.map(function(value) {
-      return ("0" + (value & 0xFF).toString(16)).slice(-2);
-    }).join("");
-    if (resolvedDocumentHash !== expectedStoredHash) throw new Error("DOCUMENT_INTEGRITY_MISMATCH");
-    const suppliedHash = String(documentoHash || "").trim().replace(/^sha256:/i, "").toLowerCase();
-    if (suppliedHash && !/^[a-f0-9]{64}$/.test(suppliedHash)) {
-      throw new Error("DOCUMENT_HASH_FORMAT_INVALID");
-    }
-    if (suppliedHash && suppliedHash !== resolvedDocumentHash) {
-      throw new Error("DOCUMENT_HASH_MISMATCH");
-    }
-    let secondFile;
-    try {
-      secondFile = DriveApp.getFileById(sourceFileId);
-    } catch (_) {
-      throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    }
-    if (!secondFile || (secondFile.isTrashed && secondFile.isTrashed())) {
-      throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
-    }
-    if (!secondFile.getSharingAccess || secondFile.getSharingAccess() !== DriveApp.Access.PRIVATE) {
-      throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
-    }
-    const secondBytes = secondFile.getBlob().getBytes();
-    const secondDigest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secondBytes)
-      .map(function(value) { return ("0" + (value & 0xFF).toString(16)).slice(-2); }).join("");
-    if (secondDigest !== resolvedDocumentHash) throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
+    if (!sourceVersion || !/^[a-f0-9]{64}$/.test(resolvedDocumentHash)) throw new Error("DOCUMENT_BINARY_METADATA_MISSING");
     const versionHeader = String(txSheet.getRange(1,14).getValue() || "").trim();
     if (!versionHeader) txSheet.getRange(1,14).setValue("VersionDocumento");
     else if (versionHeader !== "VersionDocumento") throw new Error("SIGNATURE_TRANSACTION_SCHEMA_MISMATCH");
+    const now = new Date();
+    const txId = "TX-SIG-ADV-" + Utilities.getUuid();
     txSheet.appendRow([
-      txId,
-      documentAccess.documentId,
-      documentAccess.solicitudId || "N/A",
-      canonicalSignerId,
-      canonicalSignerName,
-      canonicalSignerEmail,
-      sMecanismo,
-      sProveedor,
-      resolvedDocumentHash,
-      "Pendiente",
-      now.toISOString(),
-      "",
-      "",
-      sourceVersion
+      txId, documentAccess.documentId, documentAccess.solicitudId || "N/A", canonicalSignerId,
+      canonicalSignerName, canonicalSignerEmail, sMecanismo, sProveedor, resolvedDocumentHash,
+      "Pendiente", now.toISOString(), "", "", sourceVersion
     ]);
-
-    logStructuredEvent("USER", "createAdvancedSignatureRequest", "INFO", "ADVANCED_SIGNATURE_REQUEST_CREATED",
-      "Solicitud de firma avanzada creada para documento autorizado.",
-      { transaccionId: txId, documentoId: documentAccess.documentId,
-        solicitudId: documentAccess.solicitudId || null, firmanteId: canonicalSignerId,
-        firmanteRole: signerAccess.role, signerAccessType: signerAccess.accessType,
-        actorUserId: actorUserId, departmentId: documentAccess.departmentId,
-        mecanismoFirma: sMecanismo, proveedorId: sProveedor }, actorRole);
-
-    return {
-      status: "success",
-      transaccionId: txId,
-      documentoId: documentAccess.documentId,
-      mecanismoFirma: sMecanismo,
-      proveedorId: sProveedor,
-      estadoTransaccion: "Pendiente",
-      documentoHash: resolvedDocumentHash,
-      versionDocumento: sourceVersion,
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    response = {
+      status: "success", transaccionId: txId, documentoId: documentAccess.documentId,
+      mecanismoFirma: sMecanismo, proveedorId: sProveedor, estadoTransaccion: "Pendiente",
+      documentoHash: resolvedDocumentHash, versionDocumento: sourceVersion,
       message: "Solicitud de firma creada en estado Pendiente y vinculada al hash de los bytes privados y a su versión documental exacta."
     };
+    eventPayload = {transaccionId:txId,documentoId:documentAccess.documentId,
+      solicitudId:documentAccess.solicitudId||null,firmanteId:canonicalSignerId,
+      firmanteRole:signerAccess.role,signerAccessType:signerAccess.accessType,
+      actorUserId:actorUserId,departmentId:documentAccess.departmentId,
+      mecanismoFirma:sMecanismo,proveedorId:sProveedor};
   } finally {
-    if (hasLock) {
-      try { lock.releaseLock(); } catch (_) {}
-    }
+    if (finalAcquired) { try { finalLock.releaseLock(); } catch (_) {} }
   }
+  if (eventPayload) {
+    try { logStructuredEvent("USER","createAdvancedSignatureRequest","INFO","ADVANCED_SIGNATURE_REQUEST_CREATED",
+      "Solicitud de firma avanzada creada para documento autorizado.",eventPayload,actorRole); } catch(_) {}
+  }
+  return response;
 }
-
 function checkAdvancedSignatureStatus(payload) {
   const { transaccionId, respuestaProveedor } = payload || {};
   const transactionId = String(transaccionId || "").trim();
