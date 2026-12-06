@@ -5477,11 +5477,11 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
   if (!actorId || !scope || scope.status !== "success" || scope.authorized !== true ||
       String(scope.userId || "").trim() !== actorId || !institutionId ||
       (scope.institutionWide !== true && !departmentIds.length)) {
-    return { authorized: false, code: "DEPARTMENT_SCOPE_NOT_ASSIGNED", userIds: Object.create(null) };
+    return { authorized: false, code: "DEPARTMENT_SCOPE_NOT_ASSIGNED", userIds: Object.create(null), studentUserIds: Object.create(null), employeeUserIds: Object.create(null) };
   }
 
   const ownershipSheet = ss.getSheetByName("ResourceOwnership");
-  if (!ownershipSheet) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED", userIds: Object.create(null) };
+  if (!ownershipSheet) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED", userIds: Object.create(null), studentUserIds: Object.create(null), employeeUserIds: Object.create(null) };
   const ownershipValues = ownershipSheet.getDataRange().getValues();
   const headers = ownershipValues.length ? ownershipValues[0].map(String) : [];
   if (JSON.stringify(headers) !== JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_)) {
@@ -5505,12 +5505,18 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
   }
 
   const userIds = Object.create(null);
+  const studentUserIds = Object.create(null);
+  const employeeUserIds = Object.create(null);
   function includeUser(resourceType, resourceId, userId) {
     const key = resourceType + "::" + String(resourceId || "").trim();
     const targetUserId = String(userId || "").trim();
     if (!targetUserId || ownerCountByResource[key] !== 1) return;
     const departmentId = ownerByResource[key];
-    if (scope.institutionWide === true || departmentIds.indexOf(departmentId) !== -1) userIds[targetUserId] = true;
+    if (scope.institutionWide === true || departmentIds.indexOf(departmentId) !== -1) {
+      userIds[targetUserId] = true;
+      if (resourceType === "EXPEDIENTE_ESTUDIANTE") studentUserIds[targetUserId] = true;
+      if (resourceType === "EXPEDIENTE_LABORAL") employeeUserIds[targetUserId] = true;
+    }
   }
 
   const studentSheet = ss.getSheetByName("ExpedientesEstudiantes");
@@ -5540,7 +5546,7 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
       }
     }
   }
-  return { authorized: true, userIds: userIds, institutionWide: scope.institutionWide === true };
+  return { authorized: true, userIds: userIds, studentUserIds: studentUserIds, employeeUserIds: employeeUserIds, institutionWide: scope.institutionWide === true };
 }
 
 function getStudents(payload) {
@@ -5555,7 +5561,7 @@ function getStudents(payload) {
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
   return { status: "success", data: data.filter(row =>
-    row[6] === "Estudiante" && row[10] !== "Desactivada" && directory.userIds[String(row[0] || "").trim()] === true
+    row[6] === "Estudiante" && row[10] !== "Desactivada" && directory.studentUserIds[String(row[0] || "").trim()] === true
   ).map(row => ({ userId: row[0], nombre: row[1], numeroLista: row[8] || "" })) };
 }
 function getStudentsByGradoSeccion(payload) {
@@ -5573,7 +5579,7 @@ function getStudentsByGradoSeccion(payload) {
   const sGrado = normalizeString(grado), sSeccion = normalizeString(seccion);
   const students = data.filter(row => row[6] === "Estudiante" &&
     normalizeString(row[2]) === sGrado && (!seccion || normalizeString(row[3]) === sSeccion) &&
-    row[10] !== "Desactivada" && directory.userIds[String(row[0] || "").trim()] === true
+    row[10] !== "Desactivada" && directory.studentUserIds[String(row[0] || "").trim()] === true
   ).map(row => ({ userId: row[0], nombre: row[1], grado: row[2], seccion: row[3],
     email: row[4], telefono: row[7] || "", numeroLista: row[8] || "" }));
   students.sort((a, b) => (parseInt(a.numeroLista) || 999) - (parseInt(b.numeroLista) || 999));
@@ -6345,7 +6351,7 @@ function getGlobalTop(payload) {
       scope = getInstitutionalDepartmentScope_(p, role);
     }
     var directory = getDepartmentScopedUserIds_(p, ss, scope);
-    if (!directory || directory.authorized !== true || !directory.userIds) {
+    if (!directory || directory.authorized !== true || !directory.studentUserIds) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", global: [], subjectTops: {} };
     }
     var logSheet = ss.getSheetByName("Logros");
@@ -6356,13 +6362,13 @@ function getGlobalTop(payload) {
     };
     var targetGame = normalizeString(p.gameId || "quizpro");
     var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
-      return directory.userIds[String(row[1] || "").trim()] === true;
+      return directory.studentUserIds[String(row[1] || "").trim()] === true;
     });
     var userData = usersSheet.getDataRange().getValues().slice(1);
     var usersMap = {};
     userData.forEach(function(row) {
       var userId = String(row[0] || "").trim();
-      if (directory.userIds[userId] === true) usersMap[userId] = { nombre: row[1], grado: row[2] };
+      if (directory.studentUserIds[userId] === true) usersMap[userId] = { nombre: row[1], grado: row[2] };
     });
 
     var stats = {}, subjectTops = {};
@@ -6872,7 +6878,7 @@ function getAuthorizedUserStudentIds_(payload, ss) {
     const directory = getDepartmentScopedUserIds_(request, ss, scope);
     if (!directory || directory.authorized !== true) return deny(directory && directory.code || "RESOURCE_SCOPE_DENIED");
     Object.keys(directory.userIds || {}).forEach(userId => {
-      if (directory.userIds[userId] === true && activeStudents[userId] === true && userCounts[userId] === 1) userIds[userId] = true;
+      if (directory.studentUserIds[userId] === true && activeStudents[userId] === true && userCounts[userId] === 1) userIds[userId] = true;
     });
   }
 
@@ -7451,7 +7457,7 @@ function getFamilyConsolidatedSummary(payload) {
   }
   const linkedStudents = studentsRes.data;
   const students = isGuardian ? linkedStudents : linkedStudents.filter(student =>
-    student && directory.userIds[String(student.studentUserId || student.userId || "").trim()] === true
+    student && directory.studentUserIds[String(student.studentUserId || student.userId || "").trim()] === true
   );
 
   // Cargos y pagos
