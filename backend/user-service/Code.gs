@@ -2863,7 +2863,7 @@ function getSaceStudentIdentityDirectory_(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const directory = getDepartmentScopedUserIds_(request, ss, scope);
     if (!directory || directory.authorized !== true ||
-        studentIds.some(function(userId) { return directory.userIds[String(userId).trim()] !== true; })) {
+        studentIds.some(function(userId) { return directory.studentUserIds[String(userId).trim()] !== true; })) {
       throw new Error("SACE_IDENTITY_STUDENT_SCOPE_DENIED");
     }
     const read = function(name, requiredHeaders) {
