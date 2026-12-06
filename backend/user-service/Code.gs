@@ -9203,7 +9203,7 @@ function revalidateDocumentDeliverySenderAfterLock_(payload, action, sender) {
   }
 }
 
-function getIssuedDocumentSnapshot_(ss, documentId, solicitudId) {
+function getIssuedDocumentSnapshot_(ss, documentId, solicitudId, options) {
   try {
     var sheet = ss.getSheetByName("DocumentosEscolaresEmitidos");
     if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "ISSUED_DOCUMENT_NOT_FOUND" };
@@ -9222,16 +9222,23 @@ function getIssuedDocumentSnapshot_(ss, documentId, solicitudId) {
     if (!recipientUserId || recipientUserId === "GENERICO") return { status: "error", code: "DOCUMENT_RECIPIENT_UNRESOLVED" };
     if (solicitudId && String(solicitudId).trim() !== storedSolicitudId) return { status: "error", code: "DOCUMENT_REQUEST_MISMATCH" };
     if (!fileId || !/^[a-f0-9]{64}$/.test(storedHash) || !version) return { status: "error", code: "DOCUMENT_INTEGRITY_METADATA_MISSING" };
+    if (options && options.skipDriveVerification === true) {
+      return { status:"success", documentId:canonicalId, solicitudId:storedSolicitudId,
+        recipientUserId:recipientUserId, driveFileId:fileId, fileName:"", mimeType:"",
+        version:version, sha256:storedHash, metadataOnly:true };
+    }
     var file = DriveApp.getFileById(fileId);
     if (!file || file.isTrashed()) return { status: "error", code: "DOCUMENT_FILE_UNAVAILABLE" };
     var sharing = String(file.getSharingAccess()).toUpperCase();
     if (sharing !== "PRIVATE") return { status: "error", code: "DOCUMENT_FILE_NOT_PRIVATE" };
-    var actualHash = String(computeDocumentSHA256(file.getBlob().getBytes()) || "").toLowerCase();
+    var blob = file.getBlob(), bytes = blob.getBytes();
+    if (!bytes || !bytes.length) return { status:"error", code:"DOCUMENT_FILE_EMPTY" };
+    var actualHash = String(computeDocumentSHA256(bytes) || "").toLowerCase();
     if (actualHash !== storedHash) return { status: "error", code: "DOCUMENT_HASH_MISMATCH" };
     return {
       status: "success", documentId: canonicalId, solicitudId: storedSolicitudId,
       recipientUserId: recipientUserId, driveFileId: fileId, fileName: file.getName(),
-      mimeType: file.getMimeType(), version: version, sha256: actualHash
+      mimeType: blob.getContentType ? blob.getContentType() : file.getMimeType(), version: version, sha256: actualHash
     };
   } catch (error) {
     return { status: "error", code: error.message || "ISSUED_DOCUMENT_INTEGRITY_FAILED" };
@@ -9424,7 +9431,7 @@ function registerDepartmentalDocumentDelivery(payload) {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var documentId = String(p.documentoId || p.documentId || "").trim();
   if (!documentId) return { status: "error", code: "RESOURCE_REFERENCE_INVALID" };
-  var access = assertAdvancedSignatureDocumentScope_(p, ss, documentId, p.solicitudId, "READ");
+  var access = assertAdvancedSignatureDocumentScope_(p, ss, documentId, p.solicitudId, "READ", {skipBinaryRead:true});
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "RESOURCE_SCOPE_DENIED" };
   var sharePermission = assertUserDocumentOperationPermission_(p,"SHARE",{
     legacyAction:"registerDepartmentalDocumentDelivery", spreadsheet:ss,documentId:String(access.documentId||documentId),category:String(access.documentSource||"DOCUMENTO_ESCOLAR_EMITIDO"),
@@ -9451,6 +9458,12 @@ function registerDepartmentalDocumentDelivery(payload) {
   var idem = String(p.idempotencyKey || "").trim();
   if (!idem) idem = "DELIVERY-" + computeDocumentSHA256([snapshot.documentId,snapshot.version,snapshot.recipientUserId,channel,sender.actorId].join("|")).slice(0, 48);
   if (idem.length < 8 || idem.length > 128) return { status: "error", code: "IDEMPOTENCY_KEY_INVALID" };
+  var secondSnapshot = getIssuedDocumentSnapshot_(ss, access.documentId, access.solicitudId);
+  if (secondSnapshot.status !== "success" || secondSnapshot.sha256 !== snapshot.sha256 ||
+      secondSnapshot.version !== snapshot.version || secondSnapshot.driveFileId !== snapshot.driveFileId ||
+      secondSnapshot.recipientUserId !== snapshot.recipientUserId) {
+    return { status:"error", code:secondSnapshot.code || "DOCUMENT_SCOPE_SNAPSHOT_MISMATCH" };
+  }
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
   var sheet, map, rowNumber, row;
@@ -9458,19 +9471,24 @@ function registerDepartmentalDocumentDelivery(payload) {
     var lockedSender = revalidateDocumentDeliverySenderAfterLock_(p, "registerDepartmentalDocumentDelivery", sender);
     if (lockedSender.status !== "success") return lockedSender;
     sender = lockedSender;
-    var lockedAccess = assertAdvancedSignatureDocumentScope_(p, ss, documentId, p.solicitudId, "READ");
+    var lockedAccess = assertAdvancedSignatureDocumentScope_(p, ss, documentId, p.solicitudId, "READ", {skipBinaryRead:true});
     if (!lockedAccess || lockedAccess.authorized !== true) return { status: "error", code: lockedAccess && lockedAccess.code || "RESOURCE_SCOPE_DENIED" };
     var lockedSharePermission = assertUserDocumentOperationPermission_(p,"SHARE",{
       legacyAction:"registerDepartmentalDocumentDelivery", spreadsheet:ss,documentId:String(lockedAccess.documentId||documentId),category:String(lockedAccess.documentSource||"DOCUMENTO_ESCOLAR_EMITIDO"),
       sensitivity:"*",departmentId:String(lockedAccess.departmentId||"*"),relationship:"DEPARTMENT",legacyAction:"registerDepartmentalDocumentDelivery"
     });
     if(!lockedSharePermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:lockedSharePermission.decision.source};
-    var lockedSnapshot = getIssuedDocumentSnapshot_(ss, lockedAccess.documentId, lockedAccess.solicitudId);
+    var lockedSnapshot = getIssuedDocumentSnapshot_(ss, lockedAccess.documentId, lockedAccess.solicitudId, {skipDriveVerification:true});
+    if (lockedAccess.documentSource !== "DOCUMENTO_ESCOLAR_EMITIDO") return { status:"error", code:"ISSUED_DOCUMENT_REQUIRED" };
     if (lockedSnapshot.status !== "success") return lockedSnapshot;
-    if (lockedSnapshot.sha256 !== snapshot.sha256 || lockedSnapshot.version !== snapshot.version || lockedSnapshot.recipientUserId !== snapshot.recipientUserId ||
+    if (lockedSnapshot.sha256 !== snapshot.sha256 || lockedSnapshot.version !== snapshot.version ||
+        lockedSnapshot.recipientUserId !== snapshot.recipientUserId || lockedSnapshot.driveFileId !== snapshot.driveFileId ||
+        lockedSnapshot.solicitudId !== snapshot.solicitudId ||
         lockedAccess.institutionId !== sender.context.institutionId || !isDocumentDeliveryDepartmentAllowed_(sender.context, lockedAccess.departmentId)) {
       return { status: "error", code: "DOCUMENT_SCOPE_SNAPSHOT_MISMATCH" };
     }
+    lockedSnapshot.fileName = snapshot.fileName;
+    lockedSnapshot.mimeType = snapshot.mimeType;
     access = lockedAccess;
     snapshot = lockedSnapshot;
     sheet = ensureDocumentDeliverySheet_(ss);
@@ -9518,6 +9536,7 @@ function registerDepartmentalDocumentDelivery(payload) {
     row[map.EstadoEnlace] = "ACTIVO";
     appendDocumentDeliveryEvent_(row, map, "DELIVERY_REQUESTED", sender.actorId, sender.role, { documentId: snapshot.documentId, version: snapshot.version, sha256: snapshot.sha256 });
     sheet.appendRow(row);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
   } catch (error) {
     return { status: "error", code: error.message || "DOCUMENT_DELIVERY_CREATE_FAILED" };
   } finally {
