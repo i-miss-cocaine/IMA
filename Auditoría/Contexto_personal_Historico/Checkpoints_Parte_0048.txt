@@ -1,0 +1,51 @@
+# Checkpoint C4-002-P40 — IMA-ITER-20261206-036
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada P39:** `15523bc3c62172e5b32fb3596e96bf95852b6672`  
+**Commits posteriores reconciliados:**  
+- `18cae89cb2c9adeec7d663db4a2f5b1a2efe10b4` — identidad firmada y revalidación de workflow.
+- `c69c736b96b7ee4771ba56cb3557399420f72848` — roles familiares normalizados en workflow.
+- `42b0676d5e577eee3dba95d89bf4bd576abf1a4a` — tenant scope de solicitudes de autorización.
+- `8791a0a3472a37d97b9f95903b7fd71226b5407f` — esquema InstitutionID de solicitudes.
+- `c6a61b80328bc746a8a53544a7988f3111528388` — lectura de integridad de cadena con scope.
+- `91083c6831a594765336ef382fd43fda6359f0bc` — verificación de cadena con scope de solicitud.
+- `1cc241d6efb5bc29fa000073312b644397d55fa5` — migración de esquema en lectores y referencias de Plan.
+- `5ef11a68470217c1d223a3e00f345a5b3f6049e0` — los lectores reciben las filas después de migrar el header.
+**HEAD antes de registrar P40:** `5ef11a68470217c1d223a3e00f345a5b3f6049e0`  
+**Rama base verificada:** `44d9891132332e692dbe2ba8602b41f50a508a59`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Proteger las transiciones de workflow, correcciones, respuestas de autorización, consultas de solicitudes e integridad de auditoría mediante identidad firmada, ownership y contexto de tenant.
+
+## 2. Implementación
+- `processWorkflowDecision`, `recordWorkflowDecisionCorrection`, `respondToAuthorizationRequest` y `getWorkflowHistory` autentican el contexto firmado y revalidan bajo lock.
+- La corrección de decisión valida ownership y permiso documental sobre la solicitud original.
+- `SolicitudesAutorizacion` persiste `InstitutionID`; submit, get y respond filtran por tenant y revalidan identidad.
+- Los lectores get/respond migran el header legacy bajo lock y consumen las filas devueltas por la migración.
+- `verifyWorkflowDecisionAuditChain` es un endpoint autenticado y scoped; la verificación interna queda en `_verifyWorkflowDecisionAuditChain_`.
+- Se normalizaron roles familiares en la resolución de expediente y guardian links: Padre, Madre, Tutor, Responsable, ResponsableFamiliar y PadreTutor.
+
+## 3. Revisión técnica
+- Identidad: no se confía en marcadores internos sin contexto firmado.
+- Tenant: las solicitudes se filtran por institución configurada y ownership del expediente.
+- Concurrencia: los mutadores/lectores críticos revalidan identidad/permiso después de adquirir lock.
+- Integridad: las lecturas de historial y verificación de cadena se limitan al request autorizado; la consulta global requiere scope institucional completo.
+- No se declara integridad funcional de la cadena en producción; requiere beta.
+
+## 4. Verificación y límites
+- PASS estático: revisión de diff, guards, filtros tenant, guardian-link, ownership y revalidación bajo lock.
+- BLOCKED: beta manual con tenants, roles familiares, sesión revocada durante lock, solicitudes ambiguas y cadena alterada.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- TASK-153 permanece EN EJECUCIÓN.
+
+## 5. Archivos y Plan
+- Código: `backend/user-service/Code.gs`.
+- Plan: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_079.md`.
+- Índice: `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`.
+
+## 6. Siguiente tarea elegible
+Aislar por `InstitutionID` los formularios institucionales y sus versiones; revisar después firmas digitales, adjuntos y demás lectores/escritores de auditoría. TASK-153 permanece EN EJECUCIÓN.
