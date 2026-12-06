@@ -523,12 +523,19 @@ function submitProblemTicket(payload) {
 
 function getProblemTickets(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const currentUserId = payload && payload._verifiedUserId;
-    if (verifiedRole === "NO_ACCESS" || !currentUserId) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Se requiere una identidad verificada para consultar tickets." };
+    const auth = getVerifiedUserActionContext_(payload, "getProblemTickets");
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "Se requiere una identidad verificada para consultar tickets." };
+    const request = auth.request;
+    const verifiedRole = auth.role;
+    const currentUserId = auth.userId;
+    const isTicketAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
+    if (isTicketAdmin) {
+      const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
+      if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+        return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+      }
     }
-    const isAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
+    const isAdmin = isTicketAdmin;
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
@@ -592,7 +599,7 @@ function getProblemTickets(payload) {
 
     return { status: "success", tickets: tickets };
   } catch (error) {
-    logStructuredEvent("USER", "getProblemTickets", "ERROR", "TICKET_FETCH_FAILED", error.message, payload, payload && payload.authRole);
+    logStructuredEvent("USER", "getProblemTickets", "ERROR", "TICKET_FETCH_FAILED", error.message, null, null);
     return { status: "error", message: error.message };
   }
 }
@@ -12116,8 +12123,9 @@ function buildInstitutionalBlankFormHtml_(form, definition, logoDataUri) {
 }
 
 function getFormBlankTemplatePdf(payload) {
-  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
-  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "getFormBlankTemplatePdf");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var p = auth.request, actorId = auth.userId, role = auth.role;
   var formId = String(p.formId || "").trim();
   if (!actorId || !formId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -12589,9 +12597,9 @@ function saveInstitutionalForm(payload) {
 
 
 function getInstitutionalForms(payload) {
-  var p = payload || {}, role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var auth = getVerifiedUserActionContext_(payload, "getInstitutionalForms");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("FormulariosInstitucionales");
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", formularios: [] };
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
@@ -17186,8 +17194,9 @@ function sendChannelNotificationTest(payload) {
 // ---------------------------------------------------------------------------
 
 function getUserSettings(payload) {
-  const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
-  if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  const auth = getVerifiedUserActionContext_(payload, "getUserSettings");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request, role = auth.role, actorId = auth.userId;
   const requestedUserId=String(request.userId||"").trim();
   if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),prefSheet=getOrCreateSheet(ss,"PreferenciasNotificacion");
@@ -17351,8 +17360,11 @@ function getSystemConfigurations(payload) {
   return {status:"success",data:{role:role,systemConfigurations:configs,dashboardConfigurations:dashConfigs}};
 }
 function getHierarchicalConfigurationCatalog(payload) {
-  var role=getUserVerifiedRole(payload),actor=String((payload&&payload._verifiedUserId)||"").trim();
-  if(!actor||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  var auth = getVerifiedUserActionContext_(payload, "getHierarchicalConfigurationCatalog");
+  if (!auth.authorized) return { status:"error", code:auth.code };
+  var request = auth.request, role = auth.role, actor = auth.userId;
+  var scope = getInstitutionalDepartmentScope_(request, role);
+  var institutionWide = !!scope && scope.status === "success" && scope.institutionWide === true;
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ss.getSheetByName("ConfiguracionSistema");
   if(!sheet||sheet.getLastRow()<=1)return {status:"success",data:[]};
   var snapshot=configurationRows_(sheet),ix=snapshot.index,seen={};
@@ -17361,7 +17373,7 @@ function getHierarchicalConfigurationCatalog(payload) {
     var key=String(row[ix.Clave]||"").trim(),scope=String(row[ix.Ambito]||"GLOBAL").trim().toUpperCase();
     if(!key||scope!=="GLOBAL")return;if(seen[key])throw new Error("CONFIGURATION_SCOPE_CONFLICT");seen[key]=true;
     var policy=configurationPolicyFromRow_(row,ix);
-    if(policy.sensitive&&["Administrador","Director"].indexOf(role)===-1)return;
+    if(policy.sensitive&&(["Administrador","Director"].indexOf(role)===-1||!institutionWide))return;
     if(["Administrador","Director"].indexOf(role)===-1&&
       policy.allowedScopes.indexOf("DEPARTAMENTAL")===-1&&policy.allowedScopes.indexOf("PERSONAL")===-1)return;
     catalog.push({configId:row[ix.ConfigID],clave:key,tipo:row[ix.Tipo]||"TEXTO",categoria:row[ix.Categoria]||"GENERAL",
@@ -17372,7 +17384,9 @@ function getHierarchicalConfigurationCatalog(payload) {
   return {status:"success",data:catalog};
 }
 function resolveHierarchicalConfiguration(payload) {
-  var role=getUserVerifiedRole(payload),actor=String((payload&&payload._verifiedUserId)||"").trim(),key=String((payload&&payload.clave)||"").trim();
+  var auth = getVerifiedUserActionContext_(payload, "resolveHierarchicalConfiguration");
+  if (!auth.authorized) return { status:"error", code:auth.code };
+  var request = auth.request, role = auth.role, actor = auth.userId, key = String(request.clave || "").trim();
   if(!actor||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   if(!key)return {status:"error",code:"CONFIGURATION_KEY_REQUIRED"};
   var ss=SpreadsheetApp.openById(SPREADSHEET_ID),system=ss.getSheetByName("ConfiguracionSistema");
@@ -17382,7 +17396,7 @@ function resolveHierarchicalConfiguration(payload) {
   var globalRows=candidates.filter(function(row){var scope=String(row[ix.Ambito]||"GLOBAL").trim().toUpperCase();return scope==="GLOBAL"&&!String(row[ix.InstitutionID]||"").trim();});
   if(globalRows.length!==1)return {status:"error",code:globalRows.length?"CONFIGURATION_SCOPE_CONFLICT":"CONFIGURATION_NOT_FOUND"};
   var base=globalRows[0],policy=configurationPolicyFromRow_(base,ix),institutionId=String(getIdentityInstitutionId_()).trim();
-  var effective=base,sourceScope="GLOBAL",institutionRow=null,departmentRow=null,personalRow=null,departmentId=String((payload&& (payload.departamentoId||payload.activeDepartmentId))||"").trim();
+  var effective=base,sourceScope="GLOBAL",institutionRow=null,departmentRow=null,personalRow=null,departmentId=String(request.departamentoId||request.activeDepartmentId||"").trim();
   var allowed=policy.allowedScopes;
   if(departmentId&&!institutionId)return {status:"error",code:"CONFIGURATION_INSTITUTION_REQUIRED"};
   if(departmentId&&allowed.indexOf("DEPARTAMENTAL")===-1)return {status:"error",code:"CONFIGURATION_SCOPE_NOT_ALLOWED"};
@@ -17392,7 +17406,7 @@ function resolveHierarchicalConfiguration(payload) {
     if(institutional&&String(institutional[ix.Estado]||"ACTIVO").toUpperCase()==="ACTIVO"){institutionRow=institutional;effective=institutional;sourceScope="INSTITUCIONAL";}
   }
   if(policy.inheritance&&departmentId&&allowed.indexOf("DEPARTAMENTAL")!==-1){
-    configurationDepartmentContext_(payload,departmentId);
+    configurationDepartmentContext_(request,departmentId);
     if(!policy.override)return {status:"error",code:"CONFIGURATION_OVERRIDE_FORBIDDEN"};
     var departmentSheet=ss.getSheetByName("ConfiguracionDepartamental");
     if(departmentSheet&&departmentSheet.getLastRow()>1){
@@ -17400,11 +17414,15 @@ function resolveHierarchicalConfiguration(payload) {
       departmentRow=configurationFindUnique_(deptSnapshot.rows,function(row){return String(row[di.ConfigID]||"")===String(base[ix.ConfigID]||"")&&String(row[di.InstitutionID]||"")===institutionId&&String(row[di.DepartmentID]||"")===departmentId&&String(row[di.Status]||"").toUpperCase()==="ACTIVO";},"CONFIGURATION_DEPARTMENT_CONFLICT");
       if(departmentRow){effective=departmentRow;sourceScope="DEPARTAMENTAL";}
     }
-  }else if(policy.inheritance&&allowed.indexOf("DEPARTAMENTAL")!==-1&&payload&&payload.requireDepartmentContext===true){
+  }else if(policy.inheritance&&allowed.indexOf("DEPARTAMENTAL")!==-1&&request.requireDepartmentContext===true){
     return {status:"error",code:"CONFIGURATION_DEPARTMENT_REQUIRED"};
   }
-  var targetUser=String((payload&&payload.userId)||actor).trim();
-  if(targetUser!==actor&&["Administrador","Director"].indexOf(role)===-1)return {status:"error",code:"CONFIGURATION_PERSONAL_SCOPE_DENIED"};
+  var targetUser=String(request.userId||actor).trim();
+  if(targetUser!==actor){
+    if(["Administrador","Director"].indexOf(role)===-1)return {status:"error",code:"CONFIGURATION_PERSONAL_SCOPE_DENIED"};
+    var targetScope=getInstitutionalDepartmentScope_(request,role);
+    if(!targetScope||targetScope.status!=="success"||targetScope.institutionWide!==true)return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+  }
   if(policy.inheritance&&policy.override&&institutionId&&allowed.indexOf("PERSONAL")!==-1&&targetUser){
     personalRow=configurationFindUnique_(candidates,function(row){return String(row[ix.Ambito]||"").toUpperCase()==="PERSONAL"&&String(row[ix.InstitutionID]||"").trim()===institutionId&&String(row[ix.UserID]||"").trim()===targetUser;},"CONFIGURATION_PERSONAL_CONFLICT");
     if(personalRow&&String(personalRow[ix.Estado]||"ACTIVO").toUpperCase()==="ACTIVO"){effective=personalRow;sourceScope="PERSONAL";}
@@ -20849,10 +20867,9 @@ function registerLegacyDocumentInventory(payload) {
 
 
 function getUIMetadataCatalog(payload) {
-  var role = getUserVerifiedRole(payload || {});
-  if (!payload || !payload._verifiedUserId || !role || role === "NO_ACCESS") {
-    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  }
+  var auth = getVerifiedUserActionContext_(payload, "getUIMetadataCatalog");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var role = auth.role;
   var catalog = {
     version: "1.0.0",
     updatedAt: "2026-11-15",
@@ -20966,8 +20983,9 @@ function getUIMetadataCatalog(payload) {
 // [TAREA-AD-01] [Anexo Tareas: Dashboards Dinámicos] - Consulta de configuración dinámica de módulos, responsabilidades y ámbitos por usuario
 function getUserDynamicDashboardConfig(payload) {
   try {
-    const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
-    if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+    const auth = getVerifiedUserActionContext_(payload, "getUserDynamicDashboardConfig");
+    if (!auth.authorized) return { status: "error", code: auth.code };
+    const request = auth.request, role = auth.role, actorId = auth.userId;
     const requestedUserId=String(request.userId||"").trim();
     if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheetUsers=getOrCreateSheet(ss,"Usuarios");
