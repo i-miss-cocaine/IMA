@@ -7,12 +7,12 @@ const vm = require("node:vm");
 const crypto = require("node:crypto");
 
 const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/Code.gs"), "utf8");
-const bytes = Buffer.from("%PDF-1.7\\n1 0 obj\\n<< /Type /Catalog >>\\nendobj\\nxref\\n0 1\\n0000000000 65535 f \\ntrailer\\n<< /Root 1 0 R >>\\nstartxref\\n10\\n%%EOF\\n");
+const bytes = Buffer.from("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\nxref\n0 1\n0000000000 65535 f \ntrailer\n<< /Root 1 0 R >>\nstartxref\n10\n%%EOF\n");
 const hash = crypto.createHash("sha256").update(bytes).digest("hex");
 function extractFunction(name) {
   const start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "Falta " + name);
-  const next = /\\nfunction [A-Za-z0-9_$]+\\s*\\(/g;
+  const next = /\nfunction [A-Za-z0-9_$]+\s*\(/g;
   next.lastIndex = start + 10;
   const match = next.exec(source);
   return source.slice(start, match ? match.index : source.length);
