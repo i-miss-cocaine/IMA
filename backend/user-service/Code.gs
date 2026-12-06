@@ -5580,7 +5580,7 @@ function getStudents(payload) {
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
   return { status: "success", data: data.filter(row =>
-    row[6] === "Estudiante" && row[10] !== "Desactivada" && directory.studentUserIds[String(row[0] || "").trim()] === true
+    row[6] === "Estudiante" && ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1 && directory.studentUserIds[String(row[0] || "").trim()] === true
   ).map(row => ({ userId: row[0], nombre: row[1], numeroLista: row[8] || "" })) };
 }
 function getStudentsByGradoSeccion(payload) {
@@ -5598,7 +5598,7 @@ function getStudentsByGradoSeccion(payload) {
   const sGrado = normalizeString(grado), sSeccion = normalizeString(seccion);
   const students = data.filter(row => row[6] === "Estudiante" &&
     normalizeString(row[2]) === sGrado && (!seccion || normalizeString(row[3]) === sSeccion) &&
-    row[10] !== "Desactivada" && directory.studentUserIds[String(row[0] || "").trim()] === true
+    ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1 && directory.studentUserIds[String(row[0] || "").trim()] === true
   ).map(row => ({ userId: row[0], nombre: row[1], grado: row[2], seccion: row[3],
     email: row[4], telefono: row[7] || "", numeroLista: row[8] || "" }));
   students.sort((a, b) => (parseInt(a.numeroLista) || 999) - (parseInt(b.numeroLista) || 999));
@@ -6380,14 +6380,21 @@ function getGlobalTop(payload) {
       global: [], subjectTops: {}
     };
     var targetGame = normalizeString(p.gameId || "quizpro");
-    var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
-      return directory.studentUserIds[String(row[1] || "").trim()] === true;
-    });
     var userData = usersSheet.getDataRange().getValues().slice(1);
-    var usersMap = {};
+    var usersMap = {}, activeStudentIds = Object.create(null);
     userData.forEach(function(row) {
       var userId = String(row[0] || "").trim();
-      if (directory.studentUserIds[userId] === true) usersMap[userId] = { nombre: row[1], grado: row[2] };
+      var userRole = String(row[6] || "").trim().toUpperCase();
+      var accountState = String(row[10] || "").trim().toUpperCase();
+      if (directory.studentUserIds[userId] === true &&
+          ["ESTUDIANTE", "ALUMNO"].indexOf(userRole) !== -1 &&
+          ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) !== -1) {
+        activeStudentIds[userId] = true;
+        usersMap[userId] = { nombre: row[1], grado: row[2] };
+      }
+    });
+    var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
+      return activeStudentIds[String(row[1] || "").trim()] === true;
     });
 
     var stats = {}, subjectTops = {};
