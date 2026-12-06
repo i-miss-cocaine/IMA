@@ -8865,6 +8865,8 @@ function openDepartmentalDocumentDelivery(payload) {
     if (found.status !== "success") return found;
     var row = found.row;
     if (String(row[map.InstitutionID]) !== institutionId || String(row[map.DestinatarioUserID]) !== actorId) return { status: "error", code: "DOCUMENT_DELIVERY_RECIPIENT_MISMATCH" };
+    var activeRecipient = getDocumentDeliveryRecipient_(ss, actorId);
+    if (activeRecipient.status !== "success") return { status: "error", code: activeRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND" };
     if (String(row[map.EstadoEnlace]) === "REVOCADO") return { status: "error", code: "DELIVERY_LINK_REVOKED" };
     if (String(row[map.EstadoEnlace]) === "EXPIRADO") return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
     if (String(row[map.EstadoEnlace]) !== "ACTIVO") return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE" };
@@ -8912,6 +8914,8 @@ function confirmDepartmentalDocumentReceipt(payload) {
     if (found.status !== "success") return found;
     var row = found.row;
     if (String(row[map.DestinatarioUserID]) !== actorId || String(row[map.InstitutionID]) !== String(getIdentityInstitutionId_() || "")) return { status: "error", code: "DOCUMENT_DELIVERY_RECIPIENT_MISMATCH" };
+    var activeRecipient = getDocumentDeliveryRecipient_(ss, actorId);
+    if (activeRecipient.status !== "success") return { status: "error", code: activeRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND" };
     if (row[map.FechaConfirmacion]) return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], fechaConfirmacion: row[map.FechaConfirmacion] };
     if (!row[map.FechaApertura]) return { status: "error", code: "DOCUMENT_MUST_BE_OPENED_BEFORE_RECEIPT" };
     var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
