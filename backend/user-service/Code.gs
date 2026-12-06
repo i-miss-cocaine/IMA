@@ -5501,6 +5501,14 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
 
   const ownershipSheet = ss.getSheetByName("ResourceOwnership");
   if (!ownershipSheet) return { authorized: false, code: "RESOURCE_OWNERSHIP_NOT_CONFIGURED", userIds: Object.create(null), studentUserIds: Object.create(null), employeeUserIds: Object.create(null) };
+  const usersSheet = ss.getSheetByName("Usuarios");
+  if (!usersSheet) return { authorized: false, code: "USER_DIRECTORY_NOT_CONFIGURED", userIds: Object.create(null), studentUserIds: Object.create(null), employeeUserIds: Object.create(null) };
+  const userRows = usersSheet.getDataRange().getValues().slice(1);
+  const userCountById = Object.create(null);
+  userRows.forEach(row => {
+    const userId = String(row[0] || "").trim();
+    if (userId) userCountById[userId] = (userCountById[userId] || 0) + 1;
+  });
   const ownershipValues = ownershipSheet.getDataRange().getValues();
   const headers = ownershipValues.length ? ownershipValues[0].map(String) : [];
   if (JSON.stringify(headers) !== JSON.stringify(RESOURCE_OWNERSHIP_HEADERS_)) {
@@ -5529,7 +5537,7 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
   function includeUser(resourceType, resourceId, userId) {
     const key = resourceType + "::" + String(resourceId || "").trim();
     const targetUserId = String(userId || "").trim();
-    if (!targetUserId || ownerCountByResource[key] !== 1) return;
+    if (!targetUserId || userCountById[targetUserId] !== 1 || ownerCountByResource[key] !== 1) return;
     const departmentId = ownerByResource[key];
     if (scope.institutionWide === true || departmentIds.indexOf(departmentId) !== -1) {
       userIds[targetUserId] = true;
