@@ -11061,11 +11061,11 @@ function getUserNotifications(payload) {
 }
 
 function markNotificationAsRead(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  var notificationId = String(p.notificacionId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var auth = getVerifiedUserActionContext_(payload, "markNotificationAsRead");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var actorId = auth.userId;
+  var notificationId = String(auth.request.notificacionId || "").trim();
+  if (!actorId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (!notificationId) return { status: "error", code: "NOTIFICATION_ID_REQUIRED" };
   var lock = null, lockHeld = false;
   try {
@@ -11075,8 +11075,7 @@ function markNotificationAsRead(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = ss.getSheetByName("BandejaNotificaciones");
     if (!sheet) return { status: "error", code: "NOTIFICATION_NOT_FOUND" };
-    var data = sheet.getDataRange().getValues();
-    var matches = [];
+    var data = sheet.getDataRange().getValues(), matches = [];
     for (var i = 1; i < data.length; i++) {
       if (String(data[i][0] || "").trim() === notificationId) matches.push({ row: data[i], index: i });
     }
@@ -11091,41 +11090,10 @@ function markNotificationAsRead(payload) {
     if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
-
-function appendUserNotification_(ss, payload) {
-  var p = payload || {};
-  var userId = String(p.userId || "").trim();
-  var title = String(p.titulo || "").trim();
-  var message = String(p.mensaje || "").trim();
-  if (!userId || !title || !message) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
-  var sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  var notificationId = "NOTIF-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
-  sheet.appendRow([
-    notificationId, userId, title, message, p.tipo || "Informativa",
-    p.categoria || "General", false, p.enlaceAccion || "", new Date()
-  ]);
-  return { status: "success", message: "Notificación registrada.", data: { notificacionId: notificationId } };
-}
-
-function createUserNotificationForTrustedWorkflow_(payload) {
-  var lock = null, lockHeld = false;
-  try {
-    lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
-    lockHeld = true;
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    return appendUserNotification_(ss, payload);
-  } catch (error) {
-    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
-  } finally {
-    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
-  }
-}
-
 function createUserNotification(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "createUserNotification");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
   var recipientId = String(p.userId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (!recipientId) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
@@ -11153,7 +11121,6 @@ function createUserNotification(payload) {
     if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
 }
-
 function getAdministrativeRequests(payload) {
   const auth = getSignedUserRequestContext_(payload);
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
