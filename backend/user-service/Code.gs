@@ -8879,7 +8879,7 @@ function submitJointFamilyPayment(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) { rollbackPrivateAttachment_(attachment,"submitJointFamilyPayment"); throw new Error("LOCK_TIMEOUT"); }
   const pagoId = "PAGO-CONJUNTO-" + Utilities.getUuid(), fecha = new Date().toISOString();
-  let compSheet = null, distSheet = null, compRow = 0; const distRows = [];
+  let compSheet = null, distSheet = null, compRow = 0, failure = null; const distRows = [];
   try {
     assertGuardianFinancialDistributionScope_(submitter.userId, payload, distribuciones);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -8902,9 +8902,12 @@ function submitJointFamilyPayment(payload) {
       try { if(String(compSheet.getRange(compRow,1).getValue()||"").trim()===pagoId) compSheet.deleteRow(compRow); }
       catch(cleanupError) { try { logStructuredEvent("USER","submitJointFamilyPayment","ERROR","PAYMENT_HEADER_ROLLBACK_FAILED","No fue posible retirar el encabezado de un pago parcial.",{pagoId:pagoId,row:compRow,reason:String(cleanupError&&cleanupError.message||cleanupError)},"SYSTEM"); } catch(_){} }
     }
-    rollbackPrivateAttachment_(attachment,"submitJointFamilyPayment");
-    throw error;
+    failure = error;
   } finally { lock.releaseLock(); }
+  if (failure) {
+    rollbackPrivateAttachment_(attachment,"submitJointFamilyPayment");
+    throw failure;
+  }
   return {status:"success",pagoId:pagoId,tieneComprobante:!!fileId,message:"Pago conjunto familiar registrado y enviado a revisión."};
 }
 function getVerifiedGuardianFinancialStudentIds_(payload) {
@@ -11904,6 +11907,7 @@ function submitStudentAbsenceJustification(payload) {
   var attachment = attachmentRecord ? attachmentRecord.file : null;
   var evidenceRecords = [], evidenceIds = [];
   var attachmentPersisted = false, existing = null, id = "", fileId = "", attachmentMetadata = null;
+  var cleanupAttachmentsAfterLock = false, postLockResponse = null, postLockError = null;
   var submitLock = LockService.getScriptLock();
   try { submitLock.waitLock(10000); }
   catch (_) {
@@ -11945,10 +11949,10 @@ function submitStudentAbsenceJustification(payload) {
       if (!sameEvidence && attachmentRecords.length === 1 && existingHash === String(attachmentRecord.sha256 || "").trim().toLowerCase() &&
           getEvidenceRecordsForRequest_(ss, id, true).length === 0) sameEvidence = true;
       if (String(existing.row[map.MotivoJustificacion] || "").trim() !== motivo || !sameEvidence) {
-        attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-idempotency"); });
-        return { status: "error", code: "IDEMPOTENCY_CONFLICT", solicitudId: id };
-      }
-      attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification-retry"); });
+        cleanupAttachmentsAfterLock = true;
+        postLockResponse = { status: "error", code: "IDEMPOTENCY_CONFLICT", solicitudId: id };
+      } else {
+      cleanupAttachmentsAfterLock = true;
       attachmentPersisted = true;
       fileId = String(existing.row[5] || "");
       attachmentMetadata = {
@@ -11961,6 +11965,7 @@ function submitStudentAbsenceJustification(payload) {
       };
       try { evidenceIds = JSON.parse(String(existing.row[map.EvidenciaIDsJSON] || "[]")); } catch (_) { evidenceIds = []; }
       if (!Array.isArray(evidenceIds)) evidenceIds = [];
+      }
     } else {
       id = "JUST-" + Utilities.getUuid();
       if (!/^JUST-[A-Za-z0-9-]{8,100}$/.test(id)) throw new Error("ABSENCE_REQUEST_ID_INVALID");
@@ -12009,11 +12014,16 @@ function submitStudentAbsenceJustification(payload) {
     }
   } catch (error) {
     evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "ABSENCE_REQUEST_ROW_WRITE_FAILED"); });
-    attachmentRecords.forEach(function(item) { if (!attachmentPersisted) rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification"); });
-    throw error;
+    if (!attachmentPersisted) cleanupAttachmentsAfterLock = true;
+    postLockError = error;
   } finally {
     submitLock.releaseLock();
   }
+  if (cleanupAttachmentsAfterLock) {
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitStudentAbsenceJustification"); });
+  }
+  if (postLockError) throw postLockError;
+  if (postLockResponse) return postLockResponse;
 
   var sync = callAcademicAbsenceService_("createCanonicalAbsenceJustification", {
     justificacionId: id, solicitudId: id, studentId: submitter.estudianteId, institutionId:submitter.institutionId, fechaAfectada: fechaAusencia, fechasAfectadas: fechasAusencia,
@@ -12229,7 +12239,7 @@ function submitAdministrativeRequest(payload) {
   const fileId = attachmentRecord ? attachmentRecord.fileId : "";
   const id = "TRAM-" + Utilities.getUuid(), now = new Date();
   const lock = LockService.getScriptLock();
-  let acquired = false;
+  let acquired = false, failure = null;
   try {
     acquired = lock.tryLock(10000);
     if (!acquired) {
@@ -12259,10 +12269,13 @@ function submitAdministrativeRequest(payload) {
     setRequestAttachmentIntegrity_(row,map,attachmentRecord);
     sheet.appendRow(row);
   } catch (error) {
-    if (attachment) rollbackPrivateAttachment_(attachment, "submitAdministrativeRequest");
-    throw error;
+    failure = error;
   } finally {
     if (acquired) { try { lock.releaseLock(); } catch (_) {} }
+  }
+  if (failure) {
+    if (attachment) rollbackPrivateAttachment_(attachment, "submitAdministrativeRequest");
+    throw failure;
   }
   try {
     createUserNotificationForTrustedWorkflow_({userId:submitter.userId,titulo:"Trámite Registrado",
