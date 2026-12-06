@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P14 | IMA-ITER-20261206-008 | TASK-153: reconciliación idempotente de correo y protección omnibox contra enumeración/PII | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0022.txt |
 | C4-002-P15 | IMA-ITER-20261206-009 | TASK-153: permisos explícitos y ámbito institucional en ranking, auditoría, delegaciones y reportes USER | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0023.txt |
 | C4-002-P16 | IMA-ITER-20261206-010 | TASK-153: permiso dinámico y ámbito institucional para salud operativa/métricas | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0024.txt |
 | C4-002-P17 | IMA-ITER-20261206-011 | TASK-153: permiso dinámico y ownership para listado consolidado de tutores por expediente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0025.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P21 | IMA-ITER-20261206-015 | TASK-153: cotejo ACADEMIC/TASK/EXAM/ACCOUNTING sin brecha adicional; validación beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0029.txt |
 | C4-002-P22 | IMA-ITER-20261206-016 | TASK-153: claims firmados, anti-spoofing y scope para getGuardianStudents | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0030.txt |
 | C4-002-P23 | IMA-ITER-20261206-017 | TASK-153: permisos y scope para adscripciones/logs; claims firmados y permiso en getGuardianStudents | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0031.txt |
+| C4-002-P24 | IMA-ITER-20261206-018 | TASK-153: separar mapas de ownership estudiantil/laboral y excluir cuentas inactivas | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0032.txt |
