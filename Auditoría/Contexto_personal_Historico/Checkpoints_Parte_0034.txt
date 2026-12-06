@@ -1,0 +1,53 @@
+# Checkpoint C4-002-P26 — IMA-ITER-20261206-020
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada de esta iteración:** `b3c9a45a0b49eccfa6e961dcc0930ae1051cd85f`  
+**Commits funcionales registrados:** `a203ee186cf0439f56e23ef0d5db72fdbb018d12`, `5fc1b6f95168c45c1c7e49e4ba158536656d1369`  
+**Commit de documentación Plan 070:** `6394cf38aa3f5ef126058dc7eb1bdff671f0f072`  
+**Commit índice Plan Maestro:** `dcf6fa2272c8fb40d2e2742a5970c54c2a1480e2`  
+**HEAD documental antes del checkpoint:** `dcf6fa2272c8fb40d2e2742a5970c54c2a1480e2`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Continuar el cotejo de endpoints USER que consumen directorios/recursos estudiantiles, preservar los directorios mixtos y cerrar la ambigüedad global de `SolicitudID` en solicitudes de admisión vinculadas a tutores.
+
+## 2. Hallazgos e implementación
+- Se incorporó contexto de identidad firmado para `getStudents`, `getStudentsByGradoSeccion`, `getUserInfo`, `getGlobalTop`, `getFamilyConsolidatedSummary` y `searchGlobalOmnibox`; los marcadores internos del payload se eliminan antes de reconstruir actor/rol desde el token.
+- Las acciones con matriz estática siguen exigiendo `validateRolePermission`; los endpoints de permiso dinámico conservan `getDynamicPermissionsForRole`.
+- Los listados/ranking de estudiantes usan un filtro común que exige UID único en `Usuarios`, rol Estudiante/Alumno, estado activo y pertenencia a `studentUserIds`.
+- `getUserInfo`, omnibox y mensajería conservan el mapa mixto `userIds`; los lectores académicos usan `studentUserIds`.
+- `getAuthorizedUserStudentIds_` reenvía `sessionToken`, `authToken` o `token` al helper familiar, preservando la verificación firmada de llamadas internas.
+- `getGuardianApplicants` cuenta `SolicitudID` en toda `SolicitudesAdmision`; si una solicitud asociada al email exacto del tutor comparte ID con cualquier otra fila/email, falla con `GUARDIAN_ADMISSION_OWNERSHIP_AMBIGUOUS`.
+
+## 3. Corrección del inventario P25
+- El commit `a203ee186cf0439f56e23ef0d5db72fdbb018d12` ya estaba en la ascendencia del HEAD de entrada P25 (`c4fa544...`) pero no aparecía en la lista de commits funcionales del checkpoint P25. Se registra aquí como evidencia suplementaria; no se atribuye a un trabajo posterior al HEAD de entrada P25.
+- El commit `5fc1b6f95168c45c1c7e49e4ba158536656d1369` es posterior a P25 y corrige la unicidad global de `SolicitudID`.
+- Se restauraron en la rama de trabajo las partes de Plan Maestro 067, 068 y 069 que estaban referenciadas por los índices/checkpoints pero ausentes del árbol. El registro 070 documenta la extensión actual.
+
+## 4. Requisitos → cambios → evidencia
+| Requisito | Cambio | Evidencia |
+|---|---|---|
+| Claims firmados en handlers de lectura | Limpieza de marcadores y reconstrucción desde token | `a203ee186cf0439f56e23ef0d5db72fdbb018d12` |
+| Permiso específico y scope | Helper de contexto autenticado para acciones estáticas y dinámicas | Diff del commit |
+| UID estudiantil único/activo | Filtro compartido para listados y ranking | Diff del commit |
+| Directorios por tipo | Mapas estudiantil/laboral separados y mapa mixto preservado | P24/P25 + revisión de consumidores |
+| SolicitudID único global | Conteo sobre todas las filas de admisión antes de filtrar email | `5fc1b6f95168c45c1c7e49e4ba158536656d1369` |
+
+## 5. Verificación y límites
+- Revisión manual de diffs y consumidores de `getDepartmentScopedUserIds_`: realizada; es revisión estática, no PASS funcional.
+- Revisión de la matriz: `getStudents`, `getStudentsByGradoSeccion` y `getUserInfo` conservan autorización estática; `getGlobalTop`, `getFamilyConsolidatedSummary` y `searchGlobalOmnibox` conservan permisos dinámicos.
+- **BLOCKED:** pruebas manuales beta con tokens válidos/falsificados, roles, ownership cruzado, cuentas duplicadas/inactivas y emails/solicitudes duplicadas no disponibles.
+- **NOT RUN:** Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de criterios.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_070.md`.
+- Commits funcionales: `a203ee186cf0439f56e23ef0d5db72fdbb018d12`, `5fc1b6f95168c45c1c7e49e4ba158536656d1369`.
+- Documentación: `6394cf38aa3f5ef126058dc7eb1bdff671f0f072`, `dcf6fa2272c8fb40d2e2742a5970c54c2a1480e2`.
+
+## 7. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN. Los lectores revisados están endurecidos estáticamente, pero falta el cotejo final de los demás handlers USER/router y la validación manual beta. Siguiente acción: recorrer el router USER completo, enumerar endpoints de lectura/búsqueda/listado aún no cubiertos por identidad firmada + permiso + scope/ownership, y corregir solo brechas confirmadas. No cerrar TASK-153.
