@@ -7158,19 +7158,35 @@ function updateFamilyLinkPermissions(payload) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Verificación estricta de vínculo tutores-estudiantes en RelacionesFamiliares
 function getGuardianStudents(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  if (callerRole === "NO_ACCESS") {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const callerRole = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
+  const studentRoles = ["ESTUDIANTE", "ALUMNO"];
+  const isGuardian = guardianRoles.indexOf(normalizedRole) !== -1;
+  if (callerRole === "NO_ACCESS" || !actorId) {
     throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
   }
-  let uid = payload.userIdResponsable || payload.userId;
-
-  if ((callerRole === "Padre" || callerRole === "Tutor" || callerRole === "Responsable") && payload._verifiedUserId) {
-    uid = payload._verifiedUserId;
+  if (studentRoles.indexOf(normalizedRole) !== -1) {
+    return { status: "error", code: "ROLE_NOT_ALLOWED", data: [] };
   }
-  if (!uid) uid = payload._verifiedUserId;
+
+  let uid = request.userIdResponsable || request.userId;
+  if (isGuardian) uid = actorId;
+  if (!uid) uid = actorId;
   if (!uid) throw new Error("userIdResponsable es requerido.");
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let staffScope = null;
+  if (!isGuardian) {
+    staffScope = getUserContextScope(request);
+    if (!staffScope || staffScope.status !== "success" ||
+        (staffScope.institutionWide !== true &&
+          (!Array.isArray(staffScope.departmentIds) || !staffScope.departmentIds.length))) {
+      return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
+    }
+  }
 
   // Mapear expedientes a PersonaID / UserId
   const expSheet = getOrCreateSheet(ss, "ExpedientesEstudiantes");
@@ -7303,7 +7319,18 @@ function getGuardianStudents(payload) {
     }
   }
 
-  return { status: "success", data: verifiedStudents };
+  const visibleStudents = isGuardian || staffScope.institutionWide === true
+    ? verifiedStudents
+    : verifiedStudents.filter(student => {
+        const expedienteId = String(student && student.expedienteEstudianteId || "").trim();
+        if (!expedienteId) return false;
+        const ownership = assertRecordOwnership(
+          Object.assign({}, request, { expedienteId: expedienteId }),
+          "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ"
+        );
+        return !!ownership && ownership.authorized === true;
+      });
+  return { status: "success", data: visibleStudents };
 }
 
 // [TAREA-F5-012] [Fase 5: Portal de Familias] - Consulta aislada de solicitudes de admisión para aspirantes vinculados al tutor
@@ -18249,6 +18276,7 @@ function getStudentGuardianConsolidatedList(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
   const role = getUserVerifiedRole(request);
+  const normalizedRole = String(role || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   const expedienteId = String(request.expedienteId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (getDynamicPermissionsForRole(role, "getStudentGuardianConsolidatedList") !== true) {
