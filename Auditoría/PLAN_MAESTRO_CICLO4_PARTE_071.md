@@ -67,3 +67,23 @@ La documentación oficial de Google Workspace Classroom modela el vínculo tutor
 
 ## Estado y siguiente tarea elegible
 C4-002 / TASK-153 sigue EN EJECUCIÓN. Siguiente acción: resolver el filtro multi-tenant de tickets, revisar el lector de comunicados públicos con identidad opcional, y cotejar el alcance departamental de formularios. Después continuar el resto de lectores USER y la matriz positiva/negativa por router.
+
+
+## I. Formularios institucionales — alcance departamental de formularios no publicados
+
+**Commits funcionales:** 2e9b099eaedba7032ea210207b253e44983766c1 y c71e94cba5f9fd400666993372bbb58e845a0fba (2026-12-06).  
+**Archivo:** backend/user-service/Code.gs.
+
+- Se incorpora getInstitutionalFormDepartmentScope_, que deriva el ámbito de getUserContextScope, exige contexto autorizado y resuelve los identificadores de departamento contra el catálogo institucional.
+- Los lectores de formularios no publicados quedan limitados a los departamentos vigentes del actor; un ámbito institucional completo conserva la lectura global.
+- Los roles públicos se limitan a formularios publicados. La normalización de rol elimina diferencias de mayúsculas, espacios y prefijos ROLE antes de clasificar roles familiares y estudiantiles.
+- El filtro de departamento solicitado solo reduce el conjunto autorizado; no amplía el ámbito.
+- El guardado/gestión de formularios exige ámbito institucional completo.
+- Se conserva la visibilidad de formularios generales y publicados conforme a la regla implementada.
+
+**Revisión estática focalizada:** PASS en lectura de ambos diffs y trazado de identidad firmada → scope → catálogo departamental → filtro de filas. No se ejecutó Apps Script ni se verificó con datos beta.  
+**Pruebas manuales:** BLOCKED — no hay entorno desplegado/credenciales para recorrer usuarios departamentales e institucionales. Casos beta pendientes: departamento permitido, departamento ajeno, formulario general, formulario publicado y roles familiares con variantes de escritura.  
+**Estado:** cambios implementados; validación funcional beta pendiente. No cierra TASK-153.
+
+## Siguiente acción elegible
+Aislar tickets por institución en creación, listado, respuesta y cambio de estado; después revisar el lector público de comunicados para impedir que marcadores internos suplanten una sesión sin romper el acceso anónimo a comunicados generales.

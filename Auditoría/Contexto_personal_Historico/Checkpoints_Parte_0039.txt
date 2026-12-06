@@ -1,0 +1,42 @@
+# Checkpoint C4-002-P31 — IMA-ITER-20261206-025
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** 82dc7f2e42c8c3f8bc664ad37092c46d350ee9ba  
+**Commits funcionales:** 2e9b099eaedba7032ea210207b253e44983766c1; c71e94cba5f9fd400666993372bbb58e845a0fba  
+**HEAD al crear este checkpoint:** c71e94cba5f9fd400666993372bbb58e845a0fba  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Cotejo y restricción del lector de formularios institucionales no publicados al ámbito departamental vigente del actor, conservando el acceso público a formularios publicados.
+
+## 2. Implementación
+Archivo: backend/user-service/Code.gs.
+- Añadido getInstitutionalFormDepartmentScope_ para resolver ámbitos autorizados y departamentos contra el catálogo.
+- Los formularios no publicados se filtran por departamentos autorizados; el ámbito institucional completo conserva el acceso global.
+- Los roles públicos solo reciben formularios publicados; la normalización de rol evita variantes de escritura que omitan el filtro.
+- El filtro del cliente no amplía el ámbito.
+- El guardado/gestión de formularios exige ámbito institucional completo.
+
+## 3. Revisión y pruebas
+- PASS estático: diffs funcionales revisados y flujo de scope trazado.
+- PASS estático: filtro de departamento del cliente solo reduce resultados autorizados.
+- BLOCKED: recorrido manual beta con usuarios departamentales/institucionales y formularios publicados/no publicados.
+- NOT RUN: Node.js, CLI, suites generales y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Hallazgos y límites
+- Formularios generales sin departamento permanecen visibles para usuarios no públicos según la regla implementada; confirmar en beta.
+- La matriz positiva/negativa de permisos reales sigue pendiente.
+- No se modificó el esquema de almacenamiento.
+
+## 5. Commits y archivos
+- Commit funcional 1: 2e9b099eaedba7032ea210207b253e44983766c1 — scope non-public forms to active departments.
+- Commit funcional 2: c71e94cba5f9fd400666993372bbb58e845a0fba — normalize guardian roles for published forms.
+- Archivos documentales: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_071.md, Auditoría/INDICE_CHECKPOINTS.md, Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0039.txt.
+- Archivo funcional: backend/user-service/Code.gs.
+
+## 6. Siguiente tarea elegible
+Resolver aislamiento multiinstitucional de tickets en creación, listado, respuesta y actualización; después revisar identidad opcional de comunicados públicos. TASK-153 permanece abierta.
