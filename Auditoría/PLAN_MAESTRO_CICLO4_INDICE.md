@@ -65,6 +65,7 @@
 | [Parte 057](PLAN_MAESTRO_CICLO4_PARTE_057.md) | C4-002 / TASK-153: recuperación autorizada de correos cancelados por políticas temporales |
 | [Parte 058](PLAN_MAESTRO_CICLO4_PARTE_058.md) | C4-002 / TASK-153: reconciliación idempotente de estado de correo y entrega documental |
 | [Parte 059](PLAN_MAESTRO_CICLO4_PARTE_059.md) | C4-002 / TASK-153: búsqueda omnibox sin enumeración y minimización de PII |
+| [Parte 060](PLAN_MAESTRO_CICLO4_PARTE_060.md) | C4-002 / TASK-153: permisos explícitos para consumidores globales USER |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
