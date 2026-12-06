@@ -8710,8 +8710,26 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender) {
     }
     if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "DOCUMENT_EMAIL_NOTIFICATION_AMBIGUOUS" : "DOCUMENT_EMAIL_NOTIFICATION_NOT_FOUND" };
     var queued = matches[0], queueState = String(queued.row[10] || "").trim();
-    if (queueState === "Entregado") return { status: "success", idempotent: true, deliveryId: deliveryId, estadoCorreo: "ENVIADO" };
+    if (queueState === "Entregado") {
+      if (String(row[map.EstadoCorreo] || "") !== "ENVIADO") {
+        row[map.EstadoCorreo] = "ENVIADO";
+        row[map.UltimoError] = "";
+        appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_RECONCILED_SENT", lockedSender.actorId, lockedSender.role, {
+          notificationId: notificationId, queueState: queueState
+        });
+        writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
+      }
+      return { status: "success", idempotent: true, deliveryId: deliveryId, estadoCorreo: "ENVIADO" };
+    }
     if (queueState === "Pendiente_Reintento" || queueState === "Enviando_Correo") {
+      if (String(row[map.EstadoCorreo] || "") !== "PENDIENTE_REINTENTO") {
+        row[map.EstadoCorreo] = "PENDIENTE_REINTENTO";
+        row[map.UltimoError] = "";
+        appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_RECONCILED_PENDING", lockedSender.actorId, lockedSender.role, {
+          notificationId: notificationId, queueState: queueState
+        });
+        writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
+      }
       return { status: "success", idempotent: true, retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
     }
     if (queueState.indexOf("Cancelado_") !== 0) return { status: "error", code: "DOCUMENT_EMAIL_RETRY_STATE_NOT_RECOVERABLE" };
