@@ -16121,6 +16121,8 @@ function processWorkflowDecision(payload) {
   var accionDecision = String(p.accionDecision || "").trim();
   var callerRole = auth.role;
   var callerId = auth.userId;
+  var institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
   var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
   var observacionesInternas = String(p.observacionesInternas || "").slice(0, 2000);
   var observacionesPublicas = String(p.observacionesPublicas || "").slice(0, 2000);
@@ -16135,8 +16137,11 @@ function processWorkflowDecision(payload) {
         var correctionPreflightRows = correctionPreflightSheet.getDataRange().getValues();
       var correctionPreflightRequestIndex = correctionPreflightRows[0].indexOf("SolicitudID");
       var correctionPreflightFormIndex = correctionPreflightRows[0].indexOf("FormID");
+      var correctionPreflightTenantIndex = correctionPreflightRows[0].indexOf("InstitutionID");
       var correctionPreflightMatches = correctionPreflightRows.slice(1).filter(function(row) {
-        return correctionPreflightRequestIndex >= 0 && String(row[correctionPreflightRequestIndex] || "").trim() === solicitudId;
+        return correctionPreflightRequestIndex >= 0 && correctionPreflightTenantIndex >= 0 &&
+          String(row[correctionPreflightRequestIndex] || "").trim() === solicitudId &&
+          String(row[correctionPreflightTenantIndex] || "").trim() === institutionId;
       });
       if (correctionPreflightMatches.length === 1 && correctionPreflightFormIndex >= 0 && String(correctionPreflightMatches[0][correctionPreflightFormIndex] || "").trim()) {
         return requestFormCorrectionStep(p);
@@ -16153,6 +16158,8 @@ function processWorkflowDecision(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var solSheet = ss.getSheetByName("SolicitudesTramites");
     if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var requestTenantMap = ensureRequestAttachmentIntegritySchema_(solSheet);
+    if (requestTenantMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     var solData = solSheet.getDataRange().getValues();
     var correctionWorkflowMap = {
       EtapasReactivadasJSON: solData[0].indexOf("EtapasReactivadasJSON"),
@@ -16161,14 +16168,15 @@ function processWorkflowDecision(payload) {
     };
     var matches = [];
     for (var i = 1; i < solData.length; i++) {
-      if (String((solData[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: solData[i], index: i });
+      if (String((solData[i] || [])[requestTenantMap.SolicitudID] || "").trim() === solicitudId &&
+          String((solData[i] || [])[requestTenantMap.InstitutionID] || "").trim() === institutionId) matches.push({ row: solData[i], index: i });
     }
     if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     var idx = matches[0].index;
     var solRow = matches[0].row.slice();
     if (String(solRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
     var scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, solRow, "UPDATE");
-    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    if (!scope || scope.authorized !== true || String(scope.institutionId || "").trim() !== institutionId) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     var approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
       legacyAction:"processWorkflowDecision", spreadsheet:ss,documentId:solicitudId,category:String(solRow[3]||"TRAMITE"),sensitivity:String(solRow[11]||"*"),
       departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT"),legacyAction:"processWorkflowDecision"
@@ -16194,7 +16202,7 @@ function processWorkflowDecision(payload) {
     }
     var stageIsReactivated = reactivatedStages.indexOf(targetEtapa) !== -1;
     var etapaYaResuelta = decData.slice(1).find(function(row) {
-      return String(row[1] || "").trim() === solicitudId && String(row[2] || "").trim().toLowerCase() === targetEtapa.toLowerCase() &&
+      return String(row[1] || "").trim() === solicitudId && String(row[17] || "").trim() === institutionId && String(row[2] || "").trim().toLowerCase() === targetEtapa.toLowerCase() &&
         ["APROBADO", "RECHAZADO"].indexOf(String(row[4] || "").trim()) !== -1;
     });
     if (etapaYaResuelta && !stageIsReactivated) throw new Error("STAGE_ALREADY_RESOLVED_CONFLICT");
@@ -16287,18 +16295,23 @@ function getWorkflowHistory(payload) {
     if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
     if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
     var solicitudId = String(request.solicitudId || "").trim();
+    var institutionId = String(request._verifiedInstitutionId || request._verifiedClaims && request._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
     if (!solicitudId) throw new Error("solicitudId es requerido.");
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var solSheet = ss.getSheetByName("SolicitudesTramites");
     if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var requestMap = ensureRequestAttachmentIntegritySchema_(solSheet);
+    if (requestMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     var solData = solSheet.getDataRange().getValues();
     var requestMatches = [];
     for (var i = 1; i < solData.length; i++) {
-      if (String((solData[i] || [])[0] || "").trim() === solicitudId) requestMatches.push(solData[i]);
+      if (String((solData[i] || [])[requestMap.SolicitudID] || "").trim() === solicitudId &&
+          String((solData[i] || [])[requestMap.InstitutionID] || "").trim() === institutionId) requestMatches.push(solData[i]);
     }
     if (requestMatches.length !== 1) throw new Error(requestMatches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, requestMatches[0], "READ");
-    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    if (!scope || scope.authorized !== true || String(scope.institutionId || "").trim() !== institutionId) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     var historyPermission = assertUserDocumentOperationPermission_(request,"READ_HISTORY",{
       legacyAction:"getWorkflowHistory",spreadsheet:ss,documentId:solicitudId,category:"TRAMITE",sensitivity:"*",
       departmentId:String(scope.departmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT")
@@ -16309,9 +16322,11 @@ function getWorkflowHistory(payload) {
     if (decSheet) decSheet = ensureWorkflowDecisionAuditSchema_(decSheet);
     var decData = decSheet ? decSheet.getDataRange().getValues() : [];
     var integrity = decSheet
-      ? _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, _verifiedUserId: callerId }, true)
+      ? _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, institutionId:institutionId, _verifiedUserId: callerId }, true)
       : { cadenaValida: true, totalDecisionesAuditadas: 0, inconsistencias: [], advertencias: [] };
-    var history = decData.length > 1 ? decData.slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; }).map(function(row) {
+    var history = decData.length > 1 ? decData.slice(1).filter(function(row) {
+      return String(row[1] || "").trim() === solicitudId && String(row[17] || "").trim() === institutionId;
+    }).map(function(row) {
       return { decisionId: row[0], solicitudId: row[1], etapaNombre: row[2], revisorId: row[3],
         accionDecision: row[4], observacionesInternas: row[5], observacionesPublicas: row[6],
         fechaDecision: row[7] ? normalizeWorkflowDecisionAuditDate_(row[7]) : null,
@@ -17662,8 +17677,8 @@ const WORKFLOW_DECISION_AUDIT_CHECKPOINT_KEY_ = "WORKFLOW_DECISION_AUDIT_CHECKPO
 function ensureWorkflowDecisionAuditSchema_(sheet) {
   var currentWidth = Math.max(9, Number(sheet.getLastColumn()) || 9);
   var current = sheet.getRange(1, 1, 1, currentWidth).getValues()[0] || [];
-  var header = new Array(17).fill("");
-  for (var i = 0; i < Math.min(current.length, 17); i++) header[i] = current[i];
+  var header = new Array(18).fill("");
+  for (var i = 0; i < Math.min(current.length, 18); i++) header[i] = current[i];
   header[9] = "HashPrevio";
   header[10] = "HashActual";
   header[11] = "DecisionIdOriginal";
@@ -17672,7 +17687,8 @@ function ensureWorkflowDecisionAuditSchema_(sheet) {
   header[14] = "ActorRole";
   header[15] = "CorrelationId";
   header[16] = "FuenteEjecucion";
-  sheet.getRange(1, 1, 1, 17).setValues([header]);
+  header[17] = "InstitutionID";
+  sheet.getRange(1, 1, 1, 18).setValues([header]);
   return sheet;
 }
 
@@ -17692,6 +17708,16 @@ function computeWorkflowDecisionHashV2_(row) {
   return computeDocumentSHA256(JSON.stringify(canonical));
 }
 
+function computeWorkflowDecisionHashV3_(row) {
+  var canonical = [
+    String(row[0] || "").trim(), String(row[1] || "").trim(), String(row[2] || "").trim(),
+    String(row[3] || "").trim(), String(row[4] || "").trim(), String(row[5] || ""),
+    String(row[6] || ""), normalizeWorkflowDecisionAuditDate_(row[7]), String(row[8] || ""),
+    String(row[9] || ""), String(row[11] || ""), String(row[12] || ""), String(row[13] || "3"),
+    String(row[14] || ""), String(row[15] || ""), String(row[16] || ""), String(row[17] || "").trim()
+  ];
+  return computeDocumentSHA256(JSON.stringify(canonical));
+}
 function verifyWorkflowDecisionAuditRows_(rows) {
   var inconsistencias = [], seen = Object.create(null), legacyEvents = 0;
   var previousHash = WORKFLOW_DECISION_AUDIT_GENESIS_HASH_, lastDecisionId = "";
@@ -17702,10 +17728,11 @@ function verifyWorkflowDecisionAuditRows_(rows) {
     var schemaVersion = String(row[13] || "").trim();
     function add(code, message) { inconsistencias.push({ rowNumber: rowNumber, decisionId: decisionId, solicitudId: solicitudId, tipoError: code, mensaje: message }); }
     if (!decisionId || !solicitudId) add("WORKFLOW_AUDIT_REQUIRED_FIELDS_MISSING", "La decisión carece de ID o solicitud.");
-    if (schemaVersion === "2" && (!String(row[3] || "").trim() || !String(row[4] || "").trim() ||
+    if ((schemaVersion === "2" || schemaVersion === "3") && (!String(row[3] || "").trim() || !String(row[4] || "").trim() ||
         !String(row[14] || "").trim() || !String(row[15] || "").trim() || !String(row[16] || "").trim())) {
-      add("WORKFLOW_AUDIT_V2_FIELDS_MISSING", "El evento v2 requiere actor, acción, rol verificado y correlationId.");
+      add("WORKFLOW_AUDIT_V2_FIELDS_MISSING", "El evento v2/v3 requiere actor, acción, rol verificado y correlationId.");
     }
+    if (schemaVersion === "3" && !String(row[17] || "").trim()) add("WORKFLOW_AUDIT_V3_TENANT_MISSING", "El evento v3 requiere InstitutionID.");
     if (schemaVersion === "2" && String(row[2] || "").indexOf("Corrección-") === 0 &&
         (!String(row[11] || "").trim() || !String(row[12] || "").trim())) {
       add("WORKFLOW_AUDIT_CORRECTION_LINK_MISSING", "El evento de corrección requiere ID original y motivo.");
@@ -17717,7 +17744,9 @@ function verifyWorkflowDecisionAuditRows_(rows) {
     if (!/^[a-f0-9]{64}$/i.test(hashActual)) add("WORKFLOW_AUDIT_CURRENT_HASH_MISSING_OR_INVALID", "hashActual está ausente o no es SHA-256 hexadecimal.");
     var expectedHash = "";
     try {
-      if (schemaVersion === "2") {
+      if (schemaVersion === "3") {
+        expectedHash = computeWorkflowDecisionHashV3_(row);
+      } else if (schemaVersion === "2") {
         expectedHash = computeWorkflowDecisionHashV2_(row);
       } else if (schemaVersion === "" || schemaVersion === "1") {
         legacyEvents++;
@@ -17770,9 +17799,22 @@ function appendWorkflowDecisionAuditEvent_(sheet, row, actorId) {
     var checkpointCheck = compareWorkflowDecisionAuditCheckpoint_(beforeAudit, checkpointBefore);
     if (!checkpointCheck.valid) throw new Error("WORKFLOW_AUDIT_TRUSTED_CHECKPOINT_MISMATCH");
   }
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var requestSheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("SolicitudesTramites");
+  if (!requestSheet) throw new Error("SOLICITUD_NOT_FOUND");
+  var requestMap = ensureRequestAttachmentIntegritySchema_(requestSheet);
+  if (requestMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
+  var requestRows = requestSheet.getDataRange().getValues();
+  var requestMatches = requestRows.slice(1).filter(function(item) {
+    return String(item[requestMap.SolicitudID] || "").trim() === String(row[1] || "").trim() &&
+      String(item[requestMap.InstitutionID] || "").trim() === institutionId;
+  });
+  if (requestMatches.length !== 1) throw new Error(requestMatches.length ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
+  row[17] = institutionId;
   row[9] = beforeAudit.lastHash;
-  row[13] = "2";
-  row[10] = computeWorkflowDecisionHashV2_(row);
+  row[13] = "3";
+  row[10] = computeWorkflowDecisionHashV3_(row);
   var rowNumber = sheet.getLastRow() + 1;
   try {
     sheet.appendRow(row);
@@ -17819,7 +17861,10 @@ function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
     } catch (checkpointError) {
       inconsistencias.push({ tipoError: "WORKFLOW_AUDIT_CHECKPOINT_ERROR", mensaje: String(checkpointError && checkpointError.message || checkpointError) });
     }
-    var scopedCount = solicitudId ? rows.filter(function(row) { return String(row[1] || "").trim() === solicitudId; }).length : rows.length;
+    var institutionId = String(payload && payload.institutionId || "").trim();
+    var scopedCount = solicitudId ? rows.filter(function(row) {
+      return String(row[1] || "").trim() === solicitudId && (!institutionId || String(row[17] || "").trim() === institutionId);
+    }).length : rows.length;
     var valid = inconsistencias.length === 0;
     return { status: "success", cadenaValida: valid, totalDecisionesAuditadas: rows.length,
       totalDecisionesSolicitud: scopedCount, inconsistencias: inconsistencias, advertencias: advertencias, solicitudId: solicitudId || "TODAS",
@@ -17832,6 +17877,8 @@ function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED", cadenaValida: false, inconsistencias: [] };
   var request = auth.request, callerId = auth.userId, callerRole = auth.role;
   var solicitudId = String(request.solicitudId || "").trim();
+  var institutionId = String(request._verifiedInstitutionId || request._verifiedClaims && request._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED", cadenaValida:false, inconsistencias:[] };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "WORKFLOW_AUDIT_LOCKED", cadenaValida: false, inconsistencias: [] };
   try {
@@ -17844,11 +17891,16 @@ function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
     if (!solicitudId) return { status:"error", code:"SOLICITUD_ID_REQUIRED", cadenaValida:false, inconsistencias:[] };
     var requestSheet = ss.getSheetByName("SolicitudesTramites");
     if (!requestSheet) return { status: "error", code: "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
+    var requestMap = ensureRequestAttachmentIntegritySchema_(requestSheet);
+    if (requestMap.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED", cadenaValida:false, inconsistencias:[] };
     var requestRows = requestSheet.getDataRange().getValues();
-    var matches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
+    var matches = requestRows.slice(1).filter(function(row) {
+      return String(row[requestMap.SolicitudID] || "").trim() === solicitudId &&
+        String(row[requestMap.InstitutionID] || "").trim() === institutionId;
+    });
     if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
     var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, matches[0], "READ");
-    if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", cadenaValida: false, inconsistencias: [] };
+    if (!scope || scope.authorized !== true || String(scope.institutionId || "").trim() !== institutionId) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", cadenaValida: false, inconsistencias: [] };
     var permission = assertUserDocumentOperationPermission_(request, "READ_HISTORY", {
       legacyAction: "verifyWorkflowDecisionAuditChain", spreadsheet: ss, documentId: solicitudId,
       category: String(matches[0][3] || "TRAMITE"), sensitivity: String(matches[0][11] || "*"),
@@ -17856,7 +17908,7 @@ function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
       relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
     });
     if (!permission || permission.authorized !== true) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", cadenaValida: false, inconsistencias: [] };
-    var result = _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, _verifiedUserId: callerId }, true);
+    var result = _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, institutionId:institutionId, _verifiedUserId: callerId }, true);
     return {
       status: result.status,
       cadenaValida: result.cadenaValida,
@@ -17880,6 +17932,8 @@ function recordWorkflowDecisionCorrection(payload) {
   var nuevaAccionDecision = String(p.nuevaAccionDecision || "").trim();
   var callerId = auth.userId;
   var callerRole = auth.role;
+  var institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
   if (!decisionIdOriginal || !solicitudId || !motivoCorreccion || !nuevaAccionDecision) throw new Error("WORKFLOW_CORRECTION_REQUIRED_FIELDS_MISSING");
   if (!callerId || !callerRole) throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
   if (["APROBADO", "RECHAZADO", "DEVUELTO_CORRECCION", "DERIVADO"].indexOf(nuevaAccionDecision) === -1) throw new Error("WORKFLOW_CORRECTION_ACTION_INVALID");
@@ -17892,11 +17946,16 @@ function recordWorkflowDecisionCorrection(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var requestSheet = ss.getSheetByName("SolicitudesTramites");
     if (!requestSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var requestTenantMap = ensureRequestAttachmentIntegritySchema_(requestSheet);
+    if (requestTenantMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     var requestRows = requestSheet.getDataRange().getValues();
-    var requestMatches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
+    var requestMatches = requestRows.slice(1).filter(function(row) {
+      return String(row[requestTenantMap.SolicitudID] || "").trim() === solicitudId &&
+        String(row[requestTenantMap.InstitutionID] || "").trim() === institutionId;
+    });
     if (requestMatches.length !== 1) throw new Error(requestMatches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     var requestScope = resolveAdministrativeRequestScope_(p, ss, solicitudId, requestMatches[0], "UPDATE");
-    if (!requestScope || requestScope.authorized !== true) throw new Error(requestScope && requestScope.code || "RESOURCE_SCOPE_DENIED");
+    if (!requestScope || requestScope.authorized !== true || String(requestScope.institutionId || "").trim() !== institutionId) throw new Error(requestScope && requestScope.code || "RESOURCE_SCOPE_DENIED");
     var correctionPermission = assertUserDocumentOperationPermission_(p, "APPROVE", {
       legacyAction:"recordWorkflowDecisionCorrection", spreadsheet:ss, documentId:solicitudId,
       category:String(requestMatches[0][3] || "TRAMITE"), sensitivity:String(requestMatches[0][11] || "*"),
@@ -17909,7 +17968,8 @@ function recordWorkflowDecisionCorrection(payload) {
     if (!integrity.cadenaValida) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var data = decSheet.getDataRange().getValues();
     var rows = data.slice(1);
-    var originalRow = rows.find(function(row) { return String(row[0] || "").trim() === decisionIdOriginal; });
+    var originalRow = rows.find(function(row) { return String(row[0] || "").trim() === decisionIdOriginal &&
+      String(row[1] || "").trim() === solicitudId && String(row[17] || "").trim() === institutionId; });
     if (!originalRow) throw new Error("DECISION_ORIGINAL_NOT_FOUND");
     if (String(originalRow[1] || "").trim() !== solicitudId) throw new Error("DECISION_ORIGINAL_REQUEST_MISMATCH");
     var alreadyCorrected = rows.some(function(row) {
