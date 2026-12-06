@@ -9375,6 +9375,11 @@ function getDepartmentalWorkInbox(payload) {
   if (!sheet) return { status: "success", solicitudes: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", solicitudes: [] };
+  const requestIdCounts = Object.create(null);
+  data.slice(1).forEach(function(row) {
+    const requestId = String(row[0] || "").trim();
+    if (requestId) requestIdCounts[requestId] = (requestIdCounts[requestId] || 0) + 1;
+  });
   let attachmentMap = {};
   try { attachmentMap = requestAttachmentHeaderMap_(sheet); } catch (_) {}
   let scope = null;
@@ -9383,6 +9388,8 @@ function getDepartmentalWorkInbox(payload) {
   const institutionWide = scope.institutionWide === true;
   const requestedDepartment = institutionWide ? normalizeString(request.departamento || "") : "";
   const solicitudes = data.slice(1).filter(row => {
+    const requestId = String(row[0] || "").trim();
+    if (!requestId || requestIdCounts[requestId] !== 1) return false;
     const studentId = String(row[2] || "").trim();
     if (!studentId) return false;
     const studentResource = resolveAbsenceReviewExpedienteId_(ss, studentId);
@@ -10842,11 +10849,9 @@ function getAdmissionNotificationLogs(payload) {
   let filtered = rows.filter(isAdmissionNotification);
   if (solicitudId) {
     filtered = filtered.filter(row => {
-      const messageTokens = String(row[4] || "").toLowerCase().split(/[^a-z0-9_-]+/).filter(Boolean);
       const dedupKey = String(row[9] || "").trim();
-      const keyMatches = dedupKey === "NOTIF_RECV_" + solicitudId ||
+      return dedupKey === "NOTIF_RECV_" + solicitudId ||
         dedupKey.indexOf("NOTIF_STATUS_" + solicitudId + "_") === 0;
-      return keyMatches || messageTokens.indexOf(searchId) !== -1;
     });
   }
 
