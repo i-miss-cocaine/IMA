@@ -11996,6 +11996,8 @@ function reviewAbsenceJustification(payload) {
   var auth = getVerifiedUserActionContext_(payload, "reviewAbsenceJustification");
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
   var p = auth.request, actorRole = auth.role, actorId = auth.userId;
+  var institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
   const solicitudId = String(p.solicitudId || "").trim();
   if (!actorId || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (["Secretaría", "Director", "Subdirector", "Administrador"].indexOf(actorRole) === -1) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
@@ -12006,12 +12008,15 @@ function reviewAbsenceJustification(payload) {
   var lockedAuth = getVerifiedUserActionContext_(p, "reviewAbsenceJustification");
   if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== actorRole) return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
   p = lockedAuth.request;
+  if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return { status:"error", code:"SESSION_OR_TENANT_CHANGED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
   const map = ensureUserAbsenceRequestSchema_(sheet);
+  if (map.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED" };
   const rows = sheet.getDataRange().getValues();
   var rowIndex = -1;
-  for (var i = 1; i < rows.length; i++) if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId) {
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
+      String(rows[i][map.InstitutionID] || "").trim() === institutionId) {
     if (rowIndex !== -1) return { status: "error", code: "RESOURCE_AMBIGUOUS" };
     rowIndex = i;
   }
@@ -12023,7 +12028,8 @@ function reviewAbsenceJustification(payload) {
   if (actorRole === "Administrador") {
     var institutionScope = null;
     try { institutionScope = getInstitutionalDepartmentScope_(p, actorRole); } catch (_) {}
-    if (!institutionScope || institutionScope.status !== "success" || institutionScope.institutionWide !== true) {
+    if (!institutionScope || institutionScope.status !== "success" || institutionScope.institutionWide !== true ||
+        String(institutionScope.institutionId || "").trim() !== institutionId) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
     }
   } else {
@@ -12044,7 +12050,7 @@ function reviewAbsenceJustification(payload) {
     try { storedAffectedDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : row[map.FechasAfectadasJSON] || "[]")); } catch (_) {}
     if (!Array.isArray(storedAffectedDates) || !storedAffectedDates.length) storedAffectedDates = [row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1])].filter(Boolean);
     var create = callAcademicAbsenceService_("createCanonicalAbsenceJustification", {
-      justificacionId: justId, solicitudId: justId, studentId: String(row[2] || "").trim(),
+      justificacionId: justId, solicitudId: justId, studentId: String(row[2] || "").trim(), institutionId:institutionId,
       fechaAfectada: row[map.FechaAfectada] || (legacyDateMatch && legacyDateMatch[1]), fechasAfectadas: storedAffectedDates,
       periodo: row[map.Periodo] || "",
       motivoDeclarado: row[map.MotivoJustificacion] || (legacyReasonMatch && legacyReasonMatch[1]) || legacyDescription,
@@ -12067,7 +12073,7 @@ function reviewAbsenceJustification(payload) {
   var result = callAcademicAbsenceService_("reviewCanonicalAbsenceJustification", {
     justificacionId: justId, nuevoEstado: p.nuevoEstado,
     observacionesAdmin: p.observacionesAdmin || "", observacionesPublicas: p.observacionesPublicas || "",
-    actorId: actorId, actorRole: actorRole, sesionIdsAprobadas: Array.isArray(p.sesionIdsAprobadas) ? p.sesionIdsAprobadas : undefined,
+    actorId: actorId, actorRole: actorRole, institutionId:institutionId, sesionIdsAprobadas: Array.isArray(p.sesionIdsAprobadas) ? p.sesionIdsAprobadas : undefined,
     evidenceIds: evidenceSnapshot.evidenceIds, evidenceSnapshotHash: evidenceSnapshot.snapshotHash,
     evidenceIntegrityWarning: evidenceSnapshot.integrityWarning,
     correlationId: String(p.correlationId || "")
@@ -12094,11 +12100,17 @@ function getAdministrativeRequestsHistory(payload) {
 }
 
 function submitAdministrativeRequest(payload) {
-  const p = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "submitAdministrativeRequest");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  let p = auth.request;
+  const actorId = auth.userId, actorRole = auth.role;
+  const institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
   const { estudianteId, tipoTramite, descripcion, adjuntoUrl, adjuntoFileId, adjuntoData, adjuntoNombre } = p;
   if (!tipoTramite || !descripcion) throw new Error("tipoTramite y descripcion son requeridos.");
   if (String(adjuntoUrl || "").trim() || String(adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
   let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
+  if (submitter.institutionId !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
   const attachmentRecord = createPrivateRequestAttachmentWithIntegrity_(adjuntoData, adjuntoNombre, "Tramites_Adjuntos_Privados_v1");
   const attachment = attachmentRecord ? attachmentRecord.file : null;
   const fileId = attachmentRecord ? attachmentRecord.fileId : "";
@@ -12111,18 +12123,25 @@ function submitAdministrativeRequest(payload) {
       if (attachment) rollbackPrivateAttachment_(attachment, "submitAdministrativeRequest-lock");
       return { status: "error", code: "REQUEST_SUBMISSION_LOCK_TIMEOUT", retryable: true };
     }
+    const authAfter = getVerifiedUserActionContext_(p, "submitAdministrativeRequest");
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole ||
+        String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
     const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
-    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) {
+    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId ||
+        lockedSubmitter.institutionId !== institutionId) {
       throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
     }
     submitter = lockedSubmitter;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     const map = ensureRequestAttachmentIntegritySchema_(sheet);
+    if (map.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     const row = new Array(sheet.getLastColumn()).fill("");
     row[map.SolicitudID]=id; row[map.UserId]=submitter.userId; row[map.EstudianteID]=submitter.estudianteId||"";
     row[map.TipoTramite]=tipoTramite; row[map.Descripcion]=descripcion; row[map.AdjuntoUrl]=fileId;
     row[map.Estado]="Enviada"; row[map.AsignadoA]="Secretaría"; row[map.ObservacionesAdmin]="";
+    row[map.InstitutionID]=institutionId;
     row[map.FechaSolicitud]=now; row[map.FechaResolucion]="";
     setRequestAttachmentIntegrity_(row,map,attachmentRecord);
     sheet.appendRow(row);
@@ -12181,7 +12200,12 @@ function resolveAdministrativeRequestScope_(payload, ss, requestId, requestRow, 
 }
 
 function updateRequestStatus(payload) {
-  const p = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "updateRequestStatus");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  let p = auth.request;
+  const actorRole = auth.role, callerId = auth.userId;
+  const institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
   const solicitudId = String(p.solicitudId || "").trim();
   const nuevoEstado = String(p.nuevoEstado || "").trim();
   if (!solicitudId || !nuevoEstado) throw new Error("solicitudId y nuevoEstado son requeridos.");
@@ -12189,8 +12213,6 @@ function updateRequestStatus(payload) {
   if (["Aprobada", "Rechazada", "Cancelada"].indexOf(nuevoEstado) !== -1) {
     throw new Error("WORKFLOW_DECISION_REQUIRES_CANONICAL_WORKFLOW");
   }
-  const actorRole = String(getUserVerifiedRole(p) || "").trim();
-  const callerId = String(p._verifiedUserId || "").trim();
   const normalizedRole = actorRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!callerId || !actorRole || actorRole === "NO_ACCESS" ||
       ["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) {
@@ -12199,14 +12221,21 @@ function updateRequestStatus(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error("REQUEST_STATUS_CONCURRENCY_LOCKED");
   try {
+    const authAfter = getVerifiedUserActionContext_(p, "updateRequestStatus");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== actorRole ||
+        String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesTramites");
     if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
+    const requestMap = ensureRequestAttachmentIntegritySchema_(sheet);
+    if (requestMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     const data = sheet.getDataRange().getValues();
     var correctionMap = { FormID: data[0].indexOf("FormID") };
     const matches = [];
     for (let i = 1; i < data.length; i++) {
-      if (String((data[i] || [])[0] || "").trim() === solicitudId) matches.push({ row: data[i], index: i });
+      if (String((data[i] || [])[requestMap.SolicitudID] || "").trim() === solicitudId &&
+          String((data[i] || [])[requestMap.InstitutionID] || "").trim() === institutionId) matches.push({ row: data[i], index: i });
     }
     if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
     const found = matches[0], currentRow = found.row.slice();
@@ -12217,7 +12246,7 @@ function updateRequestStatus(payload) {
       throw new Error("FORM_CORRECTION_REQUIRES_CANONICAL_ENDPOINT");
     }
     const scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, currentRow, "UPDATE");
-    if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
+    if (!scope || scope.authorized !== true || String(scope.institutionId || "").trim() !== institutionId) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
     const approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
       legacyAction:"updateRequestStatus", spreadsheet:ss,documentId:solicitudId,category:String(currentRow[3]||"TRAMITE"),sensitivity:String(currentRow[11]||"*"),
       departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT"),legacyAction:"updateRequestStatus"
@@ -12226,7 +12255,7 @@ function updateRequestStatus(payload) {
     const assignedTo = String(p.asignadoA || "").trim();
     if (assignedTo && assignedTo !== String(currentRow[7] || "").trim()) {
       const departmentScope = getInstitutionalDepartmentScope_(p, actorRole);
-      if (!departmentScope || departmentScope.institutionWide !== true) throw new Error("DEPARTMENT_ASSIGNMENT_CHANGE_REQUIRES_INSTITUTION_WIDE_SCOPE");
+      if (!departmentScope || departmentScope.institutionWide !== true || String(departmentScope.institutionId || "").trim() !== institutionId) throw new Error("DEPARTMENT_ASSIGNMENT_CHANGE_REQUIRES_INSTITUTION_WIDE_SCOPE");
     }
     const updatedRow = currentRow.slice();
     updatedRow[6] = nuevoEstado;
