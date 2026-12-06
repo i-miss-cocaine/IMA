@@ -8639,7 +8639,8 @@ function getAdministrativeRequestAttachment(payload) {
       var evidenceSchema = ensureEvidenceDocumentSchema_(ss), evidenceRows = evidenceSchema.sheet.getDataRange().getValues();
       var evidenceIndex = evidenceRows.findIndex(function(item, i) {
         return i > 0 && String(item[evidenceSchema.map.EvidenciaID] || "").trim() === String(payload.evidenciaId).trim() &&
-          String(item[evidenceSchema.map.SolicitudID] || "").trim() === solicitudId;
+          String(item[evidenceSchema.map.SolicitudID] || "").trim() === solicitudId &&
+          String(item[evidenceSchema.map.InstitutionID] || "").trim() === institutionId;
       });
       if (evidenceIndex > 0) {
         evidenceRecord = {};
@@ -11471,7 +11472,6 @@ function getAdministrativeRequests(payload) {
     const requestId = String(row[0] || "").trim();
     if (requestId) requestIdCounts[requestId] = (requestIdCounts[requestId] || 0) + 1;
   });
-  let attachmentMap = attachmentMap;
 
   const resourceAccessCache = Object.create(null);
   const canReadStudentRequest = function(studentUserId) {
