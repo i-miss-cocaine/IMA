@@ -1,0 +1,35 @@
+# Checkpoint C4-002-P53 — IMA-ITER-20261206-049
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 8edf2dce076484c22c28f3eef3bd84726643048c  
+**HEAD de salida:** 3bbb3fa6617dd5dee4ae95905438d1c2fa48631a  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; prueba beta pendiente.
+
+## Cambios
+- getOrCreatePrivateAttachmentFolder_ usa ScriptProperties para conservar un ID estable por nombre de carpeta.
+- El camino habitual resuelve y valida la carpeta privada por ID sin adquirir ScriptLock.
+- El lock se limita a la inicialización/reparación del ID: relectura de propiedad, búsqueda por nombre, creación, setSharing(PRIVATE,NONE) y persistencia.
+- Si otra ejecución publicó el ID mientras se esperaba, el lock se libera y el ID se resuelve/valida fuera.
+- IDs obsoletos se eliminan y reparan bajo lock; carpetas compartidas o con nombre inesperado fallan cerradas.
+- enqueueDriveRecovery_ no adquiere lock, por lo que no se encontró reentrada en la ruta de recuperación.
+- Pruebas contractuales añadidas para caché, primer uso, carrera, ID obsoleto y carpeta compartida.
+
+## Archivos
+- backend/user-service/Code.gs
+- tests/contracts/user-evidence-registration-lock-scope.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_091.md
+- Índices y checkpoint.
+
+## Verificación
+- PASS sintáctico V8: Code.gs y contrato.
+- Contratos estáticos: 39; incluyen 4 pruebas de comportamiento con vm para el helper de carpeta. NOT RUN.
+- E2E de firma: 13 escenarios. NOT RUN.
+- Node CLI / node --check: NOT RUN.
+- GitHub Actions: NOT RUN; no se encontraron workflows en .github/workflows.
+- BLOCKED: concurrencia real Apps Script/Drive y validación de permisos de producción.
+
+## Siguiente tarea elegible
+Auditar el grafo de llamadas indirectas del servicio USER para helpers de Drive/UrlFetch/Mail bajo locks y revisar rollback, reservas y recuperación de entregas.
