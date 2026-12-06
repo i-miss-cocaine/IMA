@@ -5489,6 +5489,8 @@ function manageAccountState(payload) {
 // [TAREA-F4-P2-01] [Fase 4: Identidad Unica] - Eliminación de marcas de tiempo en IDs de usuario y forzado de secuencias atómicas institucionales
 function registerUser(payload) {
   const { nombre, grado, seccion, email, password, telefono, numeroLista, forceUpdate, personaId } = payload || {};
+  // El endpoint es público: nunca puede sobrescribir una cuenta existente.
+  if (forceUpdate) return { status: "error", code: "PUBLIC_ACCOUNT_UPDATE_NOT_ALLOWED", message: "La actualización de una cuenta existente requiere autenticación y permiso específicos." };
   if (!nombre || !email || !password) throw new Error("Datos obligatorios faltantes.");
   const now = new Date();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -5496,7 +5498,6 @@ function registerUser(payload) {
   const lowerEmail = String(email).toLowerCase().trim();
   const lock = LockService.getScriptLock();
   let existingResult = null;
-  let updatedUserId = "";
 
   let lockHeld = false;
   try {
@@ -5511,45 +5512,17 @@ function registerUser(payload) {
       }
     }
     if (existingIndex !== -1) {
-      if (forceUpdate) {
-        advanceSaceUserSourceRevisionLocked_();
-        const userId = data[existingIndex][0];
-        const passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
-        const passArr = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
-        const hashedPassword = passArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
-        sheet.getRange(existingIndex + 1, 1, 1, 13).setValues([[
-          userId,
-          nombre,
-          grado || "",
-          seccion || "",
-          email,
-          hashedPassword,
-          "Estudiante",
-          telefono || "",
-          numeroLista || "",
-          personaId || data[existingIndex][9] || "",
-          "Activa",
-          data[existingIndex][11] || now,
-          now
-        ]]);
-        updatedUserId = userId;
-        existingResult = { status: "success", userId, message: "Cuenta actualizada." };
-      } else {
-        existingResult = {
-          status: "error", exists: true,
-          message: "Email ya registrado.",
-          data: { nombre: data[existingIndex][1], gradoActual: data[existingIndex][2], seccionActual: data[existingIndex][3] }
-        };
-      }
+      existingResult = {
+        status: "error", exists: true,
+        message: "Email ya registrado.",
+        data: { nombre: data[existingIndex][1], gradoActual: data[existingIndex][2], seccionActual: data[existingIndex][3] }
+      };
     }
   } finally {
     if (lockHeld) lock.releaseLock();
   }
 
-  if (existingResult) {
-    if (updatedUserId) invalidateUserRoleCache(updatedUserId);
-    return existingResult;
-  }
+  if (existingResult) return existingResult;
 
   // The ID sequence has its own lock; acquire the USER sheet lock only after
   // generation, then re-read the email to close the concurrent-registration window.

@@ -79,6 +79,7 @@
 | [Parte 071](PLAN_MAESTRO_CICLO4_PARTE_071.md) | C4-002 / TASK-153: identidad firmada en lectores personales, configuración jerárquica, formularios y tickets |
 | [Parte 072](PLAN_MAESTRO_CICLO4_PARTE_072.md) | C4-002 / TASK-153: RBAC, sesiones, estado de cuenta y scope de formularios |
 | [Parte 073](PLAN_MAESTRO_CICLO4_PARTE_073.md) | C4-002 / TASK-153: aislamiento multiinstitucional de comunicados y confirmaciones |
+| [Parte 074](PLAN_MAESTRO_CICLO4_PARTE_074.md) | C4-002 / TASK-153: bloqueo de sobrescritura de cuentas desde registro público |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
