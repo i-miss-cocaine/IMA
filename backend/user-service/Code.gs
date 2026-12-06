@@ -7159,15 +7159,23 @@ function updateFamilyLinkPermissions(payload) {
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Verificación estricta de vínculo tutores-estudiantes en RelacionesFamiliares
 function getGuardianStudents(payload) {
   const request = payload && typeof payload === "object" ? payload : {};
-  const callerRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
+  let claims = null;
+  try { claims = getVerifiedRequestSessionClaims_(request); } catch (_) { claims = null; }
+  const claimedUserId = String(claims && claims.userId || "").trim();
+  const suppliedUserId = String(request._verifiedUserId || "").trim();
+  if (claimedUserId && suppliedUserId && claimedUserId !== suppliedUserId) {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  }
+  const actorId = claimedUserId || suppliedUserId;
+  const callerRole = String(claims && claims.role || getUserVerifiedRole(request) || "").trim();
+  if (!actorId || !callerRole || callerRole === "NO_ACCESS") {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  }
+  const authRequest = Object.assign({}, request, { _verifiedUserId: actorId, _verifiedRole: callerRole });
   const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
   const isGuardian = guardianRoles.indexOf(normalizedRole) !== -1;
-  if (callerRole === "NO_ACCESS" || !actorId) {
-    throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
-  }
   if (studentRoles.indexOf(normalizedRole) !== -1) {
     return { status: "error", code: "ROLE_NOT_ALLOWED", data: [] };
   }
@@ -7180,7 +7188,7 @@ function getGuardianStudents(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let staffScope = null;
   if (!isGuardian) {
-    staffScope = getUserContextScope(request);
+    staffScope = getUserContextScope(authRequest);
     if (!staffScope || staffScope.status !== "success" ||
         (staffScope.institutionWide !== true &&
           (!Array.isArray(staffScope.departmentIds) || !staffScope.departmentIds.length))) {
@@ -7325,7 +7333,7 @@ function getGuardianStudents(payload) {
         const expedienteId = String(student && student.expedienteEstudianteId || "").trim();
         if (!expedienteId) return false;
         const ownership = assertRecordOwnership(
-          Object.assign({}, request, { expedienteId: expedienteId }),
+          Object.assign({}, authRequest, { expedienteId: expedienteId }),
           "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ"
         );
         return !!ownership && ownership.authorized === true;
