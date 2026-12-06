@@ -1,0 +1,43 @@
+# Checkpoint C4-002-P32 — IMA-ITER-20261206-026
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** aae3d16904a23efe5bed09b5644b1cd538af3266  
+**Commit funcional:** e6c371dbe2ef1675baf3e830b9e74ffde1d7e3ce  
+**HEAD al crear este checkpoint:** e6c371dbe2ef1675baf3e830b9e74ffde1d7e3ce  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Aislamiento institucional de tickets de soporte en creación, listado, respuestas y cambios de estado; protección del historial de mensajes y de identificadores ambiguos.
+
+## 2. Implementación
+Archivo: backend/user-service/Code.gs.
+- Añadido contexto de institución para tickets; se contrasta la institución firmada con la institución configurada.
+- Nuevos tickets guardan InstitutionID y MembershipID en columnas 14 y 15.
+- Los listados administrativos requieren scope institucional completo y filtran por tenant. Los tickets históricos sin tenant explícito no se atribuyen a una institución; el propietario conserva su lectura propia.
+- Se filtran mensajes por tickets visibles; se omiten tickets con ID duplicado.
+- updateTicketStatus y replyProblemTicket usan identidad firmada, validan tenant y scope del administrador antes de mutar.
+- Se usan UUID para identificadores nuevos y ScriptLock para serializar creación/mutaciones.
+
+## 3. Revisión y pruebas
+- PASS estático: diff y rutas de identidad/scope/tenant revisados.
+- PASS estático: no se devuelve historial de tickets ajenos; notas internas siguen ocultas a usuarios ordinarios.
+- PASS estático: las escrituras administrativas validan el tenant del ticket dentro del lock; identidad y scope se validan antes del lock.
+- BLOCKED: pruebas manuales beta multiinstitucional sin entorno desplegado ni dataset de prueba.
+- NOT RUN: Node.js, CLI, suites generales y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Límites y riesgos pendientes
+- Los tickets legacy sin InstitutionID no se muestran a administradores; no se infiere el tenant. El propietario aún puede ver y responder sus propios tickets históricos.
+- Los IDs legacy duplicados se omiten para evitar mezcla de mensajes.
+- Debe comprobarse en beta el comportamiento de cuentas multiinstitución y las filas históricas.
+
+## 5. Commits y archivos
+- Commit funcional: e6c371dbe2ef1675baf3e830b9e74ffde1d7e3ce — fix(user): isolate problem tickets by institution.
+- Archivo funcional: backend/user-service/Code.gs.
+- Archivos de registro: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_071.md, Auditoría/INDICE_CHECKPOINTS.md, Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0040.txt.
+
+## 6. Siguiente tarea elegible
+Revisar identidad opcional de getInstitutionalAnnouncements sin romper el acceso anónimo a comunicados generales. TASK-153 permanece abierta.

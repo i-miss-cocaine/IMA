@@ -87,3 +87,25 @@ C4-002 / TASK-153 sigue EN EJECUCIÓN. Siguiente acción: resolver el filtro mul
 
 ## Siguiente acción elegible
 Aislar tickets por institución en creación, listado, respuesta y cambio de estado; después revisar el lector público de comunicados para impedir que marcadores internos suplanten una sesión sin romper el acceso anónimo a comunicados generales.
+
+
+## J. Tickets de soporte — aislamiento institucional en creación, consulta y mutación
+
+**Commit funcional:** e6c371dbe2ef1675baf3e830b9e74ffde1d7e3ce (2026-12-06).  
+**Archivo:** backend/user-service/Code.gs.
+
+- Se añade getProblemTicketInstitutionContext_, que obtiene la institución configurada y rechaza claims institucionales firmados que no coincidan.
+- La creación usa contexto de acción firmado, verifica que el autor exista de forma única y persiste InstitutionID y MembershipID en las columnas adicionales 14 y 15. Los nuevos TicketID/MessageID usan UUID para reducir colisiones.
+- El listado administrativo requiere ámbito institucional completo y devuelve solo tickets con InstitutionID coincidente. Los tickets históricos sin tenant explícito no se atribuyen por inferencia; los usuarios conservan la lectura de sus propios tickets históricos.
+- El ensamblado de mensajes se limita a tickets visibles y omite tickets con identificadores duplicados, evitando mezclar historiales de IDs ambiguos. Las notas internas siguen ocultas a usuarios no administrativos.
+- La actualización de estado y las respuestas usan contexto firmado, validan scope institucional para administradores y cotejan la institución del ticket antes de escribir. Las filas ambiguas o de otro tenant fallan cerradas.
+- Las mutaciones críticas se serializan con ScriptLock; el contexto de identidad/scope se valida antes de adquirir el lock.
+
+**Investigación comparativa:** Zendesk separa acceso de tickets por organización y perfil de usuario; Freshdesk separa rol (acciones) y scope de visibilidad. IMA aplica la separación entre permiso, identidad y tenant del recurso, sin adoptar reglas de visibilidad compartida entre usuarios de una organización. Fuentes: https://support.zendesk.com/hc/en-us/articles/4408893451290-Updating-ticket-requesters-and-organizations ; https://support.freshdesk.com/support/solutions/articles/97079-understanding-ticket-scope-and-agent-role
+
+**Revisión estática focalizada:** PASS en revisión del diff, flujo de autenticación y scope, filtros de tenant, propiedad del ticket, filtrado de mensajes y serialización de escrituras.  
+**Pruebas manuales:** BLOCKED — no hay Apps Script desplegado ni dataset multiinstitucional de prueba. Casos beta pendientes: ticket de tenant A no visible/modificable por tenant B; usuario solo ve sus tickets; admin con scope institucional ve solo tenant propio; legacy sin InstitutionID visible solo al propietario; ID duplicado no mezcla mensajes; nota interna no visible a usuario.  
+**Estado:** implementación estática realizada; validación funcional beta pendiente. No cierra TASK-153.
+
+## Siguiente acción elegible
+Revisar getInstitutionalAnnouncements para que una sesión opcional solo habilite contexto institucional si procede de token firmado, manteniendo la lectura anónima de comunicados generales. Después continuar lectores USER y matriz positiva/negativa por router.
