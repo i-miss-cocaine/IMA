@@ -91,7 +91,7 @@ function makeHarness(options = {}) {
     "doPost", "getAdministrativeRequestAttachment", "requestAttachmentHeaderMap_",
     "assertAdvancedSignatureDocumentScope_", "registerDocumentSignature",
     "createAdvancedSignatureRequest", "ensureDocumentSignatureSchema_",
-    "validateFileBinaryIntegrity", "computeDocumentSHA256"
+    "revalidateSignatureActionAfterLock_", "validateFileBinaryIntegrity", "computeDocumentSHA256"
   ];
   const code = names.map(name => {
     const fn = extractFunction(source, name);
@@ -104,12 +104,13 @@ function makeHarness(options = {}) {
     getUserVerifiedRole: payload => {
       if (payload && payload.__identityVerified) return payload._verifiedRole;
       state.identityCalls++;
-      payload._verifiedUserId = state.actorId;
-      payload._verifiedRole = state.role;
-      payload._verifiedInstitutionId = "INST-1";
+      const refreshed = state.identityCalls > 1;
+      payload._verifiedUserId = refreshed && options.revalidatedActorId ? options.revalidatedActorId : state.actorId;
+      payload._verifiedRole = refreshed && options.revalidatedRole ? options.revalidatedRole : state.role;
+      payload._verifiedInstitutionId = refreshed && options.revalidatedInstitutionId ? options.revalidatedInstitutionId : "INST-1";
       payload.__identityVerified = true;
-      payload._verifiedClaims = { institutionId: "INST-1", membershipId: "MEM-1" };
-      return state.role;
+      payload._verifiedClaims = { institutionId: payload._verifiedInstitutionId, membershipId: "MEM-1" };
+      return payload._verifiedRole;
     },
     validateRolePermission: () => { state.permissionCalls++; return { authorized: !state.permissionDenied }; },
     checkAndRegisterIdempotencyKey: () => null,
@@ -247,11 +248,23 @@ test("USER doPost registra conformidad sobre documento laboral propio con una id
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
   assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.ok(result.firmaId);
-  assert.equal(h.state.identityCalls, 1);
-  assert.equal(h.state.permissionCalls, 1);
+  assert.equal(h.state.identityCalls, 2, "identity is revalidated after ScriptLock");
+  assert.equal(h.state.permissionCalls, 2, "permission is revalidated after ScriptLock");
   assert.equal(h.state.ownershipCalls, 1);
   assert.equal(h.state.lockReleases, 1);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 2);
+});
+
+test("USER firma rechaza si la identidad cambia mientras espera el ScriptLock", () => {
+  const h = makeHarness({ revalidatedActorId: "OTHER-USER" });
+  const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
+  assert.equal(result.status, "error");
+  assert.match(String(result.message || result.code || ""), /VERIFIED_IDENTITY_REQUIRED/);
+  assert.equal(h.state.identityCalls, 2);
+  assert.equal(h.state.permissionCalls, 2);
+  assert.equal(h.state.driveReads, 0);
+  assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
+  assert.equal(h.state.lockReleases, 1);
 });
 
 test("USER doPost deniega firma si el ownership del documento está fuera del departamento", () => {
