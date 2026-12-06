@@ -7308,24 +7308,48 @@ function getGuardianStudents(payload) {
 
 // [TAREA-F5-012] [Fase 5: Portal de Familias] - Consulta aislada de solicitudes de admisión para aspirantes vinculados al tutor
 function getGuardianApplicants(payload) {
-  const callerRole = getUserVerifiedRole(payload);
+  const request = payload || {};
+  const callerRole = getUserVerifiedRole(request);
+  const uid = String(request._verifiedUserId || "").trim();
+  if (!uid || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
   if (["Padre", "Tutor", "Responsable"].indexOf(callerRole) === -1) {
-    throw new Error(callerRole === "NO_ACCESS" ? "Acceso denegado: Credenciales de sesión inválidas o expiradas." : "GUARDIAN_ROLE_REQUIRED");
+    return { status: "error", code: "GUARDIAN_ROLE_REQUIRED", data: [] };
   }
-  const uid = String(payload && payload._verifiedUserId || "").trim();
-  if (!uid) throw new Error("VERIFIED_GUARDIAN_ID_REQUIRED");
+  if (getDynamicPermissionsForRole(callerRole, "getGuardianApplicants") !== true) {
+    return { status: "error", code: "GUARDIAN_APPLICANTS_PERMISSION_DENIED", data: [] };
+  }
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const userRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1);
   const matchingUsers = userRows.filter(row => String(row[0] || "").trim() === uid);
-  if (matchingUsers.length !== 1) return { status: "success", data: [] };
-  const userEmail = String(matchingUsers[0][4] || "").trim().toLowerCase();
+  if (matchingUsers.length !== 1) return { status: "error", code: "GUARDIAN_ACCOUNT_AMBIGUOUS", data: [] };
+  const account = matchingUsers[0];
+  const accountRole = String(account[6] || "").trim();
+  const accountState = String(account[10] || "Activa").trim().toUpperCase();
+  if (accountRole !== callerRole || ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) === -1) {
+    return { status: "error", code: "GUARDIAN_ACCOUNT_NOT_ACTIVE", data: [] };
+  }
+  const userEmail = String(account[4] || "").trim().toLowerCase();
   if (!userEmail) return { status: "success", data: [] };
+  const activeEmailAccounts = userRows.filter(row =>
+    String(row[4] || "").trim().toLowerCase() === userEmail &&
+    ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(String(row[10] || "Activa").trim().toUpperCase()) !== -1
+  );
+  if (activeEmailAccounts.length !== 1) return { status: "error", code: "GUARDIAN_EMAIL_AMBIGUOUS", data: [] };
 
   // Prospective applicants have no enrolled-student relationship yet; ownership is the exact
-  // contact email stored on the authenticated guardian account, never a substring in a name.
+  // contact email of one unique active guardian account, never a substring in a name.
   const admRows = getOrCreateSheet(ss, "SolicitudesAdmision").getDataRange().getValues().slice(1);
-  const applicants = admRows.filter(row => String(row[10] || "").trim().toLowerCase() === userEmail).map(r => ({
+  const matchedRows = admRows.filter(row => String(row[10] || "").trim().toLowerCase() === userEmail);
+  const idCounts = Object.create(null);
+  matchedRows.forEach(row => {
+    const id = String(row[0] || "").trim();
+    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+  });
+  if (matchedRows.some(row => !String(row[0] || "").trim() || idCounts[String(row[0]).trim()] !== 1)) {
+    return { status: "error", code: "GUARDIAN_ADMISSION_OWNERSHIP_AMBIGUOUS", data: [] };
+  }
+  const applicants = matchedRows.map(r => ({
     solicitudId: r[0],
     fechaSolicitud: r[1],
     anolectivo: r[2],
