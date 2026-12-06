@@ -9082,6 +9082,11 @@ function getDepartmentalOutbox(payload, senderOverride) {
   if (read.status !== "success") return read;
   if (!read.sheet) return { status: "success", data: [], total: 0, limit: 50, offset: 0 };
   var map = read.map, rows = read.sheet.getDataRange().getValues().slice(1);
+  var deliveryIdCounts = Object.create(null);
+  rows.forEach(function(row) {
+    var deliveryId = String(row[map.EntregaID] || "").trim();
+    if (deliveryId) deliveryIdCounts[deliveryId] = (deliveryIdCounts[deliveryId] || 0) + 1;
+  });
   var requestedDepartment = String(p.departamentoId || "").trim();
   if (requestedDepartment && !isDocumentDeliveryDepartmentAllowed_(sender.context, requestedDepartment)) return { status: "error", code: "ACTIVE_SCOPE_NOT_ASSIGNED" };
   var requestedSender = String(p.remitenteUserId || "").trim();
@@ -9092,6 +9097,8 @@ function getDepartmentalOutbox(payload, senderOverride) {
   if (from && isNaN(from.getTime()) || to && isNaN(to.getTime())) return { status: "error", code: "DELIVERY_DATE_FILTER_INVALID" };
   if (to && typeof p.hasta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.hasta)) to.setHours(23, 59, 59, 999);
   var filtered = rows.filter(function(row) {
+    var deliveryId = String(row[map.EntregaID] || "").trim();
+    if (!deliveryId || deliveryIdCounts[deliveryId] !== 1) return false;
     if (String(row[map.InstitutionID] || "") !== sender.context.institutionId) return false;
     var department = String(row[map.DepartmentID] || "");
     if (requestedDepartment && department !== requestedDepartment) return false;
@@ -9206,7 +9213,15 @@ function getMyDocumentDeliveries(payload) {
   if (read.status !== "success") return read;
   if (!read.sheet) return { status: "success", data: [] };
   var map = read.map;
-  var data = read.sheet.getDataRange().getValues().slice(1).filter(function(row) {
+  var allRows = read.sheet.getDataRange().getValues().slice(1);
+  var deliveryIdCounts = Object.create(null);
+  allRows.forEach(function(row) {
+    var deliveryId = String(row[map.EntregaID] || "").trim();
+    if (deliveryId) deliveryIdCounts[deliveryId] = (deliveryIdCounts[deliveryId] || 0) + 1;
+  });
+  var data = allRows.filter(function(row) {
+    var deliveryId = String(row[map.EntregaID] || "").trim();
+    if (!deliveryId || deliveryIdCounts[deliveryId] !== 1) return false;
     if (String(row[map.InstitutionID] || "") !== institutionId || String(row[map.DestinatarioUserID] || "") !== actorId) return false;
     var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
       legacyAction:"getMyDocumentDeliveries", spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
