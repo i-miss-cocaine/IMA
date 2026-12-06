@@ -948,11 +948,11 @@ function getOrCreateSheet(ss, name) {
     if (name === "MigracionEscrituras") sheet.appendRow(["IdempotencyKey","TipoEntidad","IdNuevoPlataforma","PayloadJSON","Estado","Accion","FilaAnteriorJSON","FilaNuevaJSON","Fecha","CorrelationId"]);
     if (name === "Usuarios") sheet.appendRow(["UserId", "Nombre", "Grado", "Seccion", "Email", "PasswordHash", "Rol", "Telefono", "NumeroLista", "PersonaID", "EstadoCuenta", "FechaCreacion", "UltimoAcceso"]);
     if (name === "RelacionesFamiliares") sheet.appendRow(["RelacionID", "PersonaEstudianteID", "PersonaResponsableID", "TipoParentesco", "EstadoAutorizacion", "FechaInicio", "FechaFin", "Observaciones"]);
-    if (name === "Logros") sheet.appendRow(["Fecha", "UserId", "Alumno", "Juego", "Asignatura", "Puntaje", "Nivel", "Grado", "XP"]);
+    if (name === "Logros") sheet.appendRow(["Fecha", "UserId", "Alumno", "Juego", "Asignatura", "Puntaje", "Nivel", "Grado", "XP", "InstitutionID"]);
     if (name === "NoticiasPortal") sheet.appendRow(["NoticiaID", "Fecha", "Hora", "Título", "Contenido", "ImagenUrl", "Categoría", "GradoAudiencia", "SeccionAudiencia", "FechaInicio", "FechaFin", "Estado"]);
     if (name === "QuizProAnalytics") sheet.appendRow(["analyticsId", "fecha", "userId", "quizId", "gameId", "gameName", "asignatura", "grado", "nivel", "preguntaId", "respuestaSeleccionada", "respuestaCorrecta", "esCorrecta", "tiempoRespuesta", "tiempoBase", "ratio", "cambiosRespuesta", "indiceConfianza", "indiceAdivinacion", "indiceDominio", "totalXP", "InstitutionID"]);
-    if (name === "LearningProfile") sheet.appendRow(["profileId", "userId", "asignatura", "tema", "nivel", "intentos", "aciertos", "porcentajeAciertos", "indiceDominio", "ultimaActualizacion"]);
-    if (name === "GameLeaderboards") sheet.appendRow(["leaderboardId", "gameId", "userId", "nombreAlumno", "grado", "asignatura", "mejorPuntuacion", "indiceDominioPromedio", "partidasJugadas", "ultimaActualizacion"]);
+    if (name === "LearningProfile") sheet.appendRow(["profileId", "userId", "asignatura", "tema", "nivel", "intentos", "aciertos", "porcentajeAciertos", "indiceDominio", "ultimaActualizacion", "InstitutionID"]);
+    if (name === "GameLeaderboards") sheet.appendRow(["leaderboardId", "gameId", "userId", "nombreAlumno", "grado", "asignatura", "mejorPuntuacion", "indiceDominioPromedio", "partidasJugadas", "ultimaActualizacion", "InstitutionID"]);
     if (name === "CriteriosInstitucionales") sheet.appendRow(["CriterioID", "Dominio", "Nombre", "Descripcion", "EscalaJSON", "AmbitoNivel", "Estado"]);
     if (name === "EvaluacionesFormativas") sheet.appendRow(["ID", "UserID", "Dominio", "CriterioID", "CalificacionValor", "ObservacionObjetiva", "Contexto", "AutorID", "VisibilidadBoletin", "FechaRegistro"]);
     if (name === "PlanesAcompanamiento") sheet.appendRow(["PlanID", "UserID", "SituacionMeliorar", "ObjetivosJSON", "ResponsableID", "FechaInicio", "FechaRevision", "Estado"]);
@@ -6637,61 +6637,62 @@ function resolveLearningActivityAccess_(payload, requestedUserId, operation) {
 
 function saveGameResult(payload) {
   var auth = getVerifiedUserActionContext_(payload, "saveGameResult");
-  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED" };
   var p = auth.request, requestedUserId = String(p.userId || auth.userId || "").trim();
-  if (!requestedUserId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (!requestedUserId) return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
   var lock = null, lockHeld = false, savedUserId = "";
   try {
     lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { status: "error", code: "LEARNING_ACTIVITY_LOCK_TIMEOUT" };
+    if (!lock.tryLock(10000)) return { status:"error", code:"LEARNING_ACTIVITY_LOCK_TIMEOUT" };
     lockHeld = true;
+    var authAfter = getVerifiedUserActionContext_(p, "saveGameResult");
+    if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role) return { status:"error", code:"SESSION_CHANGED" };
+    p = authAfter.request;
     var access = resolveLearningActivityAccess_(p, requestedUserId, "WRITE");
-    if (!access || access.status !== "success") return { status: "error", code: access && access.code || "RESOURCE_NOT_FOUND" };
+    if (!access || access.status !== "success") return { status:"error", code:access && access.code || "RESOURCE_NOT_FOUND" };
+    var institutionId = String(access.institutionId || "").trim();
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
     var normalizedRole = String(access.role || "").toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
-    if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
-      return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-    }
-    var ss = access.spreadsheet;
-    var usersSheet = ss.getSheetByName("Usuarios");
-    if (!usersSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    if (["PADRE","MADRE","TUTOR","RESPONSABLE","RESPONSABLEFAMILIAR","PADRETUTOR"].indexOf(normalizedRole) !== -1) return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
+    var ss = access.spreadsheet, usersSheet = ss.getSheetByName("Usuarios");
+    if (!usersSheet) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     var userMatches = usersSheet.getDataRange().getValues().slice(1).filter(function(row) {
       return String(row[0] || "").trim() === String(access.studentUserId).trim();
     });
-    if (userMatches.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-    var studentName = String(userMatches[0][1] || "Anónimo");
-    var studentGrade = String(userMatches[0][2] || "");
+    if (userMatches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    var studentName = String(userMatches[0][1] || "Anónimo"), studentGrade = String(userMatches[0][2] || "");
     var game = String(p.juego || "").trim();
-    if (!game) return { status: "error", code: "GAME_ID_REQUIRED" };
-    var score = parseFloat(p.puntaje || 0), xpNeto = parseFloat(p.xpGanada || 0);
-    if (!Number.isFinite(score) || !Number.isFinite(xpNeto)) return { status: "error", code: "GAME_RESULT_INVALID" };
-    var subject = p.asignatura || "General";
-    var normNivel = getStandardLevelName(p.nivel);
-    var sheet = getOrCreateSheet(ss, "Logros");
-    var data = sheet.getDataRange().getValues();
-    var idx = data.findIndex(function(row) {
-      return String(row[1] || "").trim() === String(access.studentUserId).trim() &&
-        String(row[3] || "") === game && String(row[4] || "") === String(subject) &&
-        getStandardLevelName(row[6]) === normNivel && String(row[7] || "") === studentGrade;
-    });
-    if (idx !== -1) {
+    if (!game) return { status:"error", code:"GAME_ID_REQUIRED" };
+    var score = Number(p.puntaje || 0), xpNeto = Number(p.xpGanada || 0);
+    if (!Number.isFinite(score) || !Number.isFinite(xpNeto) || score < 0 || xpNeto < 0) return { status:"error", code:"GAME_RESULT_INVALID" };
+    var subject = String(p.asignatura || "General"), normNivel = getStandardLevelName(p.nivel);
+    var sheet = getOrCreateSheet(ss, "Logros"), schema = ensureLogrosTenantSchema_(sheet);
+    if (!schema || schema.status !== "success") return { status:"error", code:schema && schema.code || "LOGROS_SCHEMA_INVALID" };
+    var data = sheet.getDataRange().getValues(), matches = [];
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (String(row[1] || "").trim() === String(access.studentUserId).trim() &&
+          String(row[3] || "") === game && String(row[4] || "") === subject &&
+          getStandardLevelName(row[6]) === normNivel && String(row[7] || "") === studentGrade &&
+          String(row[9] || "").trim() === institutionId) matches.push(i);
+    }
+    if (matches.length > 1) return { status:"error", code:"LOGRO_DUPLICATE_CONFLICT" };
+    if (matches.length === 1) {
+      var idx = matches[0], newXP = Number(data[idx][8] || 0) + xpNeto;
       sheet.getRange(idx + 1, 1).setValue(new Date());
-      var newXP = parseFloat(data[idx][8] || 0) + xpNeto;
       sheet.getRange(idx + 1, 9).setValue(newXP);
-      if (score > parseFloat(data[idx][5] || 0)) sheet.getRange(idx + 1, 6).setValue(score);
+      if (score > Number(data[idx][5] || 0)) sheet.getRange(idx + 1, 6).setValue(score);
     } else {
-      sheet.appendRow([new Date(), access.studentUserId, studentName, game, subject, score, normNivel, studentGrade, xpNeto]);
+      sheet.appendRow([new Date(), access.studentUserId, studentName, game, subject, score, normNivel, studentGrade, xpNeto, institutionId]);
     }
     savedUserId = access.studentUserId;
   } catch (error) {
-    return { status: "error", code: "GAME_RESULT_WRITE_FAILED" };
+    return { status:"error", code:"GAME_RESULT_WRITE_FAILED" };
   } finally {
     if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
   }
-  var stats = getGameStats(Object.assign({}, p, { userId: savedUserId }));
-  return {
-    status: "success", message: "Guardado.",
-    updatedStats: stats && stats.status === "success" ? stats.data : {}
-  };
+  var stats = getGameStats(Object.assign({}, p, { userId:savedUserId }));
+  return { status:"success", message:"Guardado.", updatedStats:stats && stats.status === "success" ? stats.data : {} };
 }
 
 function getGlobalTop(payload) {
@@ -6728,6 +6729,10 @@ function getGlobalTop(payload) {
     if (!directory || directory.authorized !== true || !directory.studentUserIds) {
       return { status: "error", code: "RESOURCE_SCOPE_DENIED", global: [], subjectTops: {} };
     }
+    var institutionId = String(scope.institutionId || getIdentityInstitutionId_() || "").trim();
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) {
+      return { status:"error", code:"INSTITUTION_SCOPE_DENIED", global:[], subjectTops:{} };
+    }
     var logSheet = ss.getSheetByName("Logros");
     var usersSheet = ss.getSheetByName("Usuarios");
     if (!logSheet || !usersSheet) return {
@@ -6742,8 +6747,12 @@ function getGlobalTop(payload) {
       activeStudentIds[userId] = true;
       usersMap[userId] = { nombre: row[1], grado: row[2] };
     });
-    var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
-      return activeStudentIds[String(row[1] || "").trim()] === true;
+    var logValues = logSheet.getDataRange().getValues();
+    if (!logValues.length || String(logValues[0][9] || "").trim() !== "InstitutionID") {
+      return { status:"error", code:"LOGROS_SCHEMA_INVALID", global:[], subjectTops:{} };
+    }
+    var logRows = logValues.slice(1).filter(function(row) {
+      return activeStudentIds[String(row[1] || "").trim()] === true && String(row[9] || "").trim() === institutionId;
     });
 
     var stats = {}, subjectTops = {};
@@ -6807,8 +6816,8 @@ function getGameStats(payload) {
   var p = auth.request, role = auth.role, actorId = auth.userId;
   if (!actorId || !role || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED", data:[] };
   var normalizedRole = role.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
-  var studentRoles = ["ESTUDIANTE", "ALUMNO"];
-  var guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
+  var studentRoles = ["ESTUDIANTE","ALUMNO"];
+  var guardianRoles = ["PADRE","MADRE","TUTOR","RESPONSABLE","RESPONSABLEFAMILIAR","PADRETUTOR"];
   var requestedUserId = String(p.userId || "").trim();
   var individualRead = !!requestedUserId || studentRoles.indexOf(normalizedRole) !== -1 || guardianRoles.indexOf(normalizedRole) !== -1;
   var lock = null, lockHeld = false;
@@ -6819,59 +6828,61 @@ function getGameStats(payload) {
     var authAfter = getVerifiedUserActionContext_(p, "getGameStats");
     if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) return { status:"error", code:"SESSION_CHANGED", data:[] };
     p = authAfter.request;
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var logrosSheet = ss.getSheetByName("Logros");
-    var logros = logrosSheet ? logrosSheet.getDataRange().getValues().slice(1) : [];
+    var institutionId = String(getIdentityInstitutionId_() || "").trim();
+    if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED", data:[] };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), logrosSheet = ss.getSheetByName("Logros");
+    var logros = [];
+    if (logrosSheet) {
+      var logrosValues = logrosSheet.getDataRange().getValues();
+      if (!logrosValues.length || String(logrosValues[0][9] || "").trim() !== "InstitutionID") return { status:"error", code:"LOGROS_SCHEMA_INVALID", data:[] };
+      logros = logrosValues.slice(1).filter(function(row) { return String(row[9] || "").trim() === institutionId; });
+    }
     if (individualRead) {
       var access = resolveLearningActivityAccess_(p, requestedUserId || actorId, "READ");
       if (!access || access.status !== "success") return { status:"error", code:access && access.code || "RESOURCE_NOT_FOUND", data:[] };
-      var institutionId = String(access.institutionId || "").trim();
-      if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) {
-        return { status:"error", code:"INSTITUTION_SCOPE_DENIED", data:[] };
-      }
+      if (String(access.institutionId || "").trim() !== institutionId) return { status:"error", code:"INSTITUTION_SCOPE_DENIED", data:[] };
       var targetUserId = String(access.studentUserId).trim();
       var userRows = logros.filter(function(row) { return String(row[1] || "").trim() === targetUserId; });
-      var analyticsSheet = ss.getSheetByName("QuizProAnalytics");
-      var profileSheet = ss.getSheetByName("LearningProfile");
+      var analyticsSheet = ss.getSheetByName("QuizProAnalytics"), profileSheet = ss.getSheetByName("LearningProfile");
       var detailedLogs = analyticsSheet ? analyticsSheet.getDataRange().getValues().slice(1).filter(function(row) {
         return String(row[2] || "").trim() === targetUserId && String(row[21] || "").trim() === institutionId;
       }) : [];
-      var userProfile = profileSheet ? profileSheet.getDataRange().getValues().slice(1).filter(function(row) {
-        return String(row[1] || "").trim() === targetUserId;
-      }) : [];
+      var userProfile = [];
+      if (profileSheet) {
+        var profileValues = profileSheet.getDataRange().getValues();
+        if (!profileValues.length || String(profileValues[0][10] || "").trim() !== "InstitutionID") return { status:"error", code:"LEARNING_PROFILE_SCHEMA_INVALID", data:[] };
+        userProfile = profileValues.slice(1).filter(function(row) {
+          return String(row[1] || "").trim() === targetUserId && String(row[10] || "").trim() === institutionId;
+        });
+      }
       var stats = {};
       userRows.forEach(function(row) {
         var subject = row[4], level = row[6], grade = row[7];
         if (row[3] === "QuizPro") {
           var key = "QuizPro_" + subject + "_" + grade + "_" + level;
           var logs = detailedLogs.filter(function(item) {
-            return normalizeString(item[6]) === normalizeString(subject) &&
-              getStandardLevelName(item[8]) === getStandardLevelName(level);
+            return normalizeString(item[6]) === normalizeString(subject) && getStandardLevelName(item[8]) === getStandardLevelName(level);
           });
           var overall = userProfile.find(function(item) {
-            return normalizeString(item[2]) === normalizeString(subject) &&
-              item[3] === "__NIVEL_COMPLETO__" && item[4] === level;
+            return normalizeString(item[2]) === normalizeString(subject) && item[3] === "__NIVEL_COMPLETO__" && item[4] === level;
           });
           stats[key] = {
-            maxScore: parseFloat(row[5] || 0), dominio: Math.round(overall ? overall[8] : 0),
-            icr: logs.length ? Math.round(logs.reduce(function(sum, item) { return sum + parseFloat(item[17] || 0); }, 0) / logs.length) : 0,
-            ia: logs.length ? Math.round(logs.reduce(function(sum, item) { return sum + parseFloat(item[18] || 0); }, 0) / logs.length) : 0,
-            xpAcumulada: logs.reduce(function(sum, item) { return sum + parseFloat(item[20] || 0); }, 0),
-            totalAttempts: logs.length, date: row[0], level: level, grade: grade, subject: subject
+            maxScore:Number(row[5] || 0), dominio:Math.round(overall ? overall[8] : 0),
+            icr:logs.length ? Math.round(logs.reduce(function(sum,item){return sum+Number(item[17]||0);},0)/logs.length) : 0,
+            ia:logs.length ? Math.round(logs.reduce(function(sum,item){return sum+Number(item[18]||0);},0)/logs.length) : 0,
+            xpAcumulada:logs.reduce(function(sum,item){return sum+Number(item[20]||0);},0),
+            totalAttempts:logs.length, date:row[0], level:level, grade:grade, subject:subject
           };
-        } else if (!stats[row[3]] || row[5] > stats[row[3]].maxScore) {
-          stats[row[3]] = { maxScore: row[5], date: row[0] };
+        } else if (!stats[row[3]] || Number(row[5] || 0) > Number(stats[row[3]].maxScore || 0)) {
+          stats[row[3]] = { maxScore:Number(row[5] || 0), date:row[0] };
         }
       });
       return { status:"success", data:stats, allHistory:detailedLogs, learningProfile:userProfile };
     }
-
     var directory = (p.grado || p.seccion)
       ? getStudentsByGradoSeccion(Object.assign({}, p, { grado:p.grado, seccion:p.seccion }))
       : getStudents(p);
-    if (!directory || directory.status !== "success" || !Array.isArray(directory.data)) {
-      return { status:"error", code:"RESOURCE_SCOPE_DENIED", data:[] };
-    }
+    if (!directory || directory.status !== "success" || !Array.isArray(directory.data)) return { status:"error", code:"RESOURCE_SCOPE_DENIED", data:[] };
     var allowedIds = new Set(directory.data.map(function(student) { return String(student && student.userId || "").trim(); }).filter(Boolean));
     return { status:"success", data:logros.filter(function(row) { return allowedIds.has(String(row[1] || "").trim()); }) };
   } catch (error) {
@@ -6969,9 +6980,9 @@ function recordAnalytics(payload) {
       p.cambiosRespuesta || 0, Math.round(icr), Math.round(gp), Math.round(icr),
       isCorrect ? Math.round(100 * xpMult) : 0, institutionId
     ]);
-    updateLearningProfile(ss, access.studentUserId, subject, p.tema, p.nivel, isCorrect, icr);
-    updateLearningProfile(ss, access.studentUserId, subject, "__NIVEL_COMPLETO__", p.nivel, isCorrect, icr);
-    updateLeaderboard(ss, gameId, access.studentUserId, subject, verifiedGrade, icr);
+    updateLearningProfile(ss, institutionId, access.studentUserId, subject, p.tema, p.nivel, isCorrect, icr);
+    updateLearningProfile(ss, institutionId, access.studentUserId, subject, "__NIVEL_COMPLETO__", p.nivel, isCorrect, icr);
+    updateLeaderboard(ss, institutionId, gameId, access.studentUserId, subject, verifiedGrade, icr);
     return { status:"success", metrics:{ icr:Math.round(icr), gp:Math.round(gp), isCalibration:isCalibration } };
   } catch (error) {
     return { status:"error", code:"ANALYTICS_WRITE_FAILED" };
@@ -7005,31 +7016,82 @@ function ensureQuizProAnalyticsTenantSchema_(sheet) {
   return { status:"success", tenantColumn:headers.length + 1 };
 }
 
-function updateLearningProfile(ss, userId, asignatura, tema, nivel, esCorrecta, dominioActual) {
-  if (tema !== "__NIVEL_COMPLETO__" && (!tema || tema === 'General')) return;
-  const sheet = getOrCreateSheet(ss, "LearningProfile");
-  const data = sheet.getDataRange().getValues();
-  const sUserId = String(userId), sAsig = normalizeSubjectInBackend(asignatura), sTema = tema.trim();
-  let idx = data.findIndex(r => String(r[1])===sUserId && normalizeSubjectInBackend(r[2])===sAsig && r[3]===sTema && r[4]===nivel);
-  if (idx !== -1) {
-    const attempts = (parseInt(data[idx][5])||0)+1, hits = (parseInt(data[idx][6])||0)+(esCorrecta?1:0);
-    const weight = (parseFloat(data[idx][7])>=90 && esCorrecta) ? 0.05 : 0.3;
-    const hWeight = attempts < 5 ? 0.5 : (1 - weight);
-    const nuevo = Math.round((parseFloat(data[idx][8])||0)*hWeight + dominioActual*(1-hWeight));
-    sheet.getRange(idx+1, 6, 1, 5).setValues([[attempts, hits, Math.round(hits/attempts*100), nuevo, new Date()]]);
-  } else { sheet.appendRow(["PRF-"+Date.now(), sUserId, sAsig, sTema, nivel, 1, esCorrecta?1:0, esCorrecta?100:0, dominioActual, new Date()]); }
+function ensureLearningTenantColumnSchema_(sheet, baseHeaders, errorCode) {
+  if (!sheet || !Array.isArray(baseHeaders) || !baseHeaders.length) return { status:"error", code:errorCode || "LEARNING_SCHEMA_INVALID" };
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(baseHeaders.concat(["InstitutionID"]));
+    return { status:"success", tenantColumn:baseHeaders.length + 1 };
+  }
+  var lastColumn = sheet.getLastColumn();
+  if (lastColumn < baseHeaders.length || lastColumn > baseHeaders.length + 1) {
+    return { status:"error", code:errorCode || "LEARNING_SCHEMA_INVALID" };
+  }
+  var current = sheet.getRange(1, 1, 1, Math.max(lastColumn, baseHeaders.length)).getValues()[0];
+  for (var i = 0; i < baseHeaders.length; i++) {
+    if (String(current[i] || "").trim() !== baseHeaders[i]) return { status:"error", code:errorCode || "LEARNING_SCHEMA_INVALID" };
+  }
+  if (lastColumn === baseHeaders.length) sheet.getRange(1, baseHeaders.length + 1).setValue("InstitutionID");
+  else if (String(current[baseHeaders.length] || "").trim() !== "InstitutionID") return { status:"error", code:errorCode || "LEARNING_SCHEMA_INVALID" };
+  return { status:"success", tenantColumn:baseHeaders.length + 1 };
+}
+function ensureLogrosTenantSchema_(sheet) {
+  return ensureLearningTenantColumnSchema_(sheet, ["Fecha","UserId","Alumno","Juego","Asignatura","Puntaje","Nivel","Grado","XP"], "LOGROS_SCHEMA_INVALID");
+}
+function ensureLearningProfileTenantSchema_(sheet) {
+  return ensureLearningTenantColumnSchema_(sheet, ["profileId","userId","asignatura","tema","nivel","intentos","aciertos","porcentajeAciertos","indiceDominio","ultimaActualizacion"], "LEARNING_PROFILE_SCHEMA_INVALID");
+}
+function ensureGameLeaderboardsTenantSchema_(sheet) {
+  return ensureLearningTenantColumnSchema_(sheet, ["leaderboardId","gameId","userId","nombreAlumno","grado","asignatura","mejorPuntuacion","indiceDominioPromedio","partidasJugadas","ultimaActualizacion"], "GAME_LEADERBOARD_SCHEMA_INVALID");
 }
 
-function updateLeaderboard(ss, gameId, userId, asignatura, grado, dominio) {
-  const sheet = getOrCreateSheet(ss, "GameLeaderboards");
-  const data = sheet.getDataRange().getValues();
-  let idx = data.findIndex(r => r[1]===gameId && r[2]===userId && r[5]===asignatura);
-  if (idx !== -1) {
-    const p = parseInt(data[idx][8])+1, d = Math.round((parseFloat(data[idx][7])*(p-1)+dominio)/p);
-    sheet.getRange(idx+1, 8, 1, 3).setValues([[d, p, new Date()]]);
+function updateLearningProfile(ss, institutionId, userId, asignatura, tema, nivel, esCorrecta, dominioActual) {
+  if (tema !== "__NIVEL_COMPLETO__" && (!tema || tema === "General")) return;
+  var tenantId = String(institutionId || "").trim();
+  if (!tenantId) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var sheet = getOrCreateSheet(ss, "LearningProfile");
+  var schema = ensureLearningProfileTenantSchema_(sheet);
+  if (!schema || schema.status !== "success") throw new Error(schema && schema.code || "LEARNING_PROFILE_SCHEMA_INVALID");
+  var data = sheet.getDataRange().getValues(), matches = [];
+  var sUserId = String(userId), sAsig = normalizeSubjectInBackend(asignatura), sTema = String(tema).trim();
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (String(row[1]) === sUserId && normalizeSubjectInBackend(row[2]) === sAsig &&
+        row[3] === sTema && row[4] === nivel && String(row[10] || "").trim() === tenantId) matches.push(i);
+  }
+  if (matches.length > 1) throw new Error("LEARNING_PROFILE_DUPLICATE_CONFLICT");
+  if (matches.length === 1) {
+    var idx = matches[0], attempts = (parseInt(data[idx][5],10)||0)+1, hits = (parseInt(data[idx][6],10)||0)+(esCorrecta?1:0);
+    var weight = (parseFloat(data[idx][7])>=90 && esCorrecta) ? 0.05 : 0.3;
+    var hWeight = attempts < 5 ? 0.5 : (1-weight);
+    var nuevo = Math.round((parseFloat(data[idx][8])||0)*hWeight + dominioActual*(1-hWeight));
+    sheet.getRange(idx+1,6,1,5).setValues([[attempts,hits,Math.round(hits/attempts*100),nuevo,new Date()]]);
   } else {
-    const user = ss.getSheetByName("Usuarios").getDataRange().getValues().find(r => r[0] === userId);
-    sheet.appendRow(["LDB-"+Date.now(), gameId, userId, user?user[1]:"Anónimo", grado, asignatura, 0, dominio, 1, new Date()]);
+    sheet.appendRow(["PRF-"+Utilities.getUuid().replace(/-/g,"").toUpperCase(),sUserId,sAsig,sTema,nivel,1,esCorrecta?1:0,esCorrecta?100:0,dominioActual,new Date(),tenantId]);
+  }
+}
+
+function updateLeaderboard(ss, institutionId, gameId, userId, asignatura, grado, dominio) {
+  var tenantId = String(institutionId || "").trim();
+  if (!tenantId) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var sheet = getOrCreateSheet(ss, "GameLeaderboards");
+  var schema = ensureGameLeaderboardsTenantSchema_(sheet);
+  if (!schema || schema.status !== "success") throw new Error(schema && schema.code || "GAME_LEADERBOARD_SCHEMA_INVALID");
+  var data = sheet.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (String(row[1]) === String(gameId) && String(row[2]) === String(userId) &&
+        String(row[5]) === String(asignatura) && String(row[10] || "").trim() === tenantId) matches.push(i);
+  }
+  if (matches.length > 1) throw new Error("GAME_LEADERBOARD_DUPLICATE_CONFLICT");
+  if (matches.length === 1) {
+    var idx = matches[0], played = (parseInt(data[idx][8],10)||0)+1;
+    var average = Math.round(((parseFloat(data[idx][7])||0)*(played-1)+dominio)/played);
+    sheet.getRange(idx+1,8,1,3).setValues([[average,played,new Date()]]);
+  } else {
+    var users = ss.getSheetByName("Usuarios").getDataRange().getValues();
+    var matchesUsers = users.slice(1).filter(function(row){return String(row[0]||"").trim()===String(userId);});
+    if (matchesUsers.length !== 1) throw new Error("USER_NOT_FOUND");
+    sheet.appendRow(["LDB-"+Utilities.getUuid().replace(/-/g,"").toUpperCase(),gameId,userId,matchesUsers[0][1]||"Anónimo",grado,asignatura,0,dominio,1,new Date(),tenantId]);
   }
 }
 
@@ -7060,8 +7122,11 @@ function getLearningProfile(payload) {
       return { status: "error", code: "LEARNING_PROFILE_SCHEMA_INVALID" };
     }
     var targetUserId = String(access.studentUserId).trim();
+    var institutionId = String(access.institutionId || "").trim();
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
+    if (String((values[0] || [])[10] || "").trim() !== "InstitutionID") return { status:"error", code:"LEARNING_PROFILE_SCHEMA_INVALID" };
     var data = values.slice(1).filter(function(row) {
-      return String(row[1] || "").trim() === targetUserId;
+      return String(row[1] || "").trim() === targetUserId && String(row[10] || "").trim() === institutionId;
     }).map(function(row) {
       return {
         asignatura: row[2], tema: row[3], nivel: row[4], intentos: row[5],
