@@ -9645,7 +9645,7 @@ function getDepartmentalWorkInbox(payload) {
 function closeConversationThread(payload) {
   const auth = getVerifiedUserActionContext_(payload, "closeConversationThread");
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
-  const request = auth.request;
+  let request = auth.request;
   const actorId = auth.userId;
   const role = auth.role;
   const conversacionId = String(request.conversacionId || "").trim();
@@ -9655,6 +9655,11 @@ function closeConversationThread(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: "error", code: "CONVERSATION_LOCK_BUSY" };
   try {
+    const lockedAuth = getVerifiedUserActionContext_(request, "closeConversationThread");
+    if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== role) {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    request = lockedAuth.request;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("ConversacionesMensajes");
     if (!sheet) return { status: "error", code: "CONVERSATION_NOT_FOUND" };
@@ -9664,9 +9669,16 @@ function closeConversationThread(payload) {
       if (String(data[i][1] || "").trim() === conversacionId) conversationRows.push({ row: i + 1, values: data[i] });
     }
     if (!conversationRows.length) return { status: "error", code: "CONVERSATION_NOT_FOUND" };
-    const isParticipant = conversationRows.some(item =>
-      String(item.values[2] || "").trim() === actorId || String(item.values[3] || "").trim() === actorId);
-    if (!isParticipant) return { status: "error", code: "CONVERSATION_PARTICIPANT_REQUIRED" };
+    const participants = new Set();
+    conversationRows.forEach(item => {
+      const sender = String(item.values[2] || "").trim(), recipient = String(item.values[3] || "").trim();
+      if (sender) participants.add(sender);
+      if (recipient) participants.add(recipient);
+    });
+    if (!participants.has(actorId) || participants.size !== 2 ||
+        Array.from(participants).some(id => id !== actorId)) {
+      return { status: "error", code: "CONVERSATION_PARTICIPANT_REQUIRED" };
+    }
 
     let count = 0;
     conversationRows.forEach(item => {
@@ -9721,7 +9733,7 @@ function getInternalMessages(payload) {
 function sendInternalMessage(payload) {
   const auth = getVerifiedUserActionContext_(payload, "sendInternalMessage");
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
-  const request = auth.request;
+  let request = auth.request;
   const actorId = auth.userId;
   const role = auth.role;
   const senderId = String(request.remitenteId || "").trim();
@@ -9742,6 +9754,15 @@ function sendInternalMessage(payload) {
   let notificationPayload = null;
   let result = null;
   try {
+    const lockedAuth = getVerifiedUserActionContext_(request, "sendInternalMessage");
+    if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== role) {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    request = lockedAuth.request;
+    const lockedContextualAccess = validateContextualAccess("sendInternalMessage", request, actorId, role);
+    if (!lockedContextualAccess || lockedContextualAccess.authorized !== true) {
+      return { status: "error", code: lockedContextualAccess && lockedContextualAccess.reason || "RESOURCE_SCOPE_DENIED" };
+    }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getOrCreateSheet(ss, "ConversacionesMensajes");
     const data = sheet.getDataRange().getValues();
