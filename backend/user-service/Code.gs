@@ -5016,9 +5016,10 @@ function assertUserDocumentOperationPermission_(payload,operation,resource) {
 
 // [TAREA-F4-P1-05] [Fase 4: Gobierno de Privacidad] - Registro de solicitudes de derechos sobre datos personales (ARCO)
 function submitPrivacyRightsRequest(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { tipoDerecho, motivo, detalles } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "submitPrivacyRightsRequest");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const request = auth.request, callerRole = auth.role, callerId = auth.userId;
+  const { tipoDerecho, motivo, detalles } = request;
 
   if (!callerId) throw new Error("Acceso denegado: Usuario no autenticado.");
   if (!tipoDerecho || !motivo) throw new Error("tipoDerecho y motivo son requeridos.");
@@ -8390,8 +8391,11 @@ function resolveVerifiedRequestSubmitter_(payload, requestedStudentId, requireSt
 
 
 function getAdministrativeRequestAttachment(payload) {
-  const role = getUserVerifiedRole(payload);
-  const actorId = String(payload && payload._verifiedUserId || "").trim();
+  const auth = getVerifiedUserActionContext_(payload, "getAdministrativeRequestAttachment");
+  if (!auth.authorized) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
+  payload = auth.request;
+  const role = auth.role;
+  const actorId = auth.userId;
   const solicitudId = String(payload && payload.solicitudId || "").trim();
   if (!actorId || role === "NO_ACCESS" || !solicitudId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
