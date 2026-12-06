@@ -5576,56 +5576,103 @@ function getDepartmentScopedUserIds_(payload, ss, scope) {
   return { authorized: true, userIds: userIds, studentUserIds: studentUserIds, employeeUserIds: employeeUserIds, institutionWide: scope.institutionWide === true };
 }
 
+function getSignedUserRequestContext_(payload) {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const authRequest = Object.assign({}, request);
+  [
+    "__identityVerified", "__imaRouteAuthorizedAction", "_verifiedUserId", "_verifiedRole",
+    "_verifiedMembershipId", "_verifiedInstitutionId", "_verifiedSessionId", "_verifiedClaims",
+    "_verifiedGuardianStudent", "_delegatedFrom", "_delegationId", "_executorUserId"
+  ].forEach(function(key) { delete authRequest[key]; });
+  const role = String(getUserVerifiedRole(authRequest) || "").trim();
+  const userId = String(authRequest._verifiedUserId || "").trim();
+  const suppliedUserId = String(request._verifiedUserId || "").trim();
+  const suppliedRole = String(request._verifiedRole || "").trim();
+  if (!userId || !role || role === "NO_ACCESS" ||
+      (suppliedUserId && suppliedUserId !== userId) ||
+      (suppliedRole && suppliedRole !== role)) {
+    return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
+  return { authorized: true, request: authRequest, userId: userId, role: role };
+}
+
+function getVerifiedUserActionContext_(payload, action) {
+  const auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return auth;
+  const permission = validateRolePermission(action, auth.request);
+  if (!permission || permission.authorized !== true) {
+    return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
+  }
+  auth.permission = permission;
+  return auth;
+}
+
+function getScopedActiveStudentRows_(rows, authorizedUserIds) {
+  const userIdCounts = Object.create(null);
+  (rows || []).forEach(function(row) {
+    const userId = String(row[0] || "").trim();
+    if (userId) userIdCounts[userId] = (userIdCounts[userId] || 0) + 1;
+  });
+  const activeStates = ["ACTIVA", "ACTIVO", "ACTIVE"];
+  const studentRoles = ["ESTUDIANTE", "ALUMNO"];
+  return (rows || []).filter(function(row) {
+    const userId = String(row[0] || "").trim();
+    const role = String(row[6] || "").trim().toUpperCase();
+    const state = String(row[10] || "").trim().toUpperCase();
+    return !!userId && userIdCounts[userId] === 1 &&
+      studentRoles.indexOf(role) !== -1 && activeStates.indexOf(state) !== -1 &&
+      authorizedUserIds && authorizedUserIds[userId] === true;
+  });
+}
+
 function getStudents(payload) {
-  const request = payload || {};
-  const permission = validateRolePermission("getStudents", request);
-  if (!permission || permission.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
-  const actorRole = getUserVerifiedRole(request);
-  if (!request._verifiedUserId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const auth = getVerifiedUserActionContext_(payload, "getStudents");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const scope = getUserContextScope(request);
   const directory = getDepartmentScopedUserIds_(request, ss, scope);
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
-  return { status: "success", data: data.filter(row =>
-    row[6] === "Estudiante" && ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1 && directory.studentUserIds[String(row[0] || "").trim()] === true
-  ).map(row => ({ userId: row[0], nombre: row[1], numeroLista: row[8] || "" })) };
+  const students = getScopedActiveStudentRows_(data, directory.studentUserIds);
+  return { status: "success", data: students.map(row => ({
+    userId: row[0], nombre: row[1], numeroLista: row[8] || ""
+  })) };
 }
 function getStudentsByGradoSeccion(payload) {
-  const request = payload || {};
-  const permission = validateRolePermission("getStudentsByGradoSeccion", request);
-  if (!permission || permission.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
-  const actorRole = getUserVerifiedRole(request);
-  if (!request._verifiedUserId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const auth = getVerifiedUserActionContext_(payload, "getStudentsByGradoSeccion");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const scope = getUserContextScope(request);
   const directory = getDepartmentScopedUserIds_(request, ss, scope);
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const grado = request.grado, seccion = request.seccion;
   const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
-  const sGrado = normalizeString(grado), sSeccion = normalizeString(seccion);
-  const students = data.filter(row => row[6] === "Estudiante" &&
-    normalizeString(row[2]) === sGrado && (!seccion || normalizeString(row[3]) === sSeccion) &&
-    ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1 && directory.studentUserIds[String(row[0] || "").trim()] === true
+  const sGrado = normalizeString(grado);
+  const students = getScopedActiveStudentRows_(data, directory.studentUserIds).filter(row =>
+    normalizeString(row[2]) === sGrado && (!seccion || normalizeString(row[3]) === normalizeString(seccion))
   ).map(row => ({ userId: row[0], nombre: row[1], grado: row[2], seccion: row[3],
     email: row[4], telefono: row[7] || "", numeroLista: row[8] || "" }));
   students.sort((a, b) => (parseInt(a.numeroLista) || 999) - (parseInt(b.numeroLista) || 999));
   return { status: "success", data: students };
 }
 function getUserInfo(payload) {
-  const request = payload || {};
-  const callerRole = getUserVerifiedRole(request);
-  const callerId = String(request._verifiedUserId || "").trim();
-  if (callerRole === "NO_ACCESS" || !callerId) {
-    throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
-  }
+  const auth = getVerifiedUserActionContext_(payload, "getUserInfo");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
   let targetUserId = request.userId || request.targetUserId || request.studentId || "";
   let guardianAuthorized = false;
   let ss = null;
+  const normalizedCallerRole = String(callerRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const studentRoles = ["ESTUDIANTE", "ALUMNO"];
+  const guardianRoles = ["PADRE", "TUTOR", "PADRETUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
 
-  if (callerRole === "Estudiante" || callerRole === "Alumno") {
+  if (studentRoles.indexOf(normalizedCallerRole) !== -1) {
     targetUserId = callerId;
-  } else if (callerRole === "Padre" || callerRole === "Tutor" || callerRole === "Responsable") {
+  } else if (guardianRoles.indexOf(normalizedCallerRole) !== -1) {
     if (targetUserId && String(targetUserId).trim() !== callerId) {
       ss = SpreadsheetApp.openById(SPREADSHEET_ID);
       const guardianScope = getAuthorizedUserStudentIds_(request, ss);
@@ -6349,10 +6396,11 @@ function saveGameResult(payload) {
 }
 
 function getGlobalTop(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", global: [], subjectTops: {} };
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code, global: [], subjectTops: {} };
+  var p = auth.request;
+  var role = auth.role;
+  var actorId = auth.userId;
   if (getDynamicPermissionsForRole(role, "getGlobalTop") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", global: [], subjectTops: {} };
   var normalizedRole = role.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   var studentRoles = ["ESTUDIANTE", "ALUMNO"];
@@ -6390,16 +6438,10 @@ function getGlobalTop(payload) {
     var targetGame = normalizeString(p.gameId || "quizpro");
     var userData = usersSheet.getDataRange().getValues().slice(1);
     var usersMap = {}, activeStudentIds = Object.create(null);
-    userData.forEach(function(row) {
+    getScopedActiveStudentRows_(userData, directory.studentUserIds).forEach(function(row) {
       var userId = String(row[0] || "").trim();
-      var userRole = String(row[6] || "").trim().toUpperCase();
-      var accountState = String(row[10] || "").trim().toUpperCase();
-      if (directory.studentUserIds[userId] === true &&
-          ["ESTUDIANTE", "ALUMNO"].indexOf(userRole) !== -1 &&
-          ["ACTIVA", "ACTIVO", "ACTIVE"].indexOf(accountState) !== -1) {
-        activeStudentIds[userId] = true;
-        usersMap[userId] = { nombre: row[1], grado: row[2] };
-      }
+      activeStudentIds[userId] = true;
+      usersMap[userId] = { nombre: row[1], grado: row[2] };
     });
     var logRows = logSheet.getDataRange().getValues().slice(1).filter(function(row) {
       return activeStudentIds[String(row[1] || "").trim()] === true;
@@ -6900,7 +6942,9 @@ function getAuthorizedUserStudentIds_(payload, ss) {
   } else if (["PADRE","TUTOR","PADRETUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(
       String(role).trim().toUpperCase().replace(/[^A-Z]/g, "")) !== -1) {
     let linked;
-    try { linked = getGuardianStudents({ userId:actorId, sessionToken:request.sessionToken }); }
+    try { linked = getGuardianStudents({
+      userId: actorId, sessionToken: request.sessionToken || request.authToken || request.token
+    }); }
     catch (_) { return deny("RESOURCE_SCOPE_DENIED"); }
     const students = linked && Array.isArray(linked.data) ? linked.data : [];
     students.forEach(student => {
@@ -7466,15 +7510,17 @@ function getGuardianApplicants(payload) {
 // [TAREA-F5-018] [Fase 5: Portal de Familias] - Resumen Consolidado Familiar y Experiencia Multiestudiante
 // Consolida las métricas académicas y financieras de todos los hijos vinculados al tutor, evaluando los permisos individuales por relación (PermisoFinanciero) y desglosando estados de solvencia.
 function getFamilyConsolidatedSummary(payload) {
-  const request = payload || {};
-  const callerRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
-  if (!actorId || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const actorId = auth.userId;
   if (getDynamicPermissionsForRole(callerRole, "getFamilyConsolidatedSummary") !== true) {
     return { status: "error", code: "FAMILY_SUMMARY_PERMISSION_DENIED" };
   }
-  const guardianRoles = ["Padre", "Tutor", "Responsable"];
-  const isGuardian = guardianRoles.indexOf(callerRole) !== -1;
+  const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const guardianRoles = ["PADRE", "TUTOR", "PADRETUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
+  const isGuardian = guardianRoles.indexOf(normalizedRole) !== -1;
   const uid = isGuardian ? actorId : String(request.userIdResponsable || request.userId || actorId).trim();
   if (!uid) return { status: "error", code: "GUARDIAN_USER_REQUIRED" };
 
@@ -17487,7 +17533,9 @@ function purgeStructuredLogs(payload) {
 // [TAREA-F6-020] [Fase 6: Expediente Institucional y Ciclo de Vida] - Búsqueda global omnibox multi-entidad por expediente, DNI, código, nombres con enmascaramiento de PII, filtros contextuales y estado de matrícula
 function searchGlobalOmnibox(payload) {
   try {
-    if (!payload) return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
+    const auth = getSignedUserRequestContext_(payload);
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "No fue posible completar la búsqueda." };
+    payload = auth.request;
     const normQuery = normalizeString(payload.query || "");
     if (normQuery.length < 2 && !payload.filterGrado && !payload.filterAnoLectivo && !payload.filterEstado && !payload.filterSeccion) {
       return { status: "success", results: [] };
