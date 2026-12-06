@@ -11916,27 +11916,19 @@ function resolveAbsenceReviewExpedienteId_(ss, studentUserId) {
 }
 
 function reviewAbsenceJustification(payload) {
-  const p = payload || {};
-  const actorRole = getUserVerifiedRole(p);
-  const actorId = String(p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "reviewAbsenceJustification");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, actorRole = auth.role, actorId = auth.userId;
   const solicitudId = String(p.solicitudId || "").trim();
   if (!actorId || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (["Secretaría", "Director", "Subdirector", "Administrador"].indexOf(actorRole) === -1) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
-  if (typeof validateRolePermission === "function") {
-    var initialPermission = validateRolePermission("reviewAbsenceJustification", p);
-    if (!initialPermission || initialPermission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
-  }
   if (!solicitudId || !p.nuevoEstado) return { status: "error", code: "INVALID_PAYLOAD" };
   const reviewLock = LockService.getScriptLock();
   try { reviewLock.waitLock(10000); } catch (_) { return { status: "error", code: "ABSENCE_REVIEW_LOCK_TIMEOUT", retryable: true }; }
   try {
-  const lockedRole = getUserVerifiedRole(p);
-  const lockedActorId = String(p._verifiedUserId || "").trim();
-  if (lockedRole !== actorRole || lockedActorId !== actorId) return { status: "error", code: "SESSION_CHANGED" };
-  if (typeof validateRolePermission === "function") {
-    var lockedPermission = validateRolePermission("reviewAbsenceJustification", p);
-    if (!lockedPermission || lockedPermission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", httpStatus: 403 };
-  }
+  var lockedAuth = getVerifiedUserActionContext_(p, "reviewAbsenceJustification");
+  if (!lockedAuth.authorized || lockedAuth.userId !== actorId || lockedAuth.role !== actorRole) return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
+  p = lockedAuth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "SolicitudesTramites");
   const map = ensureUserAbsenceRequestSchema_(sheet);
@@ -12544,8 +12536,9 @@ function ensureStudentPhysicalDocumentSchema_(ss) {
 }
 
 function registerPhysicalFormReception(payload) {
-  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
-  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "registerPhysicalFormReception");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, actorId = auth.userId, role = auth.role;
   if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) {
     return { status: "error", code: "PHYSICAL_RECEPTION_PERMISSION_DENIED" };
   }
@@ -12637,7 +12630,9 @@ function registerPhysicalFormReception(payload) {
   }
   var appendedRequest = false, originalMetadata = null;
   try {
-    revalidateSignatureActionAfterLock_("registerPhysicalFormReception",p,actorId,role);
+    var authAfter = getVerifiedUserActionContext_(p, "registerPhysicalFormReception");
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    p = authAfter.request;
     var latest = requestSheet.getDataRange().getValues();
     if (idempotencyKey) {
       var concurrentReplayRows = latest.slice(1).filter(rowHasIdempotencyKey);
@@ -12806,16 +12801,25 @@ function registerPhysicalFormReception(payload) {
 }
 
 function saveInstitutionalForm(payload) {
-  var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
-  var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "saveInstitutionalForm");
+  if (!auth.authorized) throw new Error(auth.code || "FORM_MANAGEMENT_PERMISSION_DENIED");
+  var p = auth.request, actorId = auth.userId, role = auth.role;
   if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) throw new Error("FORM_MANAGEMENT_PERMISSION_DENIED");
-  var managementScope = _getUserContextScope_(p);
-  if (!managementScope || managementScope.status !== "success" || managementScope.authorized !== true ||
-      managementScope.institutionWide !== true) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var managementScope = getInstitutionalDepartmentScope_(p, role);
+  if (!institutionId || !managementScope || managementScope.status !== "success" || managementScope.institutionWide !== true ||
+      (managementScope.institutionId && String(managementScope.institutionId).trim() !== institutionId)) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { throw new Error("FORM_SAVE_LOCK_TIMEOUT"); }
   var snapshotCreated = false, snapshotSheet = null, snapshotRow = 0;
+  var originalFormRow = null, formRowWriteStarted = false, appendedFormRow = false, appendedFormRowIndex = 0;
   try {
+    var authAfter = getVerifiedUserActionContext_(p, "saveInstitutionalForm");
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    p = authAfter.request;
+    managementScope = getInstitutionalDepartmentScope_(p, role);
+    if (!managementScope || managementScope.status !== "success" || managementScope.institutionWide !== true ||
+        (managementScope.institutionId && String(managementScope.institutionId).trim() !== institutionId)) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = getOrCreateSheet(ss, "FormulariosInstitucionales");
     var map = ensureInstitutionalFormMetadataSchema_(sheet), data = sheet.getDataRange().getValues();
@@ -12828,6 +12832,7 @@ function saveInstitutionalForm(payload) {
     if (matches.length > 1) throw new Error("FORM_RECORD_AMBIGUOUS");
     var existing = matches.length ? matches[0] : null;
     if (!existing && formId) throw new Error("FORM_NOT_FOUND");
+    if (existing) originalFormRow = existing.row.slice();
     var code = requestedCode || (existing ? String(existing.row[map.CodigoFormulario] || "").trim() : "");
     if (!code) code = "FRM-" + Utilities.getUuid().replace(/-/g, "").slice(0, 10).toUpperCase();
     if (existing && String(existing.row[map.CodigoFormulario] || "").trim() !== code) throw new Error("FORM_CODE_IMMUTABLE");
@@ -12913,7 +12918,7 @@ function saveInstitutionalForm(payload) {
       snapshotRow = versions.sheet.getLastRow();
     }
 
-    var values = new Array(sheet.getLastColumn()).fill("");
+    var values = existing ? existing.row.slice() : new Array(sheet.getLastColumn()).fill("");
     values[map.FormID] = formId;
     values[map.CodigoFormulario] = code;
     values[map.Titulo] = title;
@@ -12931,15 +12936,22 @@ function saveInstitutionalForm(payload) {
     values[map.RequisitosDocumentalesJSON] = requirementsJSON;
     values[map.AdvertenciaLegal] = legalWarning;
     if (existing) {
-      ["FormID", "CodigoFormulario", "Titulo", "Descripcion", "Departamento", "DefinicionJSON", "Estado", "Version",
-        "RequiereFirma", "PlantillaDocumentoId", "FechaCreacion", "CreadoPor", "ModalidadesPermitidas",
-        "InstruccionesFisicas", "RequisitosDocumentalesJSON", "AdvertenciaLegal"].forEach(function(key) {
-          sheet.getRange(existing.index, map[key] + 1).setValue(values[map[key]]);
-        });
-    } else sheet.appendRow(values);
+      formRowWriteStarted = true;
+      sheet.getRange(existing.index, 1, 1, values.length).setValues([values]);
+    } else {
+      sheet.appendRow(values);
+      appendedFormRow = true;
+      appendedFormRowIndex = sheet.getLastRow();
+    }
     return { status: "success", formId: formId, version: version, estado: state,
       modalidadesPermitidas: mode, message: "Formulario institucional guardado con versión inmutable." };
   } catch (error) {
+    if (formRowWriteStarted && originalFormRow && existing) {
+      try { sheet.getRange(existing.index, 1, 1, originalFormRow.length).setValues([originalFormRow]); } catch (_) {}
+    }
+    if (appendedFormRow && appendedFormRowIndex > 1) {
+      try { sheet.deleteRow(appendedFormRowIndex); } catch (_) {}
+    }
     if (snapshotCreated && snapshotSheet && snapshotRow > 1) {
       try { snapshotSheet.deleteRow(snapshotRow); } catch (_) {}
     }
