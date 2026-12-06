@@ -8464,6 +8464,7 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     var recipient = getDocumentDeliveryRecipient_(ss, recipientId);
     if (recipient.status !== "success") throw new Error(recipient.code || "DELIVERY_RECIPIENT_NOT_FOUND");
     var wantsEmail = ["CORREO", "PLATAFORMA_Y_CORREO"].indexOf(String(row[map.Canal] || "").toUpperCase()) !== -1;
+    if (wantsEmail && !String(recipient.email || "").trim()) throw new Error("DELIVERY_RECIPIENT_EMAIL_REQUIRED");
     if (wantsEmail && recipient.emailConsent !== true) throw new Error("EMAIL_CONSENT_REQUIRED");
     notification = sendMultiChannelNotification({
       userId: recipientId,
