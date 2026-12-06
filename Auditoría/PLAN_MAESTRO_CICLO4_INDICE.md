@@ -77,6 +77,7 @@
 | [Parte 069](PLAN_MAESTRO_CICLO4_PARTE_069.md) | C4-002 / TASK-153: separar ownership estudiantil y laboral en directorios |
 | [Parte 070](PLAN_MAESTRO_CICLO4_PARTE_070.md) | C4-002 / TASK-153: identidad firmada en lectores USER y unicidad global de solicitudes |
 | [Parte 071](PLAN_MAESTRO_CICLO4_PARTE_071.md) | C4-002 / TASK-153: identidad firmada en lectores personales, configuración jerárquica, formularios y tickets |
+| [Parte 072](PLAN_MAESTRO_CICLO4_PARTE_072.md) | C4-002 / TASK-153: RBAC, sesiones, estado de cuenta y scope de formularios |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
