@@ -12199,7 +12199,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
   if (!sheet) throw new Error("INSTITUTIONAL_FORM_SCHEMA_INVALID");
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
-  ["ModalidadesPermitidas", "InstruccionesFisicas", "RequisitosDocumentalesJSON", "AdvertenciaLegal"].forEach(function(name) {
+  ["ModalidadesPermitidas", "InstruccionesFisicas", "RequisitosDocumentalesJSON", "AdvertenciaLegal", "InstitutionID"].forEach(function(name) {
     if (headers.indexOf(name) === -1) {
       sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
       headers.push(name);
@@ -12217,7 +12217,7 @@ function ensureInstitutionalFormMetadataSchema_(sheet) {
 function ensureInstitutionalFormVersionSchema_(ss) {
   var sheet = getOrCreateSheet(ss, "FormulariosInstitucionalesVersiones");
   var expected = ["FormID", "Version", "DefinicionJSON", "ModalidadesPermitidas", "InstruccionesFisicas",
-    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento", "RequiereFirma", "PlantillaDocumentoId", "AdvertenciaLegal"];
+    "RequisitosDocumentalesJSON", "FechaPublicacion", "CreadoPor", "HashDefinicion", "Titulo", "CodigoFormulario", "Descripcion", "Departamento", "RequiereFirma", "PlantillaDocumentoId", "AdvertenciaLegal", "InstitutionID"];
   if (sheet.getLastRow() === 0) sheet.appendRow(expected.slice());
   var headers = sheet.getRange(1, 1, 1, Math.max(1, sheet.getLastColumn())).getValues()[0]
     .map(function(value) { return String(value || "").trim(); });
@@ -12261,10 +12261,13 @@ function institutionalFormDefinitionHash_(definitionJSON, mode, instructions, re
 }
 
 function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mode, instructions, requirements, actorId, metadata) {
+  var institutionId = String(metadata && metadata.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) throw new Error("IDENTITY_CONFIGURATION_REQUIRED");
   var schema = ensureInstitutionalFormVersionSchema_(ss), rows = schema.sheet.getDataRange().getValues();
   var matches = rows.slice(1).filter(function(row) {
     return String(row[schema.map.FormID] || "").trim() === String(formId) &&
-      String(row[schema.map.Version] || "").trim() === String(version);
+      String(row[schema.map.Version] || "").trim() === String(version) &&
+      String(row[schema.map.InstitutionID] || "").trim() === institutionId;
   });
   var meta = metadata || {};
   var hash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirements, meta.titulo, meta.codigoFormulario,
@@ -12281,7 +12284,7 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
     Titulo: String(meta.titulo || ""), CodigoFormulario: String(meta.codigoFormulario || ""),
     Descripcion: String(meta.descripcion || ""), Departamento: String(meta.departamento || ""),
     RequiereFirma: String(meta.requiereFirma || "NO"), PlantillaDocumentoId: String(meta.plantillaDocumentoId || ""),
-    AdvertenciaLegal: String(meta.advertenciaLegal || "")
+    AdvertenciaLegal: String(meta.advertenciaLegal || ""), InstitutionID: institutionId
   };
   var row = new Array(schema.sheet.getLastColumn()).fill("");
   Object.keys(record).forEach(function(key) { row[schema.map[key]] = record[key]; });
@@ -12289,34 +12292,42 @@ function appendInstitutionalFormVersion_(ss, formId, version, definitionJSON, mo
   return true;
 }
 
-function getInstitutionalFormSnapshot_(ss, formId, version) {
+function getInstitutionalFormSnapshot_(ss, formId, version, institutionId) {
+  institutionId = String(institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED" };
   var sheet = ss && ss.getSheetByName("FormulariosInstitucionales");
-  if (!sheet || sheet.getLastRow() < 1) return { status: "error", code: "FORM_NOT_FOUND" };
-  var formHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+  if (!sheet || sheet.getLastRow() < 1) return { status:"error", code:"FORM_NOT_FOUND" };
+  var formHeaders = sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
   var formMap = {};
-  formHeaders.forEach(function(name, index) { if (name) formMap[name] = index; });
-  var requiredHeaders = ["FormID", "CodigoFormulario", "Titulo", "Descripcion", "Departamento", "DefinicionJSON", "Estado", "Version"];
-  if (requiredHeaders.some(function(name) { return formMap[name] === undefined; })) return { status: "error", code: "INSTITUTIONAL_FORM_SCHEMA_INVALID" };
+  formHeaders.forEach(function(name,index) { if (name) formMap[name] = index; });
+  var requiredHeaders = ["FormID","CodigoFormulario","Titulo","Descripcion","Departamento","DefinicionJSON","Estado","Version","InstitutionID"];
+  if (requiredHeaders.some(function(name) { return formMap[name] === undefined; })) return { status:"error", code:"INSTITUTIONAL_FORM_TENANT_SCHEMA_REQUIRED" };
   var rows = sheet.getDataRange().getValues();
-  var matches = rows.slice(1).filter(function(row) { return String(row[formMap.FormID] || "").trim() === String(formId || "").trim(); });
-  if (matches.length !== 1) return { status: "error", code: matches.length ? "FORM_AMBIGUOUS" : "FORM_NOT_FOUND" };
+  var matches = rows.slice(1).filter(function(row) {
+    return String(row[formMap.FormID] || "").trim() === String(formId || "").trim() &&
+      String(row[formMap.InstitutionID] || "").trim() === institutionId;
+  });
+  if (matches.length !== 1) return { status:"error", code:matches.length ? "FORM_AMBIGUOUS" : "FORM_NOT_FOUND" };
   var current = matches[0], requestedVersion = String(version || current[formMap.Version] || "1.0").trim();
   var versionSheet = ss.getSheetByName("FormulariosInstitucionalesVersiones");
   var versions = null, versionRows = [];
   if (versionSheet && versionSheet.getLastRow() > 0) {
-    var versionHeaders = versionSheet.getRange(1, 1, 1, versionSheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
+    var versionHeaders = versionSheet.getRange(1,1,1,versionSheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
     var versionMap = {};
-    versionHeaders.forEach(function(name, index) { if (name) versionMap[name] = index; });
-    if (versionMap.FormID !== undefined && versionMap.Version !== undefined) {
-      versions = { sheet: versionSheet, map: versionMap };
-      versionRows = versionSheet.getDataRange().getValues();
-    }
+    versionHeaders.forEach(function(name,index) { if (name) versionMap[name] = index; });
+    var requiredVersionHeaders = ["FormID","Version","DefinicionJSON","ModalidadesPermitidas","InstruccionesFisicas","RequisitosDocumentalesJSON",
+      "FechaPublicacion","CreadoPor","HashDefinicion","Titulo","CodigoFormulario","Descripcion","Departamento","RequiereFirma",
+      "PlantillaDocumentoId","AdvertenciaLegal","InstitutionID"];
+    if (requiredVersionHeaders.some(function(name) { return versionMap[name] === undefined; })) return { status:"error", code:"INSTITUTIONAL_FORM_VERSION_TENANT_SCHEMA_REQUIRED" };
+    versions = { sheet:versionSheet, map:versionMap };
+    versionRows = versionSheet.getDataRange().getValues();
   }
   var snapshots = versions ? versionRows.slice(1).filter(function(row) {
     return String(row[versions.map.FormID] || "").trim() === String(formId || "").trim() &&
-      String(row[versions.map.Version] || "").trim() === requestedVersion;
+      String(row[versions.map.Version] || "").trim() === requestedVersion &&
+      String(row[versions.map.InstitutionID] || "").trim() === institutionId;
   }) : [];
-  if (snapshots.length > 1) return { status: "error", code: "FORM_VERSION_AMBIGUOUS" };
+  if (snapshots.length > 1) return { status:"error", code:"FORM_VERSION_AMBIGUOUS" };
   if (snapshots.length === 1) {
     var saved = snapshots[0];
     var storedVersionHash = String(saved[versions.map.HashDefinicion] || "").trim().toLowerCase();
@@ -12327,33 +12338,32 @@ function getInstitutionalFormSnapshot_(ss, formId, version) {
       saved[versions.map.Descripcion], saved[versions.map.Departamento],
       saved[versions.map.RequiereFirma], saved[versions.map.PlantillaDocumentoId], saved[versions.map.AdvertenciaLegal]
     );
-    if (!storedVersionHash || storedVersionHash !== expectedVersionHash) return { status: "error", code: "FORM_VERSION_INTEGRITY_FAILED" };
-    return { status: "success", formId: formId, version: requestedVersion,
-      titulo: String(saved[versions.map.Titulo] || current[formMap.Titulo] || ""),
-      codigoFormulario: String(saved[versions.map.CodigoFormulario] || current[formMap.CodigoFormulario] || ""),
-      descripcion: String(saved[versions.map.Descripcion] || current[formMap.Descripcion] || ""),
-      departamento: String(saved[versions.map.Departamento] || current[formMap.Departamento] || ""),
-      estado: String(current[formMap.Estado] || ""), definicionJSON: String(saved[versions.map.DefinicionJSON] || "[]"),
-      modalidadesPermitidas: normalizeInstitutionalFormMode_(saved[versions.map.ModalidadesPermitidas]),
-      instruccionesFisicas: String(saved[versions.map.InstruccionesFisicas] || ""),
-      requisitosDocumentalesJSON: String(saved[versions.map.RequisitosDocumentalesJSON] || "[]"),
-      requiereFirma: String(saved[versions.map.RequiereFirma] || "NO") === "SI",
-      plantillaDocumentoId: String(saved[versions.map.PlantillaDocumentoId] || ""),
-      advertenciaLegal: String(saved[versions.map.AdvertenciaLegal] || "") };
+    if (!storedVersionHash || storedVersionHash !== expectedVersionHash) return { status:"error", code:"FORM_VERSION_INTEGRITY_FAILED" };
+    return { status:"success", formId:formId, version:requestedVersion, institutionId:institutionId,
+      titulo:String(saved[versions.map.Titulo] || current[formMap.Titulo] || ""),
+      codigoFormulario:String(saved[versions.map.CodigoFormulario] || current[formMap.CodigoFormulario] || ""),
+      descripcion:String(saved[versions.map.Descripcion] || current[formMap.Descripcion] || ""),
+      departamento:String(saved[versions.map.Departamento] || current[formMap.Departamento] || ""),
+      estado:String(current[formMap.Estado] || ""), definicionJSON:String(saved[versions.map.DefinicionJSON] || "[]"),
+      modalidadesPermitidas:normalizeInstitutionalFormMode_(saved[versions.map.ModalidadesPermitidas]),
+      instruccionesFisicas:String(saved[versions.map.InstruccionesFisicas] || ""),
+      requisitosDocumentalesJSON:String(saved[versions.map.RequisitosDocumentalesJSON] || "[]"),
+      requiereFirma:String(saved[versions.map.RequiereFirma] || "NO") === "SI",
+      plantillaDocumentoId:String(saved[versions.map.PlantillaDocumentoId] || ""),
+      advertenciaLegal:String(saved[versions.map.AdvertenciaLegal] || "") };
   }
-  if (requestedVersion !== String(current[formMap.Version] || "1.0").trim()) return { status: "error", code: "FORM_VERSION_NOT_FOUND" };
-  return { status: "success", formId: formId, version: requestedVersion,
-    titulo: String(current[formMap.Titulo] || ""), codigoFormulario: String(current[formMap.CodigoFormulario] || ""),
-    descripcion: String(current[formMap.Descripcion] || ""), departamento: String(current[formMap.Departamento] || ""),
-    estado: String(current[formMap.Estado] || ""), definicionJSON: String(current[formMap.DefinicionJSON] || "[]"),
-    modalidadesPermitidas: normalizeInstitutionalFormMode_(formMap.ModalidadesPermitidas === undefined ? "SOLO_ONLINE" : current[formMap.ModalidadesPermitidas]),
-    instruccionesFisicas: String(formMap.InstruccionesFisicas === undefined ? "" : current[formMap.InstruccionesFisicas] || ""),
-    requisitosDocumentalesJSON: String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]"),
-    requiereFirma: String(formMap.RequiereFirma === undefined ? "NO" : current[formMap.RequiereFirma] || "NO") === "SI",
-    plantillaDocumentoId: String(formMap.PlantillaDocumentoId === undefined ? "" : current[formMap.PlantillaDocumentoId] || ""),
-    advertenciaLegal: String(formMap.AdvertenciaLegal === undefined ? "" : current[formMap.AdvertenciaLegal] || "") };
+  if (requestedVersion !== String(current[formMap.Version] || "1.0").trim()) return { status:"error", code:"FORM_VERSION_NOT_FOUND" };
+  return { status:"success", formId:formId, version:requestedVersion, institutionId:institutionId,
+    titulo:String(current[formMap.Titulo] || ""), codigoFormulario:String(current[formMap.CodigoFormulario] || ""),
+    descripcion:String(current[formMap.Descripcion] || ""), departamento:String(current[formMap.Departamento] || ""),
+    estado:String(current[formMap.Estado] || ""), definicionJSON:String(current[formMap.DefinicionJSON] || "[]"),
+    modalidadesPermitidas:normalizeInstitutionalFormMode_(formMap.ModalidadesPermitidas === undefined ? "SOLO_ONLINE" : current[formMap.ModalidadesPermitidas]),
+    instruccionesFisicas:String(formMap.InstruccionesFisicas === undefined ? "" : current[formMap.InstruccionesFisicas] || ""),
+    requisitosDocumentalesJSON:String(formMap.RequisitosDocumentalesJSON === undefined ? "[]" : current[formMap.RequisitosDocumentalesJSON] || "[]"),
+    requiereFirma:String(formMap.RequiereFirma === undefined ? "NO" : current[formMap.RequiereFirma] || "NO") === "SI",
+    plantillaDocumentoId:String(formMap.PlantillaDocumentoId === undefined ? "" : current[formMap.PlantillaDocumentoId] || ""),
+    advertenciaLegal:String(formMap.AdvertenciaLegal === undefined ? "" : current[formMap.AdvertenciaLegal] || "") };
 }
-
 function escapeInstitutionalFormHtml_(value) {
   return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, function(char) {
     return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char];
@@ -12501,7 +12511,7 @@ function ensurePhysicalRequestMetadataSchema_(sheet) {
     "FuncionarioReceptor", "FechaRecepcionFisica", "DocumentosEntregadosJSON", "ObservacionesIniciales", "IdempotencyKey", "IdempotencyKeysJSON",
     "RequisitosDocumentalesJSON", "RespuestasFormularioJSON", "VersionRespuestas", "HistorialRespuestasJSON",
     "ObservacionesCamposJSON", "EtapasReactivadasJSON", "EtapaRevisionAnterior", "FechaLimiteSubsanacion",
-    "UltimaSubsanacionIdempotencyKey"].forEach(function(name) {
+    "UltimaSubsanacionIdempotencyKey", "InstitutionID"].forEach(function(name) {
       if (headers.indexOf(name) === -1) {
         sheet.getRange(1, sheet.getLastColumn() + 1).setValue(name);
         headers.push(name);
@@ -12542,6 +12552,8 @@ function registerPhysicalFormReception(payload) {
   if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) {
     return { status: "error", code: "PHYSICAL_RECEPTION_PERMISSION_DENIED" };
   }
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED" };
   var formId = String(p.formId || "").trim(), version = String(p.version || "").trim();
   var presenter = String(p.personaPresenta || "").trim();
   var attachments = Array.isArray(p.adjuntos) ? p.adjuntos : [];
@@ -12549,7 +12561,7 @@ function registerPhysicalFormReception(payload) {
     return { status: "error", code: "PHYSICAL_RECEPTION_INPUT_INVALID" };
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var form = getInstitutionalFormSnapshot_(ss, formId, version);
+  var form = getInstitutionalFormSnapshot_(ss, formId, version, institutionId);
   if (!form || form.status !== "success") return { status: "error", code: form && form.code || "FORM_NOT_FOUND" };
   if (String(form.estado).toLowerCase() !== "publicado") return { status: "error", code: "FORM_NOT_PUBLISHED" };
   if (!institutionalFormModeAllows_(form.modalidadesPermitidas, "FISICA")) return { status: "error", code: "PHYSICAL_MODALITY_DISABLED" };
@@ -12559,6 +12571,7 @@ function registerPhysicalFormReception(payload) {
   if (studentRef) {
     studentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentRef, "CREATE");
     if (!studentScope || studentScope.authorized !== true) return { status: "error", code: studentScope && studentScope.code || "RESOURCE_SCOPE_DENIED" };
+    if (String(studentScope.institutionId || "").trim() !== institutionId) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
   }
   var physicalUploadPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
     legacyAction:"registerPhysicalFormReception", spreadsheet:ss,documentId:String(p.solicitudId||"*"),category:"FORMULARIO_FISICO",sensitivity:"*",
@@ -12566,12 +12579,22 @@ function registerPhysicalFormReception(payload) {
     relationship:String(studentScope&&studentScope.accessType||"DEPARTMENT"),legacyAction:"registerPhysicalFormReception"
   });
   if(!physicalUploadPermission.authorized)return {status:"error",code:"DOCUMENT_PERMISSION_DENIED",permissionSource:physicalUploadPermission.decision.source};
-  var requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
-  ensureRequestAttachmentIntegritySchema_(requestSheet);
-  var requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
-  var existingRows = requestSheet.getDataRange().getValues();
+  var requestSheet, requestMap, existingRows;
+  var schemaLock = LockService.getScriptLock(), schemaLocked = false;
+  try {
+    schemaLock.waitLock(10000); schemaLocked = true;
+    requestSheet = getOrCreateSheet(ss, "SolicitudesTramites");
+    ensureRequestAttachmentIntegritySchema_(requestSheet);
+    requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
+    existingRows = requestSheet.getDataRange().getValues();
+  } catch (schemaError) {
+    return { status:"error", code:schemaError && schemaError.message || "PHYSICAL_RECEPTION_SCHEMA_FAILED", retryable:true };
+  } finally {
+    if (schemaLocked) { try { schemaLock.releaseLock(); } catch (_) {} }
+  }
   var idempotencyKey = String(p.idempotencyKey || p.correlationId || "").trim().slice(0, 180);
   function rowHasIdempotencyKey(row) {
+    if (String(row[requestMap.InstitutionID] || "").trim() !== institutionId) return false;
     if (String(row[requestMap.IdempotencyKey] || "").trim() === idempotencyKey) return true;
     try { return JSON.parse(row[requestMap.IdempotencyKeysJSON] || "[]").indexOf(idempotencyKey) !== -1; } catch (_) { return false; }
   }
@@ -12589,7 +12612,8 @@ function registerPhysicalFormReception(payload) {
   }
   var requestId = String(p.solicitudId || "").trim() || ("SOL-FIS-" + Utilities.getUuid());
   var existingMatches = existingRows.slice(1).map(function(row, index) { return { row: row, index: index + 2 }; })
-    .filter(function(item) { return String(item.row[requestMap.SolicitudID] || "").trim() === requestId; });
+    .filter(function(item) { return String(item.row[requestMap.SolicitudID] || "").trim() === requestId &&
+      String(item.row[requestMap.InstitutionID] || "").trim() === institutionId; });
   if (existingMatches.length > 1) return { status: "error", code: "REQUEST_AMBIGUOUS" };
   var existing = existingMatches.length ? existingMatches[0] : null;
   if (String(p.solicitudId || "").trim() && !existing) return { status: "error", code: "REQUEST_NOT_FOUND" };
@@ -12633,6 +12657,9 @@ function registerPhysicalFormReception(payload) {
     var authAfter = getVerifiedUserActionContext_(p, "registerPhysicalFormReception");
     if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
     p = authAfter.request;
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
+    ensureRequestAttachmentIntegritySchema_(requestSheet);
+    requestMap = ensurePhysicalRequestMetadataSchema_(requestSheet);
     var latest = requestSheet.getDataRange().getValues();
     if (idempotencyKey) {
       var concurrentReplayRows = latest.slice(1).filter(rowHasIdempotencyKey);
@@ -12654,7 +12681,10 @@ function registerPhysicalFormReception(payload) {
     if (String(lockedForm.estado).toLowerCase() !== "publicado") throw new Error("FORM_NOT_PUBLISHED");
     if (!institutionalFormModeAllows_(lockedForm.modalidadesPermitidas, "FISICA")) throw new Error("PHYSICAL_MODALITY_DISABLED");
     form = lockedForm;
-    var latestMatches = latest.slice(1).filter(function(row) { return String(row[requestMap.SolicitudID] || "").trim() === requestId; });
+    var latestMatches = latest.slice(1).filter(function(row) {
+      return String(row[requestMap.SolicitudID] || "").trim() === requestId &&
+        String(row[requestMap.InstitutionID] || "").trim() === institutionId;
+    });
     if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
     var targetRequestRow = existing ? latest.findIndex(function(row, index) { return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId; }) + 1 : 0;
     if (existing) {
@@ -12689,6 +12719,7 @@ function registerPhysicalFormReception(payload) {
       if (!lockedStudentScope || lockedStudentScope.authorized !== true) {
         throw new Error(lockedStudentScope && lockedStudentScope.code || "RESOURCE_SCOPE_DENIED");
       }
+      if (String(lockedStudentScope.institutionId || "").trim() !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
       if (studentScope && String(studentScope.studentUserId || "") !== String(lockedStudentScope.studentUserId || "")) {
         throw new Error("REQUEST_STUDENT_MISMATCH");
       }
@@ -12731,7 +12762,8 @@ function registerPhysicalFormReception(payload) {
       FormID: formId, VersionFormulario: form.version, DefinicionFormularioJSON: form.definicionJSON,
       ModalidadPresentacion: "FISICA", PersonaPresenta: presenter, FuncionarioReceptor: actorId,
       FechaRecepcionFisica: receivedAt, DocumentosEntregadosJSON: JSON.stringify(documentManifest),
-      ObservacionesIniciales: String(p.observaciones || "").slice(0, 2000), IdempotencyKey: idempotencyKey
+      ObservacionesIniciales: String(p.observaciones || "").slice(0, 2000), IdempotencyKey: idempotencyKey,
+      InstitutionID: institutionId
     };
     var priorManifest = [], priorKeys = [];
     if (existing) {
@@ -12826,8 +12858,9 @@ function saveInstitutionalForm(payload) {
     var formId = String(p.formId || "").trim();
     var requestedCode = String(p.codigoFormulario || "").trim();
     var matches = data.slice(1).map(function(row, index) { return { row: row, index: index + 2 }; }).filter(function(item) {
-      return formId ? String(item.row[map.FormID] || "").trim() === formId :
-        (requestedCode ? String(item.row[map.CodigoFormulario] || "").trim() === requestedCode : false);
+      return String(item.row[map.InstitutionID] || "").trim() === institutionId &&
+        (formId ? String(item.row[map.FormID] || "").trim() === formId :
+          (requestedCode ? String(item.row[map.CodigoFormulario] || "").trim() === requestedCode : false));
     });
     if (matches.length > 1) throw new Error("FORM_RECORD_AMBIGUOUS");
     var existing = matches.length ? matches[0] : null;
@@ -12902,7 +12935,8 @@ function saveInstitutionalForm(payload) {
     var versionRows = versions.sheet.getDataRange().getValues();
     var sameVersion = versionRows.slice(1).filter(function(row) {
       return String(row[versions.map.FormID] || "").trim() === formId &&
-        String(row[versions.map.Version] || "").trim() === version;
+        String(row[versions.map.Version] || "").trim() === version &&
+        String(row[versions.map.InstitutionID] || "").trim() === institutionId;
     });
     var legalWarning = String(p.advertenciaLegal !== undefined ? p.advertenciaLegal : (existing ? existing.row[map.AdvertenciaLegal] : "")).trim().slice(0, 3000);
     var requestedHash = institutionalFormDefinitionHash_(definitionJSON, mode, instructions, requirementsJSON, title, code, description, department, requiresSignature ? "SI" : "NO", templateId, legalWarning);
@@ -12935,6 +12969,7 @@ function saveInstitutionalForm(payload) {
     values[map.InstruccionesFisicas] = instructions;
     values[map.RequisitosDocumentalesJSON] = requirementsJSON;
     values[map.AdvertenciaLegal] = legalWarning;
+    values[map.InstitutionID] = institutionId;
     if (existing) {
       formRowWriteStarted = true;
       sheet.getRange(existing.index, 1, 1, values.length).setValues([values]);
@@ -12964,12 +12999,13 @@ function saveInstitutionalForm(payload) {
 
 function getInstitutionalFormDepartmentScope_(payload, spreadsheet) {
   const request = payload || {};
-  const scope = _getUserContextScope_(request);
+  const role = String(getUserVerifiedRole(request) || "").trim();
+  const scope = getInstitutionalDepartmentScope_(request, role);
   if (!scope || scope.status !== "success" || scope.authorized !== true) {
     return { authorized: false, code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED", institutionWide: false, departmentIds: [], departments: [] };
   }
   if (scope.institutionWide === true) {
-    return { authorized: true, institutionWide: true, departmentIds: [], departments: [] };
+    return { authorized:true, institutionWide:true, institutionId:String(scope.institutionId || getIdentityInstitutionId_() || "").trim(), departmentIds:[], departments:[] };
   }
   const departmentIds = Array.isArray(scope.departmentIds)
     ? Array.from(new Set(scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean))) : [];
@@ -12985,7 +13021,7 @@ function getInstitutionalFormDepartmentScope_(payload, spreadsheet) {
   } catch (error) {
     return { authorized: false, code: String(error && error.message || "DEPARTMENT_CATALOG_INVALID"), institutionWide: false, departmentIds: [], departments: [] };
   }
-  return { authorized: true, institutionWide: false, departmentIds: departmentIds, departments: departments };
+  return { authorized:true, institutionWide:false, institutionId:String(scope.institutionId || getIdentityInstitutionId_() || "").trim(), departmentIds:departmentIds, departments:departments };
 }
 
 function isInstitutionalFormDepartmentAllowed_(departmentValue, scope) {
@@ -13002,41 +13038,55 @@ function isInstitutionalFormDepartmentAllowed_(departmentValue, scope) {
 
 function getInstitutionalForms(payload) {
   var auth = getVerifiedUserActionContext_(payload, "getInstitutionalForms");
-  if (!auth.authorized) return { status: "error", code: auth.code };
+  if (!auth.authorized) return { status:"error", code:auth.code };
   var p = auth.request, role = auth.role, actorId = auth.userId;
-  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("FormulariosInstitucionales");
-  if (!sheet || sheet.getLastRow() <= 1) return { status: "success", formularios: [] };
-  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
-  var map = {}; headers.forEach(function(name, index) { if (name) map[name] = index; });
-  var rows = sheet.getDataRange().getValues().slice(1);
-  var normalizedRole = String(role || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
-  var publicRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
-  var onlyPublished = publicRoles.indexOf(normalizedRole) !== -1;
-  var formScope = onlyPublished ? null : getInstitutionalFormDepartmentScope_(p, ss);
-  var filtered = rows.filter(function(row) {
-    var state = String(row[map.Estado] || "").trim().toLowerCase();
-    var isPublished = state === "publicado";
-    if (onlyPublished && !isPublished) return false;
-    if (!isPublished && (!formScope || formScope.authorized !== true ||
-        !isInstitutionalFormDepartmentAllowed_(row[map.Departamento], formScope))) return false;
-    if (p.departamento && String(row[map.Departamento] || "").trim().toLowerCase() !== String(p.departamento).trim().toLowerCase()) return false;
-    if (p.estado && state !== String(p.estado).trim().toLowerCase()) return false;
-    return true;
-  });
-  return { status: "success", formularios: filtered.map(function(row) {
-    return {
-      formId: row[map.FormID], codigoFormulario: row[map.CodigoFormulario], titulo: row[map.Titulo],
-      descripcion: row[map.Descripcion], departamento: row[map.Departamento],
-      definicionJSON: row[map.DefinicionJSON], estado: row[map.Estado], version: row[map.Version],
-      requiereFirma: row[map.RequiereFirma] === "SI", modalidadesPermitidas: normalizeInstitutionalFormMode_(row[map.ModalidadesPermitidas]),
-      instruccionesFisicas: row[map.InstruccionesFisicas] || "",
-      requisitosDocumentalesJSON: row[map.RequisitosDocumentalesJSON] || "[]",
-      advertenciaLegal: row[map.AdvertenciaLegal] || ""
-    };
-  }) };
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED", formularios:[] };
+  var lock = LockService.getScriptLock(), locked = false;
+  try {
+    lock.waitLock(10000); locked = true;
+    var authAfter = getVerifiedUserActionContext_(p, "getInstitutionalForms");
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) return { status:"error", code:"SESSION_OR_PERMISSION_CHANGED", formularios:[] };
+    p = authAfter.request;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = getOrCreateSheet(ss, "FormulariosInstitucionales");
+    var map = ensureInstitutionalFormMetadataSchema_(sheet);
+    if (typeof map.InstitutionID !== "number") return { status:"error", code:"INSTITUTIONAL_FORM_TENANT_SCHEMA_REQUIRED", formularios:[] };
+    var data = sheet.getDataRange().getValues();
+    var normalizedRole = String(role || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+    var publicRoles = ["ESTUDIANTE","ALUMNO","PADRE","MADRE","TUTOR","RESPONSABLE","RESPONSABLEFAMILIAR","PADRETUTOR"];
+    var onlyPublished = publicRoles.indexOf(normalizedRole) !== -1;
+    var formScope = onlyPublished ? null : getInstitutionalFormDepartmentScope_(p, ss);
+    if (!onlyPublished && (!formScope || formScope.authorized !== true ||
+        String(formScope.institutionId || "").trim() !== institutionId)) {
+      return { status:"error", code:formScope && formScope.code || "RESOURCE_SCOPE_DENIED", formularios:[] };
+    }
+    var filtered = data.slice(1).filter(function(row) {
+      if (String(row[map.InstitutionID] || "").trim() !== institutionId) return false;
+      var state = String(row[map.Estado] || "").trim().toLowerCase(), isPublished = state === "publicado";
+      if (onlyPublished && !isPublished) return false;
+      if (!isPublished && (!formScope || formScope.authorized !== true ||
+          !isInstitutionalFormDepartmentAllowed_(row[map.Departamento], formScope))) return false;
+      if (p.departamento && String(row[map.Departamento] || "").trim().toLowerCase() !== String(p.departamento).trim().toLowerCase()) return false;
+      if (p.estado && state !== String(p.estado).trim().toLowerCase()) return false;
+      return true;
+    });
+    return { status:"success", formularios:filtered.map(function(row) {
+      return {
+        formId:row[map.FormID], codigoFormulario:row[map.CodigoFormulario], titulo:row[map.Titulo],
+        descripcion:row[map.Descripcion], departamento:row[map.Departamento],
+        definicionJSON:row[map.DefinicionJSON], estado:row[map.Estado], version:row[map.Version],
+        requiereFirma:row[map.RequiereFirma] === "SI", modalidadesPermitidas:normalizeInstitutionalFormMode_(row[map.ModalidadesPermitidas]),
+        instruccionesFisicas:row[map.InstruccionesFisicas] || "", requisitosDocumentalesJSON:row[map.RequisitosDocumentalesJSON] || "[]",
+        advertenciaLegal:row[map.AdvertenciaLegal] || ""
+      };
+    }) };
+  } catch (error) {
+    return { status:"error", code:error && error.message || "GET_INSTITUTIONAL_FORMS_FAILED", formularios:[] };
+  } finally {
+    if (locked) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
-
-// [TASK-038] [F22-Task01] - Función auxiliar para validación binaria, seguridad y verificación de integridad
 function validateOpenXmlPackageStructure_(rawBytes, format, entries, maxExpandedBytes) {
   const kind = String(format || "").toLowerCase();
   if (kind !== "docx" && kind !== "xlsx") return null;
