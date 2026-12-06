@@ -141,6 +141,6 @@ test("un fallo al preparar la operación limpia la reserva parcial antes de libe
   const finallyAt = fn.indexOf("finally", catchAt);
   assert.ok(catchAt >= 0 && finallyAt > catchAt);
   assert.match(fn.slice(catchAt, finallyAt), /failedReservationColumn/);
-  assert.match(fn.slice(catchAt, finallyAt), /currentReservation\) === reservationId/);
+  assert.match(fn.slice(catchAt, finallyAt), /currentReservation \|\| ""\) === reservationId/);
   assert.match(fn.slice(finallyAt), /reviewLock\.releaseLock\(\)/);
 });
