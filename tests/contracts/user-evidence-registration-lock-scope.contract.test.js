@@ -402,11 +402,13 @@ test("la carpeta privada crea una sola vez y reutiliza el ID persistido sin lock
 });
 
 test("una ejecución concurrente reutiliza el ID que otra ejecución persiste mientras espera el lock", () => {
+  const key = "IMA_PRIVATE_ATTACHMENT_FOLDER_ID_" + "a".repeat(16);
   const h = privateFolderHarness({onLock:(properties,folders) => {
-    const folder = hFolder;
+    const existing = {getId:() => "FOLDER-RACE",getName:() => "IMA_ATTACHMENTS",
+      isTrashed:() => false,getSharingAccess:() => "PRIVATE"};
+    folders.set("FOLDER-RACE",existing);
+    properties.set(key,"FOLDER-RACE");
   }});
-  const existing = h.makeFolder("FOLDER-RACE","IMA_ATTACHMENTS","PRIVATE");
-  h.folders.set(existing.getId(),existing);
   h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS");
   assert.equal(h.state.creates,0);
   assert.equal(h.state.lockCalls,1);
