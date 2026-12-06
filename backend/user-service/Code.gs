@@ -9710,7 +9710,7 @@ function retryDepartmentalDocumentDelivery(payload) {
   if (String(row[map.EstadoEnlace]) !== "ACTIVO") return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE" };
   var retryExpiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
   if (retryExpiry && (!isFinite(retryExpiry.getTime()) || retryExpiry.getTime() <= Date.now())) return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
-  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID], options && options.skipDriveVerification === true ? {skipDriveVerification:true} : undefined);
+  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
   if (snapshot.status !== "success") return snapshot;
   var retryPermission = assertUserDocumentOperationPermission_(p,"SHARE",{
     legacyAction:"retryDepartmentalDocumentDelivery",spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
@@ -11141,24 +11141,56 @@ function updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, emailS
 }
 
 // [F10-Task12] [P1] - Reintentos de correo con reserva corta y validación del destinatario.
+function newNotificationReservationToken_() {
+  return typeof Utilities !== "undefined" && Utilities.getUuid
+    ? String(Utilities.getUuid())
+    : "NRT-" + Date.now() + "-" + Math.floor(Math.random() * 1000000000);
+}
+
+function sameDocumentDeliverySnapshot_(expected, actual) {
+  if (!expected || expected.status !== "success" || !actual || actual.status !== "success" ||
+      !expected.snapshot || !actual.snapshot) return false;
+  var a = expected.snapshot, b = actual.snapshot;
+  return String(a.documentId || "") === String(b.documentId || "") &&
+    String(a.solicitudId || "") === String(b.solicitudId || "") &&
+    String(a.driveFileId || "") === String(b.driveFileId || "") &&
+    String(a.sha256 || "").toLowerCase() === String(b.sha256 || "").toLowerCase() &&
+    String(a.version || "") === String(b.version || "") &&
+    String(a.recipientUserId || "") === String(b.recipientUserId || "") &&
+    String(expected.recipient && expected.recipient.email || "").trim().toLowerCase() ===
+      String(actual.recipient && actual.recipient.email || "").trim().toLowerCase();
+}
+
+function mapDepartmentalEmailRetryFailure_(code) {
+  if (code === "EMAIL_CONSENT_REQUIRED") return {notificationState:"Cancelado_Por_Consentimiento",documentState:"CONSENTIMIENTO_REVOCADO"};
+  if (code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") return {notificationState:"Cancelado_Direccion_Desactualizada",documentState:"EMAIL_DESTINO_CAMBIADO"};
+  if (["DELIVERY_LINK_NOT_ACTIVE","DELIVERY_LINK_EXPIRED","DELIVERY_LINK_REVOKED"].indexOf(String(code || "")) !== -1) {
+    return {notificationState:"Cancelado_Enlace_No_Activo",documentState:"ENLACE_NO_ACTIVO"};
+  }
+  if (["DOCUMENT_VERSION_OR_HASH_CHANGED","DOCUMENT_FILE_UNAVAILABLE","DOCUMENT_FILE_EMPTY","DOCUMENT_HASH_MISMATCH",
+      "DOCUMENT_NOT_ISSUED","DOCUMENT_FILE_NOT_PRIVATE","DOCUMENT_RECIPIENT_UNRESOLVED","DOCUMENT_REQUEST_MISMATCH",
+      "DOCUMENT_INTEGRITY_METADATA_MISSING","ISSUED_DOCUMENT_NOT_FOUND"].indexOf(String(code || "")) !== -1) {
+    return {notificationState:"Cancelado_Documento_No_Vigente",documentState:"DOCUMENTO_NO_VIGENTE"};
+  }
+  return {notificationState:"Cancelado_Destinatario_No_Valido",documentState:"DESTINATARIO_NO_VALIDO"};
+}
+
 function retryFailedNotificationsQueue(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
-  if (!sheet) return { status: "success", retriedCount: 0, resolvedCount: 0, skippedLocked: 0 };
-  const header = sheet.getRange(1, 1, 1, Math.max(13, sheet.getLastColumn())).getValues()[0];
-  if (!String(header[12] || "").trim()) sheet.getRange(1, 13).setValue("FechaUltimoIntentoCorreo");
-  const data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return { status: "success", retriedCount: 0, resolvedCount: 0, skippedLocked: 0 };
+  if (!sheet || sheet.getLastRow() <= 1) return { status:"success", retriedCount:0, resolvedCount:0, skippedLocked:0 };
+  const rowCount = sheet.getLastRow();
   let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, recoveredReservations = 0;
   const staleReservationMs = 10 * 60 * 1000;
 
-  for (let i = 1; i < data.length; i++) {
+  for (let i = 2; i <= rowCount; i++) {
     let reservation = null;
     const reserveLock = LockService.getScriptLock();
     try { reserveLock.waitLock(10000); }
     catch (_) { skippedLocked++; continue; }
     try {
-      const current = sheet.getRange(i + 1, 1, 1, 13).getValues()[0];
+      ensureNotificationRetrySchema_(sheet);
+      const current = sheet.getRange(i,1,1,14).getValues()[0];
       const deliveryStatus = String(current[10] || "").trim();
       const targetEmail = String(current[11] || "").trim();
       const lastAttempt = current[12] ? new Date(current[12]) : null;
@@ -11169,93 +11201,83 @@ function retryFailedNotificationsQueue(payload) {
 
       const deduplicationKey = String(current[9] || "");
       if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-        const validation = validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail);
+        const validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true});
         if (validation.status !== "success") {
-          let notificationState = "Cancelado_Destinatario_No_Valido";
-          let documentState = "DESTINATARIO_NO_VALIDO";
-          if (validation.code === "EMAIL_CONSENT_REQUIRED") {
-            notificationState = "Cancelado_Por_Consentimiento";
-            documentState = "CONSENTIMIENTO_REVOCADO";
-          } else if (validation.code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") {
-            notificationState = "Cancelado_Direccion_Desactualizada";
-            documentState = "EMAIL_DESTINO_CAMBIADO";
-          } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
-            notificationState = "Cancelado_Enlace_No_Activo";
-            documentState = "ENLACE_NO_ACTIVO";
-          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE" || validation.code === "DOCUMENT_RECIPIENT_UNRESOLVED" || validation.code === "DOCUMENT_REQUEST_MISMATCH" || validation.code === "DOCUMENT_INTEGRITY_METADATA_MISSING" || validation.code === "ISSUED_DOCUMENT_NOT_FOUND") {
-            notificationState = "Cancelado_Documento_No_Vigente";
-            documentState = "DOCUMENTO_NO_VIGENTE";
-          }
-          sheet.getRange(i + 1, 11).setValue(notificationState);
-          sheet.getRange(i + 1, 13).setValue(new Date());
-          const sync = updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, documentState, validation.code);
+          const mapped = mapDepartmentalEmailRetryFailure_(validation.code);
+          current[10] = mapped.notificationState;
+          current[12] = new Date();
+          current[13] = "";
+          sheet.getRange(i,1,1,14).setValues([current]);
+          if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,mapped.documentState,validation.code);
           if (sync.status === "error") {
-            logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+            logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
               "El reintento se canceló por consentimiento/destinatario/enlace; el estado documental requiere reconciliación.",
-              { deliveryId: validation.deliveryId || "", code: validation.code }, "Sistema");
+              {deliveryId:validation.deliveryId || "",code:validation.code},"Sistema");
           }
           skippedPolicy++;
           continue;
         }
       }
 
-      if (deliveryStatus === "Enviando_Correo") recoveredReservations++;
-      sheet.getRange(i + 1, 11).setValue("Enviando_Correo");
-      sheet.getRange(i + 1, 13).setValue(new Date());
+      if (stale) recoveredReservations++;
+      const reservationToken = newNotificationReservationToken_();
+      const reservedAt = new Date();
+      current[10] = "Enviando_Correo";
+      current[12] = reservedAt;
+      current[13] = reservationToken;
+      sheet.getRange(i,1,1,14).setValues([current]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
       reservation = {
-        rowNumber: i + 1,
-        notificationId: String(current[0] || ""),
-        targetEmail: targetEmail,
-        title: String(current[3] || ""),
-        message: String(current[4] || ""),
-        link: String(current[8] || ""),
-        deduplicationKey: deduplicationKey
+        rowNumber:i, notificationId:String(current[0] || ""), targetEmail:targetEmail,
+        title:String(current[3] || ""), message:String(current[4] || ""), link:String(current[8] || ""),
+        deduplicationKey:deduplicationKey, reservationToken:reservationToken
       };
     } finally {
       reserveLock.releaseLock();
     }
     if (!reservation) continue;
 
-    // Última comprobación bajo el mismo ScriptLock usado por la revocación.
-    // Si la revocación ganó la carrera después de reservar, no se inicia el envío.
-    let preflightAllowed = true;
+    // Drive se valida fuera del lock; el lock siguiente solo compara metadatos y token de reserva.
+    let externalValidation = {status:"success"};
+    if (reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+      externalValidation = validateDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.targetEmail);
+    }
+
+    let preflightAllowed = false;
     const preflightLock = LockService.getScriptLock();
     try { preflightLock.waitLock(10000); }
     catch (_) { skippedLocked++; continue; }
     try {
-      const latest = sheet.getRange(reservation.rowNumber, 1, 1, 13).getValues()[0];
-      if (String(latest[0] || "") !== reservation.notificationId ||
-          String(latest[10] || "") !== "Enviando_Correo" ||
-          String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase()) {
-        preflightAllowed = false;
-      } else if (String(reservation.deduplicationKey || "").indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-        const validation = validateDepartmentalDocumentEmailRetry_(ss, reservation.deduplicationKey, reservation.targetEmail);
+      ensureNotificationRetrySchema_(sheet);
+      const latest = sheet.getRange(reservation.rowNumber,1,1,14).getValues()[0];
+      if (String(latest[0] || "") === reservation.notificationId &&
+          String(latest[10] || "") === "Enviando_Correo" &&
+          String(latest[11] || "").trim().toLowerCase() === reservation.targetEmail.toLowerCase() &&
+          String(latest[13] || "") === reservation.reservationToken) {
+        let validation = externalValidation;
+        if (validation.status === "success" && reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+          validation = validateDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.targetEmail,{skipDriveVerification:true});
+          if (validation.status === "success" && !sameDocumentDeliverySnapshot_(externalValidation,validation)) {
+            validation = {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED",deliveryId:externalValidation.deliveryId || ""};
+          }
+        }
         if (validation.status !== "success") {
-          let notificationState = "Cancelado_Destinatario_No_Valido";
-          let documentState = "DESTINATARIO_NO_VALIDO";
-          if (validation.code === "EMAIL_CONSENT_REQUIRED") {
-            notificationState = "Cancelado_Por_Consentimiento";
-            documentState = "CONSENTIMIENTO_REVOCADO";
-          } else if (validation.code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") {
-            notificationState = "Cancelado_Direccion_Desactualizada";
-            documentState = "EMAIL_DESTINO_CAMBIADO";
-          } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
-            notificationState = "Cancelado_Enlace_No_Activo";
-            documentState = "ENLACE_NO_ACTIVO";
-          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE" || validation.code === "DOCUMENT_RECIPIENT_UNRESOLVED" || validation.code === "DOCUMENT_REQUEST_MISMATCH" || validation.code === "DOCUMENT_INTEGRITY_METADATA_MISSING" || validation.code === "ISSUED_DOCUMENT_NOT_FOUND") {
-            notificationState = "Cancelado_Documento_No_Vigente";
-            documentState = "DOCUMENTO_NO_VIGENTE";
-          }
-          sheet.getRange(reservation.rowNumber, 11).setValue(notificationState);
-          sheet.getRange(reservation.rowNumber, 13).setValue(new Date());
-          const sync = updateDepartmentalDocumentEmailRetryState_(ss, reservation.deduplicationKey, documentState, validation.code);
+          const mapped = mapDepartmentalEmailRetryFailure_(validation.code);
+          latest[10] = mapped.notificationState;
+          latest[12] = new Date();
+          latest[13] = "";
+          sheet.getRange(reservation.rowNumber,1,1,14).setValues([latest]);
+          if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss,reservation.deduplicationKey,mapped.documentState,validation.code);
           if (sync.status === "error") {
-            logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+            logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
               "El preflight canceló el reintento por política; el estado documental requiere reconciliación.",
-              { deliveryId: validation.deliveryId || "", code: validation.code }, "Sistema");
+              {deliveryId:validation.deliveryId || "",code:validation.code},"Sistema");
           }
-          preflightAllowed = false;
           skippedPolicy++;
+        } else {
+          preflightAllowed = true;
         }
       }
     } finally {
@@ -11264,16 +11286,15 @@ function retryFailedNotificationsQueue(payload) {
     if (!preflightAllowed) continue;
 
     retriedCount++;
-    let emailSent = false;
-    let sendError = "";
+    let emailSent = false, sendError = "";
     try {
       if (typeof MailApp === "undefined" || !MailApp.sendEmail) throw new Error("MAIL_SERVICE_UNAVAILABLE");
       const link = /^https:\/\/[^\s"'<>]+$/i.test(reservation.link) ? reservation.link : "";
       const html = '<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px"><h2>New Generation Christian Academy</h2><h3>' +
-        escapeNotificationHtml_(reservation.title) + '</h3><p>' + escapeNotificationHtml_(reservation.message).replace(/\n/g, "<br>") + '</p>' +
+        escapeNotificationHtml_(reservation.title) + '</h3><p>' + escapeNotificationHtml_(reservation.message).replace(/\n/g,"<br>") + '</p>' +
         (link ? '<p><a href="' + escapeNotificationHtml_(link) + '">Abrir portal institucional</a></p>' : "") +
         '<p style="font-size:12px;color:#6b7280">Aviso automático. La apertura del correo no constituye acuse formal de recepción documental.</p></div>';
-      MailApp.sendEmail({ to: reservation.targetEmail, subject: "[IMA] " + reservation.title, body: reservation.message, htmlBody: html });
+      MailApp.sendEmail({to:reservation.targetEmail,subject:"[IMA] " + reservation.title,body:reservation.message,htmlBody:html});
       emailSent = true;
     } catch (error) {
       sendError = String(error && error.message || error);
@@ -11283,55 +11304,61 @@ function retryFailedNotificationsQueue(payload) {
     try { finalizeLock.waitLock(10000); }
     catch (_) {
       skippedLocked++;
-      logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "MAIL_RETRY_FINALIZE_LOCK_FAILED",
+      logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","MAIL_RETRY_FINALIZE_LOCK_FAILED",
         "El correo se procesó, pero el estado de la cola requiere reconciliación.",
-        { notificationId: reservation.notificationId, emailSent: emailSent }, payload && payload.authRole || "Sistema");
+        {notificationId:reservation.notificationId,emailSent:emailSent,reservationToken:reservation.reservationToken},
+        payload && payload.authRole || "Sistema");
       continue;
     }
     try {
-      const latest = sheet.getRange(reservation.rowNumber, 1, 1, 13).getValues()[0];
+      ensureNotificationRetrySchema_(sheet);
+      const latest = sheet.getRange(reservation.rowNumber,1,1,14).getValues()[0];
       if (String(latest[0] || "") !== reservation.notificationId ||
           String(latest[10] || "") !== "Enviando_Correo" ||
-          String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase()) {
-        logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "MAIL_RETRY_RESERVATION_CHANGED",
+          String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase() ||
+          String(latest[13] || "") !== reservation.reservationToken) {
+        logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","MAIL_RETRY_RESERVATION_CHANGED",
           "La reserva de correo cambió durante el envío; no se sobrescribe el estado actual.",
-          { notificationId: reservation.notificationId }, payload && payload.authRole || "Sistema");
+          {notificationId:reservation.notificationId,reservationToken:reservation.reservationToken},
+          payload && payload.authRole || "Sistema");
         continue;
       }
-      sheet.getRange(reservation.rowNumber, 11).setValue(emailSent ? "Entregado" : "Pendiente_Reintento");
-      sheet.getRange(reservation.rowNumber, 13).setValue(new Date());
+      latest[10] = emailSent ? "Entregado" : "Pendiente_Reintento";
+      latest[12] = new Date();
+      latest[13] = "";
+      sheet.getRange(reservation.rowNumber,1,1,14).setValues([latest]);
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
       if (emailSent) {
         if (reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-          const deliverySync = syncDepartmentalDocumentEmailRetry_(ss, reservation.deduplicationKey, reservation.notificationId);
+          const deliverySync = syncDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.notificationId);
           if (deliverySync.status === "error") {
-            logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+            logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
               "Correo enviado, pero el estado de la bandeja documental requiere reconciliación.",
-              { notificationId: reservation.notificationId, deliveryId: deliverySync.deliveryId || "" }, "Sistema");
+              {notificationId:reservation.notificationId,deliveryId:deliverySync.deliveryId || ""},"Sistema");
           }
         }
         resolvedCount++;
       } else {
-        logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "RETRY_MAIL_SEND_FAILED",
+        logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","RETRY_MAIL_SEND_FAILED",
           "Reintento de correo fallido; la notificación permanece pendiente.",
-          { notificationId: reservation.notificationId, error: sendError }, payload && payload.authRole || "Sistema");
+          {notificationId:reservation.notificationId,error:sendError},payload && payload.authRole || "Sistema");
       }
     } finally {
       finalizeLock.releaseLock();
     }
   }
 
-  logStructuredEvent("USER", "retryFailedNotificationsQueue", "INFO", "NOTIFICATIONS_RETRIED",
+  logStructuredEvent("USER","retryFailedNotificationsQueue","INFO","NOTIFICATIONS_RETRIED",
     "Reintento de notificaciones fallidas completado.",
-    { retriedCount: retriedCount, resolvedCount: resolvedCount, skippedLocked: skippedLocked,
-      skippedPolicy: skippedPolicy, recoveredReservations: recoveredReservations },
+    {retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
+      skippedPolicy:skippedPolicy,recoveredReservations:recoveredReservations},
     payload && payload.authRole || "Sistema");
   return {
-    status: "success", retriedCount: retriedCount, resolvedCount: resolvedCount, skippedLocked: skippedLocked,
-    skippedPolicy: skippedPolicy, recoveredReservations: recoveredReservations,
-    message: "Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
+    status:"success",retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
+    skippedPolicy:skippedPolicy,recoveredReservations:recoveredReservations,
+    message:"Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
   };
 }
-
 function escapeNotificationHtml_(value) {
   return String(value === undefined || value === null ? "" : value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
