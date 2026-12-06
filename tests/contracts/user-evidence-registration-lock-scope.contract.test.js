@@ -144,3 +144,11 @@ test("un fallo al preparar la operación limpia la reserva parcial antes de libe
   assert.match(fn.slice(catchAt, finallyAt), /currentReservation \|\| ""\) === reservationId/);
   assert.match(fn.slice(finallyAt), /reviewLock\.releaseLock\(\)/);
 });
+
+test("la corrección persiste el cambio de versión antes de liberar el lock", () => {
+  const fn = extract("submitRequestEvidenceCorrection_");
+  const writeAt = fn.indexOf("setValues([updatedRow])");
+  const flushAt = fn.indexOf("SpreadsheetApp.flush()", writeAt);
+  const releaseAt = fn.indexOf("lock.releaseLock()", writeAt);
+  assert.ok(writeAt >= 0 && flushAt > writeAt && releaseAt > flushAt);
+});
