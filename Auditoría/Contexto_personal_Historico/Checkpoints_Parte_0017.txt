@@ -1,0 +1,47 @@
+# Checkpoint C4-002-P09 — IMA-ITER-20261206-003
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `8b705046415f366370ee7754121a8a9a90a2cec6`  
+**Commits funcionales:** `2415e8682b6356fc9f11c3ea4b4fecfa35bdfdf9`, `c7117a70eab982a82c8b07165cac96ea88844374`  
+**HEAD documental antes del checkpoint:** `b3c7d8bbda698c7b8639a024c8c4c41a2033e5d3`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Completar el control del envío inicial de correo en la entrega documental, después de la cancelación de reintentos y preflight de reintento de C4-002-P08.
+
+## 2. Hallazgo e implementación
+- `sendMultiChannelNotification` registraba la notificación y ejecutaba MailApp sin una reserva explícita ni revalidación inmediata de estado. Una revocación que cancelara la fila podía ser ignorada por el emisor inicial.
+- Ahora se comprueba consentimiento, dirección y enlace documental bajo ScriptLock antes de registrar la notificación y nuevamente antes de reservar el envío.
+- La fila se marca `Enviando_Correo` con fecha de intento. MailApp permanece fuera del lock.
+- La finalización solo actualiza la fila si coinciden ID, estado reservado y destinatario; un cambio concurrente no se sobrescribe.
+- La respuesta propaga `emailState` a `dispatchDocumentDelivery_`, evitando convertir una cancelación por consentimiento/dirección/enlace en un falso `PENDIENTE_REINTENTO`.
+- El canal de correo falla explícitamente si no existe dirección del destinatario.
+
+## 3. Requisitos → cambios → evidencia
+- Consentimiento y enlace vigentes antes del efecto → validación bajo lock antes de reservar → diff inspeccionado.
+- Revoke cancela fila → emisor comprueba reserva actual antes de MailApp → secuencia manual revisada.
+- MailApp fuera de lock → reserva y finalización en secciones críticas separadas → diff inspeccionado.
+- No sobrescribir estado cancelado → finalización condicional por ID/estado/destinatario → rama MAIL_RESERVATION_CHANGED revisada.
+- Email requerido → dirección vacía rechazada → error DELIVERY_RECIPIENT_EMAIL_REQUIRED revisado.
+
+## 4. Verificación y limitaciones
+- PASS: inspección manual del diff de ambos commits funcionales.
+- PASS: revisión manual de caminos de consentimiento retirado, email cambiado, enlace revocado/expirado, email faltante, fallo MailApp y reserva modificada.
+- BLOCKED: escenarios manuales desplegados con Apps Script/Sheets/MailApp real; esta sesión no tiene Spreadsheet institucional, despliegue ni cuenta autorizada.
+- NOT RUN: suites Node.js/CLI, automatización y GitHub Actions, según NDASC 1.12 §2.3.
+- Límite de proveedor: un correo cuyo envío externo ya comenzó no puede retirarse retroactivamente. La revocación permanece persistida y la finalización no restaura estado activo.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_054.md`.
+- Índice Plan Maestro actualizado para partes 052–054.
+- Commit funcional principal: `2415e8682b6356fc9f11c3ea4b4fecfa35bdfdf9`.
+- Corrección de email vacío: `c7117a70eab982a82c8b07165cac96ea88844374`.
+- Registro de Plan Maestro: `d2ee03d64bff80dc82f9548bc050a1c8c9b7ac76`.
+- Índice Plan Maestro: `b3c7d8bbda698c7b8639a024c8c4c41a2033e5d3`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN; no cerrar. Continúa pendiente la validación beta de efectos externos y la verificación completa de los criterios originales de registro/despacho, idempotencia, carreras y recuperación. La siguiente acción es revisar la coordinación entre la reserva de despacho, el estado del documento emitido y la notificación interna, e implementar cualquier brecha comprobada.
