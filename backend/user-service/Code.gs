@@ -5949,45 +5949,68 @@ function resetPassword(payload) {
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto en actualización de perfil de usuario
 function updateUserProfile(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  if (callerRole === "NO_ACCESS") {
-    throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
-  }
-  let targetUserId = payload.userId;
+  const auth = getVerifiedUserActionContext_(payload, "updateUserProfile");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request, callerRole = auth.role, callerId = auth.userId;
+  const { nombre, email, telefono, numeroLista, password, currentPassword } = request;
+  if (!callerId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
 
-  if ((callerRole === "Estudiante" || callerRole === "Alumno" || callerRole === "Padre" || callerRole === "Tutor") && payload._verifiedUserId) {
-    targetUserId = payload._verifiedUserId;
-  }
-  if (!targetUserId) targetUserId = payload._verifiedUserId;
+  const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  const selfOnlyRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
+  let targetUserId = String(request.userId || callerId).trim();
+  if (selfOnlyRoles.indexOf(normalizedRole) !== -1) targetUserId = callerId;
+  if (!targetUserId) throw new Error("USER_ID_REQUIRED");
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getSheetOrThrow(ss, "Usuarios");
-  const data = sheet.getDataRange().getValues();
-  const idx = data.findIndex(r => String(r[0]).trim() === String(targetUserId).trim());
-  if (idx === -1) throw new Error("No encontrado.");
-  const userRow = [...data[idx]];
-  if (password) {
-    const currBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, currentPassword);
-    const currArr = Array.from ? Array.from(currBytes) : [].slice.call(currBytes);
-    const ch = currArr.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
-    if (userRow[5] !== ch) throw new Error("Actual incorrecta.");
-    const newBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
-    const newArr = Array.from ? Array.from(newBytes) : [].slice.call(newBytes);
-    userRow[5] = newArr.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
+  if (targetUserId !== callerId) {
+    const scope = getUserContextScope(request);
+    const directory = getDepartmentScopedUserIds_(request, ss, scope);
+    if (!directory || directory.authorized !== true || !directory.userIds || directory.userIds[targetUserId] !== true) {
+      throw new Error("RESOURCE_SCOPE_DENIED");
+    }
+    if (password) throw new Error("PASSWORD_CHANGE_SELF_ONLY");
   }
-  if (nombre) userRow[1] = nombre.trim();
-  if (email) userRow[4] = email.toLowerCase().trim();
-  if (telefono !== undefined) userRow[7] = String(telefono).trim();
-  if (numeroLista !== undefined) userRow[8] = String(numeroLista).trim();
-  const oldValues = { nombre: data[idx][1], email: data[idx][4], telefono: data[idx][7], numeroLista: data[idx][8] };
-  sheet.getRange(idx + 1, 1, 1, userRow.length).setValues([userRow]);
-  const newValues = { nombre: userRow[1], email: userRow[4], telefono: userRow[7], numeroLista: userRow[8] };
+  if (password && !String(currentPassword || "")) throw new Error("CURRENT_PASSWORD_REQUIRED");
 
-  recordEntityChangeLog("Usuario", targetUserId, oldValues, newValues, "PROFILE_UPDATED", payload && payload._verifiedUserId);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("PROFILE_UPDATE_LOCK_TIMEOUT");
+  let oldValues = null, newValues = null;
+  try {
+    const sheet = getSheetOrThrow(ss, "Usuarios");
+    const data = sheet.getDataRange().getValues();
+    const matches = [];
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === targetUserId) matches.push(i);
+    }
+    if (matches.length !== 1) throw new Error(matches.length ? "USER_ACCOUNT_AMBIGUOUS" : "USER_NOT_FOUND");
+    const idx = matches[0], userRow = data[idx].slice();
+    if (password) {
+      const currBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, currentPassword);
+      const currArr = Array.from ? Array.from(currBytes) : [].slice.call(currBytes);
+      const currentHash = currArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
+      if (userRow[5] !== currentHash) throw new Error("CURRENT_PASSWORD_INVALID");
+      const newBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
+      const newArr = Array.from ? Array.from(newBytes) : [].slice.call(newBytes);
+      userRow[5] = newArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
+    }
+    if (nombre) userRow[1] = String(nombre).trim();
+    if (email) {
+      const normalizedEmail = String(email).toLowerCase().trim();
+      const duplicateEmail = data.some((row, index) => index !== idx && String(row[4] || "").toLowerCase().trim() === normalizedEmail);
+      if (duplicateEmail) throw new Error("EMAIL_ALREADY_IN_USE");
+      userRow[4] = normalizedEmail;
+    }
+    if (telefono !== undefined) userRow[7] = String(telefono).trim();
+    if (numeroLista !== undefined) userRow[8] = String(numeroLista).trim();
+    oldValues = { nombre: data[idx][1], email: data[idx][4], telefono: data[idx][7], numeroLista: data[idx][8] };
+    newValues = { nombre: userRow[1], email: userRow[4], telefono: userRow[7], numeroLista: userRow[8] };
+    sheet.getRange(idx + 1, 1, 1, userRow.length).setValues([userRow]);
+  } finally {
+    lock.releaseLock();
+  }
 
-  // Purga inmediata de caché tras actualización de datos de usuario
+  recordEntityChangeLog("Usuario", targetUserId, oldValues, newValues, "PROFILE_UPDATED", callerId);
   invalidateUserRoleCache(targetUserId);
-
   return { status: "success", message: "Perfil actualizado." };
 }
 
