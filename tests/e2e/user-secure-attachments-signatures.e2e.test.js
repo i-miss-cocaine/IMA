@@ -303,8 +303,8 @@ test("USER doPost crea solicitud de firma avanzada privada con una identidad y p
   assert.equal(h.state.identityCalls, 2, "identity is revalidated before Drive and before final write");
   assert.equal(h.state.permissionCalls, 2, "permission is revalidated in both lock phases");
   assert.equal(h.state.ownershipCalls, 2);
-  assert.equal(h.state.driveReads, 1);
-  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.driveReads, 2, "two byte checks remain outside ScriptLock");
+  assert.equal(h.state.blobReads, 2);
   assert.equal(h.state.lockAttempts, 2);
   assert.equal(h.state.lockReleases, 2);
   assert.equal(h.sheets.TransaccionesFirmaAvanzada.rows().length, 2);
