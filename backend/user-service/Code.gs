@@ -8050,26 +8050,70 @@ function enqueueDriveRecovery_(service, operation, resourceType, resource, failu
   }
 }
 function getOrCreatePrivateAttachmentFolder_(folderName) {
+  const normalizedName = String(folderName || "").trim();
+  if (!normalizedName) throw new Error("ATTACHMENT_FOLDER_NAME_REQUIRED");
+  const propertyKey = "IMA_PRIVATE_ATTACHMENT_FOLDER_ID_" + computeDocumentSHA256(normalizedName).slice(0,16);
+  const properties = PropertiesService.getScriptProperties();
+  const cachedId = String(properties.getProperty(propertyKey) || "").trim();
+  let staleCachedId = "";
+  if (cachedId) {
+    try {
+      const cachedFolder = DriveApp.getFolderById(cachedId);
+      if (!cachedFolder || cachedFolder.isTrashed()) {
+        staleCachedId = cachedId;
+      } else {
+        if (String(cachedFolder.getName() || "") !== normalizedName) throw new Error("ATTACHMENT_FOLDER_ID_INVALID");
+        if (cachedFolder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("ATTACHMENT_FOLDER_NOT_PRIVATE");
+        return cachedFolder;
+      }
+    } catch (error) {
+      if (error && (error.message === "ATTACHMENT_FOLDER_NOT_PRIVATE" || error.message === "ATTACHMENT_FOLDER_ID_INVALID")) throw error;
+      staleCachedId = cachedId;
+    }
+  }
+
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error("ATTACHMENT_FOLDER_LOCK_TIMEOUT");
+  let resolvedId = "", createdFolder = null;
   try {
-    const root = DriveApp.getRootFolder();
-    const folders = root.getFoldersByName(folderName);
-    const exists = folders.hasNext();
-    const folder = exists ? folders.next() : root.createFolder(folderName);
-    if (exists) {
-      if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("ATTACHMENT_FOLDER_NOT_PRIVATE");
+    const latestId = String(properties.getProperty(propertyKey) || "").trim();
+    if (latestId && latestId !== staleCachedId) {
+      resolvedId = latestId;
     } else {
-      try {
-        folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+      if (latestId && latestId === staleCachedId) properties.deleteProperty(propertyKey);
+      const root = DriveApp.getRootFolder();
+      const folders = root.getFoldersByName(normalizedName);
+      const exists = folders.hasNext();
+      const folder = exists ? folders.next() : root.createFolder(normalizedName);
+      if (exists) {
+        if (folder.isTrashed && folder.isTrashed()) throw new Error("ATTACHMENT_FOLDER_UNAVAILABLE");
         if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("ATTACHMENT_FOLDER_NOT_PRIVATE");
-      } catch (error) {
-        try { folder.setTrashed(true); } catch (cleanupError) { enqueueDriveRecovery_("USER","getOrCreatePrivateAttachmentFolder_","FOLDER",folder,cleanupError); }
-        throw new Error("ATTACHMENT_FOLDER_PRIVATE_SETUP_FAILED");
+      } else {
+        try {
+          folder.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+          if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("ATTACHMENT_FOLDER_NOT_PRIVATE");
+        } catch (error) {
+          try { folder.setTrashed(true); } catch (cleanupError) { enqueueDriveRecovery_("USER","getOrCreatePrivateAttachmentFolder_","FOLDER",folder,cleanupError); }
+          throw new Error("ATTACHMENT_FOLDER_PRIVATE_SETUP_FAILED");
+        }
       }
+      resolvedId = String(folder.getId() || "").trim();
+      if (!resolvedId) throw new Error("ATTACHMENT_FOLDER_ID_MISSING");
+      properties.setProperty(propertyKey, resolvedId);
+      createdFolder = folder;
     }
-    return folder;
-  } finally { lock.releaseLock(); }
+  } finally {
+    lock.releaseLock();
+  }
+  if (createdFolder) return createdFolder;
+
+  let resolvedFolder;
+  try { resolvedFolder = DriveApp.getFolderById(resolvedId); }
+  catch (_) { throw new Error("ATTACHMENT_FOLDER_UNAVAILABLE"); }
+  if (!resolvedFolder || (resolvedFolder.isTrashed && resolvedFolder.isTrashed()) ||
+      String(resolvedFolder.getName() || "") !== normalizedName) throw new Error("ATTACHMENT_FOLDER_UNAVAILABLE");
+  if (resolvedFolder.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("ATTACHMENT_FOLDER_NOT_PRIVATE");
+  return resolvedFolder;
 }
 
 function rollbackPrivateAttachment_(file, operation) {
