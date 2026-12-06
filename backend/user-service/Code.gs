@@ -12212,6 +12212,7 @@ function reviewAbsenceJustification(payload) {
   if (!solicitudId || !p.nuevoEstado) return { status: "error", code: "INVALID_PAYLOAD" };
 
   var reviewLock = LockService.getScriptLock(), operation = null;
+  var reservationId = "", reservationRowIndex = -1, reservationSheet = null, reservationMap = null;
   try { reviewLock.waitLock(10000); }
   catch (_) { return { status: "error", code: "ABSENCE_REVIEW_LOCK_TIMEOUT", retryable: true }; }
   try {
@@ -12225,6 +12226,7 @@ function reviewAbsenceJustification(payload) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     var map = ensureUserAbsenceRequestSchema_(sheet);
+    reservationSheet = sheet; reservationMap = map;
     if (map.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED" };
     var rows = sheet.getDataRange().getValues(), rowIndex = -1;
     for (var i = 1; i < rows.length; i++) {
@@ -12238,6 +12240,7 @@ function reviewAbsenceJustification(payload) {
       return { status: "error", code: "RESOURCE_NOT_FOUND" };
     }
     var row = rows[rowIndex];
+    reservationRowIndex = rowIndex;
     var currentReservationId = String(row[map.DecisionReservationID] || "").trim();
     if (currentReservationId) {
       var currentReservationAt = Date.parse(String(row[map.DecisionReservationAt] || ""));
@@ -12276,7 +12279,7 @@ function reviewAbsenceJustification(payload) {
     var hasParentAttachment = !!String(row[map.AdjuntoUrl] || "").trim();
     var requestFingerprint = getAbsenceReviewRequestFingerprint_(row, map);
     var evidenceFingerprint = getEvidenceRecordSetFingerprint_(evidenceRecords);
-    var reservationId = "ARV-" + Utilities.getUuid();
+    reservationId = "ARV-" + Utilities.getUuid();
     var reservedAt = new Date().toISOString();
     var reservationColumn = assertAbsenceReviewReservationSchema_(map);
     sheet.getRange(rowIndex + 1, reservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
@@ -12312,6 +12315,17 @@ function reviewAbsenceJustification(payload) {
       createPayload: createPayload, request: p, nuevoEstado: String(p.nuevoEstado).trim()
     };
   } catch (error) {
+    if (reservationId && reservationRowIndex >= 1 && reservationSheet && reservationMap) {
+      try {
+        var failedReservationColumn = assertAbsenceReviewReservationSchema_(reservationMap);
+        var currentReservation = reservationSheet.getRange(reservationRowIndex + 1, failedReservationColumn + 1).getValue();
+        if (String(currentReservation || "") === reservationId) {
+          reservationSheet.getRange(reservationRowIndex + 1, failedReservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+            .setValues([[ "", "", "", "" ]]);
+          if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+        }
+      } catch (_) {}
+    }
     return { status: "error", code: error.message || "ABSENCE_REVIEW_RESERVATION_FAILED" };
   } finally {
     reviewLock.releaseLock();
