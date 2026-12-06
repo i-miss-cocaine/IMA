@@ -7368,7 +7368,10 @@ function getFamilyConsolidatedSummary(payload) {
     if (!directory || directory.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
   }
   const studentsRes = getGuardianStudents(Object.assign({}, request, { userIdResponsable: uid, userId: uid }));
-  const linkedStudents = studentsRes && Array.isArray(studentsRes.data) ? studentsRes.data : [];
+  if (!studentsRes || studentsRes.status !== "success" || !Array.isArray(studentsRes.data)) {
+    return { status: "error", code: studentsRes && studentsRes.code || "FAMILY_RELATIONSHIP_UNVERIFIED" };
+  }
+  const linkedStudents = studentsRes.data;
   const students = isGuardian ? linkedStudents : linkedStudents.filter(student =>
     student && directory.userIds[String(student.studentUserId || student.userId || "").trim()] === true
   );
