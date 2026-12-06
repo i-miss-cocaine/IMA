@@ -11726,7 +11726,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     return { status: "error", code: uploadError.message || "EVIDENCE_ATTACHMENT_INVALID" };
   }
 
-  var lock = LockService.getScriptLock(), newRecords = [], priorRecords = [], committed = false, failureCode = "";
+  var lock = LockService.getScriptLock(), newRecords = [], priorRecords = [], failureCode = "";
   try { lock.waitLock(10000); }
   catch (_) {
     attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitRequestEvidenceCorrection-lock"); });
@@ -11777,7 +11777,6 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     updatedRow[currentMap.FechaResolucion] = "";
     if (currentMap.UltimoError !== undefined) updatedRow[currentMap.UltimoError] = "";
     currentSheet.getRange(currentRequest.index + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
-    committed = true;
     return { status: "success", solicitudId: solicitudId, evidenciaIds: currentEvidence.map(function(item) { return String(item.EvidenciaID); }),
       versiones: currentEvidence.map(function(item) { return { evidenciaId: String(item.EvidenciaID), grupoId: String(item.EvidenciaGrupoID), version: Number(item.VersionNumero) }; }),
       message: "Evidencia subsanada registrada como nueva versión; las versiones anteriores se conservan para auditoría." };

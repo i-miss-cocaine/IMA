@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/
 function extract(name) {
   const start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "Falta " + name);
-  const next = /\\nfunction [A-Za-z0-9_$]+\\s*\\(/g;
+  const next = /\nfunction [A-Za-z0-9_$]+\\s*\\(/g;
   next.lastIndex = start + 10;
   const match = next.exec(source);
   return source.slice(start, match ? match.index : source.length);
@@ -30,4 +30,22 @@ test("registerDocumentEvidence_ exige metadatos verificados y no consulta Drive 
   assert.match(register, /requestMatches\[0\]\[requestMap\.Estado\]/);
   assert.doesNotMatch(register, /DriveApp|\.getBlob\s*\(|\.getSharingAccess\s*\(|\.isTrashed\s*\(/);
   assert.match(register, /sheet\.appendRow\(row\)/);
+});
+
+test("la compensación Drive de corrección de evidencias ocurre después de liberar ScriptLock", () => {
+  const fn = extract("submitRequestEvidenceCorrection_");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+});
+
+test("la compensación Drive de subsanación de formularios ocurre después de liberar ScriptLock", () => {
+  const fn = extract("submitFormCorrectionRevision");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
 });
