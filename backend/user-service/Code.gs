@@ -7169,19 +7169,26 @@ function updateFamilyLinkPermissions(payload) {
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Verificación estricta de vínculo tutores-estudiantes en RelacionesFamiliares
 function getGuardianStudents(payload) {
   const request = payload && typeof payload === "object" ? payload : {};
-  let claims = null;
-  try { claims = getVerifiedRequestSessionClaims_(request); } catch (_) { claims = null; }
-  const claimedUserId = String(claims && claims.userId || "").trim();
+  // Never trust client-supplied internal identity markers on this directly callable handler.
+  const authRequest = Object.assign({}, request);
+  [
+    "__identityVerified", "__imaRouteAuthorizedAction", "_verifiedUserId", "_verifiedRole",
+    "_verifiedMembershipId", "_verifiedInstitutionId", "_verifiedSessionId", "_verifiedClaims",
+    "_delegatedFrom", "_delegationId", "_executorUserId"
+  ].forEach(function(key) { delete authRequest[key]; });
+  const callerRole = String(getUserVerifiedRole(authRequest) || "").trim();
+  const actorId = String(authRequest._verifiedUserId || "").trim();
   const suppliedUserId = String(request._verifiedUserId || "").trim();
-  if (claimedUserId && suppliedUserId && claimedUserId !== suppliedUserId) {
+  const suppliedRole = String(request._verifiedRole || "").trim();
+  if (!actorId || !callerRole || callerRole === "NO_ACCESS" ||
+      (suppliedUserId && suppliedUserId !== actorId) ||
+      (suppliedRole && suppliedRole !== callerRole)) {
     return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
   }
-  const actorId = claimedUserId || suppliedUserId;
-  const callerRole = String(claims && claims.role || getUserVerifiedRole(request) || "").trim();
-  if (!actorId || !callerRole || callerRole === "NO_ACCESS") {
-    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const permission = validateRolePermission("getGuardianStudents", authRequest);
+  if (!permission || permission.authorized !== true) {
+    return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   }
-  const authRequest = Object.assign({}, request, { _verifiedUserId: actorId, _verifiedRole: callerRole });
   const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
@@ -7190,10 +7197,9 @@ function getGuardianStudents(payload) {
     return { status: "error", code: "ROLE_NOT_ALLOWED", data: [] };
   }
 
-  let uid = request.userIdResponsable || request.userId;
+  let uid = String(request.userIdResponsable || request.userId || actorId).trim();
   if (isGuardian) uid = actorId;
-  if (!uid) uid = actorId;
-  if (!uid) throw new Error("userIdResponsable es requerido.");
+  if (!uid) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let staffScope = null;
@@ -7252,9 +7258,12 @@ function getGuardianStudents(payload) {
     ["VERIFICADA", "ACTIVA", "APROBADA"].indexOf(String(r[4] || "").trim().toUpperCase()) !== -1 &&
     isCurrentGuardianRelation(r));
   const relationIdCounts = Object.create(null), studentExpedienteCounts = Object.create(null);
-  activePrimaryRows.forEach(r => {
-    const relationId = String(r[0] || "").trim(), expedienteId = String(r[1] || "").trim();
+  relData.slice(1).forEach(r => {
+    const relationId = String(r[0] || "").trim();
     if (relationId) relationIdCounts[relationId] = (relationIdCounts[relationId] || 0) + 1;
+  });
+  activePrimaryRows.forEach(r => {
+    const expedienteId = String(r[1] || "").trim();
     if (expedienteId) studentExpedienteCounts[expedienteId] = (studentExpedienteCounts[expedienteId] || 0) + 1;
   });
   let verifiedStudents = [];
