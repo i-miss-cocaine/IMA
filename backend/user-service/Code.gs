@@ -14198,7 +14198,7 @@ function getInstitutionalAnnouncements(payload) {
   if (authenticated && !isDeveloper) {
     try {
       scope = getUserContextScope(p) || scope;
-      if (!scope || scope.status !== "success" || scope.authorized !== true ||
+      if (!tenantContext.authorized || !scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.userId || "").trim() !== actorId ||
           String(scope.institutionId || "").trim() !== institutionId) {
         scope = { status: "error", authorized: false, institutionWide: false, departmentIds: [] };
@@ -14311,7 +14311,7 @@ function createInstitutionalAnnouncement(payload) {
   try { scope = getInstitutionalDepartmentScope_(p, role); }
   catch (ignore) { scope = null; }
   if (!scope || scope.status !== "success" || scope.institutionWide !== true ||
-      String(scope.institutionId || "").trim() !== tenant.institutionId) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+      String(scope.institutionId || tenant.institutionId).trim() !== tenant.institutionId) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
   var title = String(p.titulo || "").trim();
   var content = String(p.contenido || "").trim();
   if (!title || !content) return { status:"error", code:"ANNOUNCEMENT_CONTENT_REQUIRED" };
@@ -14345,7 +14345,8 @@ function createInstitutionalAnnouncement(payload) {
       if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
     }
     var scopeAfter = getInstitutionalDepartmentScope_(p, roleAfter);
-    if (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+    if (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true ||
+        String(scopeAfter.institutionId || tenant.institutionId).trim() !== tenant.institutionId) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
     var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = getOrCreateSheet(spreadsheet, "ComunicadosInstitucionales");
     var tenantColumnIndex = getInstitutionalAnnouncementTenantColumnIndex_(sheet, true);
@@ -14435,7 +14436,8 @@ function submitAnnouncementReceiptConfirmation(payload) {
     }
     var scopeAfter = null;
     try { scopeAfter = getInstitutionalDepartmentScope_(p, roleAfter); } catch (ignore) {}
-    if (!isSelf && (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true)) {
+    if (!isSelf && (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true ||
+        String(scopeAfter.institutionId || tenant.institutionId).trim() !== tenant.institutionId)) {
       return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
     }
     var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -14533,7 +14535,8 @@ function getAnnouncementReadReport(payload) {
   var scope;
   try { scope = getInstitutionalDepartmentScope_(p, role); }
   catch (ignore) { scope = null; }
-  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true ||
+      String(scope.institutionId || tenant.institutionId).trim() !== tenant.institutionId) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
   var comunicadoId = String(p.comunicadoId || "").trim();
   if (!comunicadoId) return { status:"error", code:"ANNOUNCEMENT_REFERENCE_REQUIRED" };
   try {
