@@ -11422,6 +11422,7 @@ function getStudentAbsenceJustifications(payload) {
   const callerRole = auth.role;
   const actorId = auth.userId;
   let { estudianteId, userId } = request;
+  const requestedStudentId = String(estudianteId || "").trim();
   const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (["ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) {
     userId = actorId;
@@ -11434,7 +11435,10 @@ function getStudentAbsenceJustifications(payload) {
 
   const res = getAdministrativeRequests(Object.assign({}, request, { userId: userId, estudianteId: estudianteId }));
   if (!res || res.status !== "success") return res || { status: "error", code: "ABSENCE_JUSTIFICATION_READ_FAILED" };
-  const justs = (res.data || []).filter(row => row.tipoTramite === "Justificación de Ausencia");
+  const justs = (res.data || []).filter(row =>
+    row.tipoTramite === "Justificación de Ausencia" &&
+    (!requestedStudentId || String(row.estudianteId || "").trim() === requestedStudentId)
+  );
   return { status: "success", justificantes: justs };
 }
 
