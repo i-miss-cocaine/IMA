@@ -7348,22 +7348,30 @@ function getGuardianApplicants(payload) {
 // [TAREA-F5-018] [Fase 5: Portal de Familias] - Resumen Consolidado Familiar y Experiencia Multiestudiante
 // Consolida las métricas académicas y financieras de todos los hijos vinculados al tutor, evaluando los permisos individuales por relación (PermisoFinanciero) y desglosando estados de solvencia.
 function getFamilyConsolidatedSummary(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  if (callerRole === "NO_ACCESS") {
-    throw new Error("Acceso denegado: Credenciales de sesión inválidas o expiradas.");
+  const request = payload || {};
+  const callerRole = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!actorId || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(callerRole, "getFamilyConsolidatedSummary") !== true) {
+    return { status: "error", code: "FAMILY_SUMMARY_PERMISSION_DENIED" };
   }
-  let uid = payload.userIdResponsable || payload.userId;
-
-  if ((callerRole === "Padre" || callerRole === "Tutor" || callerRole === "Responsable") && payload._verifiedUserId) {
-    uid = payload._verifiedUserId;
-  }
-  if (!uid) uid = payload._verifiedUserId;
-  if (!uid) throw new Error("userIdResponsable es requerido.");
-
-  const studentsRes = getGuardianStudents({ userIdResponsable: uid, sessionToken: payload && (payload.sessionToken || payload.authToken || payload.token) });
-  const students = (studentsRes && studentsRes.data) ? studentsRes.data : [];
+  const guardianRoles = ["Padre", "Tutor", "Responsable"];
+  const isGuardian = guardianRoles.indexOf(callerRole) !== -1;
+  const uid = isGuardian ? actorId : String(request.userIdResponsable || request.userId || actorId).trim();
+  if (!uid) return { status: "error", code: "GUARDIAN_USER_REQUIRED" };
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let directory = null;
+  if (!isGuardian) {
+    const scope = getUserContextScope(request);
+    directory = getDepartmentScopedUserIds_(request, ss, scope);
+    if (!directory || directory.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
+  }
+  const studentsRes = getGuardianStudents(Object.assign({}, request, { userIdResponsable: uid, userId: uid }));
+  const linkedStudents = studentsRes && Array.isArray(studentsRes.data) ? studentsRes.data : [];
+  const students = isGuardian ? linkedStudents : linkedStudents.filter(student =>
+    student && directory.userIds[String(student.studentUserId || student.userId || "").trim()] === true
+  );
 
   // Cargos y pagos
   const compSheet = getOrCreateSheet(ss, "ComprobantesPago");
