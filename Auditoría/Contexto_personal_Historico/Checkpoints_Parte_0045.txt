@@ -1,0 +1,57 @@
+# Checkpoint C4-002-P37 — IMA-ITER-20261206-032
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD funcional registrado en P36:** `509ff35e239f9a4a9d7493c692a33c07dbbda720`  
+**Commits posteriores reconciliados:**  
+- `958a07df9b248fe2ba24f3fdd6c0edb0f45f8725` — tenant-scope de agregados QuizPro.
+- `17027d61e39399ca2b9f59a0699ecdfbccf74a4b` — revalidación de sesión en merge guest.
+- `eb57ec1dd2c472d77a1da134455dac21168b9cc7` — revalidación de tenant/actor en merge guest.
+- `710eabb9876d21afb0ec2a276f4586cfde0ea058` — alineación de scopes de configuración.
+- `9c24782964b616dc8db22eab7d49389aca7a6927`, `83632349a03ec349c54413a66c658d7a9a9619d8` — reconciliación documental de P34.
+- `31bb9ad482d65352fadeea0379d4773ca4ce499a` — registro de P36.
+**HEAD antes de registrar P37:** `eb57ec1dd2c472d77a1da134455dac21168b9cc7`  
+**Rama base verificada:** `44d9891132332e692dbe2ba8602b41f50a508a59`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Aislar las métricas de calibración de QuizPro por institución y cerrar la revalidación de tenant en la fusión de historial invitado, preservando el contrato y las columnas históricas.
+
+## 2. Hallazgos
+- Los agregados por `questionId` no distinguían institución y podían mezclar promedios de tiempo de respuesta entre tenants.
+- La hoja `QuizProAnalytics` no tenía columna `InstitutionID`, por lo que los registros legacy no se podían atribuir de forma segura a un tenant para estadísticas globales.
+- `mergeGuestData` revalidaba sesión dentro del lock, pero debía comprobar también que el tenant del expediente no hubiera cambiado desde la validación inicial.
+
+## 3. Implementación
+- `QuizProAnalytics` agrega `InstitutionID` al final, conservando las columnas 0–20.
+- `ensureQuizProAnalyticsTenantSchema_` migra bajo lock el esquema legacy de 21 columnas a 22, valida el orden esperado y falla cerrado ante discrepancias.
+- `recordAnalytics` revalida identidad/rol bajo lock, comprueba tenant configurado y limita agregados globales y personales a filas de la institución actual.
+- `getGameStats` limita el detalle de analytics a `studentUserId + InstitutionID`.
+- `mergeGuestData` revalida sesión/rol bajo lock, compara tenant inicial, tenant actual y tenant configurado, verifica que el expediente resuelto corresponde al actor y persiste `InstitutionID`.
+- Los identificadores de analytics de invitado usan UUID.
+
+## 4. Revisión técnica
+- Aislamiento: las estadísticas de pregunta se agregan solo dentro de la misma institución; las filas legacy sin tenant no alimentan agregados globales.
+- Ownership: la escritura invitada sigue limitada al propio actor y a su expediente estudiantil único.
+- Concurrencia: el esquema se migra bajo lock y el merge revalida sesión/tenant en el bloque crítico.
+- Compatibilidad: las columnas históricas 0–20 no cambian; la columna de tenant se agrega al final.
+- No se declara verificación funcional de datos legacy; requiere beta.
+
+## 5. Verificación y límites
+- PASS estático: revisión del diff, índices de columnas, filtros por tenant y persistencia de `InstitutionID`.
+- PASS estático: revisión de revalidación de sesión/rol/tenant bajo lock en `recordAnalytics` y `mergeGuestData`.
+- BLOCKED: beta manual con dos instituciones que usan el mismo questionId, migración 21→22, datos legacy, cambio de tenant durante lock y escrituras concurrentes; no hay entorno Apps Script/Sheets disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 6. Archivos y commits
+- `backend/user-service/Code.gs`.
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_076.md`.
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`.
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0045.txt`.
+- `Auditoría/INDICE_CHECKPOINTS.md`.
+
+## 7. Siguiente tarea elegible
+Continuar la auditoría de agregados y tablas de aprendizaje que todavía no persisten `InstitutionID`, especialmente `Logros`, `LearningProfile` y `GameLeaderboards`, y revisar rutas alternativas de lectura. TASK-153 permanece EN EJECUCIÓN.
