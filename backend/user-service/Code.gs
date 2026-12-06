@@ -17650,32 +17650,22 @@ function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
     }
     request = authAfter.request;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    if (solicitudId) {
-      var requestSheet = ss.getSheetByName("SolicitudesTramites");
-      if (!requestSheet) return { status: "error", code: "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
-      var requestRows = requestSheet.getDataRange().getValues();
-      var matches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
-      if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
-      var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, matches[0], "READ");
-      if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", cadenaValida: false, inconsistencias: [] };
-      var permission = assertUserDocumentOperationPermission_(request, "READ_HISTORY", {
-        legacyAction: "verifyWorkflowDecisionAuditChain", spreadsheet: ss, documentId: solicitudId,
-        category: String(matches[0][3] || "TRAMITE"), sensitivity: String(matches[0][11] || "*"),
-        departmentId: String(scope.departmentId || scope.resourceDepartmentId || "*"),
-        relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
-      });
-      if (!permission || permission.authorized !== true) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", cadenaValida: false, inconsistencias: [] };
-    } else {
-      if (["Administrador", "Director"].indexOf(callerRole) === -1) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", cadenaValida: false, inconsistencias: [] };
-      var institutionId = String(getIdentityInstitutionId_() || "").trim();
-      var tenantScope = getInstitutionalDepartmentScope_(request, callerRole);
-      if (!institutionId || !tenantScope || tenantScope.status !== "success" || tenantScope.institutionWide !== true ||
-          (tenantScope.institutionId && String(tenantScope.institutionId).trim() !== institutionId)) {
-        return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", cadenaValida: false, inconsistencias: [] };
-      }
-    }
+    if (!solicitudId) return { status:"error", code:"SOLICITUD_ID_REQUIRED", cadenaValida:false, inconsistencias:[] };
+    var requestSheet = ss.getSheetByName("SolicitudesTramites");
+    if (!requestSheet) return { status: "error", code: "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
+    var requestRows = requestSheet.getDataRange().getValues();
+    var matches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
+    if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
+    var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, matches[0], "READ");
+    if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", cadenaValida: false, inconsistencias: [] };
+    var permission = assertUserDocumentOperationPermission_(request, "READ_HISTORY", {
+      legacyAction: "verifyWorkflowDecisionAuditChain", spreadsheet: ss, documentId: solicitudId,
+      category: String(matches[0][3] || "TRAMITE"), sensitivity: String(matches[0][11] || "*"),
+      departmentId: String(scope.departmentId || scope.resourceDepartmentId || "*"),
+      relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
+    });
+    if (!permission || permission.authorized !== true) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", cadenaValida: false, inconsistencias: [] };
     var result = _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, _verifiedUserId: callerId }, true);
-    if (!solicitudId) return result;
     return {
       status: result.status,
       cadenaValida: result.cadenaValida,
