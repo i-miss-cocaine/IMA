@@ -1,0 +1,43 @@
+# Checkpoint C4-002-P25 — IMA-ITER-20261206-019
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `c4fa544fd1fa33a9ebcf3ba866cd51a6dfa4b7df`  
+**Commits funcionales:** `7308d124881ace60cc1e76212c75b78180513c95`, `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe`, `c6848abab16a9e0a4cf4d056ea2588e213ddf5bd`, `8424b5f63f6b22d46589e241f7ca6656168a2c9a`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Completar separación de ownership estudiantil/laboral, unicidad de cuenta y revisión de todos los consumidores de `getDepartmentScopedUserIds_`.
+
+## 2. Hallazgos e implementación
+- `getDepartmentScopedUserIds_` devuelve mapas separados `userIds`, `studentUserIds` y `employeeUserIds`; los consumidores académicos usan el mapa estudiantil y los directorios mixtos conservan la unión.
+- `getStudents` y `getStudentsByGradoSeccion` exigen estado de cuenta activo; `getGlobalTop` filtra logs por estudiantes con cuenta activa.
+- El helper exige que cada UID exista exactamente una vez en `Usuarios`; si la hoja no existe, falla cerrado.
+- `getSaceStudentIdentityDirectory_` también usa `studentUserIds`, no el mapa mixto.
+- Consumidores revisados: getStudents, getStudentsByGradoSeccion, getUserInfo, getGlobalTop, getAuthorizedUserStudentIds_, getFamilyConsolidatedSummary, createUserNotification, searchGlobalOmnibox, sendInstitutionalMessage y getSaceStudentIdentityDirectory_. Los consumidores mixtos mantienen userIds; los académicos usan studentUserIds.
+- Se restauraron en la rama de trabajo las partes de Plan Maestro 058, 059, 062, 063, 064, 067, 068 y 069; el índice contiene las partes 058–069 y el índice de checkpoints conserva diez entradas recientes.
+
+## 3. Requisitos → cambio → evidencia
+- Ownership por tipo → `7308d124881ace60cc1e76212c75b78180513c95`.
+- Cuenta activa → `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe`.
+- UID único en Usuarios → `c6848abab16a9e0a4cf4d056ea2588e213ddf5bd`.
+- SACE usa mapa estudiantil → `8424b5f63f6b22d46589e241f7ca6656168a2c9a`.
+- Plan Maestro partes 058–069 indexadas; P25 registra esta continuidad.
+
+## 4. Corrección de destino de documentación
+Durante esta sesión, algunas llamadas de creación de archivos omitieron el argumento explícito de rama y se dirigieron al branch predeterminado `main`. Se detectó al comprobar el árbol Git:
+- Se eliminaron de `main` los nueve archivos Plan Maestro creados allí por error, con commits de eliminación; el árbol de `main` ya no contiene esos archivos.
+- Se recrearon los ocho archivos que faltaban en `NG_beta_0.0.0.1_work` y se actualizó el parte 069 en esa rama.
+- La rama base `NG_beta_0.0.0.1` no recibió cambios y conserva HEAD `44d9891132332e692dbe2ba8602b41f50a508a59`.
+- Regla operativa a partir de este checkpoint: todas las operaciones GitHub create/update/delete deben especificar explícitamente `branch="NG_beta_0.0.0.1_work"`; nunca depender del branch predeterminado.
+
+## 5. Verificación y límites
+- Revisión manual de diffs y consumidores: realizada; no equivale a PASS funcional.
+- BLOCKED: pruebas manuales beta con UID cruzado laboral/estudiantil, duplicidad de cuentas y estados inactivos no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Verificación Git: base sin cambios; árbol main sin los nueve archivos accidentales; partes 058–069 presentes en work; diez checkpoints indexados.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Criterios 3 y 6 continúan pendientes de validación manual beta y cotejo final de otros listados/lectores. Siguiente acción: continuar con los demás endpoints USER que consumen directorio o expediente y después realizar cotejo final por router. No cerrar TASK-153.
