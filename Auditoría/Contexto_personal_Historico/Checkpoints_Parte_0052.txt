@@ -1,0 +1,47 @@
+# Checkpoint C4-002-P44 — IMA-ITER-20261206-040
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD funcional verificado:** 25289ecb756147aa16a5475d2f4fb936a7d09aca  
+**HEAD de entrada:** 07de40bb430ffd26a3e3e70d52b2e0e61f95541f  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN; beta pendiente.
+
+## 1. Alcance
+Serializar las migraciones de esquema ejecutadas desde las rutas de lectura de solicitudes, adjuntos y evidencias.
+
+## 2. Implementación
+- getAdministrativeRequests: lock breve alrededor de la migración de esquema y captura de filas.
+- getAdministrativeRequestAttachment: lock breve alrededor de esquema y snapshot de solicitudes.
+- Lookup de EvidenciasDocumentales: lock breve alrededor de esquema y snapshot de evidencia.
+- flush antes de liberar; hashing, permisos detallados y Drive permanecen fuera del lock.
+
+## 3. Revisión técnica
+- Concurrencia: se elimina la mutación simultánea de encabezados en las rutas de lectura afectadas.
+- Deadlock: no se añadió locking dentro de helpers compartidos; solo se bloquean los callers de lectura que no tenían lock.
+- Multi-tenant: se mantienen filtros de InstitutionID y asociación evidencia/solicitud/tenant.
+- Fallo seguro: errores de lock/esquema no revelan existencia de recursos.
+- Compatibilidad: no se alteran nombres de encabezados, orden de columnas, contratos ni datos.
+
+## 4. Verificación y límites
+- PASS estático: inspección del diff y de las tres secciones críticas.
+- PASS estático: finally libera cada lock en éxito y error.
+- PASS estático: SpreadsheetApp.flush() antes de releaseLock.
+- PASS estático: el lock no cubre llamadas externas ni hashing.
+- BLOCKED: beta manual con inicialización concurrente, tenants separados, esquema legacy y descargas/verificaciones reales.
+- NOT RUN: Node.js CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 5. Archivos
+- Código: backend/user-service/Code.gs.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_082.md.
+- Índices: Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md, Auditoría/INDICE_CHECKPOINTS.md.
+- Checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0052.txt.
+
+## 6. Commit
+- Implementación: 25289ecb756147aa16a5475d2f4fb936a7d09aca.
+- El commit documental posterior registra el checkpoint P44.
+
+## 7. Siguiente tarea elegible
+Cotejar los helpers de snapshot, rollback, decisión y corrección de evidencias con sus callers para confirmar locks, aislamiento tenant y consistencia de versiones. TASK-153 continúa abierta.

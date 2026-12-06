@@ -87,6 +87,7 @@
 | [Parte 079](PLAN_MAESTRO_CICLO4_PARTE_079.md) | C4-002 / TASK-153: workflow y solicitudes de autorización |
 | [Parte 080](PLAN_MAESTRO_CICLO4_PARTE_080.md) | C4-002 / TASK-153: aislamiento tenant de formularios y recepciones físicas |
 | [Parte 081](PLAN_MAESTRO_CICLO4_PARTE_081.md) | C4-002 / TASK-153: revalidación post-lock de firmas digitales y revisión de adjuntos/evidencias |
+| [Parte 082](PLAN_MAESTRO_CICLO4_PARTE_082.md) | C4-002 / TASK-153: bloqueo breve para migraciones de esquema en rutas de lectura de adjuntos/evidencias |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
