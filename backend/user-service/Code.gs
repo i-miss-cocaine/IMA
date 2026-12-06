@@ -5896,9 +5896,16 @@ function requestPasswordRecovery(payload) {
     var rateBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email);
     var rateArray = Array.from ? Array.from(rateBytes) : [].slice.call(rateBytes);
     rateKey = "password_recovery_rate_" + rateArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
-    if (cache.get(rateKey)) return genericResponse;
-    cache.put(rateKey, "1", 60);
-  } catch (_) {}
+    var rateLock = LockService.getScriptLock();
+    if (!rateLock.tryLock(5000)) return genericResponse;
+    try {
+      if (cache.get(rateKey)) return genericResponse;
+      cache.put(rateKey, "1", 60);
+      if (cache.get(rateKey) !== "1") return genericResponse;
+    } finally {
+      rateLock.releaseLock();
+    }
+  } catch (_) { return genericResponse; }
 
   try {
     var data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues();
