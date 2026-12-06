@@ -1,0 +1,46 @@
+# Checkpoint C4-002-P14 — IMA-ITER-20261206-008
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `564f0b69c42c456acde96b64240206e9ac66230d`  
+**Commits funcionales:** `9a0f1098851acc0835bc3db5dedd76468caa6b2f`, `216acd5682ede5b5a8bf2abae9b428b33041d13c`  
+**HEAD documental previo:** `54c162604be3ab5cf374357cb7198e928e158364`  
+**Estado:** CONTINUIDAD — TASK-153 criterio 3 parcialmente atendido; C4-002 no cerrado.
+
+## 1. Alcance
+Dos correcciones funcionales independientes en el flujo de TASK-153: reconciliación idempotente de estado de correo y protección de búsqueda omnibox sin texto.
+
+## 2. Implementación
+- Reconciliación de correo: las ramas idempotentes de rearmado sincronizan EstadoCorreo con la fila original de BandejaNotificaciones. Entregado → ENVIADO; Pendiente_Reintento/Enviando_Correo → PENDIENTE_REINTENTO. Los eventos solo se escriben cuando hay divergencia; no se crea notificación ni se envía correo.
+- Omnibox: filterSeccion participa en el gate de filtros; el directorio de usuarios, noticias y trámites no se consultan con query vacío o menor de dos caracteres; el DNI se mantiene enmascarado para todos los roles en los resultados omnibox.
+
+## 3. Requisitos → cambio → evidencia
+- Estado de correo y entrega coherentes → reconciliación bajo lock → diff `9a0f1098851acc0835bc3db5dedd76468caa6b2f`.
+- No enumerar directorio por query vacío → gate query >= 2 → diff `216acd5682ede5b5a8bf2abae9b428b33041d13c`.
+- No enumerar noticias/trámites por query vacío → gates equivalentes → diff.
+- DNI minimizado → máscara incondicional en omnibox → diff.
+- Filtro de sección funcional → filterSeccion incluido en gate inicial → diff.
+
+## 4. Investigación comparativa
+- Apps Script MailApp/LockService: MailApp.sendEmail devuelve void; ScriptLock protege secciones críticas, no el efecto externo. Referencias registradas en parte 058.
+- Google Directory API y Drive API: búsqueda basada en cláusulas/query y atributos/campos explícitos, no enumeración accidental al usar una cadena vacía. Referencias registradas en parte 059.
+
+## 5. Verificación y límites
+- Revisión manual de los diffs: realizada; no equivale a PASS funcional.
+- BLOCKED: escenarios manuales desplegados con dos departamentos y roles institucionales no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se cierra el criterio 3: faltan búsquedas/listados restantes y prueba manual beta.
+- El criterio 6 de roles globales permanece abierto.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro partes 058 y 059; índice actualizado.
+- Commit funcional de correo: `9a0f1098851acc0835bc3db5dedd76468caa6b2f`.
+- Commit funcional omnibox: `216acd5682ede5b5a8bf2abae9b428b33041d13c`.
+- Registro parte 058: `8f5ce9632f5026798968233c259399a62d58fde1`; índice: `f93666bf956747973b5e26876196d8cd0c559fd5`.
+- Registro parte 059: `652735f80f68c0c040478f143940d79de6d5fd7d`; índice: `54c162604be3ab5cf374357cb7198e928e158364`.
+
+## 7. Estado y siguiente tarea
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Siguiente unidad funcional: revisar el criterio 6 (roles globales) en el catálogo dinámico de permisos y sus consumidores USER; identificar un bypass real por nombre de rol o privilegio implícito y corregirlo sin alterar permisos explícitos válidos. No abrir una auditoría general ni ejecutar suites automatizadas.
