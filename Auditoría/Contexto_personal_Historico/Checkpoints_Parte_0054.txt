@@ -1,0 +1,39 @@
+# Checkpoint C4-002-P46 — IMA-ITER-20261206-042
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** 8467217bce538f456461c7f67023aacc9f1f4a8c  
+**HEAD funcional:** 1ab07d105d6209d9582c66f8f910b9c350dff69e  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; verificación funcional pendiente.
+
+## Alcance implementado
+Se movió la verificación de almacenamiento de adjuntos fuera de la sección crítica de registro de versiones de evidencia.
+
+## Cambios
+- createPrivateRequestAttachmentWithIntegrity_ emite storageIntegrityVerified=true solo tras validar bytes, hash, tamaño, MIME y privacidad en Drive; incluye fileName.
+- registerDocumentEvidence_ exige marcador y metadatos válidos, y ya no consulta Drive dentro del lock. Conserva tenant, relación solicitud, versión y mutaciones de hoja.
+- Se reutiliza el estado de la fila tenant-scoped ya leída, eliminando una lectura redundante.
+- Nuevo contrato estático: tests/contracts/user-evidence-registration-lock-scope.contract.test.js.
+
+## Revisión y evidencia
+- PASS estático: diff de producción localizado; no hay llamadas Drive en registerDocumentEvidence_.
+- PASS estático: los seis callsites internos usan objetos preparados por createPrivateRequestAttachmentWithIntegrity_ antes del registro.
+- PASS estático: la mutación de versiones y append permanecen en registerDocumentEvidence_ para que el caller conserve su serialización.
+- NOT RUN: Node CLI, node --check, contratos, E2E y GitHub Actions conforme a NDASC 1.12 §2.3 (verificación manual focalizada; suites no rutinarias).
+- BLOCKED: beta Apps Script/Sheets/Drive para escenarios funcionales y carreras reales.
+
+## Hallazgos no cerrados
+- reviewAbsenceJustification mantiene verificación Drive y llamada UrlFetch al servicio ACADEMIC dentro de ScriptLock. No se retiró el lock porque requiere reserva durable y recuperación para evitar carrera con subsanación.
+- submitRequestEvidenceCorrection_ y submitFormCorrectionRevision_ todavía ejecutan algunas compensaciones Drive dentro del lock.
+- TASK-153 continúa EN EJECUCIÓN; P46 no declara cierre.
+
+## Commits
+- Producción: f13ee12e7b981273f231c3141395523973b18d24.
+- Reutilización de snapshot: 9e0ef7c94492273edf0c0a103ead610185f963b6.
+- Contrato estático: 1ab07d105d6209d9582c66f8f910b9c350dff69e.
+- Este commit registra plan, índices y checkpoint P46.
+
+## Siguiente tarea elegible
+Separar rollback Drive de submitRequestEvidenceCorrection_ y submitFormCorrectionRevision_ fuera del lock; luego diseñar reserva durable/idempotente para reviewAbsenceJustification antes de sacar Drive/UrlFetch de su sección crítica.
