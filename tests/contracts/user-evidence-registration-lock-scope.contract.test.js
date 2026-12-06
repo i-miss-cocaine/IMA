@@ -76,3 +76,14 @@ test("la compensación Drive de un pago familiar ocurre después de liberar Scri
   assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
   assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
 });
+
+test("la recepción física difiere el cleanup Drive de replay y rollback hasta después del lock", () => {
+  const fn = extract("registerPhysicalFormReception");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn, /replayResponse\s*=\s*\{/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /if \(replayResponse\) return replayResponse/);
+});
