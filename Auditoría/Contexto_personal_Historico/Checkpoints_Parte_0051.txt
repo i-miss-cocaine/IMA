@@ -1,0 +1,47 @@
+# Checkpoint C4-002-P43 — IMA-ITER-20261206-039
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD funcional verificado:** 143cc6669d2e9273378405e4706fef0da52460f5  
+**HEAD de entrada:** cd37312c452b323a027666230cd647a425cd635d  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN; beta pendiente.
+
+## 1. Alcance
+Revalidación post-lock en registro y creación de solicitudes de firma; revisión estática de consulta de estado, certificado, adjuntos y evidencias.
+
+## 2. Implementación
+- registerDocumentSignature revalida identidad y permiso después de adquirir ScriptLock.
+- createAdvancedSignatureRequest revalida identidad y permiso después de adquirir ScriptLock.
+- Se reutiliza revalidateSignatureActionAfterLock_; se comprueba que el actor y rol reautenticados coincidan con los capturados al inicio.
+- checkAdvancedSignatureStatus y generateSignatureAuditCertificate ya tenían revalidación post-lock; se conservaron.
+- Adjuntos/evidencias conservan comprobación de tenant, ownership, permiso granular, privacidad del archivo e integridad SHA-256/tamaño/formato.
+
+## 3. Revisión técnica
+- Identidad: token de sesión revalidado tras lock; cambios de actor/rol fallan cerrados.
+- Concurrencia: la validación ocurre dentro de la sección crítica antes de leer o escribir los registros de firma.
+- Multi-tenant: scope documental compara institución autenticada/configurada y ownership del recurso.
+- Compatibilidad: no cambian contratos, esquemas, columnas, filas, hashes ni respuestas.
+- Preservación: el cambio de código son dos inserciones puntuales; no se eliminaron ni reescribieron bloques ajenos.
+
+## 4. Verificación y límites
+- PASS estático: revisión de diff y posición de las dos llamadas post-lock.
+- PASS estático: comparación de usuario/rol por el helper compartido.
+- PASS estático: inspección de guards de estado/certificado y de descarga/verificación de adjuntos.
+- BLOCKED: beta manual Apps Script/Sheets/Drive para revocación durante espera del lock, cambio de tenant, concurrencia y lectura cruzada.
+- NOT RUN: Node.js CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 5. Archivos
+- Código: backend/user-service/Code.gs.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_081.md.
+- Índices: Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md, Auditoría/INDICE_CHECKPOINTS.md.
+- Checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0051.txt.
+
+## 6. Commits
+- Implementación: 143cc6669d2e9273378405e4706fef0da52460f5.
+- Este checkpoint documental se registra en el commit siguiente; el HEAD final debe verificarse después de actualizar la referencia.
+
+## 7. Siguiente tarea elegible
+Auditar las migraciones de esquema de adjuntos/evidencias ejecutadas desde rutas de lectura y corregir cualquier carrera confirmada. TASK-153 continúa abierta.
