@@ -4197,10 +4197,11 @@ function createSecurityDelegation(payload) {
 
 // [TAREA-F4-P1-01] [Fase 4: Motor de Delegaciones] - Consulta y evaluación de caducidad automática
 function getSecurityDelegations(payload) {
-  const request = payload || {};
-  const callerRole = getUserVerifiedRole(request);
-  const callerId = String(request._verifiedUserId || "").trim();
-  if (!callerId || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const auth = getVerifiedUserActionContext_(payload, "getSecurityDelegations");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
   const { deleganteUserId, delegadoUserId, estado } = request;
   let globalScopeAllowed = false;
   if (getDynamicPermissionsForRole(callerRole, "getSecurityDelegations") === true) {
@@ -9848,13 +9849,12 @@ function getVerifiedInstitutionWideAuditContext_(payload) {
 }
 
 function getPaginatedAuditLogReport(payload) {
-  const request = payload || {};
-  const actorRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
-  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED",
+  const auth = getVerifiedUserActionContext_(payload, "getPaginatedAuditLogReport");
+  if (!auth.authorized) return { status: "error", code: auth.code,
     items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
-  if (getDynamicPermissionsForRole(actorRole, "getPaginatedAuditLogReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED",
-    items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
+  const request = auth.request;
+  const actorRole = auth.role;
+  const actorId = auth.userId;
   const access = getVerifiedInstitutionWideAuditContext_(request);
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED",
     items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
@@ -9922,13 +9922,11 @@ function generatePrivilegeAndAccountAuditReport(payload) {
 
 // [TAREA-F4-P1-09] [Fase 4: Panel de Seguridad, Auditoría y Cumplimiento Institucional] - Consolidación de indicadores de seguridad, auditoría de eventos y delegaciones activas
 function getSecurityAndComplianceDashboardData(payload) {
-  const request = payload || {};
-  const actorRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
-  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(actorRole, "getSecurityAndComplianceDashboardData") !== true) {
-    return { status: "error", code: "SECURITY_DASHBOARD_PERMISSION_DENIED" };
-  }
+  const auth = getVerifiedUserActionContext_(payload, "getSecurityAndComplianceDashboardData");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const actorRole = auth.role;
+  const actorId = auth.userId;
   const scope = getInstitutionalDepartmentScope_(request, actorRole);
   if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
     return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
@@ -15049,16 +15047,11 @@ function getAutomationRules(payload) {
 
 function getNotificationAuditLogs(payload) {
   try {
-    const request = payload || {};
-    const verifiedRole = getUserVerifiedRole(request);
-    const verifiedUserId = String(request._verifiedUserId || "").trim();
-    if (!verifiedRole || !verifiedUserId || verifiedRole === "NO_ACCESS") {
-      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-    }
-    const hasGlobalAuditPermission = getDynamicPermissionsForRole(verifiedRole, "getNotificationAuditLogs") === true;
-    if (!hasGlobalAuditPermission) {
-      return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
-    }
+    const auth = getVerifiedUserActionContext_(payload, "getNotificationAuditLogs");
+    if (!auth.authorized) return { status: "error", code: auth.code };
+    const request = auth.request;
+    const verifiedRole = auth.role;
+    const verifiedUserId = auth.userId;
     const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
     if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
       return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
@@ -18084,11 +18077,11 @@ function getHelpGuidesCatalog(payload) {
 
 function getAuditReport(payload) {
   try {
-    const request = payload || {};
-    const actorRole = getUserVerifiedRole(request);
-    const actorId = String(request._verifiedUserId || "").trim();
-    if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-    if (getDynamicPermissionsForRole(actorRole, "getAuditReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
+    const auth = getVerifiedUserActionContext_(payload, "getAuditReport");
+    if (!auth.authorized) return { status: "error", code: auth.code };
+    const request = auth.request;
+    const actorRole = auth.role;
+    const actorId = auth.userId;
     const scope = getInstitutionalDepartmentScope_(request, actorRole);
     if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
       return { status: "error", code: "INSTITUTION_SCOPE_DENIED", message: "Se requiere permiso explícito y alcance institucional para consultar la auditoría global." };
