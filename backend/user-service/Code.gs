@@ -8522,15 +8522,18 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
       return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
     }
     var finalSnapshot = getIssuedDocumentSnapshot_(ss, updated[map.DocumentoID], updated[map.SolicitudID]);
-    if (finalSnapshot.status !== "success" ||
+    var finalRecipient = getDocumentDeliveryRecipient_(ss, updated[map.DestinatarioUserID]);
+    if (finalSnapshot.status !== "success" || finalRecipient.status !== "success" ||
         finalSnapshot.documentId !== String(updated[map.DocumentoID] || "") ||
         finalSnapshot.recipientUserId !== String(updated[map.DestinatarioUserID] || "") ||
         finalSnapshot.sha256 !== String(updated[map.SHA256Documento] || "").toLowerCase() ||
         finalSnapshot.version !== String(updated[map.VersionDocumento] || "")) {
-      var snapshotError = finalSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED";
+      var snapshotError = finalSnapshot.status !== "success"
+        ? (finalSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED")
+        : (finalRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND");
       updated[map.EstadoDespacho] = "PENDIENTE_REINTENTO";
       updated[map.UltimoError] = snapshotError;
-      appendDocumentDeliveryEvent_(updated, map, "DOCUMENT_SNAPSHOT_CHANGED_AFTER_DISPATCH", actorId, actorRole, { errorCode: snapshotError });
+      appendDocumentDeliveryEvent_(updated, map, "DOCUMENT_OR_RECIPIENT_CHANGED_AFTER_DISPATCH", actorId, actorRole, { errorCode: snapshotError });
       writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
       return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED", deliveryId: String(updated[map.EntregaID] || "") };
     }
@@ -9972,7 +9975,7 @@ function retryFailedNotificationsQueue(payload) {
           } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
             notificationState = "Cancelado_Enlace_No_Activo";
             documentState = "ENLACE_NO_ACTIVO";
-          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE") {
+          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE" || validation.code === "DOCUMENT_RECIPIENT_UNRESOLVED" || validation.code === "DOCUMENT_REQUEST_MISMATCH" || validation.code === "DOCUMENT_INTEGRITY_METADATA_MISSING" || validation.code === "ISSUED_DOCUMENT_NOT_FOUND") {
             notificationState = "Cancelado_Documento_No_Vigente";
             documentState = "DOCUMENTO_NO_VIGENTE";
           }
@@ -10032,7 +10035,7 @@ function retryFailedNotificationsQueue(payload) {
           } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
             notificationState = "Cancelado_Enlace_No_Activo";
             documentState = "ENLACE_NO_ACTIVO";
-          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE") {
+          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE" || validation.code === "DOCUMENT_RECIPIENT_UNRESOLVED" || validation.code === "DOCUMENT_REQUEST_MISMATCH" || validation.code === "DOCUMENT_INTEGRITY_METADATA_MISSING" || validation.code === "ISSUED_DOCUMENT_NOT_FOUND") {
             notificationState = "Cancelado_Documento_No_Vigente";
             documentState = "DOCUMENTO_NO_VIGENTE";
           }
@@ -10173,7 +10176,7 @@ function sendMultiChannelNotification(payload) {
             if(validation.code==="EMAIL_CONSENT_REQUIRED"){notificationState="Cancelado_Por_Consentimiento";documentState="CONSENTIMIENTO_REVOCADO";}
             else if(validation.code==="DELIVERY_RECIPIENT_EMAIL_CHANGED"){notificationState="Cancelado_Direccion_Desactualizada";documentState="EMAIL_DESTINO_CAMBIADO";}
             else if(validation.code==="DELIVERY_LINK_NOT_ACTIVE"||validation.code==="DELIVERY_LINK_EXPIRED"){notificationState="Cancelado_Enlace_No_Activo";documentState="ENLACE_NO_ACTIVO";}
-            else if(validation.code==="DOCUMENT_VERSION_OR_HASH_CHANGED"||validation.code==="DOCUMENT_FILE_UNAVAILABLE"||validation.code==="DOCUMENT_HASH_MISMATCH"||validation.code==="DOCUMENT_NOT_ISSUED"||validation.code==="DOCUMENT_FILE_NOT_PRIVATE"){notificationState="Cancelado_Documento_No_Vigente";documentState="DOCUMENTO_NO_VIGENTE";}
+            else if(validation.code==="DOCUMENT_VERSION_OR_HASH_CHANGED"||validation.code==="DOCUMENT_FILE_UNAVAILABLE"||validation.code==="DOCUMENT_HASH_MISMATCH"||validation.code==="DOCUMENT_NOT_ISSUED"||validation.code==="DOCUMENT_FILE_NOT_PRIVATE"||validation.code==="DOCUMENT_RECIPIENT_UNRESOLVED"||validation.code==="DOCUMENT_REQUEST_MISMATCH"||validation.code==="DOCUMENT_INTEGRITY_METADATA_MISSING"||validation.code==="ISSUED_DOCUMENT_NOT_FOUND"){notificationState="Cancelado_Documento_No_Vigente";documentState="DOCUMENTO_NO_VIGENTE";}
             sheet.getRange(rowNumber,11).setValue(notificationState);
             sheet.getRange(rowNumber,13).setValue(new Date());
             updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,documentState,validation.code);
