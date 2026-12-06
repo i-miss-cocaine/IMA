@@ -6956,9 +6956,11 @@ function getLearningProfile(payload) {
 }
 
 function mergeGuestData(payload) {
-  var p = payload || {};
-  var actorId = String(p._verifiedUserId || "").trim();
-  var role = String(getUserVerifiedRole(p) || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "mergeGuestData");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request;
+  var actorId = auth.userId;
+  var role = auth.role;
   var targetId = String(p.userId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (targetId !== actorId) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
