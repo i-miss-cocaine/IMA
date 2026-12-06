@@ -7085,7 +7085,10 @@ function getInstitutionalCriteria(payload) {
 }
 
 function saveInstitutionalCriterion(payload) {
-  const { criterioId, dominio, nombre, descripcion, escala, ambitoNivel } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "saveInstitutionalCriterion");
+  if (!auth.authorized) return { status:"error", code:auth.code || "AUTH_PERMISSION_DENIED" };
+  const request = auth.request;
+  const { criterioId, dominio, nombre, descripcion, escala, ambitoNivel } = request;
   if (!nombre || !dominio) throw new Error("Nombre y Dominio son requeridos.");
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -7211,9 +7214,9 @@ function getAuthorizedUserStudentIds_(payload, ss) {
 }
 
 function getFormativeEvaluations(payload) {
-  const request = payload || {};
-  const permission = validateRolePermission("getFormativeEvaluations", request);
-  if (!permission || permission.authorized !== true) return { status:"error", code:"RESOURCE_SCOPE_DENIED", data:[] };
+  const auth = getVerifiedUserActionContext_(payload, "getFormativeEvaluations");
+  if (!auth.authorized) return { status:"error", code:auth.code || "RESOURCE_SCOPE_DENIED", data:[] };
+  const request = auth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const access = getAuthorizedUserStudentIds_(request, ss);
   if (!access.authorized) return { status:"error", code:access.code, data:[] };
@@ -7242,17 +7245,21 @@ function getFormativeEvaluations(payload) {
 }
 
 function saveFormativeEvaluation(payload) {
-  const request=payload||{},userId=String(request.userId||"").trim(),dominio=String(request.dominio||"").trim();
+  const auth = getVerifiedUserActionContext_(payload, "saveFormativeEvaluation");
+  if (!auth.authorized) return { status:"error", code:auth.code || "RESOURCE_SCOPE_DENIED" };
+  let request=auth.request;
+  const userId=String(request.userId||"").trim(),dominio=String(request.dominio||"").trim();
   if(!userId||!dominio||request.calificacionValor===undefined||request.calificacionValor===null||request.calificacionValor==="") {
     return {status:"error",code:"FORMATIVE_EVALUATION_FIELDS_REQUIRED"};
   }
-  const permission=validateRolePermission("saveFormativeEvaluation",request);
-  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
-  const actorId=String(request._verifiedUserId||"").trim();
+  const actorId=auth.userId;
   if(!actorId)return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {status:"error",code:"FORMATIVE_EVALUATION_LOCK_TIMEOUT"};
   try {
+    const authAfter=getVerifiedUserActionContext_(request,"saveFormativeEvaluation");
+    if(!authAfter.authorized||authAfter.userId!==actorId||authAfter.role!==auth.role)return {status:"error",code:"SESSION_CHANGED"};
+    request=authAfter.request;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
     const access=getAuthorizedUserStudentIds_(request,ss);
     if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
@@ -7275,9 +7282,9 @@ function saveFormativeEvaluation(payload) {
 }
 
 function getSupportPlans(payload) {
-  const request=payload||{};
-  const permission=validateRolePermission("getSupportPlans",request);
-  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED",data:[]};
+  const auth=getVerifiedUserActionContext_(payload,"getSupportPlans");
+  if(!auth.authorized)return {status:"error",code:auth.code||"RESOURCE_SCOPE_DENIED",data:[]};
+  const request=auth.request;
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID);
   const access=getAuthorizedUserStudentIds_(request,ss);
   if(!access.authorized)return {status:"error",code:access.code,data:[]};
@@ -7301,15 +7308,19 @@ function getSupportPlans(payload) {
 }
 
 function saveSupportPlan(payload) {
-  const request=payload||{},userId=String(request.userId||"").trim(),situacion=String(request.situacionMeliorar||"").trim();
+  const auth=getVerifiedUserActionContext_(payload,"saveSupportPlan");
+  if(!auth.authorized)return {status:"error",code:auth.code||"RESOURCE_SCOPE_DENIED"};
+  let request=auth.request;
+  const userId=String(request.userId||"").trim(),situacion=String(request.situacionMeliorar||"").trim();
   if(!userId||!situacion)return {status:"error",code:"SUPPORT_PLAN_FIELDS_REQUIRED"};
-  const permission=validateRolePermission("saveSupportPlan",request);
-  if(!permission||permission.authorized!==true)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
-  const actorId=String(request._verifiedUserId||"").trim();
+  const actorId=auth.userId;
   if(!actorId)return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(10000))return {status:"error",code:"SUPPORT_PLAN_LOCK_TIMEOUT"};
   try {
+    const authAfter=getVerifiedUserActionContext_(request,"saveSupportPlan");
+    if(!authAfter.authorized||authAfter.userId!==actorId||authAfter.role!==auth.role)return {status:"error",code:"SESSION_CHANGED"};
+    request=authAfter.request;
     const ss=SpreadsheetApp.openById(SPREADSHEET_ID),access=getAuthorizedUserStudentIds_(request,ss);
     if(!access.authorized||access.userIds[userId]!==true)return {status:"error",code:access.code||"RESOURCE_SCOPE_DENIED"};
     const sheet=getOrCreateSheet(ss,"PlanesAcompanamiento");
