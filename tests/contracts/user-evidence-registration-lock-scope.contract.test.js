@@ -230,3 +230,40 @@ test("el snapshot de documento emitido omite Drive solo cuando el caller pide me
   assert.ok(skipAt >= 0 && driveAt > skipAt);
   assert.match(fn, /metadataOnly:true/);
 });
+
+test("la apertura de entrega verifica Drive entre dos locks y persiste el acuse bajo el lock final", () => {
+  const fn = extract("openDepartmentalDocumentDelivery");
+  const firstRelease = fn.indexOf("firstLock.releaseLock()");
+  const verifyAt = fn.indexOf("getIssuedDocumentSnapshot_(");
+  const finalLock = fn.indexOf("finalLock.waitLock(");
+  assert.ok(firstRelease >= 0 && verifyAt > firstRelease && finalLock > verifyAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /writeDocumentDeliveryRow_/);
+  assert.equal((fn.match(/releaseLock/g) || []).length, 2);
+});
+
+test("la confirmación de recepción verifica Drive entre dos locks y conserva idempotencia", () => {
+  const fn = extract("confirmDepartmentalDocumentReceipt");
+  const firstRelease = fn.indexOf("firstLock.releaseLock()");
+  const verifyAt = fn.indexOf("getIssuedDocumentSnapshot_(");
+  const finalLock = fn.indexOf("finalLock.waitLock(");
+  assert.ok(firstRelease >= 0 && verifyAt > firstRelease && finalLock > verifyAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /if \(row\[currentMap\.FechaConfirmacion\]\)/);
+  assert.equal((fn.match(/releaseLock/g) || []).length, 2);
+});
+
+test("el despacho verifica el archivo antes del lock y compara metadata-only dentro del lock", () => {
+  const fn = extract("dispatchDocumentDelivery_");
+  const verifyAt = fn.indexOf("var preFinalizeSnapshot = getIssuedDocumentSnapshot_");
+  const lockAt = fn.indexOf("var lock = LockService.getScriptLock()");
+  const metadataAt = fn.indexOf("skipDriveVerification:true");
+  assert.ok(verifyAt >= 0 && lockAt > verifyAt && metadataAt > lockAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /preFinalizeSnapshot\.sha256 !== finalSnapshot\.sha256/);
+});
+
+test("las escrituras de estado de entrega hacen flush antes de liberar el lock", () => {
+  const fn = extract("writeDocumentDeliveryRow_");
+  assert.match(fn, /setValues\(\[row\]\)[\s\S]*SpreadsheetApp\.flush\(\)/);
+});
