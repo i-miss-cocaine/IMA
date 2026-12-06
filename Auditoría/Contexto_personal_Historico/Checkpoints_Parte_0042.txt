@@ -5,7 +5,7 @@
 **Rama exclusiva:** `NG_beta_0.0.0.1_work`  
 **Rama base (solo lectura):** `NG_beta_0.0.0.1`  
 **HEAD de entrada después de P33:** `56948ab607f87930f05b2a9b26afabc990e1b90a`  
-**Commits funcionales:** `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21`, `6d793b77c1505cc1f36b440b0cfe6af6d98dc125`, `6fa6c0a23f11a0d04a8d6df727dab9957849b4e8`  
+**Commits funcionales:** `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21`, `6d793b77c1505cc1f36b440b0cfe6af6d98dc125`, `6fa6c0a23f11a0d04a8d6df727dab9957849b4e8`, `c28d0e41aed2cc4421177596f966dcd57553cfd7`, `87b8ce1ce5c0f1acfac5aba5c037f4df6c5cdc63`  
 **Commit Plan 073:** `6209df6703704890e90adb10bc0bf23dd3c37ebf`  
 **Commit índice Plan Maestro:** `67571ef37390c11a5dc8e4522a912ec7200439c2`  
 **HEAD documental antes del checkpoint:** `67571ef37390c11a5dc8e4522a912ec7200439c2`  
@@ -22,6 +22,8 @@ Continuar el aislamiento multiinstitucional de comunicados, preservando la lectu
 - `submitAnnouncementReceiptConfirmation` valida tenant, vigencia y audiencia del usuario objetivo. `ConfirmacionesLecturaComunicados` incorpora `InstitutionID` en columna 7; los nuevos IDs usan UUID.
 - `getAnnouncementReadReport` valida scope institucional y filtra comunicado y confirmaciones por tenant.
 - `saveVisualPaletteProposal` y `approveVisualPaletteProposal` exigen contexto firmado y registran al actor verificado.
+- `getNews` permite acceso anónimo solo al contenido público; `createNews` y `updateNewsStatus` exigen contexto firmado.
+- Los permisos de formularios incluyen aliases familiares Madre, ResponsableFamiliar y PadreTutor.
 - El parser rechaza audiencias Departamento sin IDs, Grado sin grado y Sección sin sección.
 - Se corrigió el cotejo para Administrador: el helper de scope no entrega `institutionId` para ese rol, por lo que el tenant verificado se usa como fallback sin omitir el requisito `institutionWide`.
 
