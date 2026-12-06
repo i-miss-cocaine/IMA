@@ -6016,6 +6016,24 @@ function updateUserProfile(payload) {
   invalidateUserRoleCache(targetUserId);
   return { status: "success", message: "Perfil actualizado." };
 }
+function sanitizeValueForAudit(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  const copy = Array.isArray(obj) ? [] : {};
+  Object.keys(obj).forEach(key => {
+    const lKey = key.toLowerCase();
+    if (lKey.indexOf("pass") !== -1 || lKey.indexOf("token") !== -1 || lKey.indexOf("secret") !== -1 || lKey.indexOf("clave") !== -1) {
+      copy[key] = "[REDACTED]";
+    } else if (typeof obj[key] === "object" && obj[key] !== null) {
+      copy[key] = sanitizeValueForAudit(obj[key]);
+    } else {
+      copy[key] = obj[key];
+    }
+  });
+  return copy;
+}
+
+// [TAREA-F4-P1-06] [Fase 4: Trazabilidad e Historial de Versiones] - Registro de cambios sanitizados con versión anterior y posterior
+
 function recordEntityChangeLog(entityType, entityId, previousValue, newValue, action, callerUserId, correlationId) {
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
