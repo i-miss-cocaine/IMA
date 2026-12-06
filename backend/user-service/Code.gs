@@ -17277,7 +17277,7 @@ function searchGlobalOmnibox(payload) {
   try {
     if (!payload) return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
     const normQuery = normalizeString(payload.query || "");
-    if (normQuery.length < 2 && !payload.filterGrado && !payload.filterAnoLectivo && !payload.filterEstado) {
+    if (normQuery.length < 2 && !payload.filterGrado && !payload.filterAnoLectivo && !payload.filterEstado && !payload.filterSeccion) {
       return { status: "success", results: [] };
     }
 
@@ -17343,9 +17343,6 @@ function searchGlobalOmnibox(payload) {
     const canReadUserDirectory = institutionWide &&
       getDynamicPermissionsForRole(verifiedRole, "getUserInfo") === true;
     const userDirectory = canReadUserDirectory ? getDepartmentScopedUserIds_(payload, ss, scope) : null;
-    const isPrivileged = institutionWide &&
-      ["Administrador", "Director", "Secretaría", "Secretaria", "Subdirector"].indexOf(verifiedRole) !== -1;
-
     if (canReadStudentDocuments && ownershipSchemaValid) {
       expData.forEach(expRow => {
         const expId = String(expRow[0] || "").trim();
@@ -17382,7 +17379,7 @@ function searchGlobalOmnibox(payload) {
           normCode.indexOf(normQuery) !== -1 || normDni.indexOf(normQuery) !== -1 ||
           normName.indexOf(normQuery) !== -1;
         if (!matchesQuery) return;
-        const maskedDni = dniVal ? (isPrivileged ? dniVal : (dniVal.slice(0, 4) + "****" + dniVal.slice(-2))) : "N/A";
+        const maskedDni = dniVal ? (dniVal.slice(0, 4) + "****" + dniVal.slice(-2)) : "N/A";
         const isExact = !!normQuery && (normCode === normQuery || normExpId === normQuery || normDni === normQuery);
         results.push({
           id: studentUserId || expId,
@@ -17401,7 +17398,7 @@ function searchGlobalOmnibox(payload) {
 
     results.sort((a, b) => (b.exactMatch ? 1 : 0) - (a.exactMatch ? 1 : 0));
 
-    if (canReadUserDirectory && userDirectory && userDirectory.authorized === true) {
+    if (normQuery.length >= 2 && canReadUserDirectory && userDirectory && userDirectory.authorized === true) {
       for (let i = 0; i < uData.length; i++) {
         const row = uData[i];
         const uid = String(row[0] || "").trim();
@@ -17427,7 +17424,7 @@ function searchGlobalOmnibox(payload) {
       }
     }
 
-    const newsResult = getNews(payload);
+    const newsResult = normQuery.length >= 2 ? getNews(payload) : null;
     const newsData = newsResult && newsResult.status === "success" && Array.isArray(newsResult.data)
       ? newsResult.data : [];
     for (let i = 0; i < newsData.length; i++) {
@@ -17445,7 +17442,7 @@ function searchGlobalOmnibox(payload) {
       }
     }
 
-    if (getDynamicPermissionsForRole(verifiedRole, "getAdministrativeRequests") === true) {
+    if (normQuery.length >= 2 && getDynamicPermissionsForRole(verifiedRole, "getAdministrativeRequests") === true) {
       const requestPayload = Object.assign({}, payload, { userId: "", estudianteId: "" });
       const requestResult = getAdministrativeRequests(requestPayload);
       const requestData = requestResult && requestResult.status === "success" && Array.isArray(requestResult.data)
