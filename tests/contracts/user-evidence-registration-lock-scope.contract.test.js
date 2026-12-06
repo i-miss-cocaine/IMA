@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/
 function extract(name) {
   const start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "Falta " + name);
-  const next = /\nfunction [A-Za-z0-9_$]+\\s*\\(/g;
+  const next = /\nfunction [A-Za-z0-9_$]+\s*\(/g;
   next.lastIndex = start + 10;
   const match = next.exec(source);
   return source.slice(start, match ? match.index : source.length);
