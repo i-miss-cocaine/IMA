@@ -6161,20 +6161,30 @@ function getUserInstitutionalAffiliations(payload) {
   var input = payload && typeof payload === "object" ? payload : {};
   var role = getUserVerifiedRole(input);
   var caller = String(input._verifiedUserId || "").trim();
-  var privileged = ["Administrador", "Director", "RecursosHumanos"].indexOf(role) >= 0;
-  var target = privileged ? String(input.userId || caller).trim() : caller;
-  var departmentScope = privileged ? getInstitutionalDepartmentScope_(input, role) : null;
-  if (privileged && (!departmentScope || departmentScope.status !== "success")) throw new Error("INSTITUTIONAL_SCOPE_UNVERIFIED");
-  if (!target) throw new Error("USER_ID_REQUIRED");
+  if (!caller || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  if (getDynamicPermissionsForRole(role, "getUserInstitutionalAffiliations") !== true) {
+    return { status: "error", code: "AFFILIATION_READ_PERMISSION_DENIED", data: [] };
+  }
+  var requestedTarget = String(input.userId || "").trim();
+  var targetIsSelf = !requestedTarget || requestedTarget === caller;
+  var target = targetIsSelf ? caller : requestedTarget;
+  var departmentScope = null;
+  if (!targetIsSelf) {
+    departmentScope = getInstitutionalDepartmentScope_(input, role);
+    if (!departmentScope || departmentScope.status !== "success") {
+      return { status: "error", code: "INSTITUTIONAL_SCOPE_UNVERIFIED", data: [] };
+    }
+  }
+  if (!target) return { status: "error", code: "USER_ID_REQUIRED", data: [] };
   var limit = Math.min(200, Math.max(1, parseInt(input.limit, 10) || 50));
   var offset = Math.max(0, parseInt(input.offset, 10) || 0);
   var dept = String(input.deptId || "").trim().toUpperCase();
   var state = String(input.estado || "").trim().toLowerCase();
-  var allowedDeptIds = privileged && departmentScope && Array.isArray(departmentScope.departmentIds)
+  var allowedDeptIds = !targetIsSelf && departmentScope && Array.isArray(departmentScope.departmentIds)
     ? departmentScope.departmentIds.map(function(value) { return String(value || "").trim().toUpperCase(); })
     : [];
-  if (privileged && !departmentScope.institutionWide && dept && allowedDeptIds.indexOf(dept) === -1) {
-    throw new Error("DEPARTMENT_SCOPE_DENIED");
+  if (!targetIsSelf && !departmentScope.institutionWide && dept && allowedDeptIds.indexOf(dept) === -1) {
+    return { status: "error", code: "DEPARTMENT_SCOPE_DENIED", data: [] };
   }
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("HistorialAdscripciones");
@@ -6187,9 +6197,9 @@ function getUserInstitutionalAffiliations(payload) {
     var rowUserId = String(row[map.userId] || "").trim();
     if (rowUserId !== target) continue;
     var rowDept = String(row[map.deptId] || "").trim().toUpperCase();
-    if (privileged && !rowDept) continue;
+    if (!targetIsSelf && !rowDept) continue;
     if (dept && rowDept !== dept) continue;
-    if (privileged && !departmentScope.institutionWide && allowedDeptIds.indexOf(rowDept) === -1) continue;
+    if (!targetIsSelf && !departmentScope.institutionWide && allowedDeptIds.indexOf(rowDept) === -1) continue;
     if (state && String(row[map.estado] || "").trim().toLowerCase() !== state) continue;
     list.push({
       adscripcionId: row[map.adscripcionId], userId: rowUserId, deptId: row[map.deptId],
@@ -10458,8 +10468,10 @@ function dispatchWorkflowStatusNotification_(context) {
 function getStudentProcedureNotificationLogs(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
+  const role = getUserVerifiedRole(request);
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const permission = validateRolePermission("getStudentProcedureNotificationLogs", request);
+  if (!permission || permission.authorized !== true) return { status: "error", code: "NOTIFICATION_LOG_PERMISSION_DENIED" };
 
   const requestedExpedienteId = String(request.expedienteId || request.expedienteEstudianteId || "").trim();
   const solicitudId = String(request.solicitudId || "").trim();
@@ -10535,16 +10547,17 @@ function getStudentProcedureNotificationLogs(payload) {
         (targetStudentId && String(guardianContext.studentUserId || "").trim() !== targetStudentId)) {
       return { status: "error", code: "GUARDIAN_RESOURCE_SCOPE_DENIED" };
     }
-  } else if (normalizedRole === "ADMINISTRADOR" || normalizedRole === "DESARROLLADOR") {
+  } else {
     let institutionScope = null;
     try { institutionScope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
-    if (!institutionScope || institutionScope.status !== "success" || institutionScope.institutionWide !== true) {
-      return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-    }
-  } else {
-    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", targetExpedienteId, "READ");
-    if (!ownership || ownership.authorized !== true) {
-      return { status: "error", code: ownership && ownership.code || "RESOURCE_SCOPE_DENIED" };
+    const hasInstitutionWideAccess = !!institutionScope &&
+      institutionScope.status === "success" && institutionScope.institutionWide === true &&
+      permission.authorized === true;
+    if (!hasInstitutionWideAccess) {
+      const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", targetExpedienteId, "READ");
+      if (!ownership || ownership.authorized !== true) {
+        return { status: "error", code: ownership && ownership.code || "RESOURCE_SCOPE_DENIED" };
+      }
     }
   }
 
