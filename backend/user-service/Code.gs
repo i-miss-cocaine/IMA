@@ -11057,6 +11057,37 @@ function getNotificationPreferences(payload) {
   };
 }
 
+// Helpers internos: solo los invocan flujos de confianza después de validar destinatario y contexto.
+function appendUserNotification_(ss, payload) {
+  var p = payload || {};
+  var userId = String(p.userId || "").trim();
+  var title = String(p.titulo || "").trim();
+  var message = String(p.mensaje || "").trim();
+  if (!userId || !title || !message) return { status: "error", code: "NOTIFICATION_FIELDS_REQUIRED" };
+  var sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
+  var notificationId = "NOTIF-" + Utilities.getUuid().replace(/-/g, "").toUpperCase();
+  sheet.appendRow([
+    notificationId, userId, title, message, p.tipo || "Informativa",
+    p.categoria || "General", false, p.enlaceAccion || "", new Date()
+  ]);
+  return { status: "success", message: "Notificación registrada.", data: { notificacionId: notificationId } };
+}
+
+function createUserNotificationForTrustedWorkflow_(payload) {
+  var lock = null, lockHeld = false;
+  try {
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_LOCK_TIMEOUT" };
+    lockHeld = true;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    return appendUserNotification_(ss, payload);
+  } catch (error) {
+    return { status: "error", code: "NOTIFICATION_CREATE_FAILED" };
+  } finally {
+    if (lockHeld && lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
+}
+
 function getUserNotifications(payload) {
   var auth = getVerifiedUserActionContext_(payload, "getUserNotifications");
   if (!auth.authorized) return { status: "error", code: auth.code, data: [], unreadCount: 0 };
