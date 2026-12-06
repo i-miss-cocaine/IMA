@@ -52,7 +52,7 @@ function makeEnv(actor,options={}){
   getUserVerifiedRole:request=>{request._verifiedUserId=actor.userId;return actor.role;},
   getIdentityInstitutionId_:()=>"INST-1",
   getUserContextScope:()=>scope,
-  getDepartmentScopedUserIds_:(request,spreadsheet,requestedScope)=>({authorized:true,userIds:requestedScope.institutionWide?{"STU-A":true,"STU-B":true}:{"STU-A":true}}),
+  getDepartmentScopedUserIds_:(request,spreadsheet,requestedScope)=>{const studentUserIds=requestedScope.institutionWide?{"STU-A":true,"STU-B":true}:{"STU-A":true};return {authorized:true,userIds:studentUserIds,studentUserIds,employeeUserIds:{}};},
   getGuardianStudents:()=>({status:"success",data:[
    {userId:"STU-A",studentUserId:"STU-A",expedienteEstudianteId:"EXP-A",permisos:{permisoAcademico:options.guardianPermission!==false}},
    {userId:"STU-B",studentUserId:"STU-B",expedienteEstudianteId:"EXP-B",permisos:{permisoAcademico:false}}
