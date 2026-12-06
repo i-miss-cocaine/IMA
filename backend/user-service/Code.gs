@@ -8329,7 +8329,19 @@ function registerDocumentEvidence_(ss, args) {
   var schema = ensureEvidenceDocumentSchema_(ss), sheet = schema.sheet, map = schema.map;
   var solicitudId = String(p.solicitudId || "").trim(), groupId = String(p.evidenciaGrupoId || "ADJUNTO-1").trim();
   var userId = String(p.userId || "").trim();
-  if (!solicitudId || !userId || !groupId) throw new Error("EVIDENCE_LINKAGE_REQUIRED");
+  var institutionId = String(p.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!solicitudId || !userId || !groupId || !institutionId ||
+      institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("EVIDENCE_LINKAGE_REQUIRED");
+  var requestSheet = ss.getSheetByName("SolicitudesTramites");
+  if (!requestSheet) throw new Error("RESOURCE_NOT_FOUND");
+  var requestMap = ensureRequestAttachmentIntegritySchema_(requestSheet);
+  if (requestMap.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
+  var requestRows = requestSheet.getDataRange().getValues();
+  var requestMatches = requestRows.slice(1).filter(function(row) {
+    return String(row[requestMap.SolicitudID] || "").trim() === solicitudId &&
+      String(row[requestMap.InstitutionID] || "").trim() === institutionId;
+  });
+  if (requestMatches.length !== 1) throw new Error(requestMatches.length ? "REQUEST_ID_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
   // Validate the candidate bytes before mutating the current-version flags; failed uploads must not retire valid evidence.
   var file = DriveApp.getFileById(attachment.fileId);
   var blob = file.getBlob(), bytes = blob.getBytes();
@@ -8375,7 +8387,8 @@ function registerDocumentEvidence_(ss, args) {
     SizeBytes: Number(attachment.sizeBytes), FechaRecepcionISO: receivedAt, UserId: userId,
     SHA256: actualHash, DriveFileID: attachment.fileId, Estado: "VERIFICADO", DecisionHash: "",
     DecisionID: "", DecisionTimestamp: "", EsVersionActual: true, CreadoEn: new Date().toISOString(),
-    CreadoPor: userId, TipoEvidencia: String(p.tipoEvidencia || "ADJUNTO"), CorrelationID: String(p.correlationId || "")
+    CreadoPor: userId, TipoEvidencia: String(p.tipoEvidencia || "ADJUNTO"), CorrelationID: String(p.correlationId || ""),
+    InstitutionID: institutionId
   };
   var row = new Array(sheet.getLastColumn()).fill("");
   Object.keys(record).forEach(function(key) { if (map[key] !== undefined) row[map[key]] = record[key]; });
@@ -8384,9 +8397,13 @@ function registerDocumentEvidence_(ss, args) {
 }
 
 function getEvidenceRecordsForRequest_(ss, solicitudId, currentOnly) {
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) return [];
   var schema = ensureEvidenceDocumentSchema_(ss), rows = schema.sheet.getDataRange().getValues(), out = [];
+  if (schema.map.InstitutionID === undefined) return [];
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][schema.map.SolicitudID] || "").trim() !== String(solicitudId || "").trim()) continue;
+    if (String(rows[i][schema.map.SolicitudID] || "").trim() !== String(solicitudId || "").trim() ||
+        String(rows[i][schema.map.InstitutionID] || "").trim() !== institutionId) continue;
     if (currentOnly && rows[i][schema.map.EsVersionActual] !== true && String(rows[i][schema.map.EsVersionActual]).toUpperCase() !== "TRUE") continue;
     var record = {};
     Object.keys(schema.map).forEach(function(key) { record[key] = rows[i][schema.map[key]]; });
@@ -8398,9 +8415,13 @@ function getEvidenceRecordsForRequest_(ss, solicitudId, currentOnly) {
 
 function rollbackDocumentEvidence_(ss, evidenciaId, reason) {
   try {
+    var institutionId = String(getIdentityInstitutionId_() || "").trim();
+    if (!institutionId) return false;
     var schema = ensureEvidenceDocumentSchema_(ss), rows = schema.sheet.getDataRange().getValues();
+    if (schema.map.InstitutionID === undefined) return false;
     for (var i = 1; i < rows.length; i++) {
-      if (String(rows[i][schema.map.EvidenciaID] || "").trim() !== String(evidenciaId || "").trim()) continue;
+      if (String(rows[i][schema.map.EvidenciaID] || "").trim() !== String(evidenciaId || "").trim() ||
+          String(rows[i][schema.map.InstitutionID] || "").trim() !== institutionId) continue;
       schema.sheet.getRange(i + 1, schema.map.Estado + 1).setValue("ORPHANED");
       schema.sheet.getRange(i + 1, schema.map.EsVersionActual + 1).setValue(false);
       schema.sheet.getRange(i + 1, schema.map.CorrelationID + 1).setValue(String(reason || "ROLLBACK"));
@@ -11513,8 +11534,8 @@ function getAdministrativeRequests(payload) {
   });
   return { status: "success", data: permittedRequests };
 }
-const REQUEST_ATTACHMENT_INTEGRITY_HEADERS_ = ["AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType","AdjuntoFechaRecepcion","AdjuntoIntegridadEstado","EvidenciaIDsJSON"];
-const EVIDENCE_DOCUMENT_HEADERS_ = ["EvidenciaID","SolicitudID","EvidenciaGrupoID","VersionNumero","NombreOriginal","MimeType","SizeBytes","FechaRecepcionISO","UserId","SHA256","DriveFileID","Estado","DecisionHash","DecisionID","DecisionTimestamp","EsVersionActual","CreadoEn","CreadoPor","TipoEvidencia","CorrelationID"];
+const REQUEST_ATTACHMENT_INTEGRITY_HEADERS_ = ["AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType","AdjuntoFechaRecepcion","AdjuntoIntegridadEstado","EvidenciaIDsJSON","InstitutionID"];
+const EVIDENCE_DOCUMENT_HEADERS_ = ["EvidenciaID","SolicitudID","EvidenciaGrupoID","VersionNumero","NombreOriginal","MimeType","SizeBytes","FechaRecepcionISO","UserId","SHA256","DriveFileID","Estado","DecisionHash","DecisionID","DecisionTimestamp","EsVersionActual","CreadoEn","CreadoPor","TipoEvidencia","CorrelationID","InstitutionID"];
 const USER_ABSENCE_REQUEST_EXTRA_HEADERS_ = ["JustificacionID","FechaAfectada","Periodo","SesionIDsJSON","SyncEstado","MotivoJustificacion","UltimoError","SesionIDsSolicitadasJSON","AlcanceAprobacion","FechasAfectadasJSON"].concat(REQUEST_ATTACHMENT_INTEGRITY_HEADERS_);
 
 
