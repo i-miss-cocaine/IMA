@@ -7478,12 +7478,12 @@ function getGuardianApplicants(payload) {
   // Prospective applicants have no enrolled-student relationship yet; ownership is the exact
   // contact email of one unique active guardian account, never a substring in a name.
   const admRows = getOrCreateSheet(ss, "SolicitudesAdmision").getDataRange().getValues().slice(1);
-  const matchedRows = admRows.filter(row => String(row[10] || "").trim().toLowerCase() === userEmail);
   const idCounts = Object.create(null);
-  matchedRows.forEach(row => {
+  admRows.forEach(row => {
     const id = String(row[0] || "").trim();
     if (id) idCounts[id] = (idCounts[id] || 0) + 1;
   });
+  const matchedRows = admRows.filter(row => String(row[10] || "").trim().toLowerCase() === userEmail);
   if (matchedRows.some(row => !String(row[0] || "").trim() || idCounts[String(row[0]).trim()] !== 1)) {
     return { status: "error", code: "GUARDIAN_ADMISSION_OWNERSHIP_AMBIGUOUS", data: [] };
   }
