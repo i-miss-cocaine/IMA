@@ -9836,7 +9836,7 @@ function openDepartmentalDocumentDelivery(payload) {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), initial = null;
   var firstLock = LockService.getScriptLock(), firstHeld = false;
   try {
-    firstHeld = firstLock.waitLock(10000);
+    firstLock.waitLock(10000); firstHeld = true;
     revalidateSignatureActionAfterLock_("openDepartmentalDocumentDelivery",p,actorId,actorRole);
     if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
     var read = getDocumentDeliverySheetForRead_(ss);
@@ -9879,7 +9879,7 @@ function openDepartmentalDocumentDelivery(payload) {
 
   var finalLock = LockService.getScriptLock(), finalHeld = false;
   try {
-    finalHeld = finalLock.waitLock(10000);
+    finalLock.waitLock(10000); finalHeld = true;
     revalidateSignatureActionAfterLock_("openDepartmentalDocumentDelivery",p,actorId,actorRole);
     if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
     var currentRead = getDocumentDeliverySheetForRead_(ss);
@@ -9939,7 +9939,7 @@ function confirmDepartmentalDocumentReceipt(payload) {
   var institutionId = String(getIdentityInstitutionId_() || "").trim(), ss = SpreadsheetApp.openById(SPREADSHEET_ID), initial = null;
   var firstLock = LockService.getScriptLock(), firstHeld = false;
   try {
-    firstHeld = firstLock.waitLock(10000);
+    firstLock.waitLock(10000); firstHeld = true;
     revalidateSignatureActionAfterLock_("confirmDepartmentalDocumentReceipt",p,actorId,actorRole);
     if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
     var read = getDocumentDeliverySheetForRead_(ss);
@@ -9968,7 +9968,7 @@ function confirmDepartmentalDocumentReceipt(payload) {
 
   var finalLock = LockService.getScriptLock(), finalHeld = false;
   try {
-    finalHeld = finalLock.waitLock(10000);
+    finalLock.waitLock(10000); finalHeld = true;
     revalidateSignatureActionAfterLock_("confirmDepartmentalDocumentReceipt",p,actorId,actorRole);
     if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
     var currentRead = getDocumentDeliverySheetForRead_(ss);
