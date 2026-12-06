@@ -89,7 +89,7 @@ function makeHarness(options = {}) {
   const source = fs.readFileSync(path.join(ROOT, "backend/user-service/Code.gs"), "utf8");
   const names = [
     "doPost", "getAdministrativeRequestAttachment", "requestAttachmentHeaderMap_",
-    "assertAdvancedSignatureDocumentScope_", "registerDocumentSignature",
+    "assertAdvancedSignatureDocumentScope_", "verifySignatureSourceFile_", "registerDocumentSignature",
     "createAdvancedSignatureRequest", "ensureDocumentSignatureSchema_",
     "revalidateSignatureActionAfterLock_", "validateFileBinaryIntegrity", "computeDocumentSHA256"
   ];
@@ -104,7 +104,8 @@ function makeHarness(options = {}) {
     getUserVerifiedRole: payload => {
       if (payload && payload.__identityVerified) return payload._verifiedRole;
       state.identityCalls++;
-      const refreshed = state.identityCalls > 1;
+      const refreshThreshold = Number(options.revalidatedActorIdOnCall || 2);
+      const refreshed = state.identityCalls >= refreshThreshold;
       payload._verifiedUserId = refreshed && options.revalidatedActorId ? options.revalidatedActorId : state.actorId;
       payload._verifiedRole = refreshed && options.revalidatedRole ? options.revalidatedRole : state.role;
       payload._verifiedInstitutionId = refreshed && options.revalidatedInstitutionId ? options.revalidatedInstitutionId : "INST-1";
@@ -248,10 +249,13 @@ test("USER doPost registra conformidad sobre documento laboral propio con una id
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
   assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.ok(result.firmaId);
-  assert.equal(h.state.identityCalls, 2, "identity is revalidated after ScriptLock");
-  assert.equal(h.state.permissionCalls, 2, "permission is revalidated after ScriptLock");
-  assert.equal(h.state.ownershipCalls, 1);
-  assert.equal(h.state.lockReleases, 1);
+  assert.equal(h.state.identityCalls, 3, "identity is revalidated before Drive and before final write");
+  assert.equal(h.state.permissionCalls, 3, "permission is revalidated in both lock phases");
+  assert.equal(h.state.ownershipCalls, 2);
+  assert.equal(h.state.driveReads, 1);
+  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.lockAttempts, 2);
+  assert.equal(h.state.lockReleases, 2);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 2);
 });
 
@@ -265,6 +269,17 @@ test("USER firma rechaza si la identidad cambia mientras espera el ScriptLock", 
   assert.equal(h.state.driveReads, 0);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
   assert.equal(h.state.lockReleases, 1);
+});
+
+test("USER firma no registra si la identidad cambia durante la verificación Drive entre las dos fases", () => {
+  const h = makeHarness({ revalidatedActorId: "OTHER-USER", revalidatedActorIdOnCall: 3 });
+  const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
+  assert.equal(result.status, "error");
+  assert.match(String(result.message || result.code || ""), /VERIFIED_IDENTITY_REQUIRED/);
+  assert.equal(h.state.driveReads, 1);
+  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.lockReleases, 2);
+  assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
 });
 
 test("USER doPost deniega firma si el ownership del documento está fuera del departamento", () => {
@@ -285,10 +300,13 @@ test("USER doPost crea solicitud de firma avanzada privada con una identidad y p
   });
   assert.equal(result.status, "success", JSON.stringify({ result, lastError: h.state.lastError }));
   assert.ok(result.transaccionId);
-  assert.equal(h.state.identityCalls, 1);
-  assert.equal(h.state.permissionCalls, 1);
-  assert.equal(h.state.ownershipCalls, 1);
-  assert.equal(h.state.lockReleases, 1);
+  assert.equal(h.state.identityCalls, 2, "identity is revalidated before Drive and before final write");
+  assert.equal(h.state.permissionCalls, 2, "permission is revalidated in both lock phases");
+  assert.equal(h.state.ownershipCalls, 2);
+  assert.equal(h.state.driveReads, 1);
+  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.lockAttempts, 2);
+  assert.equal(h.state.lockReleases, 2);
   assert.equal(h.sheets.TransaccionesFirmaAvanzada.rows().length, 2);
 });
 
