@@ -9802,7 +9802,7 @@ function sendInternalMessage(payload) {
       const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") {
         if (requestedStudentId !== actorId) return { status: "error", code: "MESSAGE_STUDENT_SCOPE_DENIED" };
-      } else if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+      } else if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1) {
         const guardian = request._verifiedGuardianStudent;
         if (!guardian || (String(guardian.studentUserId || "").trim() !== requestedStudentId &&
             String(guardian.expedienteId || "").trim() !== requestedStudentId)) {
