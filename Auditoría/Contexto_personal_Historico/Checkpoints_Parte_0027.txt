@@ -1,0 +1,40 @@
+# Checkpoint C4-002-P19 — IMA-ITER-20261206-013
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `792d1df82059b29c3d3c60cf1d827c12359f0320`  
+**Commits funcionales:** `1147c18f3372f54d99e0446e196dbb1c004fe31a`, `b290f3b7402f1ef53823bea4e97810f7d7f161f7`, `0a088ef3d7d052a5177a7fada7b7c8153bb51a98`  
+**HEAD documental antes del checkpoint:** `f603fff9a5b4d0694668f0570cec7b6cfff64551`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Cotejar y endurecer listados familiares/admisiones del servicio USER: resumen familiar consolidado y aspirantes vinculados a cuenta tutora.
+
+## 2. Hallazgos e implementación
+- `getFamilyConsolidatedSummary`: ahora requiere identidad y permiso dinámico; tutores quedan vinculados a su propio UID; personal filtra estudiantes mediante getUserContextScope/getDepartmentScopedUserIds_; se pasa el contexto autenticado completo a getGuardianStudents; fallos de relación devuelven error en vez de lista vacía.
+- `getGuardianApplicants`: exige identidad, rol guardian y permiso dinámico; revalida cuenta única, rol y estado activo; el email debe ser único entre cuentas activas; solicitudes coincidentes deben tener ID único y la coincidencia de email sigue siendo exacta.
+- `getStudentGuardianConsolidatedList` ya quedó protegido en P17 por permiso dinámico y ownership/scope.
+
+## 3. Requisitos → cambio → evidencia
+- Resumen familiar: UID guardian forzado y filtro departamental → `1147c18f...`.
+- Error de vínculo fail-closed → `b290f3b7...`.
+- Aspirantes: cuenta/email/solicitud inequívocos → `0a088ef3...`.
+- Plan Maestro partes 062 y 063, índices actualizados.
+
+## 4. Verificación y límites
+- Revisión manual de los diffs realizada; no equivale a PASS funcional.
+- BLOCKED: pruebas manuales beta con tutores, cuentas compartidas y expedientes de varios departamentos no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Casos manuales pendientes: UID guardian alterado; personal fuera de ámbito; email duplicado; cuenta inactiva; solicitud con ID duplicado.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: partes 062 y 063.
+- Commits funcionales: `1147c18f3372f54d99e0446e196dbb1c004fe31a`, `b290f3b7402f1ef53823bea4e97810f7d7f161f7`, `0a088ef3d7d052a5177a7fada7b7c8153bb51a98`.
+- Registro parte 062: `44a96771303bf9d24e54192beeec8a331cf69ab6`; índice: `f64d650bd5eb3115dbeb6ef5b4240a0e5ef051ef`.
+- Registro parte 063: `76d1b907f01abe06b77225f80e98a0296e2b9c48`; índice: `f603fff9a5b4d0694668f0570cec7b6cfff64551`.
+
+## 6. Estado y continuidad
+Criterio 3 sigue parcialmente abierto; todavía faltan cotejo de listados USER restantes y validación manual beta. TASK-153 no se cierra. Siguiente acción: continuar con otros consumidores de admisión/solicitudes y validar sus límites por ownership sin cambiar getGuardianStudents hasta revisar todos sus consumidores internos.
