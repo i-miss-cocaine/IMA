@@ -54,6 +54,22 @@ Archivo: `backend/user-service/Code.gs`.
 | Solicitud del tutor con ID duplicado bajo otro email | Error de ownership ambiguo |
 | Solicitudes del tutor con email exacto e IDs únicos globalmente | Respuesta normal, contrato sin cambios |
 
+## Extensión C — signed action context en lectores USER globales
+Se extendió `getVerifiedUserActionContext_` a lectores sensibles que todavía leían directamente marcadores internos:
+- `getStudentGuardianConsolidatedList`, `getGuardianApplicants`, `getAdmissionNotificationLogs`, `getStudentProcedureNotificationLogs`, `getUserInstitutionalAffiliations`.
+- `getServiceHealthReport`, `getOperationalCapacityMetrics`, `getSecurityAndComplianceDashboardData`, `getSecurityDelegations`, `getNotificationAuditLogs`, `getAuditReport`, `getPaginatedAuditLogReport`.
+- `getUserNotifications`, `getUnifiedNotifications`, `getUserRoleMemberships`, `getStudentAbsenceJustifications` y `getSaceStudentIdentityDirectory_`.
+Cada acción reconstruye identidad desde token firmado y ejecuta su permiso específico. Las lecturas globales mantienen además su ámbito institucional; los lectores de expediente conservan ownership y filtros de módulo.
+
+### Revalidación de tutores en justificantes de ausencia
+`getSignedUserRequestContext_` elimina el marcador contextual de tutor para impedir su falsificación. `getStudentAbsenceJustifications` ya no depende de ese marcador: delega la comprobación de cada vínculo a `getAdministrativeRequests`, que resuelve las relaciones firmadas; después conserva el filtro del estudiante seleccionado si fue enviado.
+
+Commits funcionales adicionales:
+- `ae85186ab6f8b91e1cc1b68622a549f1bd089df2` — lectores USER globales y guardianes.
+- `4345bbd38aa9bfbb2d0e886a2f0767fb05d8b255` — dashboard, delegaciones y reportes de auditoría.
+- `c152583d88258f9912546507da8d5f4fb95d16ac` — notificaciones, membresías y SACE.
+- `083bf227225ade263b795accbd7b9c4e9f9d362b`, `3f03c469448df65d6cfb09e3f94b14ba89a219f9` — justificantes de ausencia y filtro de hijo seleccionado.
+
 ## Verificación y límites
 - Revisión manual de los diffs, de los consumidores de `getDepartmentScopedUserIds_` y de las matrices/validadores de permiso: realizada; no equivale a PASS funcional.
 - **BLOCKED:** pruebas beta con sesiones firmadas, UID duplicados, ownership cruzado, cuentas inactivas y emails/solicitudes duplicadas no disponibles en esta sesión.
