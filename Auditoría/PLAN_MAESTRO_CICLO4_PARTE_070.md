@@ -104,7 +104,7 @@ Commit funcional adicional: `78275b724ff682c9960da2c1b1df44aad87d3b78`.
 ## Estado
 C4-002 / TASK-153 permanece EN EJECUCIÓN. Los lectores revisados quedan endurecidos estáticamente; siguen pendientes el cotejo final de los restantes endpoints USER/router y la validación manual beta.
 
-## Extensión D — cierre de lectores globales de auditoría USER
+## Extensión E — cierre de lectores globales de auditoría USER
 Archivo: `backend/user-service/Code.gs`.
 
 - `getStructuredLogs` ahora reconstruye la identidad desde el token firmado y ejecuta el permiso específico mediante `getVerifiedUserActionContext_`. El gate de `validateRolePermission` conserva el requisito de rol/permiso dinámico y alcance institucional vigente para esta acción.

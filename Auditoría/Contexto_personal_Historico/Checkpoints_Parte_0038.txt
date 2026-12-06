@@ -1,0 +1,41 @@
+# Checkpoint C4-002-P30 — IMA-ITER-20261206-024
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada después de P29:** 04a6969bf2217d1c305787d974e93d09e68d6ea7  
+**HEAD funcional antes del checkpoint:** 4d3bdd81d324181af0b59f3b2688fd35c9480d68  
+**Commit funcional principal:** 002b6be9d30c42b6a613bea997891fd069b4ee5c  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+C4-002 / TASK-153, criterios 1, 3 y 6. Se reforzaron lectores personales y de configuración para reconstruir identidad firmada, validar permiso específico y mantener el scope del recurso.
+
+## 2. Cambios funcionales
+Archivo: backend/user-service/Code.gs.
+- getUserSettings y getUserDynamicDashboardConfig usan contexto firmado y mantienen acceso propio.
+- getProblemTickets usa contexto firmado y exige scope institucional completo para listados administrativos; el usuario ordinario conserva acceso a sus propios tickets.
+- getHierarchicalConfigurationCatalog usa contexto firmado; claves sensibles solo se exponen a Administrador/Director con scope institucional completo.
+- resolveHierarchicalConfiguration usa contexto firmado; consultar overrides personales de otro UID requiere scope institucional completo.
+- getUIMetadataCatalog, getInstitutionalForms y getFormBlankTemplatePdf exigen contexto firmado y permiso de acción.
+- getUserDynamicDashboardConfig no asigna módulos por defecto a roles desconocidos; Alumno se normaliza a Estudiante.
+- getPermissionMatrixAdminContext_ exige claim de institución coincidente y scope institutionWide vigente.
+
+## 3. Verificación
+- PASS estático: revisión manual de diffs y de las restricciones self-only.
+- PASS estático: configuración sensible y overrides personales ajenos exigen scope institucional completo.
+- PASS estático: roles desconocidos no reciben módulos genéricos.
+- BLOCKED: prueba beta multi-tenant para tickets, configuraciones, formularios y matriz real.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Pendiente: validar el aislamiento por tenant de cada ticket; revisar la identidad opcional del lector público de comunicados; cotejar scope departamental de formularios.
+
+## 4. Archivos y commits
+- Código: backend/user-service/Code.gs.
+- Plan Maestro: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_071.md.
+- Índices: Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md, Auditoría/INDICE_CHECKPOINTS.md.
+- Checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0038.txt.
+- Commits: 002b6be9d30c42b6a613bea997891fd069b4ee5c, 4d3bdd81d324181af0b59f3b2688fd35c9480d68, a8219f2a0d785508b47e846376c29db371769fbd.
+
+## 5. Estado y siguiente tarea
+TASK-153 permanece abierta. Siguiente tarea: resolver aislamiento multi-tenant de tickets y revisión de comunicados públicos/formularios; continuar cotejo de lectores USER y validación beta. No declarar cierre.
