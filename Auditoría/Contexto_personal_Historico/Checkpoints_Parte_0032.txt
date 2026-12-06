@@ -1,0 +1,44 @@
+# Checkpoint C4-002-P24 — IMA-ITER-20261206-018
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `e02e9304bca57caefa91b006cfc014f66a7f8128`  
+**Commits funcionales:** `7308d124881ace60cc1e76212c75b78180513c95`, `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe`  
+**Commits de harness:** `196d25f5802765eed1953a960f7e4e4d964968ff`, `0ecebbe6d22ba6913505e30e340cd44136fa9fa6`, `8609299337fd10e886e0a63a50e74ea17c310678`  
+**HEAD documental antes del checkpoint:** `7be4eae9b646bcf130670b8cde8489ba2840dcf2`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Separar directorios de estudiantes y empleados para evitar que ownership laboral habilite listados académicos de otro departamento, y excluir cuentas inactivas de listados/ranking.
+
+## 2. Hallazgo e implementación
+- `getDepartmentScopedUserIds_` antes devolvía una unión de userIds de `EXPEDIENTE_ESTUDIANTE` y `EXPEDIENTE_LABORAL`.
+- Ahora conserva `userIds` general y devuelve `studentUserIds` y `employeeUserIds` por tipo de recurso.
+- `getStudents`, `getStudentsByGradoSeccion`, `getGlobalTop`, `getAuthorizedUserStudentIds_` y `getFamilyConsolidatedSummary` usan studentUserIds.
+- `getUserInfo`, omnibox y mensajería mantienen userIds general por tratarse de directorios mixtos.
+- Listados de estudiantes y ranking exigen estado de cuenta activo (`Activa`, `Activo`, `ACTIVE`).
+- Se actualizaron los harnesses contractuales fuente afectados; no se ejecutaron.
+
+## 3. Requisitos → cambio → evidencia
+- Ownership por tipo de expediente → `7308d124881ace60cc1e76212c75b78180513c95`.
+- Cuenta activa en listados y ranking → `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe`.
+- Harnesses alineados → `196d25f5...`, `0ecebbe6...`, `86092993...`.
+- Plan Maestro parte 069 e índice actualizados.
+
+## 4. Verificación y límites
+- Revisión manual de diffs y consumidores realizada; no es PASS funcional.
+- BLOCKED: prueba beta con UID que tenga expediente laboral en DEP-A y estudiantil en DEP-B, más cuentas activas/inactivas, no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Contratos fuente actualizados: directory, leaderboard, formative support y guardian consolidated list.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_069.md`.
+- Commits funcionales: `7308d124881ace60cc1e76212c75b78180513c95`, `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe`.
+- Registro Plan Maestro: `16700dc80aa0be3345f258c229ba0b7f91b2948a`.
+- Índice Plan Maestro: `7be4eae9b646bcf130670b8cde8489ba2840dcf2`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Criterios 3 y 6 permanecen abiertos por validación manual beta y cotejo de los restantes listados USER. Siguiente acción: revisar los endpoints de búsqueda/listado de usuarios y la matriz de permisos para confirmar que los mapas por tipo se aplican en todos los consumidores estudiantiles y que los consumidores mixtos conservan su alcance correcto. No cerrar TASK-153.
