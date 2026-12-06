@@ -1,0 +1,45 @@
+# Checkpoint C4-002-P12 — IMA-ITER-20261206-006
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `02317bd938365ff6daefe37601d34bd0648ce80c`  
+**Commit funcional:** `9129dc8685d3b1b8b98e25ff45e5e658e4d5c61e`  
+**HEAD documental antes del checkpoint:** `ff01737d25360dd8ca886482cd8c73d21bb20998`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Recuperar de forma autorizada los reintentos de correo cancelados por condiciones temporales, sin duplicar la notificación interna.
+
+## 2. Hallazgo e implementación
+- `retryDepartmentalDocumentDelivery` retornaba idempotencia solo porque `EstadoDespacho=ACEPTADO_POR_PLATAFORMA`, aunque `EstadoCorreo` estuviera cancelado o pendiente.
+- Se añadió `rearmDepartmentalDocumentEmailRetry_` bajo ScriptLock, con revalidación de actor, institución, departamento, SHARE, enlace, expiración, documento/snapshot, destinatario activo, consentimiento y email actual.
+- Se reutiliza NotificacionID y clave idempotente existentes; no se agrega una nueva fila de notificación.
+- Estados Pendiente_Reintento y Enviando_Correo responden idempotentemente; Entregado informa ENVIADO; estados Cancelado_* solo se rearman cuando todas las condiciones vuelven a ser válidas.
+- La cola se actualiza con el email vigente, se sincroniza EstadoCorreo y se registra DOCUMENT_EMAIL_RETRY_REARMED.
+
+## 3. Requisitos → cambios → evidencia
+- Recuperación después de restaurar consentimiento → validación actual y rearmado → diff revisado.
+- Dirección de email cambiada → columna destinatario actualizada → diff revisado.
+- No duplicar notificación interna → reutiliza la fila original por ID y dedupe key → inspección manual sin appendRow.
+- No rearmar enlace/documento inválido → snapshot y enlace vigentes obligatorios → ramas de error revisadas.
+- Seguridad → actor/ámbito/SHARE revalidados bajo lock → guards revisados.
+
+## 4. Verificación y límites
+- PASS: inspección manual del diff y revisión de ramas idempotentes/rearmado.
+- PASS: revisión manual de consentimiento restaurado, dirección actualizada, destinatario reactivado, documento alterado, enlace revocado y fila ya pendiente.
+- BLOCKED: prueba manual real en Apps Script, Sheets, Drive y worker de correo; no hay entorno institucional autorizado en esta sesión.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- La función deja el correo pendiente en la cola; no declara que se haya enviado.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_057.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `9129dc8685d3b1b8b98e25ff45e5e658e4d5c61e`.
+- Registro Plan Maestro: `07be4e6c1586d93f84e00b04831c0b6e26d71710`.
+- Índice Plan Maestro: `ff01737d25360dd8ca886482cd8c73d21bb20998`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN. No cerrar hasta verificar worker de correo y criterios completos en beta. Siguiente acción: verificar la cola y sus transiciones con la interfaz institucional real, y continuar con cualquier brecha funcional independiente que no dependa del despliegue.
