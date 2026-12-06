@@ -1,0 +1,33 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/Code.gs"), "utf8");
+function extract(name) {
+  const start = source.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "Falta " + name);
+  const next = /\\nfunction [A-Za-z0-9_$]+\\s*\\(/g;
+  next.lastIndex = start + 10;
+  const match = next.exec(source);
+  return source.slice(start, match ? match.index : source.length);
+}
+
+test("el helper de almacenamiento verifica bytes, MIME y privacidad antes de marcar el adjunto", () => {
+  const helper = extract("createPrivateRequestAttachmentWithIntegrity_");
+  assert.match(helper, /storedHash !== sourceHash/);
+  assert.match(helper, /storedBytes\.length !== sourceBytes\.length/);
+  assert.match(helper, /storedMime && storedMime !== validation\.mimeType/);
+  assert.match(helper, /file\.getSharingAccess\(\) !== DriveApp\.Access\.PRIVATE/);
+  assert.match(helper, /storageIntegrityVerified:\s*true/);
+});
+
+test("registerDocumentEvidence_ exige metadatos verificados y no consulta Drive dentro de la sección crítica", () => {
+  const register = extract("registerDocumentEvidence_");
+  assert.match(register, /attachment\.storageIntegrityVerified !== true/);
+  assert.match(register, /EVIDENCE_ATTACHMENT_STORAGE_NOT_VERIFIED/);
+  assert.match(register, /requestMatches\[0\]\[requestMap\.Estado\]/);
+  assert.doesNotMatch(register, /DriveApp|\.getBlob\s*\(|\.getSharingAccess\s*\(|\.isTrashed\s*\(/);
+  assert.match(register, /sheet\.appendRow\(row\)/);
+});
