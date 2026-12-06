@@ -1,0 +1,46 @@
+# Checkpoint C4-002-P08 — IMA-ITER-20261206-002
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada de la unidad funcional:** `837e96d04f3c8338da4b9811aa4b0b804c9f8bca`  
+**Commit funcional:** `1013c5f324ef21b31a9171d248cd17fbb9f57aa2`  
+**HEAD documental antes del checkpoint:** `23af488f1ea5132852638ec4eef391e58a9ed5a0`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Norma y solicitud
+Se actualizó `Normas_Desarollo.md` a v1.12. La sección 2.3 establece como obligatorio el método manual focalizado, prohíbe suites completas rutinarias y exige evidencia por escenario. La tarea funcional prioritaria es C4-002 / TASK-153 (P0).
+
+## 2. Alcance de esta unidad
+Corregir la carrera entre revocación de enlace documental y reintento de correo, sin mantener ScriptLock durante MailApp.
+
+## 3. Hallazgo e implementación
+- Antes del cambio, la cola reservaba el correo y validaba consentimiento, dirección y enlace; sin embargo, una revocación posterior a la reserva no cancelaba la fila de BandejaNotificaciones y no existía un último preflight antes de MailApp.
+- En `backend/user-service/Code.gs` se añadió `cancelPendingDepartmentalDocumentEmailRetry_`, que cancela reservas `Pendiente_Reintento` y `Enviando_Correo` asociadas a `ENTREGA_DOCUMENTAL:<EntregaID>` y sincroniza el estado documental.
+- `revokeDepartmentalDocumentDeliveryLink` llama al helper dentro del ScriptLock que protege la revocación. Un error de sincronización genera advertencia y no revierte la revocación.
+- `retryFailedNotificationsQueue` vuelve a comprobar fila/reserva, consentimiento, dirección, estado y expiración del enlace bajo ScriptLock inmediatamente antes del envío. Si la revocación ganó antes de ese preflight, no se inicia MailApp.
+- MailApp permanece fuera del lock. Si la revocación ocurre cuando el envío externo ya se inició, el mensaje no puede retirarse retroactivamente; se conserva la protección de finalización para no sobrescribir estados cancelados.
+
+## 4. Requisitos → cambios → evidencia
+- Revocación efectiva de reintentos pendientes/reservados → cancelación de cola por clave idempotente → diff revisado y helper/callsite presentes.
+- No enviar cuando revocación/expiración/consentimiento/destinatario inválidos se detectan antes del efecto → preflight con el mismo lock → rama de cancelación revisada.
+- Evitar lock durante operación externa → MailApp permanece después de liberar el preflight lock → diff revisado.
+- Mantener trazabilidad → evento de revocación y advertencia si falla sincronización → callsite revisado.
+
+## 5. Verificación y limitaciones
+- PASS: inspección manual del diff del commit funcional; helper, llamada de revocación, preflight y ubicación de MailApp comprobados.
+- PASS: revisión manual de los flujos revoke → cancelación y reserva → preflight → envío/finalización.
+- BLOCKED: pruebas manuales en Apps Script real (revocación concurrente, MailApp, consentimiento y Sheets) por falta de despliegue, Spreadsheet institucional y cuenta autorizada en esta sesión.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Pendiente beta: validar carreras reales y efectos externos; no se afirma que el correo se haya enviado ni que la beta esté probada.
+
+## 6. Archivos y commits
+- Norma: `Normas_Desarollo.md` v1.12 — commit `837e96d04f3c8338da4b9811aa4b0b804c9f8bca`.
+- Código: `backend/user-service/Code.gs` — commit `1013c5f324ef21b31a9171d248cd17fbb9f57aa2`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_053.md` — commit `1a1b7575df005983260f44497b286fcb45fecf80`.
+- Índice Plan Maestro — commit `31e5f9bec4b757fba7b6714c214df1f99a0278a7`.
+- Autoridad de parte activa 001 alineada a v1.12 — commit `23af488f1ea5132852638ec4eef391e58a9ed5a0`.
+
+## 7. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN; no cerrar. Quedan el resto de criterios originales de registro/despacho, carreras/idempotencia integradas y validación beta real. Continuar con auditoría focalizada de esas brechas e implementación inmediata. C4-003 documental no se declara cerrada ni sustituye la prioridad funcional P0.
