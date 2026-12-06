@@ -1,0 +1,34 @@
+# Checkpoint C4-002-P42 — IMA-ITER-20261206-038
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD funcional de entrada:** b542902b6ca88a652f45020461c96ee66156eb5a  
+**Commits funcionales:** ce1ed82fe34442b94775b03b32e646be79da984d; 695e4188ee887b32ad8eb9582aa29c156a4ddfdc; e62b60416d9475883cdb6daeb168209be7b08cae; 76fcc04ab4ecb4d8c9cb5c833fa312b1da293d57; b542902b6ca88a652f45020461c96ee66156eb5a  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN.
+
+## 1. Alcance
+Completar aislamiento tenant en correcciones de formularios, evidencias y recuperación de borradores, sobre el catálogo/versiones y solicitudes online/físicas ya aisladas.
+
+## 2. Implementación
+- Solicitudes online persisten InstitutionID y revalidan sesión, rol, submitter y versión publicada del formulario bajo lock.
+- La detección de correcciones y `findFormCorrectionRequest_` filtran por InstitutionID.
+- `validateSubsanacionPermissions` exige que la solicitud pertenezca al tenant y mantiene ownership estudiante/tutor con alias familiares.
+- `submitFormCorrectionRevision` y `submitRequestEvidenceCorrection_` revalidan identidad/tenant bajo lock y restringen búsquedas por InstitutionID.
+- `findDraftSubmissionById_` requiere coincidencia de solicitud, usuario y tenant.
+- La recepción física filtra idempotency, solicitud, fila objetivo y rollback por solicitud + InstitutionID.
+
+## 3. Revisión y pruebas
+- PASS estático: auth de entrada, revalidación bajo lock, tenant en lecturas/escrituras, snapshot de formulario y ownership del submitter revisados.
+- PASS estático: migraciones de schema ejecutadas bajo lock; columnas base preservadas y filas legacy sin tenant excluidas.
+- BLOCKED: beta manual con dos instituciones, correcciones cruzadas, tutor/madre/responsable, replay, draft conversion, adjuntos y rollback.
+- NOT RUN: Node.js CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Archivos
+- Código: backend/user-service/Code.gs.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_080.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0050.txt.
+
+## 5. Siguiente tarea elegible
+Auditar firmas digitales, adjuntos, evidencias y lectores/escritores de auditoría con tenant y ownership.
