@@ -13988,6 +13988,18 @@ function parseInstitutionalAnnouncementAudience_(rawAudience) {
     parsed.valid = false;
     return parsed;
   }
+  if (["departamento", "departamentos", "department", "departments"].indexOf(targetNorm) !== -1 && !parsed.departmentIds.length) {
+    parsed.valid = false;
+    return parsed;
+  }
+  if (["grado", "grade"].indexOf(targetNorm) !== -1 && !parsed.grado) {
+    parsed.valid = false;
+    return parsed;
+  }
+  if (["seccion", "section"].indexOf(targetNorm) !== -1 && !parsed.seccion) {
+    parsed.valid = false;
+    return parsed;
+  }
   var generalTargets = ["todos", "todalacomunidad", "toda la comunidad", "general", "all", "publico", "public"];
   parsed.isGeneral = generalTargets.indexOf(targetNorm) !== -1 &&
     parsed.roles.length === 0 && parsed.departmentIds.length === 0 && !parsed.grado && !parsed.seccion;
@@ -14068,6 +14080,69 @@ function getAnnouncementAudienceContextForUser_(spreadsheet, userRecord) {
   };
 }
 
+function getInstitutionalAnnouncementTenantContext_(request, requireClaim) {
+  var institutionId = "";
+  try { institutionId = String(getIdentityInstitutionId_() || "").trim(); }
+  catch (_) { return requireClaim === true ? { authorized:false, code:"ANNOUNCEMENT_INSTITUTION_CONTEXT_REQUIRED" } : { authorized:true, institutionId:"" }; }
+  var claims = request && request._verifiedClaims || {};
+  var claimedInstitutionId = String((request && request._verifiedInstitutionId) || claims.institutionId || "").trim();
+  if (!institutionId) {
+    return requireClaim === true
+      ? { authorized:false, code:"ANNOUNCEMENT_INSTITUTION_CONTEXT_REQUIRED" }
+      : { authorized:true, institutionId:"" };
+  }
+  if ((requireClaim === true && !claimedInstitutionId) ||
+      (claimedInstitutionId && claimedInstitutionId !== institutionId)) {
+    return { authorized:false, code:"ANNOUNCEMENT_INSTITUTION_CONTEXT_MISMATCH" };
+  }
+  return { authorized:true, institutionId:institutionId };
+}
+
+function getInstitutionalAnnouncementTenantColumnIndex_(sheet, ensureColumn) {
+  if (!sheet || typeof sheet.getLastColumn !== "function") throw new Error("ANNOUNCEMENT_SCHEMA_INVALID");
+  var lastColumn = Number(sheet.getLastColumn() || 0);
+  if (lastColumn === 0) {
+    if (ensureColumn !== true) return -1;
+    sheet.getRange(1, 1, 1, 14).setValues([[
+      "ComunicadoID","Titulo","Contenido","Categoria","AutorID","AudienciaJSON",
+      "RequiereFirma","FechaPublicacion","Estado","FechaInicioVigencia",
+      "FechaFinVigencia","NivelUrgencia","FechaCreacion","InstitutionID"
+    ]]);
+    return 13;
+  }
+  var headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(normalizeAnnouncementToken_);
+  var index = headers.findIndex(function(value) { return value === "institutionid" || value === "institucionid"; });
+  if (index >= 0) {
+    if (index !== 13) throw new Error("ANNOUNCEMENT_TENANT_COLUMN_POSITION_INVALID");
+    return index;
+  }
+  if (ensureColumn !== true) return -1;
+  if (lastColumn !== 13) throw new Error("ANNOUNCEMENT_SCHEMA_INVALID");
+  sheet.getRange(1, 14).setValue("InstitutionID");
+  return 13;
+}
+
+function getAnnouncementConfirmationTenantColumnIndex_(sheet) {
+  if (!sheet || typeof sheet.getLastColumn !== "function" || Number(sheet.getLastColumn() || 0) < 7) return -1;
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(normalizeAnnouncementToken_);
+  var index = headers.findIndex(function(value) { return value === "institutionid" || value === "institucionid"; });
+  return index === 6 ? index : -1;
+}
+
+function ensureAnnouncementConfirmationTenantColumn_(sheet) {
+  if (!sheet || typeof sheet.getLastColumn !== "function") throw new Error("CONFIRMATION_STORAGE_UNAVAILABLE");
+  var lastColumn = Number(sheet.getLastColumn() || 0);
+  if (lastColumn === 0) {
+    sheet.appendRow(["ConfirmacionID","ComunicadoID","UserId","FechaApertura","FechaConfirmacionExplicit","EstadoConfirmacion","InstitutionID"]);
+    return 6;
+  }
+  var index = getAnnouncementConfirmationTenantColumnIndex_(sheet);
+  if (index >= 0) return index;
+  if (lastColumn !== 6) throw new Error("CONFIRMATION_SCHEMA_INVALID");
+  sheet.getRange(1, 7).setValue("InstitutionID");
+  return 6;
+}
+
 function getInstitutionalAnnouncements(payload) {
   var rawRequest = payload && typeof payload === "object" ? payload : {};
   // La sesión es opcional para comunicados generales; los marcadores internos del cliente nunca autentican.
@@ -14083,10 +14158,10 @@ function getInstitutionalAnnouncements(payload) {
   var actorId = authenticated ? auth.userId : "";
   var isDeveloper = authenticated && verifiedRole === "Desarrollador";
   var scope = { status: "error", authorized: false, institutionWide: false, departmentIds: [] };
-  var institutionId = "";
+  var tenantContext = getInstitutionalAnnouncementTenantContext_(authenticated ? p : {}, authenticated);
+  var institutionId = tenantContext.authorized ? tenantContext.institutionId : "";
   if (authenticated && !isDeveloper) {
     try {
-      institutionId = String(getIdentityInstitutionId_() || "").trim();
       scope = getUserContextScope(p) || scope;
       if (!scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.userId || "").trim() !== actorId ||
@@ -14124,6 +14199,7 @@ function getInstitutionalAnnouncements(payload) {
 
   var sheet = spreadsheet.getSheetByName("ComunicadosInstitucionales");
   if (!sheet) return { status: "success", totalComunicados: 0, comunicados: [], data: [] };
+  var tenantColumnIndex = getInstitutionalAnnouncementTenantColumnIndex_(sheet, false);
   var rows = sheet.getDataRange().getValues();
   var now = new Date(), nowMs = now.getTime(), todayKey = now.toISOString().slice(0, 10);
   var results = [];
@@ -14152,6 +14228,9 @@ function getInstitutionalAnnouncements(payload) {
 
     var audience = parseInstitutionalAnnouncementAudience_(row[5]);
     if (!audience.valid) continue;
+    var rowInstitutionId = tenantColumnIndex >= 0 ? String(row[tenantColumnIndex] || "").trim() : "";
+    if (rowInstitutionId && (!institutionId || rowInstitutionId !== institutionId)) continue;
+    if (!rowInstitutionId && audience.isGeneral !== true) continue;
     var visible = (!authenticated || isDeveloper)
       ? audience.isGeneral === true
       : isInstitutionalAnnouncementAudienceAllowed_(audience, verifiedRole, scope, contexts);
@@ -14188,19 +14267,16 @@ function getInstitutionalAnnouncements(payload) {
 }
 
 function createInstitutionalAnnouncement(payload) {
-  var p = payload || {};
-  var role = "NO_ACCESS";
-  try { role = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
-  if (typeof validateRolePermission === "function") {
-    var permission = validateRolePermission("createInstitutionalAnnouncement", p);
-    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-  }
+  var auth = getVerifiedUserActionContext_(payload, "createInstitutionalAnnouncement");
+  if (!auth.authorized) return { status:"error", code:auth.code || "AUTH_PERMISSION_DENIED" };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
+  var tenant = getInstitutionalAnnouncementTenantContext_(p, true);
+  if (!tenant.authorized) return { status:"error", code:tenant.code };
   var scope;
   try { scope = getInstitutionalDepartmentScope_(p, role); }
   catch (ignore) { scope = null; }
-  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true ||
+      String(scope.institutionId || "").trim() !== tenant.institutionId) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
   var title = String(p.titulo || "").trim();
   var content = String(p.contenido || "").trim();
   if (!title || !content) return { status:"error", code:"ANNOUNCEMENT_CONTENT_REQUIRED" };
@@ -14223,9 +14299,12 @@ function createInstitutionalAnnouncement(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error", code:"LOCK_UNAVAILABLE" };
   try {
-    var roleAfter = getUserVerifiedRole(p);
-    var actorAfter = String(p._verifiedUserId || "").trim();
+    var authAfter = getVerifiedUserActionContext_(p, "createInstitutionalAnnouncement");
+    if (!authAfter.authorized) return { status:"error", code:authAfter.code || "AUTH_PERMISSION_DENIED" };
+    var pAfter = authAfter.request, roleAfter = authAfter.role, actorAfter = authAfter.userId;
     if (roleAfter !== role || actorAfter !== actorId) return { status:"error", code:"SESSION_CHANGED" };
+    var tenantAfter = getInstitutionalAnnouncementTenantContext_(pAfter, true);
+    if (!tenantAfter.authorized || tenantAfter.institutionId !== tenant.institutionId) return { status:"error", code:"ANNOUNCEMENT_INSTITUTION_CONTEXT_MISMATCH" };
     if (typeof validateRolePermission === "function") {
       var permissionAfter = validateRolePermission("createInstitutionalAnnouncement", p);
       if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
@@ -14234,21 +14313,27 @@ function createInstitutionalAnnouncement(payload) {
     if (!scopeAfter || scopeAfter.status !== "success" || scopeAfter.institutionWide !== true) return { status:"error", code:"INSTITUTION_WIDE_SCOPE_REQUIRED" };
     var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = getOrCreateSheet(spreadsheet, "ComunicadosInstitucionales");
+    var tenantColumnIndex = getInstitutionalAnnouncementTenantColumnIndex_(sheet, true);
+    if (tenantColumnIndex !== 13) return { status:"error", code:"ANNOUNCEMENT_SCHEMA_INVALID" };
     var data = sheet.getDataRange().getValues();
     var matches = [];
     if (comunicadoId) {
       for (var i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === comunicadoId) matches.push({ row:data[i], index:i });
       if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     } else {
-      comunicadoId = "COM-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+      comunicadoId = "COM-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
     }
     var existing = matches.length ? matches[0] : null;
+    if (existing && String(existing.row[tenantColumnIndex] || "").trim() !== tenant.institutionId) {
+      return { status:"error", code:"ANNOUNCEMENT_INSTITUTION_SCOPE_DENIED" };
+    }
     var rowData = [
       comunicadoId, title, content, String(p.categoria || "General"),
       existing ? existing.row[4] : actorId,
       audienceValue, p.requiereFirma === true, nowIso, state,
       startDate.toISOString(), endDate ? endDate.toISOString() : "",
-      urgency, existing && existing.row[12] ? existing.row[12] : nowIso
+      urgency, existing && existing.row[12] ? existing.row[12] : nowIso,
+      tenant.institutionId
     ];
     if (existing) {
       if (typeof sheet.getRange !== "function") return { status:"error", code:"ANNOUNCEMENT_UPDATE_UNAVAILABLE" };
@@ -14281,14 +14366,11 @@ function createInstitutionalAnnouncement(payload) {
 
 
 function submitAnnouncementReceiptConfirmation(payload) {
-  var p = payload || {}, role = "NO_ACCESS";
-  try { role = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
-  if (typeof validateRolePermission === "function") {
-    var permission = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
-    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-  }
+  var auth = getVerifiedUserActionContext_(payload, "submitAnnouncementReceiptConfirmation");
+  if (!auth.authorized) return { status:"error", code:auth.code || "AUTH_PERMISSION_DENIED" };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
+  var tenant = getInstitutionalAnnouncementTenantContext_(p, true);
+  if (!tenant.authorized) return { status:"error", code:tenant.code };
   var comunicadoId = String(p.comunicadoId || "").trim();
   var requestedUserId = String(p.userId || "").trim();
   var targetUserId = requestedUserId || actorId;
@@ -14306,8 +14388,12 @@ function submitAnnouncementReceiptConfirmation(payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status:"error", code:"LOCK_UNAVAILABLE" };
   try {
-    var roleAfter = getUserVerifiedRole(p), actorAfter = String(p._verifiedUserId || "").trim();
+    var authAfter = getVerifiedUserActionContext_(p, "submitAnnouncementReceiptConfirmation");
+    if (!authAfter.authorized) return { status:"error", code:authAfter.code || "AUTH_PERMISSION_DENIED" };
+    var pAfter = authAfter.request, roleAfter = authAfter.role, actorAfter = authAfter.userId;
     if (roleAfter !== role || actorAfter !== actorId) return { status:"error", code:"SESSION_CHANGED" };
+    var tenantAfter = getInstitutionalAnnouncementTenantContext_(pAfter, true);
+    if (!tenantAfter.authorized || tenantAfter.institutionId !== tenant.institutionId) return { status:"error", code:"ANNOUNCEMENT_INSTITUTION_CONTEXT_MISMATCH" };
     if (typeof validateRolePermission === "function") {
       var permissionAfter = validateRolePermission("submitAnnouncementReceiptConfirmation", p);
       if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
@@ -14326,6 +14412,13 @@ function submitAnnouncementReceiptConfirmation(payload) {
     }
     if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     var announcement = matches[0], announcementState = normalizeAnnouncementToken_(announcement[8] || "Publicado");
+    var announcementTenantColumn = getInstitutionalAnnouncementTenantColumnIndex_(announcementSheet, false);
+    var announcementTenantId = announcementTenantColumn >= 0 ? String(announcement[announcementTenantColumn] || "").trim() : "";
+    var announcementAudience = parseInstitutionalAnnouncementAudience_(announcement[5]);
+    if ((announcementTenantId && announcementTenantId !== tenant.institutionId) ||
+        (!announcementTenantId && (!announcementAudience.valid || announcementAudience.isGeneral !== true))) {
+      return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    }
     if (["publicado","activa","activo","published","active","programado"].indexOf(announcementState) === -1) {
       return { status:"error", code:"RESOURCE_NOT_FOUND" };
     }
@@ -14369,20 +14462,19 @@ function submitAnnouncementReceiptConfirmation(payload) {
     }
     var confirmationsSheet = getOrCreateSheet(spreadsheet, "ConfirmacionesLecturaComunicados");
     if (!confirmationsSheet) return { status:"error", code:"CONFIRMATION_STORAGE_UNAVAILABLE" };
-    if (typeof confirmationsSheet.getLastRow === "function" && confirmationsSheet.getLastRow() === 0) {
-      confirmationsSheet.appendRow(["ConfirmacionID","ComunicadoID","UserId","FechaApertura","FechaConfirmacionExplicit","EstadoConfirmacion"]);
-    }
+    var confirmationTenantColumn = ensureAnnouncementConfirmationTenantColumn_(confirmationsSheet);
     var confirmationRows = confirmationsSheet.getDataRange().getValues(), existing = [];
     for (var j = 1; j < confirmationRows.length; j++) {
       if (String(confirmationRows[j][1] || "").trim() === comunicadoId &&
-          String(confirmationRows[j][2] || "").trim() === targetUserId) existing.push(confirmationRows[j]);
+          String(confirmationRows[j][2] || "").trim() === targetUserId &&
+          String(confirmationRows[j][confirmationTenantColumn] || "").trim() === tenant.institutionId) existing.push(confirmationRows[j]);
     }
     if (existing.length > 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
     if (existing.length === 1) return { status:"success", message:"La confirmación ya estaba registrada.",
       confirmacionId:existing[0][0], comunicadoId:comunicadoId, userId:targetUserId, idempotent:true };
-    var confirmationId = "CNF-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+    var confirmationId = "CNF-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
     var timestamp = now.toISOString();
-    confirmationsSheet.appendRow([confirmationId, comunicadoId, targetUserId, timestamp, timestamp, "Confirmado"]);
+    confirmationsSheet.appendRow([confirmationId, comunicadoId, targetUserId, timestamp, timestamp, "Confirmado", tenant.institutionId]);
     try { logStructuredEvent("USER","submitAnnouncementReceiptConfirmation","INFO","ANNOUNCEMENT_RECEIPT_CONFIRMED",
       "Se registró una confirmación de recepción.", { actorId:actorId, targetUserId:targetUserId, comunicadoId:comunicadoId, reason:reason }, role); } catch (ignore) {}
     return { status:"success", message:"Confirmación registrada correctamente.", confirmacionId:confirmationId,
@@ -14401,6 +14493,8 @@ function getAnnouncementReadReport(payload) {
   var p = auth.request;
   var role = auth.role;
   var actorId = auth.userId;
+  var tenant = getInstitutionalAnnouncementTenantContext_(p, true);
+  if (!tenant.authorized) return { status:"error", code:tenant.code };
   var scope;
   try { scope = getInstitutionalDepartmentScope_(p, role); }
   catch (ignore) { scope = null; }
@@ -14416,10 +14510,19 @@ function getAnnouncementReadReport(payload) {
       return String(row[0] || "").trim() === comunicadoId;
     });
     if (matches.length !== 1) return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    var announcement = matches[0], announcementTenantColumn = getInstitutionalAnnouncementTenantColumnIndex_(announcementSheet, false);
+    var announcementTenantId = announcementTenantColumn >= 0 ? String(announcement[announcementTenantColumn] || "").trim() : "";
+    var announcementAudience = parseInstitutionalAnnouncementAudience_(announcement[5]);
+    if ((announcementTenantId && announcementTenantId !== tenant.institutionId) ||
+        (!announcementTenantId && (!announcementAudience.valid || announcementAudience.isGeneral !== true))) {
+      return { status:"error", code:"RESOURCE_NOT_FOUND" };
+    }
     var confirmationsSheet = spreadsheet.getSheetByName("ConfirmacionesLecturaComunicados");
     var confirmationRows = confirmationsSheet ? confirmationsSheet.getDataRange().getValues() : [];
+    var confirmationTenantColumn = getAnnouncementConfirmationTenantColumnIndex_(confirmationsSheet);
     var confirmaciones = confirmationRows.slice(1).filter(function (row) {
-      return String(row[1] || "").trim() === comunicadoId;
+      return String(row[1] || "").trim() === comunicadoId &&
+        confirmationTenantColumn >= 0 && String(row[confirmationTenantColumn] || "").trim() === tenant.institutionId;
     }).map(function (row) {
       return {
         confirmacionId:row[0], comunicadoId:row[1], userId:row[2], fechaApertura:row[3],
