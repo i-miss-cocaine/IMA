@@ -445,79 +445,63 @@ function getStructuredLogs(payload) {
 
 function submitProblemTicket(payload) {
   try {
-    if (!payload) return { status: "error", message: "Payload no provisto." };
-    const desc = (payload.descripcion || "").trim();
-    const respEsperado = (payload.resultadoEsperado || "").trim();
+    const auth = getVerifiedUserActionContext_(payload, "submitProblemTicket");
+    if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED", message: "Se requiere una sesión válida para registrar el ticket." };
+    const request = auth.request, verifiedRole = auth.role, userId = auth.userId;
+    const tenant = getProblemTicketInstitutionContext_(request);
+    if (!tenant.authorized) return { status: "error", code: tenant.code, message: "No se pudo verificar la institución activa." };
 
-    if (!desc || desc.length < 20) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "La descripción del problema debe contener al menos 20 caracteres significativos." };
-    }
-    if (!respEsperado || respEsperado.length < 20) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "La explicación del resultado esperado debe contener al menos 20 caracteres significativos." };
-    }
+    const desc = String(request.descripcion || "").trim();
+    const respEsperado = String(request.resultadoEsperado || "").trim();
+    if (!desc || desc.length < 20) return { status: "error", code: "VALIDATION_ERROR", message: "La descripción del problema debe contener al menos 20 caracteres significativos." };
+    if (!respEsperado || respEsperado.length < 20) return { status: "error", code: "VALIDATION_ERROR", message: "La explicación del resultado esperado debe contener al menos 20 caracteres significativos." };
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    const userRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
+      .filter(function(row) { return String(row[0] || "").trim() === userId; });
+    if (userRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar de forma única la identidad del autor del ticket." };
 
-    const ticketId = "TICK-" + Math.floor(100000 + Math.random() * 900000);
-    const verifiedRole = getUserVerifiedRole(payload);
-    const userId = payload && payload._verifiedUserId;
-    if (verifiedRole === "NO_ACCESS" || !userId) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Se requiere una sesión válida para registrar el ticket." };
-    }
-    const usersData = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues();
-    const userRecord = usersData.slice(1).find(row => String(row[0]).trim() === String(userId).trim());
-    if (!userRecord) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar la identidad del autor del ticket." };
-    }
-    const nombreUsuario = String(userRecord[1] || "Usuario");
-    const areaFuncion = payload.areaFuncion || "General";
-    const seccionPagina = payload.seccionPagina || "";
+    const nombreUsuario = String(userRows[0][1] || "Usuario");
+    const areaFuncion = request.areaFuncion || "General";
+    const seccionPagina = request.seccionPagina || "";
     const versionGlobal = "1.0";
-    const tipoApp = payload.tipoApp || "Desconocido";
+    const tipoApp = request.tipoApp || "Desconocido";
     const now = new Date().toISOString();
+    const ticketId = "TICK-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
+    const msgId = "MSG-" + String(Utilities.getUuid()).replace(/-/g, "").toUpperCase();
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "TICKET_LOCKED", message: "No fue posible registrar el ticket en este momento." };
+    var ticketRowNumber = 0;
+    try {
+      const existingIds = ticketsSheet.getDataRange().getValues().slice(1).map(function(row) { return String(row[0] || "").trim(); });
+      if (existingIds.indexOf(ticketId) !== -1) return { status: "error", code: "TICKET_ID_COLLISION" };
+      ticketsSheet.appendRow([
+        ticketId, userId, nombreUsuario, verifiedRole, areaFuncion, seccionPagina,
+        versionGlobal, tipoApp, desc, respEsperado, "Enviado", now, now,
+        tenant.institutionId, tenant.membershipId
+      ]);
+      ticketRowNumber = ticketsSheet.getLastRow();
+      try {
+        msgsSheet.appendRow([msgId, ticketId, userId, nombreUsuario, verifiedRole, false,
+          "PROBLEMA: " + desc + "\n\nRESULTADO ESPERADO: " + respEsperado, now]);
+      } catch (messageError) {
+        try { ticketsSheet.deleteRow(ticketRowNumber); }
+        catch (_) { throw new Error("TICKET_CREATE_COMPENSATION_FAILED"); }
+        throw messageError;
+      }
+    } finally {
+      lock.releaseLock();
+    }
 
-    ticketsSheet.appendRow([
-      ticketId,
-      userId,
-      nombreUsuario,
-      verifiedRole,
-      areaFuncion,
-      seccionPagina,
-      versionGlobal,
-      tipoApp,
-      desc,
-      respEsperado,
-      "Enviado",
-      now,
-      now
-    ]);
-
-    const msgId = "MSG-" + Math.floor(100000 + Math.random() * 900000);
-    msgsSheet.appendRow([
-      msgId,
-      ticketId,
-      userId,
-      nombreUsuario,
-      verifiedRole,
-      false,
-      `PROBLEMA: ${desc}\n\nRESULTADO ESPERADO: ${respEsperado}`,
-      now
-    ]);
-
-    logStructuredEvent("USER", "submitProblemTicket", "INFO", "TICKET_CREATED", `Ticket ${ticketId} creado por ${nombreUsuario}`, { ticketId, areaFuncion }, verifiedRole);
-
-    return {
-      status: "success",
-      ticketId: ticketId,
-      estado: "Enviado",
-      creadoEn: now,
-      message: `Su reporte fue registrado correctamente con el número de ticket ${ticketId}.`
-    };
+    logStructuredEvent("USER", "submitProblemTicket", "INFO", "TICKET_CREATED", "Ticket " + ticketId + " creado por " + nombreUsuario,
+      { ticketId: ticketId, areaFuncion: areaFuncion, institutionId: tenant.institutionId }, verifiedRole);
+    return { status: "success", ticketId: ticketId, estado: "Enviado", creadoEn: now,
+      message: "Su reporte fue registrado correctamente con el número de ticket " + ticketId + "." };
   } catch (error) {
-    logStructuredEvent("USER", "submitProblemTicket", "ERROR", "TICKET_CREATE_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    logStructuredEvent("USER", "submitProblemTicket", "ERROR", "TICKET_CREATE_FAILED", error.message, null, null);
+    return { status: "error", code: error.message || "TICKET_CREATE_FAILED", message: error.message };
   }
 }
 
@@ -525,211 +509,177 @@ function getProblemTickets(payload) {
   try {
     const auth = getVerifiedUserActionContext_(payload, "getProblemTickets");
     if (!auth.authorized) return { status: "error", code: auth.code, message: "Se requiere una identidad verificada para consultar tickets." };
-    const request = auth.request;
-    const verifiedRole = auth.role;
-    const currentUserId = auth.userId;
-    const isTicketAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
-    if (isTicketAdmin) {
-      const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
-      if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
-        return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
-      }
+    const request = auth.request, verifiedRole = auth.role, currentUserId = auth.userId;
+    const tenant = getProblemTicketInstitutionContext_(request);
+    if (!tenant.authorized) return { status: "error", code: tenant.code };
+    const isAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
+    if (isAdmin) {
+      const adminScope = getProblemTicketInstitutionWideScope_(request, currentUserId, tenant.institutionId);
+      if (!adminScope.authorized) return { status: "error", code: adminScope.code };
     }
-    const isAdmin = isTicketAdmin;
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
-
     const rawTickets = ticketsSheet.getDataRange().getValues();
-    if (rawTickets.length <= 1) {
-      return { status: "success", tickets: [] };
-    }
+    if (rawTickets.length <= 1) return { status: "success", tickets: [] };
 
-    const rawMsgs = msgsSheet.getDataRange().getValues();
-    const msgsByTicket = {};
-    for (let i = 1; i < rawMsgs.length; i++) {
-      const r = rawMsgs[i];
-      const tId = String(r[1]).trim();
-      if (!msgsByTicket[tId]) msgsByTicket[tId] = [];
-      const esNotaInterna = r[5] === true || String(r[5]).toLowerCase() === "true";
-      if (!isAdmin && esNotaInterna) continue;
-
-      msgsByTicket[tId].push({
-        mensajeId: r[0],
-        ticketId: r[1],
-        autorUserId: r[2],
-        autorNombre: r[3],
-        tipoAutor: r[4],
-        esNotaInterna: esNotaInterna,
-        mensaje: r[6],
-        timestamp: r[7]
-      });
+    const ticketIdCounts = Object.create(null);
+    for (let i = 1; i < rawTickets.length; i++) {
+      const id = String(rawTickets[i][0] || "").trim();
+      if (id) ticketIdCounts[id] = (ticketIdCounts[id] || 0) + 1;
     }
 
     const tickets = [];
+    const visibleTicketIds = Object.create(null);
     for (let i = 1; i < rawTickets.length; i++) {
-      const r = rawTickets[i];
-      const tUserId = String(r[1]).trim();
-
-      if (!isAdmin && tUserId !== String(currentUserId).trim()) {
-        continue;
+      const r = rawTickets[i], ticketId = String(r[0] || "").trim();
+      if (!ticketId || ticketIdCounts[ticketId] !== 1) continue;
+      const ticketUserId = String(r[1] || "").trim();
+      if (isAdmin) {
+        // Los tickets históricos sin tenant explícito no se atribuyen por inferencia.
+        if (String(r[13] || "").trim() !== tenant.institutionId) continue;
+      } else {
+        if (ticketUserId !== currentUserId) continue;
+        const rowInstitutionId = String(r[13] || "").trim();
+        if (rowInstitutionId && rowInstitutionId !== tenant.institutionId) continue;
       }
-
-      const ticketId = String(r[0]).trim();
+      visibleTicketIds[ticketId] = true;
       tickets.push({
-        ticketId: ticketId,
-        userId: r[1],
-        nombreUsuario: r[2],
-        rolActivo: r[3],
-        areaFuncion: r[4],
-        seccionPagina: r[5],
-        versionGlobal: r[6] || "1.0",
-        tipoApp: r[7] || "Desconocido",
-        descripcion: r[8],
-        resultadoEsperado: r[9],
-        estado: r[10] || "Enviado",
-        creadoEn: r[11],
-        actualizadoEn: r[12],
-        mensajes: msgsByTicket[ticketId] || []
+        ticketId: ticketId, userId: r[1], nombreUsuario: r[2], rolActivo: r[3],
+        areaFuncion: r[4], seccionPagina: r[5], versionGlobal: r[6] || "1.0",
+        tipoApp: r[7] || "Desconocido", descripcion: r[8], resultadoEsperado: r[9],
+        estado: r[10] || "Enviado", creadoEn: r[11], actualizadoEn: r[12], mensajes: []
       });
     }
 
-    tickets.sort((a, b) => new Date(b.creadoEn || 0) - new Date(a.creadoEn || 0));
-
+    const msgsByTicket = Object.create(null);
+    const rawMsgs = msgsSheet.getDataRange().getValues();
+    for (let i = 1; i < rawMsgs.length; i++) {
+      const r = rawMsgs[i], ticketId = String(r[1] || "").trim();
+      if (!visibleTicketIds[ticketId]) continue;
+      const isInternal = r[5] === true || String(r[5]).toLowerCase() === "true";
+      if (!isAdmin && isInternal) continue;
+      if (!msgsByTicket[ticketId]) msgsByTicket[ticketId] = [];
+      msgsByTicket[ticketId].push({
+        mensajeId: r[0], ticketId: r[1], autorUserId: r[2], autorNombre: r[3],
+        tipoAutor: r[4], esNotaInterna: isInternal, mensaje: r[6], timestamp: r[7]
+      });
+    }
+    tickets.forEach(function(ticket) { ticket.mensajes = msgsByTicket[ticket.ticketId] || []; });
+    tickets.sort(function(a, b) { return new Date(b.creadoEn || 0) - new Date(a.creadoEn || 0); });
     return { status: "success", tickets: tickets };
   } catch (error) {
     logStructuredEvent("USER", "getProblemTickets", "ERROR", "TICKET_FETCH_FAILED", error.message, null, null);
-    return { status: "error", message: error.message };
+    return { status: "error", code: error.message || "TICKET_FETCH_FAILED", message: error.message };
   }
 }
 
 function updateTicketStatus(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    if (TICKET_ADMIN_ROLES_.indexOf(verifiedRole) === -1) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo administradores pueden cambiar el estado de un ticket." };
-    }
+    const auth = getVerifiedUserActionContext_(payload, "updateTicketStatus");
+    if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+    const request = auth.request, verifiedRole = auth.role, adminUserId = auth.userId;
+    if (TICKET_ADMIN_ROLES_.indexOf(verifiedRole) === -1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo administradores pueden cambiar el estado de un ticket." };
+    const tenant = getProblemTicketInstitutionContext_(request);
+    if (!tenant.authorized) return { status: "error", code: tenant.code };
+    const adminScope = getProblemTicketInstitutionWideScope_(request, adminUserId, tenant.institutionId);
+    if (!adminScope.authorized) return { status: "error", code: adminScope.code };
 
-    const { ticketId, nuevoEstado, notaInterna, mensajeUsuario } = payload || {};
-    if (!ticketId || !nuevoEstado) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "ticketId y nuevoEstado son obligatorios." };
-    }
-
+    const ticketId = String(request.ticketId || "").trim(), nuevoEstado = String(request.nuevoEstado || "").trim();
+    const notaInterna = request.notaInterna, mensajeUsuario = request.mensajeUsuario;
+    if (!ticketId || !nuevoEstado) return { status: "error", code: "VALIDATION_ERROR", message: "ticketId y nuevoEstado son obligatorios." };
     const validStates = ["Enviado", "En revisión", "Se necesita información", "Información recibida", "Solucionado", "Cerrado"];
-    if (validStates.indexOf(nuevoEstado) === -1) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "Estado inválido. Debe ser uno de: " + validStates.join(", ") };
-    }
+    if (validStates.indexOf(nuevoEstado) === -1) return { status: "error", code: "VALIDATION_ERROR", message: "Estado inválido. Debe ser uno de: " + validStates.join(", ") };
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    const adminRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
+      .filter(function(row) { return String(row[0] || "").trim() === adminUserId; });
+    if (adminRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar la identidad del administrador." };
 
-    const data = ticketsSheet.getDataRange().getValues();
-    let foundIndex = -1;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(ticketId).trim()) {
-        foundIndex = i + 1;
-        break;
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "TICKET_LOCKED" };
+    try {
+      const data = ticketsSheet.getDataRange().getValues();
+      const matches = [];
+      for (let i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === ticketId) matches.push({ row: data[i], rowNumber: i + 1 });
+      if (matches.length !== 1) return { status: "error", code: matches.length ? "TICKET_ID_AMBIGUOUS" : "NOT_FOUND", message: "Ticket no encontrado o ambiguo." };
+      const target = matches[0];
+      if (String(target.row[13] || "").trim() !== tenant.institutionId) return { status: "error", code: "TICKET_INSTITUTION_SCOPE_DENIED" };
+      const now = new Date().toISOString();
+      ticketsSheet.getRange(target.rowNumber, 11).setValue(nuevoEstado);
+      ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      const adminNombre = String(adminRows[0][1] || "Administrador");
+      if (notaInterna && String(notaInterna).trim()) {
+        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now]);
       }
-    }
-
-    if (foundIndex === -1) {
-      return { status: "error", code: "NOT_FOUND", message: "Ticket no encontrado." };
-    }
-
-    const now = new Date().toISOString();
-    ticketsSheet.getRange(foundIndex, 11).setValue(nuevoEstado);
-    ticketsSheet.getRange(foundIndex, 13).setValue(now);
-
-    const adminUserId = payload && payload._verifiedUserId;
-    const usersData = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues();
-    const adminRecord = usersData.slice(1).find(row => String(row[0]).trim() === String(adminUserId).trim());
-    if (!adminUserId || !adminRecord) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar la identidad del administrador." };
-    }
-    const adminNombre = String(adminRecord[1] || "Administrador");
-
-    if (notaInterna && String(notaInterna).trim().length > 0) {
-      const msgId = "MSG-" + Math.floor(100000 + Math.random() * 900000);
-      msgsSheet.appendRow([msgId, ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now]);
-    }
-
-    if (mensajeUsuario && String(mensajeUsuario).trim().length > 0) {
-      const msgId = "MSG-" + Math.floor(100000 + Math.random() * 900000);
-      msgsSheet.appendRow([msgId, ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now]);
-    }
-
-    logStructuredEvent("USER", "updateTicketStatus", "INFO", "TICKET_UPDATED", `Ticket ${ticketId} actualizado a ${nuevoEstado}`, { ticketId, nuevoEstado }, verifiedRole);
-
-    return { status: "success", ticketId: ticketId, nuevoEstado: nuevoEstado, actualizadoEn: now };
+      if (mensajeUsuario && String(mensajeUsuario).trim()) {
+        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now]);
+      }
+      logStructuredEvent("USER", "updateTicketStatus", "INFO", "TICKET_UPDATED", "Ticket " + ticketId + " actualizado a " + nuevoEstado,
+        { ticketId: ticketId, nuevoEstado: nuevoEstado, institutionId: tenant.institutionId }, verifiedRole);
+      return { status: "success", ticketId: ticketId, nuevoEstado: nuevoEstado, actualizadoEn: now };
+    } finally { lock.releaseLock(); }
   } catch (error) {
-    logStructuredEvent("USER", "updateTicketStatus", "ERROR", "TICKET_UPDATE_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    logStructuredEvent("USER", "updateTicketStatus", "ERROR", "TICKET_UPDATE_FAILED", error.message, null, null);
+    return { status: "error", code: error.message || "TICKET_UPDATE_FAILED", message: error.message };
   }
 }
 
 function replyProblemTicket(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const { ticketId, mensaje } = payload || {};
-    const text = (mensaje || "").trim();
-    if (!ticketId || !text) {
-      return { status: "error", code: "VALIDATION_ERROR", message: "ticketId y mensaje son obligatorios." };
+    const auth = getVerifiedUserActionContext_(payload, "replyProblemTicket");
+    if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+    const request = auth.request, verifiedRole = auth.role, currentUserId = auth.userId;
+    const tenant = getProblemTicketInstitutionContext_(request);
+    if (!tenant.authorized) return { status: "error", code: tenant.code };
+    const isAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
+    if (isAdmin) {
+      const adminScope = getProblemTicketInstitutionWideScope_(request, currentUserId, tenant.institutionId);
+      if (!adminScope.authorized) return { status: "error", code: adminScope.code };
     }
 
+    const ticketId = String(request.ticketId || "").trim(), text = String(request.mensaje || "").trim();
+    if (!ticketId || !text) return { status: "error", code: "VALIDATION_ERROR", message: "ticketId y mensaje son obligatorios." };
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    const actorRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
+      .filter(function(row) { return String(row[0] || "").trim() === currentUserId; });
+    if (actorRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar de forma única la identidad del autor." };
 
-    const data = ticketsSheet.getDataRange().getValues();
-    let foundIndex = -1;
-    let ticketRow = null;
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][0]).trim() === String(ticketId).trim()) {
-        foundIndex = i + 1;
-        ticketRow = data[i];
-        break;
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: "error", code: "TICKET_LOCKED" };
+    try {
+      const data = ticketsSheet.getDataRange().getValues(), matches = [];
+      for (let i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === ticketId) matches.push({ row: data[i], rowNumber: i + 1 });
+      if (matches.length !== 1) return { status: "error", code: matches.length ? "TICKET_ID_AMBIGUOUS" : "NOT_FOUND" };
+      const target = matches[0], ticketUserId = String(target.row[1] || "").trim();
+      const ticketInstitutionId = String(target.row[13] || "").trim();
+      if (isAdmin) {
+        if (ticketInstitutionId !== tenant.institutionId) return { status: "error", code: "TICKET_INSTITUTION_SCOPE_DENIED" };
+      } else {
+        if (ticketUserId !== currentUserId ||
+            (ticketInstitutionId && ticketInstitutionId !== tenant.institutionId)) {
+          return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder a este ticket." };
+        }
       }
-    }
 
-    if (foundIndex === -1) {
-      return { status: "error", code: "NOT_FOUND", message: "Ticket no encontrado." };
-    }
-
-    const currentUserId = payload && payload._verifiedUserId;
-    if (verifiedRole === "NO_ACCESS" || !currentUserId) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Se requiere una identidad verificada para responder tickets." };
-    }
-    const isAdmin = TICKET_ADMIN_ROLES_.indexOf(verifiedRole) !== -1;
-    const ticketUserId = String(ticketRow[1]).trim();
-
-    if (!isAdmin && ticketUserId !== String(currentUserId).trim()) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder a este ticket." };
-    }
-
-    const now = new Date().toISOString();
-    const msgId = "MSG-" + Math.floor(100000 + Math.random() * 900000);
-    const usersData = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues();
-    const actorRecord = usersData.slice(1).find(row => String(row[0]).trim() === String(currentUserId).trim());
-    if (!actorRecord) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar la identidad del autor." };
-    const authorName = String(actorRecord[1] || "Usuario");
-
-    msgsSheet.appendRow([msgId, ticketId, currentUserId || "USER", authorName, verifiedRole, false, text, now]);
-
-    let updatedStatus = ticketRow[10];
-    if (!isAdmin && String(updatedStatus) === "Se necesita información") {
-      updatedStatus = "Información recibida";
-      ticketsSheet.getRange(foundIndex, 11).setValue(updatedStatus);
-    }
-    ticketsSheet.getRange(foundIndex, 13).setValue(now);
-
-    logStructuredEvent("USER", "replyProblemTicket", "INFO", "TICKET_REPLIED", `Respuesta añadida al ticket ${ticketId}`, { ticketId, updatedStatus }, verifiedRole);
-
-    return { status: "success", ticketId: ticketId, estado: updatedStatus, timestamp: now };
+      const now = new Date().toISOString();
+      const updatedStatus = !isAdmin && String(target.row[10] || "") === "Se necesita información" ? "Información recibida" : target.row[10];
+      msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, currentUserId,
+        String(actorRows[0][1] || "Usuario"), verifiedRole, false, text, now]);
+      if (updatedStatus !== target.row[10]) ticketsSheet.getRange(target.rowNumber, 11).setValue(updatedStatus);
+      ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      logStructuredEvent("USER", "replyProblemTicket", "INFO", "TICKET_REPLIED", "Respuesta añadida al ticket " + ticketId,
+        { ticketId: ticketId, updatedStatus: updatedStatus, institutionId: tenant.institutionId }, verifiedRole);
+      return { status: "success", ticketId: ticketId, estado: updatedStatus, timestamp: now };
+    } finally { lock.releaseLock(); }
   } catch (error) {
-    logStructuredEvent("USER", "replyProblemTicket", "ERROR", "TICKET_REPLY_FAILED", error.message, payload, payload && payload.authRole);
-    return { status: "error", message: error.message };
+    logStructuredEvent("USER", "replyProblemTicket", "ERROR", "TICKET_REPLY_FAILED", error.message, null, null);
+    return { status: "error", code: error.message || "TICKET_REPLY_FAILED", message: error.message };
   }
 }
 
@@ -1067,6 +1017,33 @@ const ROLE_PERMISSIONS = {
 
 // Políticas explícitas del módulo de soporte; los handlers aplican propiedad del recurso.
 const TICKET_ADMIN_ROLES_ = ["Administrador", "Desarrollador", "Director"];
+
+function getProblemTicketInstitutionContext_(request) {
+  var claims = request && request._verifiedClaims || {};
+  var institutionId = "";
+  try { institutionId = String(getIdentityInstitutionId_() || "").trim(); }
+  catch (_) { return { authorized: false, code: "TICKET_INSTITUTION_CONTEXT_REQUIRED" }; }
+  var claimedInstitutionId = String(claims.institutionId || "").trim();
+  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId)) {
+    return { authorized: false, code: "TICKET_INSTITUTION_CONTEXT_MISMATCH" };
+  }
+  return {
+    authorized: true,
+    institutionId: institutionId,
+    membershipId: String(claims.membershipId || "").trim()
+  };
+}
+
+function getProblemTicketInstitutionWideScope_(request, actorId, institutionId) {
+  var scope = getUserContextScope(request);
+  if (!scope || scope.status !== "success" || scope.authorized !== true ||
+      String(scope.userId || "").trim() !== String(actorId || "").trim() ||
+      String(scope.institutionId || "").trim() !== String(institutionId || "").trim() ||
+      scope.institutionWide !== true) {
+    return { authorized: false, code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
+  return { authorized: true, scope: scope };
+}
 
 
 // [TAREA-F4-P0-01] [Fase 4: Identidad, Permisos y Gobierno] - Generación y verificación de tokens firmados con HMAC-SHA256 para unificación de autenticación
