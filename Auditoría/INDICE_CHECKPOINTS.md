@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P37 | IMA-ITER-20261206-032 | TASK-153: aislamiento institucional y revalidación de analytics QuizPro | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0045.txt |
 | C4-002-P38 | IMA-ITER-20261206-034 | TASK-153: aislamiento por tenant en Logros, LearningProfile, GameLeaderboards y rutas de lectura | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0046.txt |
 | C4-002-P39 | IMA-ITER-20261206-035 | TASK-153: identidad firmada y revalidación bajo lock en revisión de ausencias y formularios | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0047.txt |
 | C4-002-P40 | IMA-ITER-20261206-036 | TASK-153: workflow, solicitudes de autorización y verificación de cadena con tenant/ownership | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0048.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P44 | IMA-ITER-20261206-040 | TASK-153: serialización de migraciones de esquema en lecturas de adjuntos y evidencias | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0052.txt |
 | C4-002-P45 | IMA-ITER-20261206-041 | TASK-153: verificación segura de adjuntos heredados y advertencias de integridad | Continuidad / verificación local pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0053.txt |
 | C4-002-P46 | IMA-ITER-20261206-042 | TASK-153: verificación de almacenamiento fuera del lock en registro de evidencias | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0054.txt |
+| C4-002-P47 | IMA-ITER-20261206-043 | TASK-153: compensación de archivos Drive después de liberar locks en correcciones | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0055.txt |

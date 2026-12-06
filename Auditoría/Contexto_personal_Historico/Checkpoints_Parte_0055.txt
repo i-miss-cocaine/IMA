@@ -1,0 +1,36 @@
+# Checkpoint C4-002-P47 — IMA-ITER-20261206-043
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** 16e503dddbd5b77013c0bdd8c1c1d044197c2deb  
+**HEAD de salida:** 9d7a776ce40b90d0799f5fc9254b22dcb0177203  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta funcional pendiente.
+
+## Implementación
+- submitRequestEvidenceCorrection_: rollback de filas/versiones bajo lock; rollbackPrivateAttachment_ de archivos Drive después de releaseLock().
+- submitFormCorrectionRevision: compensación local/auditoría bajo lock; cleanup Drive después de releaseLock(), propagando el error original.
+- El timeout previo a adquirir lock mantiene cleanup Drive fuera de lock.
+- Contrato estático ampliado en tests/contracts/user-evidence-registration-lock-scope.contract.test.js.
+
+## Revisión
+- PASS estático: ambos flujos liberan lock antes de rollbackPrivateAttachment_.
+- PASS estático: las compensaciones de Sheets permanecen serializadas.
+- PASS estático: errores y retornos externos conservados por inspección.
+- NOT RUN: Node CLI, node --check, contratos/E2E y GitHub Actions conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas manuales beta Apps Script/Sheets/Drive.
+
+## Commits
+- Refactor: b80a3147290b1c83af6f9eefe71c2c7d9c517062.
+- Contratos: b268d4abbae61db2b90a5bd37498d2b8b3ac374b.
+- Corrección del extractor del contrato: 9d7a776ce40b90d0799f5fc9254b22dcb0177203.
+- Commit documental registra el checkpoint P47.
+
+## Pendientes concretos
+- Otras rutas USER de alta/reintento todavía pueden llamar rollbackPrivateAttachment_ bajo lock.
+- reviewAbsenceJustification mantiene Drive y UrlFetch dentro de ScriptLock; sacar esos efectos requiere reserva durable e idempotencia entre USER y ACADEMIC.
+- TASK-153 continúa abierta.
+
+## Siguiente tarea elegible
+Auditar los restantes callers de rollbackPrivateAttachment_ dentro de locks y separar cleanup Drive después de releaseLock(); luego diseñar reserva durable para reviewAbsenceJustification.
