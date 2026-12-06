@@ -5444,10 +5444,8 @@ function manageAccountState(payload) {
     if (matchingIndexes.length !== 1) throw new Error("USER_ID_AMBIGUOUS");
     const scope = getUserContextScope(payload);
     if (!scope || scope.status !== "success") throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
-    if (scope.institutionWide !== true) {
-      const directory = getDepartmentScopedUserIds_(payload, ss, scope);
-      if (!directory.authorized || directory.userIds[String(userId).trim()] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
-    }
+    const directory = getDepartmentScopedUserIds_(payload, ss, scope);
+    if (!directory.authorized || directory.userIds[String(userId).trim()] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
     const idx = matchingIndexes[0];
 
     const oldState = String(data[idx][10] || "Activa").trim();
@@ -5533,15 +5531,21 @@ function registerUser(payload) {
       } else {
         const userId = String(data[existingIndex][0] || "").trim();
         const userIdMatches = data.filter((row, index) => index > 0 && String(row[0] || "").trim() === userId).length;
+        const targetScope = getUserContextScope(authAfter.request);
+        const targetDirectory = targetScope && targetScope.status === "success"
+          ? getDepartmentScopedUserIds_(authAfter.request, ss, targetScope)
+          : { authorized:false, userIds:Object.create(null) };
         if (!userId || userIdMatches !== 1) {
           existingResult = { status:"error", code:"USER_ID_AMBIGUOUS", message:"No se puede actualizar una cuenta con identificador ambiguo." };
+        } else if (!targetDirectory.authorized || targetDirectory.userIds[userId] !== true) {
+          existingResult = { status:"error", code:"RESOURCE_SCOPE_DENIED", message:"La cuenta no pertenece a la institución activa." };
         } else {
           advanceSaceUserSourceRevisionLocked_();
           const passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
           const passArr = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
           const hashedPassword = passArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
           sheet.getRange(existingIndex + 1, 1, 1, 13).setValues([[
-            userId, nombre, grado || "", seccion || "", email, hashedPassword,
+            userId, nombre, grado || "", seccion || "", lowerEmail, hashedPassword,
             "Estudiante", telefono || "", numeroLista || "",
             personaId || data[existingIndex][9] || "", "Activa",
             data[existingIndex][11] || now, now
@@ -5597,7 +5601,7 @@ function registerUser(payload) {
     }
     advanceSaceUserSourceRevisionLocked_();
     sheet.appendRow([
-      userId, nombre, grado || "", seccion || "", email, hashedPassword,
+      userId, nombre, grado || "", seccion || "", lowerEmail, hashedPassword,
       "Estudiante", telefono || "", numeroLista || "", personaId || "",
       "Activa", now, now
     ]);
@@ -6006,14 +6010,12 @@ function updateUserProfile(payload) {
   if (!isSelf) {
     const permission = validateRolePermission("updateUserProfile", request);
     if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-    const scope = getInstitutionalDepartmentScope_(request, callerRole);
+    const scope = getUserContextScope(request);
     if (!scope || scope.status !== "success") return { status:"error", code:scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
-    if (scope.institutionWide !== true) {
-      const scopeSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-      const directory = getDepartmentScopedUserIds_(request, scopeSpreadsheet, scope);
-      if (!directory.authorized || directory.userIds[targetUserId] !== true) {
-        return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
-      }
+    const scopeSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const directory = getDepartmentScopedUserIds_(request, scopeSpreadsheet, scope);
+    if (!directory.authorized || directory.userIds[targetUserId] !== true) {
+      return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
     }
     if (request.password) return { status:"error", code:"PASSWORD_CHANGE_SELF_ONLY" };
   }
