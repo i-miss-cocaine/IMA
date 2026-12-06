@@ -5839,7 +5839,7 @@ function getUserInfo(payload) {
   let ss = null;
   const normalizedCallerRole = String(callerRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
-  const guardianRoles = ["PADRE", "TUTOR", "PADRETUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
+  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "PADRETUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
 
   if (studentRoles.indexOf(normalizedCallerRole) !== -1) {
     targetUserId = callerId;
@@ -18473,8 +18473,10 @@ function saveUserHelpPreferences(payload){
 
 function getHelpGuidesCatalog(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const { panelKey } = payload || {};
+    const auth = getSignedUserRequestContext_(payload);
+    if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED", guides:[] };
+    const verifiedRole = auth.role;
+    const { panelKey } = auth.request || {};
 
     const guides = [
       {
