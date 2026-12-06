@@ -16,7 +16,7 @@ Proteger los endpoints legacy de configuración del sistema, evitando que marcad
 
 ## Implementación
 Archivo: `backend/user-service/Code.gs`.
-- `getSystemConfigurations` ahora usa `getVerifiedUserActionContext_`, exige rol Administrador/Director y scope institucional completo. Filtra filas GLOBAL sin tenant, filas institucionales por el tenant configurado y filas PERSONALES por tenant + actor. Conserva el shape de salida y los filtros de dashboard por rol.
+- `getSystemConfigurations` ahora usa `getVerifiedUserActionContext_`, exige rol Administrador/Director y scope institucional completo. Filtra filas GLOBAL sin tenant, filas institucionales/departamentales por el tenant configurado y filas PERSONALES por tenant + actor. Los valores marcados como sensibles solo se devuelven si `configurationRoleAllowed_(..., "READ", ...)` autoriza al rol y scope. Usa `configurationRows_` sin ejecutar migraciones/escrituras de esquema durante una lectura; exige todos los headers jerárquicos y falla cerrado si faltan. Conserva el shape de salida y los filtros de dashboard por rol.
 - `saveSystemConfiguration` usa contexto firmado y permiso de acción. Para GLOBAL/INSTITUCIONAL exige scope institucional completo y coincidencia con tenant configurado; dentro del lock vuelve a validar sesión, actor, rol y scope. Se conservan reglas de política, scope departamental y self-only personal.
 - `resetSystemConfigurationOverride` usa contexto firmado y permiso de acción; vuelve a validar identidad/rol bajo lock y mantiene la comprobación departamental mediante `configurationDepartmentContext_`.
 
@@ -29,7 +29,8 @@ Archivo: `backend/user-service/Code.gs`.
 | Sin revocación durante escritura | No revalidaba dentro del lock | Revalidación sesión/rol/scope bajo lock | Revisión estática |
 
 ## Verificación y límites
-- PASS estático: inspección de guards, matriz de acciones, tenant y filtros self-only.
+- PASS estático: inspección de guards, matriz de acciones, tenant, filtros self-only y política de lectura de valores sensibles.
+- PASS estático: el lector no ejecuta `ensureConfigurationHierarchySchema_` ni crea hojas/columnas durante la lectura.
 - PASS estático: revisión de revalidación bajo lock y conservación de políticas de configuración existentes.
 - BLOCKED: beta manual con Administrador/Director, scopes departamentales, tenants distintos, configuración personal propia/ajena, sesión revocada durante lock y políticas de override; no hay entorno Apps Script/Sheets disponible.
 - NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
