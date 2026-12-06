@@ -1,0 +1,48 @@
+# Checkpoint C4-002-P45 — IMA-ITER-20261206-041
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD funcional verificado:** 60fdfeeff95750f3d98caf70387f06740710a750  
+**HEAD de entrada:** 7f338ecc26d04c912ea26ab0d10c1cd3bf0efa2c  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN; verificación local pendiente.
+
+## 1. Alcance
+Corregir la aprobación de adjuntos heredados sin token interno y limitar estrictamente la política de advertencia de integridad.
+
+## 2. Implementación
+- Nuevo helper verifyLegacyRequestAttachmentForDecision_ reutiliza la fila y contexto ya autorizados, verifica tenant, privacidad, formato, MIME, tamaño y hash.
+- getEvidenceSnapshotForDecision_ deja de llamar al handler público sin token.
+- La política ADVERTENCIA_VISUAL_REVISOR solo permite advertir por LEGACY_UNVERIFIED o discrepancia SHA-256; errores de privacidad/binario/metadatos fallan cerrados.
+- Tests nuevos de contrato y actualización E2E de revalidación post-lock de firmas.
+
+## 3. Revisión técnica
+- No hay autenticación duplicada dentro del lock en el flujo de evidencia heredada.
+- No se rebaja archivo público, ausente o binario inválido a advertencia.
+- Se conserva la vinculación solicitud/tenant y la verificación privada de Drive.
+- La revalidación post-lock de registerDocumentSignature/createAdvancedSignatureRequest queda cubierta en el test E2E actualizado, incluyendo cambio de identidad.
+
+## 4. Verificación y límites
+- PASS estático: diff y guards de seguridad revisados.
+- PASS estático: tests añadidos/actualizados inspeccionados; no se afirma que se ejecutaron.
+- NOT RUN: Node CLI y node --check; el checkout falló por DNS de github.com aunque Node v22.16.0 está instalado.
+- NOT RUN: GitHub Actions; la rama no contiene workflows y no hay runs push para el SHA.
+- BLOCKED: beta real Apps Script/Sheets/Drive.
+- TASK-153 no se cierra; la verificación local pertinente sigue pendiente.
+
+## 5. Archivos
+- Código: backend/user-service/Code.gs.
+- Tests: tests/contracts/user-legacy-evidence-decision.contract.test.js; tests/e2e/user-secure-attachments-signatures.e2e.test.js.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_083.md.
+- Índices: Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md; Auditoría/INDICE_CHECKPOINTS.md.
+- Checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0053.txt.
+
+## 6. Commits
+- Helper y flujo: 9c0bdea8c6fe8cee56b1f33440ea6b968b953594.
+- Tests: cd01c6c67394b7a763b0a04a0a0697dc43554e90 y a454604d80ddbe285ea4b398a3df57b046092583.
+- Fail-closed de advertencias: 60fdfeeff95750f3d98caf70387f06740710a750.
+- El commit documental posterior registra el checkpoint P45.
+
+## 7. Siguiente tarea elegible
+Auditar ScriptLock en reviewAbsenceJustification y los demás flujos de evidencias para llamadas Drive/interservicio y consistencia bajo concurrencia. TASK-153 continúa abierta.
