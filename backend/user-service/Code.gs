@@ -6935,8 +6935,12 @@ function recordAnalytics(payload) {
     var tenantLogs = data.filter(function(row) { return String(row[21] || "").trim() === institutionId; });
     var userLogs = tenantLogs.filter(function(row) { return String(row[2] || "").trim() === String(access.studentUserId).trim(); });
     var globalLogs = tenantLogs.filter(function(row) { return String(row[9] || "").trim() === questionId; });
-    var globalTimes = globalLogs.map(function(row) { return Number(row[13]); }).filter(Number.isFinite);
-    var userTimes = userLogs.map(function(row) { return Number(row[13]); }).filter(Number.isFinite);
+    var globalTimes = globalLogs.map(function(row) {
+      return row[13] === "" || row[13] === null || row[13] === undefined ? NaN : Number(row[13]);
+    }).filter(Number.isFinite);
+    var userTimes = userLogs.map(function(row) {
+      return row[13] === "" || row[13] === null || row[13] === undefined ? NaN : Number(row[13]);
+    }).filter(Number.isFinite);
     var isCalibration = userLogs.length < ANALYTICS_CONFIG.CALIBRATION.THRESHOLD;
     var avgP = globalTimes.length ? globalTimes.reduce(function(sum, value) { return sum + value; }, 0) / globalTimes.length : 5000;
     var avgU = userTimes.length ? userTimes.reduce(function(sum, value) { return sum + value; }, 0) / userTimes.length : avgP;
@@ -7110,6 +7114,11 @@ function mergeGuestData(payload) {
       try {
         if (!lock.tryLock(10000)) return { status: "error", code: "LEARNING_ACTIVITY_LOCK_TIMEOUT", processed: processed };
         lockHeld = true;
+        var authAfter = getVerifiedUserActionContext_(p, "mergeGuestData");
+        if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== role) {
+          return { status: "error", code: "SESSION_CHANGED", processed: processed };
+        }
+        p = authAfter.request;
         var access = resolveLearningActivityAccess_(p, actorId, "WRITE");
         if (!access || access.status !== "success") {
           return { status: "error", code: access && access.code || "RESOURCE_NOT_FOUND", processed: processed };
