@@ -959,7 +959,7 @@ function getOrCreateSheet(ss, name) {
     if (name === "InvitacionesVinculacion") sheet.appendRow(["InvitacionID", "ExpedienteID", "EmailResponsable", "Token", "FechaEmision", "FechaExpiracion", "Estado", "CreadoPor"]);
     if (name === "ComunicadosInstitucionales") sheet.appendRow(["ComunicadoID", "Titulo", "Contenido", "Categoria", "AutorID", "AudienciaJSON", "RequiereFirma", "FechaPublicacion", "Estado"]);
     if (name === "ConfirmacionesLecturaComunicados") sheet.appendRow(["ConfirmacionID", "ComunicadoID", "UserId", "FechaApertura", "FechaConfirmacionExplicit", "EstadoConfirmacion", "IpMetadata"]);
-    if (name === "SolicitudesAutorizacion") sheet.appendRow(["SolicitudAutorizacionID", "ActividadOPermiso", "EstudianteID", "TutorUserId", "DetallesJSON", "FechaLimite", "Estado", "FechaRespuesta", "RespuestaTutor", "IpMetadata", "FechaCreacion", "CreadoPor"]);
+    if (name === "SolicitudesAutorizacion") sheet.appendRow(["SolicitudAutorizacionID", "ActividadOPermiso", "EstudianteID", "TutorUserId", "DetallesJSON", "FechaLimite", "Estado", "FechaRespuesta", "RespuestaTutor", "IpMetadata", "FechaCreacion", "CreadoPor", "InstitutionID"]);
     if (name === "CalendarioInstitucional") sheet.appendRow(["EventoID", "Titulo", "Descripcion", "Categoria", "FechaInicio", "FechaFin", "HoraInicio", "HoraFin", "EspacioFisico", "OrganizadorUserId", "ParticipantesJSON", "Visibilidad", "Estado", "FechaCreacion"]);
     if (name === "ConversacionesMensajes") sheet.appendRow(["MensajeID", "ConversacionID", "RemitenteID", "DestinatarioID", "EstudianteID", "MensajeTexto", "AdjuntoUrl", "FechaEnvio", "EstadoLectura"]);
     if (name === "BandejaNotificaciones") sheet.appendRow(["NotificacionID", "UserId", "Titulo", "Mensaje", "Tipo", "Categoria", "Leido", "EnlaceAccion", "FechaRegistro"]);
@@ -15004,8 +15004,8 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
 
 
 function ensureAuthorizationRequestTenantSchema_(sheet) {
-  var headers = ["solicitudAutorizacionId","actividadOPermiso","estudianteId","tutorUserId","detallesJSON","fechaLimite",
-    "estado","fechaRespuesta","respuestaTutor","metadata","fechaCreacion","creadoPor"];
+  var headers = ["SolicitudAutorizacionID","ActividadOPermiso","EstudianteID","TutorUserId","DetallesJSON","FechaLimite",
+    "Estado","FechaRespuesta","RespuestaTutor","IpMetadata","FechaCreacion","CreadoPor"];
   if (!sheet) return { status:"error", code:"AUTHORIZATION_REQUEST_SHEET_REQUIRED" };
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers.concat(["InstitutionID"]));
@@ -15024,7 +15024,12 @@ function ensureAuthorizationRequestTenantSchema_(sheet) {
 function validateAuthorizationRequestTenantSchema_(sheet) {
   if (!sheet || sheet.getLastRow() === 0) return { status:"success", empty:true };
   var values = sheet.getDataRange().getValues();
-  if (!values.length || String(values[0][12]||"").trim() !== "InstitutionID") return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  var headers = ["SolicitudAutorizacionID","ActividadOPermiso","EstudianteID","TutorUserId","DetallesJSON","FechaLimite",
+    "Estado","FechaRespuesta","RespuestaTutor","IpMetadata","FechaCreacion","CreadoPor","InstitutionID"];
+  if (!values.length || (values[0] || []).length !== headers.length ||
+      headers.some(function(header,index){return String(values[0][index]||"").trim() !== header;})) {
+    return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  }
   return { status:"success", values:values };
 }
 
