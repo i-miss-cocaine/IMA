@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-003-P05 | IMA-ITER-20261205-013 | Firma, multifirmante, OCR, notificaciones, repositorio, CUV y seguridad reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0013.txt |
 | C4-003-P06 | IMA-ITER-20261205-014 | Transporte escolar y justificaciones: relaciones y solapamientos preservados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0014.txt |
 | C4-003-P07 | IMA-ITER-20261206-001 | Retiro de workflows automáticos de pruebas; pruebas manuales prioritarias; scripts de prueba fuente preservados | Cerrado / ajuste operativo | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0015.txt |
 | C4-002-P08 | IMA-ITER-20261206-002 | TASK-153: cancelar reintentos de correo al revocar enlace y revalidar antes de MailApp; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0016.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P12 | IMA-ITER-20261206-006 | TASK-153: rearmar correos cancelados tras restaurar consentimiento/destinatario; sin duplicar notificación | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0020.txt |
 | C4-002-P13 | IMA-ITER-20261206-007 | TASK-153: reconciliar EstadoCorreo con cola original sin duplicar envíos ni eventos | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0021.txt |
 | C4-002-P14 | IMA-ITER-20261206-008 | TASK-153: reconciliación idempotente de correo y protección omnibox contra enumeración/PII | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0022.txt |
+| C4-002-P15 | IMA-ITER-20261206-009 | TASK-153: permisos explícitos y ámbito institucional en ranking, auditoría, delegaciones y reportes USER | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0023.txt |
