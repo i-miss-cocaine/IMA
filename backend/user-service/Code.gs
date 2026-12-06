@@ -12709,8 +12709,9 @@ function getInstitutionalForms(payload) {
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
   var map = {}; headers.forEach(function(name, index) { if (name) map[name] = index; });
   var rows = sheet.getDataRange().getValues().slice(1);
-  var publicRoles = ["Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
-  var onlyPublished = publicRoles.indexOf(role) !== -1;
+  var normalizedRole = String(role || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
+  var publicRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
+  var onlyPublished = publicRoles.indexOf(normalizedRole) !== -1;
   var formScope = onlyPublished ? null : getInstitutionalFormDepartmentScope_(p, ss);
   var filtered = rows.filter(function(row) {
     var state = String(row[map.Estado] || "").trim().toLowerCase();
