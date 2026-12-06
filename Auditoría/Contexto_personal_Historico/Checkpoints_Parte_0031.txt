@@ -1,0 +1,42 @@
+# Checkpoint C4-002-P23 — IMA-ITER-20261206-017
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `cc07ddf783f1be0461e31ebc03cccaa6e068e9ed`  
+**Commits funcionales:** `52cc30cc305ee1152a4cb72fc7ecdec932f7bb72`, `bcf74b382907f05eb938b1021f4c94cca4b60da9`, `d3773b10f882da006a73bbcc831de201bedbcdfa`  
+**HEAD documental antes del checkpoint:** `e02e9304bca57caefa91b006cfc014f66a7f8128`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Corregir lectores USER de adscripciones y logs de procedimientos, y reforzar la identidad/permisos del helper compartido getGuardianStudents.
+
+## 2. Hallazgos e implementación
+- `getUserInstitutionalAffiliations` deja de usar nombres Administrador/Director/RecursosHumanos para habilitar consultas de terceros; ahora exige permiso dinámico. Consulta propia queda limitada al actor; consulta de terceros exige ámbito institucional/departamental y filtra filas por departamento.
+- `getStudentProcedureNotificationLogs` obtiene rol verificado, exige autorización de la acción y usa ámbito institucional o ownership. Solo devuelve notificaciones de categoría Administrativa con clave WORKFLOW|SolicitudID|DecisionID|Estado|UserID; resuelve las solicitudes del expediente y rechaza IDs ambiguos.
+- `getGuardianStudents` limpia los marcadores internos del payload, reconstruye identidad desde token firmado, contrasta marcadores suministrados, exige permiso dinámico propio y fuerza el UID autenticado para guardianes.
+- La unicidad de RelationID se verifica contra todas las filas, no solo las activas.
+- Se revisaron los callsites internos de getGuardianStudents para preservar el contexto de sesión firmado.
+
+## 3. Requisitos → cambio → evidencia
+- Adscripciones por permiso/scope → `52cc30cc...`.
+- Logs de procedimiento por permiso, ownership y clave de productor → `bcf74b38...`.
+- Claims/permiso del helper familiar → `d3773b10...`.
+- Plan Maestro partes 067 y 068; índices actualizados.
+
+## 4. Verificación y límites
+- Revisión manual de diffs y callsites realizada; no es PASS funcional.
+- BLOCKED: pruebas beta con historial de varios departamentos, tutores y notificaciones mixtas no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Casos manuales pendientes: target de adscripción ajeno sin scope; notificación no WORKFLOW; ID de trámite duplicado; token/markers discordantes; permiso getGuardianStudents ausente; relación familiar duplicada.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: partes 067 y 068.
+- Commits funcionales: `52cc30cc305ee1152a4cb72fc7ecdec932f7bb72`, `bcf74b382907f05eb938b1021f4c94cca4b60da9`, `d3773b10f882da006a73bbcc831de201bedbcdfa`.
+- Registro parte 067: `6f6a86ace21b10ac1bbd37546b02a69e9c5eb13d`; índice: `f7436fd1d06330aba41d79d1da7c90b37e569c41`.
+- Registro parte 068: `c1d5c8205362f6f8c4990fa7a2e9b576a664d99c`; índice: `e02e9304bca57caefa91b006cfc014f66a7f8128`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Criterios 3 y 6 permanecen parcialmente abiertos por cobertura global de lectores USER y validación manual beta. Siguiente acción: cotejar getUserInfo/getStudents/getStudentsByGradoSeccion y endpoints relacionados; confirmar permiso específico, ownership, estado de cuenta y unicidad. No cerrar TASK-153.
