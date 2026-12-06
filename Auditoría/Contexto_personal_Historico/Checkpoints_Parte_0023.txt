@@ -1,0 +1,54 @@
+# Checkpoint C4-002-P15 — IMA-ITER-20261206-009
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `a2be991cec408423c4fb6d47a6d8ac7092682bbc`  
+**Commits funcionales:** `d6463921bb5fc9e9feb25724e6d3e7e9f9821905`, `e9fc42e9ec9d9f382e6c20a8d57916dd75f7d732`  
+**Commits de harness:** `90de4d5810ceea8788cf2fa414b7364f0363cab8`, `84123f6dd071e51dd78ec08627584bf4ab1d30f3`  
+**HEAD documental antes del checkpoint:** `202053fd683626257039fa6b95ae5d5f758df57c`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Criterio 6 de la matriz original TASK-153: impedir que el nombre del rol otorgue acceso global sin permiso dinámico explícito y ámbito institucional.
+
+## 2. Hallazgos e implementación
+- `getGlobalTop` no exigía permiso dinámico en el handler; ahora exige `getGlobalTop` antes de leer y conserva ownership departamental/institucional.
+- `getNotificationAuditLogs` tenía bypass para Administrador; ahora exige `getNotificationAuditLogs` y ámbito institucional.
+- `getSecurityDelegations` habilitaba lectura global por Administrador/Director; ahora exige `getSecurityDelegations` y ámbito institucional. Sin ambos, solo permite filas donde el actor es delegante o delegado.
+- La actualización automática de expiraciones de delegaciones solo afecta filas que el actor puede consultar.
+- `getAuditReport`, `getPaginatedAuditLogReport`, `generatePrivilegeAndAccountAuditReport` y `getSecurityAndComplianceDashboardData` exigen permiso dinámico específico, identidad y ámbito institucional.
+- Los reportes internos pasan identidad y filtro correcto al consultar delegaciones.
+- Se alinearon dos harnesses contractuales con la dependencia dinámica; no se ejecutaron.
+
+## 3. Requisitos → cambios → evidencia
+- Ranking global con permiso → gate dinámico → `d6463921...`.
+- Auditoría de notificaciones sin bypass → gate dinámico → `d6463921...`.
+- Delegaciones globales por permiso/scope → `d6463921...`.
+- Mutación de expiración limitada → `e9fc42e9...`.
+- Informes globales por permiso específico → `d6463921...` y `e9fc42e9...`.
+- Harnesses actualizados → `90de4d58...` y `84123f6d...`.
+
+## 4. Investigación comparativa
+- Google Cloud IAM: permisos por acción, roles como conjuntos de permisos y alcance sobre recursos; principio de mínimo privilegio. Fuentes: https://docs.cloud.google.com/iam/docs/overview y https://docs.cloud.google.com/iam/docs/using-iam-securely
+- Decisión: el rol nominal no reemplaza el permiso explícito de cada operación global.
+
+## 5. Verificación y límites
+- Revisión manual de diffs realizada; no se reporta como prueba funcional PASS.
+- BLOCKED: pruebas manuales beta con roles globales/departamentales y matriz real no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Criterio 6 corregido en consumidores USER identificados, pendiente cotejo global de otros consumidores y verificación beta.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Contratos fuente: `tests/contracts/user-global-leaderboard-scope.contract.test.js`, `tests/contracts/user-global-audit-scope.contract.test.js`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_060.md`.
+- Índice Plan Maestro actualizado.
+- Commits funcionales: `d6463921bb5fc9e9feb25724e6d3e7e9f9821905`, `e9fc42e9ec9d9f382e6c20a8d57916dd75f7d732`.
+- Harnesses: `90de4d5810ceea8788cf2fa414b7364f0363cab8`, `84123f6dd071e51dd78ec08627584bf4ab1d30f3`.
+- Registro Plan Maestro: `4e8c5e9c7334c292e1f30515e011664d3ef8af56`.
+- Índice Plan Maestro: `202053fd683626257039fa6b95ae5d5f758df57c`.
+
+## 7. Estado y siguiente tarea
+C4-002 / TASK-153 permanece EN EJECUCIÓN. Siguiente acción: continuar cotejo de otros consumidores globales de USER y la matriz positiva/negativa por permiso explícito; después continuar con las búsquedas/listados pendientes del criterio 3. No cerrar TASK-153 por esta unidad.
