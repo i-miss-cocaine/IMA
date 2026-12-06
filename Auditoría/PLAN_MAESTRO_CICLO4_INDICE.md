@@ -72,6 +72,7 @@
 | [Parte 064](PLAN_MAESTRO_CICLO4_PARTE_064.md) | C4-002 / TASK-153: aislamiento de notificaciones del módulo de admisión |
 | [Parte 065](PLAN_MAESTRO_CICLO4_PARTE_065.md) | C4-002 / TASK-153: cotejo transversal de alcance ACADEMIC/TASK/EXAM/ACCOUNTING |
 | [Parte 066](PLAN_MAESTRO_CICLO4_PARTE_066.md) | C4-002 / TASK-153: claims verificados y scope en listado de estudiantes vinculados |
+| [Parte 067](PLAN_MAESTRO_CICLO4_PARTE_067.md) | C4-002 / TASK-153: permiso y scope para adscripciones y logs de procedimientos |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
