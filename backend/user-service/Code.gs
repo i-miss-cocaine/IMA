@@ -14087,7 +14087,7 @@ function findFormDraftRow_(rows, map, draftId) {
   return matches.length ? matches[0] : -1;
 }
 
-function purgeExpiredFormDrafts_(sheet, map, ss, now) {
+function purgeExpiredFormDrafts_(sheet, map, ss, now, deferredCleanup) {
   var rows = sheet.getDataRange().getValues();
   var retentionMs = getFormDraftRetentionDays_(ss) * 86400000;
   var expired = [];
@@ -14100,7 +14100,10 @@ function purgeExpiredFormDrafts_(sheet, map, ss, now) {
     sheet.getRange(i + 1, map.versionEdicion + 1).setValue((Number(rows[i][map.versionEdicion]) || 0) + 1);
     expired.push(attachments);
   }
-  expired.forEach(function(items) { cleanupFormDraftAttachments_(items, "formDraftExpiration"); });
+  expired.forEach(function(items) {
+    if (Array.isArray(deferredCleanup)) deferredCleanup.push({attachments:items,reason:"formDraftExpiration"});
+    else cleanupFormDraftAttachments_(items, "formDraftExpiration");
+  });
 }
 
 function getFormDraftSubmission(payload) {
@@ -14186,7 +14189,7 @@ function saveFormDraftSubmission(payload) {
     cleanupFormDraftAttachments_(created, "formDraftSaveLockRollback");
     return { status: "error", code: "FORM_DRAFT_LOCK_TIMEOUT", retryable: true };
   }
-  var oldAttachmentsToRemove = [];
+  var oldAttachmentsToRemove = [], deferredCleanup = [];
   try {
     var lockedSubmitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
     if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
@@ -14194,7 +14197,7 @@ function saveFormDraftSubmission(payload) {
     if (!lockedSnapshot || lockedSnapshot.status !== "success" || String(lockedSnapshot.estado).toLowerCase() !== "publicado" ||
         !institutionalFormModeAllows_(lockedSnapshot.modalidadesPermitidas, "ONLINE")) throw new Error("FORM_VERSION_OR_PUBLICATION_CHANGED");
     var sheet = getOrCreateSheet(ss, "BorradoresTramites"), map = ensureFormDraftSchema_(sheet);
-    purgeExpiredFormDrafts_(sheet, map, ss, new Date());
+    purgeExpiredFormDrafts_(sheet, map, ss, new Date(), deferredCleanup);
     var rows = sheet.getDataRange().getValues(), draftId = String(p.draftId || "").trim();
     var rowIndex = draftId ? findFormDraftRow_(rows, map, draftId) : -1;
     if (!draftId && p.idempotencyKey) {
@@ -14207,7 +14210,7 @@ function saveFormDraftSubmission(payload) {
       if (idem.length === 1) {
         rowIndex = idem[0].index;
         var replayRow = idem[0].row;
-        cleanupFormDraftAttachments_(created, "formDraftIdempotentReplay");
+        deferredCleanup.push({attachments:created,reason:"formDraftIdempotentReplay"});
         if (String(replayRow[map.estadoBorrador] || "") !== "Borrador") throw new Error("FORM_DRAFT_NOT_ACTIVE");
         return { status: "success", draft: formDraftRecord_(replayRow, map), idempotentReplay: true,
           message: "Se recuperó el borrador creado por la misma operación." };
@@ -14226,7 +14229,7 @@ function saveFormDraftSubmission(payload) {
       });
       if (activeMatches.length > 1) throw new Error("FORM_DRAFT_ACTIVE_AMBIGUOUS");
       if (activeMatches.length === 1) {
-        cleanupFormDraftAttachments_(created, "formDraftConcurrentCreateRollback");
+        deferredCleanup.push({attachments:created,reason:"formDraftConcurrentCreateRollback"});
         return { status: "error", code: "DRAFT_CONFLICT", retryable: false,
           draft: formDraftRecord_(activeMatches[0].row, map),
           expectedVersion: 0, currentVersion: Number(activeMatches[0].row[map.versionEdicion]) || 0 };
@@ -14241,7 +14244,7 @@ function saveFormDraftSubmission(payload) {
       if (String(existing[map.formId] || "") !== formId || String(existing[map.versionFormulario] || "") !== version) throw new Error("FORM_DRAFT_FORM_MISMATCH");
       currentVersion = Number(existing[map.versionEdicion]) || 0;
       if (Number(p.versionEdicion) !== currentVersion) {
-        cleanupFormDraftAttachments_(created, "formDraftConflictRollback");
+        deferredCleanup.push({attachments:created,reason:"formDraftConflictRollback"});
         return { status: "error", code: "DRAFT_CONFLICT", retryable: false,
           draft: formDraftRecord_(existing, map), expectedVersion: Number(p.versionEdicion) || 0, currentVersion: currentVersion };
       }
@@ -14275,12 +14278,20 @@ function saveFormDraftSubmission(payload) {
     row[map.SolicitudID] = "";
     if (rowIndex >= 1) sheet.getRange(rowIndex + 1, 1, 1, row.length).setValues([row]);
     else sheet.appendRow(row);
-    cleanupFormDraftAttachments_(oldAttachmentsToRemove, "formDraftAttachmentRemoved");
+    deferredCleanup.push({attachments:oldAttachmentsToRemove,reason:"formDraftAttachmentRemoved"});
     return { status: "success", draft: formDraftRecord_(row, map), message: "Borrador sincronizado." };
   } catch (error) {
-    cleanupFormDraftAttachments_(created, "formDraftSaveRollback");
+    deferredCleanup.push({attachments:created,reason:"formDraftSaveRollback"});
     return { status: "error", code: error.message || "FORM_DRAFT_SAVE_FAILED" };
-  } finally { lock.releaseLock(); }
+  } finally {
+    try { if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush(); } catch (_) {}
+    try { lock.releaseLock(); }
+    finally {
+      deferredCleanup.forEach(function(item) {
+        cleanupFormDraftAttachments_(item.attachments,item.reason);
+      });
+    }
+  }
 }
 
 function discardFormDraft(payload) {
