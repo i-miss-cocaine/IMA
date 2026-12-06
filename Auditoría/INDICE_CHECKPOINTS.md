@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-003-P02 | IMA-ITER-20261205-010 | Fichas canónicas provisionales TASK-012/013/016; partes PM 021/022; índice PM 015–022 corregido; C4-003 en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0010.txt |
 | C4-003-P03 | IMA-ITER-20261205-011 | Seis grupos Contabilidad reconciliados provisionalmente; fichas PM 021–023; índice PM 015–023 | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0011.txt |
 | C4-003-P04 | IMA-ITER-20261205-012 | Duplicados Contabilidad/Dirección; TASK-174/F17-TASK06 corregido; AUD-NG-140/122/124/150 reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0012.txt |
 | C4-003-P05 | IMA-ITER-20261205-013 | Firma, multifirmante, OCR, notificaciones, repositorio, CUV y seguridad reconciliados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0013.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P09 | IMA-ITER-20261206-003 | TASK-153: reserva y preflight del envío inicial; MailApp fuera del lock; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0017.txt |
 | C4-002-P10 | IMA-ITER-20261206-004 | TASK-153: validar snapshot/hash/versión y destinatario antes/después del despacho; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0018.txt |
 | C4-002-P11 | IMA-ITER-20261206-005 | TASK-153: exigir cuenta activa al abrir documento y confirmar recepción; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0019.txt |
+| C4-002-P12 | IMA-ITER-20261206-006 | TASK-153: rearmar correos cancelados tras restaurar consentimiento/destinatario; sin duplicar notificación | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0020.txt |
