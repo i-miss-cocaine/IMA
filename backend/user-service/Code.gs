@@ -7183,7 +7183,7 @@ function getAuthorizedUserStudentIds_(payload, ss) {
     expedientes.slice(1).forEach(row => {
       if (String(row[1] || "").trim() === actorId) includeExpediente(row[0], actorId);
     });
-  } else if (["PADRE","TUTOR","PADRETUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(
+  } else if (["PADRE","MADRE","TUTOR","PADRETUTOR","RESPONSABLE","RESPONSABLEFAMILIAR"].indexOf(
       String(role).trim().toUpperCase().replace(/[^A-Z]/g, "")) !== -1) {
     let linked;
     try { linked = getGuardianStudents({
