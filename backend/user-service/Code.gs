@@ -8526,7 +8526,18 @@ function getAbsenceReviewRequestFingerprint_(row, map) {
     "AdjuntoUrl","AdjuntoSHA256","AdjuntoVersion","AdjuntoSizeBytes","AdjuntoMimeType",
     "AdjuntoFechaRecepcion","AdjuntoIntegridadEstado"];
   var snapshot = {};
-  keys.forEach(function(key) { snapshot[key] = map[key] === undefined ? null : row[map[key]]; });
+  keys.forEach(function(key) {
+    if (map[key] === undefined) { snapshot[key] = null; return; }
+    var value = row[map[key]];
+    if (key === "FechasAfectadasJSON" || key === "EvidenciaIDsJSON") {
+      try {
+        var parsed = JSON.parse(String(value || "[]"));
+        snapshot[key] = Array.isArray(parsed) ? parsed.map(function(item) { return String(item || "").trim(); }).sort() : parsed;
+      } catch (_) { snapshot[key] = String(value || ""); }
+    } else {
+      snapshot[key] = value;
+    }
+  });
   return computeDocumentSHA256(JSON.stringify(snapshot)).toLowerCase();
 }
 
@@ -8546,6 +8557,14 @@ function getEvidenceRecordSetFingerprint_(records) {
   return computeDocumentSHA256(JSON.stringify(snapshot)).toLowerCase();
 }
 
+function assertAbsenceReviewReservationSchema_(map) {
+  var start = map && map[ABSENCE_REVIEW_RESERVATION_HEADERS_[0]];
+  if (start === undefined || ABSENCE_REVIEW_RESERVATION_HEADERS_.some(function(header, index) {
+    return map[header] !== start + index;
+  })) throw new Error("ABSENCE_REVIEW_RESERVATION_SCHEMA_INVALID");
+  return start;
+}
+
 function clearAbsenceReviewReservation_(ss, solicitudId, institutionId, reservationId) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return false; }
@@ -8562,7 +8581,8 @@ function clearAbsenceReviewReservation_(ss, solicitudId, institutionId, reservat
       }
     }
     if (match < 1 || String(rows[match][map.DecisionReservationID] || "") !== String(reservationId || "")) return false;
-    sheet.getRange(match + 1, map.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+    var reservationColumn = assertAbsenceReviewReservationSchema_(map);
+    sheet.getRange(match + 1, reservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
       .setValues([[ "", "", "", "" ]]);
     if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
     return true;
@@ -12258,7 +12278,8 @@ function reviewAbsenceJustification(payload) {
     var evidenceFingerprint = getEvidenceRecordSetFingerprint_(evidenceRecords);
     var reservationId = "ARV-" + Utilities.getUuid();
     var reservedAt = new Date().toISOString();
-    sheet.getRange(rowIndex + 1, map.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+    var reservationColumn = assertAbsenceReviewReservationSchema_(map);
+    sheet.getRange(rowIndex + 1, reservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
       .setValues([[reservationId, actorId, reservedAt, String(p.nuevoEstado || "").trim()]]);
     if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
 
@@ -12357,7 +12378,8 @@ function reviewAbsenceJustification(payload) {
     var currentEvidenceRecords = getEvidenceRecordsForRequest_(operation.ss, solicitudId, true);
     var currentEvidenceFingerprint = getEvidenceRecordSetFingerprint_(currentEvidenceRecords);
     if (currentRequestFingerprint !== operation.requestFingerprint || currentEvidenceFingerprint !== operation.evidenceFingerprint) {
-      finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+      var mismatchReservationColumn = assertAbsenceReviewReservationSchema_(finalMap);
+      finalSheet.getRange(finalRowIndex + 1, mismatchReservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
         .setValues([[ "", "", "", "" ]]);
       if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
       logStructuredEvent("USER", "reviewAbsenceJustification", "ERROR", "ABSENCE_REVIEW_SNAPSHOT_CHANGED",
@@ -12369,7 +12391,8 @@ function reviewAbsenceJustification(payload) {
       markEvidenceDecision_(operation.ss, solicitudId, operation.evidenceIds, evidenceSnapshot.snapshotHash,
         operation.justificacionId + ":APPROVAL", evidenceSnapshot.integrityWarning);
     }
-    finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+    var finalReservationColumn = assertAbsenceReviewReservationSchema_(finalMap);
+    finalSheet.getRange(finalRowIndex + 1, finalReservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
       .setValues([[ "", "", "", "" ]]);
     if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
   } catch (bindingError) {
@@ -12377,7 +12400,8 @@ function reviewAbsenceJustification(payload) {
       try {
         var reservationValue = finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1).getValue();
         if (String(reservationValue || "") === operation.reservationId) {
-          finalSheet.getRange(finalRowIndex + 1, finalMap.DecisionReservationID + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
+          var catchReservationColumn = assertAbsenceReviewReservationSchema_(finalMap);
+          finalSheet.getRange(finalRowIndex + 1, catchReservationColumn + 1, 1, ABSENCE_REVIEW_RESERVATION_HEADERS_.length)
             .setValues([[ "", "", "", "" ]]);
           if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
         }
