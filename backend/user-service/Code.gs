@@ -11015,6 +11015,11 @@ function getAdministrativeRequests(payload) {
   if (!sheet) return { status: "success", data: [] };
   const data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
+  const requestIdCounts = Object.create(null);
+  data.slice(1).forEach(function(row) {
+    const requestId = String(row[0] || "").trim();
+    if (requestId) requestIdCounts[requestId] = (requestIdCounts[requestId] || 0) + 1;
+  });
   let attachmentMap = {};
   try { attachmentMap = requestAttachmentHeaderMap_(sheet); } catch (_) {}
 
@@ -11036,6 +11041,8 @@ function getAdministrativeRequests(payload) {
   };
 
   const requests = data.slice(1).filter(function(row) {
+    const requestId = String(row[0] || "").trim();
+    if (!requestId || requestIdCounts[requestId] !== 1) return false;
     if (userId && String(row[1] || "").trim() !== userId) return false;
     if (estudianteId && String(row[2] || "").trim() !== estudianteId) return false;
     if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
@@ -14508,6 +14515,11 @@ function getAuthorizationRequests(payload) {
     if (!sheet) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
     const data = sheet.getDataRange().getValues();
     if (data.length <= 1) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
+    const requestIdCounts = Object.create(null);
+    data.slice(1).forEach(function(row) {
+      const requestId = String(row[0] || "").trim();
+      if (requestId) requestIdCounts[requestId] = (requestIdCounts[requestId] || 0) + 1;
+    });
 
     let guardianLinks = [];
     if (isGuardian) {
@@ -14533,7 +14545,7 @@ function getAuthorizationRequests(payload) {
       const solId = String(row[0] || "").trim();
       const rawStudentId = String(row[2] || "").trim();
       const assignedTutorId = String(row[3] || "").trim();
-      if (!solId || !rawStudentId) continue;
+      if (!solId || !rawStudentId || requestIdCounts[solId] !== 1) continue;
       const studentScope = resolveAuthorizationRequestStudentScope_(p, ss, rawStudentId, "READ");
       if (!studentScope || studentScope.authorized !== true) continue;
       if (isGuardian) {
