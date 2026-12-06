@@ -13860,18 +13860,19 @@ function isVerifiedAudienceMatch(grado, seccion, contexts) {
 }
 
 function getNews(payload) {
-  var p = payload || {};
-  var verifiedRole = "NO_ACCESS";
-  try { verifiedRole = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
-  var isAnonymous = verifiedRole === "NO_ACCESS";
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!isAnonymous && !actorId) return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED", noticias:[], data:[] };
-  var privilegedRoles = ["Administrador", "Director", "Subdirector"];
-  var isPrivileged = privilegedRoles.indexOf(verifiedRole) !== -1;
-  if (!isAnonymous && typeof validateRolePermission === "function") {
+  var rawRequest = payload && typeof payload === "object" ? payload : {};
+  var auth = getSignedUserRequestContext_(rawRequest);
+  var authenticated = !!auth && auth.authorized === true;
+  var p = authenticated ? auth.request : { categoria: rawRequest.categoria };
+  var verifiedRole = authenticated ? auth.role : "NO_ACCESS";
+  var isAnonymous = !authenticated;
+  var actorId = authenticated ? auth.userId : "";
+  if (authenticated && typeof validateRolePermission === "function") {
     var permission = validateRolePermission("getNews", p);
     if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED", noticias:[], data:[] };
   }
+  var privilegedRoles = ["Administrador", "Director", "Subdirector"];
+  var isPrivileged = authenticated && privilegedRoles.indexOf(verifiedRole) !== -1;
   var contexts = [];
   if (!isAnonymous && !isPrivileged) {
     try {
@@ -13949,7 +13950,9 @@ function getNews(payload) {
   }
 }
 function createNews(payload) {
-  const { titulo, contenido, imagenUrl, categoria, gradoAudiencia, seccionAudiencia, fechaInicio, fechaFin } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "createNews");
+  if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+  const { titulo, contenido, imagenUrl, categoria, gradoAudiencia, seccionAudiencia, fechaInicio, fechaFin } = auth.request || {};
   if (!titulo || !contenido) throw new Error("Título y contenido requeridos.");
   const now = new Date();
   let img = imagenUrl || ""; if (img && !img.includes("http")) img = `https://lh3.googleusercontent.com/d/${img}`;
@@ -13973,7 +13976,9 @@ function createNews(payload) {
 }
 
 function updateNewsStatus(payload) {
-  const { noticiaId, estado } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "updateNewsStatus");
+  if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+  const { noticiaId, estado } = auth.request || {};
   if (!noticiaId || !estado) throw new Error("noticiaId y estado requeridos.");
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "NoticiasPortal");
