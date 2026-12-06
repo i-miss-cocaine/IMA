@@ -3346,7 +3346,15 @@ function getAdmissionEvaluations(payload) {
   const solicitudId = String((payload && payload.solicitudId) || "").trim();
   const ctx = getAcademicAdmissionScopeContext_(payload, "getAdmissionEvaluations", solicitudId, "READ");
   if (!ctx.authorized) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
-  const allowedIds = solicitudId ? new Set([solicitudId]) : getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
+  let allowedIds;
+  if (solicitudId) {
+    if (!getUniqueAdmissionRequestIds_(ctx.ss).has(solicitudId)) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
+    }
+    allowedIds = new Set([solicitudId]);
+  } else {
+    allowedIds = getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
+  }
   const evaluationSheet = ctx.ss.getSheetByName("EvaluacionesAdmision");
   const rows = evaluationSheet ? evaluationSheet.getDataRange().getValues().slice(1) : [];
   const filtered = rows.filter(function(row) { return allowedIds.has(String(row[1] || "").trim()); });
