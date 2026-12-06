@@ -11724,7 +11724,9 @@ function callAcademicAbsenceService_(action, payload) {
 }
 
 function submitStudentAbsenceJustification(payload) {
-  const p = payload || {};
+  var auth = getVerifiedUserActionContext_(payload, "submitStudentAbsenceJustification");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var p = auth.request;
   if (p.solicitudId && Array.isArray(p.adjuntos)) return submitRequestEvidenceCorrection_(p, "permisoAsistencia", "Justificación de Ausencia");
   const estudianteId = p.estudianteId;
   const rawAbsenceDates = Array.isArray(p.fechasAusencia) ? p.fechasAusencia : [p.fechaAusencia];
@@ -11739,6 +11741,7 @@ function submitStudentAbsenceJustification(payload) {
   if (!motivo || motivo.length > 2000) throw new Error("FECHA_AUSENCIA_O_MOTIVO_INVALIDO");
   if (String(p.adjuntoUrl || "").trim() || String(p.adjuntoFileId || "").trim()) throw new Error("UNTRUSTED_ATTACHMENT_REFERENCE");
   let submitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
+  if (!submitter.institutionId || submitter.institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
 
   var ss, sheet, map, initialRows, initialMatch = null;
   var preflightLock = LockService.getScriptLock();
@@ -11750,7 +11753,8 @@ function submitStudentAbsenceJustification(payload) {
     map = ensureUserAbsenceRequestSchema_(sheet);
     initialRows = sheet.getDataRange().getValues();
     for (var i = 1; i < initialRows.length; i++) {
-      if (String(initialRows[i][map.EstudianteID] || initialRows[i][2] || "").trim() !== String(submitter.estudianteId).trim()) continue;
+      if (String(initialRows[i][map.EstudianteID] || initialRows[i][2] || "").trim() !== String(submitter.estudianteId).trim() ||
+          String(initialRows[i][map.InstitutionID] || "").trim() !== submitter.institutionId) continue;
       var existingDates = [];
       try { existingDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : initialRows[i][map.FechasAfectadasJSON] || "[]")); } catch (_) {}
       if (!Array.isArray(existingDates) || !existingDates.length) existingDates = [String(initialRows[i][map.FechaAfectada] || "").trim()];
@@ -11795,15 +11799,21 @@ function submitStudentAbsenceJustification(payload) {
   }
   try {
     // Re-read under lock: a concurrent submitter may have inserted the same student/date/period while this request stored its file.
+    var authAfter = getVerifiedUserActionContext_(p, "submitStudentAbsenceJustification");
+    if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role ||
+        String(getIdentityInstitutionId_() || "").trim() !== submitter.institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
     ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     sheet = getOrCreateSheet(ss, "SolicitudesTramites");
     map = ensureUserAbsenceRequestSchema_(sheet);
     const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, true, "permisoAsistencia");
-    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
+    if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId ||
+        lockedSubmitter.institutionId !== submitter.institutionId || lockedSubmitter.role !== submitter.role) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
     submitter = lockedSubmitter;
     var rows = sheet.getDataRange().getValues();
     for (var j = 1; j < rows.length; j++) {
-      if (String(rows[j][map.EstudianteID] || rows[j][2] || "").trim() !== String(submitter.estudianteId).trim()) continue;
+      if (String(rows[j][map.EstudianteID] || rows[j][2] || "").trim() !== String(submitter.estudianteId).trim() ||
+          String(rows[j][map.InstitutionID] || "").trim() !== submitter.institutionId) continue;
       var lockedDates = [];
       try { lockedDates = JSON.parse(String(map.FechasAfectadasJSON === undefined ? "[]" : rows[j][map.FechasAfectadasJSON] || "[]")); } catch (_) {}
       if (!Array.isArray(lockedDates) || !lockedDates.length) lockedDates = [String(rows[j][map.FechaAfectada] || "").trim()];
@@ -11843,12 +11853,6 @@ function submitStudentAbsenceJustification(payload) {
       if (!/^JUST-[A-Za-z0-9-]{8,100}$/.test(id)) throw new Error("ABSENCE_REQUEST_ID_INVALID");
       fileId = attachmentRecord ? attachmentRecord.fileId : "";
       attachmentMetadata = attachmentRecord;
-      attachmentRecords.forEach(function(item) {
-        evidenceRecords.push(registerDocumentEvidence_(ss, { solicitudId: id, evidenciaGrupoId: item.evidenciaGrupoId,
-          userId: submitter.userId, attachment: item.attachment, nombreOriginal: item.attachment.fileName || item.attachment.file.getName(),
-          tipoEvidencia: "JUSTIFICACION_ASISTENCIA", correlationId: String(p.correlationId || "") }));
-      });
-      evidenceIds = evidenceRecords.map(function(item) { return item.EvidenciaID; });
       var description = "Justificación de ausencia para las fechas " + fechasAusencia.join(", ") + ". Motivo: " + motivo + ". Observaciones: " + (p.observaciones || "N/A");
       var newRow = new Array(sheet.getLastColumn()).fill("");
       newRow[map.SolicitudID] = id;
@@ -11862,6 +11866,7 @@ function submitStudentAbsenceJustification(payload) {
       newRow[map.ObservacionesAdmin] = "";
       newRow[map.FechaSolicitud] = new Date();
       newRow[map.FechaResolucion] = "";
+      newRow[map.InstitutionID] = submitter.institutionId;
       newRow[map.JustificacionID] = id;
       newRow[map.FechaAfectada] = fechaAusencia;
       newRow[map.FechasAfectadasJSON] = fechasAusenciaJSON;
@@ -11872,7 +11877,22 @@ function submitStudentAbsenceJustification(payload) {
       if (map.EvidenciaIDsJSON !== undefined) newRow[map.EvidenciaIDsJSON] = JSON.stringify(evidenceIds);
       setRequestAttachmentIntegrity_(newRow, map, attachmentRecord);
       sheet.appendRow(newRow);
-      attachmentPersisted = true;
+      var insertedRowNumber = sheet.getLastRow();
+      try {
+        attachmentRecords.forEach(function(item) {
+          evidenceRecords.push(registerDocumentEvidence_(ss, { solicitudId:id, evidenciaGrupoId:item.evidenciaGrupoId,
+            userId:submitter.userId, institutionId:submitter.institutionId, attachment:item.attachment,
+            nombreOriginal:item.attachment.fileName || item.attachment.file.getName(),
+            tipoEvidencia:"JUSTIFICACION_ASISTENCIA", correlationId:String(p.correlationId || "") }));
+        });
+        evidenceIds = evidenceRecords.map(function(item) { return item.EvidenciaID; });
+        if (map.EvidenciaIDsJSON !== undefined) sheet.getRange(insertedRowNumber, map.EvidenciaIDsJSON + 1).setValue(JSON.stringify(evidenceIds));
+        attachmentPersisted = true;
+      } catch (evidenceError) {
+        evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "ABSENCE_EVIDENCE_WRITE_FAILED"); });
+        sheet.deleteRow(insertedRowNumber);
+        throw evidenceError;
+      }
     }
   } catch (error) {
     evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "ABSENCE_REQUEST_ROW_WRITE_FAILED"); });
@@ -11883,7 +11903,7 @@ function submitStudentAbsenceJustification(payload) {
   }
 
   var sync = callAcademicAbsenceService_("createCanonicalAbsenceJustification", {
-    justificacionId: id, solicitudId: id, studentId: submitter.estudianteId, fechaAfectada: fechaAusencia, fechasAfectadas: fechasAusencia,
+    justificacionId: id, solicitudId: id, studentId: submitter.estudianteId, institutionId:submitter.institutionId, fechaAfectada: fechaAusencia, fechasAfectadas: fechasAusencia,
     periodo: periodo, motivoDeclarado: motivo, adjuntoUrl: fileId,
     adjuntoSHA256: attachmentMetadata && attachmentMetadata.sha256 || "",
     adjuntoVersion: attachmentMetadata && attachmentMetadata.version || "",
@@ -11895,12 +11915,14 @@ function submitStudentAbsenceJustification(payload) {
   });
   if (!sync || sync.status !== "success") {
     var pendingRows = sheet.getDataRange().getValues(), pendingRow = -1;
-    for (var k = 1; k < pendingRows.length; k++) if (String(pendingRows[k][map.JustificacionID] || pendingRows[k][map.SolicitudID] || "").trim() === id) { pendingRow = k + 1; break; }
+    for (var k = 1; k < pendingRows.length; k++) if (String(pendingRows[k][map.JustificacionID] || pendingRows[k][map.SolicitudID] || "").trim() === id &&
+        String(pendingRows[k][map.InstitutionID] || "").trim() === submitter.institutionId) { pendingRow = k + 1; break; }
     if (pendingRow > 0) sheet.getRange(pendingRow, map.SyncEstado + 1).setValue("PENDIENTE");
     return { status: "error", code: sync && sync.code || "ATTENDANCE_SYNC_PENDING", retryable: true, solicitudId: id };
   }
   var finalRows = sheet.getDataRange().getValues(), targetRow = -1;
-  for (var m = 1; m < finalRows.length; m++) if (String(finalRows[m][map.JustificacionID] || finalRows[m][map.SolicitudID] || "").trim() === id) { targetRow = m + 1; break; }
+  for (var m = 1; m < finalRows.length; m++) if (String(finalRows[m][map.JustificacionID] || finalRows[m][map.SolicitudID] || "").trim() === id &&
+      String(finalRows[m][map.InstitutionID] || "").trim() === submitter.institutionId) { targetRow = m + 1; break; }
   if (targetRow > 0) {
     sheet.getRange(targetRow, map.SyncEstado + 1).setValue("SINCRONIZADO");
     sheet.getRange(targetRow, map.Estado + 1).setValue("Pendiente");
