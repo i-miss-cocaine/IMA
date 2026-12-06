@@ -855,7 +855,9 @@ function getAccountingMigrationFileAudit(payload) {
     return { status: "error", code: actor && actor.code || "VERIFIED_IDENTITY_REQUIRED",
       message: "No fue posible verificar el acceso al registro de auditoría." };
   }
-  if (actor.role !== "Auditor" || !accountingHasRolePermission_(actor, "getAccountingMigrationFileAudit") ||
+  var auditPermission = actor.role === "Auditor"
+    ? validateRolePermission(actor, "getAccountingMigrationFileAudit", input) : null;
+  if (actor.role !== "Auditor" || !auditPermission || auditPermission.authorized !== true ||
       (input.institutionId && String(input.institutionId) !== String(actor.institutionId))) {
     return { status: "error", code: "AUDIT_READ_PERMISSION_DENIED",
       message: "No tiene alcance institucional de solo lectura para consultar esta auditoría." };
