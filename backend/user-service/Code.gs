@@ -459,6 +459,7 @@ function submitProblemTicket(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    ensureProblemTicketTenantHeaders_(ticketsSheet, msgsSheet);
     const userRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
       .filter(function(row) { return String(row[0] || "").trim() === userId; });
     if (userRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar de forma única la identidad del autor del ticket." };
@@ -485,7 +486,7 @@ function submitProblemTicket(payload) {
       ticketRowNumber = ticketsSheet.getLastRow();
       try {
         msgsSheet.appendRow([msgId, ticketId, userId, nombreUsuario, verifiedRole, false,
-          "PROBLEMA: " + desc + "\n\nRESULTADO ESPERADO: " + respEsperado, now]);
+          "PROBLEMA: " + desc + "\n\nRESULTADO ESPERADO: " + respEsperado, now, tenant.institutionId]);
       } catch (messageError) {
         try { ticketsSheet.deleteRow(ticketRowNumber); }
         catch (_) { throw new Error("TICKET_CREATE_COMPENSATION_FAILED"); }
@@ -536,14 +537,9 @@ function getProblemTickets(payload) {
       const r = rawTickets[i], ticketId = String(r[0] || "").trim();
       if (!ticketId || ticketIdCounts[ticketId] !== 1) continue;
       const ticketUserId = String(r[1] || "").trim();
-      if (isAdmin) {
-        // Los tickets históricos sin tenant explícito no se atribuyen por inferencia.
-        if (String(r[13] || "").trim() !== tenant.institutionId) continue;
-      } else {
-        if (ticketUserId !== currentUserId) continue;
-        const rowInstitutionId = String(r[13] || "").trim();
-        if (rowInstitutionId && rowInstitutionId !== tenant.institutionId) continue;
-      }
+      // Los tickets históricos sin tenant explícito quedan fuera para todos los roles.
+      if (String(r[13] || "").trim() !== tenant.institutionId) continue;
+      if (!isAdmin && ticketUserId !== currentUserId) continue;
       visibleTicketIds[ticketId] = true;
       tickets.push({
         ticketId: ticketId, userId: r[1], nombreUsuario: r[2], rolActivo: r[3],
@@ -558,6 +554,8 @@ function getProblemTickets(payload) {
     for (let i = 1; i < rawMsgs.length; i++) {
       const r = rawMsgs[i], ticketId = String(r[1] || "").trim();
       if (!visibleTicketIds[ticketId]) continue;
+      const messageInstitutionId = String(r[8] || "").trim();
+      if (messageInstitutionId && messageInstitutionId !== tenant.institutionId) continue;
       const isInternal = r[5] === true || String(r[5]).toLowerCase() === "true";
       if (!isAdmin && isInternal) continue;
       if (!msgsByTicket[ticketId]) msgsByTicket[ticketId] = [];
@@ -613,10 +611,10 @@ function updateTicketStatus(payload) {
       ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
       const adminNombre = String(adminRows[0][1] || "Administrador");
       if (notaInterna && String(notaInterna).trim()) {
-        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now]);
+        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now, tenant.institutionId]);
       }
       if (mensajeUsuario && String(mensajeUsuario).trim()) {
-        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now]);
+        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now, tenant.institutionId]);
       }
       logStructuredEvent("USER", "updateTicketStatus", "INFO", "TICKET_UPDATED", "Ticket " + ticketId + " actualizado a " + nuevoEstado,
         { ticketId: ticketId, nuevoEstado: nuevoEstado, institutionId: tenant.institutionId }, verifiedRole);
@@ -661,8 +659,7 @@ function replyProblemTicket(payload) {
       if (isAdmin) {
         if (ticketInstitutionId !== tenant.institutionId) return { status: "error", code: "TICKET_INSTITUTION_SCOPE_DENIED" };
       } else {
-        if (ticketUserId !== currentUserId ||
-            (ticketInstitutionId && ticketInstitutionId !== tenant.institutionId)) {
+        if (ticketUserId !== currentUserId || ticketInstitutionId !== tenant.institutionId) {
           return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder a este ticket." };
         }
       }
@@ -670,7 +667,7 @@ function replyProblemTicket(payload) {
       const now = new Date().toISOString();
       const updatedStatus = !isAdmin && String(target.row[10] || "") === "Se necesita información" ? "Información recibida" : target.row[10];
       msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, currentUserId,
-        String(actorRows[0][1] || "Usuario"), verifiedRole, false, text, now]);
+        String(actorRows[0][1] || "Usuario"), verifiedRole, false, text, now, tenant.institutionId]);
       if (updatedStatus !== target.row[10]) ticketsSheet.getRange(target.rowNumber, 11).setValue(updatedStatus);
       ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
       logStructuredEvent("USER", "replyProblemTicket", "INFO", "TICKET_REPLIED", "Respuesta añadida al ticket " + ticketId,
@@ -892,8 +889,8 @@ function getOrCreateSheet(ss, name) {
     if (name === "CatalogoRolesInternos") sheet.appendRow(["RolInternoID", "CodigoInterno", "NombreResponsabilidad", "Descripcion", "Departamento", "AreaAcademica", "TipoResponsabilidad", "VigenciaMeses", "PermiteSuplencia", "Estado", "CreadoPor", "FechaCreacion", "FechaActualizacion", "ResponsibilityID"]);
     if (name === "PropuestasPaletasVisuales") sheet.appendRow(["PropuestaID", "PaletaNombre", "ColoresJSON", "CreadoPor", "Estado", "AprobadoPor", "FechaAprobacion", "Observaciones", "FechaCreacion"]);
     if (name === "ConfiguracionVisualGlobal") sheet.appendRow(["ConfigVisualID", "PaletaNombre", "ColoresJSON", "Version", "AprobadoPor", "FechaPublicacion"]);
-    if (name === "TicketsReporteProblemas") sheet.appendRow(["TicketID", "UserId", "NombreUsuario", "RolActivo", "AreaFuncion", "SeccionPagina", "VersionGlobal", "TipoApp", "Descripcion", "ResultadoEsperado", "Estado", "CreadoEn", "ActualizadoEn"]);
-    if (name === "HistorialMensajesTickets") sheet.appendRow(["MensajeID", "TicketID", "AutorUserId", "AutorNombre", "TipoAutor", "EsNotaInterna", "Mensaje", "Timestamp"]);
+    if (name === "TicketsReporteProblemas") sheet.appendRow(["TicketID", "UserId", "NombreUsuario", "RolActivo", "AreaFuncion", "SeccionPagina", "VersionGlobal", "TipoApp", "Descripcion", "ResultadoEsperado", "Estado", "CreadoEn", "ActualizadoEn", "InstitutionID", "MembershipID"]);
+    if (name === "HistorialMensajesTickets") sheet.appendRow(["MensajeID", "TicketID", "AutorUserId", "AutorNombre", "TipoAutor", "EsNotaInterna", "Mensaje", "Timestamp", "InstitutionID"]);
     if (name === "Personas") sheet.appendRow(["PersonaID", "Nombres", "Apellidos", "Identificacion", "EmailContacto", "TelefonoContacto", "EstadoPersona", "FechaCreacion", "FechaActualizacion", "Observaciones", "TipoIdentificacion"]);
     if (name === "CorrespondenciaIdentificadores") sheet.appendRow(["idMapeo", "sistemaOrigen", "tipoEntidad", "idOriginalLegado", "idNuevoPlataforma", "institucionId", "hashRegistroOrigen", "fechaMigracion", "versionMapeo", "estadoCorrespondencia", "metodoCoincidencia", "nivelConfianza", "migradoPor"]);
     if (name === "HistorialDecisionesIdentidad") sheet.appendRow(["decisionId", "idMapeo", "sistemaOrigen", "tipoEntidad", "idOriginalLegado", "idNuevoPlataformaAnterior", "idNuevoPlataformaNuevo", "decision", "motivo", "actorUserId", "actorRole", "fechaDecision", "institucionId"]);
@@ -1018,7 +1015,29 @@ const ROLE_PERMISSIONS = {
 // Políticas explícitas del módulo de soporte; los handlers aplican propiedad del recurso.
 const TICKET_ADMIN_ROLES_ = ["Administrador", "Desarrollador", "Director"];
 
-function getProblemTicketInstitutionContext_(request) {
+function ensureProblemTicketTenantHeaders_(ticketsSheet, messagesSheet) {
+  const expectedTicketHeaders = ["TicketID", "UserId", "NombreUsuario", "RolActivo", "AreaFuncion", "SeccionPagina", "VersionGlobal", "TipoApp", "Descripcion", "ResultadoEsperado", "Estado", "CreadoEn", "ActualizadoEn"];
+  const expectedMessageHeaders = ["MensajeID", "TicketID", "AutorUserId", "AutorNombre", "TipoAutor", "EsNotaInterna", "Mensaje", "Timestamp"];
+  const ticketHeaders = ticketsSheet.getRange(1, 1, 1, expectedTicketHeaders.length).getValues()[0];
+  const messageHeaders = messagesSheet.getRange(1, 1, 1, expectedMessageHeaders.length).getValues()[0];
+  for (let i = 0; i < expectedTicketHeaders.length; i++) {
+    if (String(ticketHeaders[i] || "").trim().toLowerCase() !== expectedTicketHeaders[i].toLowerCase()) throw new Error("TICKET_SCHEMA_INVALID");
+  }
+  for (let i = 0; i < expectedMessageHeaders.length; i++) {
+    if (String(messageHeaders[i] || "").trim().toLowerCase() !== expectedMessageHeaders[i].toLowerCase()) throw new Error("TICKET_MESSAGE_SCHEMA_INVALID");
+  }
+  const ensureHeader = function(sheet, column, expected) {
+    const current = String(sheet.getRange(1, column).getValue() || "").trim();
+    if (!current) { sheet.getRange(1, column).setValue(expected); return; }
+    if (current.toLowerCase() !== expected.toLowerCase()) throw new Error("TICKET_TENANT_SCHEMA_CONFLICT");
+  };
+  ensureHeader(ticketsSheet, 14, "InstitutionID");
+  ensureHeader(ticketsSheet, 15, "MembershipID");
+  ensureHeader(messagesSheet, 9, "InstitutionID");
+  return { ticketInstitutionColumn: 14, ticketMembershipColumn: 15, messageInstitutionColumn: 9 };
+}
+
+
   var claims = request && request._verifiedClaims || {};
   var institutionId = "";
   try { institutionId = String(getIdentityInstitutionId_() || "").trim(); }
@@ -2314,10 +2333,18 @@ function validateRolePermission(action, payload) {
   if (action === "registerResourceOwnership") {
     return { authorized: getDynamicPermissionsForRole(userRole, action) === true, role: userRole };
   }
-  // Autoservicio de tickets: cuenta activa autenticada; los handlers restringen por propiedad.
-  if (["submitProblemTicket", "getProblemTickets", "replyProblemTicket"].indexOf(action) !== -1) {
+  // Crear ticket y consultar/responder el propio son acciones de autoservicio.
+  if (action === "submitProblemTicket") {
+    const verifiedUserId = payload && payload._verifiedUserId;
+    return { authorized: !!verifiedUserId, role: userRole, userId: verifiedUserId };
+  }
+  if (["getProblemTickets", "replyProblemTicket"].indexOf(action) !== -1) {
     const verifiedUserId = payload && payload._verifiedUserId;
     if (!verifiedUserId) return { authorized: false, role: userRole };
+    if (TICKET_ADMIN_ROLES_.indexOf(userRole) !== -1) {
+      const globalAccess = requireInstitutionWideActionPermission_(payload, action, TICKET_ADMIN_ROLES_);
+      return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+    }
     return { authorized: true, role: userRole, userId: verifiedUserId };
   }
 
