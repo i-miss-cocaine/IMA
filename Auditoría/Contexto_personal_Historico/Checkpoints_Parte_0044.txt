@@ -1,0 +1,56 @@
+# Checkpoint C4-002-P36 — IMA-ITER-20261206-031
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD funcional registrado en P35:** `6d6638a4be6c857eeeef9e6d945e66e781349d9e`  
+**Commits de configuración reconciliados:** `d8012003bda1108ece66c79b36c2dd1974d58bc3`, `9162627208a43728a3bb1d21853263c31f6a2a75`, `a46fc99a4a8a0a99e47d5979d4ba590addd0626a`  
+**Commit de actualización del Plan:** `422353a2fc8c3b047bc212b7e58f038308bec062`  
+**Commits adicionales presentes:** `82cec491e492104ca6ef6707a66dd7207dd6e646` (rate limit de recuperación), `509ff35e239f9a4a9d7493c692a33c07dbbda720` (corrección documental P34)  
+**HEAD antes de registrar P36:** `509ff35e239f9a4a9d7493c692a33c07dbbda720`  
+**Rama base verificada:** `44d9891132332e692dbe2ba8602b41f50a508a59`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Reconciliar y cerrar estáticamente la protección de los handlers legacy de configuración del sistema, con identidad firmada, permisos de acción, aislamiento multiinstitucional, protección de valores sensibles y consistencia de escrituras bajo lock.
+
+## 2. Hallazgos
+- `getSystemConfigurations` devolvía configuración de otros tenants y preferencias personales ajenas.
+- El lector legacy no aplicaba la política `EsSensible`/roles de lectura, aunque el resolver jerárquico sí aplicaba `configurationRoleAllowed_`.
+- Usar `ensureConfigurationHierarchySchema_` en una lectura ejecutaba una migración de esquema y podía competir con inicializaciones concurrentes; la lectura debe ser pura y fallar cerrada ante esquema incompleto.
+- `saveSystemConfiguration` y `resetSystemConfigurationOverride` confiaban en marcadores internos y no revalidaban completamente sesión/permiso/scope al entrar en el lock.
+- En el primer commit de lectura se omitieron accidentalmente `getHierarchicalConfigurationCatalog` y `resolveHierarchicalConfiguration`; se restauraron desde el estado padre sin alterar su contenido.
+
+## 3. Implementación
+- `getSystemConfigurations` valida `getVerifiedUserActionContext_`, rol Administrador/Director y scope institucional completo.
+- Las filas GLOBAL solo se exponen si carecen de tenant; las filas institucionales/departamentales requieren coincidencia con la institución configurada; las filas PERSONALES requieren además que `UserID` sea el actor.
+- Los valores sensibles se devuelven únicamente si `configurationRoleAllowed_(..., "READ", ...)` autoriza rol, clave y scope.
+- El lector usa `configurationRows_`, verifica todos los headers jerárquicos requeridos y no crea hojas ni columnas durante la lectura.
+- `saveSystemConfiguration` exige identidad firmada y permiso; GLOBAL/INSTITUCIONAL requieren scope institucional y coincidencia de tenant. Revalida identidad, rol y scope bajo lock. Los scopes DEPARTAMENTAL y PERSONAL conservan sus controles de departamento y self-only.
+- `resetSystemConfigurationOverride` exige identidad/permiso y revalida sesión/rol bajo lock; mantiene la validación departamental.
+- `getHierarchicalConfigurationCatalog` y `resolveHierarchicalConfiguration` están presentes nuevamente, una sola vez cada uno.
+
+## 4. Revisión técnica
+- Identidad: los tres handlers ya no leen `_verifiedUserId`/rol desde el payload sin verificar.
+- Permisos: `getVerifiedUserActionContext_` aplica la matriz de acción; las lecturas sensibles consultan la política de lectura por clave/scope.
+- Multi-tenant: el filtro de configuración no acepta filas institucionales de otra institución ni personales de otro usuario.
+- Concurrencia: los mutadores revalidan autorización bajo lock; el lector ya no muta esquema.
+- Compatibilidad: se conserva el shape de respuesta de `getSystemConfigurations`; los resolvers/catálogos jerárquicos se preservan.
+- No se declara que todos los valores sensibles hayan sido validados funcionalmente; se requiere beta.
+
+## 5. Verificación y límites
+- PASS estático: revisión de diffs, filtros tenant/self-only, política sensible y presencia de funciones jerárquicas.
+- PASS estático: revisión de revalidación bajo lock en mutadores.
+- BLOCKED: beta manual para Administrador/Director, dos tenants, configuración global/institucional/departamental/personal, valores sensibles permitidos/denegados, sesión revocada durante lock y schema incompleto.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_075.md`.
+- Índice de Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`.
+- Commits: `d8012003bda1108ece66c79b36c2dd1974d58bc3`, `9162627208a43728a3bb1d21853263c31f6a2a75`, `a46fc99a4a8a0a99e47d5979d4ba590addd0626a`, `422353a2fc8c3b047bc212b7e58f038308bec062`.
+
+## 7. Estado y siguiente tarea elegible
+TASK-153 permanece EN EJECUCIÓN. Siguiente: cotejar los lectores USER restantes, priorizando la autorización/tenant de `recordAnalytics` (agregados por questionId), la exposición de valores sensibles por rutas alternativas y los handlers que todavía lean marcadores internos directamente. La beta multiinstitucional sigue pendiente.
