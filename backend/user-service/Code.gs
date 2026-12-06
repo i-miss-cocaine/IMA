@@ -10842,7 +10842,6 @@ function getAdmissionNotificationLogs(payload) {
   const sheet = ss.getSheetByName("BandejaNotificaciones");
   if (!sheet) return { status: "success", totalNotificaciones: 0, notificaciones: [] };
   const rows = sheet.getDataRange().getValues().slice(1);
-  const searchId = solicitudId.toLowerCase();
   const isAdmissionNotification = row =>
     String(row[7] || "").trim().toLowerCase() === "admisiones" &&
     /^(NOTIF_RECV_|NOTIF_STATUS_)/i.test(String(row[9] || "").trim());
