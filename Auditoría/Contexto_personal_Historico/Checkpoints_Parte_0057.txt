@@ -1,0 +1,34 @@
+# Checkpoint C4-002-P49 — IMA-ITER-20261206-045
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 49d01819e0f2595b717d767219a20c1527b69fd0  
+**HEAD de salida:** d4cf4b145c789a46dc68d40a60747b2674aad554  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN.
+
+## Cambios
+- registerPhysicalFormReception almacena la respuesta de replay concurrente y evita ejecutar escrituras nuevas.
+- Cleanup Drive de replay y error se ejecuta después de lock.releaseLock().
+- Rollback de filas de evidencia/documentos y metadata permanece bajo lock.
+- Contrato estático añadido para replay y rollback diferidos.
+
+## Verificación
+- PASS estático: replay no cae en el camino de mutación normal.
+- PASS estático: rollbackPrivateAttachment_ se ejecuta después del release en replay/error.
+- NOT RUN: Node CLI, node --check, contratos/E2E y GitHub Actions conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas manuales beta Apps Script/Sheets/Drive.
+
+## Commits
+- Producción: 63b3a530848f7ec21aa47c4ad9e9863f03e015e2.
+- Contrato: d4cf4b145c789a46dc68d40a60747b2674aad554.
+- Commit documental registra P49.
+
+## Pendiente
+- submitInstitutionalFormRequest conserva rollback Drive y cleanup de adjuntos temporales dentro del lock en rutas de replay/error.
+- reviewAbsenceJustification sigue pendiente de reserva durable para separar Drive y UrlFetch.
+- TASK-153 no está cerrada.
+
+## Siguiente tarea elegible
+Separar cleanup Drive y limpieza de adjuntos de borradores de submitInstitutionalFormRequest fuera de ScriptLock sin romper idempotencia ni recuperación.
