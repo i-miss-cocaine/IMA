@@ -8080,13 +8080,32 @@ function getAdministrativeRequestAttachment(payload) {
       "Se rechazó una descarga sin relación o permiso institucional.",{solicitudId:solicitudId,actorId:actorId,role:role},role);
     return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   }
+  const isRequestOwner = String(row[map.UserId] || "").trim() === actorId;
+  const isStudentOwner = studentRoles.indexOf(normalizedRole) !== -1 &&
+    String(row[map.EstudianteID] || "").trim() === actorId;
+  let staffRequestScope = null;
+  if (!isRequestOwner && !isStudentOwner && guardianRoles.indexOf(normalizedRole) === -1) {
+    staffRequestScope = resolveAdministrativeRequestScope_(payload, ss, solicitudId, row, "READ");
+    if (!staffRequestScope || staffRequestScope.authorized !== true) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
+    }
+    const rowDepartmentId = map.DepartmentID === undefined ? "" : String(row[map.DepartmentID] || "").trim();
+    if (rowDepartmentId && staffRequestScope.departmentId &&
+        rowDepartmentId !== String(staffRequestScope.departmentId).trim()) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
+    }
+  }
   var attachmentOperation = payload && payload.verifyOnly === true ? "READ_HISTORY" : "DOWNLOAD_ORIGINAL";
   var attachmentLegacyAction = payload && payload.verifyOnly === true ? "verifyDocumentEvidenceIntegrity" : "getAdministrativeRequestAttachment";
+  var effectiveDepartmentId = staffRequestScope && staffRequestScope.departmentId
+    ? String(staffRequestScope.departmentId).trim()
+    : (map.DepartmentID === undefined ? String(payload.departmentId || "*") : String(row[map.DepartmentID] || "*"));
+  var attachmentRelationship = isRequestOwner || isStudentOwner ? "SELF"
+    : (guardianRoles.indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "DEPARTMENT");
   var attachmentPermission = assertUserDocumentOperationPermission_(payload,attachmentOperation,{
     legacyAction:attachmentLegacyAction, spreadsheet:ss,documentId:solicitudId,category:String(row[map.TipoTramite]||"SOLICITUD_TRAMITE"),
     sensitivity:map.Sensibilidad===undefined?"*":String(row[map.Sensibilidad]||"*"),
-    departmentId:map.DepartmentID===undefined?String(payload.departmentId||"*"):String(row[map.DepartmentID]||"*"),
-    relationship:String(row[map.UserId]||"").trim()===actorId?"SELF":(guardianRoles.indexOf(normalizedRole)!==-1?"GUARDIAN":"DEPARTMENT")
+    departmentId:effectiveDepartmentId, relationship:attachmentRelationship
   });
   if(!attachmentPermission.authorized)return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Archivo no disponible."};
   var evidenceRecord = null;
