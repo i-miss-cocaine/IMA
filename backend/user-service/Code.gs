@@ -14842,7 +14842,7 @@ function resolveAuthorizationRequestStudentScope_(payload, ss, requestedStudentI
     return String(value || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   };
   const role = normalizeRole(actorRole);
-  const guardianRoles = ["PADRE", "TUTOR", "RESPONSABLE"];
+  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
   const isGuardian = guardianRoles.indexOf(role) !== -1;
   const isStudent = studentRoles.indexOf(role) !== -1;
@@ -15003,10 +15003,35 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
 }
 
 
+function ensureAuthorizationRequestTenantSchema_(sheet) {
+  var headers = ["solicitudAutorizacionId","actividadOPermiso","estudianteId","tutorUserId","detallesJSON","fechaLimite",
+    "estado","fechaRespuesta","respuestaTutor","metadata","fechaCreacion","creadoPor"];
+  if (!sheet) return { status:"error", code:"AUTHORIZATION_REQUEST_SHEET_REQUIRED" };
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers.concat(["InstitutionID"]));
+    return { status:"success", tenantColumn:13 };
+  }
+  var lastColumn = sheet.getLastColumn();
+  if (lastColumn < headers.length || lastColumn > headers.length + 1) return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  var current = sheet.getRange(1,1,1,Math.max(lastColumn,headers.length)).getValues()[0];
+  for (var i=0;i<headers.length;i++) {
+    if (String(current[i]||"").trim() !== headers[i]) return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  }
+  if (lastColumn === headers.length) sheet.getRange(1,headers.length+1).setValue("InstitutionID");
+  else if (String(current[headers.length]||"").trim() !== "InstitutionID") return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  return { status:"success", tenantColumn:headers.length+1 };
+}
+function validateAuthorizationRequestTenantSchema_(sheet) {
+  if (!sheet || sheet.getLastRow() === 0) return { status:"success", empty:true };
+  var values = sheet.getDataRange().getValues();
+  if (!values.length || String(values[0][12]||"").trim() !== "InstitutionID") return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+  return { status:"success", values:values };
+}
+
 function submitAuthorizationRequest(payload) {
   const auth = getVerifiedUserActionContext_(payload, "submitAuthorizationRequest");
   if (!auth.authorized) return { status: "error", code: auth.code, message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
-  const p = auth.request;
+  let p = auth.request;
   try {
     const verifiedRole = auth.role;
     const callerId = auth.userId;
@@ -15041,6 +15066,9 @@ function submitAuthorizationRequest(payload) {
     try {
       acquired = lock.tryLock(10000);
       if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
+      const authAfter = getVerifiedUserActionContext_(p, "submitAuthorizationRequest");
+      if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== verifiedRole) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+      p = authAfter.request;
       const lockedStudentScope = resolveAuthorizationRequestStudentScope_(p, ss, studentScope.studentUserId, "CREATE");
       if (!lockedStudentScope || lockedStudentScope.authorized !== true) throw new Error(lockedStudentScope && lockedStudentScope.code || "RESOURCE_SCOPE_DENIED");
       studentScope = lockedStudentScope;
@@ -15049,6 +15077,10 @@ function submitAuthorizationRequest(payload) {
         if (!lockedTutorAccess || lockedTutorAccess.authorized !== true) throw new Error(lockedTutorAccess && lockedTutorAccess.code || "GUARDIAN_STUDENT_SCOPE_DENIED");
       }
       const sheet = getOrCreateSheet(ss, "SolicitudesAutorizacion");
+      const schema = ensureAuthorizationRequestTenantSchema_(sheet);
+      if (!schema || schema.status !== "success") throw new Error(schema && schema.code || "AUTHORIZATION_REQUEST_SCHEMA_INVALID");
+      const institutionId = String(studentScope.institutionId || "").trim();
+      if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
       const data = sheet.getDataRange().getValues();
       for (let attempt = 0; attempt < 5 && !solId; attempt++) {
         const candidate = "AUT-REQ-" + now.getFullYear() + "-" + String(Utilities.getUuid()).replace(/-/g, "").slice(0, 12).toUpperCase();
@@ -15057,7 +15089,7 @@ function submitAuthorizationRequest(payload) {
       if (!solId) throw new Error("AUTHORIZATION_REQUEST_ID_ALLOCATION_FAILED");
       sheet.appendRow([
         solId, actividadOPermiso, studentScope.studentUserId, tutorUserId,
-        detailsText, limitStr, "Pendiente", "", "", "PlataformaWeb", nowISO, callerId
+        detailsText, limitStr, "Pendiente", "", "", "PlataformaWeb", nowISO, callerId, institutionId
       ]);
     } finally {
       if (acquired) { try { lock.releaseLock(); } catch (_) {} }
@@ -15100,14 +15132,14 @@ function submitAuthorizationRequest(payload) {
 function getAuthorizationRequests(payload) {
   const auth = getVerifiedUserActionContext_(payload, "getAuthorizationRequests");
   if (!auth.authorized) return { status: "error", code: auth.code, solicitudes: [], totalSolicitudes: 0 };
-  const p = auth.request;
+  let p = auth.request;
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
     const verifiedRole = auth.role;
     const callerId = auth.userId;
     const staffRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor"];
-    const guardianRoles = ["Padre", "Tutor", "Responsable"];
+    const guardianRoles = ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
     const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
     const isGuardian = guardianRoles.indexOf(verifiedRole) !== -1;
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || (!isStaff && !isGuardian)) {
@@ -15115,10 +15147,17 @@ function getAuthorizationRequests(payload) {
     }
     acquired = lock.tryLock(10000);
     if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
+    const authAfter = getVerifiedUserActionContext_(p, "getAuthorizationRequests");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== verifiedRole) return { status:"error", code:"SESSION_OR_PERMISSION_CHANGED" };
+    p = authAfter.request;
+    const institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesAutorizacion");
     if (!sheet) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
-    const data = sheet.getDataRange().getValues();
+    const schema = validateAuthorizationRequestTenantSchema_(sheet);
+    if (!schema || schema.status !== "success") return { status:"error", code:schema && schema.code || "AUTHORIZATION_REQUEST_SCHEMA_INVALID", solicitudes:[] };
+    const data = schema.values || [];
     if (data.length <= 1) return { status: "success", totalSolicitudes: 0, solicitudes: [] };
     const requestIdCounts = Object.create(null);
     data.slice(1).forEach(function(row) {
@@ -15147,6 +15186,7 @@ function getAuthorizationRequests(payload) {
     };
     for (let i = 1; i < data.length; i++) {
       const row = data[i] || [];
+      if (String(row[12] || "").trim() !== institutionId) continue;
       const solId = String(row[0] || "").trim();
       const rawStudentId = String(row[2] || "").trim();
       const assignedTutorId = String(row[3] || "").trim();
@@ -15225,10 +15265,15 @@ function respondToAuthorizationRequest(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesAutorizacion");
     if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-    const data = sheet.getDataRange().getValues();
+    const institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+    if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
+    const schema = validateAuthorizationRequestTenantSchema_(sheet);
+    if (!schema || schema.status !== "success") return { status:"error", code:schema && schema.code || "AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
+    const data = schema.values || [];
     const matches = [];
     for (let i = 1; i < data.length; i++) {
-      if (String((data[i] || [])[0] || "").trim() === requestId) matches.push({ row: data[i], index: i });
+      if (String((data[i] || [])[0] || "").trim() === requestId &&
+          String((data[i] || [])[12] || "").trim() === institutionId) matches.push({ row: data[i], index: i });
     }
     if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "RESOURCE_REFERENCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND" };
     const found = matches[0], row = found.row;
