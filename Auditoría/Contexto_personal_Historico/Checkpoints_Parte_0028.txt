@@ -1,0 +1,44 @@
+# Checkpoint C4-002-P20 — IMA-ITER-20261206-014
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `7dd77b5313c8a9f28e21dd4c40afdbddfe0f59ad`  
+**Commit funcional:** `b6d3f921d7cc13fb7e8639e6ade0b401fafbaba0`  
+**HEAD documental antes del checkpoint:** `1d7a8b19aaa40f7c77eec1e15818ac592359092a`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Aislar el listado de notificaciones de admisión en USER para impedir que una consulta global incluya notificaciones de otros módulos.
+
+## 2. Hallazgo e implementación
+- `getAdmissionNotificationLogs` devolvía todas las filas de `BandejaNotificaciones` al recibir consulta institucional sin solicitudId.
+- Los productores reales en ACADEMIC establecen `categoria="Admisiones"` y claves `NOTIF_RECV_<SolicitudID>` / `NOTIF_STATUS_<SolicitudID>_<Estado>`.
+- El lector ahora exige identidad y permiso dinámico `getAdmissionNotificationLogs`, y filtra siempre por categoría y prefijos de admisión.
+- La consulta por solicitud conserva ownership para ámbito departamental y exige coincidencia de ID dentro del subconjunto de notificaciones de admisión.
+- Se conserva el límite de resultados y la forma de respuesta.
+
+## 3. Requisitos → cambio → evidencia
+- No mezclar módulos → categoría/prefijos del productor → `b6d3f921d7cc13fb7e8639e6ade0b401fafbaba0`.
+- Permiso específico → gate dinámico → mismo commit.
+- Rol no falsificable → getUserVerifiedRole → mismo commit.
+- Ownership/ámbito → guards previos conservados → diff.
+
+## 4. Verificación y límites
+- Revisión manual del diff y cotejo de los dos productores ACADEMIC: realizado; no es prueba funcional.
+- BLOCKED: prueba manual beta con BandejaNotificaciones institucional no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Casos manuales pendientes: listado institucional, solicitud específica, solicitud ajena, actor sin permiso y mezcla de categorías.
+
+## 5. Archivos y commits
+- USER: `backend/user-service/Code.gs`.
+- Productores cotejados: `backend/academic-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_064.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `b6d3f921d7cc13fb7e8639e6ade0b401fafbaba0`.
+- Registro parte 064: `c6ecf0404451cf7f00f9b24c3cfe460f3b6a6dd9`.
+- Índice Plan Maestro: `1d7a8b19aaa40f7c77eec1e15818ac592359092a`.
+
+## 6. Estado y continuidad
+Criterio 3 sigue parcialmente abierto; faltan otros listados de admisión y validación beta. TASK-153 no se cierra. Siguiente acción: revisar la matriz de consultas de admisión (getAdmissionRequests/getAdmissionInterviews/getAdmissionEvaluations) y sus consumidores, buscando lecturas de filas fuera del scope ya calculado; no alterar productores ni migrar el esquema sin evidencia.
