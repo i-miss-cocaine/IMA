@@ -12686,7 +12686,10 @@ function registerPhysicalFormReception(payload) {
         String(row[requestMap.InstitutionID] || "").trim() === institutionId;
     });
     if ((existing && latestMatches.length !== 1) || (!existing && latestMatches.length !== 0)) throw new Error("REQUEST_CONCURRENT_MODIFICATION");
-    var targetRequestRow = existing ? latest.findIndex(function(row, index) { return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId; }) + 1 : 0;
+    var targetRequestRow = existing ? latest.findIndex(function(row, index) {
+      return index > 0 && String(row[requestMap.SolicitudID] || "").trim() === requestId &&
+        String(row[requestMap.InstitutionID] || "").trim() === institutionId;
+    }) + 1 : 0;
     if (existing) {
       var latestRow = latestMatches[0];
       if (["APROBADA", "APROBADO", "RESUELTA", "CERRADA", "CANCELADA"].indexOf(String(latestRow[requestMap.Estado] || "").trim().toUpperCase()) !== -1) {
@@ -12818,7 +12821,8 @@ function registerPhysicalFormReception(payload) {
       try {
         var rowsAfter = requestSheet.getDataRange().getValues();
         for (var ri = rowsAfter.length - 1; ri >= 1; ri--) {
-          if (String(rowsAfter[ri][requestMap.SolicitudID] || "").trim() === requestId) { requestSheet.deleteRow(ri + 1); break; }
+          if (String(rowsAfter[ri][requestMap.SolicitudID] || "").trim() === requestId &&
+            String(rowsAfter[ri][requestMap.InstitutionID] || "").trim() === institutionId) { requestSheet.deleteRow(ri + 1); break; }
         }
       } catch (_) {}
     }
