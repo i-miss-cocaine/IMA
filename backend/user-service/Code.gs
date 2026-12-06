@@ -15019,7 +15019,7 @@ function ensureAuthorizationRequestTenantSchema_(sheet) {
   }
   if (lastColumn === headers.length) sheet.getRange(1,headers.length+1).setValue("InstitutionID");
   else if (String(current[headers.length]||"").trim() !== "InstitutionID") return { status:"error", code:"AUTHORIZATION_REQUEST_SCHEMA_INVALID" };
-  return { status:"success", tenantColumn:headers.length+1 };
+  return { status:"success", tenantColumn:headers.length+1, values:sheet.getDataRange().getValues() };
 }
 function validateAuthorizationRequestTenantSchema_(sheet) {
   if (!sheet || sheet.getLastRow() === 0) return { status:"success", empty:true };
