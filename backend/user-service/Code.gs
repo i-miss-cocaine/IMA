@@ -2271,7 +2271,8 @@ function validateRolePermission(action, payload) {
     if (!accountingActorId || userRole === "NO_ACCESS") return { authorized: false, role: userRole };
     if (action === "verifyAccountingSession") return { authorized: true, role: userRole, userId: accountingActorId };
     if (action === "getSaceStudentIdentityDirectory") return { authorized: userRole === "Profesor" &&
-      String(payload && payload.teacherUserId || "").trim() === accountingActorId, role: userRole, userId: accountingActorId };
+      String(payload && payload.teacherUserId || "").trim() === accountingActorId &&
+      getDynamicPermissionsForRole(userRole, action) === true, role: userRole, userId: accountingActorId };
     if (action === "registerMigratedResourceOwnership") return { authorized: userRole !== "Auditor" &&
       getDynamicPermissionsForRole(userRole, "registerResourceOwnership") === true, role: userRole, userId: accountingActorId };
     if (action === "compensateMigratedResourceOwnership") return { authorized: userRole !== "Auditor", role: userRole, userId: accountingActorId };
@@ -2824,9 +2825,22 @@ function getSaceStudentIdentityDirectory_(payload) {
   const claims = request._verifiedClaims || {};
   const teacherUserId = String(request.teacherUserId || "").trim();
   const institutionId = String(request.institutionId || "").trim();
+  const verifiedActorId = String(request._verifiedUserId || "").trim();
+  const configuredInstitutionId = String(getIdentityInstitutionId_() || "").trim();
   if (role !== "Profesor" || !claims.userId || String(claims.userId).trim() !== teacherUserId ||
-      !claims.institutionId || String(claims.institutionId).trim() !== institutionId) {
+      verifiedActorId !== teacherUserId || !claims.institutionId ||
+      String(claims.institutionId).trim() !== institutionId || institutionId !== configuredInstitutionId ||
+      getDynamicPermissionsForRole(role, "getSaceStudentIdentityDirectory") !== true) {
     throw new Error("SACE_IDENTITY_CALLER_INVALID");
+  }
+  const scope = getUserContextScope(request);
+  const departmentIds = scope && Array.isArray(scope.departmentIds)
+    ? scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
+  if (!scope || scope.status !== "success" || scope.authorized !== true ||
+      String(scope.userId || "").trim() !== teacherUserId ||
+      String(scope.institutionId || "").trim() !== institutionId ||
+      (scope.institutionWide !== true && !departmentIds.length)) {
+    throw new Error("SACE_IDENTITY_SCOPE_DENIED");
   }
   if (request.revisionOnly === true) {
     const revisionLock = LockService.getScriptLock();
@@ -2847,6 +2861,11 @@ function getSaceStudentIdentityDirectory_(payload) {
   try { lock.waitLock(10000); } catch (_) { throw new Error("SACE_IDENTITY_SOURCE_LOCK_TIMEOUT"); }
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const directory = getDepartmentScopedUserIds_(request, ss, scope);
+    if (!directory || directory.authorized !== true ||
+        studentIds.some(function(userId) { return directory.userIds[String(userId).trim()] !== true; })) {
+      throw new Error("SACE_IDENTITY_STUDENT_SCOPE_DENIED");
+    }
     const read = function(name, requiredHeaders) {
       const sheet = ss.getSheetByName(name);
       if (!sheet) throw new Error("SACE_IDENTITY_SOURCE_MISSING:" + name);
