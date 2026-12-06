@@ -17,11 +17,14 @@ Archivo: `backend/user-service/Code.gs`.
 - `submitAnnouncementReceiptConfirmation` usa contexto firmado, valida el tenant del comunicado, su vigencia y la audiencia del usuario objetivo. La hoja de confirmaciones incorpora `InstitutionID` en la columna 7 y los nuevos IDs usan UUID.
 - `getAnnouncementReadReport` exige permiso/scope institucional y filtra tanto el comunicado como las confirmaciones por tenant.
 
-## C. Validación de audiencia
+## C. Propuestas de paletas visuales
+- `saveVisualPaletteProposal` y `approveVisualPaletteProposal` reconstruyen identidad y permiso desde sesión firmada; el autor/aprobador se toma del ID verificado, nunca de `payload.userId` ni de `currentUser`.
+
+## D. Validación de audiencia
 - `parseInstitutionalAnnouncementAudience_` rechaza audiencias que declaran Departamento sin IDs, Grado sin grado o Sección sin sección; evita que una audiencia incompleta se interprete como abierta a todos.
 - El acceso anónimo sigue limitado a `audience.isGeneral === true`; las audiencias dirigidas requieren identidad/contexto verificado.
 
-## D. Compatibilidad y migración fail-closed
+## E. Compatibilidad y migración fail-closed
 - Los comunicados legacy sin columna `InstitutionID` solo se muestran si son General; no se infiere el tenant de anuncios dirigidos.
 - Los comunicados legacy sin tenant no pueden editarse mediante el nuevo upsert; requieren revisión/migración administrativa.
 - Las confirmaciones legacy sin tenant no aparecen en el reporte nuevo; las confirmaciones nuevas quedan tenant-scoped.
@@ -31,6 +34,7 @@ Archivo: `backend/user-service/Code.gs`.
 | Requisito | Cambio | Evidencia |
 |---|---|---|
 | Mantener anuncios generales públicos sin confiar en marcadores cliente | Tenant server-side y fallback anónimo limitado a General | `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21` |
+| Proteger propuesta/aprobación de paletas | Contexto firmado y actor desde identidad verificada | `6fa6c0a23f11a0d04a8d6df727dab9957849b4e8` |
 | Aislar comunicados por institución | Columna InstitutionID, filtro por tenant y upsert del mismo tenant | `b2a7c7e...` |
 | Proteger mutaciones y confirmaciones | Contexto firmado, revalidación bajo lock y audiencia del usuario | `b2a7c7e...` |
 | No ampliar audiencias incompletas | Validación de departamento/grado/sección obligatorios | `b2a7c7e...` |
