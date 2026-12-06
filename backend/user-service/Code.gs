@@ -726,8 +726,11 @@ function replyProblemTicket(payload) {
 }
 
 function saveVisualPaletteProposal(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "saveVisualPaletteProposal");
+  if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+  payload = auth.request;
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
+    const verifiedRole = auth.role;
     if (["Administrador", "Desarrollador"].indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo el administrador puede proponer paletas visuales." };
     }
@@ -743,7 +746,7 @@ function saveVisualPaletteProposal(payload) {
     const propSheet = getOrCreateSheet(ss, "PropuestasPaletasVisuales");
 
     const propuestaId = "PAL-" + Math.floor(100000 + Math.random() * 900000);
-    const authorId = payload.userId || (payload.currentUser && payload.currentUser.userId) || "ADMIN";
+    const authorId = auth.userId;
     const now = new Date().toISOString();
 
     propSheet.appendRow([
@@ -768,8 +771,11 @@ function saveVisualPaletteProposal(payload) {
 }
 
 function approveVisualPaletteProposal(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "approveVisualPaletteProposal");
+  if (!auth.authorized) return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED" };
+  payload = auth.request;
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
+    const verifiedRole = auth.role;
     if (["Director", "Administrador", "Desarrollador"].indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo Dirección o Administración pueden aprobar propuestas visuales." };
     }
@@ -798,7 +804,7 @@ function approveVisualPaletteProposal(payload) {
       return { status: "error", code: "NOT_FOUND", message: "Propuesta de paleta no encontrada." };
     }
 
-    const approver = payload.userId || (payload.currentUser && payload.currentUser.userId) || "DIRECTOR";
+    const approver = auth.userId;
     const now = new Date().toISOString();
     const newStatus = accion === "Aprobar" ? "Aprobada" : "Rechazada";
 
