@@ -5888,36 +5888,91 @@ function getUserInfo(payload) {
     telefono: row[7] || "", personaId: row[9] || "", estadoCuenta: row[10] || "Activa" } };
 }
 function requestPasswordRecovery(payload) {
-  const { email } = payload;
-  const data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues();
-  const user = data.find(r => r[4]?.toString().toLowerCase().trim() === email.toLowerCase().trim());
-  if (!user) return { status: "error", message: "Correo no encontrado." };
-  const p = { userId: user[0], exp: Date.now() + 3600000 };
-  const hmacBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(p), SECRET_KEY);
-  const hmacArr = Array.from ? Array.from(hmacBytes) : [].slice.call(hmacBytes);
-  const s = hmacArr.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
-  const token = Utilities.base64Encode(JSON.stringify({ p, s }));
-  MailApp.sendEmail(email, "Recuperación de Contraseña", `Enlace: ${FRONTEND_URL}/reset-password.html?token=${encodeURIComponent(token)}`);
-  return { status: "success", message: "Email enviado." };
+  var email = String((payload && payload.email) || "").trim().toLowerCase();
+  var genericResponse = { status:"success", message:"Si el correo está registrado, recibirás un enlace para recuperar la contraseña." };
+  if (!email || email.length > 254) return genericResponse;
+  var cache = CacheService.getScriptCache(), rateKey = "";
+  try {
+    var rateBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email);
+    var rateArray = Array.from ? Array.from(rateBytes) : [].slice.call(rateBytes);
+    rateKey = "password_recovery_rate_" + rateArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
+    if (cache.get(rateKey)) return genericResponse;
+    cache.put(rateKey, "1", 60);
+  } catch (_) {}
+
+  try {
+    var data = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios").getDataRange().getValues();
+    var matches = [];
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][4] || "").toLowerCase().trim() === email) matches.push(data[i]);
+    }
+    if (matches.length !== 1) return genericResponse;
+    var user = matches[0];
+    var state = String(user[10] || "Activa").trim().toLowerCase();
+    if (["activa","activo","active"].indexOf(state) === -1) return genericResponse;
+    var p = { userId:String(user[0] || "").trim(), exp:Date.now() + 3600000, nonce:String(Utilities.getUuid()) };
+    if (!p.userId) return genericResponse;
+    var hmacBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(p), SECRET_KEY);
+    var hmacArray = Array.from ? Array.from(hmacBytes) : [].slice.call(hmacBytes);
+    var signature = hmacArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
+    var token = Utilities.base64Encode(JSON.stringify({ p:p, s:signature }));
+    cache.put("password_reset_" + p.nonce, "ISSUED", 3600);
+    try {
+      MailApp.sendEmail(String(user[4]), "Recuperación de Contraseña",
+        "Enlace: " + FRONTEND_URL + "/reset-password.html?token=" + encodeURIComponent(token));
+    } catch (mailError) {
+      try { cache.remove("password_reset_" + p.nonce); } catch (_) {}
+      try { logStructuredEvent("USER", "requestPasswordRecovery", "ERROR", "PASSWORD_RECOVERY_EMAIL_FAILED", "No fue posible enviar el enlace de recuperación.", { emailHash:rateKey }, "SYSTEM"); } catch (_) {}
+    }
+    return genericResponse;
+  } catch (error) {
+    try { logStructuredEvent("USER", "requestPasswordRecovery", "ERROR", "PASSWORD_RECOVERY_FAILED", "Falló la solicitud de recuperación.", {}, "SYSTEM"); } catch (_) {}
+    return genericResponse;
+  }
 }
 
 function resetPassword(payload) {
-  const { token, newPassword } = payload;
-  const decoded = JSON.parse(Utilities.newBlob(Utilities.base64Decode(token)).getDataAsString());
-  const expBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(decoded.p), SECRET_KEY);
-  const expArr = Array.from ? Array.from(expBytes) : [].slice.call(expBytes);
-  const expectedS = expArr.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
-  if (decoded.s !== expectedS) throw new Error("Firma inválida.");
-  if (Date.now() > decoded.p.exp) throw new Error("Expirado.");
-  const sheet = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios");
-  const data = sheet.getDataRange().getValues();
-  const idx = data.findIndex(r => String(r[0]) === String(decoded.p.userId));
-  if (idx === -1) throw new Error("Usuario no encontrado.");
-  const passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, newPassword);
-  const passArr = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
-  const hp = passArr.map(b => ('0' + (b & 0xFF).toString(16)).slice(-2)).join('');
-  sheet.getRange(idx + 1, 6).setValue(hp);
-  return { status: "success", message: "Contraseña actualizada." };
+  try {
+    var token = String((payload && payload.token) || "");
+    var newPassword = String((payload && payload.newPassword) || "");
+    if (!token || !newPassword || newPassword.length > 128) return { status:"error", code:"RESET_PASSWORD_FIELDS_INVALID" };
+    var decoded = JSON.parse(Utilities.newBlob(Utilities.base64Decode(token)).getDataAsString());
+    if (!decoded || !decoded.p || !decoded.s || !decoded.p.userId || !decoded.p.nonce ||
+        !Number.isFinite(Number(decoded.p.exp))) return { status:"error", code:"RESET_TOKEN_INVALID" };
+    var expBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(decoded.p), SECRET_KEY);
+    var expArray = Array.from ? Array.from(expBytes) : [].slice.call(expBytes);
+    var expectedSignature = expArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
+    if (String(decoded.s) !== expectedSignature) return { status:"error", code:"RESET_TOKEN_INVALID" };
+    if (Date.now() > Number(decoded.p.exp)) return { status:"error", code:"RESET_TOKEN_EXPIRED" };
+
+    var cache = CacheService.getScriptCache(), tokenKey = "password_reset_" + String(decoded.p.nonce);
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status:"error", code:"RESET_PASSWORD_LOCK_TIMEOUT" };
+    var userId = String(decoded.p.userId).trim();
+    try {
+      if (cache.get(tokenKey) !== "ISSUED") return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
+      var sheet = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios");
+      var data = sheet.getDataRange().getValues(), matches = [];
+      for (var i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === userId) matches.push(i);
+      if (matches.length !== 1) return { status:"error", code:matches.length ? "USER_ID_AMBIGUOUS" : "USER_NOT_FOUND" };
+      var index = matches[0], oldPasswordHash = data[index][5];
+      var passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, newPassword);
+      var passArray = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
+      var passwordHash = passArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
+      sheet.getRange(index + 1, 6).setValue(passwordHash);
+      if (incrementSecurityVersionLocked_("USER_ROLE:" + userId, "PASSWORD_RESET") === false) {
+        sheet.getRange(index + 1, 6).setValue(oldPasswordHash);
+        return { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED" };
+      }
+      cache.remove(tokenKey);
+    } finally {
+      lock.releaseLock();
+    }
+    invalidateUserRoleCache(userId);
+    return { status:"success", message:"Contraseña actualizada." };
+  } catch (error) {
+    return { status:"error", code:error.message || "RESET_PASSWORD_FAILED" };
+  }
 }
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto en actualización de perfil de usuario
@@ -17547,37 +17602,47 @@ function getUserSettings(payload) {
   return {status:"success",data:userPrefs};
 }
 function saveUserSettings(payload) {
-  const request=payload||{},role=getUserVerifiedRole(request),actorId=String(request._verifiedUserId||"").trim();
-  const requestedUserId=String(request.userId||"").trim();
-  const preferences=request.preferences;
-  if(!actorId||role==="NO_ACCESS")return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
-  if(requestedUserId&&requestedUserId!==actorId)return {status:"error",code:"USER_SETTINGS_SCOPE_DENIED"};
-  if(!preferences||typeof preferences!=="object"||Array.isArray(preferences))return {status:"error",code:"USER_SETTINGS_FIELDS_REQUIRED"};
-  const lock=LockService.getScriptLock();
-  if(!lock.tryLock(10000))return {status:"error",code:"USER_SETTINGS_LOCK_TIMEOUT"};
-  try{
-    const verifiedRole=getUserVerifiedRole(request);
-    if(!request._verifiedUserId||String(request._verifiedUserId).trim()!==actorId||verifiedRole==="NO_ACCESS"){
-      return {status:"error",code:"VERIFIED_IDENTITY_REQUIRED"};
+  const auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const request = auth.request, actorId = auth.userId;
+  const requestedUserId = String(request.userId || "").trim();
+  const preferences = request.preferences;
+  if (requestedUserId && requestedUserId !== actorId) return { status:"error", code:"USER_SETTINGS_SCOPE_DENIED" };
+  if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) {
+    return { status:"error", code:"USER_SETTINGS_FIELDS_REQUIRED" };
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status:"error", code:"USER_SETTINGS_LOCK_TIMEOUT" };
+  try {
+    const authAfter = getSignedUserRequestContext_(request);
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== auth.role) {
+      return { status:"error", code:"SESSION_CHANGED" };
     }
-    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),prefSheet=getOrCreateSheet(ss,"PreferenciasNotificacion");
-    const headers=["PreferenciaID","UserID","CategoriasJSON","InAppEnabled","ExternalChannelPreference","Frequency","UpdatedAt","UpdatedBy"];
-    if(prefSheet.getLastRow()===0)prefSheet.appendRow(headers);
-    const data=prefSheet.getDataRange().getValues();
-    if(!data.length||headers.some((header,index)=>String(data[0][index]||"").trim()!==header))return {status:"error",code:"USER_SETTINGS_SCHEMA_INVALID"};
-    const matches=[];
-    for(let i=1;i<data.length;i++)if(String(data[i][1]||"").trim()===actorId)matches.push(i+1);
-    if(matches.length>1)return {status:"error",code:"USER_SETTINGS_AMBIGUOUS"};
-    const categories=preferences.categories&&typeof preferences.categories==="object"&&!Array.isArray(preferences.categories)?preferences.categories:{};
-    const values=[JSON.stringify(categories),preferences.inAppEnabled!==false,
-      preferences.externalChannelPreference||"NINGUNO",preferences.frequency||"INMEDIATA",
-      new Date().toISOString(),actorId];
-    if(matches.length===1)prefSheet.getRange(matches[0],3,1,6).setValues([values]);
-    else prefSheet.appendRow(["PREF-"+Date.now()+"-"+Utilities.getUuid().slice(0,8),actorId].concat(values));
-    return {status:"success",message:"Preferencias guardadas exitosamente."};
-  }catch(error){return {status:"error",code:error.message||"USER_SETTINGS_SAVE_FAILED"};}
-  finally{lock.releaseLock();}
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID), prefSheet = getOrCreateSheet(ss, "PreferenciasNotificacion");
+    const headers = ["PreferenciaID","UserID","CategoriasJSON","InAppEnabled","ExternalChannelPreference","Frequency","UpdatedAt","UpdatedBy"];
+    if (prefSheet.getLastRow() === 0) prefSheet.appendRow(headers);
+    const data = prefSheet.getDataRange().getValues();
+    if (!data.length || headers.some((header,index) => String(data[0][index] || "").trim() !== header)) {
+      return { status:"error", code:"USER_SETTINGS_SCHEMA_INVALID" };
+    }
+    const matches = [];
+    for (let i = 1; i < data.length; i++) if (String(data[i][1] || "").trim() === actorId) matches.push(i + 1);
+    if (matches.length > 1) return { status:"error", code:"USER_SETTINGS_AMBIGUOUS" };
+    const categories = preferences.categories && typeof preferences.categories === "object" && !Array.isArray(preferences.categories)
+      ? preferences.categories : {};
+    const values = [JSON.stringify(categories), preferences.inAppEnabled !== false,
+      preferences.externalChannelPreference || "NINGUNO", preferences.frequency || "INMEDIATA",
+      new Date().toISOString(), actorId];
+    if (matches.length === 1) prefSheet.getRange(matches[0], 3, 1, 6).setValues([values]);
+    else prefSheet.appendRow(["PREF-" + String(Utilities.getUuid()).replace(/-/g, ""), actorId].concat(values));
+    return { status:"success", message:"Preferencias guardadas exitosamente." };
+  } catch (error) {
+    return { status:"error", code:error.message || "USER_SETTINGS_SAVE_FAILED" };
+  } finally {
+    lock.releaseLock();
+  }
 }
+
 function configurationHeaderMap_(headers) {
   var map={}; (headers||[]).forEach(function(value,index){var key=String(value||"").trim();if(key)map[key]=index;}); return map;
 }
