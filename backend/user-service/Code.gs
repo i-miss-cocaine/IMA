@@ -6564,8 +6564,9 @@ function resolveLearningActivityAccess_(payload, requestedUserId, operation) {
 }
 
 function saveGameResult(payload) {
-  var p = payload || {};
-  var requestedUserId = String(p.userId || p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "saveGameResult");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, requestedUserId = String(p.userId || auth.userId || "").trim();
   if (!requestedUserId) return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var lock = null, lockHeld = false, savedUserId = "";
   try {
@@ -6729,9 +6730,9 @@ function getGlobalTop(payload) {
 }
 
 function getGameStats(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "getGameStats");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
   var normalizedRole = role.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   var studentRoles = ["ESTUDIANTE", "ALUMNO"];
@@ -6807,8 +6808,10 @@ function getGameStats(payload) {
 }
 
 function recordAnalytics(payload) {
-  var p = payload || {};
-  var requestedUserId = String(p.userId || p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "recordAnalytics");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request;
+  var requestedUserId = String(p.userId || auth.userId || "").trim();
   var gameId = String(p.gameId || "").trim();
   var subject = p.asignatura || "";
   var questionId = String(p.preguntaId || "").trim();
@@ -6860,7 +6863,7 @@ function recordAnalytics(payload) {
     var gp = ((ratio <= 0.5 ? 100 : (ratio <= 1.0 ? 100 - (ratio - 0.5) * 100 : Math.max(0, 50 - (ratio - 1.0) * 20))) * 0.35 +
       (isCorrect ? 0 : 100) * 0.35 + 15) * (1 - consecutive / Math.max(15, userLogs.length + 1));
     if (isCalibration) gp = Math.min(30, gp);
-    var analyticsId = "ANL-" + Date.now();
+    var analyticsId = "ANL-" + Utilities.getUuid().replace(/-/g, "").toUpperCase();
     analyticsSheet.appendRow([
       analyticsId, new Date(), access.studentUserId, p.quizId || "", gameId, p.gameName || "QuizPro",
       subject, verifiedGrade, p.nivel || "", questionId, p.respuestaSeleccionada || "",
