@@ -8914,6 +8914,28 @@ function confirmDepartmentalDocumentReceipt(payload) {
   } finally { lock.releaseLock(); }
 }
 
+function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
+  var sheet = ss && ss.getSheetByName("BandejaNotificaciones");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "success", cancelledCount: 0 };
+  var rows = sheet.getDataRange().getValues();
+  var key = "ENTREGA_DOCUMENTAL:" + String(deliveryId || "").trim();
+  if (key === "ENTREGA_DOCUMENTAL:") return { status: "error", code: "DOCUMENT_DELIVERY_ID_INVALID" };
+  var cancelled = 0;
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][9] || "").trim() !== key) continue;
+    var state = String(rows[i][10] || "").trim();
+    if (state !== "Pendiente_Reintento" && state !== "Enviando_Correo") continue;
+    sheet.getRange(i + 1, 11).setValue("Cancelado_Enlace_No_Activo");
+    sheet.getRange(i + 1, 13).setValue(new Date());
+    cancelled++;
+  }
+  if (cancelled) {
+    var sync = updateDepartmentalDocumentEmailRetryState_(ss, key, "ENLACE_NO_ACTIVO", reason || "DELIVERY_LINK_NOT_ACTIVE");
+    if (sync.status === "error") return { status: "error", code: sync.code, cancelledCount: cancelled };
+  }
+  return { status: "success", cancelledCount: cancelled };
+}
+
 function revokeDepartmentalDocumentDeliveryLink(payload) {
   var p = payload || {}, sender = getDocumentDeliverySenderContext_(p, "revokeDepartmentalDocumentDeliveryLink");
   if (sender.status !== "success") return sender;
@@ -8941,7 +8963,13 @@ function revokeDepartmentalDocumentDeliveryLink(payload) {
     row[map.RevocadoPor] = sender.actorId;
     appendDocumentDeliveryEvent_(row, map, "DELIVERY_LINK_REVOKED", sender.actorId, sender.role, { reason: String(p.motivo || "").slice(0, 250) });
     writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
-    return { status: "success", deliveryId: row[map.EntregaID], estadoEnlace: row[map.EstadoEnlace] };
+    var emailCancellation = cancelPendingDepartmentalDocumentEmailRetry_(ss, String(row[map.EntregaID] || ""), "DELIVERY_LINK_REVOKED");
+    if (emailCancellation.status === "error") {
+      logStructuredEvent("USER", "revokeDepartmentalDocumentDeliveryLink", "WARN", "DOCUMENT_EMAIL_RETRY_CANCEL_FAILED",
+        "El enlace fue revocado, pero la cola de correo requiere reconciliación.",
+        { deliveryId: String(row[map.EntregaID] || ""), code: emailCancellation.code }, sender.role);
+    }
+    return { status: "success", deliveryId: row[map.EntregaID], estadoEnlace: row[map.EstadoEnlace], emailRetryCancelled: emailCancellation.cancelledCount || 0 };
   } catch (error) {
     return { status: "error", code: error.message || "DOCUMENT_DELIVERY_REVOKE_FAILED" };
   } finally { lock.releaseLock(); }
@@ -9946,6 +9974,50 @@ function retryFailedNotificationsQueue(payload) {
       reserveLock.releaseLock();
     }
     if (!reservation) continue;
+
+    // Última comprobación bajo el mismo ScriptLock usado por la revocación.
+    // Si la revocación ganó la carrera después de reservar, no se inicia el envío.
+    let preflightAllowed = true;
+    const preflightLock = LockService.getScriptLock();
+    try { preflightLock.waitLock(10000); }
+    catch (_) { skippedLocked++; continue; }
+    try {
+      const latest = sheet.getRange(reservation.rowNumber, 1, 1, 13).getValues()[0];
+      if (String(latest[0] || "") !== reservation.notificationId ||
+          String(latest[10] || "") !== "Enviando_Correo" ||
+          String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase()) {
+        preflightAllowed = false;
+      } else if (String(reservation.deduplicationKey || "").indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+        const validation = validateDepartmentalDocumentEmailRetry_(ss, reservation.deduplicationKey, reservation.targetEmail);
+        if (validation.status !== "success") {
+          let notificationState = "Cancelado_Destinatario_No_Valido";
+          let documentState = "DESTINATARIO_NO_VALIDO";
+          if (validation.code === "EMAIL_CONSENT_REQUIRED") {
+            notificationState = "Cancelado_Por_Consentimiento";
+            documentState = "CONSENTIMIENTO_REVOCADO";
+          } else if (validation.code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") {
+            notificationState = "Cancelado_Direccion_Desactualizada";
+            documentState = "EMAIL_DESTINO_CAMBIADO";
+          } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
+            notificationState = "Cancelado_Enlace_No_Activo";
+            documentState = "ENLACE_NO_ACTIVO";
+          }
+          sheet.getRange(reservation.rowNumber, 11).setValue(notificationState);
+          sheet.getRange(reservation.rowNumber, 13).setValue(new Date());
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss, reservation.deduplicationKey, documentState, validation.code);
+          if (sync.status === "error") {
+            logStructuredEvent("USER", "retryFailedNotificationsQueue", "WARN", "DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+              "El preflight canceló el reintento por política; el estado documental requiere reconciliación.",
+              { deliveryId: validation.deliveryId || "", code: validation.code }, "Sistema");
+          }
+          preflightAllowed = false;
+          skippedPolicy++;
+        }
+      }
+    } finally {
+      preflightLock.releaseLock();
+    }
+    if (!preflightAllowed) continue;
 
     retriedCount++;
     let emailSent = false;
