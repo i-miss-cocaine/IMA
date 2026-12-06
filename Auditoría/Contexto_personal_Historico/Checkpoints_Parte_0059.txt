@@ -1,0 +1,44 @@
+# Checkpoint C4-002-P51 — IMA-ITER-20261206-047
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 6d12a01f48e16a3d039a67d1b5dab8041c49a765  
+**HEAD de salida:** d16bf19c8e8536d45d0c837706d5ae67fe738a49  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Cambios
+- Reserva durable de revisión en SolicitudesTramites: ID, actor, timestamp y acción; TTL 8 minutos.
+- reviewAbsenceJustification: reserva y snapshot bajo lock; release; Drive/UrlFetch fuera; reacquire; fingerprint y token check; markEvidenceDecision_; clear reservation; flush/release.
+- submitRequestEvidenceCorrection_: bloquea reserva activa en preflight y bajo lock; reserva vencida se limpia al escribir la nueva versión.
+- getEvidenceSnapshotForDecision_ acepta snapshot de registros capturado antes de liberar lock.
+- Helpers de fingerprint y clear token-scoped; esquema de reserva contiguo validado.
+- Catch elimina reserva parcial bajo el lock que ya posee.
+- Flush añadido antes de liberar lock tras escribir versión de evidencia.
+
+## Verificación
+- PASS sintáctico: parser V8 sobre Code.gs y contrato estático; no se ejecutó código de negocio.
+- PASS estático: sin DriveApp/UrlFetchApp dentro de reviewAbsenceJustification; external calls después de releaseLock.
+- PASS estático: finalización compara request/evidence fingerprints y token de reserva.
+- NOT RUN: Node CLI, node --check, suites, E2E y GitHub Actions conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas manuales beta de concurrencia, fallo intermedio, timeout y recuperación.
+
+## Commits
+- Reserva y flujo de dos fases: 9215dc8720a36c4867ac3690119cfd91734df90b.
+- Fingerprints y validación de esquema: 00c8fa9bbd58e989c8623dc6354029a35e75041d.
+- Limpieza de reserva parcial: 6d5dce87329dac5941ef48acea9ad746636c6852.
+- Contratos de reserva: 36060c808087e1d31fefdb84686be3469ec632b1.
+- Corrección de assertion: 7ca1ab74f3d2f5f59613cbb9c535eb419f323c90.
+- Flush de corrección: b96c49f37237488256c25343aabc966b2d6c0f46.
+- Contrato flush: d16bf19c8e8536d45d0c837706d5ae67fe738a49.
+- Commit documental registra P51.
+
+## Riesgos / pendientes
+- Si ACADEMIC registra la decisión pero USER no obtiene lock final, queda reservation hasta TTL; reintento debe usar idempotencia canónica.
+- Timestamp de reserva corrupto falla cerrado; requiere intervención.
+- Revisar otros endpoints genéricos de estado para impedir mutación durante reserva.
+- TASK-153 no está cerrada.
+
+## Siguiente tarea elegible
+Auditar los demás ScriptLock del servicio USER, incluyendo UrlFetch/Drive y flush; verificar que ningún endpoint de estado genérico pueda mutar una solicitud de ausencia durante una reserva.

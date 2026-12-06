@@ -94,6 +94,7 @@
 | [Parte 086](PLAN_MAESTRO_CICLO4_PARTE_086.md) | C4-002 / TASK-153: diferir compensaciones Drive de otros flujos USER tras liberar ScriptLock |
 | [Parte 087](PLAN_MAESTRO_CICLO4_PARTE_087.md) | C4-002 / TASK-153: diferir cleanup Drive de recepción física idempotente |
 | [Parte 088](PLAN_MAESTRO_CICLO4_PARTE_088.md) | C4-002 / TASK-153: diferir cleanup Drive y adjuntos de borradores de envío institucional |
+| [Parte 089](PLAN_MAESTRO_CICLO4_PARTE_089.md) | C4-002 / TASK-153: reserva durable e idempotente para revisión de ausencias fuera de ScriptLock |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
