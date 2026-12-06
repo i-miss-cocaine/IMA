@@ -85,6 +85,16 @@ Commits funcionales adicionales:
 - `2c6e6f3af33d78aa28a025e6afc4e4ea7d44ad6a` — handlers globales de privacidad, entidad, proveedores, automatización y purga.
 - `2c3651e40e5e2eec599403e2af82d329580ae6a8` — conservar acceso propio a la auditoría de entidad.
 
+## Extensión E — asignaciones de rol legacy sin fuga entre instituciones
+Se detectó que `getInternalRoleAssignments` toleraba el esquema legacy sin `InstitutionID` y podía devolver filas no atribuibles a una institución cuando no se filtraba por usuario. Ahora:
+- El esquema legacy exige `userId` objetivo; una consulta global sin target falla con `LEGACY_ROLE_SCOPE_TARGET_REQUIRED`.
+- Exige la hoja `MembresiasRolesRBAC` y una identidad institucional configurada.
+- Rechaza usuarios con membresías en otra institución.
+- Exige exactamente una membresía activa y única en la institución actual (o una única membresía para el roleId seleccionado).
+- Si no puede demostrar tenant y membresía, falla cerrado.
+
+Commit funcional adicional: `78275b724ff682c9960da2c1b1df44aad87d3b78`.
+
 ## Verificación y límites
 - Revisión manual de los diffs, de los consumidores de `getDepartmentScopedUserIds_` y de las matrices/validadores de permiso: realizada; no equivale a PASS funcional.
 - **BLOCKED:** pruebas beta con sesiones firmadas, UID duplicados, ownership cruzado, cuentas inactivas y emails/solicitudes duplicadas no disponibles en esta sesión.
