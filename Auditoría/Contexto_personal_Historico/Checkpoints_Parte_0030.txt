@@ -1,0 +1,42 @@
+# Checkpoint C4-002-P22 — IMA-ITER-20261206-016
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `3a5f639d2afe2d7b841f75518608cbe1685ed85c`  
+**Commit funcional:** `b8acab137a9ee656c9bdf955f391a08a0ecd24dd`  
+**HEAD documental antes del checkpoint:** `156a237ee00504bd1a7ee78a0779e1c1594b439b`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Reforzar identidad y scope de `getGuardianStudents` sin romper sus consumidores internos, especialmente validaciones de relaciones financieras.
+
+## 2. Hallazgo e implementación
+- El helper requería `_verifiedUserId` aunque algunos consumidores reenviaban token de sesión y UID objetivo.
+- Ahora deriva actor/rol desde claims firmados; si existe `_verifiedUserId` en el payload, debe coincidir con el userId firmado.
+- Se reconstruye `authRequest` con identidad verificada para getUserContextScope y assertRecordOwnership.
+- Guardianes siguen forzados a su UID autenticado; personal se limita a scope institucional/departamental y ownership por expediente.
+- Se revisaron consumidores de resumen familiar y verificación financiera; no se añade un gate dinámico dentro del helper porque es compartido por operaciones internas con permisos propios. El endpoint público mantiene autorización dinámica en doPost.
+
+## 3. Requisitos → cambio → evidencia
+- Identidad firmada → claims y anti-spoofing → `b8acab137a9ee656c9bdf955f391a08a0ecd24dd`.
+- Guardian solo ve relaciones propias → UID forzado al actor derivado.
+- Personal limitado → scope/ownership usan authRequest.
+- Compatibilidad interna → token de sesión reconstruye claims.
+
+## 4. Verificación y límites
+- Revisión manual del diff y callsites realizada; no es PASS funcional.
+- BLOCKED: pruebas beta de guardian, personal departamental y distribución financiera interna no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_066.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `b8acab137a9ee656c9bdf955f391a08a0ecd24dd`.
+- Registro Plan Maestro: `16a35919015334320530e867499bff997ce2f547`.
+- Índice Plan Maestro: `156a237ee00504bd1a7ee78a0779e1c1594b439b`.
+
+## 6. Estado y continuidad
+Criterio 3 permanece parcialmente abierto; faltan validación manual beta y cotejo de los demás consumidores de listados USER. TASK-153 no se cierra. Siguiente acción: verificar los listados de usuarios/alumnos y los endpoints de búsqueda directa para asegurar que todos usen identidad verificada, permiso y ownership sin bypass por filtros de UI.
