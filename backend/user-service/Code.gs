@@ -997,7 +997,7 @@ const PUBLIC_ACTIONS = [
 
 const ROLE_PERMISSIONS = {
   "Administrador": ["*"],
-  "Desarrollador": ["getUserInfo","getNews","getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation","getUserNotifications","getUnifiedNotifications","markNotificationAsRead","getStructuredLogs","getUserHelpPreferences","saveUserHelpPreferences","getUserContextScope","validateRoleScopeAccess","getUserRoleMemberships","switchActiveRole","submitProblemTicket","getProblemTickets","replyProblemTicket"],
+  "Desarrollador": ["getUserInfo","getNews","getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation","getUserNotifications","getUnifiedNotifications","markNotificationAsRead","getUserHelpPreferences","saveUserHelpPreferences","getUserContextScope","validateRoleScopeAccess","getUserRoleMemberships","switchActiveRole","submitProblemTicket","getProblemTickets","replyProblemTicket"],
   "Padre": [
     "getUserInfo", "getNews", "getInstitutionalCriteria", "getFormativeEvaluations", "getSupportPlans",
     "acceptLinkInvitation", "getGuardianStudents", "getGuardianApplicants", "getInstitutionalAnnouncements", "submitAnnouncementReceiptConfirmation", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "getAdministrativeRequests", "getInstitutionalForms", "getFormBlankTemplatePdf", "submitInstitutionalFormRequest", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "getMyDocumentDeliveries", "openDepartmentalDocumentDelivery", "confirmDepartmentalDocumentReceipt", "getAppointmentBookings", "bookAppointment", "getInstitutionalCalendarEvents", "getPendingReminders", "getAuthorizationRequests", "respondToAuthorizationRequest"
@@ -2363,9 +2363,13 @@ function validateRolePermission(action, payload) {
     const globalAccess = requireInstitutionWideActionPermission_(payload, action, globalRoleActions[action]);
     return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
   }
-  if (action === "revokeSecurityDelegation" && ["Administrador", "Director"].indexOf(userRole) !== -1) {
-    const globalAccess = requireInstitutionWideActionPermission_(payload, action, ["Administrador", "Director"]);
-    return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+  if (action === "revokeSecurityDelegation") {
+    if (["Administrador", "Director"].indexOf(userRole) !== -1) {
+      const globalAccess = requireInstitutionWideActionPermission_(payload, action, ["Administrador", "Director"]);
+      return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+    }
+    const verifiedUserId = payload && payload._verifiedUserId;
+    return { authorized: !!verifiedUserId, role: userRole, userId: verifiedUserId };
   }
 
   const verifiedId = payload && payload._verifiedUserId;
@@ -4938,9 +4942,12 @@ function submitPrivacyRightsRequest(payload) {
 
 // [TAREA-F4-P1-05] [Fase 4: Gobierno de Privacidad] - Consulta de solicitudes de derechos de privacidad
 function getPrivacyRightsRequests(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { userId, tipoDerecho, estado } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "getPrivacyRightsRequests");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
+  const { userId, tipoDerecho, estado } = request;
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("SolicitudesDerechosPrivacidad");
@@ -4991,9 +4998,12 @@ function getPrivacyRightsRequests(payload) {
 
 // [TAREA-F4-P1-05] [Fase 4: Gobierno de Privacidad] - Tramitación y actualización de estado por administradores
 function updatePrivacyRightsRequestStatus(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { solicitudId, nuevoEstado, respuestaAdmin } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "updatePrivacyRightsRequestStatus");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
+  const { solicitudId, nuevoEstado, respuestaAdmin } = request;
 
   if (callerRole !== "Administrador" && callerRole !== "Director") {
     throw new Error("Acceso denegado: Únicamente los administradores pueden tramitar solicitudes de derechos de privacidad.");
@@ -5188,9 +5198,12 @@ function executeDataRetentionPolicyCheck(payload) {
 
 // [TAREA-F4-P1-01] [Fase 4: Motor de Delegaciones] - Revocación anticipada de delegación
 function revokeSecurityDelegation(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = String((payload && payload._verifiedUserId) || "").trim();
-  const { delegacionId, motivo } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "revokeSecurityDelegation");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
+  const { delegacionId, motivo } = request;
   if (!delegacionId) throw new Error("delegacionId es requerido.");
   const lock = LockService.getScriptLock();
   try {
@@ -5895,9 +5908,12 @@ function recordEntityChangeLog(entityType, entityId, previousValue, newValue, ac
 
 // [TAREA-F5-014] [TAREA-F4-P1-06] [Fase 5: Trazabilidad y Notificaciones de Auditoría] - Reconstrucción de la línea de tiempo de cambios de entidad y trazabilidad de admisiones
 function getEntityAuditHistory(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { entityType, entityId, limit } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "getEntityAuditHistory");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
+  const { entityType, entityId, limit } = request;
 
   if (!entityId) throw new Error("entityId es requerido.");
 
@@ -14998,9 +15014,13 @@ function getPendingReminders(payload) {
 }
 
 function configureAutomationRules(payload) {
+  let request = payload || {};
+  let verifiedRole = "";
   try {
-    if (!payload) return { status: "error", message: "Payload no provisto." };
-    const verifiedRole = getUserVerifiedRole(payload);
+    const auth = getVerifiedUserActionContext_(payload, "configureAutomationRules");
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "Acceso denegado." };
+    request = auth.request;
+    verifiedRole = auth.role;
     if (TICKET_ADMIN_ROLES_.indexOf(verifiedRole) === -1) {
       return { status: "error", message: "Acceso denegado." };
     }
@@ -15009,7 +15029,7 @@ function configureAutomationRules(payload) {
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(["IDRegla", "NombreRegla", "TipoAlerta", "UmbralValor", "AvisoMail", "AvisoPortal", "Estado", "ActualizadoPor", "FechaActualizacion"]);
     }
-    const ruleId = payload.ruleId || ("rule-" + Date.now());
+    const ruleId = request.ruleId || ("rule-" + Date.now());
     const rowData = [
       ruleId,
       payload.nombreRegla || "Regla de Automatización",
@@ -15022,7 +15042,7 @@ function configureAutomationRules(payload) {
       new Date().toISOString()
     ];
     sheet.appendRow(rowData);
-    logStructuredEvent("USER", "configureAutomationRules", "INFO", "AUTOMATION_RULE_SAVED", `Regla ${ruleId} guardada.`, payload, verifiedRole);
+    logStructuredEvent("USER", "configureAutomationRules", "INFO", "AUTOMATION_RULE_SAVED", `Regla ${ruleId} guardada.`, request, verifiedRole);
     return { status: "success", ruleId: ruleId, message: "Regla de automatización configurada correctamente." };
   } catch (error) {
     logStructuredEvent("USER", "configureAutomationRules", "ERROR", "AUTOMATION_RULE_SAVE_FAILED", error.message, payload, payload && payload.authRole);
@@ -15032,7 +15052,9 @@ function configureAutomationRules(payload) {
 
 function getAutomationRules(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
+    const auth = getVerifiedUserActionContext_(payload, "getAutomationRules");
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "Acceso denegado." };
+    const verifiedRole = auth.role;
     if (TICKET_ADMIN_ROLES_.indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo roles administrativos pueden consultar las reglas de automatización." };
     }
@@ -17434,7 +17456,9 @@ function resetSystemConfigurationOverride(payload) {
 }
 
 function getProviderIntegrations(payload) {
-  const verifiedRole = getUserVerifiedRole(payload);
+  const auth = getVerifiedUserActionContext_(payload, "getProviderIntegrations");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const verifiedRole = auth.role;
   if (verifiedRole !== "Administrador" && verifiedRole !== "Director" && verifiedRole !== "Subdirector") {
     throw new Error("Acceso denegado: Solo la Dirección o Administración Técnica pueden consultar las integraciones de proveedores.");
   }
@@ -17475,8 +17499,11 @@ function getProviderIntegrations(payload) {
 }
 
 function configureProviderIntegration(payload) {
-  const { integrationId, providerType, providerName, enabled, environment, configuration } = payload || {};
-  const verifiedRole = getUserVerifiedRole(payload);
+  const auth = getVerifiedUserActionContext_(payload, "configureProviderIntegration");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const { integrationId, providerType, providerName, enabled, environment, configuration } = request;
+  const verifiedRole = auth.role;
   if (verifiedRole !== "Administrador" && verifiedRole !== "Director" && verifiedRole !== "Subdirector") {
     throw new Error("Acceso denegado: Solo la Dirección o Administración Técnica pueden administrar proveedores externos o pasarelas de pago.");
   }
@@ -17559,10 +17586,15 @@ function delegateToTaskService(action, payload) {
 // ---------------------------------------------------------------------------
 
 function purgeStructuredLogs(payload) {
+  let request = payload || {};
+  let verifiedRole = "";
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
+    const auth = getVerifiedUserActionContext_(payload, "purgeStructuredLogs");
+    if (!auth.authorized) return { status: "error", errorCode: auth.code, message: "Acceso denegado." };
+    request = auth.request;
+    verifiedRole = auth.role;
     if (verifiedRole !== "Administrador") {
-      logStructuredEvent("USER", "purgeStructuredLogs", "WARN", "UNAUTHORIZED_PURGE_ATTEMPT", "Intento no autorizado de eliminar registros de auditoría.", payload, verifiedRole);
+      logStructuredEvent("USER", "purgeStructuredLogs", "WARN", "UNAUTHORIZED_PURGE_ATTEMPT", "Intento no autorizado de eliminar registros de auditoría.", request, verifiedRole);
       return { status: "error", errorCode: "UNAUTHORIZED", message: "Acceso denegado. Solo administradores pueden gestionar la purga de auditoría." };
     }
 
