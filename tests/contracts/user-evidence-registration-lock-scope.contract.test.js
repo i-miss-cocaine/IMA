@@ -302,11 +302,18 @@ test("el envío multicanal libera locks de deduplicación y preflight antes de M
   assert.ok(fn.indexOf("MailApp.sendEmail") < fn.indexOf("finalizeLock.waitLock("));
 });
 
-test("el único lock que conserva Drive protege la creación única de la carpeta privada", () => {
+test("la carpeta privada usa ID persistido fuera del lock y serializa solo la creación inicial", () => {
   const fn = extract("getOrCreatePrivateAttachmentFolder_");
-  assert.ok(fn.indexOf("lock.tryLock(") < fn.indexOf("DriveApp.getRootFolder()"));
-  assert.ok(fn.indexOf("DriveApp.getRootFolder()") < fn.indexOf("root.createFolder(folderName)"));
-  assert.ok(fn.indexOf("root.createFolder(folderName)") < fn.indexOf("lock.releaseLock()"));
+  const cachedRead = fn.indexOf("properties.getProperty(propertyKey)");
+  const firstDriveRead = fn.indexOf("DriveApp.getFolderById(cachedId)");
+  const lockAt = fn.indexOf("lock.tryLock(");
+  const createAt = fn.indexOf("root.createFolder(normalizedName)");
+  const releaseAt = fn.indexOf("lock.releaseLock()");
+  const finalDriveRead = fn.lastIndexOf("DriveApp.getFolderById(resolvedId)");
+  assert.ok(cachedRead >= 0 && firstDriveRead > cachedRead && lockAt > firstDriveRead);
+  assert.ok(createAt > lockAt && releaseAt > createAt && finalDriveRead > releaseAt);
+  assert.match(fn, /properties\.setProperty\(propertyKey, resolvedId\)/);
+  assert.match(fn, /ATTACHMENT_FOLDER_NOT_PRIVATE/);
 });
 
 test("el endpoint genérico de estado no puede mutar justificaciones de ausencia reservadas", () => {
