@@ -8138,8 +8138,10 @@ function createPrivateRequestAttachmentWithIntegrity_(fileData, fileName, folder
       version: 1,
       sizeBytes: storedBytes.length,
       mimeType: validation.mimeType,
+      fileName: String(file.getName() || fileName || "adjunto"),
       receivedAt: new Date().toISOString(),
-      integrityStatus: "VERIFICADO"
+      integrityStatus: "VERIFICADO",
+      storageIntegrityVerified: true
     };
   } catch (error) {
     rollbackPrivateAttachment_(file, "createPrivateRequestAttachmentWithIntegrity_");
@@ -8326,6 +8328,13 @@ function verifyEvidenceDocumentRecord_(ss, record, operation, actor) {
 function registerDocumentEvidence_(ss, args) {
   var p = args || {}, attachment = p.attachment;
   if (!attachment || !attachment.fileId || !attachment.sha256) throw new Error("EVIDENCE_ATTACHMENT_METADATA_REQUIRED");
+  if (attachment.storageIntegrityVerified !== true ||
+      !/^[a-f0-9]{64}$/i.test(String(attachment.sha256 || "")) ||
+      !Number.isFinite(Number(attachment.sizeBytes)) || Number(attachment.sizeBytes) < 1 ||
+      Number(attachment.sizeBytes) > 10 * 1024 * 1024 ||
+      !String(attachment.mimeType || "").trim()) {
+    throw new Error("EVIDENCE_ATTACHMENT_STORAGE_NOT_VERIFIED");
+  }
   var schema = ensureEvidenceDocumentSchema_(ss), sheet = schema.sheet, map = schema.map;
   var solicitudId = String(p.solicitudId || "").trim(), groupId = String(p.evidenciaGrupoId || "ADJUNTO-1").trim();
   var userId = String(p.userId || "").trim();
@@ -8342,17 +8351,10 @@ function registerDocumentEvidence_(ss, args) {
       String(row[requestMap.InstitutionID] || "").trim() === institutionId;
   });
   if (requestMatches.length !== 1) throw new Error(requestMatches.length ? "REQUEST_ID_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
-  // Validate the candidate bytes before mutating the current-version flags; failed uploads must not retire valid evidence.
-  var file = DriveApp.getFileById(attachment.fileId);
-  var blob = file.getBlob(), bytes = blob.getBytes();
-  var actualHash = computeDocumentSHA256(bytes).toLowerCase();
-  var actualMime = String(blob.getContentType() || file.getMimeType() || "").trim().toLowerCase();
+  // Drive bytes/privacy were verified by createPrivateRequestAttachmentWithIntegrity_ before
+  // this caller acquired its mutation lock; re-reading Drive here would lengthen the critical section.
+  var actualHash = String(attachment.sha256).toLowerCase();
   var expectedMime = String(attachment.mimeType || "").trim().toLowerCase();
-  if (file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE ||
-      actualHash !== String(attachment.sha256).toLowerCase() || bytes.length !== Number(attachment.sizeBytes) ||
-      !expectedMime || actualMime !== expectedMime) {
-    throw new Error("EVIDENCE_STORAGE_INTEGRITY_MISMATCH");
-  }
   var rows = sheet.getDataRange().getValues(), previous = [];
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
@@ -8388,7 +8390,7 @@ function registerDocumentEvidence_(ss, args) {
   var evidenciaId = "EVD-" + Utilities.getUuid(), receivedAt = String(attachment.receivedAt || new Date().toISOString());
   var record = {
     EvidenciaID: evidenciaId, SolicitudID: solicitudId, EvidenciaGrupoID: groupId, VersionNumero: version,
-    NombreOriginal: String(p.nombreOriginal || file.getName()), MimeType: String(attachment.mimeType).toLowerCase(),
+    NombreOriginal: String(p.nombreOriginal || attachment.fileName || "adjunto"), MimeType: expectedMime,
     SizeBytes: Number(attachment.sizeBytes), FechaRecepcionISO: receivedAt, UserId: userId,
     SHA256: actualHash, DriveFileID: attachment.fileId, Estado: "VERIFICADO", DecisionHash: "",
     DecisionID: "", DecisionTimestamp: "", EsVersionActual: true, CreadoEn: new Date().toISOString(),
