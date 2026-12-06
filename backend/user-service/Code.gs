@@ -14298,6 +14298,7 @@ function discardFormDraft(payload) {
   var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
   if (!actorId || getUserVerifiedRole(p) === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var submitter = resolveVerifiedRequestSubmitter_(p, p.estudianteId, false, "permisoDocumental");
+  var attachmentsToCleanup = [];
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "FORM_DRAFT_LOCK_TIMEOUT", retryable: true }; }
   try {
@@ -14311,15 +14312,17 @@ function discardFormDraft(payload) {
     if (Number(p.versionEdicion) !== Number(rows[index][map.versionEdicion])) {
       return { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(rows[index], map) };
     }
-    var attachments = parseFormDraftAttachments_(rows[index][map.adjuntosTemporalesJSON]);
+    attachmentsToCleanup = parseFormDraftAttachments_(rows[index][map.adjuntosTemporalesJSON]);
     sheet.getRange(index + 1, map.estadoBorrador + 1).setValue("Descartado");
     sheet.getRange(index + 1, map.versionEdicion + 1).setValue((Number(rows[index][map.versionEdicion]) || 0) + 1);
     sheet.getRange(index + 1, map.fechaUltimaModificacion + 1).setValue(new Date().toISOString());
-    cleanupFormDraftAttachments_(attachments, "formDraftDiscard");
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
     return { status: "success", draftId: String(p.draftId), message: "Borrador descartado." };
-  } finally { lock.releaseLock(); }
+  } finally {
+    try { lock.releaseLock(); }
+    finally { cleanupFormDraftAttachments_(attachmentsToCleanup, "formDraftDiscard"); }
+  }
 }
-
 function resolveDraftConcurrencyConflict(payload) {
   var p = payload || {}, strategy = String(p.strategy || "").trim().toUpperCase();
   if (strategy !== "KEEP_SERVER" && strategy !== "KEEP_LOCAL") return { status: "error", code: "DRAFT_CONFLICT_STRATEGY_INVALID" };
