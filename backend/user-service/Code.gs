@@ -14032,7 +14032,8 @@ function getAnnouncementAudienceContextForUser_(spreadsheet, userRecord) {
 function getInstitutionalAnnouncements(payload) {
   var rawRequest = payload && typeof payload === "object" ? payload : {};
   // La sesión es opcional para comunicados generales; los marcadores internos del cliente nunca autentican.
-  var auth = getSignedUserRequestContext_(rawRequest);
+  var auth = { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  try { auth = getSignedUserRequestContext_(rawRequest) || auth; } catch (ignore) {}
   var authenticated = auth.authorized === true;
   var p = authenticated ? auth.request : {
     estado: rawRequest.estado,
