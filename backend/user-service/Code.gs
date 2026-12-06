@@ -17766,32 +17766,45 @@ function getSystemConfigurations(payload) {
   var institutionId = String(getIdentityInstitutionId_() || "").trim();
   if (!institutionId) throw new Error("IDENTITY_CONFIGURATION_REQUIRED");
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  var schema = ensureConfigurationHierarchySchema_(ss), sheet = schema.system, ix = schema.index;
-  var data = sheet.getDataRange().getValues();
-  var configs = data.slice(1).filter(function(row) {
-    var rowScope = String(row[ix.Ambito] || "GLOBAL").trim().toUpperCase();
-    var rowInstitution = String(row[ix.InstitutionID] || "").trim();
-    if (rowScope === "GLOBAL") return !rowInstitution;
-    if (!rowInstitution || rowInstitution !== institutionId) return false;
-    if (rowScope === "PERSONAL") return String(row[ix.UserID] || "").trim() === actorId;
-    return true;
-  }).map(function(row) {
-    return {
-      configId: row[ix.ConfigID], clave: row[ix.Clave], valor: row[ix.Valor], tipo: row[ix.Tipo],
-      categoria: row[ix.Categoria], descripcion: row[ix.Descripcion], ambito: row[ix.Ambito],
-      editablePor: row[ix.EditablePor], estado: row[ix.Estado], version: row[ix.Version],
-      updatedAt: row[ix.UpdatedAt], updatedBy: row[ix.UpdatedBy]
-    };
-  });
-  var dashSheet = getOrCreateSheet(ss, "ConfiguracionDashboard"), dashData = dashSheet.getDataRange().getValues();
-  var dashConfigs = dashData.slice(1).filter(function(row) {
+  var sheet = ss.getSheetByName("ConfiguracionSistema"), configs = [];
+  if (sheet && sheet.getLastRow() > 0) {
+    var snapshot = configurationRows_(sheet), ix = snapshot.index;
+    var required = ["ConfigID","Clave","Valor","Tipo","Categoria","Descripcion","Ambito","EditablePor","Estado","Version","UpdatedAt","UpdatedBy",
+      "InstitutionID","UserID","PoliticaAlcance","AmbitosPermitidosJSON","PermiteHerencia","PermiteSobrescritura","RolesAutorizadosJSON","DependenciasJSON","EsSensible"];
+    if (required.some(function(name) { return typeof ix[name] !== "number"; })) throw new Error("CONFIGURATION_SYSTEM_SCHEMA_MISMATCH");
+    configs = snapshot.rows.filter(function(row) {
+      var rowScope = String(row[ix.Ambito] || "GLOBAL").trim().toUpperCase();
+      var rowInstitution = String(row[ix.InstitutionID] || "").trim();
+      var rowUser = String(row[ix.UserID] || "").trim();
+      if (rowScope === "GLOBAL") {
+        if (rowInstitution) return false;
+      } else {
+        if (["INSTITUCIONAL","DEPARTAMENTAL","PERSONAL"].indexOf(rowScope) === -1) return false;
+        if (!rowInstitution || rowInstitution !== institutionId) return false;
+        if (rowScope === "PERSONAL" && rowUser !== actorId) return false;
+      }
+      var policy = configurationPolicyFromRow_(row, ix);
+      return !policy.sensitive || configurationRoleAllowed_(ss, role, String(row[ix.Clave] || "").trim(), "READ", rowScope, policy);
+    }).map(function(row) {
+      return {
+        configId: row[ix.ConfigID], clave: row[ix.Clave], valor: row[ix.Valor], tipo: row[ix.Tipo],
+        categoria: row[ix.Categoria], descripcion: row[ix.Descripcion], ambito: row[ix.Ambito],
+        editablePor: row[ix.EditablePor], estado: row[ix.Estado], version: row[ix.Version],
+        updatedAt: row[ix.UpdatedAt], updatedBy: row[ix.UpdatedBy]
+      };
+    });
+  }
+  var dashSheet = ss.getSheetByName("ConfiguracionDashboard");
+  var dashData = dashSheet ? dashSheet.getDataRange().getValues() : [];
+  var dashConfigs = dashData.slice(dashData.length ? 1 : 0).filter(function(row) {
     return String(row[1]) === role || String(row[1]) === "*";
   }).map(function(row) {
     return { dashboardConfigId:row[0], roleId:row[1], sectionKey:row[2], optionKey:row[3],
       optionType:row[4], defaultValue:row[5], visibilityRule:row[6], status:row[8] };
   });
   return { status:"success", data:{ role:role, systemConfigurations:configs, dashboardConfigurations:dashConfigs } };
-}function getHierarchicalConfigurationCatalog(payload) {
+}
+function getHierarchicalConfigurationCatalog(payload) {
   var auth = getVerifiedUserActionContext_(payload, "getHierarchicalConfigurationCatalog");
   if (!auth.authorized) return { status:"error", code:auth.code };
   var request = auth.request, role = auth.role, actor = auth.userId;
