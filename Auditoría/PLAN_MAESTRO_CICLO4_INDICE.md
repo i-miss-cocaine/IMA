@@ -69,6 +69,7 @@
 | [Parte 061](PLAN_MAESTRO_CICLO4_PARTE_061.md) | C4-002 / TASK-153: permiso y ownership explícitos en listado consolidado de tutores |
 | [Parte 062](PLAN_MAESTRO_CICLO4_PARTE_062.md) | C4-002 / TASK-153: identidad y ámbito departamental en resumen familiar consolidado |
 | [Parte 063](PLAN_MAESTRO_CICLO4_PARTE_063.md) | C4-002 / TASK-153: vínculo único de cuenta tutora en listado de aspirantes |
+| [Parte 064](PLAN_MAESTRO_CICLO4_PARTE_064.md) | C4-002 / TASK-153: aislamiento de notificaciones del módulo de admisión |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
