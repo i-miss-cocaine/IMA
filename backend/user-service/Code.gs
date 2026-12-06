@@ -2312,8 +2312,8 @@ function validateRolePermission(action, payload) {
   }
 
   var formActorId = String(payload && payload._verifiedUserId || "").trim();
-  var formReadRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
-  var formSubmitRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
+  var formReadRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
+  var formSubmitRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
   var formStaffRoles = ["Administrador", "Director", "Secretaría"];
   if (["getInstitutionalForms", "getFormBlankTemplatePdf"].indexOf(action) !== -1) {
     return { authorized: !!formActorId && formReadRoles.indexOf(userRole) !== -1, role: userRole, userId: formActorId };
