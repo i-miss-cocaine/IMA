@@ -87,3 +87,15 @@ test("la recepción física difiere el cleanup Drive de replay y rollback hasta 
   assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
   assert.match(fn.slice(finallyAt), /if \(replayResponse\) return replayResponse/);
 });
+
+test("la conversión de formulario difiere cleanup de adjuntos y borrador hasta después del lock", () => {
+  const fn = extract("submitInstitutionalFormRequest");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_|cleanupFormDraftAttachments_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*cleanupFormDraftAttachments_/);
+  assert.match(fn, /postLockResponse\s*=\s*\{/);
+  assert.match(fn, /if \(postLockResponse\) return postLockResponse/);
+});
