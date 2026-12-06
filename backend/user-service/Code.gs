@@ -14030,18 +14030,36 @@ function getAnnouncementAudienceContextForUser_(spreadsheet, userRecord) {
 }
 
 function getInstitutionalAnnouncements(payload) {
-  var p = payload || {};
-  var verifiedRole = "NO_ACCESS";
-  try { verifiedRole = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
-  var actorId = String(p._verifiedUserId || "").trim();
-  var authenticated = !!actorId && verifiedRole !== "NO_ACCESS";
-  var isDeveloper = verifiedRole === "Desarrollador";
-  var scope = { status:"error", institutionWide:false, departmentIds:[] };
+  var rawRequest = payload && typeof payload === "object" ? payload : {};
+  // La sesión es opcional para comunicados generales; los marcadores internos del cliente nunca autentican.
+  var auth = getSignedUserRequestContext_(rawRequest);
+  var authenticated = auth.authorized === true;
+  var p = authenticated ? auth.request : {
+    estado: rawRequest.estado,
+    categoria: rawRequest.categoria,
+    nivelUrgencia: rawRequest.nivelUrgencia
+  };
+  var verifiedRole = authenticated ? auth.role : "NO_ACCESS";
+  var actorId = authenticated ? auth.userId : "";
+  var isDeveloper = authenticated && verifiedRole === "Desarrollador";
+  var scope = { status: "error", authorized: false, institutionWide: false, departmentIds: [] };
+  var institutionId = "";
   if (authenticated && !isDeveloper) {
-    try { scope = getInstitutionalDepartmentScope_(p, verifiedRole) || scope; } catch (ignore) {}
+    try {
+      institutionId = String(getIdentityInstitutionId_() || "").trim();
+      scope = getUserContextScope(p) || scope;
+      if (!scope || scope.status !== "success" || scope.authorized !== true ||
+          String(scope.userId || "").trim() !== actorId ||
+          String(scope.institutionId || "").trim() !== institutionId) {
+        scope = { status: "error", authorized: false, institutionWide: false, departmentIds: [] };
+      }
+    } catch (ignore) {
+      scope = { status: "error", authorized: false, institutionWide: false, departmentIds: [] };
+    }
   }
   if (!Array.isArray(scope.departmentIds)) scope.departmentIds = scope.departmentIds ? [scope.departmentIds] : [];
-  var institutionWide = authenticated && !isDeveloper && scope.institutionWide === true;
+  var institutionWide = authenticated && !isDeveloper && scope.status === "success" &&
+    scope.authorized === true && scope.institutionWide === true;
   var contexts = [];
   if (authenticated && !isDeveloper && typeof getVerifiedAudienceContexts === "function") {
     try {
@@ -14050,35 +14068,37 @@ function getInstitutionalAnnouncements(payload) {
       else if (resolvedContexts) contexts = [resolvedContexts];
     } catch (ignore) {}
   }
+
   var spreadsheet;
   try { spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID); }
-  catch (error) { return { status:"error", code:"ANNOUNCEMENTS_UNAVAILABLE", message:"No fue posible consultar comunicados." }; }
-  if (authenticated && !isDeveloper && typeof getInstitutionalUserRecord_ === "function") {
+  catch (error) { return { status: "error", code: "ANNOUNCEMENTS_UNAVAILABLE", message: "No fue posible consultar comunicados." }; }
+
+  if (authenticated && !isDeveloper && scope.status === "success" && scope.authorized === true &&
+      typeof getInstitutionalUserRecord_ === "function") {
     try {
       var actorRecord = getInstitutionalUserRecord_(spreadsheet, actorId);
       var actorContext = getAnnouncementAudienceContextForUser_(spreadsheet, actorRecord);
-      if (actorContext.departmentId && scope.departmentIds.indexOf(actorContext.departmentId) === -1) scope.departmentIds.push(actorContext.departmentId);
       if (actorContext.contexts.length) contexts = contexts.concat(actorContext.contexts);
     } catch (ignore) {}
   }
+
   var sheet = spreadsheet.getSheetByName("ComunicadosInstitucionales");
-  if (!sheet) return { status:"success", totalComunicados:0, comunicados:[], data:[] };
+  if (!sheet) return { status: "success", totalComunicados: 0, comunicados: [], data: [] };
   var rows = sheet.getDataRange().getValues();
-  var now = new Date();
-  var nowMs = now.getTime();
+  var now = new Date(), nowMs = now.getTime(), todayKey = now.toISOString().slice(0, 10);
   var results = [];
   for (var i = 1; i < rows.length; i++) {
-    var row = rows[i];
-    var comunicadoId = String(row[0] || "").trim();
+    var row = rows[i], comunicadoId = String(row[0] || "").trim();
     if (!comunicadoId) continue;
     var state = normalizeAnnouncementToken_(row[8] || "Publicado");
     var isPublished = ["publicado", "activa", "activo", "published", "active", "programado"].indexOf(state) !== -1;
     if (!institutionWide && !isPublished) continue;
-    if (p.estado && normalizeAnnouncementToken_(p.estado) !== "todos" && state !== normalizeAnnouncementToken_(p.estado)) continue;
+    if (p.estado && normalizeAnnouncementToken_(p.estado) !== "todos" &&
+        state !== normalizeAnnouncementToken_(p.estado)) continue;
+
     var publicationDate = row[7] ? new Date(row[7]) : null;
     var startDate = row[9] ? new Date(row[9]) : publicationDate;
     var endDate = row[10] ? new Date(row[10]) : null;
-    var todayKey = now.toISOString().slice(0, 10);
     if (publicationDate && isNaN(publicationDate.getTime())) continue;
     if (row[9] && startDate && isNaN(startDate.getTime())) continue;
     if (row[10] && endDate && isNaN(endDate.getTime())) continue;
@@ -14089,23 +14109,22 @@ function getInstitutionalAnnouncements(payload) {
     }
     if (p.categoria && normalizeAnnouncementToken_(row[3]) !== normalizeAnnouncementToken_(p.categoria)) continue;
     if (p.nivelUrgencia && normalizeAnnouncementToken_(row[11]) !== normalizeAnnouncementToken_(p.nivelUrgencia)) continue;
+
     var audience = parseInstitutionalAnnouncementAudience_(row[5]);
     if (!audience.valid) continue;
-    var visible = false;
-    if (!authenticated || isDeveloper) visible = audience.isGeneral === true;
-    else if (institutionWide) visible = true;
-    else visible = isInstitutionalAnnouncementAudienceAllowed_(audience, verifiedRole, scope, contexts);
+    var visible = (!authenticated || isDeveloper)
+      ? audience.isGeneral === true
+      : isInstitutionalAnnouncementAudienceAllowed_(audience, verifiedRole, scope, contexts);
     if (!visible) continue;
+
     var creationDate = row[12] ? new Date(row[12]) : publicationDate;
     if (creationDate && isNaN(creationDate.getTime())) creationDate = publicationDate;
     var item = {
-      comunicadoId: comunicadoId,
-      titulo: row[1] || "",
-      contenido: row[2] || "",
-      categoria: row[3] || "General",
-      requiereFirma: row[6] === true || normalizeAnnouncementToken_(row[6]) === "true",
+      comunicadoId: comunicadoId, titulo: row[1] || "", contenido: row[2] || "",
+      categoria: row[3] || "General", requiereFirma: row[6] === true || normalizeAnnouncementToken_(row[6]) === "true",
       fechaPublicacion: publicationDate && !isNaN(publicationDate.getTime()) ? publicationDate.toISOString() : (row[7] || ""),
-      estado: state === "programado" && startDate && startDate.toISOString().slice(0, 10) <= new Date().toISOString().slice(0, 10) && !institutionWide ? "Publicado" : (row[8] || "Publicado"),
+      estado: state === "programado" && startDate && startDate.toISOString().slice(0, 10) <= todayKey && !institutionWide
+        ? "Publicado" : (row[8] || "Publicado"),
       fechaInicioVigencia: startDate && !isNaN(startDate.getTime()) ? startDate.toISOString() : "",
       fechaFinVigencia: endDate && !isNaN(endDate.getTime()) ? endDate.toISOString() : "",
       nivelUrgencia: row[11] || "Normal",
@@ -14115,8 +14134,8 @@ function getInstitutionalAnnouncements(payload) {
     if (institutionWide) item.audiencia = row[5];
     results.push(item);
   }
-  results.sort(function (a, b) {
-    var urgencyRank = { critico:3, urgente:2, ordinario:1 };
+  results.sort(function(a, b) {
+    var urgencyRank = { critico: 3, urgente: 2, ordinario: 1 };
     var urgencyDiff = (urgencyRank[normalizeAnnouncementToken_(b.nivelUrgencia)] || 1) -
       (urgencyRank[normalizeAnnouncementToken_(a.nivelUrgencia)] || 1);
     if (urgencyDiff !== 0) return urgencyDiff;
@@ -14125,7 +14144,7 @@ function getInstitutionalAnnouncements(payload) {
     if (isNaN(dateB) || isNaN(dateA)) return 0;
     return dateB - dateA;
   });
-  return { status:"success", totalComunicados:results.length, comunicados:results, data:results };
+  return { status: "success", totalComunicados: results.length, comunicados: results, data: results };
 }
 
 function createInstitutionalAnnouncement(payload) {
