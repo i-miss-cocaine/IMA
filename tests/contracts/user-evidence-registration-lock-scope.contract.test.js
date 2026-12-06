@@ -152,3 +152,40 @@ test("la corrección persiste el cambio de versión antes de liberar el lock", (
   const releaseAt = fn.indexOf("lock.releaseLock()", writeAt);
   assert.ok(writeAt >= 0 && flushAt > writeAt && releaseAt > flushAt);
 });
+
+test("el registro de conformidad verifica Drive entre dos locks breves", () => {
+  const fn = extract("registerDocumentSignature");
+  const firstRelease = fn.indexOf("firstLock.releaseLock()");
+  const verifyAt = fn.indexOf("verifySignatureSourceFile_(");
+  const finalLock = fn.indexOf("finalLock.tryLock(");
+  assert.ok(firstRelease >= 0 && verifyAt > firstRelease && finalLock > verifyAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /SpreadsheetApp\.flush\(\)/);
+  assert.ok(fn.indexOf("finalLock.releaseLock()") < fn.indexOf("logStructuredEvent("));
+});
+
+test("la solicitud de firma avanzada verifica Drive entre dos locks breves", () => {
+  const fn = extract("createAdvancedSignatureRequest");
+  const firstRelease = fn.indexOf("firstLock.releaseLock()");
+  const verifyAt = fn.indexOf("verifySignatureSourceFile_(");
+  const finalLock = fn.indexOf("finalLock.tryLock(");
+  assert.ok(firstRelease >= 0 && verifyAt > firstRelease && finalLock > verifyAt);
+  assert.doesNotMatch(fn, /DriveApp/);
+  assert.match(fn, /SpreadsheetApp\.flush\(\)/);
+  assert.ok(fn.indexOf("finalLock.releaseLock()") < fn.indexOf("logStructuredEvent("));
+});
+
+test("la verificación de bytes de firma exige privacidad, PDF, límite y hash fuera del lock", () => {
+  const fn = extract("verifySignatureSourceFile_");
+  assert.match(fn, /DriveApp\.Access\.PRIVATE/);
+  assert.match(fn, /maxSizeBytes:10 \* 1024 \* 1024/);
+  assert.match(fn, /computeDocumentSHA256\(bytes\)/);
+  assert.match(fn, /DOCUMENT_INTEGRITY_MISMATCH/);
+});
+
+test("el scope de documentos laborales admite snapshot verificado sin leer Drive bajo lock", () => {
+  const fn = extract("assertAdvancedSignatureDocumentScope_");
+  assert.match(fn, /skipBinaryRead/);
+  assert.match(fn, /verifiedSnapshot/);
+  assert.match(fn, /DOCUMENT_CHANGED_DURING_SIGNING/);
+});
