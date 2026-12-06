@@ -97,6 +97,7 @@
 | [Parte 089](PLAN_MAESTRO_CICLO4_PARTE_089.md) | C4-002 / TASK-153: reserva durable e idempotente para revisión de ausencias fuera de ScriptLock |
 | [Parte 090](PLAN_MAESTRO_CICLO4_PARTE_090.md) | C4-002 / TASK-153: dos fases para verificar archivos y mutar firmas/entregas sin Drive bajo ScriptLock |
 | [Parte 091](PLAN_MAESTRO_CICLO4_PARTE_091.md) | C4-002 / TASK-153: persistencia del ID de carpeta privada y serialización solo de la creación inicial |
+| [Parte 092](PLAN_MAESTRO_CICLO4_PARTE_092.md) | C4-002 / TASK-153: diferir limpieza Drive y notificaciones hasta liberar los locks de borradores/comunicados |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.

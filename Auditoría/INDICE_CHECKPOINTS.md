@@ -21,7 +21,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 | C4-002-P43 | IMA-ITER-20261206-039 | TASK-153: revalidación post-lock de registro y solicitud de firmas digitales | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0051.txt |
-| C4-002-P45 | IMA-ITER-20261206-041 | TASK-153: verificación segura de adjuntos heredados y advertencias de integridad | Continuidad / verificación local pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0053.txt |
 | C4-002-P46 | IMA-ITER-20261206-042 | TASK-153: verificación de almacenamiento fuera del lock en registro de evidencias | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0054.txt |
 | C4-002-P47 | IMA-ITER-20261206-043 | TASK-153: compensación de archivos Drive después de liberar locks en correcciones | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0055.txt |
 | C4-002-P48 | IMA-ITER-20261206-044 | TASK-153: compensación Drive diferida en justificaciones, trámites y pagos | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0056.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P51 | IMA-ITER-20261206-047 | TASK-153: reserva durable para revisión de ausencias y verificación fuera del lock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0059.txt |
 | C4-002-P52 | IMA-ITER-20261206-048 | TASK-153: verificación Drive fuera de locks en firmas, auditoría y entregas documentales | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0060.txt |
 | C4-002-P53 | IMA-ITER-20261206-049 | TASK-153: cache de ID para carpeta privada y lock reducido a inicialización | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0061.txt |
+| C4-002-P54 | IMA-ITER-20261206-050 | TASK-153: limpieza diferida de borradores y notificaciones fuera de ScriptLock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0062.txt |

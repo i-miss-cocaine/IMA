@@ -1,0 +1,27 @@
+# Checkpoint C4-002-P54 — IMA-ITER-20261206-050
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** ddc3f3373a23119a6991b9551ae4e09d2cd6bdf4  
+**HEAD de salida:** cc9d9383a7a30fa7cedc6998907a03435dff74a7  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Cambios
+- saveFormDraftSubmission encola limpieza de adjuntos para expiración, replay, conflicto, reemplazo y rollback; hace flush y releaseLock antes de borrar archivos.
+- purgeExpiredFormDrafts_ admite cola diferida y no llama Drive cuando se usa dentro de guardado bloqueado.
+- discardFormDraft persiste estado/version/fecha, flush, releaseLock y limpia archivos después.
+- createInstitutionalAnnouncement persiste/flush bajo lock y envía notificación después del release.
+- Se preservan CAS, idempotencia, unicidad de borrador activo y rollback si no se obtiene lock o falla la persistencia.
+
+## Verificación
+- PASS sintáctico V8: Code.gs, contrato de lock scope, E2E firma y contrato de borradores.
+- PASS estático: cleanup Drive y notificación fuera de los locks de mutación.
+- 45 contratos estáticos de lock scope, 13 E2E firma y 8 contratos de borradores conservados; NOT RUN.
+- Node CLI/node --check y suites: NOT RUN conforme NDASC 1.12 §2.3.
+- GitHub Actions: NOT RUN; no hay workflow de test aplicable en la rama.
+- BLOCKED: beta manual de concurrencia de borradores, limpieza Drive y notificación.
+
+## Siguiente tarea elegible
+Auditar rollback, colas de recuperación y reintentos de notificación/entrega para confirmar que los tokens de reserva, estados terminales, destinatarios y hashes permanecen consistentes ante fallos y reintentos.
