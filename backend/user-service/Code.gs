@@ -6911,9 +6911,9 @@ function updateLeaderboard(ss, gameId, userId, asignatura, grado, dominio) {
 }
 
 function getLearningProfile(payload) {
-  var p = payload || {};
-  var actorRole = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "getLearningProfile");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, actorRole = auth.role, actorId = auth.userId;
   if (!actorId || !actorRole || actorRole === "NO_ACCESS") {
     return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   }
