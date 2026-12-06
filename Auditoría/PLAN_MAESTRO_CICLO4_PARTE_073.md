@@ -24,7 +24,12 @@ Archivo: `backend/user-service/Code.gs`.
 - `parseInstitutionalAnnouncementAudience_` rechaza audiencias que declaran Departamento sin IDs, Grado sin grado o Sección sin sección; evita que una audiencia incompleta se interprete como abierta a todos.
 - El acceso anónimo sigue limitado a `audience.isGeneral === true`; las audiencias dirigidas requieren identidad/contexto verificado.
 
-## E. Compatibilidad y migración fail-closed
+## E. Noticias y roles familiares
+- `getNews` conserva acceso anónimo limitado a noticias públicas, sin reutilizar marcadores de identidad enviados por el cliente. Las sesiones válidas reconstruyen identidad y permisos desde token firmado.
+- `createNews` y `updateNewsStatus` exigen permiso de acción y contexto firmado.
+- Los roles familiares `Madre`, `ResponsableFamiliar` y `PadreTutor` se incorporan de forma consistente a los permisos de lectura/envío de formularios.
+
+## F. Compatibilidad y migración fail-closed
 - Los comunicados legacy sin columna `InstitutionID` solo se muestran si son General; no se infiere el tenant de anuncios dirigidos.
 - Los comunicados legacy sin tenant no pueden editarse mediante el nuevo upsert; requieren revisión/migración administrativa.
 - Las confirmaciones legacy sin tenant no aparecen en el reporte nuevo; las confirmaciones nuevas quedan tenant-scoped.
@@ -34,6 +39,8 @@ Archivo: `backend/user-service/Code.gs`.
 | Requisito | Cambio | Evidencia |
 |---|---|---|
 | Mantener anuncios generales públicos sin confiar en marcadores cliente | Tenant server-side y fallback anónimo limitado a General | `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21` |
+| Noticias públicas seguras y mutaciones autenticadas | Acceso anónimo público; create/update con token firmado | `c28d0e41aed2cc4421177596f966dcd57553cfd7` |
+| Compatibilidad de roles familiares en formularios | Añade Madre, ResponsableFamiliar y PadreTutor a permisos | `87b8ce1ce5c0f1acfac5aba5c037f4df6c5cdc63` |
 | Proteger propuesta/aprobación de paletas | Contexto firmado y actor desde identidad verificada | `6fa6c0a23f11a0d04a8d6df727dab9957849b4e8` |
 | Aislar comunicados por institución | Columna InstitutionID, filtro por tenant y upsert del mismo tenant | `b2a7c7e...` |
 | Proteger mutaciones y confirmaciones | Contexto firmado, revalidación bajo lock y audiencia del usuario | `b2a7c7e...` |
