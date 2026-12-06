@@ -1,0 +1,44 @@
+# Checkpoint C4-002-P18 — IMA-ITER-20261206-012
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `50544a05099fe68a4e22d40e14b6c46d8877c137`  
+**Commits funcionales:** `1147c18f3372f54d99e0446e196dbb1c004fe31a`, `b290f3b7402f1ef53823bea4e97810f7d7f161f7`  
+**HEAD documental antes del checkpoint:** `f64d650bd5eb3115dbeb6ef5b4240a0e5ef051ef`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Aislar el resumen familiar consolidado para que un tutor solo consulte sus vínculos y el personal institucional solo vea estudiantes dentro de su ámbito departamental/institucional.
+
+## 2. Hallazgo e implementación
+- `getFamilyConsolidatedSummary` aceptaba un identificador de responsable de la solicitud y no aplicaba filtro departamental sobre los estudiantes vinculados.
+- Ahora exige identidad y permiso dinámico `getFamilyConsolidatedSummary`.
+- Padre/Tutor/Responsable siempre usa el UID autenticado, ignorando el UID de responsable enviado por cliente.
+- Personal institucional conserva la consulta por responsable, pero los estudiantes se filtran con `getUserContextScope` y `getDepartmentScopedUserIds_`.
+- El payload completo autenticado se pasa a `getGuardianStudents`.
+- Fallo de relación devuelve `FAMILY_RELATIONSHIP_UNVERIFIED` en vez de presentar un listado vacío exitoso.
+- El saldo/pagos sigue condicionado por el permiso financiero explícito de cada relación.
+
+## 3. Requisitos → cambio → evidencia
+- Guardian no puede consultar otra familia → UID forzado al actor → `1147c18f...`.
+- Personal limitado a ownership departamental → filtro de directorio → `1147c18f...`.
+- Permiso explícito → gate `getFamilyConsolidatedSummary` → `1147c18f...`.
+- Error de relación fail-closed → retorno explícito → `b290f3b7...`.
+
+## 4. Verificación y límites
+- Revisión manual de los diffs realizada; no es PASS funcional.
+- BLOCKED: prueba manual beta con familias y departamentos reales no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_062.md`.
+- Índice Plan Maestro actualizado.
+- Commits funcionales: `1147c18f3372f54d99e0446e196dbb1c004fe31a`, `b290f3b7402f1ef53823bea4e97810f7d7f161f7`.
+- Registro Plan Maestro: `44a96771303bf9d24e54192beeec8a331cf69ab6`.
+- Índice Plan Maestro: `f64d650bd5eb3115dbeb6ef5b4240a0e5ef051ef`.
+
+## 6. Estado y continuidad
+Criterio 3 sigue parcialmente abierto; los listados familiares restantes y la prueba beta continúan pendientes. TASK-153 no se cierra. Siguiente acción: revisar el endpoint getGuardianApplicants y los consumidores de admisión vinculados a tutores, asegurando identidad, ownership y ámbito.
