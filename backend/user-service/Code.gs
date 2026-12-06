@@ -443,6 +443,22 @@ function getStructuredLogs(payload) {
 // MÓDULO DE REPORTE DE PROBLEMAS (TICKETS) Y PALETA VISUAL INSTITUCIONAL
 // ---------------------------------------------------------------------------
 
+function appendProblemTicketMessageTracked_(sheet, row, trackedRows) {
+  const before = sheet.getLastRow();
+  try { sheet.appendRow(row); }
+  catch (error) {
+    const afterFailure = sheet.getLastRow();
+    if (afterFailure > before) trackedRows.push(afterFailure);
+    throw error;
+  }
+  const after = sheet.getLastRow();
+  if (after > before) trackedRows.push(after);
+}
+
+function rollbackProblemTicketMessages_(sheet, trackedRows) {
+  for (let i = trackedRows.length - 1; i >= 0; i--) sheet.deleteRow(trackedRows[i]);
+}
+
 function submitProblemTicket(payload) {
   try {
     const auth = getVerifiedUserActionContext_(payload, "submitProblemTicket");
@@ -607,14 +623,27 @@ function updateTicketStatus(payload) {
       const target = matches[0];
       if (String(target.row[13] || "").trim() !== tenant.institutionId) return { status: "error", code: "TICKET_INSTITUTION_SCOPE_DENIED" };
       const now = new Date().toISOString();
-      ticketsSheet.getRange(target.rowNumber, 11).setValue(nuevoEstado);
-      ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      const previousStatus = target.row[10], previousUpdatedAt = target.row[12];
+      const appendedMessageRows = [];
       const adminNombre = String(adminRows[0][1] || "Administrador");
-      if (notaInterna && String(notaInterna).trim()) {
-        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now, tenant.institutionId]);
-      }
-      if (mensajeUsuario && String(mensajeUsuario).trim()) {
-        msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now, tenant.institutionId]);
+      try {
+        if (notaInterna && String(notaInterna).trim()) {
+          appendProblemTicketMessageTracked_(msgsSheet, ["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, true, String(notaInterna).trim(), now, tenant.institutionId], appendedMessageRows);
+        }
+        if (mensajeUsuario && String(mensajeUsuario).trim()) {
+          appendProblemTicketMessageTracked_(msgsSheet, ["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, adminUserId, adminNombre, verifiedRole, false, String(mensajeUsuario).trim(), now, tenant.institutionId], appendedMessageRows);
+        }
+        ticketsSheet.getRange(target.rowNumber, 11).setValue(nuevoEstado);
+        ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      } catch (updateError) {
+        try {
+          rollbackProblemTicketMessages_(msgsSheet, appendedMessageRows);
+          ticketsSheet.getRange(target.rowNumber, 11).setValue(previousStatus);
+          ticketsSheet.getRange(target.rowNumber, 13).setValue(previousUpdatedAt);
+        } catch (compensationError) {
+          throw new Error("TICKET_UPDATE_COMPENSATION_FAILED");
+        }
+        throw updateError;
       }
       logStructuredEvent("USER", "updateTicketStatus", "INFO", "TICKET_UPDATED", "Ticket " + ticketId + " actualizado a " + nuevoEstado,
         { ticketId: ticketId, nuevoEstado: nuevoEstado, institutionId: tenant.institutionId }, verifiedRole);
@@ -665,11 +694,24 @@ function replyProblemTicket(payload) {
       }
 
       const now = new Date().toISOString();
-      const updatedStatus = !isAdmin && String(target.row[10] || "") === "Se necesita información" ? "Información recibida" : target.row[10];
-      msgsSheet.appendRow(["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, currentUserId,
-        String(actorRows[0][1] || "Usuario"), verifiedRole, false, text, now, tenant.institutionId]);
-      if (updatedStatus !== target.row[10]) ticketsSheet.getRange(target.rowNumber, 11).setValue(updatedStatus);
-      ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      const previousStatus = target.row[10], previousUpdatedAt = target.row[12];
+      const updatedStatus = !isAdmin && String(previousStatus || "") === "Se necesita información" ? "Información recibida" : previousStatus;
+      const appendedMessageRows = [];
+      try {
+        appendProblemTicketMessageTracked_(msgsSheet, ["MSG-" + Utilities.getUuid().replace(/-/g, "").toUpperCase(), ticketId, currentUserId,
+          String(actorRows[0][1] || "Usuario"), verifiedRole, false, text, now, tenant.institutionId], appendedMessageRows);
+        if (updatedStatus !== previousStatus) ticketsSheet.getRange(target.rowNumber, 11).setValue(updatedStatus);
+        ticketsSheet.getRange(target.rowNumber, 13).setValue(now);
+      } catch (replyError) {
+        try {
+          rollbackProblemTicketMessages_(msgsSheet, appendedMessageRows);
+          ticketsSheet.getRange(target.rowNumber, 11).setValue(previousStatus);
+          ticketsSheet.getRange(target.rowNumber, 13).setValue(previousUpdatedAt);
+        } catch (compensationError) {
+          throw new Error("TICKET_REPLY_COMPENSATION_FAILED");
+        }
+        throw replyError;
+      }
       logStructuredEvent("USER", "replyProblemTicket", "INFO", "TICKET_REPLIED", "Respuesta añadida al ticket " + ticketId,
         { ticketId: ticketId, updatedStatus: updatedStatus, institutionId: tenant.institutionId }, verifiedRole);
       return { status: "success", ticketId: ticketId, estado: updatedStatus, timestamp: now };
