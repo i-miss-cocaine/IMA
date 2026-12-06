@@ -15194,12 +15194,14 @@ function getAuthorizationRequests(payload) {
 
 
 function respondToAuthorizationRequest(payload) {
-  const p = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "respondToAuthorizationRequest");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  let p = auth.request;
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
-    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
-    const callerId = String(p._verifiedUserId || "").trim();
+    const verifiedRole = auth.role;
+    const callerId = auth.userId;
     const staffRoles = ["Administrador", "Director", "Subdirector"];
     const guardianRoles = ["Padre", "Tutor", "Responsable"];
     const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
@@ -15214,6 +15216,11 @@ function respondToAuthorizationRequest(payload) {
     acquired = lock.tryLock(10000);
     if (!acquired) return { status: "error", code: "AUTHORIZATION_REQUEST_SERVICE_BUSY", retryable: true };
 
+    const authAfter = getVerifiedUserActionContext_(p, "respondToAuthorizationRequest");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== verifiedRole) {
+      return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED" };
+    }
+    p = authAfter.request;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("SolicitudesAutorizacion");
     if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
@@ -15248,9 +15255,11 @@ function respondToAuthorizationRequest(payload) {
     }
     const nowISO = now.toISOString();
     const observation = String(p.observacion || "").slice(0, 1000);
-    sheet.getRange(found.index + 1, 7).setValue(response);
-    sheet.getRange(found.index + 1, 8).setValue(nowISO);
-    sheet.getRange(found.index + 1, 9).setValue(callerId + (observation ? ": " + observation : ""));
+    const updatedRow = row.slice();
+    updatedRow[6] = response;
+    updatedRow[7] = nowISO;
+    updatedRow[8] = callerId + (observation ? ": " + observation : "");
+    sheet.getRange(found.index + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
     let auditRecorded = true;
     try {
       logStructuredEvent("USER", "respondToAuthorizationRequest", "INFO", "AUTHORIZATION_REQUEST_RESPONDED",
@@ -15863,11 +15872,13 @@ function getApprovalWorkflows(payload) {
 
 // [TASK-044] [F23-Task01] [P0] Motor de Workflows: Integridad Transaccional, Candados Atómicos y Autorización de Decisiones
 function processWorkflowDecision(payload) {
-  payload = payload || {};
-  var solicitudId = String(payload.solicitudId || "").trim();
-  var accionDecision = String(payload.accionDecision || "").trim();
-  var callerRole = String(getUserVerifiedRole(payload) || "").trim();
-  var callerId = String(payload._verifiedUserId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "processWorkflowDecision");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var p = auth.request;
+  var solicitudId = String(p.solicitudId || "").trim();
+  var accionDecision = String(p.accionDecision || "").trim();
+  var callerRole = auth.role;
+  var callerId = auth.userId;
   var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
   var observacionesInternas = String(payload.observacionesInternas || "").slice(0, 2000);
   var observacionesPublicas = String(payload.observacionesPublicas || "").slice(0, 2000);
@@ -15886,7 +15897,7 @@ function processWorkflowDecision(payload) {
         return correctionPreflightRequestIndex >= 0 && String(row[correctionPreflightRequestIndex] || "").trim() === solicitudId;
       });
       if (correctionPreflightMatches.length === 1 && correctionPreflightFormIndex >= 0 && String(correctionPreflightMatches[0][correctionPreflightFormIndex] || "").trim()) {
-        return requestFormCorrectionStep(payload);
+        return requestFormCorrectionStep(p);
       }
     }
   }
@@ -15894,6 +15905,9 @@ function processWorkflowDecision(payload) {
   if (!lock.tryLock(15000)) throw new Error("WORKFLOW_CONCURRENCY_LOCKED");
   var workflowResponse = null, workflowNotificationContext = null;
   try {
+    var authAfter = getVerifiedUserActionContext_(p, "processWorkflowDecision");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== callerRole) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    p = authAfter.request;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var solSheet = ss.getSheetByName("SolicitudesTramites");
     if (!solSheet) throw new Error("SOLICITUD_NOT_FOUND");
@@ -15911,9 +15925,9 @@ function processWorkflowDecision(payload) {
     var idx = matches[0].index;
     var solRow = matches[0].row.slice();
     if (String(solRow[3] || "") === "Justificación de Ausencia") throw new Error("ABSENCE_REVIEW_REQUIRES_CANONICAL_WORKFLOW");
-    var scope = resolveAdministrativeRequestScope_(payload, ss, solicitudId, solRow, "UPDATE");
+    var scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, solRow, "UPDATE");
     if (!scope || scope.authorized !== true) throw new Error(scope && scope.code || "RESOURCE_SCOPE_DENIED");
-    var approvalPermission = assertUserDocumentOperationPermission_(payload,"APPROVE",{
+    var approvalPermission = assertUserDocumentOperationPermission_(p,"APPROVE",{
       legacyAction:"processWorkflowDecision", spreadsheet:ss,documentId:solicitudId,category:String(solRow[3]||"TRAMITE"),sensitivity:String(solRow[11]||"*"),
       departmentId:String(scope.departmentId||scope.resourceDepartmentId||"*"),relationship:String(scope.accessType||scope.relationship||"DEPARTMENT"),legacyAction:"processWorkflowDecision"
     });
@@ -15963,7 +15977,7 @@ function processWorkflowDecision(payload) {
     else if (accionDecision === "DEVUELTO_CORRECCION") { estadoFinalCalculado = "Requiere Corrección"; siguienteAsignadoCalculado = solRow[1] || "Solicitante"; }
     else if (accionDecision === "DERIVADO") { estadoFinalCalculado = "Derivada"; siguienteAsignadoCalculado = "Dirección/Comité"; }
     var decisionId = "DEC-" + Utilities.getUuid(), now = new Date(), nowISO = now.toISOString();
-    var correlationId = String(payload.correlationId || "").trim() || "SERVER-" + Utilities.getUuid();
+    var correlationId = String(p.correlationId || "").trim() || "SERVER-" + Utilities.getUuid();
     if (decData.slice(1).some(function(row) { return String(row[15] || "").trim() === correlationId; })) throw new Error("WORKFLOW_DECISION_DUPLICATE_CORRELATION");
     var auditRow = [decisionId, solicitudId, targetEtapa, callerId, accionDecision, observacionesInternas,
       observacionesPublicas, nowISO, "", "", "", "", "", "2", callerRole, correlationId, "APPS_SCRIPT"];
@@ -16016,12 +16030,17 @@ function processWorkflowDecision(payload) {
 
 
 function getWorkflowHistory(payload) {
-  var request = payload || {};
+  var auth = getVerifiedUserActionContext_(payload, "getWorkflowHistory");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var request = auth.request;
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error("WORKFLOW_AUDIT_LOCKED");
   try {
-    var callerRole = String(getUserVerifiedRole(request) || "").trim();
-    var callerId = String(request._verifiedUserId || "").trim();
+    var authAfter = getVerifiedUserActionContext_(request, "getWorkflowHistory");
+    if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    request = authAfter.request;
+    var callerRole = authAfter.role;
+    var callerId = authAfter.userId;
     var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
     if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
@@ -17567,20 +17586,39 @@ function verifyWorkflowDecisionAuditChain(payload, lockAlreadyHeld) {
         : "Alerta de integridad: la cadena global o su checkpoint confiable presentan inconsistencias." };
   } finally { if (acquired && lock) lock.releaseLock(); }
 }function recordWorkflowDecisionCorrection(payload) {
-  payload = payload || {};
-  var decisionIdOriginal = String(payload.decisionIdOriginal || "").trim();
-  var solicitudId = String(payload.solicitudId || "").trim();
-  var motivoCorreccion = String(payload.motivoCorreccion || "").trim().slice(0, 2000);
-  var nuevaAccionDecision = String(payload.nuevaAccionDecision || "").trim();
-  var callerId = String(payload._verifiedUserId || "").trim();
-  var callerRole = String(payload._verifiedRole || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "recordWorkflowDecisionCorrection");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var p = auth.request;
+  var decisionIdOriginal = String(p.decisionIdOriginal || "").trim();
+  var solicitudId = String(p.solicitudId || "").trim();
+  var motivoCorreccion = String(p.motivoCorreccion || "").trim().slice(0, 2000);
+  var nuevaAccionDecision = String(p.nuevaAccionDecision || "").trim();
+  var callerId = auth.userId;
+  var callerRole = auth.role;
   if (!decisionIdOriginal || !solicitudId || !motivoCorreccion || !nuevaAccionDecision) throw new Error("WORKFLOW_CORRECTION_REQUIRED_FIELDS_MISSING");
   if (!callerId || !callerRole) throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
   if (["APROBADO", "RECHAZADO", "DEVUELTO_CORRECCION", "DERIVADO"].indexOf(nuevaAccionDecision) === -1) throw new Error("WORKFLOW_CORRECTION_ACTION_INVALID");
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new Error("WORKFLOW_CONCURRENCY_LOCKED");
   try {
+    var authAfter = getVerifiedUserActionContext_(p, "recordWorkflowDecisionCorrection");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== callerRole) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    p = authAfter.request;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var requestSheet = ss.getSheetByName("SolicitudesTramites");
+    if (!requestSheet) throw new Error("SOLICITUD_NOT_FOUND");
+    var requestRows = requestSheet.getDataRange().getValues();
+    var requestMatches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
+    if (requestMatches.length !== 1) throw new Error(requestMatches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND");
+    var requestScope = resolveAdministrativeRequestScope_(p, ss, solicitudId, requestMatches[0], "UPDATE");
+    if (!requestScope || requestScope.authorized !== true) throw new Error(requestScope && requestScope.code || "RESOURCE_SCOPE_DENIED");
+    var correctionPermission = assertUserDocumentOperationPermission_(p, "APPROVE", {
+      legacyAction:"recordWorkflowDecisionCorrection", spreadsheet:ss, documentId:solicitudId,
+      category:String(requestMatches[0][3] || "TRAMITE"), sensitivity:String(requestMatches[0][11] || "*"),
+      departmentId:String(requestScope.departmentId || requestScope.resourceDepartmentId || "*"),
+      relationship:String(requestScope.accessType || requestScope.relationship || "DEPARTMENT")
+    });
+    if (!correctionPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
     var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
     var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: callerId }, true);
     if (!integrity.cadenaValida) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
@@ -17595,9 +17633,9 @@ function verifyWorkflowDecisionAuditChain(payload, lockAlreadyHeld) {
     });
     if (alreadyCorrected) throw new Error("DECISION_ALREADY_CORRECTED");
     var correctionId = "DEC-CORR-" + Utilities.getUuid(), now = new Date(), nowISO = now.toISOString();
-    var correlationId = String(payload.correlationId || "").trim() || "SERVER-" + Utilities.getUuid();
+    var correlationId = String(p.correlationId || "").trim() || "SERVER-" + Utilities.getUuid();
     if (rows.some(function(row) { return String(row[15] || "").trim() === correlationId; })) throw new Error("WORKFLOW_CORRECTION_DUPLICATE_CORRELATION");
-    var observation = String(payload.observaciones || "").slice(0, 2000);
+    var observation = String(p.observaciones || "").slice(0, 2000);
     var auditRow = [correctionId, solicitudId, "Corrección-" + String(originalRow[2] || ""), callerId,
       nuevaAccionDecision, observation, motivoCorreccion, nowISO, "", "", "",
       decisionIdOriginal, motivoCorreccion, "2", callerRole, correlationId, "APPS_SCRIPT"];
