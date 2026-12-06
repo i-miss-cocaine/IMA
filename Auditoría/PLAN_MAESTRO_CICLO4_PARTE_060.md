@@ -41,5 +41,15 @@ La auditoría focalizada del criterio 6 encontró:
 - **NOT RUN:** Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
 - Los contratos existentes se conservaron y sus harnesses se alinearon; no se ejecutaron.
 
+### Extensión — salud operativa y métricas globales
+La revisión de consumidores globales identificó dos lecturas adicionales de bitácoras:
+- `getServiceHealthReport` concedía acceso por nombre de rol (Administrador/Desarrollador/Director). Ahora exige identidad, permiso dinámico `getServiceHealthReport` y ámbito institucional.
+- `getOperationalCapacityMetrics` no comprobaba identidad ni ámbito en el handler. Ahora exige identidad, permiso dinámico `getOperationalCapacityMetrics` y ámbito institucional.
+- Se retiraron ambas acciones, junto con `getNotificationAuditLogs`, de la excepción de autorización general de `validateRolePermission`; la entrada doPost también aplica la matriz dinámica.
+
+Commit funcional adicional: `94293561c5cb605538ca17a48f6dc95fc106db40`.
+
+Escenarios manuales pendientes añadidos: Administrador/Director sin permiso dinámico deben recibir denegación; un rol distinto con permiso explícito y ámbito institucional puede consultar; un actor con permiso pero solo ámbito departamental no puede leer métricas globales.
+
 ### Estado
 Criterio 6 tiene correcciones de código en los consumidores USER identificados, pero sigue pendiente de validación manual beta y de cotejo de los demás consumidores globales de los servicios. TASK-153 no se cierra.
