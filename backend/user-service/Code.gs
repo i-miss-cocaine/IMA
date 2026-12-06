@@ -11422,15 +11422,14 @@ function getStudentAbsenceJustifications(payload) {
   const callerRole = auth.role;
   const actorId = auth.userId;
   let { estudianteId, userId } = request;
-  if (callerRole === "Estudiante" || callerRole === "Alumno") {
+  const normalizedRole = String(callerRole || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (["ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) {
     userId = actorId;
     estudianteId = actorId;
-  } else if (["Padre", "Tutor", "Responsable"].includes(callerRole)) {
-    const verifiedStudent = request._verifiedGuardianStudent;
-    const verifiedStudentUserId = String(verifiedStudent && verifiedStudent.studentUserId || "").trim();
-    if (!verifiedStudentUserId) return { status: "error", code: "GUARDIAN_ATTENDANCE_PERMISSION_REQUIRED" };
+  } else if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+    // getAdministrativeRequests revalidates each linked student against the signed guardian relationship.
     userId = actorId;
-    estudianteId = verifiedStudentUserId;
+    estudianteId = "";
   }
 
   const res = getAdministrativeRequests(Object.assign({}, request, { userId: userId, estudianteId: estudianteId }));
