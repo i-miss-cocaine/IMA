@@ -308,3 +308,9 @@ test("el único lock que conserva Drive protege la creación única de la carpet
   assert.ok(fn.indexOf("DriveApp.getRootFolder()") < fn.indexOf("root.createFolder(folderName)"));
   assert.ok(fn.indexOf("root.createFolder(folderName)") < fn.indexOf("lock.releaseLock()"));
 });
+
+test("el endpoint genérico de estado no puede mutar justificaciones de ausencia reservadas", () => {
+  const fn = extract("updateRequestStatus");
+  assert.match(fn, /Justificación de Ausencia/);
+  assert.match(fn, /dedicated|dedicad|専用/i);
+});
