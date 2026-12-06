@@ -9294,6 +9294,7 @@ function findDocumentDeliveryRow_(sheet, map, deliveryId) {
 
 function writeDocumentDeliveryRow_(sheet, rowNumber, row) {
   sheet.getRange(rowNumber, 1, 1, DOCUMENT_DELIVERY_HEADERS_.length).setValues([row]);
+  if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
 }
 
 function getDocumentDeliveryPortalLink_(deliveryId) {
@@ -9344,6 +9345,7 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
   } catch (error) {
     dispatchError = String(error.message || "DOCUMENT_DELIVERY_DISPATCH_FAILED").slice(0, 120);
   }
+  var preFinalizeSnapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) {
     return { status: "error", code: "LOCK_TIMEOUT", retryable: true, deliveryId: String(row[map.EntregaID] || "") };
@@ -9382,16 +9384,20 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
       writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
       return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
     }
-    var finalSnapshot = getIssuedDocumentSnapshot_(ss, updated[map.DocumentoID], updated[map.SolicitudID]);
+    var finalSnapshot = getIssuedDocumentSnapshot_(ss, updated[map.DocumentoID], updated[map.SolicitudID], {skipDriveVerification:true});
     var finalRecipient = getDocumentDeliveryRecipient_(ss, updated[map.DestinatarioUserID]);
-    if (finalSnapshot.status !== "success" || finalRecipient.status !== "success" ||
+    if (preFinalizeSnapshot.status !== "success" || finalSnapshot.status !== "success" || finalRecipient.status !== "success" ||
+        preFinalizeSnapshot.documentId !== finalSnapshot.documentId ||
+        preFinalizeSnapshot.driveFileId !== finalSnapshot.driveFileId ||
+        preFinalizeSnapshot.sha256 !== finalSnapshot.sha256 || preFinalizeSnapshot.version !== finalSnapshot.version ||
         finalSnapshot.documentId !== String(updated[map.DocumentoID] || "") ||
         finalSnapshot.recipientUserId !== String(updated[map.DestinatarioUserID] || "") ||
         finalSnapshot.sha256 !== String(updated[map.SHA256Documento] || "").toLowerCase() ||
         finalSnapshot.version !== String(updated[map.VersionDocumento] || "")) {
-      var snapshotError = finalSnapshot.status !== "success"
-        ? (finalSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED")
-        : (finalRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND");
+      var snapshotError = preFinalizeSnapshot.status !== "success"
+        ? (preFinalizeSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED")
+        : (finalSnapshot.status !== "success" ? (finalSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED")
+          : (finalRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND"));
       updated[map.EstadoDespacho] = "PENDIENTE_REINTENTO";
       updated[map.UltimoError] = snapshotError;
       appendDocumentDeliveryEvent_(updated, map, "DOCUMENT_OR_RECIPIENT_CHANGED_AFTER_DISPATCH", actorId, actorRole, { errorCode: snapshotError });
