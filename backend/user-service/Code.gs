@@ -9388,6 +9388,8 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     var finalRecipient = getDocumentDeliveryRecipient_(ss, updated[map.DestinatarioUserID]);
     if (preFinalizeSnapshot.status !== "success" || finalSnapshot.status !== "success" || finalRecipient.status !== "success" ||
         preFinalizeSnapshot.documentId !== finalSnapshot.documentId ||
+        preFinalizeSnapshot.solicitudId !== finalSnapshot.solicitudId ||
+        preFinalizeSnapshot.recipientUserId !== finalSnapshot.recipientUserId ||
         preFinalizeSnapshot.driveFileId !== finalSnapshot.driveFileId ||
         preFinalizeSnapshot.sha256 !== finalSnapshot.sha256 || preFinalizeSnapshot.version !== finalSnapshot.version ||
         finalSnapshot.documentId !== String(updated[map.DocumentoID] || "") ||
