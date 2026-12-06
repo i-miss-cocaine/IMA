@@ -394,6 +394,9 @@ function logStructuredEvent(serviceName, fnName, severity, errorCode, message, p
 }
 
 function getStructuredLogs(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "getStructuredLogs");
+  if (!auth.authorized) return { status: "error", code: auth.code, logs: [] };
+  const request = auth.request;
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("LogsSistema");
@@ -402,9 +405,9 @@ function getStructuredLogs(payload) {
     const data = sheet.getDataRange().getValues();
     if (data.length <= 1) return { status: "success", logs: [] };
 
-    const reqSeverity = (payload && payload.severity) ? String(payload.severity).toUpperCase() : "";
-    const startDate = (payload && payload.startDate) ? new Date(payload.startDate) : null;
-    const endDate = (payload && payload.endDate) ? new Date(payload.endDate) : null;
+    const reqSeverity = request.severity ? String(request.severity).toUpperCase() : "";
+    const startDate = request.startDate ? new Date(request.startDate) : null;
+    const endDate = request.endDate ? new Date(request.endDate) : null;
 
     const logs = [];
     for (let i = 1; i < data.length; i++) {
@@ -431,7 +434,7 @@ function getStructuredLogs(payload) {
 
     return { status: "success", logs: logs.reverse().slice(0, 500) };
   } catch (error) {
-    logStructuredEvent("USER", "getStructuredLogs", "ERROR", "LOGS_FETCH_FAILED", error.message, payload, payload && payload.authRole);
+    logStructuredEvent("USER", "getStructuredLogs", "ERROR", "LOGS_FETCH_FAILED", error.message, null, auth.role);
     return { status: "error", message: error.message };
   }
 }
@@ -9862,7 +9865,7 @@ function getPaginatedAuditLogReport(payload) {
   const access = getVerifiedInstitutionWideAuditContext_(request);
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED",
     items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
-  const { logType, page, pageSize, startDate, endDate, searchQuery, eventType } = payload || {};
+  const { logType, page, pageSize, startDate, endDate, searchQuery, eventType } = request;
   const pageNum = Math.max(1, parseInt(page) || 1), limit = Math.min(100, Math.max(1, parseInt(pageSize) || 25));
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID); let allLogs = [];
   const startMs = startDate ? new Date(startDate).getTime() : 0, endMs = endDate ? new Date(endDate).getTime() + 86400000 : Infinity;
@@ -9897,11 +9900,11 @@ function getPaginatedAuditLogReport(payload) {
 
 // [TAREA-F4-P3-01] [Fase 4: Gobierno de Privilegios] - Reporte periódico automático de revisión de cuentas inactivas y privilegios elevados para auditoría
 function generatePrivilegeAndAccountAuditReport(payload) {
-  const request = payload || {};
-  const actorRole = getUserVerifiedRole(request);
-  const actorId = String(request._verifiedUserId || "").trim();
-  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(actorRole, "generatePrivilegeAndAccountAuditReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
+  const auth = getVerifiedUserActionContext_(payload, "generatePrivilegeAndAccountAuditReport");
+  if (!auth.authorized) return { status: "error", code: auth.code || "AUDIT_PERMISSION_DENIED" };
+  const request = auth.request;
+  const actorRole = auth.role;
+  const actorId = auth.userId;
   const access=getVerifiedInstitutionWideAuditContext_(request);
   if(!access||access.authorized!==true)return {status:"error",code:access&&access.code||"INSTITUTION_SCOPE_REQUIRED"};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=getSheetOrThrow(ss,"Usuarios"),data=sheet.getDataRange().getValues();
