@@ -1104,7 +1104,7 @@ function getProblemTicketInstitutionContext_(request) {
 }
 
 function getProblemTicketInstitutionWideScope_(request, actorId, institutionId) {
-  var scope = getUserContextScope(request);
+  var scope = _getUserContextScope_(request);
   if (!scope || scope.status !== "success" || scope.authorized !== true ||
       String(scope.userId || "").trim() !== String(actorId || "").trim() ||
       String(scope.institutionId || "").trim() !== String(institutionId || "").trim() ||
@@ -2062,7 +2062,7 @@ function manageUserRoleMemberships(payload) {
   payload = auth.request;
   var actorRole = auth.role;
   var actorId = auth.userId;
-  var actorScope = getUserContextScope(payload);
+  var actorScope = _getUserContextScope_(payload);
   if (!actorScope || actorScope.status !== "success" || actorScope.institutionWide !== true) {
     return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", message: "La administración de membresías requiere ámbito institucional." };
   }
@@ -2625,7 +2625,7 @@ function registerMigratedResourceOwnership_(p) {
   try {
     held = lock.tryLock(10000);
     if (!held) return { status: "error", code: "RESOURCE_OWNERSHIP_LOCK_TIMEOUT" };
-    var scope = getUserContextScope(p);
+    var scope = _getUserContextScope_(p);
     if (!scope || scope.status !== "success" || scope.authorized !== true) {
       return { status: "error", code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     }
@@ -2644,7 +2644,7 @@ function registerMigratedResourceOwnership_(p) {
       }
     } else {
       p.activeDepartmentId = dep;
-      scope = getUserContextScope(p);
+      scope = _getUserContextScope_(p);
       if (!scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.activeDepartmentId || "").trim() !== dep ||
           !Array.isArray(scope.departmentIds) || scope.departmentIds.indexOf(dep) < 0 ||
@@ -2728,7 +2728,7 @@ function compensateMigratedResourceOwnership_(p) {
   try {
     held = lock.tryLock(10000);
     if (!held) return { status: "error", code: "RESOURCE_OWNERSHIP_LOCK_TIMEOUT" };
-    var scope = getUserContextScope(p);
+    var scope = _getUserContextScope_(p);
     if (!scope || scope.status !== "success" || scope.authorized !== true ||
         String(scope.institutionId || "").trim() !== institution) {
       return { status: "error", code: scope && scope.code || "INSTITUTION_SCOPE_DENIED" };
@@ -2749,7 +2749,7 @@ function compensateMigratedResourceOwnership_(p) {
     var departmentId = String(e[6] || "").trim();
     if (scope.institutionWide !== true) {
       p.activeDepartmentId = departmentId;
-      scope = getUserContextScope(p);
+      scope = _getUserContextScope_(p);
       if (!scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.activeDepartmentId || "").trim() !== departmentId ||
           !Array.isArray(scope.departmentIds) || scope.departmentIds.indexOf(departmentId) < 0 ||
@@ -2972,7 +2972,7 @@ function getSaceStudentIdentityDirectory_(payload) {
       getDynamicPermissionsForRole(role, "getSaceStudentIdentityDirectory") !== true) {
     throw new Error("SACE_IDENTITY_CALLER_INVALID");
   }
-  const scope = getUserContextScope(request);
+  const scope = _getUserContextScope_(request);
   const departmentIds = scope && Array.isArray(scope.departmentIds)
     ? scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
   if (!scope || scope.status !== "success" || scope.authorized !== true ||
@@ -3093,7 +3093,7 @@ function authorizeAccountingAuditRead(payload) {
   if (context.role !== "Auditor" || String(payload && payload.institutionId || context.institutionId) !== context.institutionId) {
     return { status: "error", code: "AUDIT_READ_PERMISSION_DENIED" };
   }
-  var auditScope = getUserContextScope(payload);
+  var auditScope = _getUserContextScope_(payload);
   if (!auditScope || auditScope.status !== "success" || auditScope.authorized !== true ||
       auditScope.institutionWide !== true || String(auditScope.institutionId || context.institutionId) !== context.institutionId) {
     return { status: "error", code: "INSTITUTION_SCOPE_DENIED" };
@@ -3625,7 +3625,7 @@ function requireIdentityManager_(payload, action, allowDepartmentScope) {
   if (IDENTITY_MANAGER_ROLES_.indexOf(role) === -1 || !actorId || !actionName) {
     throw new Error("AUTH_PERMISSION_DENIED: solo identidad institucional autorizada con sesión verificada.");
   }
-  const scope = getUserContextScope(payload);
+  const scope = _getUserContextScope_(payload);
   const institutionId = getIdentityInstitutionId_();
   if (!scope || scope.status !== "success" || scope.authorized !== true ||
       String(scope.userId || "").trim() !== actorId ||
@@ -4443,7 +4443,7 @@ function getPermissionMatrixAdminContext_(payload) {
   if (!verifiedInstitutionId || verifiedInstitutionId !== institutionId) {
     return { authorized: false, code: "DOCUMENT_PERMISSION_INSTITUTION_MISMATCH" };
   }
-  const scope = getUserContextScope(request);
+  const scope = _getUserContextScope_(request);
   if (!scope || scope.status !== "success" || scope.authorized !== true ||
       String(scope.userId || "").trim() !== actor ||
       String(scope.institutionId || "").trim() !== institutionId ||
@@ -5368,7 +5368,7 @@ function revokeUserSession(payload) {
   } else {
     var permission = validateRolePermission("revokeUserSession", request);
     if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
-    var scope = getUserContextScope(request);
+    var scope = _getUserContextScope_(request);
     if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
       return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
     }
@@ -5444,7 +5444,7 @@ function manageAccountState(payload) {
     }
     if (!matchingIndexes.length) throw new Error("Cuenta de usuario no encontrada.");
     if (matchingIndexes.length !== 1) throw new Error("USER_ID_AMBIGUOUS");
-    const scope = getUserContextScope(payload);
+    const scope = _getUserContextScope_(payload);
     if (!scope || scope.status !== "success") throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
     const directory = getDepartmentScopedUserIds_(payload, ss, scope);
     if (!directory.authorized || directory.userIds[String(userId).trim()] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
@@ -5801,7 +5801,7 @@ function getStudents(payload) {
   if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
   const request = auth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const scope = getUserContextScope(request);
+  const scope = _getUserContextScope_(request);
   const directory = getDepartmentScopedUserIds_(request, ss, scope);
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const data = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
@@ -5815,7 +5815,7 @@ function getStudentsByGradoSeccion(payload) {
   if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
   const request = auth.request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const scope = getUserContextScope(request);
+  const scope = _getUserContextScope_(request);
   const directory = getDepartmentScopedUserIds_(request, ss, scope);
   if (!directory.authorized) return { status: "error", code: "RESOURCE_SCOPE_DENIED", data: [] };
   const grado = request.grado, seccion = request.seccion;
@@ -5863,7 +5863,7 @@ function getUserInfo(payload) {
     if (getDynamicPermissionsForRole(callerRole, "getUserInfo") !== true) {
       throw new Error("Acceso denegado: No tiene autorización para consultar este usuario.");
     }
-    const scope = getUserContextScope(request);
+    const scope = _getUserContextScope_(request);
     if (!scope || scope.status !== "success" || scope.authorized !== true ||
         String(scope.userId || "").trim() !== callerId) {
       throw new Error("Usuario no encontrado.");
@@ -5936,7 +5936,7 @@ function updateUserProfile(payload) {
   if (!isSelf) {
     const permission = validateRolePermission("updateUserProfile", request);
     if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-    const scope = getUserContextScope(request);
+    const scope = _getUserContextScope_(request);
     if (!scope || scope.status !== "success") return { status:"error", code:scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     const scopeSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
     const directory = getDepartmentScopedUserIds_(request, scopeSpreadsheet, scope);
@@ -5966,7 +5966,7 @@ function updateUserProfile(payload) {
     if (!isSelf) {
       const permissionAfter = validateRolePermission("updateUserProfile", authAfter.request);
       if (!permissionAfter || permissionAfter.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-      const scopeAfter = getUserContextScope(authAfter.request);
+      const scopeAfter = _getUserContextScope_(authAfter.request);
       if (!scopeAfter || scopeAfter.status !== "success") return { status:"error", code:"DEPARTMENT_SCOPE_NOT_ASSIGNED" };
       const directoryAfter = getDepartmentScopedUserIds_(authAfter.request, ss, scopeAfter);
       if (!directoryAfter.authorized || directoryAfter.userIds[targetUserId] !== true) return { status:"error", code:"RESOURCE_SCOPE_DENIED" };
@@ -6334,7 +6334,7 @@ function formatInstitutionalDate_(v){if(!v)return "";var d=v instanceof Date?v:n
 
 function getInstitutionalDepartmentScope_(payload, role) {
   if (role === "Administrador") return {status:"success",institutionWide:true,departmentIds:[]};
-  var context=getUserContextScope(payload);
+  var context=_getUserContextScope_(payload);
   if(!context||context.status!=="success") throw new Error(context&&context.code||"DEPARTMENT_SCOPE_NOT_ASSIGNED");
   return context;
 }
@@ -7196,7 +7196,7 @@ function getAuthorizedUserStudentIds_(payload, ss) {
       includeExpediente(student.expedienteEstudianteId, student.studentUserId || student.userId);
     });
   } else {
-    const scope = getUserContextScope(request);
+    const scope = _getUserContextScope_(request);
     const directory = getDepartmentScopedUserIds_(request, ss, scope);
     if (!directory || directory.authorized !== true) return deny(directory && directory.code || "RESOURCE_SCOPE_DENIED");
     Object.keys(directory.userIds || {}).forEach(userId => {
@@ -7532,7 +7532,7 @@ function getGuardianStudents(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let staffScope = null;
   if (!isGuardian) {
-    staffScope = getUserContextScope(authRequest);
+    staffScope = _getUserContextScope_(authRequest);
     if (!staffScope || staffScope.status !== "success" ||
         (staffScope.institutionWide !== true &&
           (!Array.isArray(staffScope.departmentIds) || !staffScope.departmentIds.length))) {
@@ -7768,7 +7768,7 @@ function getFamilyConsolidatedSummary(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let directory = null;
   if (!isGuardian) {
-    const scope = getUserContextScope(request);
+    const scope = _getUserContextScope_(request);
     directory = getDepartmentScopedUserIds_(request, ss, scope);
     if (!directory || directory.authorized !== true) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
   }
@@ -8780,7 +8780,7 @@ function getDocumentDeliverySenderContext_(payload, action) {
       if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
     }
   }
-  var context = getUserContextScope(payload);
+  var context = _getUserContextScope_(payload);
   if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   return { status: "success", actorId: actorId, role: role, context: context };
 }
@@ -8789,7 +8789,7 @@ function getDocumentDeliverySenderContext_(payload, action) {
 function revalidateDocumentDeliverySenderAfterLock_(payload, action, sender) {
   try {
     var identity = revalidateSignatureActionAfterLock_(action, payload, sender.actorId, sender.role);
-    var context = getUserContextScope(payload);
+    var context = _getUserContextScope_(payload);
     if (!context || context.status !== "success" ||
         String(context.institutionId || "").trim() !== String(sender.context && sender.context.institutionId || "").trim()) {
       return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
@@ -11184,7 +11184,7 @@ function createUserNotification(payload) {
     lockHeld = true;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     if (recipientId !== actorId) {
-      var scope = getUserContextScope(p);
+      var scope = _getUserContextScope_(p);
       if (!scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.userId || "").trim() !== actorId) {
         return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
@@ -12614,7 +12614,7 @@ function saveInstitutionalForm(payload) {
   var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
   var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
   if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) throw new Error("FORM_MANAGEMENT_PERMISSION_DENIED");
-  var managementScope = getUserContextScope(p);
+  var managementScope = _getUserContextScope_(p);
   if (!managementScope || managementScope.status !== "success" || managementScope.authorized !== true ||
       managementScope.institutionWide !== true) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
   var lock = LockService.getScriptLock();
@@ -12757,7 +12757,7 @@ function saveInstitutionalForm(payload) {
 
 function getInstitutionalFormDepartmentScope_(payload, spreadsheet) {
   const request = payload || {};
-  const scope = getUserContextScope(request);
+  const scope = _getUserContextScope_(request);
   if (!scope || scope.status !== "success" || scope.authorized !== true) {
     return { authorized: false, code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED", institutionWide: false, departmentIds: [], departments: [] };
   }
@@ -14244,7 +14244,7 @@ function getInstitutionalAnnouncements(payload) {
   var institutionId = tenantContext.authorized ? tenantContext.institutionId : "";
   if (authenticated && !isDeveloper) {
     try {
-      scope = getUserContextScope(p) || scope;
+      scope = _getUserContextScope_(p) || scope;
       if (!tenantContext.authorized || !scope || scope.status !== "success" || scope.authorized !== true ||
           String(scope.userId || "").trim() !== actorId ||
           String(scope.institutionId || "").trim() !== institutionId) {
@@ -16366,7 +16366,7 @@ function assertAdvancedSignatureDocumentScope_(payload, ss, documentoId, solicit
     context = {status:"success",userId:verifiedUserId,role:verifiedRole,institutionId:institutionId,
       departmentIds:[],institutionWide:true};
   } else {
-    context = getUserContextScope(payload);
+    context = _getUserContextScope_(payload);
     if (!context || context.status !== "success" || !context.userId ||
         String(context.userId).trim() !== verifiedUserId ||
         String(context.institutionId || "").trim() !== institutionId) {
@@ -17663,7 +17663,7 @@ function configurationRoleAllowed_(ss,role,key,action,scope,policy) {
   return policy.roles.indexOf("*")!==-1||policy.roles.indexOf(role)!==-1;
 }
 function configurationDepartmentContext_(payload,departmentId) {
-  var context=getUserContextScope(Object.assign({},payload,{activeDepartmentId:departmentId}));
+  var context=_getUserContextScope_(Object.assign({},payload,{activeDepartmentId:departmentId}));
   if(!context||context.status!=="success"||context.institutionId!==String(getIdentityInstitutionId_()).trim()||
     !Array.isArray(context.departmentIds)||context.departmentIds.indexOf(departmentId)===-1)throw new Error("CONFIGURATION_DEPARTMENT_SCOPE_DENIED");
   return context;
@@ -18064,7 +18064,7 @@ function searchGlobalOmnibox(payload) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No fue posible completar la búsqueda." };
     }
 
-    const scope = getUserContextScope(payload);
+    const scope = _getUserContextScope_(payload);
     if (!scope || scope.status !== "success" || scope.authorized !== true ||
         String(scope.userId || "").trim() !== verifiedUserId) {
       return { status: "error", code: "OMNIBOX_SEARCH_UNAVAILABLE", message: "No fue posible completar la búsqueda." };
@@ -19453,7 +19453,7 @@ function assignRoleScope(payload) {
       normalizedScopeValues.push(scopeValue);
     }
     if (!normalizedScopeValues.length) return { status: "error", code: "ROLE_SCOPE_VALUES_REQUIRED" };
-    var actorScope = getUserContextScope(p);
+    var actorScope = _getUserContextScope_(p);
     if (!actorScope || actorScope.status !== "success") return { status: "error", code: actorScope && actorScope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     if (actorScope.institutionWide !== true) {
       var allowedScopeValues = (actorScope.scopes || []).filter(function(item) {
@@ -19656,6 +19656,14 @@ function assignRoleScope(payload) {
 }
 
 function getUserContextScope(payload) {
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) {
+    return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED", message:"Se requiere una sesión firmada y activa." };
+  }
+  return _getUserContextScope_(auth.request);
+}
+
+function _getUserContextScope_(payload) {
   try {
     var verifiedRole = getUserVerifiedRole(payload);
     var userId = String((payload && payload._verifiedUserId) || "").trim();
@@ -19801,13 +19809,13 @@ function getUserScopeConfig(payload) {
     if(!targetUserId)return {status:"error",code:"USER_ID_REQUIRED",message:"userId es requerido."};
     var assignments=[];
     if(targetUserId===actorId){
-      var context=getUserContextScope(payload);
+      var context=_getUserContextScope_(payload);
       if(context&&context.status==="success")assignments=context.scopes||[];
       else if(!context||context.code!=="DEPARTMENT_SCOPE_NOT_ASSIGNED")return {status:"error",code:context&&context.code||"USER_SCOPE_CONTEXT_FAILED",message:"No fue posible consultar el contexto efectivo."};
     }else{
       var permission=validateRolePermission("getUserScopeConfig",payload);
       if(!permission||permission.authorized!==true)return {status:"error",code:"AUTH_PERMISSION_DENIED",message:"No tiene permiso para consultar ámbitos de otro usuario."};
-      var actorScope = getUserContextScope(payload);
+      var actorScope = _getUserContextScope_(payload);
       if (!actorScope || actorScope.status !== "success" || actorScope.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", message: "Consultar ámbitos de otro usuario requiere ámbito institucional." };
       var institutionId=String(getIdentityInstitutionId_()||"").trim();
       if(!institutionId)return {status:"error",code:"IDENTITY_CONFIGURATION_REQUIRED",message:"No existe institución configurada."};
@@ -19855,7 +19863,7 @@ function validateRoleScopeAccess(payload) {
     var scopeType = String((payload && payload.scopeType) || "").trim().toUpperCase();
     var requestedValue = String((payload && payload.requestedValue) || "").trim();
     if (!scopeType || !requestedValue) return { status: "error", authorized: false, code: "SCOPE_REQUEST_INVALID", message: "scopeType y requestedValue son requeridos." };
-    var context = getUserContextScope(payload);
+    var context = _getUserContextScope_(payload);
     if (!context || context.status !== "success") return { status: "error", authorized: false, code: context && context.code ? context.code : "DEPARTMENT_SCOPE_NOT_ASSIGNED", message: context && context.message ? context.message : "No existe contexto de ámbito autorizado." };
     var institutionGrant = scopeType === "DEPARTAMENTO" && context.institutionWide === true;
     var matchedScope = (context.scopes || []).some(function(scope) {
@@ -19886,7 +19894,7 @@ function validateRoleScopeAccess(payload) {
  */
 function assertRecordOwnership(payload, resourceType, resourceId, operation) {
   try {
-    const context = getUserContextScope(payload);
+    const context = _getUserContextScope_(payload);
     if (!context || context.status !== "success" || !context.userId) {
       return { authorized: false, code: context && context.code ? context.code : "VERIFIED_IDENTITY_REQUIRED" };
     }
@@ -19995,7 +20003,7 @@ function getDepartmentReferencePolicy(payload) {
   var auth = getVerifiedUserActionContext_(payload, "getDepartmentReferencePolicy");
   if (!auth.authorized) return { status: "error", code: auth.code };
   var request = auth.request;
-  var context = getUserContextScope(request);
+  var context = _getUserContextScope_(request);
   if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   var result = getDepartmentReferencePolicy_(context.institutionId);
   if (result.status !== "success") return result;
@@ -20015,7 +20023,7 @@ function setDepartmentReferencePolicy(payload) {
     var actorId = auth.userId;
     if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     if (getDynamicPermissionsForRole(role, "setDepartmentReferencePolicy") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
-    var context = getUserContextScope(request);
+    var context = _getUserContextScope_(request);
     if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     if (context.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
     var value = String((request && request.value) || "").trim();
@@ -20173,7 +20181,7 @@ function requireDepartmentReferenceGrantAdmin_(payload, action) {
   var actorId = String((payload && payload._verifiedUserId) || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (getDynamicPermissionsForRole(role, action) !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
-  var context = getUserContextScope(payload);
+  var context = _getUserContextScope_(payload);
   if (!context || context.status !== "success" || context.authorized !== true) {
     return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   }
@@ -20356,7 +20364,7 @@ function authorizeDepartmentReferenceRead(payload) {
     referenceLock = LockService.getScriptLock();
     referenceLockAcquired = referenceLock.tryLock(10000);
     if (!referenceLockAcquired) return { status: "error", authorized: false, code: "DEPARTMENT_REFERENCE_READ_LOCK_TIMEOUT" };
-    var context = getUserContextScope(payload);
+    var context = _getUserContextScope_(payload);
     if (!context || context.status !== "success" || context.authorized !== true) {
       return { status: "error", authorized: false, code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     }
@@ -20629,7 +20637,7 @@ function registerResourceOwnership(payload) {
     if (getDynamicPermissionsForRole(verifiedRole, "registerResourceOwnership") !== true) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED" };
     }
-    const context = getUserContextScope(payload);
+    const context = _getUserContextScope_(payload);
     if (!context || context.status !== "success") {
       return { status: "error", code: context && context.code ? context.code : "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     }
@@ -20734,7 +20742,7 @@ function getLegacyDocumentInventoryAccessContext_(payload, action) {
     scope = { status: "success", authorized: true, userId: actorId, role: role,
       institutionId: institutionId, departmentIds: [], institutionWide: true };
   } else {
-    scope = getUserContextScope(payload);
+    scope = _getUserContextScope_(payload);
     if (!scope || scope.status !== "success" || scope.authorized !== true ||
         String(scope.userId || "").trim() !== actorId ||
         String(scope.institutionId || "").trim() !== institutionId) {
@@ -21392,7 +21400,7 @@ function sendInstitutionalMessage(payload) {
     const lockedIdentity=getVerifiedInstitutionalConversationActor_(request,"sendInstitutionalMessage");
     if(!lockedIdentity.authorized||lockedIdentity.actorId!==identity.actorId||lockedIdentity.role!==identity.role)return {status:"error",code:"RESOURCE_SCOPE_DENIED"};
     request=lockedIdentity.request;
-    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=getUserContextScope(request);
+    const ss=SpreadsheetApp.openById(SPREADSHEET_ID),scope=_getUserContextScope_(request);
     if(!scope||scope.status!=="success"||scope.authorized!==true||String(scope.userId||"").trim()!==identity.actorId){
       return {status:"error",code:"DEPARTMENT_SCOPE_NOT_ASSIGNED"};
     }
@@ -21540,7 +21548,7 @@ function archiveInstitutionalConversation(payload) {
       rows.push({row:i+1,values:data[i]});
     }
     if(!rows.length)return {status:"error",code:"CONVERSATION_NOT_FOUND"};
-    const scope=getUserContextScope(request),institutionWide=!!(scope&&scope.status==="success"&&scope.authorized===true&&scope.institutionWide===true);
+    const scope=_getUserContextScope_(request),institutionWide=!!(scope&&scope.status==="success"&&scope.authorized===true&&scope.institutionWide===true);
     const canArchive=rows.every(item=>{
       const sender=String(item.values[2]||"").trim(),recipient=String(item.values[3]||"").trim();
       return sender===identity.actorId||recipient===identity.actorId||(recipient==="TODOS"&&institutionWide);
@@ -21745,7 +21753,7 @@ function manageInternalRoleCatalog(payload) {
     var auth = getVerifiedUserActionContext_(payload, "manageInternalRoleCatalog");
     if (!auth.authorized) return { status: "error", code: auth.code, message: "Se requiere una sesión firmada y permisos vigentes." };
     var p = auth.request, verifiedRole = auth.role, actor = auth.userId;
-    var actorScope = getUserContextScope(p);
+    var actorScope = _getUserContextScope_(p);
     if (!actorScope || actorScope.status !== "success" || actorScope.institutionWide !== true) {
       return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", message: "La administración del catálogo requiere ámbito institucional." };
     }
