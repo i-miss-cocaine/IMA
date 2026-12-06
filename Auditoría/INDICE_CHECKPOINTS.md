@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P11 | IMA-ITER-20261206-005 | TASK-153: exigir cuenta activa al abrir documento y confirmar recepción; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0019.txt |
 | C4-002-P12 | IMA-ITER-20261206-006 | TASK-153: rearmar correos cancelados tras restaurar consentimiento/destinatario; sin duplicar notificación | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0020.txt |
 | C4-002-P13 | IMA-ITER-20261206-007 | TASK-153: reconciliar EstadoCorreo con cola original sin duplicar envíos ni eventos | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0021.txt |
 | C4-002-P14 | IMA-ITER-20261206-008 | TASK-153: reconciliación idempotente de correo y protección omnibox contra enumeración/PII | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0022.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P18 | IMA-ITER-20261206-012 | TASK-153: identidad y directorio departamental para resumen familiar consolidado | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0026.txt |
 | C4-002-P19 | IMA-ITER-20261206-013 | TASK-153: ámbito departamental en resumen familiar y vínculo único de cuenta tutora para aspirantes | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0027.txt |
 | C4-002-P20 | IMA-ITER-20261206-014 | TASK-153: filtrar logs de admisión por categoría/prefijos reales y permiso explícito | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0028.txt |
+| C4-002-P21 | IMA-ITER-20261206-015 | TASK-153: cotejo ACADEMIC/TASK/EXAM/ACCOUNTING sin brecha adicional; validación beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0029.txt |
