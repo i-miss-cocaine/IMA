@@ -5490,90 +5490,29 @@ function manageAccountState(payload) {
 
 // [TAREA-F4-P2-01] [Fase 4: Identidad Unica] - Eliminación de marcas de tiempo en IDs de usuario y forzado de secuencias atómicas institucionales
 function registerUser(payload) {
-  const auth = getVerifiedUserActionContext_(payload, "registerUser");
-  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
-  let request = auth.request, actorId = auth.userId, actorRole = auth.role;
-  let scope = getInstitutionalDepartmentScope_(request, actorRole);
-  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
-    throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
-  }
-  const { nombre, grado, seccion, email, password, telefono, numeroLista, forceUpdate, personaId } = request || {};
+  const { nombre, grado, seccion, email, password, telefono, numeroLista, forceUpdate, personaId } = payload || {};
+  if (forceUpdate) return { status: "error", code: "PUBLIC_ACCOUNT_UPDATE_NOT_ALLOWED", message: "La actualización de una cuenta existente requiere el flujo autenticado correspondiente." };
   if (!nombre || !email || !password) throw new Error("Datos obligatorios faltantes.");
+
   const now = new Date();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getSheetOrThrow(ss, "Usuarios");
   const lowerEmail = String(email).toLowerCase().trim();
   const lock = LockService.getScriptLock();
-  let existingResult = null;
-  let updatedUserId = "";
-  let lockHeld = false;
-
+  let existingResult = null, lockHeld = false;
   try {
     lock.waitLock(10000);
     lockHeld = true;
-    const authAfter = getVerifiedUserActionContext_(request, "registerUser");
-    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole) {
-      throw new Error("SESSION_CHANGED");
+    const data = sheet.getDataRange().getValues(), matches = [];
+    for (let i = 1; i < data.length; i++) if (String(data[i][4] || "").toLowerCase().trim() === lowerEmail) matches.push(i);
+    if (matches.length > 1) existingResult = { status: "error", code: "USER_EMAIL_AMBIGUOUS", message: "El correo aparece asociado a más de una cuenta." };
+    else if (matches.length === 1) {
+      const r = data[matches[0]];
+      existingResult = { status: "error", exists: true, message: "Email ya registrado.", data: { nombre: r[1], gradoActual: r[2], seccionActual: r[3] } };
     }
-    scope = getInstitutionalDepartmentScope_(authAfter.request, authAfter.role);
-    if (!scope || scope.status !== "success" || scope.institutionWide !== true) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
-    const data = sheet.getDataRange().getValues();
-    const existingIndexes = [];
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][4] || "").toLowerCase().trim() === lowerEmail) existingIndexes.push(i);
-    }
-    if (existingIndexes.length > 1) {
-      existingResult = { status:"error", code:"USER_EMAIL_AMBIGUOUS", message:"El correo aparece asociado a más de una cuenta." };
-    } else if (existingIndexes.length === 1) {
-      const existingIndex = existingIndexes[0];
-      if (!forceUpdate) {
-        existingResult = {
-          status: "error", exists: true, message: "Email ya registrado.",
-          data: { nombre: data[existingIndex][1], gradoActual: data[existingIndex][2], seccionActual: data[existingIndex][3] }
-        };
-      } else {
-        const userId = String(data[existingIndex][0] || "").trim();
-        const userIdMatches = data.filter((row, index) => index > 0 && String(row[0] || "").trim() === userId).length;
-        const targetScope = getUserContextScope(authAfter.request);
-        const targetDirectory = targetScope && targetScope.status === "success"
-          ? getDepartmentScopedUserIds_(authAfter.request, ss, targetScope)
-          : { authorized:false, userIds:Object.create(null) };
-        if (!userId || userIdMatches !== 1) {
-          existingResult = { status:"error", code:"USER_ID_AMBIGUOUS", message:"No se puede actualizar una cuenta con identificador ambiguo." };
-        } else if (!targetDirectory.authorized || targetDirectory.userIds[userId] !== true) {
-          existingResult = { status:"error", code:"RESOURCE_SCOPE_DENIED", message:"La cuenta no pertenece a la institución activa." };
-        } else {
-          advanceSaceUserSourceRevisionLocked_();
-          const passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, password);
-          const passArr = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
-          const hashedPassword = passArr.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
-          const oldUserRow = data[existingIndex].slice();
-          sheet.getRange(existingIndex + 1, 1, 1, 13).setValues([[
-            userId, nombre, grado || "", seccion || "", lowerEmail, hashedPassword,
-            "Estudiante", telefono || "", numeroLista || "",
-            personaId || data[existingIndex][9] || "", "Activa",
-            data[existingIndex][11] || now, now
-          ]]);
-          if (incrementSecurityVersionLocked_("USER_ROLE:" + userId, actorId) === false) {
-            sheet.getRange(existingIndex + 1, 1, 1, oldUserRow.length).setValues([oldUserRow]);
-            existingResult = { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED", message:"No fue posible invalidar las sesiones de la cuenta." };
-          } else {
-            updatedUserId = userId;
-            existingResult = { status: "success", userId:userId, message:"Cuenta actualizada." };
-          }
-        }
-      }
-    }
-  } finally {
-    if (lockHeld) lock.releaseLock();
-  }
+  } finally { if (lockHeld) lock.releaseLock(); }
+  if (existingResult) return existingResult;
 
-  if (existingResult) {
-    if (updatedUserId) invalidateUserRoleCache(updatedUserId);
-    return existingResult;
-  }
-
-  // El generador mantiene su propio lock; después se vuelve a comprobar el correo bajo el lock de Usuarios.
   const genIdRes = generateInstitutionalId({ entityType: "Usuario", prefix: "USR-" });
   const userId = genIdRes && genIdRes.generatedId ? genIdRes.generatedId : null;
   if (!userId) throw new Error("No se pudo generar un identificador institucional único para el usuario.");
@@ -5585,40 +5524,19 @@ function registerUser(payload) {
   try {
     lock.waitLock(10000);
     lockHeld = true;
-    const authAfter = getVerifiedUserActionContext_(request, "registerUser");
-    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole) {
-      throw new Error("SESSION_CHANGED");
-    }
-    scope = getInstitutionalDepartmentScope_(authAfter.request, authAfter.role);
-    if (!scope || scope.status !== "success" || scope.institutionWide !== true) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
-    const latestRows = sheet.getDataRange().getValues();
-    const duplicateIndexes = [];
-    for (let i = 1; i < latestRows.length; i++) {
-      if (String(latestRows[i][4] || "").toLowerCase().trim() === lowerEmail) duplicateIndexes.push(i);
-    }
-    if (duplicateIndexes.length > 1) return { status:"error", code:"USER_EMAIL_AMBIGUOUS", message:"El correo aparece asociado a más de una cuenta." };
+    const latestRows = sheet.getDataRange().getValues(), duplicateIndexes = [];
+    for (let i = 1; i < latestRows.length; i++) if (String(latestRows[i][4] || "").toLowerCase().trim() === lowerEmail) duplicateIndexes.push(i);
+    if (duplicateIndexes.length > 1) return { status: "error", code: "USER_EMAIL_AMBIGUOUS", message: "El correo aparece asociado a más de una cuenta." };
     if (duplicateIndexes.length === 1) {
-      const duplicateIndex = duplicateIndexes[0];
-      return {
-        status: "error", exists: true, message: "Email ya registrado.",
-        data: { nombre: latestRows[duplicateIndex][1], gradoActual: latestRows[duplicateIndex][2], seccionActual: latestRows[duplicateIndex][3] }
-      };
+      const r = latestRows[duplicateIndexes[0]];
+      return { status: "error", exists: true, message: "Email ya registrado.", data: { nombre: r[1], gradoActual: r[2], seccionActual: r[3] } };
     }
-    if (latestRows.some((row, index) => index > 0 && String(row[0] || "").trim() === String(userId).trim())) {
-      throw new Error("USER_ID_ALREADY_EXISTS");
-    }
+    if (latestRows.some((row, index) => index > 0 && String(row[0] || "").trim() === String(userId).trim())) throw new Error("USER_ID_ALREADY_EXISTS");
     advanceSaceUserSourceRevisionLocked_();
-    sheet.appendRow([
-      userId, nombre, grado || "", seccion || "", lowerEmail, hashedPassword,
-      "Estudiante", telefono || "", numeroLista || "", personaId || "",
-      "Activa", now, now
-    ]);
-  } finally {
-    if (lockHeld) lock.releaseLock();
-  }
-  return { status: "success", userId:userId };
+    sheet.appendRow([userId, nombre, grado || "", seccion || "", email, hashedPassword, "Estudiante", telefono || "", numeroLista || "", personaId || "", "Activa", now, now]);
+  } finally { if (lockHeld) lock.releaseLock(); }
+  return { status: "success", userId: userId };
 }
-
 function logoutUser(payload) {
   var auth = getSignedUserRequestContext_(payload);
   if (!auth.authorized) return { status: "error", code: "SESSION_REQUIRED" };
