@@ -8363,17 +8363,7 @@ function registerDocumentEvidence_(ss, args) {
   }
   var version = 1;
   if (previous.length) {
-    var requestSheet = ss.getSheetByName("SolicitudesTramites"), requestState = "";
-    if (requestSheet) {
-      var requestRows = requestSheet.getDataRange().getValues();
-      var requestHeaders = requestRows[0] || [], idIndex = requestHeaders.indexOf("SolicitudID"), stateIndex = requestHeaders.indexOf("Estado");
-      var requestTenantIndex = requestHeaders.indexOf("InstitutionID");
-      var requestRow = requestRows.slice(1).find(function(row) {
-        return String(row[idIndex] || "").trim() === solicitudId && requestTenantIndex >= 0 &&
-          String(row[requestTenantIndex] || "").trim() === institutionId;
-      });
-      requestState = requestRow && stateIndex >= 0 ? String(requestRow[stateIndex] || "").trim().toUpperCase() : "";
-    }
+    var requestState = String(requestMatches[0][requestMap.Estado] || "").trim().toUpperCase();
     if (previous.some(function(item) {
       return !!String(item.row[map.DecisionHash] || "").trim() ||
         ["APROBADA","APROBADO","FIRMADA","FIRMADO","BLOQUEADA"].indexOf(String(item.row[map.Estado] || "").trim().toUpperCase()) !== -1;
