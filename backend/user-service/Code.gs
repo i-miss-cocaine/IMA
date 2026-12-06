@@ -4160,7 +4160,8 @@ function getSecurityDelegations(payload) {
     const fFin = new Date(row[6]);
     let st = String(row[7] || "Activa");
 
-    if (st === "Activa" && now > fFin.getTime()) {
+    const canAccessDelegation = globalScopeAllowed || delegante === callerId || delegado === callerId;
+    if (st === "Activa" && now > fFin.getTime() && canAccessDelegation) {
       st = "Expirada";
       sheet.getRange(i + 1, 8).setValue("Expirada");
     }
@@ -9591,7 +9592,14 @@ function getVerifiedInstitutionWideAuditContext_(payload) {
 }
 
 function getPaginatedAuditLogReport(payload) {
-  const access = getVerifiedInstitutionWideAuditContext_(payload);
+  const request = payload || {};
+  const actorRole = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED",
+    items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
+  if (getDynamicPermissionsForRole(actorRole, "getPaginatedAuditLogReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED",
+    items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
+  const access = getVerifiedInstitutionWideAuditContext_(request);
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED",
     items: [], pagination: { page: 1, pageSize: 25, totalItems: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false } };
   const { logType, page, pageSize, startDate, endDate, searchQuery, eventType } = payload || {};
@@ -9629,7 +9637,12 @@ function getPaginatedAuditLogReport(payload) {
 
 // [TAREA-F4-P3-01] [Fase 4: Gobierno de Privilegios] - Reporte periódico automático de revisión de cuentas inactivas y privilegios elevados para auditoría
 function generatePrivilegeAndAccountAuditReport(payload) {
-  const access=getVerifiedInstitutionWideAuditContext_(payload);
+  const request = payload || {};
+  const actorRole = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(actorRole, "generatePrivilegeAndAccountAuditReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
+  const access=getVerifiedInstitutionWideAuditContext_(request);
   if(!access||access.authorized!==true)return {status:"error",code:access&&access.code||"INSTITUTION_SCOPE_REQUIRED"};
   const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=getSheetOrThrow(ss,"Usuarios"),data=sheet.getDataRange().getValues();
   let adminAccounts=[],inactiveAccounts=[],totalAccounts=0,activeAccounts=0;
@@ -9643,7 +9656,7 @@ function generatePrivilegeAndAccountAuditReport(payload) {
       diasSinActividad:lastLoginMs?Math.floor((nowMs-lastLoginMs)/(1000*60*60*24)):"Sin registro",
       motivoInactividad:state!=="Activa"?"Estado "+state:"Más de 90 días sin iniciar sesión"});
   }
-  let delegationsCount=0;try{const delRes=getSecurityDelegations({statusFilter:"ACTIVA"});if(delRes)delegationsCount=(delRes.delegations||delRes.data||[]).length;}catch(e){}
+  let delegationsCount=0;try{const delRes=getSecurityDelegations(Object.assign({}, request, { estado: "Activa" }));if(delRes)delegationsCount=(delRes.delegations||delRes.data||[]).length;}catch(e){}
   logStructuredEvent("USER","generatePrivilegeAndAccountAuditReport","INFO","PRIVILEGE_AUDIT_REPORT_GENERATED","Generado reporte de revisión de privilegios y cuentas",null,access.role);
   return {status:"success",service:"USER",resumen:{totalCuentasRegistradas:totalAccounts,cuentasActivas:activeAccounts,
     cuentasPrivilegiadasElevadas:adminAccounts.length,cuentasInactivasOEstancadas:inactiveAccounts.length,
