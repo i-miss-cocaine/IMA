@@ -321,3 +321,21 @@ test("el endpoint genérico de estado no puede mutar justificaciones de ausencia
   assert.match(fn, /Justificación de Ausencia/);
   assert.match(fn, /dedicated|dedicad|専用/i);
 });
+
+test("todos los flujos de subida verifican y crean adjuntos antes del lock de mutación", () => {
+  const names = [
+    "submitRequestEvidenceCorrection_", "submitStudentAbsenceJustification",
+    "submitAdministrativeRequest", "registerPhysicalFormReception",
+    "saveFormDraftSubmission", "submitInstitutionalFormRequest",
+    "submitFormCorrectionRevision", "submitJointFamilyPayment"
+  ];
+  names.forEach(name => {
+    const fn = extract(name);
+    const createAt = Math.min(
+      ...["createPrivateRequestAttachmentWithIntegrity_(", "createPrivateRequestAttachment_("]
+        .map(term => { const at = fn.indexOf(term); return at < 0 ? Number.POSITIVE_INFINITY : at; })
+    );
+    const lockAt = fn.indexOf("LockService.getScriptLock", createAt);
+    assert.ok(Number.isFinite(createAt) && lockAt > createAt, name + " debe verificar adjuntos antes del lock");
+  });
+});
