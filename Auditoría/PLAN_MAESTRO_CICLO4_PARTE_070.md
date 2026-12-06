@@ -78,3 +78,33 @@ Commits funcionales adicionales:
 
 ## Estado
 C4-002 / TASK-153 permanece EN EJECUCIÓN. Los lectores revisados quedan endurecidos estáticamente; siguen pendientes el cotejo final de los restantes endpoints USER/router y la validación manual beta.
+
+## Extensión D — cierre de lectores globales de auditoría USER
+Archivo: `backend/user-service/Code.gs`.
+
+- `getStructuredLogs` ahora reconstruye la identidad desde el token firmado y ejecuta el permiso específico mediante `getVerifiedUserActionContext_`. El gate de `validateRolePermission` conserva el requisito de rol/permiso dinámico y alcance institucional vigente para esta acción.
+- Los filtros de severidad y fecha se leen del payload saneado que devuelve el contexto autenticado. En el registro de errores ya no se copia el payload bruto; se registra el rol verificado y se omite el contenido de la solicitud.
+- `generatePrivilegeAndAccountAuditReport` usa el mismo contexto firmado y conserva `getVerifiedInstitutionWideAuditContext_` como gate de alcance institucional antes de leer el padrón y generar el reporte.
+- `getPaginatedAuditLogReport` consume sus filtros desde el payload saneado del contexto firmado, no desde el objeto original.
+- Se preservan las formas de respuesta, los filtros de consulta, las fuentes de datos y los límites institucionales; no se modifican productores ni esquemas de hojas.
+
+### Requisito → hallazgo → cambio → evidencia
+| Requisito | Hallazgo | Cambio | Evidencia |
+|---|---|---|---|
+| Lectura de logs globales con identidad firmada | `getStructuredLogs` dependía únicamente del gate del router y leía filtros del objeto original | Contexto firmado + permiso de acción + filtros saneados | Commit `0ed43a3ab34a5a8c8099c8f7b568911429c1df21` |
+| Reporte global de privilegios con identidad firmada | Handler leía rol/UID internos directamente | Contexto firmado + permiso dinámico + scope institucional | Mismo commit |
+| Filtros de auditoría no derivados del payload sin sanear | `getPaginatedAuditLogReport` leía parámetros del objeto original tras autenticar una copia | Usa `auth.request` | Mismo commit |
+
+### Investigación comparativa
+- Google Workspace Admin SDK Reports API: los informes de actividad y uso se separan por tipo de reporte y requieren scopes OAuth de solo lectura específicos; la guía recomienda elegir el scope más limitado que cubra la función. IMA conserva la misma separación conceptual entre permiso de acción y alcance institucional, sin adoptar ni ampliar scopes externos.
+- Referencias oficiales: https://developers.google.com/workspace/admin/reports/v1/overview y https://developers.google.com/workspace/admin/reports/auth.
+
+### Revisión y verificación
+- Revisión manual del diff funcional y de los gates de `validateRolePermission`: PASS estático; los handlers vuelven a validar identidad firmada al entrar.
+- Revisión del flujo de filtros: PASS estático; los tres lectores usan el objeto saneado.
+- Pruebas de runtime/Apps Script y sesiones beta: BLOCKED por no disponer de entorno beta y credenciales de prueba.
+- Node.js, CLI y suites automatizadas: NOT RUN; NDASC 1.12 §2.3 no permite ejecutar suites automatizadas como rutina. No se observó un defecto que requiriera una prueba automatizada puntual para resolverlo.
+- No se declara PASS funcional ni cierre de los criterios 3 o 6.
+
+### Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Queda continuar el cotejo de las lecturas USER restantes y validar la matriz positiva/negativa completa de roles globales a través de los routers. La revisión de este bloque no acredita cobertura E2E ni beta.

@@ -1,0 +1,58 @@
+# Checkpoint C4-002-P27 — IMA-ITER-20261206-021
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD observado al reanudar:** `ae85186ab6f8b91e1cc1b68622a549f1bd089df2`  
+**HEAD base del cambio funcional de esta extensión:** `083bf227225ade263b795accbd7b9c4e9f9d362b`  
+**Commit funcional de esta extensión:** `0ed43a3ab34a5a8c8099c8f7b568911429c1df21`  
+**HEAD antes del commit documental/checkpoint:** `dc91b852cf5a7cc818087d68a7fe29af5a6d54d7`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Continuar C4-002 / TASK-153, criterios 3 y 6. Se endurecieron los lectores globales USER de logs y privilegios que todavía dependían del gate de entrada del router o de marcadores internos, y se alineó la lectura de filtros con el contexto autenticado saneado.
+
+## 2. Cambios funcionales
+Archivo: `backend/user-service/Code.gs`.
+- `getStructuredLogs`: ahora usa `getVerifiedUserActionContext_(payload, "getStructuredLogs")`; el permiso específico mantiene rol Administrador, permiso dinámico y scope institucional de la matriz. Los filtros se leen de `auth.request`. El log de error ya no registra el payload bruto y usa el rol verificado.
+- `generatePrivilegeAndAccountAuditReport`: ahora usa contexto firmado, permiso específico y conserva `getVerifiedInstitutionWideAuditContext_` para exigir scope institucional antes de consultar Usuarios.
+- `getPaginatedAuditLogReport`: lee los filtros de `auth.request` y no del payload original.
+- No se alteraron las respuestas, filtros funcionales, hojas, productores ni esquemas.
+
+## 3. Continuidad concurrente observada
+Durante la sesión, la rama avanzó mediante commits adicionales de hardening USER. Se preservaron sin reescritura:
+- `b951a624994d181d7b5c9461ea756736be00402f`
+- `ae85186ab6f8b91e1cc1b68622a549f1bd089df2`
+- `4345bbd38aa9bfbb2d0e886a2f0767fb05d8b255`
+- `c152583d88258f9912546507da8d5f4fb95d16ac`
+- `083bf227225ade263b795accbd7b9c4e9f9d362b`
+- `3f03c469448df65d6cfb09e3f94b14ba89a219f9`
+- `0ed43a3ab34a5a8c8099c8f7b568911429c1df21`
+- El registro documental previo `dc91b852cf5a7cc818087d68a7fe29af5a6d54d7`.
+
+## 4. Requisito → hallazgo → cambio → evidencia
+| Requisito | Hallazgo | Cambio | Evidencia |
+|---|---|---|---|
+| Logs globales con identidad firmada | `getStructuredLogs` no reconstruía la identidad dentro del handler | Contexto firmado y permiso específico | Commit `0ed43a3...` |
+| Reporte de privilegios con scope | El handler leía marcadores internos directamente | Contexto firmado + scope institucional | Commit `0ed43a3...` |
+| Filtros saneados | `getPaginatedAuditLogReport` usaba el payload original | Consume `auth.request` | Commit `0ed43a3...` |
+
+## 5. Verificación
+- **PASS estático:** revisión del diff; los cambios se limitan a los tres lectores indicados.
+- **PASS estático:** `getStructuredLogs` conserva la regla de acceso global de `validateRolePermission`; el contexto firmado vuelve a ejecutar esa autorización.
+- **PASS estático:** el reporte de privilegios mantiene el requisito de alcance institucional.
+- **PASS estático:** los filtros usan el objeto saneado y no cambian su semántica.
+- **BLOCKED:** pruebas beta con tokens firmados/falsificados, matriz de roles y datos institucionales reales; no se dispuso de Apps Script/Sheets beta ni credenciales de prueba.
+- **NOT RUN:** Node.js, CLI, suites automatizadas y GitHub Actions; NDASC 1.12 §2.3 no permite suites generales rutinarias. No se necesitó prueba automatizada puntual para diagnosticar un defecto adicional.
+- No se declara PASS funcional ni cierre de criterios.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_070.md`.
+- Índice: `Auditoría/INDICE_CHECKPOINTS.md`.
+- Checkpoint: `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0035.txt`.
+- Commit funcional: `0ed43a3ab34a5a8c8099c8f7b568911429c1df21`.
+
+## 7. Estado y siguiente tarea elegible
+C4-002 / TASK-153 permanece EN EJECUCIÓN. Siguiente acción: continuar el cotejo de lectores USER restantes (directorios, notificaciones, comunicaciones y formularios) contra identidad firmada, permiso, scope y ownership; después completar la matriz positiva/negativa de roles globales a través de los routers. La beta real sigue pendiente.
