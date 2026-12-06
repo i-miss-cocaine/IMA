@@ -134,3 +134,13 @@ test("el borrado de reserva exige coincidir con el token de la operación", () =
   assert.match(fn, /DecisionReservationID[\s\S]*String\(reservationId \|\| ""\)/);
   assert.match(fn, /ABSENCE_REVIEW_RESERVATION_SCHEMA_INVALID/);
 });
+
+test("un fallo al preparar la operación limpia la reserva parcial antes de liberar el lock", () => {
+  const fn = extract("reviewAbsenceJustification");
+  const catchAt = fn.indexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.match(fn.slice(catchAt, finallyAt), /failedReservationColumn/);
+  assert.match(fn.slice(catchAt, finallyAt), /currentReservation\) === reservationId/);
+  assert.match(fn.slice(finallyAt), /reviewLock\.releaseLock\(\)/);
+});
