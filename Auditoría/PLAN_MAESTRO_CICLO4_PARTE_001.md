@@ -1,7 +1,7 @@
 # Plan Maestro IMA — Ciclo 4, parte activa 001
 
 **Fecha:** 2026-12-05 · **Rama:** NG_beta_0.0.0.1_work  
-**Autoridad:** Normas_Desarollo.md 1.11  
+**Autoridad:** Normas_Desarollo.md 1.12  
 **Función:** registro oficial de tareas activas del Ciclo 4. Complementa el índice del Plan Maestro; no es un registro de auditoría.
 
 ## C4-002 — TASK-153 USER departmental document delivery / efectos externos (C3.089)
