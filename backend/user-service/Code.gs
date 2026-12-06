@@ -8557,20 +8557,28 @@ function getAdministrativeRequestAttachment(payload) {
   payload = auth.request;
   const role = auth.role;
   const actorId = auth.userId;
+  const institutionId = String(payload._verifiedInstitutionId || payload._verifiedClaims && payload._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Archivo no disponible." };
   const solicitudId = String(payload && payload.solicitudId || "").trim();
   if (!actorId || role === "NO_ACCESS" || !solicitudId) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
-  let map;
-  try { map = requestAttachmentHeaderMap_(sheet); } catch (_) { return { status: "error", code: "REQUEST_ATTACHMENT_SCHEMA_INVALID" }; }
-  const rows = sheet.getDataRange().getValues();
-  const matchingRequests = rows.filter(function(row, i) { return i > 0 && String(row[map.SolicitudID] || "").trim() === solicitudId; });
+  let map, rows;
+  try {
+    map = ensureRequestAttachmentIntegritySchema_(sheet);
+    if (map.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
+    rows = sheet.getDataRange().getValues();
+  } catch (_) { return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Archivo no disponible." }; }
+  const matchingRequests = rows.filter(function(row, i) {
+    return i > 0 && String(row[map.SolicitudID] || "").trim() === solicitudId &&
+      String(row[map.InstitutionID] || "").trim() === institutionId;
+  });
   if (matchingRequests.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   const row = matchingRequests[0];
   const normalizedRole = String(role).toUpperCase().replace(/[^A-Z0-9]/g, "");
   const studentRoles = ["ESTUDIANTE", "ALUMNO"];
-  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"];
+  const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   let authorized = String(row[map.UserId] || "").trim() === actorId ||
     (studentRoles.indexOf(normalizedRole) !== -1 && String(row[map.EstudianteID] || "").trim() === actorId);
   if (!authorized && guardianRoles.indexOf(normalizedRole) !== -1) {
@@ -11423,12 +11431,14 @@ function createUserNotification(payload) {
 function getAdministrativeRequests(payload) {
   const auth = getSignedUserRequestContext_(payload);
   if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
-  const request = auth.request;
+  let request = auth.request;
   const callerRole = auth.role;
   const actorId = auth.userId;
+  const institutionId = String(request._verifiedInstitutionId || request._verifiedClaims && request._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) return { status:"error", code:"INSTITUTION_SCOPE_DENIED", data:[] };
 
   const normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const selfServiceRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "TUTOR", "RESPONSABLE"];
+  const selfServiceRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   const isSelfService = selfServiceRoles.indexOf(normalizedRole) !== -1;
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, callerRole); } catch (_) {}
@@ -11442,22 +11452,26 @@ function getAdministrativeRequests(payload) {
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const guardianStudentIds = new Set();
-  if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+  if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1) {
     const guardianLinks = getAuthorizationRequestGuardianLinks_(request, ss, actorId);
     if (!guardianLinks || guardianLinks.authorized !== true) return { status: "error", code: guardianLinks && guardianLinks.code || "GUARDIAN_STUDENT_SCOPE_DENIED" };
     guardianLinks.links.forEach(function(link) { guardianStudentIds.add(link.studentUserId); });
   }
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", data: [] };
-  const data = sheet.getDataRange().getValues();
+  const attachmentMap = ensureRequestAttachmentIntegritySchema_(sheet);
+  if (attachmentMap.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED", data:[] };
+  const allData = sheet.getDataRange().getValues();
+  const data = allData.length ? [allData[0]].concat(allData.slice(1).filter(function(row) {
+    return String(row[attachmentMap.InstitutionID] || "").trim() === institutionId;
+  })) : [];
   if (data.length <= 1) return { status: "success", data: [] };
   const requestIdCounts = Object.create(null);
   data.slice(1).forEach(function(row) {
     const requestId = String(row[0] || "").trim();
     if (requestId) requestIdCounts[requestId] = (requestIdCounts[requestId] || 0) + 1;
   });
-  let attachmentMap = {};
-  try { attachmentMap = requestAttachmentHeaderMap_(sheet); } catch (_) {}
+  let attachmentMap = attachmentMap;
 
   const resourceAccessCache = Object.create(null);
   const canReadStudentRequest = function(studentUserId) {
@@ -11481,7 +11495,7 @@ function getAdministrativeRequests(payload) {
     if (!requestId || requestIdCounts[requestId] !== 1) return false;
     if (userId && String(row[1] || "").trim() !== userId) return false;
     if (estudianteId && String(row[2] || "").trim() !== estudianteId) return false;
-    if (["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1) {
+    if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1) {
       const studentScope = resolveAuthorizationRequestStudentScope_(request, ss, row[2], "READ");
       if (!studentScope || studentScope.authorized !== true || !guardianStudentIds.has(studentScope.studentUserId)) return false;
     }
@@ -11517,7 +11531,7 @@ function getAdministrativeRequests(payload) {
   var requestRowsById = Object.create(null);
   data.slice(1).forEach(function(row) { requestRowsById[String(row[0] || "").trim()] = row; });
   var permissionRelationship = (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") ? "SELF" :
-    (["PADRE","TUTOR","RESPONSABLE"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "DEPARTMENT");
+    (["PADRE","MADRE","TUTOR","RESPONSABLE","RESPONSABLEFAMILIAR","PADRETUTOR"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "DEPARTMENT");
   var permittedRequests = requests.filter(function(item) {
     var sourceRow = requestRowsById[String(item.solicitudId || "").trim()] || [];
     var departmentIndex = attachmentMap.DepartmentID === undefined ? attachmentMap.DepartamentoID : attachmentMap.DepartmentID;
@@ -11541,7 +11555,8 @@ const USER_ABSENCE_REQUEST_EXTRA_HEADERS_ = ["JustificacionID","FechaAfectada","
 
 
 function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) {
-  var auth = getVerifiedUserActionContext_(payload, "submitInstitutionalFormRequest");
+  var actionName = permissionKey === "permisoAsistencia" ? "submitStudentAbsenceJustification" : "submitInstitutionalFormRequest";
+  var auth = getVerifiedUserActionContext_(payload, actionName);
   if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED" };
   var p = auth.request, institutionId = String(getIdentityInstitutionId_() || "").trim();
   var solicitudId = String(p.solicitudId || "").trim();
@@ -11605,7 +11620,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     return { status: "error", code: "EVIDENCE_CORRECTION_LOCK_TIMEOUT", retryable: true };
   }
   try {
-    var authAfter = getVerifiedUserActionContext_(p, "submitInstitutionalFormRequest");
+    var authAfter = getVerifiedUserActionContext_(p, actionName);
     if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role ||
         String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
     p = authAfter.request;
