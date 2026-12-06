@@ -2002,7 +2002,7 @@ function switchActiveRole(payload) {
       membershipId: membership.membershipId,
       institutionId: institutionId
     });
-    var oldSessionRevocation = revokeUserSession({ sessionId: currentClaims.sessionId });
+    var oldSessionRevocation = _revokeUserSessionRecord_({ sessionId: currentClaims.sessionId, revokedBy: userId, reason: "ROLE_SWITCH" }, currentRole);
     if (!oldSessionRevocation || oldSessionRevocation.status !== "success") return { status: "error", code: "SESSION_REVOCATION_FAILED", message: "No fue posible invalidar la sesión anterior." };
     return { status: "success", sessionToken: nextToken, activeRoleId: membership.roleId, membershipId: membership.membershipId, message: "Contexto de rol activo actualizado." };
   } catch (error) {
@@ -2389,6 +2389,18 @@ function validateRolePermission(action, payload) {
     }
     const verifiedUserId = payload && payload._verifiedUserId;
     return { authorized: !!verifiedUserId && userRole !== "Auditor", role: userRole, userId: verifiedUserId };
+  }
+  if (action === "revokeUserSession") {
+    const verifiedUserId = payload && payload._verifiedUserId;
+    const targetUserId = String((payload && payload.userId) || verifiedUserId || "").trim();
+    if (targetUserId === String(verifiedUserId || "").trim()) {
+      return { authorized: !!verifiedUserId && userRole !== "Auditor", role: userRole, userId: verifiedUserId };
+    }
+    if (["Administrador", "Director"].indexOf(userRole) !== -1) {
+      const globalAccess = requireInstitutionWideActionPermission_(payload, action, ["Administrador", "Director"]);
+      return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+    }
+    return { authorized: false, role: userRole, userId: verifiedUserId, code: "ROLE_NOT_ALLOWED" };
   }
 
   const verifiedId = payload && payload._verifiedUserId;
@@ -5287,8 +5299,37 @@ function revokeSecurityDelegation(payload) {
 
 // [TAREA-F4-P0-03] [Fase 4: Revocación de Sesiones] - Cambios de estado, revocación explícita de sesiones e invalidación en tiempo real
 function revokeUserSession(payload) {
-  var userId = String((payload && payload.userId) || "").trim();
-  var sessionId = String((payload && payload.sessionId) || "").trim();
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var request = auth.request, actorId = auth.userId;
+  var targetUserId = String(request.userId || actorId).trim();
+  var sessionId = String(request.sessionId || "").trim();
+  var claims = request._verifiedClaims || {};
+  if (!targetUserId && !sessionId) return { status: "error", code: "SESSION_REVOCATION_TARGET_REQUIRED" };
+  if (targetUserId === actorId) {
+    if (!sessionId || sessionId !== String(claims.sessionId || "").trim()) {
+      return { status: "error", code: "SESSION_REVOCATION_TARGET_DENIED" };
+    }
+  } else {
+    var permission = validateRolePermission("revokeUserSession", request);
+    if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    var scope = getUserContextScope(request);
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+    }
+  }
+  return _revokeUserSessionRecord_({
+    userId: targetUserId === actorId ? "" : targetUserId,
+    sessionId: sessionId,
+    revokedBy: actorId,
+    reason: request.reason || "MANUAL_REVOCATION"
+  }, auth.role);
+}
+
+function _revokeUserSessionRecord_(payload, actorRole) {
+  var p = payload || {};
+  var userId = String(p.userId || "").trim();
+  var sessionId = String(p.sessionId || "").trim();
   if (!userId && !sessionId) return { status: "error", code: "SESSION_REVOCATION_TARGET_REQUIRED", message: "Debe especificarse el usuario o la sesión que se revocará." };
   var now = new Date();
   try {
@@ -5302,7 +5343,7 @@ function revokeUserSession(payload) {
     }
     if (userId) invalidateUserRoleCache(userId);
     try {
-      logStructuredEvent("USER", "revokeUserSession", "WARN", "SESSION_REVOKED", `Sesión revocada para usuario ${userId || 'N/A'}, sessionId: ${sessionId || 'ALL'}`, { userId: userId || null, sessionId: sessionId || null }, (payload && payload._verifiedRole) || "SYSTEM");
+      logStructuredEvent("USER", "revokeUserSession", "WARN", "SESSION_REVOKED", `Sesión revocada para usuario ${userId || 'N/A'}, sessionId: ${sessionId || 'ALL'}`, { userId: userId || null, sessionId: sessionId || null, reason: p.reason || "" }, actorRole || "SYSTEM");
     } catch (_) {}
     return { status: "success", message: "Sesión revocada exitosamente." };
   } catch (error) {
@@ -5321,6 +5362,10 @@ const ALLOWED_ACCOUNT_STATE_TRANSITIONS = {
 };
 
 function manageAccountState(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "manageAccountState");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  payload = auth.request;
+  const actorId = auth.userId, actorRole = auth.role;
   const { userId, newState, motivo } = payload || {};
   if (!userId || !newState) throw new Error("userId y newState son requeridos.");
 
@@ -5336,8 +5381,19 @@ function manageAccountState(payload) {
     const sheet = getSheetOrThrow(ss, "Usuarios");
     const data = sheet.getDataRange().getValues();
 
-    const idx = data.findIndex(r => String(r[0]).trim() === String(userId).trim());
-    if (idx === -1) throw new Error("Cuenta de usuario no encontrada.");
+    const matchingIndexes = [];
+    for (let rowIndex = 1; rowIndex < data.length; rowIndex++) {
+      if (String(data[rowIndex][0] || "").trim() === String(userId).trim()) matchingIndexes.push(rowIndex);
+    }
+    if (!matchingIndexes.length) throw new Error("Cuenta de usuario no encontrada.");
+    if (matchingIndexes.length !== 1) throw new Error("USER_ID_AMBIGUOUS");
+    const scope = getUserContextScope(payload);
+    if (!scope || scope.status !== "success") throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
+    if (scope.institutionWide !== true) {
+      const directory = getDepartmentScopedUserIds_(payload, ss, scope);
+      if (!directory.authorized || directory.userIds[String(userId).trim()] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    }
+    const idx = matchingIndexes[0];
 
     const oldState = String(data[idx][10] || "Activa").trim();
 
@@ -5349,13 +5405,13 @@ function manageAccountState(payload) {
     }
 
     sheet.getRange(idx + 1, 11).setValue(newState);
-    if (oldState !== newState && incrementSecurityVersionLocked_("USER_ROLE:" + String(userId).trim(), payload && payload._verifiedUserId) === false) {
+    if (oldState !== newState && incrementSecurityVersionLocked_("USER_ROLE:" + String(userId).trim(), actorId) === false) {
       try { sheet.getRange(idx + 1, 11).setValue(oldState); } catch (compensationError) { throw new Error("ACCOUNT_STATE_COMPENSATION_REQUIRED"); }
       throw new Error("ROLE_VERSION_INVALIDATION_FAILED");
     }
     invalidateUserRoleCache(userId);
 
-    recordEntityChangeLog("Usuario", userId, { estadoCuenta: oldState }, { estadoCuenta: newState }, "ACCOUNT_STATE_CHANGED", payload && payload._verifiedUserId);
+    recordEntityChangeLog("Usuario", userId, { estadoCuenta: oldState }, { estadoCuenta: newState }, "ACCOUNT_STATE_CHANGED", actorId);
 
     dispatchSecurityEvent({
       eventType: "ACCOUNT_STATE_CHANGED",
@@ -5364,7 +5420,7 @@ function manageAccountState(payload) {
       details: `Transición de estado de cuenta: ${oldState} -> ${newState}. Motivo: ${motivo || 'N/A'}`
     });
 
-    logStructuredEvent("USER", "manageAccountState", "WARN", "ACCOUNT_STATE_CHANGED", `Estado de cuenta ${userId} cambiado de ${oldState} a ${newState}. Motivo: ${motivo || 'N/A'}`, { userId, oldState, newState, motivo }, payload && payload.authRole);
+    logStructuredEvent("USER", "manageAccountState", "WARN", "ACCOUNT_STATE_CHANGED", `Estado de cuenta ${userId} cambiado de ${oldState} a ${newState}. Motivo: ${motivo || 'N/A'}`, { userId, oldState, newState, motivo }, actorRole);
 
     return { status: "success", userId: userId, oldState: oldState, newState: newState, message: `Estado de la cuenta actualizado exitosamente de '${oldState}' a '${newState}'.` };
   } finally {
@@ -5482,12 +5538,11 @@ function registerUser(payload) {
 }
 
 function logoutUser(payload) {
-  var role = getUserVerifiedRole(payload);
-  var claims = payload && payload._verifiedClaims || null;
-  if (!claims || role === "NO_ACCESS" || !claims.sessionId) {
-    return { status: "success", message: "Cierre de sesión registrado." };
-  }
-  var revocation = revokeUserSession({ sessionId: claims.sessionId });
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: "SESSION_REQUIRED" };
+  var claims = auth.request._verifiedClaims || null;
+  if (!claims || !claims.sessionId) return { status: "success", message: "Cierre de sesión registrado." };
+  var revocation = _revokeUserSessionRecord_({ sessionId: claims.sessionId, revokedBy: auth.userId, reason: "USER_LOGOUT" }, auth.role);
   if (!revocation || revocation.status !== "success") return revocation || { status: "error", code: "SESSION_REVOCATION_FAILED" };
   try {
     logStructuredEvent("USER", "logoutUser", "INFO", "LOGOUT_SUCCESS", "Cierre de sesión registrado para usuario " + claims.userId, { userId: claims.userId, sessionId: claims.sessionId }, claims.role);
