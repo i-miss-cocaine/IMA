@@ -1,0 +1,47 @@
+# Checkpoint C4-002-P34 — IMA-ITER-20261206-028
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada después de P33:** `56948ab607f87930f05b2a9b26afabc990e1b90a`  
+**Commits funcionales:** `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21`, `6d793b77c1505cc1f36b440b0cfe6af6d98dc125`  
+**Commit Plan 073:** `6209df6703704890e90adb10bc0bf23dd3c37ebf`  
+**Commit índice Plan Maestro:** `67571ef37390c11a5dc8e4522a912ec7200439c2`  
+**HEAD documental antes del checkpoint:** `67571ef37390c11a5dc8e4522a912ec7200439c2`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Continuar el aislamiento multiinstitucional de comunicados, preservando la lectura anónima de comunicados generales publicados y vigentes. Los cambios permanecen exclusivamente en `NG_beta_0.0.0.1_work`.
+
+## 2. Implementación
+- `getInstitutionalAnnouncements` mantiene autenticación opcional mediante token firmado. Sin sesión o con token inválido, solo conserva filtros públicos y audiencia General.
+- El contexto anónimo usa la institución configurada en servidor; el contexto autenticado exige coincidencia entre claim y tenant configurado. No se aceptan marcadores internos enviados por el cliente.
+- `ComunicadosInstitucionales` incorpora `InstitutionID` en columna 14. Las filas con tenant distinto se excluyen. Las filas legacy sin tenant solo permanecen visibles si su audiencia es General; las audiencias dirigidas sin tenant se ocultan.
+- `createInstitutionalAnnouncement` usa permiso/contexto firmado, scope institucional, revalidación bajo lock y upsert limitado al tenant verificado. Los nuevos IDs usan UUID.
+- `submitAnnouncementReceiptConfirmation` valida tenant, vigencia y audiencia del usuario objetivo. `ConfirmacionesLecturaComunicados` incorpora `InstitutionID` en columna 7; los nuevos IDs usan UUID.
+- `getAnnouncementReadReport` valida scope institucional y filtra comunicado y confirmaciones por tenant.
+- El parser rechaza audiencias Departamento sin IDs, Grado sin grado y Sección sin sección.
+- Se corrigió el cotejo para Administrador: el helper de scope no entrega `institutionId` para ese rol, por lo que el tenant verificado se usa como fallback sin omitir el requisito `institutionWide`.
+
+## 3. Compatibilidad y datos legacy
+- Las filas legacy de comunicados sin tenant se tratan como globales únicamente cuando la audiencia es General; no se infiere institución para anuncios dirigidos.
+- No se permite editar un comunicado legacy sin tenant mediante el nuevo upsert; requiere migración/revisión explícita.
+- Las confirmaciones legacy sin tenant no se incluyen en el nuevo reporte porque no pueden atribuirse con seguridad a una institución.
+- Esquemas con columnas adicionales inesperadas o columna tenant en posición no soportada fallan cerrados.
+
+## 4. Verificación
+- Revisión manual de diffs, identidad opcional, tenant, mutaciones, locks, audiencia y filtros de confirmación: realizada; revisión estática, no PASS funcional.
+- Escenarios beta pendientes: anónimo con tenant configurado/no configurado; token inválido con marcadores falsos; dos instituciones; anuncio General y dirigido; audience incompleta; actualización de anuncio de otro tenant; confirmaciones de usuario fuera de audiencia; reporte con confirmaciones legacy.
+- **BLOCKED:** entorno beta multiinstitucional representativo no disponible.
+- **NOT RUN:** Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_073.md`.
+- Índice: `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`.
+- Commits: `b2a7c7ef87f5dadc3afcf0390faede2867d3fe21`, `6d793b77c1505cc1f36b440b0cfe6af6d98dc125`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN. Siguiente tarea elegible: matriz positiva/negativa de handlers USER y routers, priorizando `registerUser`, `updateUserProfile`, búsquedas/listados y cualquier lector que aún confíe en marcadores internos. La beta multiinstitucional sigue pendiente.
