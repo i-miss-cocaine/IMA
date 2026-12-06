@@ -43,6 +43,7 @@ function makeHarness(settings = {}) {
   const context = {
     SPREADSHEET_ID: "INST-DB",
     getUserVerifiedRole: () => settings.role || "Estudiante",
+    getDynamicPermissionsForRole: () => settings.permission !== false,
     getIdentityInstitutionId_: () => "INST-1",
     getInstitutionalDepartmentScope_: () => settings.scope || {
       status: "success", authorized: true, userId: "TEACH-1",
