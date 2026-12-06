@@ -49,3 +49,30 @@ test("la compensación Drive de subsanación de formularios ocurre después de l
   assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
   assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
 });
+
+test("la compensación Drive de la nueva justificación ocurre después de liberar ScriptLock", () => {
+  const fn = extract("submitStudentAbsenceJustification");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /submitLock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+});
+
+test("la compensación Drive de una solicitud administrativa ocurre después de liberar ScriptLock", () => {
+  const fn = extract("submitAdministrativeRequest");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+});
+
+test("la compensación Drive de un pago familiar ocurre después de liberar ScriptLock", () => {
+  const fn = extract("submitJointFamilyPayment");
+  const catchAt = fn.lastIndexOf("} catch (error)");
+  const finallyAt = fn.indexOf("finally", catchAt);
+  assert.ok(catchAt >= 0 && finallyAt > catchAt);
+  assert.doesNotMatch(fn.slice(catchAt, finallyAt), /rollbackPrivateAttachment_/);
+  assert.match(fn.slice(finallyAt), /lock\.releaseLock\(\)[\s\S]*rollbackPrivateAttachment_/);
+});
