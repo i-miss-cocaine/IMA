@@ -99,3 +99,38 @@ test("la conversión de formulario difiere cleanup de adjuntos y borrador hasta 
   assert.match(fn, /postLockResponse\s*=\s*\{/);
   assert.match(fn, /if \(postLockResponse\) return postLockResponse/);
 });
+
+test("la revisión de ausencias reserva el recurso y libera ScriptLock antes de Drive y UrlFetch", () => {
+  const fn = extract("reviewAbsenceJustification");
+  const reserveAt = fn.indexOf(".setValues([[reservationId, actorId, reservedAt");
+  const releaseAt = fn.indexOf("reviewLock.releaseLock()");
+  const createAt = fn.indexOf("callAcademicAbsenceService_(");
+  const verifyAt = fn.indexOf("getEvidenceSnapshotForDecision_(");
+  assert.ok(reserveAt >= 0 && releaseAt > reserveAt);
+  assert.ok(createAt > releaseAt);
+  assert.ok(verifyAt > releaseAt);
+  assert.match(fn, /ABSENCE_REVIEW_FINALIZE_LOCK_TIMEOUT/);
+  assert.match(fn, /ABSENCE_REVIEW_RESERVATION_LOST/);
+  assert.match(fn, /ABSENCE_REVIEW_SNAPSHOT_CHANGED/);
+});
+
+test("la reserva de revisión tiene expiración superior al límite de ejecución y headers contiguos", () => {
+  const sourceHeaders = source.slice(source.indexOf("const ABSENCE_REVIEW_RESERVATION_TTL_MS_"), source.indexOf("const USER_ABSENCE_REQUEST_EXTRA_HEADERS_"));
+  assert.match(sourceHeaders, /8 \* 60 \* 1000/);
+  assert.match(sourceHeaders, /DecisionReservationID.*DecisionReservationActorID.*DecisionReservationAt.*DecisionReservationAction/);
+  const schema = extract("assertAbsenceReviewReservationSchema_");
+  assert.match(schema, /map\[header\] !== start \+ index/);
+});
+
+test("la subsanación de ausencia no puede modificar evidencias durante una reserva activa", () => {
+  const fn = extract("submitRequestEvidenceCorrection_");
+  assert.match(fn, /ABSENCE_REVIEW_IN_PROGRESS/);
+  assert.match(fn, /Date\.now\(\) - reservationAt < ABSENCE_REVIEW_RESERVATION_TTL_MS_/);
+  assert.match(fn, /updatedRow\[currentMap\[key\]\] = ""/);
+});
+
+test("el borrado de reserva exige coincidir con el token de la operación", () => {
+  const fn = extract("clearAbsenceReviewReservation_");
+  assert.match(fn, /DecisionReservationID[\s\S]*String\(reservationId \|\| ""\)/);
+  assert.match(fn, /ABSENCE_REVIEW_RESERVATION_SCHEMA_INVALID/);
+});
