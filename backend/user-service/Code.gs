@@ -20986,8 +20986,9 @@ function getUserDynamicDashboardConfig(payload) {
     let moduleRole=userRole;
     if(normalized==="docente")moduleRole="Profesor";
     else if(normalized==="secretaria")moduleRole="Secretaría";
+    else if(normalized==="alumno")moduleRole="Estudiante";
     else if(normalized.indexOf("coordinador")===0)moduleRole="Coordinador";
-    const modules=modulosMap[moduleRole]||["mod_mis_clases","mod_mis_horarios"];
+    const modules=modulosMap[moduleRole]||[];
     return {status:"success",userId:actorId,rolPrincipal:userRole,modulosAutorizados:modules,
       configuracionVisual:{tituloDashboard:"Dashboard Dinámico - "+userRole,temaColor:"indigo",permitirPersonalizacion:true}};
   }catch(error){
