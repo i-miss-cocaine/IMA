@@ -8547,7 +8547,13 @@ function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, 
     var legacy = verifyLegacyRequestAttachmentForDecision_(ss, solicitudId, legacyRequestRow, legacyRequestMap, actorId);
     if (!legacy || legacy.status !== "success" || legacy.integrityVerified !== true) {
       var policy = getEvidenceIntegrityPolicy_(ss);
-      if (policy !== "ADVERTENCIA_VISUAL_REVISOR") return { status: "error", code: legacy && legacy.code || "EVIDENCE_INTEGRITY_UNVERIFIED" };
+      var warnableLegacyState = !!legacy && (
+        (legacy.status === "warning" && legacy.code === "EVIDENCE_TAMPERING_DETECTED") ||
+        (legacy.status === "success" && legacy.integrityVerified !== true && legacy.integrityStatus === "LEGACY_UNVERIFIED")
+      );
+      if (policy !== "ADVERTENCIA_VISUAL_REVISOR" || !warnableLegacyState) {
+        return { status: "error", code: legacy && legacy.code || "EVIDENCE_INTEGRITY_UNVERIFIED" };
+      }
       warning = true;
       snapshot.push({ evidenciaId: "", groupId: "LEGACY_PRIMARY", version: Number(legacy && legacy.attachmentVersion || 0),
         sha256: String(legacy && legacy.sha256 || ""), verified: false });

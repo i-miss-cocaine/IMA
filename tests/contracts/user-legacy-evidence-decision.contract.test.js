@@ -91,8 +91,8 @@ test("el adjunto heredado de otra institución falla antes de consultar Drive", 
   assert.equal(h.state.publicHandlerCalls, 0);
 });
 
-test("el adjunto heredado público no se considera evidencia íntegra", () => {
-  const h = makeContext({ sharing: "ANYONE" });
+test("el adjunto heredado público se bloquea incluso bajo política de advertencia", () => {
+  const h = makeContext({ sharing: "ANYONE", policy: "ADVERTENCIA_VISUAL_REVISOR" });
   const result = snapshot(h);
   assert.equal(result.status, "error");
   assert.equal(result.code, "ATTACHMENT_NOT_PRIVATE");
@@ -116,11 +116,18 @@ test("la política de advertencia conserva el snapshot sin afirmar integridad", 
   assert.equal(h.state.tamperEvents, 1);
 });
 
-test("los bytes y MIME se validan incluso cuando el registro heredado no tiene hash", () => {
+test("un binario inválido nunca se degrada a advertencia de integridad", () => {
   const h = makeContext({ expectedHash: "", integrityState: "LEGACY_UNVERIFIED", policy: "ADVERTENCIA_VISUAL_REVISOR", invalidBinary: true });
+  const result = snapshot(h);
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "ATTACHMENT_BINARY_INVALID");
+  assert.equal(h.state.publicHandlerCalls, 0);
+});
+
+test("la ausencia histórica de hash sí puede registrarse como advertencia explícita", () => {
+  const h = makeContext({ expectedHash: "", integrityState: "LEGACY_UNVERIFIED", policy: "ADVERTENCIA_VISUAL_REVISOR" });
   const result = snapshot(h);
   assert.equal(result.status, "success");
   assert.equal(result.integrityWarning, true);
   assert.equal(result.snapshot[0].verified, false);
-  assert.equal(h.state.publicHandlerCalls, 0);
 });
