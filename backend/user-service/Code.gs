@@ -15203,9 +15203,10 @@ function respondToAuthorizationRequest(payload) {
     const verifiedRole = auth.role;
     const callerId = auth.userId;
     const staffRoles = ["Administrador", "Director", "Subdirector"];
-    const guardianRoles = ["Padre", "Tutor", "Responsable"];
+    const normalizedVerifiedRole = verifiedRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const guardianRoles = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
     const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
-    const isGuardian = guardianRoles.indexOf(verifiedRole) !== -1;
+    const isGuardian = guardianRoles.indexOf(normalizedVerifiedRole) !== -1;
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || (!isStaff && !isGuardian)) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No tiene autorización para responder solicitudes de autorización." };
     }
@@ -15880,11 +15881,11 @@ function processWorkflowDecision(payload) {
   var callerRole = auth.role;
   var callerId = auth.userId;
   var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  var observacionesInternas = String(payload.observacionesInternas || "").slice(0, 2000);
-  var observacionesPublicas = String(payload.observacionesPublicas || "").slice(0, 2000);
+  var observacionesInternas = String(p.observacionesInternas || "").slice(0, 2000);
+  var observacionesPublicas = String(p.observacionesPublicas || "").slice(0, 2000);
   if (!solicitudId || !accionDecision) throw new Error("solicitudId y accionDecision son requeridos para procesar la revisión.");
   if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("WORKFLOW_VERIFIED_ACTOR_REQUIRED");
-  if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
+  if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
   if (["APROBADO", "RECHAZADO", "DEVUELTO_CORRECCION", "DERIVADO"].indexOf(accionDecision) === -1) throw new Error("WORKFLOW_DECISION_ACTION_INVALID");
   if (accionDecision === "DEVUELTO_CORRECCION") {
     var correctionPreflightSs = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -16043,7 +16044,7 @@ function getWorkflowHistory(payload) {
     var callerId = authAfter.userId;
     var normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!callerId || !callerRole || callerRole === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
-    if (["PADRE", "TUTOR", "RESPONSABLE", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
+    if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR", "ESTUDIANTE", "ALUMNO"].indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
     var solicitudId = String(request.solicitudId || "").trim();
     if (!solicitudId) throw new Error("solicitudId es requerido.");
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
