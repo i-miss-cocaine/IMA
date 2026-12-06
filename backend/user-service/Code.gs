@@ -73,13 +73,11 @@ function sanitizePayloadForLog(payload) {
 // [TAREA-15] [Fase 1 - Supervisión Operativa] - Registro de versiones por servicio, informe de salud operativa sin PII y eventos estructurados de auditoría.
 function getServiceHealthReport(payload) {
   try {
-    const request = payload || {};
-    const verifiedRole = getUserVerifiedRole(request);
-    const verifiedUserId = String(request._verifiedUserId || "").trim();
-    if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-    if (getDynamicPermissionsForRole(verifiedRole, "getServiceHealthReport") !== true) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Se requiere permiso explícito para consultar el informe de salud operativa." };
-    }
+    const auth = getVerifiedUserActionContext_(payload, "getServiceHealthReport");
+    if (!auth.authorized) return { status: "error", code: auth.code, message: "Se requiere autorización para consultar el informe de salud operativa." };
+    const request = auth.request;
+    const verifiedRole = auth.role;
+    const verifiedUserId = auth.userId;
     const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
     if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
       return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
@@ -6286,13 +6284,11 @@ function manageDepartmentPositions(payload){
 
 
 function getUserInstitutionalAffiliations(payload) {
-  var input = payload && typeof payload === "object" ? payload : {};
-  var role = getUserVerifiedRole(input);
-  var caller = String(input._verifiedUserId || "").trim();
-  if (!caller || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
-  if (getDynamicPermissionsForRole(role, "getUserInstitutionalAffiliations") !== true) {
-    return { status: "error", code: "AFFILIATION_READ_PERMISSION_DENIED", data: [] };
-  }
+  var auth = getVerifiedUserActionContext_(payload, "getUserInstitutionalAffiliations");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  var input = auth.request;
+  var role = auth.role;
+  var caller = auth.userId;
   var requestedTarget = String(input.userId || "").trim();
   var targetIsSelf = !requestedTarget || requestedTarget === caller;
   var target = targetIsSelf ? caller : requestedTarget;
@@ -7502,17 +7498,14 @@ function getGuardianStudents(payload) {
 
 // [TAREA-F5-012] [Fase 5: Portal de Familias] - Consulta aislada de solicitudes de admisión para aspirantes vinculados al tutor
 function getGuardianApplicants(payload) {
-  const request = payload || {};
-  const callerRole = getUserVerifiedRole(request);
-  const uid = String(request._verifiedUserId || "").trim();
-  if (!uid || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const auth = getVerifiedUserActionContext_(payload, "getGuardianApplicants");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const uid = auth.userId;
   if (["Padre", "Tutor", "Responsable"].indexOf(callerRole) === -1) {
     return { status: "error", code: "GUARDIAN_ROLE_REQUIRED", data: [] };
   }
-  if (getDynamicPermissionsForRole(callerRole, "getGuardianApplicants") !== true) {
-    return { status: "error", code: "GUARDIAN_APPLICANTS_PERMISSION_DENIED", data: [] };
-  }
-
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const userRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1);
   const matchingUsers = userRows.filter(row => String(row[0] || "").trim() === uid);
@@ -9614,11 +9607,11 @@ function getUnifiedNotifications(payload) {
 }
 
 function getOperationalCapacityMetrics(payload) {
-  const request = payload || {};
-  const verifiedRole = getUserVerifiedRole(request);
-  const verifiedUserId = String(request._verifiedUserId || "").trim();
-  if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(verifiedRole, "getOperationalCapacityMetrics") !== true) return { status: "error", code: "METRICS_PERMISSION_DENIED" };
+  const auth = getVerifiedUserActionContext_(payload, "getOperationalCapacityMetrics");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const verifiedRole = auth.role;
+  const verifiedUserId = auth.userId;
   const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
   if (!scope || scope.status !== "success" || scope.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
   const { metricsClient } = request;
@@ -10636,12 +10629,12 @@ function dispatchWorkflowStatusNotification_(context) {
 }
 // [TAREA-F6-024] [Fase 6: Expediente Institucional y Ciclo de Vida] - Consulta del historial de notificaciones y seguimiento de trámites del expediente
 function getStudentProcedureNotificationLogs(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = getUserVerifiedRole(request);
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  const permission = validateRolePermission("getStudentProcedureNotificationLogs", request);
-  if (!permission || permission.authorized !== true) return { status: "error", code: "NOTIFICATION_LOG_PERMISSION_DENIED" };
+  const auth = getVerifiedUserActionContext_(payload, "getStudentProcedureNotificationLogs");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
+  const permission = auth.permission;
 
   const requestedExpedienteId = String(request.expedienteId || request.expedienteEstudianteId || "").trim();
   const solicitudId = String(request.solicitudId || "").trim();
@@ -10777,13 +10770,11 @@ function getStudentProcedureNotificationLogs(payload) {
 
 // [TAREA-F5-011] Endpoint para consulta de logs de notificaciones de admisiones en Secretaría
 function getAdmissionNotificationLogs(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = getUserVerifiedRole(request);
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(role, "getAdmissionNotificationLogs") !== true) {
-    return { status: "error", code: "ADMISSION_NOTIFICATION_LOG_PERMISSION_DENIED" };
-  }
+  const auth = getVerifiedUserActionContext_(payload, "getAdmissionNotificationLogs");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
 
   const solicitudId = String(request.solicitudId || "").trim();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -18485,15 +18476,13 @@ function registerLegalCustodyRestriction(payload) {
 }
 
 function getStudentGuardianConsolidatedList(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = getUserVerifiedRole(request);
+  const auth = getVerifiedUserActionContext_(payload, "getStudentGuardianConsolidatedList");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
   const normalizedRole = String(role || "").trim().toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   const expedienteId = String(request.expedienteId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(role, "getStudentGuardianConsolidatedList") !== true) {
-    return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-  }
   if (!expedienteId) return { status: "error", code: "EXPEDIENTE_ID_REQUIRED" };
 
   const isStudent = normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO";
