@@ -1,0 +1,46 @@
+# Checkpoint C4-002-P21 — IMA-ITER-20261206-015
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `1d7a8b19aaa40f7c77eec1e15818ac592359092a`  
+**Commit funcional de la unidad anterior:** `b6d3f921d7cc13fb7e8639e6ade0b401fafbaba0`  
+**HEAD documental antes del checkpoint:** `2c1e30e6bb52cbe9959e0e5066e58ff374502d5b`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Cotejo transversal de lecturas/listados ACADEMIC, TASK, EXAM y ACCOUNTING, junto con el aislamiento del listado de notificaciones de admisión.
+
+## 2. Implementación y revisión
+- En P20 se corrigió `getAdmissionNotificationLogs`: exige permiso dinámico y limita las filas a categoría Admisiones y claves `NOTIF_RECV_`/`NOTIF_STATUS_` producidas por ACADEMIC.
+- En esta unidad se revisaron los contratos y handlers productivos `getAdmissionRequests`, `getAdmissionInterviews`, `getAdmissionEvaluations`, `getAdmissionAnalyticsReport`, `getStudentTasks`, `getTaskServiceSubmissionAccess_`, `getExamGradeDistributionAnalytics`, `getAdvancedDashboardAnalytics`, `getMaterialRequisitions` y `getInventoryReplenishmentSuggestions`.
+- No se encontró una brecha adicional demostrable en esos cuatro flujos; no se modificó código especulativamente.
+- Los filtros existentes de permiso, identidad, ResourceOwnership, ámbito, relación familiar con `permisoAcademico`, roster y departamento se conservan.
+
+## 3. Requisitos → evidencia
+- ACADEMIC: ámbito/ownership y IDs únicos → inspección manual de handlers y helpers.
+- TASK: tutoría académica activa, ownership de tarea y entrega → inspección manual de helpers.
+- EXAM: roster autorizado, ownership del examen y scope → inspección manual.
+- ACCOUNTING: permiso, ámbito y ownership laboral/departamental → inspección manual.
+- Sin nueva brecha → parte 065.
+
+## 4. Verificación y límites
+- Revisión manual de código: realizada; no equivale a PASS funcional.
+- BLOCKED: pruebas manuales beta con datasets completos y usuarios de varios departamentos no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Criterio 3 sigue abierto por cobertura de datasets completos a través de todos los routers y validación beta.
+
+## 5. Archivos y commits
+- USER: `backend/user-service/Code.gs`.
+- ACADEMIC: `backend/academic-service/Code.gs`.
+- TASK: `backend/task-service/Code.gs`.
+- EXAM: `backend/exam-service/Code.gs`.
+- ACCOUNTING: `backend/accounting-service/Code.gs`.
+- Plan Maestro: partes 064 y 065; índice actualizado.
+- Commit funcional P20: `b6d3f921d7cc13fb7e8639e6ade0b401fafbaba0`.
+- Registro P20: `c6ecf0404451cf7f00f9b24c3cfe460f3b6a6dd9`; índice: `1d7a8b19aaa40f7c77eec1e15818ac592359092a`.
+- Registro P21: `be2903d5e66d33f7eb6f2fb39723468a25ee279f`; índice: `2c1e30e6bb52cbe9959e0e5066e58ff374502d5b`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 continúa EN EJECUCIÓN. Próxima acción: cotejar otros consumidores de USER y revisar la cobertura de los routers contra los datasets completos; no ejecutar suites automatizadas. TASK-153 no se cierra.
