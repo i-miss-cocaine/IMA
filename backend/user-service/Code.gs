@@ -4128,9 +4128,16 @@ function createSecurityDelegation(payload) {
 
 // [TAREA-F4-P1-01] [Fase 4: Motor de Delegaciones] - Consulta y evaluación de caducidad automática
 function getSecurityDelegations(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { deleganteUserId, delegadoUserId, estado } = payload || {};
+  const request = payload || {};
+  const callerRole = getUserVerifiedRole(request);
+  const callerId = String(request._verifiedUserId || "").trim();
+  if (!callerId || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const { deleganteUserId, delegadoUserId, estado } = request;
+  let globalScopeAllowed = false;
+  if (getDynamicPermissionsForRole(callerRole, "getSecurityDelegations") === true) {
+    const scope = getInstitutionalDepartmentScope_(request, callerRole);
+    globalScopeAllowed = !!scope && scope.status === "success" && scope.institutionWide === true;
+  }
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("DelegacionesSeguridad");
@@ -4159,9 +4166,7 @@ function getSecurityDelegations(payload) {
     }
 
     let matches = true;
-    if (callerRole !== "Administrador" && callerRole !== "Director") {
-      if (delegante !== callerId && delegado !== callerId) matches = false;
-    }
+    if (!globalScopeAllowed && delegante !== callerId && delegado !== callerId) matches = false;
     if (deleganteUserId && String(deleganteUserId).trim() !== delegante) matches = false;
     if (delegadoUserId && String(delegadoUserId).trim() !== delegado) matches = false;
     if (estado && String(estado).toLowerCase().trim() !== st.toLowerCase()) matches = false;
@@ -6298,6 +6303,7 @@ function getGlobalTop(payload) {
   var role = String(getUserVerifiedRole(p) || "").trim();
   var actorId = String(p._verifiedUserId || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED", global: [], subjectTops: {} };
+  if (getDynamicPermissionsForRole(role, "getGlobalTop") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED", global: [], subjectTops: {} };
   var normalizedRole = role.toUpperCase().replace(/^ROLE[_-]?/, "").replace(/[^A-Z0-9]/g, "");
   var studentRoles = ["ESTUDIANTE", "ALUMNO"];
   var guardianRoles = ["PADRE", "TUTOR", "RESPONSABLE"];
@@ -9647,7 +9653,18 @@ function generatePrivilegeAndAccountAuditReport(payload) {
 
 // [TAREA-F4-P1-09] [Fase 4: Panel de Seguridad, Auditoría y Cumplimiento Institucional] - Consolidación de indicadores de seguridad, auditoría de eventos y delegaciones activas
 function getSecurityAndComplianceDashboardData(payload) {
-  const { startDate, endDate, targetUserId, eventType } = payload || {};
+  const request = payload || {};
+  const actorRole = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(actorRole, "getSecurityAndComplianceDashboardData") !== true) {
+    return { status: "error", code: "SECURITY_DASHBOARD_PERMISSION_DENIED" };
+  }
+  const scope = getInstitutionalDepartmentScope_(request, actorRole);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
+  const { startDate, endDate, targetUserId, eventType } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
   const bitacoraSheet = ss.getSheetByName("BitacoraEventos");
@@ -9707,7 +9724,7 @@ function getSecurityAndComplianceDashboardData(payload) {
 
   let activeDelegations = [];
   try {
-    const delRes = getSecurityDelegations({ statusFilter: "ACTIVA" });
+    const delRes = getSecurityDelegations(Object.assign({}, request, { estado: "Activa" }));
     if (delRes) activeDelegations = delRes.delegations || delRes.data || [];
   } catch (e) {
     console.warn("No se pudieron obtener delegaciones activas", e);
@@ -9715,12 +9732,12 @@ function getSecurityAndComplianceDashboardData(payload) {
 
   let healthRes = null;
   try {
-    healthRes = getOperationalCapacityMetrics({});
+    healthRes = getOperationalCapacityMetrics(request);
   } catch (e) {
     console.warn("No se pudieron obtener métricas de salud", e);
   }
 
-  logStructuredEvent("USER", "getSecurityAndComplianceDashboardData", "INFO", "SECURITY_DASHBOARD_CONSULTED", "Consulta de tablero de seguridad y cumplimiento", null, payload && payload.authRole);
+  logStructuredEvent("USER", "getSecurityAndComplianceDashboardData", "INFO", "SECURITY_DASHBOARD_CONSULTED", "Consulta de tablero de seguridad y cumplimiento", null, actorRole);
 
   return {
     status: "success",
@@ -14744,13 +14761,12 @@ function getAutomationRules(payload) {
 function getNotificationAuditLogs(payload) {
   try {
     const request = payload || {};
-    const verifiedRole = String(request._verifiedRole || "").trim();
+    const verifiedRole = getUserVerifiedRole(request);
     const verifiedUserId = String(request._verifiedUserId || "").trim();
     if (!verifiedRole || !verifiedUserId || verifiedRole === "NO_ACCESS") {
       return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     }
-    const hasGlobalAuditPermission = verifiedRole === "Administrador" ||
-      getDynamicPermissionsForRole(verifiedRole, "getNotificationAuditLogs") === true;
+    const hasGlobalAuditPermission = getDynamicPermissionsForRole(verifiedRole, "getNotificationAuditLogs") === true;
     if (!hasGlobalAuditPermission) {
       return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
     }
@@ -17777,12 +17793,14 @@ function getHelpGuidesCatalog(payload) {
 
 function getAuditReport(payload) {
   try {
-    const actorRole = getUserVerifiedRole(payload);
-    if (actorRole === "Auditor") {
-      const scope = getUserContextScope(payload);
-      if (!scope || scope.status !== "success" || scope.authorized !== true || scope.institutionWide !== true) {
-        return { status: "error", code: "INSTITUTION_SCOPE_DENIED", message: "El auditor requiere alcance institucional verificado para consultar la auditoría global." };
-      }
+    const request = payload || {};
+    const actorRole = getUserVerifiedRole(request);
+    const actorId = String(request._verifiedUserId || "").trim();
+    if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    if (getDynamicPermissionsForRole(actorRole, "getAuditReport") !== true) return { status: "error", code: "AUDIT_PERMISSION_DENIED" };
+    const scope = getInstitutionalDepartmentScope_(request, actorRole);
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      return { status: "error", code: "INSTITUTION_SCOPE_DENIED", message: "Se requiere permiso explícito y alcance institucional para consultar la auditoría global." };
     }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("LogsSistema");
