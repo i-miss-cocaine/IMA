@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C3.087 | IMA-ITER-20261205-007 | USER adjuntos administrativos y firma avanzada E2E por doPost; single auth; 1,487 PASS | Cerrado / USER departmental delivery C3.088 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C3.088 | IMA-ITER-20261205-008 | USER departmental delivery: schema, outbox y apertura E2E por doPost; 1,499 PASS | Cerrado / register-retry-revoke-dispatch C3.089 | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0008.txt |
 | C4-003-P01 | IMA-ITER-20261205-009 | Recuperación de sesión y cotejo semántico inicial; tres pares Contabilidad, conflictos preservados; C4-003 sigue en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0009.txt |
 | C4-003-P02 | IMA-ITER-20261205-010 | Fichas canónicas provisionales TASK-012/013/016; partes PM 021/022; índice PM 015–022 corregido; C4-003 en ejecución | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0010.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-003-P06 | IMA-ITER-20261205-014 | Transporte escolar y justificaciones: relaciones y solapamientos preservados | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0014.txt |
 | C4-003-P07 | IMA-ITER-20261206-001 | Retiro de workflows automáticos de pruebas; pruebas manuales prioritarias; scripts de prueba fuente preservados | Cerrado / ajuste operativo | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0015.txt |
 | C4-002-P08 | IMA-ITER-20261206-002 | TASK-153: cancelar reintentos de correo al revocar enlace y revalidar antes de MailApp; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0016.txt |
+| C4-002-P09 | IMA-ITER-20261206-003 | TASK-153: reserva y preflight del envío inicial; MailApp fuera del lock; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0017.txt |
