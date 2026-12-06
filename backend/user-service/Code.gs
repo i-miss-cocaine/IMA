@@ -8535,7 +8535,7 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     }
     updated[map.EstadoDespacho] = "ACEPTADO_POR_PLATAFORMA";
     var emailRequested = ["CORREO", "PLATAFORMA_Y_CORREO"].indexOf(String(updated[map.Canal] || "").toUpperCase()) !== -1;
-    updated[map.EstadoCorreo] = !emailRequested ? "NO_SOLICITADO" : (notification.emailSent === true ? "ENVIADO" : "PENDIENTE_REINTENTO");
+    updated[map.EstadoCorreo] = !emailRequested ? "NO_SOLICITADO" : (notification.emailSent === true ? "ENVIADO" : String(notification.emailState || "PENDIENTE_REINTENTO"));
     updated[map.FechaDespacho] = new Date();
     updated[map.NotificacionID] = String(notification.notificacionId || updated[map.NotificacionID] || "");
     updated[map.UltimoError] = "";
@@ -10104,28 +10104,91 @@ function sendMultiChannelNotification(payload) {
     const data=sheet.getDataRange().getValues();
     if(deduplicationKey){
       const duplicate=data.slice(1).find(row=>String(row[9]||"").trim()===deduplicationKey&&String(row[1]||"").trim()===targetUser);
-      if(duplicate)return {status:"success",deduplicated:true,notificacionId:duplicate[0],estadoEntrega:String(duplicate[10]||"Entregado"),message:"Notificación ya registrada para esta transición."};
+      if(duplicate)return {status:"success",deduplicated:true,notificacionId:duplicate[0],estadoEntrega:String(duplicate[10]||"Entregado"),emailSent:String(duplicate[10]||"")==="Entregado"};
+    }
+    if(targetEmail&&deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:")===0){
+      const validation=validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail);
+      if(validation.status!=="success")return {status:"error",code:validation.code||"DOCUMENT_EMAIL_PREFLIGHT_FAILED",retryable:false};
     }
     notifId="NTF-"+(Utilities.getUuid?Utilities.getUuid():(Date.now()+"-"+Math.floor(Math.random()*1000000)));
     initialStatus=targetEmail?"Pendiente_Reintento":"Entregado";
     sheet.appendRow([notifId,targetUser,p.tipo||"NotificacionAdmision",titulo,mensaje,new Date(),false,p.categoria||"Admisiones",p.enlaceAccion||"",deduplicationKey,initialStatus,targetEmail]);
     rowNumber=sheet.getLastRow();
   }finally{lock.releaseLock();}
-  let emailSent=false;
+
+  let emailSent=false, emailState=targetEmail?"Pendiente_Reintento":"NO_SOLICITADO", sendAllowed=false;
   if(targetEmail){
-    try{
-      if(typeof MailApp==="undefined"||!MailApp.sendEmail)throw new Error("MAIL_SERVICE_UNAVAILABLE");
-      const link=/^https:\/\/[^\s"'<>]+$/i.test(String(p.enlaceAccion||""))?String(p.enlaceAccion):"";
-      const html='<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px"><h2>New Generation Christian Academy</h2><h3>'+escapeNotificationHtml_(titulo)+'</h3><p>'+escapeNotificationHtml_(mensaje).replace(/\n/g,"<br>")+'</p>'+(link?'<p><a href="'+escapeNotificationHtml_(link)+'">Abrir portal institucional</a></p>':"")+'<p style="font-size:12px;color:#6b7280">La apertura del correo no constituye acuse formal de recepción documental.</p></div>';
-      MailApp.sendEmail({to:targetEmail,subject:"[IMA] "+titulo,body:mensaje,htmlBody:html});
-      emailSent=true;sheet.getRange(rowNumber,11).setValue("Entregado");
-    }catch(mailErr){
-      logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_SEND_FAILED","Fallo al enviar correo; el aviso permanece en la bandeja de plataforma.",{targetUser,notifId,error:String(mailErr&&mailErr.message||mailErr)},p.authRole);
+    const preflightLock=LockService.getScriptLock();
+    try{preflightLock.waitLock(10000);}catch(_){
+      logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_PREFLIGHT_LOCK_FAILED","El correo queda pendiente porque no se pudo reservar el envío.",{notifId},"Sistema");
+    }
+    if(preflightLock.hasLock()){
+      try{
+        const headers=sheet.getRange(1,1,1,Math.max(13,sheet.getLastColumn())).getValues()[0];
+        if(!String(headers[12]||"").trim())sheet.getRange(1,13).setValue("FechaUltimoIntentoCorreo");
+        const latest=sheet.getRange(rowNumber,1,1,13).getValues()[0];
+        if(String(latest[0]||"")===notifId&&String(latest[10]||"")==="Pendiente_Reintento"&&String(latest[11]||"").trim().toLowerCase()===targetEmail.toLowerCase()){
+          let validation={status:"success"};
+          if(deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:")===0){
+            validation=validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail);
+          }
+          if(validation.status!=="success"){
+            let notificationState="Cancelado_Destinatario_No_Valido", documentState="DESTINATARIO_NO_VALIDO";
+            if(validation.code==="EMAIL_CONSENT_REQUIRED"){notificationState="Cancelado_Por_Consentimiento";documentState="CONSENTIMIENTO_REVOCADO";}
+            else if(validation.code==="DELIVERY_RECIPIENT_EMAIL_CHANGED"){notificationState="Cancelado_Direccion_Desactualizada";documentState="EMAIL_DESTINO_CAMBIADO";}
+            else if(validation.code==="DELIVERY_LINK_NOT_ACTIVE"||validation.code==="DELIVERY_LINK_EXPIRED"){notificationState="Cancelado_Enlace_No_Activo";documentState="ENLACE_NO_ACTIVO";}
+            sheet.getRange(rowNumber,11).setValue(notificationState);
+            sheet.getRange(rowNumber,13).setValue(new Date());
+            updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,documentState,validation.code);
+            emailState=documentState;
+          }else{
+            sheet.getRange(rowNumber,11).setValue("Enviando_Correo");
+            sheet.getRange(rowNumber,13).setValue(new Date());
+            emailState="Enviando_Correo";
+            sendAllowed=true;
+          }
+        }else{
+          emailState=String(latest[10]||"CANCELADO");
+        }
+      }finally{preflightLock.releaseLock();}
+    }
+    if(sendAllowed){
+      let sendError="";
+      try{
+        if(typeof MailApp==="undefined"||!MailApp.sendEmail)throw new Error("MAIL_SERVICE_UNAVAILABLE");
+        const link=/^https:\/\/[^\s"'<>]+$/i.test(String(p.enlaceAccion||""))?String(p.enlaceAccion):"";
+        const html='<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px"><h2>New Generation Christian Academy</h2><h3>'+escapeNotificationHtml_(titulo)+'</h3><p>'+escapeNotificationHtml_(mensaje).replace(/\n/g,"<br>")+'</p>'+(link?'<p><a href="'+escapeNotificationHtml_(link)+'">Abrir portal institucional</a></p>':"")+'<p style="font-size:12px;color:#6b7280">La apertura del correo no constituye acuse formal de recepción documental.</p></div>';
+        MailApp.sendEmail({to:targetEmail,subject:"[IMA] "+titulo,body:mensaje,htmlBody:html});
+        emailSent=true;
+      }catch(mailErr){sendError=String(mailErr&&mailErr.message||mailErr);}
+      const finalizeLock=LockService.getScriptLock();
+      try{finalizeLock.waitLock(10000);}catch(_){
+        logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_FINALIZE_LOCK_FAILED","El correo se procesó, pero el estado requiere reconciliación.",{notifId,emailSent},"Sistema");
+      }
+      if(finalizeLock.hasLock()){
+        try{
+          const latest=sheet.getRange(rowNumber,1,1,13).getValues()[0];
+          if(String(latest[0]||"")===notifId&&String(latest[10]||"")==="Enviando_Correo"&&String(latest[11]||"").trim().toLowerCase()===targetEmail.toLowerCase()){
+            sheet.getRange(rowNumber,11).setValue(emailSent?"Entregado":"Pendiente_Reintento");
+            sheet.getRange(rowNumber,13).setValue(new Date());
+            emailState=emailSent?"ENVIADO":"Pendiente_Reintento";
+            if(emailSent&&deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:")===0){
+              const sync=syncDepartmentalDocumentEmailRetry_(ss,deduplicationKey,notifId);
+              if(sync.status==="error")logStructuredEvent("USER","sendMultiChannelNotification","WARN","DOCUMENT_EMAIL_STATUS_SYNC_FAILED","Correo enviado, pero el estado documental requiere reconciliación.",{notifId,deliveryId:sync.deliveryId||""},"Sistema");
+            }
+          }else{
+            emailState=String(latest[10]||"CANCELADO");
+            logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_RESERVATION_CHANGED","La reserva cambió durante el envío; no se sobrescribe el estado actual.",{notifId,emailSent},"Sistema");
+          }
+        }finally{finalizeLock.releaseLock();}
+      }
+      if(!emailSent)logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_SEND_FAILED","Fallo al enviar correo; el aviso permanece en la bandeja de plataforma.",{targetUser,notifId,error:sendError},p.authRole);
     }
   }
-  const deliveryStatus=emailSent?"Entregado":initialStatus;
+  const finalRow=sheet.getRange(rowNumber,1,1,Math.max(12,sheet.getLastColumn())).getValues()[0];
+  const deliveryStatus=String(finalRow[10]||initialStatus);
   logStructuredEvent("USER","sendMultiChannelNotification","INFO","NOTIFICATION_REGISTERED","Notificación registrada en la bandeja de plataforma.",{notifId,targetUser,deliveryStatus,emailSent},p.authRole);
-  return {status:"success",notificacionId:notifId,canalUtilizado:emailSent?"CorreoYPlataforma":"PlataformaInterna",estadoEntrega:deliveryStatus,emailSent,message:"Notificación registrada en la bandeja institucional."};
+  return {status:"success",notificacionId:notifId,canalUtilizado:emailSent?"CorreoYPlataforma":"PlataformaInterna",estadoEntrega:deliveryStatus,emailSent:emailSent,emailState:emailState,message:"Notificación registrada en la bandeja institucional."};
 }
 function dispatchWorkflowStatusNotification_(context) {
   const c=context||{},state=String(c.estado||"").trim(),allowed=["Requiere Corrección","Aprobada","Rechazada"];
