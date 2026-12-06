@@ -11865,6 +11865,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     updatedRow[currentMap.FechaResolucion] = "";
     if (currentMap.UltimoError !== undefined) updatedRow[currentMap.UltimoError] = "";
     currentSheet.getRange(currentRequest.index + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
     return { status: "success", solicitudId: solicitudId, evidenciaIds: currentEvidence.map(function(item) { return String(item.EvidenciaID); }),
       versiones: currentEvidence.map(function(item) { return { evidenciaId: String(item.EvidenciaID), grupoId: String(item.EvidenciaGrupoID), version: Number(item.VersionNumero) }; }),
       message: "Evidencia subsanada registrada como nueva versión; las versiones anteriores se conservan para auditoría." };
