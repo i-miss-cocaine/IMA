@@ -10577,8 +10577,11 @@ function getStudentProcedureNotificationLogs(payload) {
 function getAdmissionNotificationLogs(payload) {
   const request = payload || {};
   const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
+  const role = getUserVerifiedRole(request);
   if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(role, "getAdmissionNotificationLogs") !== true) {
+    return { status: "error", code: "ADMISSION_NOTIFICATION_LOG_PERMISSION_DENIED" };
+  }
 
   const solicitudId = String(request.solicitudId || "").trim();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -10610,12 +10613,17 @@ function getAdmissionNotificationLogs(payload) {
   if (!sheet) return { status: "success", totalNotificaciones: 0, notificaciones: [] };
   const rows = sheet.getDataRange().getValues().slice(1);
   const searchId = solicitudId.toLowerCase();
-  let filtered = rows;
+  const isAdmissionNotification = row =>
+    String(row[7] || "").trim().toLowerCase() === "admisiones" &&
+    /^(NOTIF_RECV_|NOTIF_STATUS_)/i.test(String(row[9] || "").trim());
+  let filtered = rows.filter(isAdmissionNotification);
   if (solicitudId) {
-    filtered = rows.filter(row => {
+    filtered = filtered.filter(row => {
       const messageTokens = String(row[4] || "").toLowerCase().split(/[^a-z0-9_-]+/).filter(Boolean);
-      const keyTokens = String(row[9] || "").toLowerCase().split(/[^a-z0-9_-]+/).filter(Boolean);
-      return messageTokens.indexOf(searchId) !== -1 || keyTokens.indexOf(searchId) !== -1;
+      const dedupKey = String(row[9] || "").trim();
+      const keyMatches = dedupKey === "NOTIF_RECV_" + solicitudId ||
+        dedupKey.indexOf("NOTIF_STATUS_" + solicitudId + "_") === 0;
+      return keyMatches || messageTokens.indexOf(searchId) !== -1;
     });
   }
 
