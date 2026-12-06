@@ -33,6 +33,11 @@
 
 Commit funcional adicional: `a70efbbf9ff12c39b46093d8bc16207fd878ec30`.
 
+### Extensión — unicidad global de solicitudes de trámite
+La resolución de IDs de `SolicitudesTramites` ahora cuenta cada `SolicitudID` en toda la hoja, no solo dentro del estudiante objetivo. Si un ID aparece asociado a más de un estudiante, el lector de notificaciones falla cerrado y no mezcla sus eventos.
+
+Commit funcional adicional: `827db963db9d31c8e8a4ffc009f9b5da57db9c25`.
+
 ### Verificación y límites
 - Revisión manual de diffs y del productor `dispatchWorkflowStatusNotification_`: realizada; no es PASS funcional.
 - **BLOCKED:** pruebas manuales beta con historial de varios departamentos, tutores y notificaciones mixtas no disponibles.
