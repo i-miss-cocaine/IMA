@@ -2564,13 +2564,26 @@ function getAcademicAdmissionScopeContext_(payload, action, solicitudId, operati
   return { authorized: true, ss: ss, actor: actor, scope: scope, requestAccess: requestAccess };
 }
 
-function getAuthorizedAdmissionRequestIds_(ss, scope, payload, operation) {
+function getUniqueAdmissionRequestIds_(ss) {
   const sheet = ss && ss.getSheetByName("SolicitudesAdmision");
   const rows = sheet ? sheet.getDataRange().getValues().slice(1) : [];
-  const ids = new Set();
+  const counts = Object.create(null);
   rows.forEach(function(row) {
     const id = String(row[0] || "").trim();
-    if (!id) return;
+    if (id) counts[id] = (counts[id] || 0) + 1;
+  });
+  const uniqueIds = new Set();
+  rows.forEach(function(row) {
+    const id = String(row[0] || "").trim();
+    if (id && counts[id] === 1) uniqueIds.add(id);
+  });
+  return uniqueIds;
+}
+
+function getAuthorizedAdmissionRequestIds_(ss, scope, payload, operation) {
+  const uniqueIds = getUniqueAdmissionRequestIds_(ss);
+  const ids = new Set();
+  uniqueIds.forEach(function(id) {
     const access = assertAcademicAdmissionRequestScopeAccess_(ss, scope, id, payload, operation || "READ");
     if (access && access.authorized === true) ids.add(id);
   });
@@ -3210,7 +3223,15 @@ function getAdmissionInterviews(payload) {
   if (evaluadorUserId && evaluadorUserId !== String(ctx.actor.userId).trim() && !isAcademicAdmissionManagerRole_(ctx.actor.role)) {
     return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
   }
-  const allowedIds = solicitudId ? new Set([solicitudId]) : getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
+  let allowedIds;
+  if (solicitudId) {
+    if (!getUniqueAdmissionRequestIds_(ctx.ss).has(solicitudId)) {
+      return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Acceso denegado." };
+    }
+    allowedIds = new Set([solicitudId]);
+  } else {
+    allowedIds = getAuthorizedAdmissionRequestIds_(ctx.ss, ctx.scope, payload, "READ");
+  }
   const interviewSheet = ctx.ss.getSheetByName("EntrevistasAdmision");
   const rows = interviewSheet ? interviewSheet.getDataRange().getValues().slice(1) : [];
   let filtered = rows.filter(function(row) { return allowedIds.has(String(row[1] || "").trim()); });
