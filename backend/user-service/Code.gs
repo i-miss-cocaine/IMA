@@ -8573,11 +8573,18 @@ function getAdministrativeRequestAttachment(payload) {
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Archivo no disponible." };
   let map, rows;
+  var schemaLock = LockService.getScriptLock(), schemaLocked = false;
   try {
+    schemaLock.waitLock(10000); schemaLocked = true;
     map = ensureRequestAttachmentIntegritySchema_(sheet);
     if (map.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
     rows = sheet.getDataRange().getValues();
-  } catch (_) { return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Archivo no disponible." }; }
+    SpreadsheetApp.flush();
+  } catch (_) {
+    return { status:"error", code:"RESOURCE_NOT_FOUND", message:"Archivo no disponible." };
+  } finally {
+    if (schemaLocked) { try { schemaLock.releaseLock(); } catch (_) {} }
+  }
   const matchingRequests = rows.filter(function(row, i) {
     return i > 0 && String(row[map.SolicitudID] || "").trim() === solicitudId &&
       String(row[map.InstitutionID] || "").trim() === institutionId;
@@ -8644,7 +8651,17 @@ function getAdministrativeRequestAttachment(payload) {
   var evidenceRecord = null;
   if (String(payload.evidenciaId || "").trim()) {
     try {
-      var evidenceSchema = ensureEvidenceDocumentSchema_(ss), evidenceRows = evidenceSchema.sheet.getDataRange().getValues();
+      var evidenceSchema, evidenceRows;
+      var evidenceLock = LockService.getScriptLock(), evidenceLocked = false;
+      try {
+        evidenceLock.waitLock(10000); evidenceLocked = true;
+        evidenceSchema = ensureEvidenceDocumentSchema_(ss);
+        evidenceRows = evidenceSchema.sheet.getDataRange().getValues();
+        SpreadsheetApp.flush();
+      } finally {
+        if (evidenceLocked) { try { evidenceLock.releaseLock(); } catch (_) {} }
+      }
+      if (evidenceSchema.map.InstitutionID === undefined) throw new Error("EVIDENCE_TENANT_SCHEMA_REQUIRED");
       var evidenceIndex = evidenceRows.findIndex(function(item, i) {
         return i > 0 && String(item[evidenceSchema.map.EvidenciaID] || "").trim() === String(payload.evidenciaId).trim() &&
           String(item[evidenceSchema.map.SolicitudID] || "").trim() === solicitudId &&
@@ -11468,9 +11485,21 @@ function getAdministrativeRequests(payload) {
   }
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", data: [] };
-  const attachmentMap = ensureRequestAttachmentIntegritySchema_(sheet);
-  if (attachmentMap.InstitutionID === undefined) return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED", data:[] };
-  const allData = sheet.getDataRange().getValues();
+  var attachmentMap, allData;
+  var schemaLock = LockService.getScriptLock(), schemaLocked = false;
+  try {
+    schemaLock.waitLock(10000); schemaLocked = true;
+    attachmentMap = ensureRequestAttachmentIntegritySchema_(sheet);
+    if (attachmentMap.InstitutionID === undefined) {
+      return { status:"error", code:"REQUEST_TENANT_SCHEMA_REQUIRED", data:[] };
+    }
+    allData = sheet.getDataRange().getValues();
+    SpreadsheetApp.flush();
+  } catch (_) {
+    return { status:"error", code:"REQUEST_ATTACHMENT_SCHEMA_UNAVAILABLE", data:[] };
+  } finally {
+    if (schemaLocked) { try { schemaLock.releaseLock(); } catch (_) {} }
+  }
   const data = allData.length ? [allData[0]].concat(allData.slice(1).filter(function(row) {
     return String(row[attachmentMap.InstitutionID] || "").trim() === institutionId;
   })) : [];
