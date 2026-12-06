@@ -38,5 +38,20 @@ Archivo: `backend/user-service/Code.gs`.
 - NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
 - No se declara PASS funcional ni cierre de TASK-153.
 
+## Implementación verificada en la rama
+Archivo: `backend/user-service/Code.gs`. Commit funcional: `0f00ce642b5493ddc4b9dd09c38f5c0a60a49e02`.
+- `Logros` agrega `InstitutionID` en la columna 10; `ensureLogrosTenantSchema_` valida/migra el encabezado bajo lock. `saveGameResult` revalida acción firmada bajo lock, comprueba tenant, evita duplicados por tenant y persiste la institución.
+- `LearningProfile` agrega `InstitutionID` en la columna 11; `updateLearningProfile` usa llave compuesta tenant + usuario + asignatura + tema + nivel y rechaza duplicados.
+- `GameLeaderboards` agrega `InstitutionID` en la columna 11; `updateLeaderboard` usa llave compuesta por tenant y valida que el usuario exista de forma única.
+- `getGameStats`, `getGlobalTop` y `getLearningProfile` filtran por `InstitutionID` además de usuario/directorio autorizado. Las rutas alternativas del repo (frontend legacy, dashboard dinámico, task-service y academic-service) no consultan estas hojas directamente.
+- `recordAnalytics` pasa el tenant a perfiles/leaderboards y `mergeGuestData` revalida tenant/actor bajo lock; los eventos usan UUID.
+- Las columnas históricas se conservan y los registros legacy sin tenant quedan excluidos de lecturas multiinstitucionales; no se inventa backfill.
+
+## Verificación y límites
+- PASS estático: esquema, filtros tenant, ownership y rutas alternativas revisados.
+- BLOCKED: beta manual con dos instituciones, migración de hojas legacy, student/guardian/teacher, IDs duplicados y escrituras simultáneas.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
 ## Siguiente tarea elegible
-Auditar otros agregados y tablas de aprendizaje que no tengan `InstitutionID`, y comprobar lectores alternativos de métricas/dificultad. TASK-153 permanece EN EJECUCIÓN.
+Endurecer handlers USER que aún consumen marcadores internos directamente, priorizando `reviewAbsenceJustification`, `saveInstitutionalForm` y `registerPhysicalFormReception`, con identidad firmada y revalidación bajo lock. TASK-153 permanece EN EJECUCIÓN.

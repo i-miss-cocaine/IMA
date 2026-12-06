@@ -1,0 +1,33 @@
+# Checkpoint C4-002-P38 — IMA-ITER-20261206-034
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** 0f00ce642b5493ddc4b9dd09c38f5c0a60a49e02  
+**Commit funcional:** 0f00ce642b5493ddc4b9dd09c38f5c0a60a49e02  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN.
+
+## 1. Alcance
+Aislar por institución los agregados de aprendizaje y gamificación: Logros, LearningProfile, GameLeaderboards y rutas alternativas de lectura.
+
+## 2. Implementación
+- Logros: InstitutionID en columna 10; migración/validación bajo lock; escrituras y lecturas filtradas por tenant.
+- LearningProfile: InstitutionID en columna 11; llave compuesta tenant + user + asignatura + tema + nivel.
+- GameLeaderboards: InstitutionID en columna 11; llave compuesta tenant + game + user + asignatura.
+- getGameStats, getGlobalTop y getLearningProfile filtran tenant y ownership/directorio autorizado.
+- recordAnalytics pasa tenant a perfiles/leaderboards; mergeGuestData revalida tenant/actor bajo lock.
+- Legacy rows sin InstitutionID quedan fuera de lecturas; no se inventa backfill.
+
+## 3. Revisión y pruebas
+- PASS estático: headers, columnas históricas, filtros tenant, ownership y búsqueda de rutas alternativas revisados.
+- BLOCKED: beta con dos tenants, migración legacy, student/guardian/teacher, IDs duplicados y escrituras concurrentes.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Archivos
+- Código: backend/user-service/Code.gs.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_076.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0046.txt.
+
+## 5. Siguiente tarea elegible
+Revisar y asegurar handlers USER que aún lean marcadores internos directamente: reviewAbsenceJustification, saveInstitutionalForm y registerPhysicalFormReception.
