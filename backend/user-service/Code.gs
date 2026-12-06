@@ -9833,10 +9833,13 @@ function openDepartmentalDocumentDelivery(payload) {
   var p = payload || {}, actorRole = getUserVerifiedRole(p), actorId = String(p._verifiedUserId || "").trim();
   if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   var institutionId = String(getIdentityInstitutionId_() || "").trim();
-  var lock = LockService.getScriptLock();
-  try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID), initial = null;
+  var firstLock = LockService.getScriptLock(), firstHeld = false;
   try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), read = getDocumentDeliverySheetForRead_(ss);
+    firstHeld = firstLock.waitLock(10000);
+    revalidateSignatureActionAfterLock_("openDepartmentalDocumentDelivery",p,actorId,actorRole);
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
+    var read = getDocumentDeliverySheetForRead_(ss);
     if (read.status !== "success" || !read.sheet) return { status: "error", code: read.code || "DOCUMENT_DELIVERY_NOT_FOUND" };
     var map = read.map, found = findDocumentDeliveryRow_(read.sheet, map, p.deliveryId);
     if (found.status !== "success") return found;
@@ -9856,62 +9859,151 @@ function openDepartmentalDocumentDelivery(payload) {
     }
     if (String(row[map.EstadoDespacho]) !== "ACEPTADO_POR_PLATAFORMA") return { status: "error", code: "DOCUMENT_DELIVERY_NOT_DISPATCHED" };
     var previewPermission = assertUserDocumentOperationPermission_(p,"PREVIEW_CONTENT",{
-      legacyAction:"openDepartmentalDocumentDelivery", spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
-      departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT"
+      legacyAction:"openDepartmentalDocumentDelivery",spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
+      category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT"
     });
     if (!previewPermission || previewPermission.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND", message: "Documento no disponible." };
-    var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
-    if (snapshot.status !== "success") return snapshot;
-    if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
     if (row[map.FechaApertura]) return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], fechaApertura: row[map.FechaApertura], sha256: row[map.SHA256Apertura] };
-    row[map.FechaApertura] = new Date();
-    row[map.SHA256Apertura] = snapshot.sha256;
-    var receiptMode = getDocumentDeliveryReceiptMode_(ss, institutionId);
-    row[map.EstadoAcuse] = receiptMode === "AUTOMATICO_POR_LECTURA" ? "RECIBIDO_AUTOMATICO_POR_LECTURA" : "APERTURA_AUTENTICADA";
-    appendDocumentDeliveryEvent_(row, map, receiptMode === "AUTOMATICO_POR_LECTURA" ? "DOCUMENT_RECEIPT_AUTO_BY_READ_WARNING" : "DOCUMENT_OPENED_AUTHENTICATED",
-      actorId, actorRole, { sha256: snapshot.sha256, version: snapshot.version, receiptMode: receiptMode,
-        warning: receiptMode === "AUTOMATICO_POR_LECTURA" ? "La lectura autenticada no sustituye una firma o acuse legal avanzado." : "" });
-    writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
-    return { status: "success", deliveryId: row[map.EntregaID], documentoId: snapshot.documentId, solicitudId: snapshot.solicitudId, version: snapshot.version, sha256: snapshot.sha256, nombreDocumento: snapshot.fileName, fechaApertura: row[map.FechaApertura], estadoAcuse: row[map.EstadoAcuse], modalidadAcuse: receiptMode, advertencia: receiptMode === "AUTOMATICO_POR_LECTURA" ? "La apertura se registra como recepción automática según configuración institucional; no equivale a firma electrónica avanzada." : "" };
+    initial = {sheet:read.sheet,map:map,rowNumber:found.rowNumber,row:row.slice()};
   } catch (error) {
-    return { status: "error", code: error.message || "DOCUMENT_DELIVERY_OPEN_FAILED" };
-  } finally { lock.releaseLock(); }
-}
+    return {status:"error",code:error.message || "DOCUMENT_DELIVERY_OPEN_FAILED"};
+  } finally {
+    if (firstHeld) { try { firstLock.releaseLock(); } catch (_) {} }
+  }
 
+  var snapshot = getIssuedDocumentSnapshot_(ss, initial.row[initial.map.DocumentoID], initial.row[initial.map.SolicitudID]);
+  if (snapshot.status !== "success") return snapshot;
+  if (snapshot.recipientUserId !== String(initial.row[initial.map.DestinatarioUserID]) ||
+      snapshot.sha256 !== String(initial.row[initial.map.SHA256Documento]) ||
+      snapshot.version !== String(initial.row[initial.map.VersionDocumento])) return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED"};
+
+  var finalLock = LockService.getScriptLock(), finalHeld = false;
+  try {
+    finalHeld = finalLock.waitLock(10000);
+    revalidateSignatureActionAfterLock_("openDepartmentalDocumentDelivery",p,actorId,actorRole);
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
+    var currentRead = getDocumentDeliverySheetForRead_(ss);
+    if (currentRead.status !== "success" || !currentRead.sheet) return {status:"error",code:currentRead.code || "DOCUMENT_DELIVERY_NOT_FOUND"};
+    var currentMap = currentRead.map, current = findDocumentDeliveryRow_(currentRead.sheet,currentMap,p.deliveryId);
+    if (current.status !== "success") return current;
+    var currentRow = current.row;
+    if (String(currentRow[currentMap.InstitutionID]) !== institutionId ||
+        String(currentRow[currentMap.DestinatarioUserID]) !== actorId) return {status:"error",code:"DOCUMENT_DELIVERY_RECIPIENT_MISMATCH"};
+    if (currentRow[currentMap.FechaApertura]) return {status:"success",idempotent:true,deliveryId:currentRow[currentMap.EntregaID],fechaApertura:currentRow[currentMap.FechaApertura],sha256:currentRow[currentMap.SHA256Apertura]};
+    if (String(currentRow[currentMap.DocumentoID]) !== snapshot.documentId ||
+        String(currentRow[currentMap.SolicitudID]) !== snapshot.solicitudId ||
+        String(currentRow[currentMap.DestinatarioUserID]) !== snapshot.recipientUserId ||
+        String(currentRow[currentMap.SHA256Documento]).toLowerCase() !== snapshot.sha256 ||
+        String(currentRow[currentMap.VersionDocumento]) !== snapshot.version ||
+        String(currentRow[currentMap.EstadoDespacho]) !== "ACEPTADO_POR_PLATAFORMA") {
+      return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED"};
+    }
+    var activeFinalRecipient = getDocumentDeliveryRecipient_(ss,actorId);
+    if (activeFinalRecipient.status !== "success") return {status:"error",code:activeFinalRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND"};
+    var finalPreviewPermission = assertUserDocumentOperationPermission_(p,"PREVIEW_CONTENT",{
+      legacyAction:"openDepartmentalDocumentDelivery",spreadsheet:ss,documentId:String(currentRow[currentMap.DocumentoID]||"*"),
+      category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(currentRow[currentMap.DepartmentID]||"*"),relationship:"RECIPIENT"
+    });
+    if (!finalPreviewPermission || finalPreviewPermission.authorized !== true) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
+    if (String(currentRow[currentMap.EstadoEnlace]) === "REVOCADO") return {status:"error",code:"DELIVERY_LINK_REVOKED"};
+    if (String(currentRow[currentMap.EstadoEnlace]) !== "ACTIVO") return {status:"error",code:"DELIVERY_LINK_NOT_ACTIVE"};
+    var finalExpiry = currentRow[currentMap.FechaExpiracionEnlace] ? new Date(currentRow[currentMap.FechaExpiracionEnlace]) : null;
+    if (finalExpiry && (isNaN(finalExpiry.getTime()) || finalExpiry.getTime() <= Date.now())) {
+      currentRow[currentMap.EstadoEnlace] = "EXPIRADO";
+      appendDocumentDeliveryEvent_(currentRow,currentMap,"DELIVERY_LINK_EXPIRED",actorId,actorRole,{});
+      writeDocumentDeliveryRow_(currentRead.sheet,current.rowNumber,currentRow);
+      return {status:"error",code:"DELIVERY_LINK_EXPIRED"};
+    }
+    currentRow[currentMap.FechaApertura] = new Date();
+    currentRow[currentMap.SHA256Apertura] = snapshot.sha256;
+    var receiptMode = getDocumentDeliveryReceiptMode_(ss,institutionId);
+    currentRow[currentMap.EstadoAcuse] = receiptMode === "AUTOMATICO_POR_LECTURA" ? "RECIBIDO_AUTOMATICO_POR_LECTURA" : "APERTURA_AUTENTICADA";
+    appendDocumentDeliveryEvent_(currentRow,currentMap,receiptMode === "AUTOMATICO_POR_LECTURA" ? "DOCUMENT_RECEIPT_AUTO_BY_READ_WARNING" : "DOCUMENT_OPENED_AUTHENTICATED",
+      actorId,actorRole,{sha256:snapshot.sha256,version:snapshot.version,receiptMode:receiptMode,
+        warning:receiptMode === "AUTOMATICO_POR_LECTURA" ? "La lectura autenticada no sustituye una firma o acuse legal avanzado." : ""});
+    writeDocumentDeliveryRow_(currentRead.sheet,current.rowNumber,currentRow);
+    return {status:"success",deliveryId:currentRow[currentMap.EntregaID],documentoId:snapshot.documentId,solicitudId:snapshot.solicitudId,
+      version:snapshot.version,sha256:snapshot.sha256,nombreDocumento:snapshot.fileName,fechaApertura:currentRow[currentMap.FechaApertura],
+      estadoAcuse:currentRow[currentMap.EstadoAcuse],modalidadAcuse:receiptMode,
+      advertencia:receiptMode === "AUTOMATICO_POR_LECTURA" ? "La apertura se registra como recepción automática según configuración institucional; no equivale a firma electrónica avanzada." : ""};
+  } catch (error) {
+    return {status:"error",code:error.message || "DOCUMENT_DELIVERY_OPEN_FAILED"};
+  } finally {
+    if (finalHeld) { try { finalLock.releaseLock(); } catch (_) {} }
+  }
+}
 function confirmDepartmentalDocumentReceipt(payload) {
   var p = payload || {}, actorRole = getUserVerifiedRole(p), actorId = String(p._verifiedUserId || "").trim();
   if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
   if (p.confirmacionExplicita !== true) return { status: "error", code: "EXPLICIT_RECEIPT_REQUIRED" };
-  var lock = LockService.getScriptLock();
-  try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
+  var institutionId = String(getIdentityInstitutionId_() || "").trim(), ss = SpreadsheetApp.openById(SPREADSHEET_ID), initial = null;
+  var firstLock = LockService.getScriptLock(), firstHeld = false;
   try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), read = getDocumentDeliverySheetForRead_(ss);
+    firstHeld = firstLock.waitLock(10000);
+    revalidateSignatureActionAfterLock_("confirmDepartmentalDocumentReceipt",p,actorId,actorRole);
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
+    var read = getDocumentDeliverySheetForRead_(ss);
     if (read.status !== "success" || !read.sheet) return { status: "error", code: read.code || "DOCUMENT_DELIVERY_NOT_FOUND" };
-    var map = read.map, found = findDocumentDeliveryRow_(read.sheet, map, p.deliveryId);
+    var map = read.map, found = findDocumentDeliveryRow_(read.sheet,map,p.deliveryId);
     if (found.status !== "success") return found;
     var row = found.row;
-    if (String(row[map.DestinatarioUserID]) !== actorId || String(row[map.InstitutionID]) !== String(getIdentityInstitutionId_() || "")) return { status: "error", code: "DOCUMENT_DELIVERY_RECIPIENT_MISMATCH" };
-    var activeRecipient = getDocumentDeliveryRecipient_(ss, actorId);
-    if (activeRecipient.status !== "success") return { status: "error", code: activeRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND" };
-    if (row[map.FechaConfirmacion]) return { status: "success", idempotent: true, deliveryId: row[map.EntregaID], fechaConfirmacion: row[map.FechaConfirmacion] };
-    if (!row[map.FechaApertura]) return { status: "error", code: "DOCUMENT_MUST_BE_OPENED_BEFORE_RECEIPT" };
-    var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
-    if (snapshot.status !== "success") return snapshot;
-    if (snapshot.recipientUserId !== String(row[map.DestinatarioUserID]) || snapshot.sha256 !== String(row[map.SHA256Documento]) || snapshot.version !== String(row[map.VersionDocumento]) ||
-        snapshot.sha256 !== String(row[map.SHA256Apertura])) return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED" };
-    row[map.FechaConfirmacion] = new Date();
-    row[map.SHA256Confirmacion] = snapshot.sha256;
-    row[map.EstadoAcuse] = "RECIBIDO_CONFIRMADO";
-    row[map.ConfirmadoPor] = actorId;
-    row[map.ObservacionRecepcion] = String(p.observacionRecepcion || "").trim().slice(0, 500);
-    appendDocumentDeliveryEvent_(row, map, "DOCUMENT_RECEIPT_CONFIRMED", actorId, actorRole, { sha256: snapshot.sha256, version: snapshot.version });
-    writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
-    return { status: "success", deliveryId: row[map.EntregaID], estadoAcuse: row[map.EstadoAcuse], fechaConfirmacion: row[map.FechaConfirmacion], sha256: snapshot.sha256 };
+    if (String(row[map.DestinatarioUserID]) !== actorId || String(row[map.InstitutionID]) !== institutionId) return {status:"error",code:"DOCUMENT_DELIVERY_RECIPIENT_MISMATCH"};
+    var activeRecipient = getDocumentDeliveryRecipient_(ss,actorId);
+    if (activeRecipient.status !== "success") return {status:"error",code:activeRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND"};
+    if (row[map.FechaConfirmacion]) return {status:"success",idempotent:true,deliveryId:row[map.EntregaID],fechaConfirmacion:row[map.FechaConfirmacion]};
+    if (!row[map.FechaApertura]) return {status:"error",code:"DOCUMENT_MUST_BE_OPENED_BEFORE_RECEIPT"};
+    initial = {map:map,rowNumber:found.rowNumber,row:row.slice()};
   } catch (error) {
-    return { status: "error", code: error.message || "DOCUMENT_RECEIPT_CONFIRMATION_FAILED" };
-  } finally { lock.releaseLock(); }
-}
+    return {status:"error",code:error.message || "DOCUMENT_RECEIPT_CONFIRMATION_FAILED"};
+  } finally {
+    if (firstHeld) { try { firstLock.releaseLock(); } catch (_) {} }
+  }
 
+  var snapshot = getIssuedDocumentSnapshot_(ss,initial.row[initial.map.DocumentoID],initial.row[initial.map.SolicitudID]);
+  if (snapshot.status !== "success") return snapshot;
+  if (snapshot.recipientUserId !== String(initial.row[initial.map.DestinatarioUserID]) ||
+      snapshot.sha256 !== String(initial.row[initial.map.SHA256Documento]) ||
+      snapshot.version !== String(initial.row[initial.map.VersionDocumento]) ||
+      snapshot.sha256 !== String(initial.row[initial.map.SHA256Apertura])) return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED"};
+
+  var finalLock = LockService.getScriptLock(), finalHeld = false;
+  try {
+    finalHeld = finalLock.waitLock(10000);
+    revalidateSignatureActionAfterLock_("confirmDepartmentalDocumentReceipt",p,actorId,actorRole);
+    if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) return {status:"error",code:"SESSION_OR_TENANT_CHANGED"};
+    var currentRead = getDocumentDeliverySheetForRead_(ss);
+    if (currentRead.status !== "success" || !currentRead.sheet) return {status:"error",code:currentRead.code || "DOCUMENT_DELIVERY_NOT_FOUND"};
+    var currentMap = currentRead.map, current = findDocumentDeliveryRow_(currentRead.sheet,currentMap,p.deliveryId);
+    if (current.status !== "success") return current;
+    var row = current.row;
+    if (String(row[currentMap.DestinatarioUserID]) !== actorId || String(row[currentMap.InstitutionID]) !== institutionId) return {status:"error",code:"DOCUMENT_DELIVERY_RECIPIENT_MISMATCH"};
+    var finalRecipient = getDocumentDeliveryRecipient_(ss,actorId);
+    if (finalRecipient.status !== "success") return {status:"error",code:finalRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND"};
+    if (row[currentMap.FechaConfirmacion]) return {status:"success",idempotent:true,deliveryId:row[currentMap.EntregaID],fechaConfirmacion:row[currentMap.FechaConfirmacion]};
+    if (!row[currentMap.FechaApertura]) return {status:"error",code:"DOCUMENT_MUST_BE_OPENED_BEFORE_RECEIPT"};
+    if (String(row[currentMap.DocumentoID]) !== snapshot.documentId ||
+        String(row[currentMap.SolicitudID]) !== snapshot.solicitudId ||
+        String(row[currentMap.DestinatarioUserID]) !== snapshot.recipientUserId ||
+        String(row[currentMap.SHA256Documento]).toLowerCase() !== snapshot.sha256 ||
+        String(row[currentMap.VersionDocumento]) !== snapshot.version ||
+        String(row[currentMap.SHA256Apertura]).toLowerCase() !== snapshot.sha256) {
+      return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED"};
+    }
+    row[currentMap.FechaConfirmacion] = new Date();
+    row[currentMap.SHA256Confirmacion] = snapshot.sha256;
+    row[currentMap.EstadoAcuse] = "RECIBIDO_CONFIRMADO";
+    row[currentMap.ConfirmadoPor] = actorId;
+    row[currentMap.ObservacionRecepcion] = String(p.observacionRecepcion || "").trim().slice(0,500);
+    appendDocumentDeliveryEvent_(row,currentMap,"DOCUMENT_RECEIPT_CONFIRMED",actorId,actorRole,{sha256:snapshot.sha256,version:snapshot.version});
+    writeDocumentDeliveryRow_(currentRead.sheet,current.rowNumber,row);
+    return {status:"success",deliveryId:row[currentMap.EntregaID],estadoAcuse:row[currentMap.EstadoAcuse],
+      fechaConfirmacion:row[currentMap.FechaConfirmacion],sha256:snapshot.sha256};
+  } catch (error) {
+    return {status:"error",code:error.message || "DOCUMENT_RECEIPT_CONFIRMATION_FAILED"};
+  } finally {
+    if (finalHeld) { try { finalLock.releaseLock(); } catch (_) {} }
+  }
+}
 function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
   var sheet = ss && ss.getSheetByName("BandejaNotificaciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", cancelledCount: 0 };
