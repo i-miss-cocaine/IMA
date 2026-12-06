@@ -267,3 +267,44 @@ test("las escrituras de estado de entrega hacen flush antes de liberar el lock",
   const fn = extract("writeDocumentDeliveryRow_");
   assert.match(fn, /setValues\(\[row\]\)[\s\S]*SpreadsheetApp\.flush\(\)/);
 });
+
+test("la descarga de adjuntos libera los locks de migración antes de leer bytes en Drive", () => {
+  const fn = extract("getAdministrativeRequestAttachment");
+  const driveAt = fn.indexOf("DriveApp.getFileById");
+  assert.ok(driveAt > fn.indexOf("schemaLock.releaseLock()"));
+  assert.ok(driveAt > fn.indexOf("evidenceLock.releaseLock()"));
+});
+
+test("el envío institucional verifica adjuntos temporales antes del lock de mutación", () => {
+  const fn = extract("submitInstitutionalFormRequest");
+  const driveAt = fn.indexOf("DriveApp.getFileById");
+  const mutationLockAt = fn.indexOf("const lock = LockService.getScriptLock()");
+  assert.ok(driveAt >= 0 && mutationLockAt > driveAt);
+  assert.doesNotMatch(extract("registerDocumentEvidence_"), /DriveApp/);
+});
+
+test("la recuperación de contraseña libera el lock de rate-limit antes de enviar correo", () => {
+  const fn = extract("requestPasswordRecovery");
+  assert.ok(fn.indexOf("rateLock.releaseLock()") < fn.indexOf("MailApp.sendEmail"));
+});
+
+test("los reintentos de notificación reservan y validan bajo lock pero envían fuera", () => {
+  const fn = extract("retryFailedNotificationsQueue");
+  assert.ok(fn.indexOf("reserveLock.releaseLock()") < fn.indexOf("MailApp.sendEmail"));
+  assert.ok(fn.indexOf("preflightLock.releaseLock()") < fn.indexOf("MailApp.sendEmail"));
+  assert.ok(fn.indexOf("MailApp.sendEmail") < fn.indexOf("finalizeLock.waitLock("));
+});
+
+test("el envío multicanal libera locks de deduplicación y preflight antes de MailApp", () => {
+  const fn = extract("sendMultiChannelNotification");
+  assert.ok(fn.indexOf("lock.releaseLock()") < fn.indexOf("MailApp.sendEmail"));
+  assert.ok(fn.indexOf("preflightLock.releaseLock()") < fn.indexOf("MailApp.sendEmail"));
+  assert.ok(fn.indexOf("MailApp.sendEmail") < fn.indexOf("finalizeLock.waitLock("));
+});
+
+test("el único lock que conserva Drive protege la creación única de la carpeta privada", () => {
+  const fn = extract("getOrCreatePrivateAttachmentFolder_");
+  assert.ok(fn.indexOf("lock.tryLock(") < fn.indexOf("DriveApp.getRootFolder()"));
+  assert.ok(fn.indexOf("DriveApp.getRootFolder()") < fn.indexOf("root.createFolder(folderName)"));
+  assert.ok(fn.indexOf("root.createFolder(folderName)") < fn.indexOf("lock.releaseLock()"));
+});
