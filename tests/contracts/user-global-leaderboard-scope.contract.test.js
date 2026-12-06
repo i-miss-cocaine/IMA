@@ -61,7 +61,8 @@ function makeHarness(settings = {}) {
       }
       const allowed = scope.institutionWide ? ["STU-1","STU-2"] :
         (scope.departmentIds || []).includes("DEP-1") ? ["STU-1"] : [];
-      return { authorized: true, userIds: Object.fromEntries(allowed.map(id => [id, true])) };
+      const studentUserIds = Object.fromEntries(allowed.map(id => [id, true]));
+      return { authorized: true, userIds: studentUserIds, studentUserIds, employeeUserIds: {} };
     },
     normalizeString: value => String(value || "").toLowerCase(),
     normalizeSubjectInBackend: value => String(value || "").toLowerCase(),
