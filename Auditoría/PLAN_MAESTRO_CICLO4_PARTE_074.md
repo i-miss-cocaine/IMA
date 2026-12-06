@@ -42,3 +42,15 @@ Archivo: `backend/user-service/Code.gs`.
 
 ## Siguiente tarea elegible
 Revisar `updateUserProfile` para identidad firmada, autorización de cambio de terceros, ownership/scope institucional, control de concurrencia y coherencia de los campos de entrada. Después continuar con lectores USER y configuración jerárquica. TASK-153 permanece EN EJECUCIÓN.
+
+
+## Continuidad: updateUserProfile
+**Commit funcional:** e2103f6d91666adbfa834778efe737ffee58e492 (2026-12-06).  
+- El handler usa getVerifiedUserActionContext_ al entrar y al revalidar dentro del lock.
+- Los roles de estudiante/familia se normalizan y quedan limitados al perfil propio, incluidos alias de madre/responsable familiar.
+- Cambios a terceros requieren scope firmado y pertenencia al directorio institucional/departamental autorizado.
+- El cambio de contraseña es self-only, exige contraseña actual y revierte el hash si falla la invalidación de versión de seguridad.
+- Se comprueba unicidad de email y se limitan los campos a nombre, email, teléfono y número de lista.
+- Revisión estática PASS; beta manual BLOCKED para aliases familiares, target fuera de scope, email duplicado, password incorrecta y carrera de lock.
+
+**Siguiente tarea elegible:** continuar lectores USER y configuración jerárquica/legacy, según Parte 075. TASK-153 sigue EN EJECUCIÓN.

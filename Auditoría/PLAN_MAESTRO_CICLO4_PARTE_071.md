@@ -130,3 +130,22 @@ Revisar getInstitutionalAnnouncements para que una sesión opcional solo habilit
 
 ## Siguiente tarea elegible
 Continuar el cotejo de lectores USER y la matriz positiva/negativa por router, priorizando los subrequisitos pendientes del criterio 3 (búsquedas/listados por router) y criterio 6 (roles globales con permiso explícito). La prueba beta multiinstitucional de tickets, formularios y comunicados permanece pendiente.
+
+
+## L. Notificaciones USER — identidad firmada y destinatario autorizado
+
+**Commits funcionales:** 3ae3445d6d942cdfb61cabdfe0e87cf594d36bda y 0b1131871a2cfa28b8c2d3a4766281794fb3dbdd.  
+- markNotificationAsRead deriva el actor del token firmado y solo marca la notificación propia con ID único.
+- createUserNotification exige permiso explícito; destinatarios terceros deben pertenecer al directorio departamental autorizado.
+- Flujos internos usan appendUserNotification_ / createUserNotificationForTrustedWorkflow_ tras resolver su contexto; IDs nuevos usan UUID.
+- Investigación: Moodle Logs permite filtros por curso/estudiante/fecha/actividad; reseñas Capterra 4.3/5 y G2 4.1/5 valoran organización/notificaciones y mencionan fricciones de navegación/reportes/recordatorios. Fuentes: https://docs.moodle.org/502/en/Logs ; https://www.capterra.com/p/80691/Moodle/reviews/ ; https://www.g2.com/products/moodle/reviews.
+- Revisión estática PASS; beta manual BLOCKED para spoofing, propiedad, IDs duplicados, scope de terceros y flujos internos.
+
+## M. Progreso personal y actividad educativa — identidad firmada y ownership
+
+**Commits funcionales:** 0d7d0d323b5ca7e5d3f7012c5f03fa54789adb16 y 53d4b4786d1179940259e894e5f9d76b970e9b3a.  
+- getLearningProfile, getGameStats, saveGameResult y recordAnalytics usan getVerifiedUserActionContext_ y auth.request; resolveLearningActivityAccess_ conserva ownership y relación estudiante/tutor.
+- recordAnalytics genera analyticsId UUID.
+- Investigación: Moodle documenta logs por curso/estudiante/actividad y permisos diferenciados para perfiles propios/de terceros. Fuentes: https://docs.moodle.org/502/en/Logs ; https://docs.moodle.org/503/en/User_profiles.
+- Revisión estática PASS; beta manual BLOCKED para alumno propio, tutor vinculado, docente dentro/fuera de scope, otro tenant y marcadores falsos.
+- Hallazgo: recordAnalytics calcula promedio por questionId usando filas globales; si QuizProAnalytics contiene varias instituciones, puede mezclar tenants. Confirmar intención; si debe aislarse, agregar InstitutionID con migración fail-closed.

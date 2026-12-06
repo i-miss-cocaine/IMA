@@ -1,0 +1,34 @@
+# Checkpoint C4-002-P35 — IMA-ITER-20261206-029
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD al registrar:** 6d6638a4be6c857eeeef9e6d945e66e781349d9e  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN.
+
+## 1. Alcance
+Handlers USER de notificaciones, progreso personal, registro público de cuentas y actualización de perfil.
+
+## 2. Implementación y commits
+- Notificaciones: 3ae3445d6d942cdfb61cabdfe0e87cf594d36bda; 0b1131871a2cfa28b8c2d3a4766281794fb3dbdd.
+- Progreso personal: 0d7d0d323b5ca7e5d3f7012c5f03fa54789adb16; 53d4b4786d1179940259e894e5f9d76b970e9b3a.
+- Registro público: d8ff0601c983637b8411c08ef0efd58832d8b42b mantiene alta pública y rechaza forceUpdate.
+- Perfil: e2103f6d91666adbfa834778efe737ffee58e492 exige permiso firmado, limita roles familiares al perfil propio y restringe terceros por scope/directorio.
+
+## 3. Revisión y pruebas
+- PASS estático: identidad firmada, destinatario/ownership, permisos, scope, unicidad de email y locks revisados.
+- BLOCKED: pruebas manuales beta para notificaciones, aprendizaje, registro público y perfiles.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Hallazgo pendiente
+recordAnalytics agrega promedios por questionId desde filas globales; confirmar si QuizProAnalytics es multi-tenant y si requiere InstitutionID. El alta pública no verifica correo; mejora pendiente de requisito, no bloqueo de esta iteración.
+
+## 5. Archivos
+- Código: backend/user-service/Code.gs.
+- Planes: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_071.md, Auditoría/PLAN_MAESTRO_CICLO4_PARTE_074.md.
+- Índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0043.txt.
+
+## 6. Siguiente tarea elegible
+Continuar lectores USER y configuración jerárquica/legacy, según Plan Maestro Parte 075.

@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P25 | IMA-ITER-20261206-019 | TASK-153: mapas de ownership separados, cuentas únicas/activas y corrección de documentación en work | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0033.txt |
 | C4-002-P26 | IMA-ITER-20261206-020 | TASK-153: identidad firmada en lectores USER, UID estudiantil único y SolicitudID global único | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0034.txt |
 | C4-002-P27 | IMA-ITER-20261206-021 | TASK-153: identidad firmada y saneamiento de filtros en lectores globales de auditoría USER | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0035.txt |
 | C4-002-P28 | IMA-ITER-20261206-022 | TASK-153: permiso y scope institucional para lectores y mutadores administrativos globales | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0036.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P32 | IMA-ITER-20261206-026 | TASK-153: aislamiento multiinstitucional de tickets en creación, lectura y mutación | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0040.txt |
 | C4-002-P33 | IMA-ITER-20261206-027 | TASK-153: identidad firmada opcional en comunicados institucionales; acceso público general preservado | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0041.txt |
 | C4-002-P34 | IMA-ITER-20261206-028 | TASK-153: aislamiento multiinstitucional de comunicados y confirmaciones | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0042.txt |
+| C4-002-P35 | IMA-ITER-20261206-029 | TASK-153: notificaciones, progreso personal, registro público y actualización de perfil | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0043.txt |
