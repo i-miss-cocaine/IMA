@@ -36,6 +36,9 @@ function harness(options = {}) {
   };
   const context = {
     SPREADSHEET_ID: "SS-1",
+    getUserVerifiedRole: request => request._verifiedRole || "Estudiante",
+    getDynamicPermissionsForRole: () => true,
+    getInstitutionalDepartmentScope_: request => ({ status: "success", authorized: true, userId: request._verifiedUserId, institutionId: "INST-1", departmentIds: ["DEP-1"], institutionWide: false }),
     ownershipCalls: [],
     assertRecordOwnership: (...args) => {
       context.ownershipCalls.push(args);
