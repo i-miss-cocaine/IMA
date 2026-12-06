@@ -73,10 +73,16 @@ function sanitizePayloadForLog(payload) {
 // [TAREA-15] [Fase 1 - Supervisión Operativa] - Registro de versiones por servicio, informe de salud operativa sin PII y eventos estructurados de auditoría.
 function getServiceHealthReport(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    const isAdmin = ["Administrador", "Desarrollador", "Director"].indexOf(verifiedRole) !== -1;
-    if (!isAdmin) {
-      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Solo administradores autorizados pueden consultar el informe de salud operativa." };
+    const request = payload || {};
+    const verifiedRole = getUserVerifiedRole(request);
+    const verifiedUserId = String(request._verifiedUserId || "").trim();
+    if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    if (getDynamicPermissionsForRole(verifiedRole, "getServiceHealthReport") !== true) {
+      return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "Se requiere permiso explícito para consultar el informe de salud operativa." };
+    }
+    const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
     }
 
     const versions = {
@@ -2309,7 +2315,7 @@ function validateRolePermission(action, payload) {
     return { authorized: TICKET_ADMIN_ROLES_.indexOf(userRole) !== -1, role: userRole };
   }
 
-  if (["getNotificationAuditLogs", "getServiceHealthReport", "submitPrivacyRightsRequest", "getPrivacyRightsRequests", "getUIMetadataCatalog"].indexOf(action) !== -1) {
+  if (["submitPrivacyRightsRequest", "getPrivacyRightsRequests", "getUIMetadataCatalog"].indexOf(action) !== -1) {
     return { authorized: true, role: userRole };
   }
 
@@ -9358,7 +9364,14 @@ function getUnifiedNotifications(payload) {
 }
 
 function getOperationalCapacityMetrics(payload) {
-  const { metricsClient } = payload || {};
+  const request = payload || {};
+  const verifiedRole = getUserVerifiedRole(request);
+  const verifiedUserId = String(request._verifiedUserId || "").trim();
+  if (!verifiedUserId || !verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (getDynamicPermissionsForRole(verifiedRole, "getOperationalCapacityMetrics") !== true) return { status: "error", code: "METRICS_PERMISSION_DENIED" };
+  const scope = getInstitutionalDepartmentScope_(request, verifiedRole);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  const { metricsClient } = request;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const auditSheet = ss.getSheetByName("BitacoraTrazabilidad");
 
