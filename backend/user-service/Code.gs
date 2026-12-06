@@ -9906,6 +9906,7 @@ function openDepartmentalDocumentDelivery(payload) {
     });
     if (!finalPreviewPermission || finalPreviewPermission.authorized !== true) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
     if (String(currentRow[currentMap.EstadoEnlace]) === "REVOCADO") return {status:"error",code:"DELIVERY_LINK_REVOKED"};
+    if (String(currentRow[currentMap.EstadoEnlace]) === "EXPIRADO") return {status:"error",code:"DELIVERY_LINK_EXPIRED"};
     if (String(currentRow[currentMap.EstadoEnlace]) !== "ACTIVO") return {status:"error",code:"DELIVERY_LINK_NOT_ACTIVE"};
     var finalExpiry = currentRow[currentMap.FechaExpiracionEnlace] ? new Date(currentRow[currentMap.FechaExpiracionEnlace]) : null;
     if (finalExpiry && (isNaN(finalExpiry.getTime()) || finalExpiry.getTime() <= Date.now())) {
