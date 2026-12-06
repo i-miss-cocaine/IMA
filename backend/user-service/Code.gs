@@ -12667,8 +12667,8 @@ function getInstitutionalFormDepartmentScope_(payload, spreadsheet) {
 
 function isInstitutionalFormDepartmentAllowed_(departmentValue, scope) {
   const normalized = normalizeAnnouncementToken_(departmentValue || "");
-  if (!normalized || ["general", "institucional", "todos", "global", "institucion", "*"].indexOf(normalized) !== -1) return true;
   if (scope && scope.institutionWide === true) return true;
+  if (!normalized || ["general", "institucional", "todos", "global", "institucion", "*"].indexOf(normalized) !== -1) return false;
   if (!scope || scope.authorized !== true || !Array.isArray(scope.departments)) return false;
   const matches = scope.departments.filter(function(department) {
     return normalizeAnnouncementToken_(department.departmentId) === normalized ||
