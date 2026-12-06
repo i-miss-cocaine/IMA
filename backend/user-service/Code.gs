@@ -21573,8 +21573,27 @@ function getInternalRoleAssignments(payload) {
       (JSON.stringify(headers) === JSON.stringify(membership) ? "membership" :
       (JSON.stringify(headers) === JSON.stringify(legacy) ? "legacy" : "invalid"));
     if (schema === "invalid") return { status: "error", code: "ROLE_SCOPE_SCHEMA_MISMATCH" };
-    var institutionId = schema === "legacy" ? "" : String(getIdentityInstitutionId_() || "").trim();
-    if (schema !== "legacy" && !institutionId) return { status: "error", code: "IDENTITY_CONFIGURATION_REQUIRED" };
+    var institutionId = String(getIdentityInstitutionId_() || "").trim();
+    if (!institutionId) return { status: "error", code: "IDENTITY_CONFIGURATION_REQUIRED" };
+    if (schema === "legacy") {
+      var legacyTargetUserId = String(f.userId || "").trim();
+      if (!legacyTargetUserId) return { status: "error", code: "LEGACY_ROLE_SCOPE_TARGET_REQUIRED", data: [] };
+      var legacyMembershipSheet = ss.getSheetByName("MembresiasRolesRBAC");
+      if (!legacyMembershipSheet) return { status: "error", code: "LEGACY_ROLE_SCOPE_TENANT_UNVERIFIED", data: [] };
+      var legacyMembershipRows = legacyMembershipSheet.getDataRange().getValues().slice(1);
+      var hasOtherTenantMembership = legacyMembershipRows.some(function(row) {
+        return String(row[1] || "").trim() === legacyTargetUserId &&
+          String(row[3] || "").trim() !== institutionId;
+      });
+      if (hasOtherTenantMembership) return { status: "error", code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH", data: [] };
+      var legacyMembershipState = getUserRoleMembershipState_(legacyTargetUserId, institutionId);
+      var matchingLegacyMemberships = (legacyMembershipState.memberships || []).filter(function(item) {
+        return !f.roleId || String(item.roleId || "").trim() === String(f.roleId || "").trim();
+      });
+      if (!legacyMembershipState.initialized || matchingLegacyMemberships.length !== 1) {
+        return { status: "error", code: "LEGACY_ROLE_SCOPE_MEMBERSHIP_AMBIGUOUS", data: [] };
+      }
+    }
     var now = new Date(), out = [], membershipCache = {}, idCounts = {};
     data.slice(1).forEach(function(row) {
       var id = String((row || [])[0] || "").trim();
