@@ -12521,6 +12521,9 @@ function saveInstitutionalForm(payload) {
   var p = payload || {}, actorId = String(p._verifiedUserId || "").trim();
   var role = String(p._verifiedRole || getUserVerifiedRole(p) || "").trim();
   if (!actorId || ["Secretaría", "Director", "Administrador"].indexOf(role) === -1) throw new Error("FORM_MANAGEMENT_PERMISSION_DENIED");
+  var managementScope = getUserContextScope(p);
+  if (!managementScope || managementScope.status !== "success" || managementScope.authorized !== true ||
+      managementScope.institutionWide !== true) throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { throw new Error("FORM_SAVE_LOCK_TIMEOUT"); }
   var snapshotCreated = false, snapshotSheet = null, snapshotRow = 0;
@@ -12659,6 +12662,44 @@ function saveInstitutionalForm(payload) {
 }
 
 
+function getInstitutionalFormDepartmentScope_(payload, spreadsheet) {
+  const request = payload || {};
+  const scope = getUserContextScope(request);
+  if (!scope || scope.status !== "success" || scope.authorized !== true) {
+    return { authorized: false, code: scope && scope.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED", institutionWide: false, departmentIds: [], departments: [] };
+  }
+  if (scope.institutionWide === true) {
+    return { authorized: true, institutionWide: true, departmentIds: [], departments: [] };
+  }
+  const departmentIds = Array.isArray(scope.departmentIds)
+    ? Array.from(new Set(scope.departmentIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean))) : [];
+  if (!departmentIds.length) return { authorized: false, code: "DEPARTMENT_SCOPE_NOT_ASSIGNED", institutionWide: false, departmentIds: [], departments: [] };
+  const departments = [];
+  try {
+    departmentIds.forEach(function(departmentId) {
+      const record = getInstitutionalDepartmentRecord_(spreadsheet, departmentId);
+      const name = String(record && record.row && record.map ? record.row[record.map.nombre] : "").trim();
+      if (!name) throw new Error("DEPARTMENT_CATALOG_SCHEMA_INVALID");
+      departments.push({ departmentId: departmentId, name: name });
+    });
+  } catch (error) {
+    return { authorized: false, code: String(error && error.message || "DEPARTMENT_CATALOG_INVALID"), institutionWide: false, departmentIds: [], departments: [] };
+  }
+  return { authorized: true, institutionWide: false, departmentIds: departmentIds, departments: departments };
+}
+
+function isInstitutionalFormDepartmentAllowed_(departmentValue, scope) {
+  const normalized = normalizeAnnouncementToken_(departmentValue || "");
+  if (!normalized || ["general", "institucional", "todos", "global", "institucion", "*"].indexOf(normalized) !== -1) return true;
+  if (scope && scope.institutionWide === true) return true;
+  if (!scope || scope.authorized !== true || !Array.isArray(scope.departments)) return false;
+  const matches = scope.departments.filter(function(department) {
+    return normalizeAnnouncementToken_(department.departmentId) === normalized ||
+      normalizeAnnouncementToken_(department.name) === normalized;
+  });
+  return matches.length === 1;
+}
+
 function getInstitutionalForms(payload) {
   var auth = getVerifiedUserActionContext_(payload, "getInstitutionalForms");
   if (!auth.authorized) return { status: "error", code: auth.code };
@@ -12668,12 +12709,17 @@ function getInstitutionalForms(payload) {
   var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(value) { return String(value || "").trim(); });
   var map = {}; headers.forEach(function(name, index) { if (name) map[name] = index; });
   var rows = sheet.getDataRange().getValues().slice(1);
-  var publicRoles = ["Estudiante", "Alumno", "Padre", "Tutor", "Responsable"];
+  var publicRoles = ["Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
   var onlyPublished = publicRoles.indexOf(role) !== -1;
+  var formScope = onlyPublished ? null : getInstitutionalFormDepartmentScope_(p, ss);
   var filtered = rows.filter(function(row) {
-    if (onlyPublished && String(row[map.Estado] || "").trim().toLowerCase() !== "publicado") return false;
+    var state = String(row[map.Estado] || "").trim().toLowerCase();
+    var isPublished = state === "publicado";
+    if (onlyPublished && !isPublished) return false;
+    if (!isPublished && (!formScope || formScope.authorized !== true ||
+        !isInstitutionalFormDepartmentAllowed_(row[map.Departamento], formScope))) return false;
     if (p.departamento && String(row[map.Departamento] || "").trim().toLowerCase() !== String(p.departamento).trim().toLowerCase()) return false;
-    if (p.estado && String(row[map.Estado] || "").trim().toLowerCase() !== String(p.estado).trim().toLowerCase()) return false;
+    if (p.estado && state !== String(p.estado).trim().toLowerCase()) return false;
     return true;
   });
   return { status: "success", formularios: filtered.map(function(row) {
