@@ -8449,7 +8449,86 @@ function compareEvidenceRetry_(ss, solicitudId, attachmentRecords) {
   });
 }
 
-function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, parentHasAttachment) {
+function verifyLegacyRequestAttachmentForDecision_(ss, solicitudId, requestRow, requestMap, actorId) {
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || !requestRow || !requestMap ||
+      String(requestRow[requestMap.InstitutionID] || "").trim() !== institutionId ||
+      String(requestRow[requestMap.SolicitudID] || "").trim() !== String(solicitudId || "").trim()) {
+    return { status:"error", code:"RESOURCE_NOT_FOUND", integrityVerified:false };
+  }
+  var stored = String(requestRow[requestMap.AdjuntoUrl] || "").trim();
+  var match = stored.match(/(?:\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)|[?&]id=([A-Za-z0-9_-]{10,}))/i);
+  var fileId = match ? (match[1] || match[2]) : (/^[A-Za-z0-9_-]{25,}$/.test(stored) ? stored : "");
+  if (!fileId) return { status:"error", code:"ATTACHMENT_NOT_FOUND", integrityVerified:false };
+  var file;
+  try {
+    file = DriveApp.getFileById(fileId);
+    if (!file || file.isTrashed() || file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+      return { status:"error", code:"ATTACHMENT_NOT_PRIVATE", integrityVerified:false };
+    }
+    var blob = file.getBlob(), bytes = blob.getBytes();
+    if (!bytes || !bytes.length || bytes.length > 10 * 1024 * 1024) {
+      return { status:"error", code:"ATTACHMENT_INVALID_SIZE", integrityVerified:false };
+    }
+    var fileName = String(file.getName() || "adjunto");
+    var validation = validateFileBinaryIntegrity(Utilities.base64Encode(bytes), fileName, {
+      maxSizeBytes:10 * 1024 * 1024,
+      allowedExtensions:[".pdf",".jpg",".jpeg",".png",".webp",".docx",".xlsx"]
+    });
+    var mimeType = String(blob.getContentType() || file.getMimeType() || "").trim().toLowerCase();
+    if (!validation || validation.valid !== true) {
+      return { status:"error", code:"ATTACHMENT_BINARY_INVALID", integrityVerified:false };
+    }
+    if (mimeType && mimeType !== validation.mimeType) {
+      return { status:"error", code:"ATTACHMENT_MIME_MISMATCH", integrityVerified:false };
+    }
+    var expectedHash = requestMap.AdjuntoSHA256 === undefined
+      ? "" : String(requestRow[requestMap.AdjuntoSHA256] || "").trim().toLowerCase();
+    var expectedVersion = requestMap.AdjuntoVersion === undefined
+      ? 0 : Number(requestRow[requestMap.AdjuntoVersion] || 0);
+    var expectedSize = requestMap.AdjuntoSizeBytes === undefined
+      ? 0 : Number(requestRow[requestMap.AdjuntoSizeBytes] || 0);
+    var expectedMime = requestMap.AdjuntoMimeType === undefined
+      ? "" : String(requestRow[requestMap.AdjuntoMimeType] || "").trim().toLowerCase();
+    var expectedState = requestMap.AdjuntoIntegridadEstado === undefined
+      ? "" : String(requestRow[requestMap.AdjuntoIntegridadEstado] || "").trim().toUpperCase();
+    if (expectedHash) {
+      if (!/^[a-f0-9]{64}$/.test(expectedHash) || expectedVersion < 1 ||
+          !Number.isFinite(expectedSize) || expectedSize < 1 || !expectedMime ||
+          ["VERIFICADO","SUPERADA","APROBADA","FIRMADA"].indexOf(expectedState) === -1) {
+        return { status:"error", code:"ATTACHMENT_INTEGRITY_METADATA_INVALID", integrityVerified:false };
+      }
+      var actualHash = computeDocumentSHA256(bytes).toLowerCase();
+      if (actualHash !== expectedHash || bytes.length !== expectedSize || validation.mimeType !== expectedMime) {
+        var record = { EvidenciaID:"", SolicitudID:solicitudId, VersionNumero:expectedVersion,
+          NombreOriginal:fileName, MimeType:expectedMime, SizeBytes:expectedSize, SHA256:expectedHash,
+          DriveFileID:fileId, InstitutionID:institutionId };
+        logEvidenceTampering_("reviewAbsenceJustification", record, expectedHash, actualHash, actorId);
+        var policy = getEvidenceIntegrityPolicy_(ss);
+        if (policy !== "ADVERTENCIA_VISUAL_REVISOR") {
+          return { status:"error", code:"EVIDENCE_TAMPERING_DETECTED", integrityVerified:false, integrityPolicy:policy };
+        }
+        return { status:"warning", code:"EVIDENCE_TAMPERING_DETECTED", integrityVerified:false,
+          integrityWarning:true, integrityPolicy:policy, actualSHA256:actualHash, attachmentVersion:expectedVersion };
+      }
+      return { status:"success", integrityVerified:true, integrityStatus:"VERIFICADO",
+        sha256:actualHash, attachmentVersion:expectedVersion, sizeBytes:bytes.length, mimeType:mimeType };
+    }
+    if (requestMap.AdjuntoIntegridadEstado !== undefined) {
+      var legacyState = String(requestRow[requestMap.AdjuntoIntegridadEstado] || "").trim().toUpperCase();
+      if (legacyState === "VERIFICADO" || legacyState === "SIN_ADJUNTO" ||
+          (legacyState && legacyState !== "LEGACY_UNVERIFIED")) {
+        return { status:"error", code:"ATTACHMENT_INTEGRITY_METADATA_INVALID", integrityVerified:false };
+      }
+    }
+    return { status:"success", integrityVerified:false, integrityStatus:"LEGACY_UNVERIFIED",
+      sha256:"", attachmentVersion:expectedVersion || null };
+  } catch (_) {
+    return { status:"error", code:"ATTACHMENT_UNAVAILABLE", integrityVerified:false };
+  }
+}
+
+function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, parentHasAttachment, legacyRequestRow, legacyRequestMap) {
   var ids = Array.isArray(evidenceIds) ? evidenceIds.map(function(value) { return String(value || "").trim(); }).filter(Boolean) : [];
   var snapshot = [], warning = false;
   if (ids.length) {
@@ -8465,8 +8544,7 @@ function getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, 
         verified: verification.integrityVerified === true });
     });
   } else if (parentHasAttachment) {
-    var legacy = getAdministrativeRequestAttachment({ solicitudId: solicitudId, _verifiedUserId: actorId,
-      _verifiedRole: actorRole, verifyOnly: true });
+    var legacy = verifyLegacyRequestAttachmentForDecision_(ss, solicitudId, legacyRequestRow, legacyRequestMap, actorId);
     if (!legacy || legacy.status !== "success" || legacy.integrityVerified !== true) {
       var policy = getEvidenceIntegrityPolicy_(ss);
       if (policy !== "ADVERTENCIA_VISUAL_REVISOR") return { status: "error", code: legacy && legacy.code || "EVIDENCE_INTEGRITY_UNVERIFIED" };
@@ -12103,7 +12181,7 @@ function reviewAbsenceJustification(payload) {
   }
   var evidenceSnapshot = { status: "success", evidenceIds: evidenceIds, snapshotHash: "", integrityWarning: false };
   if (String(p.nuevoEstado).trim() === "Aprobada") {
-    try { evidenceSnapshot = getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, hasParentAttachment); }
+    try { evidenceSnapshot = getEvidenceSnapshotForDecision_(ss, solicitudId, evidenceIds, actorId, actorRole, hasParentAttachment, row, map); }
     catch (evidenceError) { return { status: "error", code: evidenceError.message || "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" }; }
     if (!evidenceSnapshot || evidenceSnapshot.status !== "success") return evidenceSnapshot || { status: "error", code: "EVIDENCE_INTEGRITY_VERIFICATION_FAILED" };
   }
