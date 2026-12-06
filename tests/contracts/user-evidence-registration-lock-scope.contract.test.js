@@ -180,6 +180,8 @@ test("la verificación de bytes de firma exige privacidad, PDF, límite y hash f
   assert.match(fn, /DriveApp\.Access\.PRIVATE/);
   assert.match(fn, /maxSizeBytes:10 \* 1024 \* 1024/);
   assert.match(fn, /computeDocumentSHA256\(bytes\)/);
+  assert.equal((fn.match(/DriveApp\.getFileById/g) || []).length, 2);
+  assert.match(fn, /DOCUMENT_CHANGED_DURING_SIGNING/);
   assert.match(fn, /DOCUMENT_INTEGRITY_MISMATCH/);
 });
 
