@@ -9196,7 +9196,7 @@ function getMyDocumentDeliveries(payload) {
   var map = read.map;
   var data = read.sheet.getDataRange().getValues().slice(1).filter(function(row) {
     if (String(row[map.InstitutionID] || "") !== institutionId || String(row[map.DestinatarioUserID] || "") !== actorId) return false;
-    var permission = assertUserDocumentOperationPermission_(payload,"READ_METADATA",{
+    var permission = assertUserDocumentOperationPermission_(request,"READ_METADATA",{
       legacyAction:"getMyDocumentDeliveries", spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),category:"DOCUMENT_DELIVERY",sensitivity:"*",
       departmentId:String(row[map.DepartmentID]||"*"),relationship:"RECIPIENT",legacyAction:"getMyDocumentDeliveries"
     });
@@ -14396,8 +14396,8 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
 function submitAuthorizationRequest(payload) {
   const p = payload || {};
   try {
-    const verifiedRole = auth.role;
-    const callerId = auth.userId;
+    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
+    const callerId = String(p._verifiedUserId || "").trim();
     const allowedRoles = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor", "Consejeros"];
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || allowedRoles.indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
@@ -14492,8 +14492,8 @@ function getAuthorizationRequests(payload) {
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
-    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
-    const callerId = String(p._verifiedUserId || "").trim();
+    const verifiedRole = auth.role;
+    const callerId = auth.userId;
     const staffRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor"];
     const guardianRoles = ["Padre", "Tutor", "Responsable"];
     const isStaff = staffRoles.indexOf(verifiedRole) !== -1;
