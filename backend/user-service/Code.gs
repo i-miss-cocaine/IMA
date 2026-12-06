@@ -2351,6 +2351,11 @@ function validateRolePermission(action, payload) {
     return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
   }
 
+  if (action === "getEntityAuditHistory" &&
+      String(payload && payload.entityId || "").trim() === String(payload && payload._verifiedUserId || "").trim() &&
+      String(payload && payload._verifiedUserId || "").trim()) {
+    return { authorized: true, role: userRole, userId: payload._verifiedUserId };
+  }
   const globalRoleActions = {
     getInternalRoleAssignments: [],
     getEntityAuditHistory: ["Administrador", "Secretaría", "Secretaria", "Director"],
