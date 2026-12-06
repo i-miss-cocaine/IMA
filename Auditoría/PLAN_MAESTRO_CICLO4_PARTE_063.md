@@ -17,7 +17,7 @@
 - La cuenta `Usuarios` debe existir exactamente una vez, conservar el mismo rol verificado y estar activa.
 - El email debe ser único entre las cuentas activas. Si está compartido/duplicado, retorna `GUARDIAN_EMAIL_AMBIGUOUS` sin exponer solicitudes.
 - Las solicitudes se buscan por igualdad exacta del email de contacto.
-- Cada solicitud coincidente debe tener ID no vacío y único; una duplicidad produce `GUARDIAN_ADMISSION_OWNERSHIP_AMBIGUOUS`.
+- Cada solicitud coincidente debe tener ID no vacío y único en toda la hoja de admisiones, no solo entre filas del mismo email; una duplicidad global produce `GUARDIAN_ADMISSION_OWNERSHIP_AMBIGUOUS`.
 - Se conservan los campos de salida existentes para no romper el contrato de interfaz.
 
 ### Mapa requisito → hallazgo → cambio → verificación
@@ -28,6 +28,8 @@
 | Solicitud inequívoca | IDs duplicados podían duplicar/mezclar registros | ID obligatorio y único entre coincidencias | Diff del commit |
 | Permiso explícito | Handler solo comprobaba nombre de rol | Gate dinámico getGuardianApplicants | Diff del commit |
 | Coincidencia exacta | Riesgo de asociación parcial | Se conserva igualdad exacta normalizada de email | Diff del commit |
+
+Commit funcional adicional para unicidad global de SolicitudID: `5fc1b6f95168c45c1c7e49e4ba158536656d1369`.
 
 ### Verificación y límites
 - Revisión manual del diff: comprobadas las condiciones de identidad, estado activo, email único y solicitud única.
