@@ -13869,12 +13869,12 @@ function submitInstitutionalFormRequest(payload) {
   try {
     ss = permissionSpreadsheet;
     const authAfter = getVerifiedUserActionContext_(p, "submitInstitutionalFormRequest");
-    if (!authAfter.authorized || authAfter.userId !== submitter.userId) throw new Error("SESSION_OR_PERMISSION_CHANGED");
+    if (!authAfter.authorized || authAfter.userId !== submitter.userId || authAfter.role !== auth.role) throw new Error("SESSION_OR_PERMISSION_CHANGED");
     p = authAfter.request;
     if (String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
     const lockedSubmitter = resolveVerifiedRequestSubmitter_(p, estudianteId, false, "permisoDocumental");
     if (lockedSubmitter.userId !== submitter.userId || lockedSubmitter.estudianteId !== submitter.estudianteId ||
-        lockedSubmitter.institutionId !== institutionId) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
+        lockedSubmitter.institutionId !== institutionId || lockedSubmitter.role !== submitter.role) throw new Error("REQUEST_SUBMITTER_SCOPE_CHANGED");
     submitter = lockedSubmitter;
     var lockedSubmissionPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
       legacyAction:"submitInstitutionalFormRequest",spreadsheet:ss,documentId:id,category:String(tipoTramite||"FORMULARIO_INSTITUCIONAL"),
