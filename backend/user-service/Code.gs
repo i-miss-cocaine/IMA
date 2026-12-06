@@ -8521,6 +8521,19 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
       writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
       return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
     }
+    var finalSnapshot = getIssuedDocumentSnapshot_(ss, updated[map.DocumentoID], updated[map.SolicitudID]);
+    if (finalSnapshot.status !== "success" ||
+        finalSnapshot.documentId !== String(updated[map.DocumentoID] || "") ||
+        finalSnapshot.recipientUserId !== String(updated[map.DestinatarioUserID] || "") ||
+        finalSnapshot.sha256 !== String(updated[map.SHA256Documento] || "").toLowerCase() ||
+        finalSnapshot.version !== String(updated[map.VersionDocumento] || "")) {
+      var snapshotError = finalSnapshot.code || "DOCUMENT_VERSION_OR_HASH_CHANGED";
+      updated[map.EstadoDespacho] = "PENDIENTE_REINTENTO";
+      updated[map.UltimoError] = snapshotError;
+      appendDocumentDeliveryEvent_(updated, map, "DOCUMENT_SNAPSHOT_CHANGED_AFTER_DISPATCH", actorId, actorRole, { errorCode: snapshotError });
+      writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
+      return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED", deliveryId: String(updated[map.EntregaID] || "") };
+    }
     if (String(updated[map.EstadoDespacho]) === "ACEPTADO_POR_PLATAFORMA") {
       return { status: "success", idempotent: true, deliveryId: String(updated[map.EntregaID]), estadoDespacho: String(updated[map.EstadoDespacho]), estadoAcuse: String(updated[map.EstadoAcuse]), notificationId: String(updated[map.NotificacionID] || "") };
     }
@@ -9852,9 +9865,8 @@ function retryFailedEventsQueue(payload) {
 }
 
 // [F10-Task12] [P1] - Optimizar las notificaciones y las comunicaciones escolares
-function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail) {
-  var prefix = "ENTREGA_DOCUMENTAL:";
-  var key = String(deduplicationKey || "");
+function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey) {
+  var prefix = "ENTREGA_DOCUMENTAL:", key = String(deduplicationKey || "");
   if (key.indexOf(prefix) !== 0) return { status: "success", documentDelivery: false };
   var deliveryId = key.slice(prefix.length);
   if (!deliveryId) return { status: "error", code: "DOCUMENT_DELIVERY_ID_INVALID", deliveryId: deliveryId };
@@ -9874,17 +9886,32 @@ function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEma
     writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
     return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: deliveryId };
   }
+  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
+  if (snapshot.status !== "success") return { status: "error", code: snapshot.code || "DOCUMENT_SNAPSHOT_UNAVAILABLE", deliveryId: deliveryId };
+  if (snapshot.documentId !== String(row[map.DocumentoID] || "") ||
+      snapshot.recipientUserId !== String(row[map.DestinatarioUserID] || "") ||
+      snapshot.sha256 !== String(row[map.SHA256Documento] || "").toLowerCase() ||
+      snapshot.version !== String(row[map.VersionDocumento] || "")) {
+    return { status: "error", code: "DOCUMENT_VERSION_OR_HASH_CHANGED", deliveryId: deliveryId };
+  }
   var recipient = getDocumentDeliveryRecipient_(ss, row[map.DestinatarioUserID]);
   if (!recipient || recipient.status !== "success") {
     return { status: "error", code: recipient && recipient.code || "DELIVERY_RECIPIENT_NOT_FOUND", deliveryId: deliveryId };
   }
-  if (recipient.emailConsent !== true) return { status: "error", code: "EMAIL_CONSENT_REQUIRED", deliveryId: deliveryId };
-  if (String(recipient.email || "").trim().toLowerCase() !== String(targetEmail || "").trim().toLowerCase()) {
-    return { status: "error", code: "DELIVERY_RECIPIENT_EMAIL_CHANGED", deliveryId: deliveryId };
-  }
-  return { status: "success", documentDelivery: true, deliveryId: deliveryId };
+  return { status: "success", documentDelivery: true, deliveryId: deliveryId, recipient: recipient, snapshot: snapshot };
 }
 
+function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail) {
+  var validation = validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey);
+  if (validation.status !== "success") return validation;
+  if (!validation.documentDelivery) return { status: "success", documentDelivery: false };
+  var recipient = validation.recipient;
+  if (recipient.emailConsent !== true) return { status: "error", code: "EMAIL_CONSENT_REQUIRED", deliveryId: validation.deliveryId };
+  if (String(recipient.email || "").trim().toLowerCase() !== String(targetEmail || "").trim().toLowerCase()) {
+    return { status: "error", code: "DELIVERY_RECIPIENT_EMAIL_CHANGED", deliveryId: validation.deliveryId };
+  }
+  return { status: "success", documentDelivery: true, deliveryId: validation.deliveryId };
+}
 function updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, emailState, errorCode) {
   var prefix = "ENTREGA_DOCUMENTAL:";
   var key = String(deduplicationKey || "");
@@ -9945,6 +9972,9 @@ function retryFailedNotificationsQueue(payload) {
           } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
             notificationState = "Cancelado_Enlace_No_Activo";
             documentState = "ENLACE_NO_ACTIVO";
+          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE") {
+            notificationState = "Cancelado_Documento_No_Vigente";
+            documentState = "DOCUMENTO_NO_VIGENTE";
           }
           sheet.getRange(i + 1, 11).setValue(notificationState);
           sheet.getRange(i + 1, 13).setValue(new Date());
@@ -10002,6 +10032,9 @@ function retryFailedNotificationsQueue(payload) {
           } else if (validation.code === "DELIVERY_LINK_NOT_ACTIVE" || validation.code === "DELIVERY_LINK_EXPIRED") {
             notificationState = "Cancelado_Enlace_No_Activo";
             documentState = "ENLACE_NO_ACTIVO";
+          } else if (validation.code === "DOCUMENT_VERSION_OR_HASH_CHANGED" || validation.code === "DOCUMENT_FILE_UNAVAILABLE" || validation.code === "DOCUMENT_HASH_MISMATCH" || validation.code === "DOCUMENT_NOT_ISSUED" || validation.code === "DOCUMENT_FILE_NOT_PRIVATE") {
+            notificationState = "Cancelado_Documento_No_Vigente";
+            documentState = "DOCUMENTO_NO_VIGENTE";
           }
           sheet.getRange(reservation.rowNumber, 11).setValue(notificationState);
           sheet.getRange(reservation.rowNumber, 13).setValue(new Date());
@@ -10107,9 +10140,11 @@ function sendMultiChannelNotification(payload) {
       const duplicate=data.slice(1).find(row=>String(row[9]||"").trim()===deduplicationKey&&String(row[1]||"").trim()===targetUser);
       if(duplicate)return {status:"success",deduplicated:true,notificacionId:duplicate[0],estadoEntrega:String(duplicate[10]||"Entregado"),emailSent:String(duplicate[10]||"")==="Entregado"};
     }
-    if(targetEmail&&deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:")===0){
-      const validation=validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail);
-      if(validation.status!=="success")return {status:"error",code:validation.code||"DOCUMENT_EMAIL_PREFLIGHT_FAILED",retryable:false};
+    if(deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:")===0){
+      const validation=targetEmail
+        ? validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail)
+        : validateDepartmentalDocumentDeliverySnapshot_(ss,deduplicationKey);
+      if(validation.status!=="success")return {status:"error",code:validation.code||"DOCUMENT_DELIVERY_PREFLIGHT_FAILED",retryable:false};
     }
     notifId="NTF-"+(Utilities.getUuid?Utilities.getUuid():(Date.now()+"-"+Math.floor(Math.random()*1000000)));
     initialStatus=targetEmail?"Pendiente_Reintento":"Entregado";
@@ -10138,6 +10173,7 @@ function sendMultiChannelNotification(payload) {
             if(validation.code==="EMAIL_CONSENT_REQUIRED"){notificationState="Cancelado_Por_Consentimiento";documentState="CONSENTIMIENTO_REVOCADO";}
             else if(validation.code==="DELIVERY_RECIPIENT_EMAIL_CHANGED"){notificationState="Cancelado_Direccion_Desactualizada";documentState="EMAIL_DESTINO_CAMBIADO";}
             else if(validation.code==="DELIVERY_LINK_NOT_ACTIVE"||validation.code==="DELIVERY_LINK_EXPIRED"){notificationState="Cancelado_Enlace_No_Activo";documentState="ENLACE_NO_ACTIVO";}
+            else if(validation.code==="DOCUMENT_VERSION_OR_HASH_CHANGED"||validation.code==="DOCUMENT_FILE_UNAVAILABLE"||validation.code==="DOCUMENT_HASH_MISMATCH"||validation.code==="DOCUMENT_NOT_ISSUED"||validation.code==="DOCUMENT_FILE_NOT_PRIVATE"){notificationState="Cancelado_Documento_No_Vigente";documentState="DOCUMENTO_NO_VIGENTE";}
             sheet.getRange(rowNumber,11).setValue(notificationState);
             sheet.getRange(rowNumber,13).setValue(new Date());
             updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,documentState,validation.code);
