@@ -8065,9 +8065,9 @@ function ensureEvidenceDocumentSchema_(ss) {
 }
 
 function saveEvidenceIntegrityPolicy(payload) {
-  var p = payload || {};
-  var role = getUserVerifiedRole(p);
-  var actorId = String(p._verifiedUserId || "").trim();
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED", httpStatus: 403 };
+  var p = auth.request, role = auth.role, actorId = auth.userId;
   if (!actorId || ["Administrador", "Director"].indexOf(role) === -1) {
     return { status: "error", code: actorId ? "AUTH_PERMISSION_DENIED" : "VERIFIED_IDENTITY_REQUIRED", httpStatus: 403 };
   }
@@ -18657,8 +18657,10 @@ function getAuditReport(payload) {
 // [TASK-050] [F24-Task01] [P0] Catálogo de Informes - Catálogo Centralizado de Informes Institucionales con Permisos por Perfil
 function getInstitutionalReportCatalog(payload) {
   try {
-    const verifiedRole = getUserVerifiedRole(payload);
-    if (!verifiedRole || verifiedRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    const auth = getSignedUserRequestContext_(payload);
+    if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+    const verifiedRole = auth.role;
+    payload = auth.request;
     const { categoria, area, query, soloActivos = true } = payload || {};
 
     const catalogMaster = [
