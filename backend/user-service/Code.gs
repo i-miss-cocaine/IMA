@@ -5917,6 +5917,7 @@ function requestPasswordRecovery(payload) {
     var signature = hmacArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
     var token = Utilities.base64Encode(JSON.stringify({ p:p, s:signature }));
     cache.put("password_reset_" + p.nonce, "ISSUED", 3600);
+    if (cache.get("password_reset_" + p.nonce) !== "ISSUED") return genericResponse;
     try {
       MailApp.sendEmail(String(user[4]), "Recuperación de Contraseña",
         "Enlace: " + FRONTEND_URL + "/reset-password.html?token=" + encodeURIComponent(token));
@@ -5951,11 +5952,15 @@ function resetPassword(payload) {
     var userId = String(decoded.p.userId).trim();
     try {
       if (cache.get(tokenKey) !== "ISSUED") return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
+      cache.put(tokenKey, "USED", 3600);
+      if (cache.get(tokenKey) !== "USED") return { status:"error", code:"RESET_TOKEN_CONSUMPTION_FAILED" };
       var sheet = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios");
       var data = sheet.getDataRange().getValues(), matches = [];
       for (var i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === userId) matches.push(i);
       if (matches.length !== 1) return { status:"error", code:matches.length ? "USER_ID_AMBIGUOUS" : "USER_NOT_FOUND" };
       var index = matches[0], oldPasswordHash = data[index][5];
+      var accountState = String(data[index][10] || "Activa").trim().toLowerCase();
+      if (["activa","activo","active"].indexOf(accountState) === -1) return { status:"error", code:"RESET_USER_INACTIVE" };
       var passBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, newPassword);
       var passArray = Array.from ? Array.from(passBytes) : [].slice.call(passBytes);
       var passwordHash = passArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
@@ -5964,7 +5969,6 @@ function resetPassword(payload) {
         sheet.getRange(index + 1, 6).setValue(oldPasswordHash);
         return { status:"error", code:"ROLE_VERSION_INVALIDATION_FAILED" };
       }
-      cache.remove(tokenKey);
     } finally {
       lock.releaseLock();
     }
