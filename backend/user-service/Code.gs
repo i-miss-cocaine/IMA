@@ -16763,6 +16763,20 @@ function verifySignatureSourceFile_(access, suppliedHash, allowSha256Prefix) {
   supplied = supplied.toLowerCase();
   if (supplied && allowSha256Prefix && !/^[a-f0-9]{64}$/.test(supplied)) throw new Error("DOCUMENT_HASH_FORMAT_INVALID");
   if (supplied && supplied !== documentHash) throw new Error("DOCUMENT_HASH_MISMATCH");
+  var secondFile;
+  try { secondFile = DriveApp.getFileById(String(access.driveFileId).trim()); }
+  catch (_) { throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE"); }
+  if (!secondFile || (secondFile.isTrashed && secondFile.isTrashed())) throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE");
+  if (!secondFile.getSharingAccess || secondFile.getSharingAccess() !== DriveApp.Access.PRIVATE) throw new Error("DOCUMENT_FILE_NOT_PRIVATE");
+  var secondFileName = String(secondFile.getName ? secondFile.getName() : fileName).trim();
+  if (!/\.pdf$/i.test(secondFileName)) throw new Error("SIGNATURE_DOCUMENT_MUST_BE_PDF");
+  var secondBytes;
+  try { secondBytes = secondFile.getBlob().getBytes(); }
+  catch (_) { throw new Error("SIGNATURE_SOURCE_FILE_UNAVAILABLE"); }
+  if (!secondBytes || !secondBytes.length ||
+      String(computeDocumentSHA256(secondBytes) || "").trim().toLowerCase() !== documentHash) {
+    throw new Error("DOCUMENT_CHANGED_DURING_SIGNING");
+  }
   return {
     documentId:String(access.documentId || ""), solicitudId:String(access.solicitudId || ""),
     driveFileId:String(access.driveFileId || ""), fileName:fileName,
