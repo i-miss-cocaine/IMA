@@ -538,6 +538,7 @@ function getProblemTickets(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    ensureProblemTicketTenantHeaders_(ticketsSheet, msgsSheet);
     const rawTickets = ticketsSheet.getDataRange().getValues();
     if (rawTickets.length <= 1) return { status: "success", tickets: [] };
 
@@ -609,6 +610,7 @@ function updateTicketStatus(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    ensureProblemTicketTenantHeaders_(ticketsSheet, msgsSheet);
     const adminRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
       .filter(function(row) { return String(row[0] || "").trim() === adminUserId; });
     if (adminRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar la identidad del administrador." };
@@ -673,6 +675,7 @@ function replyProblemTicket(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const ticketsSheet = getOrCreateSheet(ss, "TicketsReporteProblemas");
     const msgsSheet = getOrCreateSheet(ss, "HistorialMensajesTickets");
+    ensureProblemTicketTenantHeaders_(ticketsSheet, msgsSheet);
     const actorRows = getOrCreateSheet(ss, "Usuarios").getDataRange().getValues().slice(1)
       .filter(function(row) { return String(row[0] || "").trim() === currentUserId; });
     if (actorRows.length !== 1) return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No se pudo verificar de forma única la identidad del autor." };
@@ -1080,19 +1083,18 @@ function ensureProblemTicketTenantHeaders_(ticketsSheet, messagesSheet) {
 }
 
 
+function getProblemTicketInstitutionContext_(request) {
   var claims = request && request._verifiedClaims || {};
   var institutionId = "";
   try { institutionId = String(getIdentityInstitutionId_() || "").trim(); }
   catch (_) { return { authorized: false, code: "TICKET_INSTITUTION_CONTEXT_REQUIRED" }; }
   var claimedInstitutionId = String(claims.institutionId || "").trim();
-  if (!institutionId || (claimedInstitutionId && claimedInstitutionId !== institutionId)) {
+  var verifiedInstitutionId = String(request && request._verifiedInstitutionId || "").trim();
+  if (!institutionId || !claimedInstitutionId || claimedInstitutionId !== institutionId ||
+      !verifiedInstitutionId || verifiedInstitutionId !== institutionId) {
     return { authorized: false, code: "TICKET_INSTITUTION_CONTEXT_MISMATCH" };
   }
-  return {
-    authorized: true,
-    institutionId: institutionId,
-    membershipId: String(claims.membershipId || "").trim()
-  };
+  return { authorized: true, institutionId: institutionId, membershipId: String(claims.membershipId || "").trim() };
 }
 
 function getProblemTicketInstitutionWideScope_(request, actorId, institutionId) {
