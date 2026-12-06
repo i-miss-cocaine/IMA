@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../../backend/user-service/Code.gs"), "utf8");
 function extract(name) {
@@ -338,4 +339,98 @@ test("todos los flujos de subida verifican y crean adjuntos antes del lock de mu
     const lockAt = fn.indexOf("LockService.getScriptLock", createAt);
     assert.ok(Number.isFinite(createAt) && lockAt > createAt, name + " debe verificar adjuntos antes del lock");
   });
+});
+
+function privateFolderHarness(options = {}) {
+  const properties = new Map();
+  const folders = new Map();
+  const state = { lockCalls:0, releases:0, rootReads:0, folderIdReads:0, creates:0 };
+  function makeFolder(id, name, sharing = "PRIVATE") {
+    return {
+      getId:() => id, getName:() => name, isTrashed:() => false,
+      getSharingAccess:() => sharing,
+      setSharing:(access) => { sharing = access; },
+      setTrashed:() => { folders.delete(id); }
+    };
+  }
+  const root = {
+    getFoldersByName:name => {
+      state.rootReads++;
+      const found = Array.from(folders.values()).filter(folder => folder.getName() === name);
+      let index = 0;
+      return {hasNext:() => index < found.length,next:() => found[index++]};
+    },
+    createFolder:name => {
+      state.creates++;
+      const folder = makeFolder("FOLDER-" + state.creates,name,"ANYONE");
+      folders.set(folder.getId(),folder);
+      return folder;
+    }
+  };
+  const context = {
+    computeDocumentSHA256:() => "a".repeat(64),
+    PropertiesService:{getScriptProperties:() => ({
+      getProperty:key => properties.get(key) || null,
+      setProperty:(key,value) => properties.set(key,String(value)),
+      deleteProperty:key => properties.delete(key)
+    })},
+    DriveApp:{Access:{PRIVATE:"PRIVATE"},Permission:{NONE:"NONE"},
+      getFolderById:id => {state.folderIdReads++;if(!folders.has(id))throw Error("NOT_FOUND");return folders.get(id);},
+      getRootFolder:() => root},
+    LockService:{getScriptLock:() => ({
+      tryLock:() => {state.lockCalls++;if(options.onLock)options.onLock(properties,folders);return true;},
+      releaseLock:() => {state.releases++;}
+    })},
+    enqueueDriveRecovery_:() => {}
+  };
+  vm.runInNewContext(extract("getOrCreatePrivateAttachmentFolder_"),context);
+  return {context,properties,folders,state,makeFolder};
+}
+
+test("la carpeta privada crea una sola vez y reutiliza el ID persistido sin lock", () => {
+  const h = privateFolderHarness();
+  const first = h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS");
+  assert.equal(first.getSharingAccess(),"PRIVATE");
+  assert.equal(h.state.creates,1);
+  assert.equal(h.state.lockCalls,1);
+  assert.equal(h.state.releases,1);
+  const second = h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS");
+  assert.equal(second.getId(),first.getId());
+  assert.equal(h.state.creates,1);
+  assert.equal(h.state.lockCalls,1);
+  assert.equal(h.state.folderIdReads,1);
+});
+
+test("una ejecución concurrente reutiliza el ID que otra ejecución persiste mientras espera el lock", () => {
+  const h = privateFolderHarness({onLock:(properties,folders) => {
+    const folder = hFolder;
+  }});
+  const existing = h.makeFolder("FOLDER-RACE","IMA_ATTACHMENTS","PRIVATE");
+  h.folders.set(existing.getId(),existing);
+  h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS");
+  assert.equal(h.state.creates,0);
+  assert.equal(h.state.lockCalls,1);
+  assert.equal(h.state.releases,1);
+  assert.equal(h.state.folderIdReads,1);
+});
+
+test("un ID de carpeta obsoleto se reemplaza bajo lock sin duplicar una carpeta válida", () => {
+  const h = privateFolderHarness();
+  const key = "IMA_PRIVATE_ATTACHMENT_FOLDER_ID_" + "a".repeat(16);
+  h.properties.set(key,"MISSING-ID");
+  const result = h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS");
+  assert.equal(result.getSharingAccess(),"PRIVATE");
+  assert.equal(h.state.creates,1);
+  assert.equal(h.properties.get(key),result.getId());
+  assert.equal(h.state.lockCalls,1);
+});
+
+test("una carpeta cacheada que dejó de ser privada falla cerrada", () => {
+  const h = privateFolderHarness();
+  const shared = h.makeFolder("FOLDER-SHARED","IMA_ATTACHMENTS","ANYONE");
+  h.folders.set(shared.getId(),shared);
+  const key = "IMA_PRIVATE_ATTACHMENT_FOLDER_ID_" + "a".repeat(16);
+  h.properties.set(key,shared.getId());
+  assert.throws(() => h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS"),/ATTACHMENT_FOLDER_NOT_PRIVATE/);
+  assert.equal(h.state.lockCalls,0);
 });
