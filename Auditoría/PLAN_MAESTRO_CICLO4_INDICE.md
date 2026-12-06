@@ -62,6 +62,7 @@
 | [Parte 054](PLAN_MAESTRO_CICLO4_PARTE_054.md) | C4-002 / TASK-153: reserva, preflight y finalización segura del envío inicial de correo |
 | [Parte 055](PLAN_MAESTRO_CICLO4_PARTE_055.md) | C4-002 / TASK-153: snapshot documental y destinatario vigentes antes/después del despacho |
 | [Parte 056](PLAN_MAESTRO_CICLO4_PARTE_056.md) | C4-002 / TASK-153: cuenta activa del destinatario en apertura y confirmación de recepción |
+| [Parte 057](PLAN_MAESTRO_CICLO4_PARTE_057.md) | C4-002 / TASK-153: recuperación autorizada de correos cancelados por políticas temporales |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
