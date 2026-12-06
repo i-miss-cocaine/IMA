@@ -9471,10 +9471,11 @@ function getInternalConversations(payload) {
 }
 
 function getInternalMessages(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED", data: [] };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
 
   const conversacionId = String(request.conversacionId || "").trim();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -11016,11 +11017,11 @@ function createUserNotification(payload) {
 }
 
 function getAdministrativeRequests(payload) {
-  const request = payload || {};
-  let callerRole = "";
-  try { callerRole = String(getUserVerifiedRole(request) || "").trim(); } catch (_) {}
-  const actorId = String(request._verifiedUserId || "").trim();
-  if (!actorId || !callerRole || callerRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  const request = auth.request;
+  const callerRole = auth.role;
+  const actorId = auth.userId;
 
   const normalizedRole = callerRole.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const selfServiceRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "TUTOR", "RESPONSABLE"];
@@ -15031,6 +15032,15 @@ function getInstitutionalCalendarEvents(payload) {
 
 // [B-001] [pendientes2.md] - Service backend endpoint (getPendingReminders) con bloqueo LockService para despacho idempotente de recordatorios.
 function getPendingReminders(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "getPendingReminders");
+  if (!auth.authorized) return { status: "error", code: auth.code, recordatoriosPendientes: [] };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const requestedUserId = String(request.userId || "").trim();
+  if (requestedUserId && requestedUserId !== actorId) {
+    return { status: "error", code: "REMINDER_OWNER_MISMATCH", recordatoriosPendientes: [] };
+  }
+  const userId = actorId;
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -15038,8 +15048,7 @@ function getPendingReminders(payload) {
     return { status: "error", message: "Servidor ocupado procesando recordatorios. Intente nuevamente." };
   }
   try {
-    const { userId } = payload || {};
-    if (!userId) throw new Error("userId requerido.");
+    if (!userId) throw new Error("VERIFIED_IDENTITY_REQUIRED");
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const notifs = getOrCreateSheet(ss, "BandejaNotificaciones").getDataRange().getValues().slice(1);
