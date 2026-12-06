@@ -70,6 +70,21 @@ Commits funcionales adicionales:
 - `c152583d88258f9912546507da8d5f4fb95d16ac` — notificaciones, membresías y SACE.
 - `083bf227225ade263b795accbd7b9c4e9f9d362b`, `3f03c469448df65d6cfb09e3f94b14ba89a219f9` — justificantes de ausencia y filtro de hijo seleccionado.
 
+## Extensión D — handlers administrativos y auditoría institucional
+Se reforzó `validateRolePermission` con `requireInstitutionWideActionPermission_` para acciones administrativas globales. Los handlers sensibles reconstruyen además identidad mediante `getVerifiedUserActionContext_`:
+- Privacidad: `getPrivacyRightsRequests` conserva la lectura propia; el estado de solicitudes solo puede actualizarse con permiso y ámbito institucional de Administración/Dirección.
+- Auditoría de entidad: `getEntityAuditHistory` permite a cualquier usuario consultar su propio ID; consultar otras entidades exige rol permitido, permiso dinámico y ámbito institucional. Se corrigió una regresión para no bloquear la consulta propia.
+- Integraciones: lectura/configuración de proveedores exige permiso específico, rol autorizado y scope institucional.
+- Logs: lectura y purga de logs estructurados requieren contexto firmado y permiso institucional; purga permanece restringida a Administrador.
+- Reglas de automatización y delegaciones: lectura/configuración/revocación usan contexto firmado y autorización de acción.
+- `getInternalRoleAssignments` sigue siendo helper interno consumido por `getUserRoleMemberships`; no se le añadió un gate que rompa el consumo interno. La ruta directa está protegida por la matriz de acciones globales.
+
+Commits funcionales adicionales:
+- `b951a624994d181d7b5c9461ea756736be00402f` — permisos explícitos y scope institucional para acciones administrativas globales.
+- `0ed43a3ab34a5a8c8099c8f7b568911429c1df21` — contexto firmado para lectores de auditoría restantes.
+- `2c6e6f3af33d78aa28a025e6afc4e4ea7d44ad6a` — handlers globales de privacidad, entidad, proveedores, automatización y purga.
+- `2c3651e40e5e2eec599403e2af82d329580ae6a8` — conservar acceso propio a la auditoría de entidad.
+
 ## Verificación y límites
 - Revisión manual de los diffs, de los consumidores de `getDepartmentScopedUserIds_` y de las matrices/validadores de permiso: realizada; no equivale a PASS funcional.
 - **BLOCKED:** pruebas beta con sesiones firmadas, UID duplicados, ownership cruzado, cuentas inactivas y emails/solicitudes duplicadas no disponibles en esta sesión.
