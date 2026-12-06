@@ -21,6 +21,7 @@ Archivo: `backend/user-service/Code.gs`.
 - `getInstitutionalFormSnapshot_` exige tenant y filtra formulario/version por InstitutionID; filas legacy sin tenant quedan ocultas.
 - `getInstitutionalForms` revalida sesión bajo lock, migra header y filtra por tenant; roles públicos solo ven formularios publicados de su institución.
 - `saveInstitutionalForm` limita coincidencias al tenant y persiste InstitutionID en formulario y snapshot.
+- `submitInstitutionalFormRequest` revalida submitter/tenant/form snapshot bajo lock, persiste InstitutionID y limita la recuperación de borradores/solicitudes al tenant.
 - `ensurePhysicalRequestMetadataSchema_` agrega InstitutionID; `registerPhysicalFormReception` prepara esquema bajo lock, filtra replay/request por tenant y persiste InstitutionID.
 
 ## Mapa requisito → hallazgo → cambio → evidencia

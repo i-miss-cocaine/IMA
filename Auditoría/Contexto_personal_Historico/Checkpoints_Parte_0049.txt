@@ -1,0 +1,51 @@
+# Checkpoint C4-002-P41 — IMA-ITER-20261206-037
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD funcional de entrada:** `5ef11a68470217c1d223a3e00f345a5b3f6049e0`  
+**Commits reconciliados:**  
+- `737ec0ae4766ea78da89584ebc2db279a0ba2fe3` — checkpoint P40.
+- `ce1ed82fe34442b94775b03b32e646be79da984d` — aislamiento tenant de formularios y recepción física.
+- `695e4188ee887b32ad8eb9582aa29c156a4ddfdc` — fila objetivo y rollback de recepción ligados al tenant.
+- `e62b60416d9475883cdb6daeb168209be7b08cae` — tenant en solicitudes online y resolución del submitter.
+**HEAD antes de registrar P41:** `e62b60416d9475883cdb6daeb168209be7b08cae`  
+**Rama base verificada:** `44d9891132332e692dbe2ba8602b41f50a508a59`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Aislar el catálogo de formularios, sus snapshots versionados y las solicitudes de recepción online/física mediante el tenant institucional configurado.
+
+## 2. Implementación
+- `FormulariosInstitucionales` y `FormulariosInstitucionalesVersiones` incorporan `InstitutionID`.
+- `saveInstitutionalForm` limita búsquedas por FormID/código al tenant y persiste InstitutionID.
+- `appendInstitutionalFormVersion_` deduplica por FormID + Version + InstitutionID y persiste el tenant.
+- `getInstitutionalFormSnapshot_` exige tenant y filtra formulario/version; filas legacy sin tenant quedan fuera.
+- `getInstitutionalForms` revalida sesión bajo lock, migra header y filtra por tenant.
+- `submitInstitutionalFormRequest` valida submitter/expediente, revalida tenant y snapshot del formulario bajo lock, y persiste InstitutionID en la solicitud.
+- `findDraftSubmissionById_` y la detección de corrección filtran por InstitutionID.
+- `SolicitudesTramites` agrega InstitutionID para recepciones físicas; idempotency replay, búsqueda de solicitud, selección de fila objetivo y rollback quedan ligados al tenant.
+- `registerPhysicalFormReception` vuelve a validar institución y expediente bajo lock.
+
+## 3. Revisión técnica
+- Multi-tenant: no se devuelve ni modifica formulario/version/solicitud de otra institución.
+- Concurrencia: migraciones de schema y escrituras usan lock; la fila objetivo y rollback verifican solicitud + tenant.
+- Integridad: hash de definición de versión se conserva; el tenant es metadato de partición separado del hash de contenido.
+- Compatibilidad: columnas base existentes se conservan; InstitutionID se agrega al final.
+- Legacy: filas sin tenant no se reasignan automáticamente ni se muestran; requieren migración explícita o recreación controlada.
+
+## 4. Verificación y límites
+- PASS estático: diff, filtros tenant, índices de mapas, idempotency, target row y rollback.
+- PASS sintáctico: compilación/parsing V8 del archivo `backend/user-service/Code.gs` sin ejecutar el código.
+- BLOCKED: beta manual con dos instituciones, mismo FormID/Version, replay cruzado, migración legacy, cambios concurrentes y rollback de adjuntos.
+- NOT RUN: Node.js CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- TASK-153 permanece EN EJECUCIÓN.
+
+## 5. Archivos y Plan
+- Código: `backend/user-service/Code.gs`.
+- Plan: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_080.md`.
+- Índice: `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`.
+
+## 6. Siguiente tarea elegible
+Auditar firmas digitales, adjuntos, evidencias y demás lectores/escritores de auditoría que requieran tenant y ownership. TASK-153 permanece EN EJECUCIÓN.
