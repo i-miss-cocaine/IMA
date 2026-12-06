@@ -2352,6 +2352,7 @@ function validateRolePermission(action, payload) {
   }
 
   const globalRoleActions = {
+    getInternalRoleAssignments: [],
     getEntityAuditHistory: ["Administrador", "Secretaría", "Secretaria", "Director"],
     updatePrivacyRightsRequestStatus: ["Administrador", "Director"],
     getProviderIntegrations: ["Administrador", "Director", "Subdirector"],
