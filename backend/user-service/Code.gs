@@ -9599,7 +9599,7 @@ function registerDepartmentalDocumentDelivery(payload) {
   return { status: "success", deliveryId: dispatched.deliveryId, estadoDespacho: dispatched.estadoDespacho, estadoAcuse: dispatched.estadoAcuse, fechaExpiracionEnlace: row[map.FechaExpiracionEnlace] };
 }
 
-function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender) {
+function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, preflightSnapshot) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (_) { return { status: "error", code: "LOCK_TIMEOUT" }; }
   try {
@@ -9618,8 +9618,17 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender) {
       category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
     });
     if (!permission.authorized) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", permissionSource: permission.decision.source };
-    var snapshotCheck = validateDepartmentalDocumentDeliverySnapshot_(ss, "ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || ""));
+    var snapshotCheck = validateDepartmentalDocumentDeliverySnapshot_(ss, "ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || ""), {skipDriveVerification:true});
     if (snapshotCheck.status !== "success") return snapshotCheck;
+    if (!preflightSnapshot || preflightSnapshot.status !== "success" || !snapshotCheck.snapshot ||
+        preflightSnapshot.snapshot.documentId !== snapshotCheck.snapshot.documentId ||
+        preflightSnapshot.snapshot.solicitudId !== snapshotCheck.snapshot.solicitudId ||
+        preflightSnapshot.snapshot.driveFileId !== snapshotCheck.snapshot.driveFileId ||
+        preflightSnapshot.snapshot.sha256 !== snapshotCheck.snapshot.sha256 ||
+        preflightSnapshot.snapshot.version !== snapshotCheck.snapshot.version ||
+        preflightSnapshot.snapshot.recipientUserId !== snapshotCheck.snapshot.recipientUserId) {
+      return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED"};
+    }
     var recipient = snapshotCheck.recipient;
     if (!recipient || recipient.emailConsent !== true) return { status: "error", code: "EMAIL_CONSENT_REQUIRED" };
     if (!String(recipient.email || "").trim()) return { status: "error", code: "DELIVERY_RECIPIENT_EMAIL_REQUIRED" };
@@ -9658,11 +9667,11 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender) {
       return { status: "success", idempotent: true, retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
     }
     if (queueState.indexOf("Cancelado_") !== 0) return { status: "error", code: "DOCUMENT_EMAIL_RETRY_STATE_NOT_RECOVERABLE" };
-    var header = queue.getRange(1, 1, 1, Math.max(13, queue.getLastColumn())).getValues()[0];
-    if (!String(header[12] || "").trim()) queue.getRange(1, 13).setValue("FechaUltimoIntentoCorreo");
+    ensureNotificationRetrySchema_(queue);
     queue.getRange(queued.rowNumber, 11).setValue("Pendiente_Reintento");
     queue.getRange(queued.rowNumber, 12).setValue(recipient.email);
     queue.getRange(queued.rowNumber, 13).setValue(new Date());
+    queue.getRange(queued.rowNumber, 14).setValue("");
     row[map.EstadoCorreo] = "PENDIENTE_REINTENTO";
     row[map.UltimoError] = "";
     appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_REARMED", lockedSender.actorId, lockedSender.role, {
@@ -9691,13 +9700,17 @@ function retryDepartmentalDocumentDelivery(payload) {
     if (!emailRequested || String(row[map.EstadoCorreo] || "") === "ENVIADO") {
       return { status: "success", idempotent: true, deliveryId: String(row[map.EntregaID]), estadoDespacho: String(row[map.EstadoDespacho]), estadoCorreo: String(row[map.EstadoCorreo] || "") };
     }
-    return rearmDepartmentalDocumentEmailRetry_(ss, String(row[map.EntregaID] || ""), p, sender);
+    var emailRetrySnapshot = validateDepartmentalDocumentDeliverySnapshot_(ss,"ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || ""));
+    if (emailRetrySnapshot.status !== "success") return emailRetrySnapshot;
+    if (!emailRetrySnapshot.recipient || emailRetrySnapshot.recipient.emailConsent !== true) return {status:"error",code:"EMAIL_CONSENT_REQUIRED"};
+    if (!String(emailRetrySnapshot.recipient.email || "").trim()) return {status:"error",code:"DELIVERY_RECIPIENT_EMAIL_REQUIRED"};
+    return rearmDepartmentalDocumentEmailRetry_(ss, String(row[map.EntregaID] || ""), p, sender, emailRetrySnapshot);
   }
   if (["PENDIENTE_DESPACHO","PENDIENTE_REINTENTO"].indexOf(String(row[map.EstadoDespacho])) === -1) return { status: "error", code: "DELIVERY_STATE_NOT_RETRYABLE" };
   if (String(row[map.EstadoEnlace]) !== "ACTIVO") return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE" };
   var retryExpiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
   if (retryExpiry && (!isFinite(retryExpiry.getTime()) || retryExpiry.getTime() <= Date.now())) return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
-  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
+  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID], options && options.skipDriveVerification === true ? {skipDriveVerification:true} : undefined);
   if (snapshot.status !== "success") return snapshot;
   var retryPermission = assertUserDocumentOperationPermission_(p,"SHARE",{
     legacyAction:"retryDepartmentalDocumentDelivery",spreadsheet:ss,documentId:String(row[map.DocumentoID]||"*"),
@@ -11053,7 +11066,7 @@ function retryFailedEventsQueue(payload) {
 }
 
 // [F10-Task12] [P1] - Optimizar las notificaciones y las comunicaciones escolares
-function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey) {
+function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey, options) {
   var prefix = "ENTREGA_DOCUMENTAL:", key = String(deduplicationKey || "");
   if (key.indexOf(prefix) !== 0) return { status: "success", documentDelivery: false };
   var deliveryId = key.slice(prefix.length);
@@ -11089,8 +11102,17 @@ function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey) {
   return { status: "success", documentDelivery: true, deliveryId: deliveryId, recipient: recipient, snapshot: snapshot };
 }
 
-function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail) {
-  var validation = validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey);
+function ensureNotificationRetrySchema_(sheet) {
+  if (!sheet) throw new Error("NOTIFICATION_QUEUE_NOT_FOUND");
+  var width = Math.max(14, Number(sheet.getLastColumn() || 0));
+  var headers = sheet.getRange(1,1,1,width).getValues()[0];
+  if (!String(headers[12] || "").trim()) sheet.getRange(1,13).setValue("FechaUltimoIntentoCorreo");
+  if (!String(headers[13] || "").trim()) sheet.getRange(1,14).setValue("TokenReservaCorreo");
+  return { lastAttemptColumn:13, reservationTokenColumn:14 };
+}
+
+function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEmail, options) {
+  var validation = validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey, options);
   if (validation.status !== "success") return validation;
   if (!validation.documentDelivery) return { status: "success", documentDelivery: false };
   var recipient = validation.recipient;
