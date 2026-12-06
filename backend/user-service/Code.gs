@@ -9184,8 +9184,10 @@ function getDocumentDeliveryReceiptMode_(ss, institutionId) {
 }
 
 function getMyDocumentDeliveries(payload) {
-  var actorRole = getUserVerifiedRole(payload), actorId = String(payload && payload._verifiedUserId || "").trim();
-  if (!actorId || !actorRole || actorRole === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var auth = getVerifiedUserActionContext_(payload, "getMyDocumentDeliveries");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  var request = auth.request;
+  var actorRole = auth.role, actorId = auth.userId;
   var institutionId = String(getIdentityInstitutionId_() || "").trim();
   if (!institutionId) return { status: "error", code: "IDENTITY_CONFIGURATION_REQUIRED" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), read = getDocumentDeliverySheetForRead_(ss);
@@ -9358,10 +9360,11 @@ function revokeDepartmentalDocumentDeliveryLink(payload) {
 }
 
 function getDepartmentalWorkInbox(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getVerifiedUserActionContext_(payload, "getDepartmentalWorkInbox");
+  if (!auth.authorized) return { status: "error", code: auth.code, solicitudes: [] };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("SolicitudesTramites");
   if (!sheet) return { status: "success", solicitudes: [] };
@@ -10868,10 +10871,9 @@ function getAdmissionNotificationLogs(payload) {
 }
 
 function getNotificationPreferences(payload) {
-  var p = payload || {};
-  var role = String(getUserVerifiedRole(p) || "").trim();
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  var auth = getVerifiedUserActionContext_(payload, "getNotificationPreferences");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var actorId = auth.userId;
   return {
     status: "success", userId: actorId,
     preferences: {
@@ -13446,10 +13448,11 @@ function submitInstitutionalFormRequest(payload) {
 
 
 function getAppointmentBookings(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getVerifiedUserActionContext_(payload, "getAppointmentBookings");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName("CitasReuniones");
   if (!sheet) return { status: "success", data: [] };
@@ -14178,15 +14181,11 @@ function submitAnnouncementReceiptConfirmation(payload) {
 
 
 function getAnnouncementReadReport(payload) {
-  var p = payload || {};
-  var role = "NO_ACCESS";
-  try { role = getUserVerifiedRole(p) || "NO_ACCESS"; } catch (ignore) {}
-  var actorId = String(p._verifiedUserId || "").trim();
-  if (!actorId || role === "NO_ACCESS") return { status:"error", code:"VERIFIED_IDENTITY_REQUIRED" };
-  if (typeof validateRolePermission === "function") {
-    var permission = validateRolePermission("getAnnouncementReadReport", p);
-    if (!permission || permission.authorized !== true) return { status:"error", code:"AUTH_PERMISSION_DENIED" };
-  }
+  var auth = getVerifiedUserActionContext_(payload, "getAnnouncementReadReport");
+  if (!auth.authorized) return { status:"error", code:auth.code };
+  var p = auth.request;
+  var role = auth.role;
+  var actorId = auth.userId;
   var scope;
   try { scope = getInstitutionalDepartmentScope_(p, role); }
   catch (ignore) { scope = null; }
@@ -14397,8 +14396,8 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
 function submitAuthorizationRequest(payload) {
   const p = payload || {};
   try {
-    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
-    const callerId = String(p._verifiedUserId || "").trim();
+    const verifiedRole = auth.role;
+    const callerId = auth.userId;
     const allowedRoles = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor", "Consejeros"];
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || allowedRoles.indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
@@ -14487,7 +14486,9 @@ function submitAuthorizationRequest(payload) {
 
 
 function getAuthorizationRequests(payload) {
-  const p = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "getAuthorizationRequests");
+  if (!auth.authorized) return { status: "error", code: auth.code, solicitudes: [], totalSolicitudes: 0 };
+  const p = auth.request;
   const lock = LockService.getScriptLock();
   let acquired = false;
   try {
@@ -18730,10 +18731,11 @@ function dispatchScheduleChangeNotifications(payload) {
 }
 
 function getScheduleChangeNotificationLogs(payload) {
-  const request = payload || {};
-  const actorId = String(request._verifiedUserId || "").trim();
-  const role = String(request._verifiedRole || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  const auth = getVerifiedUserActionContext_(payload, "getScheduleChangeNotificationLogs");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  const actorId = auth.userId;
+  const role = auth.role;
 
   let scope = null;
   try { scope = getInstitutionalDepartmentScope_(request, role); } catch (_) {}
@@ -19541,11 +19543,10 @@ function getDepartmentReferencePolicy_(institutionId) {
 }
 
 function getDepartmentReferencePolicy(payload) {
-  var role = getUserVerifiedRole(payload);
-  var actorId = String((payload && payload._verifiedUserId) || "").trim();
-  if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
-  if (getDynamicPermissionsForRole(role, "getDepartmentReferencePolicy") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
-  var context = getUserContextScope(payload);
+  var auth = getVerifiedUserActionContext_(payload, "getDepartmentReferencePolicy");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  var request = auth.request;
+  var context = getUserContextScope(request);
   if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
   var result = getDepartmentReferencePolicy_(context.institutionId);
   if (result.status !== "success") return result;
