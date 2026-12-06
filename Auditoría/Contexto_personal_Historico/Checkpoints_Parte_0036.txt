@@ -1,0 +1,44 @@
+# Checkpoint C4-002-P28 — IMA-ITER-20261206-022
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `d6f28d7b627cfc8edca46f2194d054ab83d99327`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Consolidar la validación de contexto firmado, permiso específico y ámbito institucional en lectores y mutadores administrativos globales de USER.
+
+## 2. Hallazgos e implementación
+- `validateRolePermission` aplica `requireInstitutionWideActionPermission_` para acciones administrativas globales, verificando permiso dinámico y ámbito institucional.
+- `getEntityAuditHistory` permite a cualquier usuario consultar su propio ID; consultar entidades ajenas exige rol permitido, permiso y ámbito institucional. Se agregó excepción explícita para no bloquear el historial propio.
+- `getPrivacyRightsRequests` conserva el acceso propio; el cambio de estado requiere permiso institucional de Administración/Dirección.
+- Integraciones de proveedores (lectura/configuración), logs estructurados (lectura/purga), reglas de automatización y delegaciones usan contexto firmado y autorización específica.
+- Lectores globales de auditoría, notificaciones, adscripciones, admisión, procedimientos y seguridad utilizan `getVerifiedUserActionContext_` o `getSignedUserRequestContext_`.
+- `getInternalRoleAssignments` se mantiene como helper compartido por `getUserRoleMemberships`; no se añadió un gate que rompa el consumo interno. La ruta directa queda cubierta por la matriz de acciones globales.
+- Los listados estudiantiles continúan usando `studentUserIds`, estado de cuenta activo y UID único.
+
+## 3. Requisitos → cambio → evidencia
+- Permisos globales explícitos y scope → `b951a624994d181d7b5c9461ea756736be00402f`.
+- Contexto firmado para lectores globales → `ae85186ab6f8b91e1cc1b68622a549f1bd089df2`, `4345bbd38aa9bfbb2d0e886a2f0767fb05d8b255`, `c152583d88258f9912546507da8d5f4fb95d16ac`, `0ed43a3ab34a5a8c8099c8f7b568911429c1df21`.
+- Validación de justificantes de ausencia y filtro de hijo → `083bf227225ade263b795accbd7b9c4e9f9d362b`, `3f03c469448df65d6cfb09e3f94b14ba89a219f9`.
+- Handlers administrativos globales → `2c6e6f3af33d78aa28a025e6afc4e4ea7d44ad6a`.
+- Historial de entidad propio → `2c3651e40e5e2eec599403e2af82d329580ae6a8`.
+- Plan Maestro parte 070 ampliada e indexada.
+
+## 4. Verificación y límites
+- Revisión manual de diffs y rutas de autorización: realizada; no se registra como PASS funcional.
+- BLOCKED: pruebas manuales beta con roles de solo lectura propia, roles institucionales y permisos denegados no disponibles.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- Pendiente comprobar con matriz real que cada rol tenga la asignación específica esperada y que el dashboard no dependa accidentalmente de permisos de subacciones no asignados.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_070.md`.
+- Registro de extensión signed context: `dc91b852cf5a7cc818087d68a7fe29af5a6d54d7`.
+- Extensión administrativa: `d6f28d7b627cfc8edca46f2194d054ab83d99327`.
+- Checkpoints P26 y P27 previos conservados en el índice.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 continúa EN EJECUCIÓN. Criterios 3 y 6 requieren todavía validación manual beta y cotejo final de rutas/roles. Siguiente acción: revisar la matriz real de permisos de acciones globales y sus consumidores internos, sin relajar los guards ni ejecutar suites automatizadas. No cerrar TASK-153.
