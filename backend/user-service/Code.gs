@@ -7094,6 +7094,10 @@ function mergeGuestData(payload) {
   if (!initialAccess || initialAccess.status !== "success") {
     return { status: "error", code: initialAccess && initialAccess.code || "RESOURCE_NOT_FOUND" };
   }
+  var initialInstitutionId = String(initialAccess.institutionId || "").trim();
+  if (!initialInstitutionId || initialInstitutionId !== String(getIdentityInstitutionId_() || "").trim()) {
+    return { status:"error", code:"INSTITUTION_SCOPE_DENIED" };
+  }
 
   var processed = 0;
   for (var i = 0; i < p.history.length; i++) {
@@ -7130,7 +7134,9 @@ function mergeGuestData(payload) {
         });
         if (users.length !== 1) return { status: "error", code: "RESOURCE_NOT_FOUND", processed: processed };
         var institutionId = String(access.institutionId || "").trim();
-        if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) {
+        if (!institutionId || institutionId !== initialInstitutionId ||
+            institutionId !== String(getIdentityInstitutionId_() || "").trim() ||
+            String(access.studentUserId || "").trim() !== actorId) {
           return { status:"error", code:"INSTITUTION_SCOPE_DENIED", processed:processed };
         }
         var analyticsSheet = getOrCreateSheet(access.spreadsheet, "QuizProAnalytics");

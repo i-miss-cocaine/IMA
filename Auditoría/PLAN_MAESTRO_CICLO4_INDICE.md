@@ -81,6 +81,7 @@
 | [Parte 073](PLAN_MAESTRO_CICLO4_PARTE_073.md) | C4-002 / TASK-153: aislamiento multiinstitucional de comunicados y confirmaciones |
 | [Parte 074](PLAN_MAESTRO_CICLO4_PARTE_074.md) | C4-002 / TASK-153: bloqueo de sobrescritura de cuentas desde registro público |
 | [Parte 075](PLAN_MAESTRO_CICLO4_PARTE_075.md) | C4-002 / TASK-153: identidad firmada y scope multiinstitucional en configuración legacy |
+| [Parte 076](PLAN_MAESTRO_CICLO4_PARTE_076.md) | C4-002 / TASK-153: aislamiento institucional de analytics QuizPro |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
