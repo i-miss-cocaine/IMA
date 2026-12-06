@@ -252,8 +252,8 @@ test("USER doPost registra conformidad sobre documento laboral propio con una id
   assert.equal(h.state.identityCalls, 3, "identity is revalidated before Drive and before final write");
   assert.equal(h.state.permissionCalls, 3, "permission is revalidated in both lock phases");
   assert.equal(h.state.ownershipCalls, 2);
-  assert.equal(h.state.driveReads, 1);
-  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.driveReads, 2, "two byte checks remain outside ScriptLock");
+  assert.equal(h.state.blobReads, 2);
   assert.equal(h.state.lockAttempts, 2);
   assert.equal(h.state.lockReleases, 2);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 2);
@@ -276,8 +276,8 @@ test("USER firma no registra si la identidad cambia durante la verificación Dri
   const result = call(h, "registerDocumentSignature", { documentoId: "DOC-LAB-1", solicitudId: "EMP:EXP-LAB-1" });
   assert.equal(result.status, "error");
   assert.match(String(result.message || result.code || ""), /VERIFIED_IDENTITY_REQUIRED/);
-  assert.equal(h.state.driveReads, 1);
-  assert.equal(h.state.blobReads, 1);
+  assert.equal(h.state.driveReads, 2);
+  assert.equal(h.state.blobReads, 2);
   assert.equal(h.state.lockReleases, 2);
   assert.equal(h.sheets.FirmasConformidades.rows().length, 1);
 });
