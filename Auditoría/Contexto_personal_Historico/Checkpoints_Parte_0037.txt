@@ -1,0 +1,42 @@
+# Checkpoint C4-002-P29 — IMA-ITER-20261206-023
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `d6f28d7b627cfc8edca46f2194d054ab83d99327`  
+**Commit funcional:** `78275b724ff682c9960da2c1b1df44aad87d3b78`  
+**HEAD documental antes del checkpoint:** `dd6cf26f6e8a23cc065d688833c513c588e2b50a`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Evitar que el esquema legacy de asignaciones de ámbitos RBAC exponga registros no atribuibles a una institución.
+
+## 2. Hallazgo e implementación
+- `getInternalRoleAssignments` aceptaba el esquema legacy sin `InstitutionID` y podía devolver asignaciones globales sin filtro de usuario.
+- En esquema legacy ahora se exige `userId` objetivo; un listado global falla con `LEGACY_ROLE_SCOPE_TARGET_REQUIRED`.
+- Se requiere identidad institucional configurada y la hoja `MembresiasRolesRBAC`.
+- Se rechaza si el usuario tiene membresías en otra institución.
+- Se exige exactamente una membresía activa y única en la institución actual; si se filtra por roleId, debe existir exactamente una membresía para ese rol.
+- Esquemas membership/current siguen filtrando por InstitutionID y unicidad de MembershipID como antes.
+- El helper conserva su uso interno por `getUserContextScope`; no se rompe el flujo de selección de membresía.
+
+## 3. Requisitos → cambio → evidencia
+- No listar asignaciones legacy de todos los tenants → target user obligatorio → `78275b724ff682c9960da2c1b1df44aad87d3b78`.
+- No resolver usuario con membresías cruzadas → verificación de membresías externas → mismo commit.
+- No resolver membresía ambigua → cardinalidad exacta por institución/roleId → mismo commit.
+- Parte 070 ampliada con la evidencia del cambio.
+
+## 4. Verificación y límites
+- Revisión manual del diff y del consumidor interno `getUserContextScope`: realizada; no es PASS funcional.
+- BLOCKED: prueba manual con hoja RBAC legacy y usuarios con una, varias y múltiples instituciones no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_070.md`.
+- Commit funcional: `78275b724ff682c9960da2c1b1df44aad87d3b78`.
+- Registro Plan Maestro: `dd6cf26f6e8a23cc065d688833c513c588e2b50a`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN. Pendientes: validación beta de RBAC legacy, matriz real de permisos y cotejo final de los restantes lectores/routers. No cerrar TASK-153.
