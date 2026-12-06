@@ -11520,16 +11520,26 @@ const USER_ABSENCE_REQUEST_EXTRA_HEADERS_ = ["JustificacionID","FechaAfectada","
 
 
 function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) {
-  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "submitInstitutionalFormRequest");
+  if (!auth.authorized) return { status:"error", code:auth.code || "VERIFIED_IDENTITY_REQUIRED" };
+  var p = auth.request, institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var solicitudId = String(p.solicitudId || "").trim();
   var inputs = Array.isArray(p.adjuntos) ? p.adjuntos : [];
+  if (!institutionId) return { status:"error", code:"IDENTITY_CONFIGURATION_REQUIRED" };
   if (!solicitudId || !inputs.length) return { status: "error", code: "EVIDENCE_CORRECTION_PAYLOAD_INVALID" };
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = getOrCreateSheet(ss, "SolicitudesTramites");
-  var map = ensureRequestAttachmentIntegritySchema_(sheet);
+  var schemaLock = LockService.getScriptLock(), schemaLocked = false, map;
+  try {
+    schemaLock.waitLock(10000); schemaLocked = true;
+    ensureRequestAttachmentIntegritySchema_(sheet);
+    map = ensurePhysicalRequestMetadataSchema_(sheet);
+  } finally { if (schemaLocked) schemaLock.releaseLock(); }
   function findRequest(rows) {
     var matches = [];
     for (var i = 1; i < rows.length; i++) {
-      if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId) matches.push({ index: i, row: rows[i] });
+      if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
+          String(rows[i][map.InstitutionID] || "").trim() === institutionId) matches.push({ index: i, row: rows[i] });
     }
     if (matches.length !== 1) throw new Error(matches.length ? "REQUEST_ID_AMBIGUOUS" : "RESOURCE_NOT_FOUND");
     return matches[0];
@@ -11542,7 +11552,7 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     if (expectedType && String(item.row[map.TipoTramite] || "").trim() !== expectedType) throw new Error("REQUEST_TYPE_MISMATCH");
     if (p.tipoTramite && String(item.row[map.TipoTramite] || "").trim() !== String(p.tipoTramite).trim()) throw new Error("REQUEST_TYPE_MISMATCH");
     var submitter = resolveVerifiedRequestSubmitter_(p, String(item.row[map.EstudianteID] || "").trim(), false, permissionKey);
-    if (String(item.row[map.UserId] || "").trim() !== submitter.userId) throw new Error("REQUEST_OWNER_MISMATCH");
+    if (String(item.row[map.UserId] || "").trim() !== submitter.userId || submitter.institutionId !== institutionId) throw new Error("REQUEST_OWNER_MISMATCH");
     return submitter;
   }
   try { validateRequest(findRequest(sheet.getDataRange().getValues())); }
@@ -11574,8 +11584,14 @@ function submitRequestEvidenceCorrection_(payload, permissionKey, expectedType) 
     return { status: "error", code: "EVIDENCE_CORRECTION_LOCK_TIMEOUT", retryable: true };
   }
   try {
+    var authAfter = getVerifiedUserActionContext_(p, "submitInstitutionalFormRequest");
+    if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role ||
+        String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
     var currentSheet = getOrCreateSheet(ss, "SolicitudesTramites");
-    var currentMap = ensureRequestAttachmentIntegritySchema_(currentSheet);
+    ensureRequestAttachmentIntegritySchema_(currentSheet);
+    var currentMap = ensurePhysicalRequestMetadataSchema_(currentSheet);
+    map = currentMap;
     var currentRequest = findRequest(currentSheet.getDataRange().getValues());
     var lockedSubmitter = validateRequest(currentRequest);
     var correctionPermission = assertUserDocumentOperationPermission_(p,"UPLOAD",{
@@ -22726,8 +22742,10 @@ function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
   var role = String(getUserVerifiedRole(p) || "").trim();
   var normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
   var solicitudId = String(requestRow[map.SolicitudID] || "").trim();
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
   if (!actorId || !role || role === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
-  var selfRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "TUTOR", "RESPONSABLE"];
+  if (!institutionId || map.InstitutionID === undefined || String(requestRow[map.InstitutionID] || "").trim() !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var selfRoles = ["ESTUDIANTE", "ALUMNO", "PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"];
   if (mode === "REVIEW" || (mode === "READ" && selfRoles.indexOf(normalizedRole) === -1)) {
     if (selfRoles.indexOf(normalizedRole) !== -1) throw new Error("AUTH_PERMISSION_DENIED");
     var scope = resolveAdministrativeRequestScope_(p, ss, solicitudId, requestRow, mode === "READ" ? "READ" : "UPDATE");
@@ -22746,7 +22764,8 @@ function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
   var submitter = resolveVerifiedRequestSubmitter_(p, studentId, true, "permisoDocumental");
   if (String(requestRow[map.UserId] || "").trim() !== submitter.userId ||
       String(requestRow[map.EstudianteID] || "").trim() !== submitter.estudianteId) throw new Error("RESOURCE_NOT_FOUND");
-  var relationship = ["PADRE", "TUTOR", "RESPONSABLE"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "SELF";
+  if (submitter.institutionId !== institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var relationship = ["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR", "PADRETUTOR"].indexOf(normalizedRole) !== -1 ? "GUARDIAN" : "SELF";
   var selfPermission = assertUserDocumentOperationPermission_(p, mode === "READ" ? "READ_METADATA" : "UPLOAD", {
     legacyAction: mode === "READ" ? "getFormCorrectionContext" : "submitFormCorrectionRevision",
     spreadsheet: ss, documentId: solicitudId, category: String(requestRow[map.TipoTramite] || "TRAMITE"),
@@ -22756,10 +22775,13 @@ function validateSubsanacionPermissions(payload, ss, requestRow, map, mode) {
   return { actorId: actorId, role: role, submitter: submitter, accessType: relationship };
 }
 
-function findFormCorrectionRequest_(sheet, map, solicitudId) {
+function findFormCorrectionRequest_(sheet, map, solicitudId, institutionId) {
+  institutionId = String(institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || map.InstitutionID === undefined) throw new Error("REQUEST_TENANT_SCHEMA_REQUIRED");
   var rows = sheet.getDataRange().getValues(), matches = [];
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId) matches.push({ row: rows[i], index: i });
+    if (String(rows[i][map.SolicitudID] || "").trim() === solicitudId &&
+        String(rows[i][map.InstitutionID] || "").trim() === institutionId) matches.push({ row: rows[i], index: i });
   }
   if (matches.length !== 1) throw new Error(matches.length > 1 ? "SOLICITUD_AMBIGUA" : "SOLICITUD_NOT_FOUND");
   return matches[0];
@@ -22923,12 +22945,21 @@ function requestFormCorrectionStep(payload) {
 }
 
 function submitFormCorrectionRevision(payload) {
-  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  var auth = getVerifiedUserActionContext_(payload, "submitInstitutionalFormRequest");
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var p = auth.request, institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var solicitudId = String(p.solicitudId || "").trim();
   var idempotencyKey = String(p.idempotencyKey || "").trim();
+  if (!institutionId) throw new Error("IDENTITY_CONFIGURATION_REQUIRED");
   if (!solicitudId || !idempotencyKey || idempotencyKey.length > 180) throw new Error("CORRECTION_SUBMISSION_IDENTITY_REQUIRED");
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID), requestSheet = ss.getSheetByName("SolicitudesTramites");
   if (!requestSheet) throw new Error("SOLICITUD_NOT_FOUND");
-  var map = ensurePhysicalRequestMetadataSchema_(requestSheet), preflight = findFormCorrectionRequest_(requestSheet, map, solicitudId);
+  var schemaLock = LockService.getScriptLock(), schemaLocked = false, map, preflight;
+  try {
+    schemaLock.waitLock(10000); schemaLocked = true;
+    map = ensurePhysicalRequestMetadataSchema_(requestSheet);
+    preflight = findFormCorrectionRequest_(requestSheet, map, solicitudId, institutionId);
+  } finally { if (schemaLocked) schemaLock.releaseLock(); }
   var preflightAccess = validateSubsanacionPermissions(p, ss, preflight.row, map, "SUBMIT");
   var preflightSnapshot = getFormCorrectionSnapshot_(preflight.row, map);
   var definitionIndex = buildFormCorrectionDefinitionIndex_(preflight.row[map.DefinicionFormularioJSON], preflight.row[map.RequisitosDocumentalesJSON]);
@@ -22971,7 +23002,11 @@ function submitFormCorrectionRevision(payload) {
     throw new Error("FORM_CORRECTION_LOCKED");
   }
   try {
-    var lockedMap = ensurePhysicalRequestMetadataSchema_(requestSheet), locked = findFormCorrectionRequest_(requestSheet, lockedMap, solicitudId);
+    var authAfter = getVerifiedUserActionContext_(p, "submitInstitutionalFormRequest");
+    if (!authAfter.authorized || authAfter.userId !== auth.userId || authAfter.role !== auth.role ||
+        String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
+    var lockedMap = ensurePhysicalRequestMetadataSchema_(requestSheet), locked = findFormCorrectionRequest_(requestSheet, lockedMap, solicitudId, institutionId);
     var access = validateSubsanacionPermissions(p, ss, locked.row, lockedMap, "SUBMIT");
     var row = locked.row.slice(), current = getFormCorrectionSnapshot_(row, lockedMap);
     if (Number(p.versionRespuestas) !== current.version) throw new Error("CORRECTION_VERSION_CONFLICT");
