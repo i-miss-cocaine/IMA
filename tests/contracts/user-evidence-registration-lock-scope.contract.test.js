@@ -436,3 +436,45 @@ test("una carpeta cacheada que dejó de ser privada falla cerrada", () => {
   assert.throws(() => h.context.getOrCreatePrivateAttachmentFolder_("IMA_ATTACHMENTS"),/ATTACHMENT_FOLDER_NOT_PRIVATE/);
   assert.equal(h.state.lockCalls,0);
 });
+
+test("el guardado de borradores difiere la limpieza Drive hasta después de liberar ScriptLock", () => {
+  const fn = extract("saveFormDraftSubmission");
+  const releaseAt = fn.indexOf("lock.releaseLock()");
+  const cleanupAt = fn.lastIndexOf("cleanupFormDraftAttachments_(");
+  assert.ok(releaseAt >= 0 && cleanupAt > releaseAt);
+  assert.match(fn, /purgeExpiredFormDrafts_\(sheet, map, ss, new Date\(\), deferredCleanup\)/);
+  assert.match(fn, /deferredCleanup\.forEach/);
+});
+
+test("la purga de borradores vencidos solo encola archivos cuando el caller mantiene el lock", () => {
+  const fn = extract("purgeExpiredFormDrafts_");
+  assert.match(fn, /deferredCleanup\.push\(\{attachments:items,reason:"formDraftExpiration"\}\)/);
+  assert.match(fn, /else cleanupFormDraftAttachments_/);
+  assert.doesNotMatch(fn, /DriveApp/);
+});
+
+test("descartar un borrador persiste el estado y libera el lock antes de borrar archivos", () => {
+  const fn = extract("discardFormDraft");
+  assert.ok(fn.indexOf("lock.releaseLock()") < fn.indexOf("cleanupFormDraftAttachments_("));
+  assert.match(fn, /SpreadsheetApp\.flush\(\)/);
+});
+
+test("los comunicados institucionales notifican después de persistir y liberar el lock", () => {
+  const fn = extract("createInstitutionalAnnouncement");
+  assert.ok(fn.indexOf("SpreadsheetApp.flush()") < fn.indexOf("lock.releaseLock()"));
+  assert.ok(fn.indexOf("lock.releaseLock()") < fn.indexOf("sendMultiChannelNotification("));
+});
+
+test("las solicitudes de autorización notifican después de liberar el lock de mutación", () => {
+  const fn = extract("submitAuthorizationRequest");
+  assert.ok(fn.indexOf("lock.releaseLock()") < fn.indexOf("sendMultiChannelNotification("));
+});
+
+test("los rollbacks de adjuntos en pagos y solicitudes ocurren antes de adquirir o después de liberar el lock", () => {
+  const payment = extract("submitJointFamilyPayment");
+  assert.ok(payment.indexOf("rollbackPrivateAttachment_(") < payment.indexOf("lock.tryLock("));
+  assert.ok(payment.lastIndexOf("rollbackPrivateAttachment_(") > payment.indexOf("lock.releaseLock()"));
+  const request = extract("submitAdministrativeRequest");
+  assert.ok(request.indexOf("rollbackPrivateAttachment_(") < request.indexOf("lock.tryLock("));
+  assert.ok(request.lastIndexOf("rollbackPrivateAttachment_(") > request.indexOf("lock.releaseLock()"));
+});
