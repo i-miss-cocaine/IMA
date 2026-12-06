@@ -1,0 +1,43 @@
+# Checkpoint C4-002-P33 — IMA-ITER-20261206-027
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** d666d89221941e440ce69597eeca69c3f8c1f82c  
+**Commits funcionales:** 2104f1ff86792d80fa05d3ab66f5939eade65343; 56948ab607f87930f05b2a9b26afabc990e1b90a  
+**HEAD al crear este checkpoint:** 56948ab607f87930f05b2a9b26afabc990e1b90a  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Impedir que marcadores internos del cliente suplanten una sesión en getInstitutionalAnnouncements, manteniendo el acceso anónimo a comunicados generales publicados y vigentes.
+
+## 2. Implementación
+Archivo: backend/user-service/Code.gs.
+- El lector usa getSignedUserRequestContext_ para autenticar exclusivamente con token firmado.
+- Sin sesión o con token inválido, solo se conservan filtros públicos permitidos y la audiencia General; el error al verificar token no bloquea la lectura pública.
+- El scope institucional se reconstruye desde la identidad firmada y se cotejan actor e institución; institutionWide requiere scope completo válido.
+- Los contextos de audiencia se derivan de sesión firmada; no se amplía scope departamental a partir del perfil.
+- Se conservan reglas de publicación/vigencia, filtros, orden y contrato de respuesta.
+
+## 3. Corrección complementaria de formularios
+- Commit d666d89221941e440ce69597eeca69c3f8c1f82c hace fail-closed los formularios generales/sin departamento para actores con scope solo departamental; únicamente institutionWide puede verlos.
+- Se actualiza la documentación de P31 para reflejar esta corrección posterior.
+
+## 4. Investigación y verificación
+- Investigación comparativa oficial: Google Classroom permite dirigir anuncios a clases o estudiantes concretos, programarlos y mantener borradores; IMA conserva su separación de audiencias y estados. Fuente: https://support.google.com/edu/classroom/answer/6020270/.
+- PASS estático: diff y flujo de autenticación/scope revisados.
+- PASS estático: payload sin token o token inválido no puede aprovechar __identityVerified ni _verifiedUserId.
+- BLOCKED: recorrido manual beta anónimo, spoofing de marcadores, token inválido/válido y audiencias departamentales/institucionales.
+- NOT RUN: Node.js, CLI, suites generales y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 5. Commits y archivos
+- 2104f1ff86792d80fa05d3ab66f5939eade65343 — identidad firmada para comunicados.
+- 56948ab607f87930f05b2a9b26afabc990e1b90a — manejo seguro de token inválido sin romper acceso público.
+- d666d89221941e440ce69597eeca69c3f8c1f82c — formularios globales denegados a scope departamental.
+- Archivo funcional: backend/user-service/Code.gs.
+- Documentación: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_071.md, Auditoría/INDICE_CHECKPOINTS.md, Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0041.txt.
+
+## 6. Siguiente tarea elegible
+Continuar lectores USER y matriz positiva/negativa por router, con foco en búsquedas/listados del criterio 3 y permisos explícitos del criterio 6. La beta multiinstitucional sigue pendiente; TASK-153 permanece abierta.

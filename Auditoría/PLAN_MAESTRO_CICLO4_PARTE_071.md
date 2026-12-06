@@ -79,7 +79,7 @@ C4-002 / TASK-153 sigue EN EJECUCIÓN. Siguiente acción: resolver el filtro mul
 - Los roles públicos se limitan a formularios publicados. La normalización de rol elimina diferencias de mayúsculas, espacios y prefijos ROLE antes de clasificar roles familiares y estudiantiles.
 - El filtro de departamento solicitado solo reduce el conjunto autorizado; no amplía el ámbito.
 - El guardado/gestión de formularios exige ámbito institucional completo.
-- Se conserva la visibilidad de formularios generales y publicados conforme a la regla implementada.
+- Los formularios generales/sin departamento no se muestran a actores con scope solo departamental; únicamente un actor con scope institutionWide puede verlos (commit correctivo d666d89221941e440ce69597eeca69c3f8c1f82c).
 
 **Revisión estática focalizada:** PASS en lectura de ambos diffs y trazado de identidad firmada → scope → catálogo departamental → filtro de filas. No se ejecutó Apps Script ni se verificó con datos beta.  
 **Pruebas manuales:** BLOCKED — no hay entorno desplegado/credenciales para recorrer usuarios departamentales e institucionales. Casos beta pendientes: departamento permitido, departamento ajeno, formulario general, formulario publicado y roles familiares con variantes de escritura.  
@@ -101,7 +101,7 @@ Aislar tickets por institución en creación, listado, respuesta y cambio de est
 - La actualización de estado y las respuestas usan contexto firmado, validan scope institucional para administradores y cotejan la institución del ticket antes de escribir. Las filas ambiguas o de otro tenant fallan cerradas.
 - Las mutaciones críticas se serializan con ScriptLock; el contexto de identidad/scope se valida antes de adquirir el lock.
 
-**Investigación comparativa:** Zendesk separa acceso de tickets por organización y perfil de usuario; Freshdesk separa rol (acciones) y scope de visibilidad. IMA aplica la separación entre permiso, identidad y tenant del recurso, sin adoptar reglas de visibilidad compartida entre usuarios de una organización. Fuentes: https://support.zendesk.com/hc/en-us/articles/4408893451290-Updating-ticket-requesters-and-organizations ; https://support.freshdesk.com/support/solutions/articles/97079-understanding-ticket-scope-and-agent-role
+**Investigación comparativa:** Zendesk separa acceso de tickets por organización y perfil de usuario; Freshdesk separa rol (acciones) y scope de visibilidad. IMA aplica la separación entre permiso, identidad y tenant del recurso, sin adoptar reglas de visibilidad compartida entre usuarios de una organización. Fuentes: https://support.zendesk.com/hc/en-us/articles/4408886900506-Updating-ticket-requesters-and-organizations ; https://support.freshdesk.com/support/solutions/articles/97079-understanding-ticket-scope-and-agent-role
 
 **Revisión estática focalizada:** PASS en revisión del diff, flujo de autenticación y scope, filtros de tenant, propiedad del ticket, filtrado de mensajes y serialización de escrituras.  
 **Pruebas manuales:** BLOCKED — no hay Apps Script desplegado ni dataset multiinstitucional de prueba. Casos beta pendientes: ticket de tenant A no visible/modificable por tenant B; usuario solo ve sus tickets; admin con scope institucional ve solo tenant propio; legacy sin InstitutionID visible solo al propietario; ID duplicado no mezcla mensajes; nota interna no visible a usuario.  
@@ -109,3 +109,24 @@ Aislar tickets por institución en creación, listado, respuesta y cambio de est
 
 ## Siguiente acción elegible
 Revisar getInstitutionalAnnouncements para que una sesión opcional solo habilite contexto institucional si procede de token firmado, manteniendo la lectura anónima de comunicados generales. Después continuar lectores USER y matriz positiva/negativa por router.
+
+
+## K. Comunicados institucionales — identidad firmada opcional y acceso público preservado
+
+**Commits funcionales:** 2104f1ff86792d80fa05d3ab66f5939eade65343 y 56948ab607f87930f05b2a9b26afabc990e1b90a (2026-12-06).  
+**Archivo:** backend/user-service/Code.gs.
+
+- getInstitutionalAnnouncements deja de derivar autenticación desde los marcadores internos del payload; usa getSignedUserRequestContext_ y solo acepta identidad/rol reconstruidos desde token firmado.
+- La sesión sigue siendo opcional para la ruta pública: sin token o con token inválido se conservan únicamente los filtros públicos permitidos y se devuelven comunicados generales publicados/vigentes.
+- Los errores al reconstruir una sesión no bloquean el acceso anónimo general ni convierten un token inválido en identidad autenticada.
+- Para usuarios autenticados, la institución y el usuario del scope deben coincidir con la identidad firmada; institutionWide solo se activa con scope válido y completo. Los contextos de audiencia se obtienen a partir de identidad firmada.
+- La lectura institucional no amplía departamentos a partir de datos de perfil; el scope firmado sigue siendo la autoridad para audiencias departamentales. Se conservan fechas de publicación/vigencia, filtros, orden y contrato de respuesta.
+
+**Investigación comparativa:** Google Classroom permite dirigir anuncios a una clase o a estudiantes concretos, programar publicaciones y conservar borradores; IMA conserva la separación entre comunicados generales y audiencias institucionales/departamentales. Fuente oficial: https://support.google.com/edu/classroom/answer/6020270/ . Esta referencia informa el modelo de audiencia/estado, no sustituye los controles de identidad propios de IMA.
+
+**Revisión estática focalizada:** PASS en lectura del diff y trazado de identidad firmada, scope, filtros anónimos y reglas de audiencia. Se corrigió además el manejo de errores de verificación para mantener la ruta pública general.  
+**Pruebas manuales:** BLOCKED — no hay entorno Apps Script desplegado ni datos beta. Casos pendientes: anónimo sin token; payload con __identityVerified/_verifiedUserId falsos; token inválido; token válido con audiencia por rol/grado; scope departamental y audiencia ajena; scope institucional completo; comunicado general publicado y comunicado no publicado.
+**Estado:** implementación estática realizada; validación funcional beta pendiente. TASK-153 sigue abierta.
+
+## Siguiente tarea elegible
+Continuar el cotejo de lectores USER y la matriz positiva/negativa por router, priorizando los subrequisitos pendientes del criterio 3 (búsquedas/listados por router) y criterio 6 (roles globales con permiso explícito). La prueba beta multiinstitucional de tickets, formularios y comunicados permanece pendiente.
