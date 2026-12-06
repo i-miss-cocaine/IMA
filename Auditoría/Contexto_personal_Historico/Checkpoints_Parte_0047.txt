@@ -1,0 +1,31 @@
+# Checkpoint C4-002-P39 — IMA-ITER-20261206-035
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada:** 15523bc3c62172e5b32fb3596e96bf95852b6672  
+**Commit funcional:** 15523bc3c62172e5b32fb3596e96bf95852b6672  
+**Estado:** CONTINUIDAD — TASK-153 permanece EN EJECUCIÓN.
+
+## 1. Alcance
+Endurecer revisión de justificaciones de ausencia, guardado de formularios institucionales y recepción física.
+
+## 2. Implementación
+- reviewAbsenceJustification: contexto firmado y revalidación de sesión/permiso bajo lock; ownership del expediente verificado.
+- saveInstitutionalForm: contexto firmado, scope institucional completo, revalidación bajo lock y compensación de fila/snapshot ante error.
+- registerPhysicalFormReception: contexto firmado en entrada y bajo lock; revalida formulario, versión, estudiante, scope y permiso documental.
+
+## 3. Revisión y pruebas
+- PASS estático: los tres handlers autentican antes de usar identidad y revalidan bajo lock.
+- PASS estático: saveInstitutionalForm conserva columnas no mapeadas y restaura fila/version snapshot si falla una escritura.
+- BLOCKED: beta manual para sesión revocada, roles administrativos, ownership/scope, idempotencia/replay y rollback de adjuntos.
+- NOT RUN: Node.js, CLI, suites automatizadas, E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## 4. Archivos
+- Código: backend/user-service/Code.gs.
+- Plan: Auditoría/PLAN_MAESTRO_CICLO4_PARTE_076.md; índice: Auditoría/INDICE_CHECKPOINTS.md; checkpoint: Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0047.txt.
+
+## 5. Siguiente tarea elegible
+Handlers de workflow/autorización: processWorkflowDecision, recordWorkflowDecisionCorrection, respondToAuthorizationRequest y getWorkflowHistory.

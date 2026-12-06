@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuidad: C4-002-P38 (TASK-153 continúa abierta; no implica cierre de C4-002). Se conservan los checkpoints anteriores en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuidad: C4-002-P39 (TASK-153 continúa abierta; no implica cierre de C4-002). Se conservan los checkpoints anteriores en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P29 | IMA-ITER-20261206-023 | TASK-153: aislar asignaciones RBAC legacy por institución y membresía única | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0037.txt |
 | C4-002-P30 | IMA-ITER-20261206-024 | TASK-153: identidad firmada en preferencias, dashboard, configuración, formularios y tickets | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0038.txt |
 | C4-002-P31 | IMA-ITER-20261206-025 | TASK-153: alcance departamental de formularios no publicados | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0039.txt |
 | C4-002-P32 | IMA-ITER-20261206-026 | TASK-153: aislamiento multiinstitucional de tickets en creación, lectura y mutación | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0040.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P36 | IMA-ITER-20261206-031 | TASK-153: identidad, permisos, scope multiinstitucional y lectura sensible en configuración legacy | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0044.txt |
 | C4-002-P37 | IMA-ITER-20261206-032 | TASK-153: aislamiento institucional y revalidación de analytics QuizPro | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0045.txt |
 | C4-002-P38 | IMA-ITER-20261206-034 | TASK-153: aislamiento por tenant en Logros, LearningProfile, GameLeaderboards y rutas de lectura | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0046.txt |
+| C4-002-P39 | IMA-ITER-20261206-035 | TASK-153: identidad firmada y revalidación bajo lock en revisión de ausencias y formularios | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0047.txt |

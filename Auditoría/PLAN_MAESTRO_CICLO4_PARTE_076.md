@@ -55,3 +55,16 @@ Archivo: `backend/user-service/Code.gs`. Commit funcional: `0f00ce642b5493ddc4b9
 
 ## Siguiente tarea elegible
 Endurecer handlers USER que aún consumen marcadores internos directamente, priorizando `reviewAbsenceJustification`, `saveInstitutionalForm` y `registerPhysicalFormReception`, con identidad firmada y revalidación bajo lock. TASK-153 permanece EN EJECUCIÓN.
+
+
+## Continuidad: handlers directos de formularios y justificaciones
+**Commit funcional:** 15523bc3c62172e5b32fb3596e96bf95852b6672 (2026-12-06).  
+**Archivo:** `backend/user-service/Code.gs`.
+- `reviewAbsenceJustification` obtiene contexto firmado y revalida actor/rol/permiso bajo lock; el ownership del expediente se comprueba en el bloque crítico.
+- `saveInstitutionalForm` exige permiso firmado y scope institucional completo, revalida bajo lock y conserva/restaura la fila original si falla una escritura; las versiones snapshot se compensan ante error.
+- `registerPhysicalFormReception` exige contexto firmado en entrada y bajo lock; vuelve a comprobar formulario/version, estudiante, scope y permiso de subida antes de persistir anexos.
+- PASS estático: los tres handlers tienen autenticación en entrada y revalidación bajo lock; no leen marcadores internos antes del helper. `saveInstitutionalForm` conserva campos no mapeados y restaura snapshot/fila ante fallo.
+- BLOCKED: beta manual para sesión revocada durante lock, roles Secretaría/Director/Administrador, scope de estudiante, idempotencia, replay, versiones de formulario y rollback de anexos. No se ejecutaron suites automatizadas conforme a NDASC 1.12 §2.3.
+
+## Siguiente tarea elegible
+Revisar los handlers de workflow y autorizaciones que aún leen marcadores internos directamente: `processWorkflowDecision`, `recordWorkflowDecisionCorrection`, `respondToAuthorizationRequest` y `getWorkflowHistory`. TASK-153 permanece EN EJECUCIÓN.
