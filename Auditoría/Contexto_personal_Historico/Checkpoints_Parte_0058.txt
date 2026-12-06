@@ -1,0 +1,34 @@
+# Checkpoint C4-002-P50 — IMA-ITER-20261206-046
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** c2cc2eaa35268df4b6d60172f1e1de56bdb3aaf7  
+**HEAD de salida:** 0a7fa0979d527b35d0209888ee61af1bef4f8f70  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN.
+
+## Cambios
+- submitInstitutionalFormRequest difiere cleanup de adjuntos nuevos y archivos temporales de borrador hasta después de lock.releaseLock().
+- Replay de borrador convertido y DRAFT_CONFLICT guardan respuesta y evitan continuar el alta; cleanup/retorno ocurren después del lock.
+- Catch conserva rollback local de solicitud/evidencia y recuperación del borrador bajo lock; cleanup Drive queda fuera.
+- Contrato estático ampliado.
+
+## Verificación
+- PASS estático: cleanup de Drive y borrador después de releaseLock().
+- PASS estático: las compensaciones de Sheets continúan dentro del lock.
+- PASS estático: siete flujos de registro/corrección revisados muestran cleanup Drive fuera de sus secciones críticas de error.
+- NOT RUN: Node CLI, node --check, contratos/E2E y GitHub Actions conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas manuales beta Apps Script/Sheets/Drive.
+
+## Commits
+- Código: b0e49c024ff3a85db57ee8dcf17b4bae5986cbbe.
+- Contrato: 0a7fa0979d527b35d0209888ee61af1bef4f8f70.
+- Commit documental registra P50.
+
+## Pendiente crítico
+- reviewAbsenceJustification mantiene llamadas Drive y UrlFetch dentro de ScriptLock. No se cambia sin reserva durable y recuperación que impidan una subsanación concurrente entre verificación y aprobación.
+- TASK-153 sigue abierta.
+
+## Siguiente tarea elegible
+Diseñar reserva de decisión en reviewAbsenceJustification para sacar Drive/UrlFetch del lock sin abrir carreras con corrección de evidencias.
