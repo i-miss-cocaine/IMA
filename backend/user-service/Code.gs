@@ -22857,11 +22857,13 @@ function getFormCorrectionSnapshot_(row, map) {
 }
 
 function getFormCorrectionAuditSnapshot_(ss, solicitudId, actorId) {
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  if (!institutionId) throw new Error("INSTITUTION_SCOPE_DENIED");
   var sheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-  var integrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: actorId }, true);
+  var integrity = _verifyWorkflowDecisionAuditChain_({ institutionId:institutionId, _verifiedUserId: actorId }, true);
   if (!integrity || integrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
   var rows = sheet.getDataRange().getValues().slice(1).filter(function(row) {
-    return String(row[1] || "").trim() === solicitudId &&
+    return String(row[1] || "").trim() === solicitudId && String(row[17] || "").trim() === institutionId &&
       ["DEVUELTO_CORRECCION", "SUBSANACION_ENVIADA", "SUBSANACION_CAMPO_VALIDADA", "SUBSANACION_CAMPO_NO_SUBSANADA"].indexOf(String(row[4] || "").trim()) !== -1;
   });
   if (!rows.length) return null;
@@ -22935,11 +22937,20 @@ function findFormCorrectionRequest_(sheet, map, solicitudId, institutionId) {
 }
 
 function getFormCorrectionContext(payload) {
-  var p = payload || {}, solicitudId = String(p.solicitudId || "").trim();
+  var auth = getSignedUserRequestContext_(payload);
+  if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
+  var p = auth.request, actorId = auth.userId, actorRole = auth.role;
+  var institutionId = String(p._verifiedInstitutionId || p._verifiedClaims && p._verifiedClaims.institutionId || getIdentityInstitutionId_() || "").trim();
+  if (!institutionId || institutionId !== String(getIdentityInstitutionId_() || "").trim()) throw new Error("INSTITUTION_SCOPE_DENIED");
+  var solicitudId = String(p.solicitudId || "").trim();
   if (!solicitudId) throw new Error("SOLICITUD_ID_REQUIRED");
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error("FORM_CORRECTION_LOCKED");
   try {
+    var authAfter = getSignedUserRequestContext_(p);
+    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole ||
+        String(getIdentityInstitutionId_() || "").trim() !== institutionId) throw new Error("SESSION_OR_TENANT_CHANGED");
+    p = authAfter.request;
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ss.getSheetByName("SolicitudesTramites");
     if (!sheet) throw new Error("SOLICITUD_NOT_FOUND");
     var map = ensurePhysicalRequestMetadataSchema_(sheet), found = findFormCorrectionRequest_(sheet, map, solicitudId);
@@ -22948,7 +22959,9 @@ function getFormCorrectionContext(payload) {
     var snapshot = getFormCorrectionSnapshot_(found.row, map);
     assertFormCorrectionAuditSnapshot_(ss, solicitudId, String(p._verifiedUserId || "").trim(), snapshot);
     var decisionSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var decisions = decisionSheet.getDataRange().getValues().slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; });
+    var decisions = decisionSheet.getDataRange().getValues().slice(1).filter(function(row) {
+      return String(row[1] || "").trim() === solicitudId && String(row[17] || "").trim() === institutionId;
+    });
     var approvedStages = [];
     decisions.forEach(function(row) {
       if (String(row[4] || "").trim() === "APROBADO" && approvedStages.indexOf(String(row[2] || "").trim()) === -1) approvedStages.push(String(row[2] || "").trim());
