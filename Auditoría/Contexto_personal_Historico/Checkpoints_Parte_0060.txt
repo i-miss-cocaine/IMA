@@ -1,0 +1,39 @@
+# Checkpoint C4-002-P52 — IMA-ITER-20261206-048
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 33b513e5ab5fe2c5ac2651ddd8635d1dfd63bef4  
+**HEAD de salida:** 1057fdbbc80c6c67e5f8c256890770d196e42a38  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Cambios
+- Firmas manuales y avanzadas: dos fases con revalidación, dos verificaciones Drive fuera de ScriptLock, comprobación de ownership/tenant/version/hash y append/flush bajo lock final.
+- Auditoría y consulta de estado de firma: lock corto de autenticación; lectura Drive y consulta fuera; revalidación antes de responder.
+- Entrega documental: metadata-only en lock; verificación Drive doble fuera; apertura y confirmación usan primera fase, Drive externo y segunda fase con revalidación e idempotencia.
+- dispatchDocumentDelivery_ compara snapshot de archivo, solicitud, destinatario, versión y hash antes de finalizar estado.
+- getIssuedDocumentSnapshot_ acepta skipDriveVerification para lectura de metadatos; la ruta normal conserva verificación privada/hash.
+- Descarga de adjuntos: locks solo para esquema y lectura de filas; Drive fuera.
+- Solicitud de formulario institucional: verificación de adjuntos antes del lock; registerDocumentEvidence_ no vuelve a Drive.
+- MailApp se ejecuta fuera de locks de rate-limit/reserva; estado final se reconcilia bajo lock.
+- updateRequestStatus no permite decisiones de Justificación de Ausencia, evitando bypass de la reserva P51.
+- Excepción acotada: getOrCreatePrivateAttachmentFolder_ conserva lock para crear/validar carpeta privada singleton.
+
+## Archivos
+- backend/user-service/Code.gs
+- tests/contracts/user-evidence-registration-lock-scope.contract.test.js
+- tests/e2e/user-secure-attachments-signatures.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_090.md
+- Índices y checkpoint.
+
+## Verificación
+- PASS sintáctico V8: Code.gs, contrato y E2E completos.
+- PASS estático: rutas revisadas no ejecutan DriveApp/UrlFetchApp/MailApp bajo sus locks de mutación; helper de carpeta es excepción deliberada de creación singleton.
+- Contratos: 33 escenarios estáticos añadidos/actualizados, NOT RUN.
+- E2E: 13 escenarios, NOT RUN.
+- NOT RUN: Node CLI, node --check, GitHub Actions.
+- BLOCKED: beta manual de concurrencia, revocación, cambios de destinatario, cambio de bytes y recuperación tras timeout.
+
+## Siguiente tarea elegible
+Auditar llamadas indirectas restantes y reducir el lock de getOrCreatePrivateAttachmentFolder_ si es posible; revisar también consistencia de las rutas de recuperación y de las reservas de entrega.

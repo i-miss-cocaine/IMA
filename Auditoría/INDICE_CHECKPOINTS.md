@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P42 | IMA-ITER-20261206-038 | TASK-153: tenant en correcciones, evidencias y recuperación de borradores de formularios | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0050.txt |
 | C4-002-P43 | IMA-ITER-20261206-039 | TASK-153: revalidación post-lock de registro y solicitud de firmas digitales | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0051.txt |
 | C4-002-P44 | IMA-ITER-20261206-040 | TASK-153: serialización de migraciones de esquema en lecturas de adjuntos y evidencias | Continuidad / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0052.txt |
 | C4-002-P45 | IMA-ITER-20261206-041 | TASK-153: verificación segura de adjuntos heredados y advertencias de integridad | Continuidad / verificación local pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0053.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P49 | IMA-ITER-20261206-045 | TASK-153: cleanup Drive diferido en recepción física idempotente | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0057.txt |
 | C4-002-P50 | IMA-ITER-20261206-046 | TASK-153: cleanup Drive y borradores diferido en envío institucional | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0058.txt |
 | C4-002-P51 | IMA-ITER-20261206-047 | TASK-153: reserva durable para revisión de ausencias y verificación fuera del lock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0059.txt |
+| C4-002-P52 | IMA-ITER-20261206-048 | TASK-153: verificación Drive fuera de locks en firmas, auditoría y entregas documentales | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0060.txt |
