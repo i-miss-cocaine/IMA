@@ -1,0 +1,47 @@
+# Checkpoint C4-002-P13 — IMA-ITER-20261206-007
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `b8e6d6acf1d60199ab1e88d43ce6ebe1dd3e72e4`  
+**Commit funcional:** `9a0f1098851acc0835bc3db5dedd76468caa6b2f`  
+**HEAD documental antes del checkpoint:** `f93666bf956747973b5e26876196d8cd0c559fd5`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Alinear el estado del correo en `EntregasDocumentales` con la notificación original cuando el reintento idempotente detecta que la cola ya está enviada, pendiente o en proceso.
+
+## 2. Hallazgo e implementación
+- `rearmDepartmentalDocumentEmailRetry_` devolvía éxito idempotente para `Entregado`, `Pendiente_Reintento` o `Enviando_Correo`, pero no reparaba una divergencia previa de `EstadoCorreo` en la fila documental.
+- Ahora, bajo el ScriptLock ya adquirido, `Entregado` sincroniza `EstadoCorreo=ENVIADO`; pendiente/enviando sincronizan `PENDIENTE_REINTENTO`.
+- Se limpian errores anteriores y se registra evento de reconciliación solo cuando el estado documental difiere. Repetir la operación con estados ya coincidentes no añade eventos ni notificaciones.
+- No se llama a MailApp ni se crea otra fila; el worker sigue siendo responsable de enviar.
+
+## 3. Requisitos → cambio → evidencia
+- Cola y entrega coherentes → sincronización condicional por estado → diff del commit funcional.
+- Idempotencia sin ruido → evento solo ante divergencia → diff del commit.
+- Sin duplicación de correo/notificación → no hay appendRow ni llamada MailApp en la reconciliación → diff del commit.
+- Exclusión mutua → se reutiliza ScriptLock existente → diff del commit.
+
+## 4. Investigación de referencia
+- Google Apps Script MailApp: sendEmail devuelve void; una llamada sin excepción no acredita entrega al buzón ni lectura: https://developers.google.com/apps-script/reference/mail/mail-app
+- Google Apps Script Lock Service: ScriptLock serializa secciones críticas, pero no vuelve transaccional el efecto externo: https://developers.google.com/apps-script/reference/lock/
+- Decisión aplicada: mantener separados estado de cola, estado de llamada MailApp y acuse de recepción.
+
+## 5. Verificación y límites
+- Revisión manual del diff realizada; es inspección de código, no PASS funcional.
+- BLOCKED: escenario manual en Apps Script/Sheets institucional y worker desplegado no disponible.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+- El valor ENVIADO significa que MailApp terminó sin excepción y se registró localmente; no significa que el proveedor confirme entrega/lectura.
+
+## 6. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_058.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `9a0f1098851acc0835bc3db5dedd76468caa6b2f`.
+- Registro Plan Maestro: `8f5ce9632f5026798968233c259399a62d58fde1`.
+- Índice Plan Maestro: `f93666bf956747973b5e26876196d8cd0c559fd5`.
+
+## 7. Estado y continuidad
+C4-002 / TASK-153 permanece EN EJECUCIÓN. Continúan pendientes pruebas manuales beta, criterios 3 y 6 de la matriz original y recuperación de efectos externos parciales. Siguiente acción funcional: avanzar en la matriz original de TASK-153 hacia búsquedas/listados y permisos de roles globales, reutilizando implementaciones y evidencias existentes, sin reabrir los criterios ya satisfechos.
