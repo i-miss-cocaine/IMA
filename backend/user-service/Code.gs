@@ -2375,7 +2375,7 @@ function validateRolePermission(action, payload) {
       return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
     }
     const verifiedUserId = payload && payload._verifiedUserId;
-    return { authorized: !!verifiedUserId, role: userRole, userId: verifiedUserId };
+    return { authorized: !!verifiedUserId && userRole !== "Auditor", role: userRole, userId: verifiedUserId };
   }
 
   const verifiedId = payload && payload._verifiedUserId;
@@ -4152,9 +4152,16 @@ function generateInstitutionalId(payload) {
 
 // [TAREA-F4-P2-04] [TAREA-F4-P1-01] [Fase 4: Concurrencia de Identidad y Delegaciones] - Creación de delegaciones temporales con candado atómico LockService
 function createSecurityDelegation(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const callerId = payload._verifiedUserId;
-  const { delegadoUserId, accionesAutorizadas, ambito, fechaInicio, fechaFin, motivo } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "createSecurityDelegation");
+  if (!auth.authorized) throw new Error("Acceso denegado: " + auth.code);
+  const request = auth.request;
+  const callerRole = auth.role;
+  const callerId = auth.userId;
+  const scope = getInstitutionalDepartmentScope_(request, callerRole);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
+  }
+  const { delegadoUserId, accionesAutorizadas, ambito, fechaInicio, fechaFin, motivo } = request;
 
   if (!delegadoUserId || !accionesAutorizadas || !fechaInicio || !fechaFin) {
     throw new Error("delegadoUserId, accionesAutorizadas, fechaInicio y fechaFin son requeridos.");
@@ -14410,10 +14417,12 @@ function isAuthorizationRequestGuardianLinked_(payload, ss, guardianUserId, stud
 
 
 function submitAuthorizationRequest(payload) {
-  const p = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "submitAuthorizationRequest");
+  if (!auth.authorized) return { status: "error", code: auth.code, message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
+  const p = auth.request;
   try {
-    const verifiedRole = String(getUserVerifiedRole(p) || "").trim();
-    const callerId = String(p._verifiedUserId || "").trim();
+    const verifiedRole = auth.role;
+    const callerId = auth.userId;
     const allowedRoles = ["Administrador", "Desarrollador", "Director", "Subdirector", "Secretaría", "Secretaria", "Coordinador", "Profesor", "Consejeros"];
     if (!callerId || !verifiedRole || verifiedRole === "NO_ACCESS" || allowedRoles.indexOf(verifiedRole) === -1) {
       return { status: "error", code: "AUTH_PERMISSION_DENIED", message: "No cuenta con autorización para crear solicitudes de autorización de actividades o permisos." };
@@ -15055,12 +15064,12 @@ function configureAutomationRules(payload) {
     const ruleId = request.ruleId || ("rule-" + Date.now());
     const rowData = [
       ruleId,
-      payload.nombreRegla || "Regla de Automatización",
-      payload.tipoAlerta || "ACADEMICA",
-      payload.umbralValor || "70",
-      payload.avisoMail === true,
-      payload.avisoPortal !== false,
-      payload.estado || "Activa",
+      request.nombreRegla || "Regla de Automatización",
+      request.tipoAlerta || "ACADEMICA",
+      request.umbralValor || "70",
+      request.avisoMail === true,
+      request.avisoPortal !== false,
+      request.estado || "Activa",
       verifiedRole,
       new Date().toISOString()
     ];
@@ -15068,7 +15077,7 @@ function configureAutomationRules(payload) {
     logStructuredEvent("USER", "configureAutomationRules", "INFO", "AUTOMATION_RULE_SAVED", `Regla ${ruleId} guardada.`, request, verifiedRole);
     return { status: "success", ruleId: ruleId, message: "Regla de automatización configurada correctamente." };
   } catch (error) {
-    logStructuredEvent("USER", "configureAutomationRules", "ERROR", "AUTOMATION_RULE_SAVE_FAILED", error.message, payload, payload && payload.authRole);
+    logStructuredEvent("USER", "configureAutomationRules", "ERROR", "AUTOMATION_RULE_SAVE_FAILED", error.message, request, verifiedRole);
     return { status: "error", message: error.message };
   }
 }
@@ -17630,7 +17639,7 @@ function purgeStructuredLogs(payload) {
       sheet.deleteRows(2, lastRow - 1);
     }
 
-    logStructuredEvent("USER", "purgeStructuredLogs", "WARN", "LOGS_PURGED", "Registros de auditoría purgados por administrador.", payload, verifiedRole);
+    logStructuredEvent("USER", "purgeStructuredLogs", "WARN", "LOGS_PURGED", "Registros de auditoría purgados por administrador.", request, verifiedRole);
     return { status: "success", message: "Registros de auditoría purgados correctamente." };
   } catch (error) {
     return { status: "error", message: error.message };
@@ -19576,17 +19585,21 @@ function getDepartmentReferencePolicy(payload) {
 
 function setDepartmentReferencePolicy(payload) {
   var lock = null;
+  var request = payload || {};
   try {
+    var auth = getVerifiedUserActionContext_(payload, "setDepartmentReferencePolicy");
+    if (!auth.authorized) return { status: "error", code: auth.code };
+    request = auth.request;
     lock = LockService.getScriptLock();
     if (!lock.tryLock(10000)) return { status: "error", code: "DEPARTMENT_REFERENCE_POLICY_LOCK_TIMEOUT" };
-    var role = getUserVerifiedRole(payload);
-    var actorId = String((payload && payload._verifiedUserId) || "").trim();
+    var role = auth.role;
+    var actorId = auth.userId;
     if (!actorId || !role || role === "NO_ACCESS") return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
     if (getDynamicPermissionsForRole(role, "setDepartmentReferencePolicy") !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
-    var context = getUserContextScope(payload);
+    var context = getUserContextScope(request);
     if (!context || context.status !== "success") return { status: "error", code: context && context.code || "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     if (context.institutionWide !== true) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
-    var value = String((payload && payload.value) || "").trim();
+    var value = String((request && request.value) || "").trim();
     if (value !== DEPARTMENT_REFERENCE_POLICY_STRICT_ && value !== DEPARTMENT_REFERENCE_POLICY_READ_ONLY_) {
       return { status: "error", code: "DEPARTMENT_REFERENCE_POLICY_VALUE_INVALID" };
     }
