@@ -27,6 +27,12 @@ Además, `getStudents` y `getStudentsByGradoSeccion` excluían únicamente el es
 | Cuenta activa | Solo excluía Desactivada | Lista blanca de estados activos | Commit `525fb9c9ca1fe6ee936cbedf0e682b39de7832fe` |
 | Ranking sin cuentas inactivas | Logs se agregaban sin comprobar estado | activeStudentIds antes de agregar logs | Diff del commit |
 
+### Extensión — unicidad de cuenta de usuario
+La revisión del mismo helper detectó que la propiedad del expediente y del recurso era única, pero el UID podía repetirse en `Usuarios`. Ahora el helper requiere que cada UID aparezca exactamente una vez en la tabla de usuarios antes de incorporarlo a los mapas general, estudiantil o laboral. Si falta la hoja `Usuarios`, el directorio falla cerrado con `USER_DIRECTORY_NOT_CONFIGURED`.
+
+Commit funcional adicional: `c6848abab16a9e0a4cf4d056ea2588e213ddf5bd`.
+El lector SACE `getSaceStudentIdentityDirectory_` también fue actualizado para consumir `studentUserIds` y no el directorio mixto: `8424b5f63f6b22d46589e241f7ca6656168a2c9a`.
+
 ### Verificación y límites
 - Revisión manual de diffs y consumidores: comprobada separación de mapas y filtrado activo.
 - **BLOCKED:** prueba manual beta con un mismo UID asociado a expediente laboral y estudiantil en departamentos distintos no disponible.
