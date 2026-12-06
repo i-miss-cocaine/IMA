@@ -18292,14 +18292,17 @@ function getStudentGuardianConsolidatedList(payload) {
   }
   if (!expedienteId) return { status: "error", code: "EXPEDIENTE_ID_REQUIRED" };
 
+  const isStudent = normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO";
   let institutionWideAllowed = false;
-  try {
-    const context = getInstitutionalDepartmentScope_(request, role);
-    institutionWideAllowed = !!context && context.status === "success" && context.institutionWide === true;
-  } catch (_) {}
-  if (!institutionWideAllowed) {
-    const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
-    if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  if (!isStudent) {
+    try {
+      const context = getInstitutionalDepartmentScope_(request, role);
+      institutionWideAllowed = !!context && context.status === "success" && context.institutionWide === true;
+    } catch (_) {}
+    if (!institutionWideAllowed) {
+      const ownership = assertRecordOwnership(request, "EXPEDIENTE_ESTUDIANTE", expedienteId, "READ");
+      if (!ownership || ownership.authorized !== true) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+    }
   }
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
