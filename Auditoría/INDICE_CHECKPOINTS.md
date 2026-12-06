@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P09 | IMA-ITER-20261206-003 | TASK-153: reserva y preflight del envío inicial; MailApp fuera del lock; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0017.txt |
 | C4-002-P10 | IMA-ITER-20261206-004 | TASK-153: validar snapshot/hash/versión y destinatario antes/después del despacho; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0018.txt |
 | C4-002-P11 | IMA-ITER-20261206-005 | TASK-153: exigir cuenta activa al abrir documento y confirmar recepción; beta pendiente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0019.txt |
 | C4-002-P12 | IMA-ITER-20261206-006 | TASK-153: rearmar correos cancelados tras restaurar consentimiento/destinatario; sin duplicar notificación | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0020.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P16 | IMA-ITER-20261206-010 | TASK-153: permiso dinámico y ámbito institucional para salud operativa/métricas | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0024.txt |
 | C4-002-P17 | IMA-ITER-20261206-011 | TASK-153: permiso dinámico y ownership para listado consolidado de tutores por expediente | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0025.txt |
 | C4-002-P18 | IMA-ITER-20261206-012 | TASK-153: identidad y directorio departamental para resumen familiar consolidado | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0026.txt |
+| C4-002-P19 | IMA-ITER-20261206-013 | TASK-153: ámbito departamental en resumen familiar y vínculo único de cuenta tutora para aspirantes | Continuidad / no cierre | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0027.txt |
