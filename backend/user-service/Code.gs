@@ -2221,6 +2221,24 @@ function validateContextualAccess(action, payload, verifiedUserId, userRole) {
   return { authorized: true };
 }
 
+function requireInstitutionWideActionPermission_(payload, action, allowedRoles) {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const role = getUserVerifiedRole(request);
+  const actorId = String(request._verifiedUserId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") return { authorized: false, code: "VERIFIED_IDENTITY_REQUIRED" };
+  if (Array.isArray(allowedRoles) && allowedRoles.length && allowedRoles.indexOf(role) === -1) {
+    return { authorized: false, code: "ROLE_NOT_ALLOWED" };
+  }
+  if (getDynamicPermissionsForRole(role, action) !== true) return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
+  let scope = null;
+  try { scope = getInstitutionalDepartmentScope_(request, role); }
+  catch (error) { return { authorized: false, code: String(error && error.message || "INSTITUTIONAL_SCOPE_UNVERIFIED") }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { authorized: false, code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
+  return { authorized: true, role: role, userId: actorId, scope: scope };
+}
+
 function validateRolePermission(action, payload) {
   if (PUBLIC_ACTIONS.indexOf(action) !== -1) return { authorized: true };
   const userRole = getUserVerifiedRole(payload);
@@ -2311,13 +2329,41 @@ function validateRolePermission(action, payload) {
     return { authorized: true, role: userRole, userId: verifiedUserId };
   }
 
-  // Las reglas de automatización son exclusivas de roles administrativos.
+  // Las reglas de automatización requieren permiso dinámico y ámbito institucional vigente.
   if (["configureAutomationRules", "getAutomationRules"].indexOf(action) !== -1) {
-    return { authorized: TICKET_ADMIN_ROLES_.indexOf(userRole) !== -1, role: userRole };
+    const globalAccess = requireInstitutionWideActionPermission_(payload, action, TICKET_ADMIN_ROLES_);
+    return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
   }
 
-  if (["submitPrivacyRightsRequest", "getPrivacyRightsRequests", "getUIMetadataCatalog"].indexOf(action) !== -1) {
-    return { authorized: true, role: userRole };
+  if (["submitPrivacyRightsRequest", "getUIMetadataCatalog"].indexOf(action) !== -1) {
+    return { authorized: true, role: userRole, userId: payload && payload._verifiedUserId };
+  }
+
+  if (action === "getPrivacyRightsRequests") {
+    const verifiedUserId = payload && payload._verifiedUserId;
+    if (!verifiedUserId) return { authorized: false, role: userRole };
+    if (["Administrador", "Director"].indexOf(userRole) === -1) {
+      return { authorized: true, role: userRole, userId: verifiedUserId };
+    }
+    const globalAccess = requireInstitutionWideActionPermission_(payload, action, ["Administrador", "Director"]);
+    return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+  }
+
+  const globalRoleActions = {
+    getEntityAuditHistory: ["Administrador", "Secretaría", "Secretaria", "Director"],
+    updatePrivacyRightsRequestStatus: ["Administrador", "Director"],
+    getProviderIntegrations: ["Administrador", "Director", "Subdirector"],
+    configureProviderIntegration: ["Administrador", "Director", "Subdirector"],
+    getStructuredLogs: ["Administrador"],
+    purgeStructuredLogs: ["Administrador"]
+  };
+  if (globalRoleActions[action]) {
+    const globalAccess = requireInstitutionWideActionPermission_(payload, action, globalRoleActions[action]);
+    return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
+  }
+  if (action === "revokeSecurityDelegation" && ["Administrador", "Director"].indexOf(userRole) !== -1) {
+    const globalAccess = requireInstitutionWideActionPermission_(payload, action, ["Administrador", "Director"]);
+    return { authorized: globalAccess.authorized === true, role: userRole, userId: globalAccess.userId, code: globalAccess.code };
   }
 
   const verifiedId = payload && payload._verifiedUserId;
@@ -4896,12 +4942,18 @@ function getPrivacyRightsRequests(payload) {
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [] };
 
   const data = sheet.getDataRange().getValues().slice(1);
+  const idCounts = Object.create(null);
+  data.forEach(function(row) {
+    const id = String(row[0] || "").trim();
+    if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+  });
   const requests = [];
 
   for (let i = 0; i < data.length; i++) {
     const row = data[i];
-    const solId = String(row[0] || "");
-    const uId = String(row[1] || "");
+    const solId = String(row[0] || "").trim();
+    if (!solId || idCounts[solId] !== 1) continue;
+    const uId = String(row[1] || "").trim();
     const tipo = String(row[2] || "");
     const st = String(row[5] || "Enviada");
 
@@ -4955,16 +5007,12 @@ function updatePrivacyRightsRequestStatus(payload) {
   if (!sheet) throw new Error("Solicitud no encontrada.");
 
   const data = sheet.getDataRange().getValues();
-  let targetIndex = -1;
-
+  const targetMatches = [];
   for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0]).trim() === String(solicitudId).trim()) {
-      targetIndex = i;
-      break;
-    }
+    if (String(data[i][0] || "").trim() === String(solicitudId).trim()) targetMatches.push(i);
   }
-
-  if (targetIndex === -1) throw new Error("Solicitud no encontrada.");
+  if (targetMatches.length !== 1) throw new Error(targetMatches.length ? "Identificador de solicitud ambiguo." : "Solicitud no encontrada.");
+  const targetIndex = targetMatches[0];
 
   const now = new Date();
   sheet.getRange(targetIndex + 1, 6).setValue(nuevoEstado);
