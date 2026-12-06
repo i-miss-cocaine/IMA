@@ -17734,10 +17734,24 @@ function configurationRoleAllowed_(ss,role,key,action,scope,policy) {
   if(scope==="DEPARTAMENTAL"&&(action==="WRITE"||action==="RESET")&&getDynamicPermissionsForRole(role,"manageDepartmentalConfiguration")===true)return true;
   return policy.roles.indexOf("*")!==-1||policy.roles.indexOf(role)!==-1;
 }
-function configurationDepartmentContext_(payload,departmentId) {
-  var context=_getUserContextScope_(Object.assign({},payload,{activeDepartmentId:departmentId}));
-  if(!context||context.status!=="success"||context.institutionId!==String(getIdentityInstitutionId_()).trim()||
-    !Array.isArray(context.departmentIds)||context.departmentIds.indexOf(departmentId)===-1)throw new Error("CONFIGURATION_DEPARTMENT_SCOPE_DENIED");
+function configurationDepartmentContext_(payload, departmentId) {
+  var role = getUserVerifiedRole(payload);
+  var actorId = String(payload && payload._verifiedUserId || "").trim();
+  var institutionId = String(getIdentityInstitutionId_() || "").trim();
+  var targetDepartment = String(departmentId || "").trim();
+  if (!actorId || !role || role === "NO_ACCESS") throw new Error("VERIFIED_IDENTITY_REQUIRED");
+  if (!institutionId || !targetDepartment) throw new Error("CONFIGURATION_DEPARTMENT_SCOPE_DENIED");
+  var context = getInstitutionalDepartmentScope_(payload, role);
+  if (!context || context.status !== "success") throw new Error(context && context.code || "CONFIGURATION_DEPARTMENT_SCOPE_DENIED");
+  if (context.institutionId && String(context.institutionId).trim() !== institutionId) throw new Error("CONFIGURATION_INSTITUTION_SCOPE_DENIED");
+  if (context.institutionWide === true) {
+    return { status:"success", authorized:true, userId:actorId, role:role, institutionId:institutionId,
+      institutionWide:true, departmentIds:Array.isArray(context.departmentIds)?context.departmentIds.slice():[], activeDepartmentId:targetDepartment };
+  }
+  var allowed = Array.isArray(context.departmentIds) ? context.departmentIds.map(function(v){return String(v||"").trim().toUpperCase();}) : [];
+  if (String(context.institutionId||"").trim() !== institutionId || allowed.indexOf(targetDepartment.toUpperCase()) === -1) {
+    throw new Error("CONFIGURATION_DEPARTMENT_SCOPE_DENIED");
+  }
   return context;
 }
 function configurationRows_(sheet) {
@@ -17868,6 +17882,12 @@ function resolveHierarchicalConfiguration(payload) {
     if(["Administrador","Director"].indexOf(role)===-1)return {status:"error",code:"CONFIGURATION_PERSONAL_SCOPE_DENIED"};
     var targetScope=getInstitutionalDepartmentScope_(request,role);
     if(!targetScope||targetScope.status!=="success"||targetScope.institutionWide!==true)return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+    if(targetScope.institutionId&&String(targetScope.institutionId).trim()!==institutionId)return {status:"error",code:"INSTITUTION_SCOPE_DENIED"};
+    var directoryScope=Object.assign({},targetScope,{status:"success",authorized:true,userId:actor,role:role,
+      institutionId:institutionId,institutionWide:true,departmentIds:Array.isArray(targetScope.departmentIds)?targetScope.departmentIds:[]});
+    var targetDirectory=getDepartmentScopedUserIds_(request,ss,directoryScope);
+    if(!targetDirectory||targetDirectory.authorized!==true||!targetDirectory.userIds||targetDirectory.userIds[targetUser]!==true)
+      return {status:"error",code:"CONFIGURATION_PERSONAL_SCOPE_DENIED"};
   }
   if(policy.inheritance&&policy.override&&institutionId&&allowed.indexOf("PERSONAL")!==-1&&targetUser){
     personalRow=configurationFindUnique_(candidates,function(row){return String(row[ix.Ambito]||"").toUpperCase()==="PERSONAL"&&String(row[ix.InstitutionID]||"").trim()===institutionId&&String(row[ix.UserID]||"").trim()===targetUser;},"CONFIGURATION_PERSONAL_CONFLICT");
