@@ -15986,7 +15986,7 @@ function processWorkflowDecision(payload) {
     var estadoActual = String(solRow[6] || "").trim(), asignadoAActual = String(solRow[7] || "").trim();
     if (["Aprobada", "Rechazada", "Cancelada"].indexOf(estadoActual) !== -1) throw new Error("WORKFLOW_INVALID_STATE");
     var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: callerId }, true);
+    var integrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: callerId }, true);
     if (!integrity.cadenaValida) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var decData = decSheet.getDataRange().getValues();
     // La etapa efectiva procede del registro del servidor; no se acepta una etapa elegida por el cliente.
@@ -16118,7 +16118,7 @@ function getWorkflowHistory(payload) {
     if (decSheet) decSheet = ensureWorkflowDecisionAuditSchema_(decSheet);
     var decData = decSheet ? decSheet.getDataRange().getValues() : [];
     var integrity = decSheet
-      ? verifyWorkflowDecisionAuditChain({ solicitudId: solicitudId, _verifiedUserId: callerId }, true)
+      ? _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, _verifiedUserId: callerId }, true)
       : { cadenaValida: true, totalDecisionesAuditadas: 0, inconsistencias: [], advertencias: [] };
     var history = decData.length > 1 ? decData.slice(1).filter(function(row) { return String(row[1] || "").trim() === solicitudId; }).map(function(row) {
       return { decisionId: row[0], solicitudId: row[1], etapaNombre: row[2], revisorId: row[3],
@@ -16137,8 +16137,8 @@ function getWorkflowHistory(payload) {
         versionDocumento: row[11] || "", metodoAutenticacion: row[12] || "", transaccionId: row[13] || "" };
     }) : [];
     return { status: "success", historialDecisiones: history, firmas: signatures,
-      integridadAuditoria: { cadenaValida: integrity.cadenaValida, totalDecisionesAuditadas: integrity.totalDecisionesAuditadas,
-        inconsistencias: integrity.inconsistencias, advertencias: integrity.advertencias || [] } };
+      integridadAuditoria: { cadenaValida: integrity.cadenaValida, totalDecisionesAuditadas: history.length,
+        inconsistencias: integrity.cadenaValida ? [] : [{ tipoError: "WORKFLOW_AUDIT_INTEGRITY_FAILED" }], advertencias: [] } };
   } finally { lock.releaseLock(); }
 }
 
@@ -17597,7 +17597,7 @@ function appendWorkflowDecisionAuditEvent_(sheet, row, actorId) {
   }
 }
 
-function verifyWorkflowDecisionAuditChain(payload, lockAlreadyHeld) {
+function _verifyWorkflowDecisionAuditChain_(payload, lockAlreadyHeld) {
   var lock = null, acquired = false;
   if (!lockAlreadyHeld) {
     lock = LockService.getScriptLock();
@@ -17636,7 +17636,60 @@ function verifyWorkflowDecisionAuditChain(payload, lockAlreadyHeld) {
       message: valid ? "Cadena global de decisiones y checkpoint confiable verificados."
         : "Alerta de integridad: la cadena global o su checkpoint confiable presentan inconsistencias." };
   } finally { if (acquired && lock) lock.releaseLock(); }
-}function recordWorkflowDecisionCorrection(payload) {
+}function verifyWorkflowDecisionAuditChain(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "verifyWorkflowDecisionAuditChain");
+  if (!auth.authorized) return { status: "error", code: auth.code || "VERIFIED_IDENTITY_REQUIRED", cadenaValida: false, inconsistencias: [] };
+  var request = auth.request, callerId = auth.userId, callerRole = auth.role;
+  var solicitudId = String(request.solicitudId || "").trim();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "WORKFLOW_AUDIT_LOCKED", cadenaValida: false, inconsistencias: [] };
+  try {
+    var authAfter = getVerifiedUserActionContext_(request, "verifyWorkflowDecisionAuditChain");
+    if (!authAfter.authorized || authAfter.userId !== callerId || authAfter.role !== callerRole) {
+      return { status: "error", code: "SESSION_OR_PERMISSION_CHANGED", cadenaValida: false, inconsistencias: [] };
+    }
+    request = authAfter.request;
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    if (solicitudId) {
+      var requestSheet = ss.getSheetByName("SolicitudesTramites");
+      if (!requestSheet) return { status: "error", code: "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
+      var requestRows = requestSheet.getDataRange().getValues();
+      var matches = requestRows.slice(1).filter(function(row) { return String(row[0] || "").trim() === solicitudId; });
+      if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "SOLICITUD_AMBIGUOUS" : "SOLICITUD_NOT_FOUND", cadenaValida: false, inconsistencias: [] };
+      var scope = resolveAdministrativeRequestScope_(request, ss, solicitudId, matches[0], "READ");
+      if (!scope || scope.authorized !== true) return { status: "error", code: scope && scope.code || "RESOURCE_SCOPE_DENIED", cadenaValida: false, inconsistencias: [] };
+      var permission = assertUserDocumentOperationPermission_(request, "READ_HISTORY", {
+        legacyAction: "verifyWorkflowDecisionAuditChain", spreadsheet: ss, documentId: solicitudId,
+        category: String(matches[0][3] || "TRAMITE"), sensitivity: String(matches[0][11] || "*"),
+        departmentId: String(scope.departmentId || scope.resourceDepartmentId || "*"),
+        relationship: String(scope.accessType || scope.relationship || "DEPARTMENT")
+      });
+      if (!permission || permission.authorized !== true) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", cadenaValida: false, inconsistencias: [] };
+    } else {
+      if (["Administrador", "Director"].indexOf(callerRole) === -1) return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", cadenaValida: false, inconsistencias: [] };
+      var institutionId = String(getIdentityInstitutionId_() || "").trim();
+      var tenantScope = getInstitutionalDepartmentScope_(request, callerRole);
+      if (!institutionId || !tenantScope || tenantScope.status !== "success" || tenantScope.institutionWide !== true ||
+          (tenantScope.institutionId && String(tenantScope.institutionId).trim() !== institutionId)) {
+        return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", cadenaValida: false, inconsistencias: [] };
+      }
+    }
+    var result = _verifyWorkflowDecisionAuditChain_({ solicitudId: solicitudId, _verifiedUserId: callerId }, true);
+    if (!solicitudId) return result;
+    return {
+      status: result.status,
+      cadenaValida: result.cadenaValida,
+      totalDecisionesSolicitud: result.totalDecisionesSolicitud,
+      solicitudId: solicitudId,
+      inconsistencias: result.cadenaValida ? [] : [{ tipoError: "WORKFLOW_AUDIT_INTEGRITY_FAILED", mensaje: "La cadena requiere revisión por un administrador institucional." }],
+      advertencias: [],
+      message: result.cadenaValida ? "Integridad de auditoría verificada para la solicitud autorizada." : "La integridad de auditoría requiere revisión institucional."
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function recordWorkflowDecisionCorrection(payload) {
   var auth = getVerifiedUserActionContext_(payload, "recordWorkflowDecisionCorrection");
   if (!auth.authorized) throw new Error(auth.code || "VERIFIED_IDENTITY_REQUIRED");
   var p = auth.request;
@@ -17671,7 +17724,7 @@ function verifyWorkflowDecisionAuditChain(payload, lockAlreadyHeld) {
     });
     if (!correctionPermission.authorized) throw new Error("DOCUMENT_PERMISSION_DENIED");
     var decSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: callerId }, true);
+    var integrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: callerId }, true);
     if (!integrity.cadenaValida) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var data = decSheet.getDataRange().getValues();
     var rows = data.slice(1);
@@ -22564,7 +22617,7 @@ function getFormCorrectionSnapshot_(row, map) {
 
 function getFormCorrectionAuditSnapshot_(ss, solicitudId, actorId) {
   var sheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-  var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: actorId }, true);
+  var integrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: actorId }, true);
   if (!integrity || integrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
   var rows = sheet.getDataRange().getValues().slice(1).filter(function(row) {
     return String(row[1] || "").trim() === solicitudId &&
@@ -22695,7 +22748,7 @@ function requestFormCorrectionStep(payload) {
     }
     if (rawObservations.length > 30) throw new Error("CORRECTION_OBSERVATION_LIMIT");
     var decisionsSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var integrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: access.actorId }, true);
+    var integrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: access.actorId }, true);
     if (!integrity || integrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var decisions = decisionsSheet.getDataRange().getValues().slice(1).filter(function(item) { return String(item[1] || "").trim() === solicitudId; });
     var approvedStages = [];
@@ -22915,7 +22968,7 @@ function submitFormCorrectionRevision(payload) {
     var snapshot = { versionRespuestas: newVersion, respuestasHash: computeDocumentSHA256(stableSerializeFormCorrection_(newResponses)),
       historialHash: computeDocumentSHA256(stableSerializeFormCorrection_(history)), observacionesCamposJSON: updated[lockedMap.ObservacionesCamposJSON] };
     var decisionSheet = ensureWorkflowDecisionAuditSchema_(getOrCreateSheet(ss, "RevisionesDecisionesTramite"));
-    var auditIntegrity = verifyWorkflowDecisionAuditChain({ _verifiedUserId: access.actorId }, true);
+    var auditIntegrity = _verifyWorkflowDecisionAuditChain_({ _verifiedUserId: access.actorId }, true);
     if (!auditIntegrity || auditIntegrity.cadenaValida !== true) throw new Error("WORKFLOW_AUDIT_CHAIN_BROKEN");
     var decisionId = "DEC-" + Utilities.getUuid(), correlationId = String(p.correlationId || ("CORR-" + Utilities.getUuid()));
     var auditRow = [decisionId, solicitudId, "Subsanacion", access.actorId, "SUBSANACION_ENVIADA",
