@@ -10478,65 +10478,78 @@ function getStudentProcedureNotificationLogs(payload) {
   if (!requestedExpedienteId && !solicitudId) return { status: "error", code: "NOTIFICATION_TARGET_REQUIRED" };
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const requestSheet = ss.getSheetByName("SolicitudesTramites");
+  const expedienteSheet = ss.getSheetByName("ExpedientesEstudiantes");
+  if (!requestSheet || !expedienteSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
+  const requestRows = requestSheet.getDataRange().getValues();
+  const requestHeaders = requestRows.length ? requestRows[0].map(value => String(value || "").trim().toUpperCase()) : [];
+  const requestIdIndex = requestHeaders.indexOf("SOLICITUDID");
+  const requestStudentIdIndex = requestHeaders.indexOf("ESTUDIANTEID");
+  if (requestIdIndex < 0 || requestStudentIdIndex < 0) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+
   let targetExpedienteId = requestedExpedienteId;
   let targetStudentId = "";
-  let resolvedRequestStudent = null;
-
   if (solicitudId) {
-    const requestSheet = ss.getSheetByName("SolicitudesTramites");
-    if (!requestSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
-    const requestRows = requestSheet.getDataRange().getValues();
-    const requestHeaders = requestRows.length
-      ? requestRows[0].map(value => String(value || "").trim().toUpperCase()) : [];
-    const requestIdIndex = requestHeaders.indexOf("SOLICITUDID");
-    const studentIdIndex = requestHeaders.indexOf("ESTUDIANTEID");
-    if (requestIdIndex < 0 || studentIdIndex < 0) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
-    const requestMatches = requestRows.slice(1).filter(row =>
-      String(row[requestIdIndex] || "").trim() === solicitudId);
+    const requestMatches = requestRows.slice(1).filter(row => String(row[requestIdIndex] || "").trim() === solicitudId);
     if (requestMatches.length !== 1) {
       return { status: "error", code: requestMatches.length ? "RESOURCE_AMBIGUOUS" : "RESOURCE_NOT_FOUND" };
     }
-    targetStudentId = String(requestMatches[0][studentIdIndex] || "").trim();
+    targetStudentId = String(requestMatches[0][requestStudentIdIndex] || "").trim();
     if (!targetStudentId) return { status: "error", code: "RESOURCE_OWNERSHIP_UNVERIFIED" };
-    resolvedRequestStudent = resolveAbsenceReviewExpedienteId_(ss, targetStudentId);
-    if (!resolvedRequestStudent || resolvedRequestStudent.status !== "success") {
-      return { status: "error", code: resolvedRequestStudent && resolvedRequestStudent.code || "RESOURCE_OWNERSHIP_UNVERIFIED" };
+    const resolved = resolveAbsenceReviewExpedienteId_(ss, targetStudentId);
+    if (!resolved || resolved.status !== "success") {
+      return { status: "error", code: resolved && resolved.code || "RESOURCE_OWNERSHIP_UNVERIFIED" };
     }
-    if (targetExpedienteId && targetExpedienteId !== resolvedRequestStudent.expedienteId) {
+    if (targetExpedienteId && targetExpedienteId !== resolved.expedienteId) {
       return { status: "error", code: "NOTIFICATION_TARGET_MISMATCH" };
     }
-    targetExpedienteId = resolvedRequestStudent.expedienteId;
+    targetExpedienteId = resolved.expedienteId;
   }
   if (!targetExpedienteId) return { status: "error", code: "NOTIFICATION_TARGET_REQUIRED" };
 
-  const expedienteSheet = ss.getSheetByName("ExpedientesEstudiantes");
-  if (!expedienteSheet) return { status: "error", code: "RESOURCE_NOT_FOUND" };
   const expedienteRows = expedienteSheet.getDataRange().getValues();
-  const expedienteHeaders = expedienteRows.length
-    ? expedienteRows[0].map(value => String(value || "").trim().toUpperCase()) : [];
+  const expedienteHeaders = expedienteRows.length ? expedienteRows[0].map(value => String(value || "").trim().toUpperCase()) : [];
   const expedienteIdIndex = expedienteHeaders.indexOf("EXPEDIENTEID");
+  const expedienteUserIdIndex = expedienteHeaders.indexOf("USERID");
   const personIdIndex = expedienteHeaders.indexOf("PERSONAID");
-  if (expedienteIdIndex < 0 || personIdIndex < 0) return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
-  const expedienteMatches = expedienteRows.slice(1).filter(row =>
-    String(row[expedienteIdIndex] || "").trim() === targetExpedienteId);
+  if (expedienteIdIndex < 0 || expedienteUserIdIndex < 0 || personIdIndex < 0) {
+    return { status: "error", code: "RESOURCE_SCHEMA_INVALID" };
+  }
+  const expedienteMatches = expedienteRows.slice(1).filter(row => String(row[expedienteIdIndex] || "").trim() === targetExpedienteId);
   if (expedienteMatches.length !== 1 || !String(expedienteMatches[0][personIdIndex] || "").trim()) {
     return { status: "error", code: expedienteMatches.length ? "RESOURCE_OWNERSHIP_AMBIGUOUS" : "RESOURCE_NOT_FOUND" };
   }
+  const expedienteStudentId = String(expedienteMatches[0][expedienteUserIdIndex] || "").trim();
+  if (!expedienteStudentId || (targetStudentId && targetStudentId !== expedienteStudentId)) {
+    return { status: "error", code: "RESOURCE_OWNERSHIP_UNVERIFIED" };
+  }
+  targetStudentId = expedienteStudentId;
+
+  const requestIdCounts = Object.create(null), relatedRequestIds = [];
+  requestRows.slice(1).forEach(row => {
+    if (String(row[requestStudentIdIndex] || "").trim() !== targetStudentId) return;
+    const id = String(row[requestIdIndex] || "").trim();
+    if (!id) return;
+    requestIdCounts[id] = (requestIdCounts[id] || 0) + 1;
+    if (relatedRequestIds.indexOf(id) === -1) relatedRequestIds.push(id);
+  });
+  if (relatedRequestIds.some(id => requestIdCounts[id] !== 1)) {
+    return { status: "error", code: "RESOURCE_AMBIGUOUS" };
+  }
+  if (solicitudId && relatedRequestIds.indexOf(solicitudId) === -1) {
+    return { status: "error", code: "NOTIFICATION_TARGET_MISMATCH" };
+  }
+  if (!relatedRequestIds.length) return { status: "success", totalLogs: 0, logs: [] };
 
   const normalizedRole = role.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (normalizedRole === "ESTUDIANTE" || normalizedRole === "ALUMNO") {
-    const ownResource = resolvedRequestStudent && targetStudentId === actorId
-      ? resolvedRequestStudent : resolveAbsenceReviewExpedienteId_(ss, actorId);
+    const ownResource = resolveAbsenceReviewExpedienteId_(ss, actorId);
     if (!ownResource || ownResource.status !== "success" || ownResource.expedienteId !== targetExpedienteId ||
-        (targetStudentId && targetStudentId !== actorId)) {
-      return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
-    }
+        targetStudentId !== actorId) return { status: "error", code: "RESOURCE_SCOPE_DENIED" };
   } else if (["PADRE", "MADRE", "TUTOR", "RESPONSABLE", "RESPONSABLEFAMILIAR"].indexOf(normalizedRole) !== -1) {
     let guardianContext = request._verifiedGuardianStudent;
     if (!guardianContext) {
-      const guardianPayload = Object.assign({}, request);
-      if (targetStudentId) guardianPayload.studentId = targetStudentId;
-      else guardianPayload.expedienteId = targetExpedienteId;
+      const guardianPayload = Object.assign({}, request, { studentId: targetStudentId });
       const contextual = validateContextualAccess("getStudentProcedureNotificationLogs", guardianPayload, actorId, role);
       if (!contextual || contextual.authorized !== true) {
         return { status: "error", code: contextual && contextual.reason || "GUARDIAN_DOMAIN_PERMISSION_DENIED" };
@@ -10544,7 +10557,7 @@ function getStudentProcedureNotificationLogs(payload) {
       guardianContext = guardianPayload._verifiedGuardianStudent;
     }
     if (!guardianContext || String(guardianContext.expedienteId || "").trim() !== targetExpedienteId ||
-        (targetStudentId && String(guardianContext.studentUserId || "").trim() !== targetStudentId)) {
+        String(guardianContext.studentUserId || "").trim() !== targetStudentId) {
       return { status: "error", code: "GUARDIAN_RESOURCE_SCOPE_DENIED" };
     }
   } else {
@@ -10562,18 +10575,16 @@ function getStudentProcedureNotificationLogs(payload) {
   }
 
   const sheet = ss.getSheetByName("BandejaNotificaciones");
-  if (!sheet) return { status: "success", logs: [] };
+  if (!sheet) return { status: "success", totalLogs: 0, logs: [] };
   const rows = sheet.getDataRange().getValues().slice(1);
-  const targetIds = [targetExpedienteId, solicitudId].filter(Boolean).map(value => String(value).trim().toLowerCase());
-
+  const requestedIds = solicitudId ? [solicitudId] : relatedRequestIds;
   const filtered = rows.filter(row => {
-    const userTarget = String(row[1] || "").trim().toLowerCase();
-    const dedupKey = String(row[9] || "").trim().toLowerCase();
+    const category = String(row[7] || "").trim().toLowerCase();
+    const keyParts = String(row[9] || "").trim().split("|").map(value => String(value || "").trim());
+    if (category !== "administrativa" || String(keyParts[0] || "").toUpperCase() !== "WORKFLOW") return false;
+    if (requestedIds.indexOf(String(keyParts[1] || "").trim()) === -1) return false;
     const delivery = String(row[10] || "").trim();
-    const keyParts = dedupKey.split(/[^a-z0-9_-]+/).filter(Boolean);
-    const matchesTarget = targetIds.some(target => userTarget === target || keyParts.indexOf(target) !== -1);
-    const matchesEstado = !request.estadoFilter || delivery.toLowerCase() === String(request.estadoFilter).toLowerCase();
-    return matchesTarget && matchesEstado;
+    return !request.estadoFilter || delivery.toLowerCase() === String(request.estadoFilter).toLowerCase();
   });
 
   const mapped = filtered.map(row => ({
