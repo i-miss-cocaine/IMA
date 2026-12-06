@@ -1,0 +1,41 @@
+# Checkpoint C4-002-P11 — IMA-ITER-20261206-005
+
+**Fecha:** 2026-12-06  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama exclusiva:** `NG_beta_0.0.0.1_work`  
+**Rama base (solo lectura):** `NG_beta_0.0.0.1`  
+**HEAD de entrada:** `37e6281345ca76343223b97d69a0096139cbd374`  
+**Commit funcional:** `fc951709472c1a6565f4e254e8c88c91e0cb7ff7`  
+**HEAD documental antes del checkpoint:** `1281a9baf5d8069298ac01a84fc5e80f2126c050`  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 sigue EN EJECUCIÓN.
+
+## 1. Alcance
+Revalidar que el destinatario de una entrega documental mantenga su cuenta activa al abrir el documento y confirmar su recepción.
+
+## 2. Hallazgo e implementación
+- Los handlers `openDepartmentalDocumentDelivery` y `confirmDepartmentalDocumentReceipt` comprobaban sesión, institución y destinatario, pero no el estado actual de la cuenta.
+- Ambos consultan ahora `getDocumentDeliveryRecipient_(ss, actorId)` dentro de ScriptLock.
+- Cuenta ausente, duplicada o inactiva detiene la operación antes de registrar apertura o confirmación.
+- Se mantienen separados los estados de apertura autenticada y recepción explícita; la modalidad automática por lectura conserva su advertencia.
+
+## 3. Requisitos → cambios → evidencia
+- Destinatario activo para abrir → guard de cuenta activa bajo lock → diff revisado.
+- Destinatario activo para confirmar → guard de cuenta activa bajo lock → diff revisado.
+- No inferir recepción explícita por apertura → estados y `confirmacionExplicita` preservados → revisión manual de ambas ramas.
+
+## 4. Verificación y límites
+- PASS: inspección manual del diff; ambos guards están antes de escribir FechaApertura/FechaConfirmacion.
+- PASS: revisión manual de cuenta ausente/inactiva y de los estados de apertura/acuse.
+- BLOCKED: prueba manual en Apps Script/Sheets con cuentas institucionales y cambio real de estado no disponible en esta sesión.
+- NOT RUN: Node.js, CLI, suites automatizadas y GitHub Actions, conforme a NDASC 1.12 §2.3.
+
+## 5. Archivos y commits
+- Código: `backend/user-service/Code.gs`.
+- Plan Maestro: `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_056.md`.
+- Índice Plan Maestro actualizado.
+- Commit funcional: `fc951709472c1a6565f4e254e8c88c91e0cb7ff7`.
+- Registro de Plan Maestro: `f0482e40458fb8b91f92c5aa3bd7b0a61bee4682`.
+- Índice Plan Maestro: `1281a9baf5d8069298ac01a84fc5e80f2126c050`.
+
+## 6. Estado y continuidad
+C4-002 / TASK-153 sigue EN EJECUCIÓN; no cerrar. La verificación beta y los criterios originales de registro/despacho, idempotencia, carreras y recuperación siguen pendientes. Siguiente acción: revisar que la respuesta de despacho, la cola de notificaciones y el estado de acuse no presenten falsos positivos cuando falle un efecto parcial.
