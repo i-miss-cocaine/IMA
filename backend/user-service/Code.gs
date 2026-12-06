@@ -10649,11 +10649,11 @@ function getStudentProcedureNotificationLogs(payload) {
 
   const requestIdCounts = Object.create(null), relatedRequestIds = [];
   requestRows.slice(1).forEach(row => {
-    if (String(row[requestStudentIdIndex] || "").trim() !== targetStudentId) return;
     const id = String(row[requestIdIndex] || "").trim();
     if (!id) return;
     requestIdCounts[id] = (requestIdCounts[id] || 0) + 1;
-    if (relatedRequestIds.indexOf(id) === -1) relatedRequestIds.push(id);
+    if (String(row[requestStudentIdIndex] || "").trim() === targetStudentId &&
+        relatedRequestIds.indexOf(id) === -1) relatedRequestIds.push(id);
   });
   if (relatedRequestIds.some(id => requestIdCounts[id] !== 1)) {
     return { status: "error", code: "RESOURCE_AMBIGUOUS" };
