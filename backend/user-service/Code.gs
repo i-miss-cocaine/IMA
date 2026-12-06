@@ -14086,6 +14086,7 @@ function submitInstitutionalFormRequest(payload) {
     return { status: "error", code: "REQUEST_SUBMISSION_LOCK_TIMEOUT", retryable: true };
   }
   var ss = null, evidenceRecords = [], requestRowNumber = 0, tempAttachmentsToCleanup = [];
+  var cleanupAttachmentsAfterLock = false, postLockResponse = null, failure = null, tempAttachmentsCleanupReason = "formDraftConverted";
   try {
     ss = permissionSpreadsheet;
     const authAfter = getVerifiedUserActionContext_(p, "submitInstitutionalFormRequest");
@@ -14126,7 +14127,9 @@ function submitInstitutionalFormRequest(payload) {
           lockedDraft[draftContext.map.versionEdicion] = (Number(lockedDraft[draftContext.map.versionEdicion]) || 0) + 1;
           lockedDraft[draftContext.map.fechaUltimaModificacion] = new Date().toISOString();
           draftContext.sheet.getRange(lockedDraftIndex + 1, 1, 1, lockedDraft.length).setValues([lockedDraft]);
-          return { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(lockedDraft, draftContext.map) };
+          cleanupAttachmentsAfterLock = true;
+          postLockResponse = { status: "error", code: "DRAFT_CONFLICT", draft: formDraftRecord_(lockedDraft, draftContext.map) };
+          throw new Error("DEFERRED_LOCK_RESPONSE");
         }
         if (lockedDraftState === "Enviando") {
           lockedDraft[draftContext.map.estadoBorrador] = "Convertido";
@@ -14134,11 +14137,13 @@ function submitInstitutionalFormRequest(payload) {
           lockedDraft[draftContext.map.fechaUltimaModificacion] = new Date().toISOString();
           draftContext.sheet.getRange(lockedDraftIndex + 1, 1, 1, lockedDraft.length).setValues([lockedDraft]);
         }
-        attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest-duplicate"); });
-        cleanupFormDraftAttachments_(parseFormDraftAttachments_(lockedDraft[draftContext.map.adjuntosTemporalesJSON]), "formDraftRecoveredConversion");
-        return { status: "success", solicitudId: priorSolicitudId, draftId: String(p.draftId),
+        cleanupAttachmentsAfterLock = true;
+        tempAttachmentsToCleanup = parseFormDraftAttachments_(lockedDraft[draftContext.map.adjuntosTemporalesJSON]);
+        tempAttachmentsCleanupReason = "formDraftRecoveredConversion";
+        postLockResponse = { status: "success", solicitudId: priorSolicitudId, draftId: String(p.draftId),
           alreadySubmitted: true, recoveredSubmission: lockedDraftState === "Enviando",
           message: "El borrador ya fue convertido en solicitud." };
+        throw new Error("DEFERRED_LOCK_RESPONSE");
       }
       if (lockedDraftState !== "Borrador" ||
           Number(lockedDraft[draftContext.map.versionEdicion]) !== draftContext.version ||
@@ -14237,12 +14242,17 @@ function submitInstitutionalFormRequest(payload) {
       }
     }
     evidenceRecords.forEach(function(item) { rollbackDocumentEvidence_(ss, item.EvidenciaID, "REQUEST_ROW_WRITE_FAILED"); });
-    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest"); });
-    throw error;
+    cleanupAttachmentsAfterLock = true;
+    failure = error;
   } finally {
     lock.releaseLock();
   }
-  cleanupFormDraftAttachments_(tempAttachmentsToCleanup, "formDraftConverted");
+  if (cleanupAttachmentsAfterLock) {
+    attachmentRecords.forEach(function(item) { rollbackPrivateAttachment_(item.attachment.file, "submitInstitutionalFormRequest"); });
+  }
+  if (tempAttachmentsToCleanup.length) cleanupFormDraftAttachments_(tempAttachmentsToCleanup, tempAttachmentsCleanupReason);
+  if (postLockResponse) return postLockResponse;
+  if (failure) throw failure;
   return { status: "success", solicitudId: id, draftId: draftContext ? String(p.draftId) : "",
     tieneAdjunto: !!fileId, evidenciaCount: evidenceRecords.length,
     evidenciaIds: evidenceRecords.map(function(item) { return item.EvidenciaID; }), fechaSolicitud: now.toISOString(),
