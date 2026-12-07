@@ -9439,22 +9439,10 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     if (current.status !== "success") return current;
     var updated = current.row;
     var currentLinkState = String(updated[map.EstadoEnlace] || "").trim().toUpperCase();
-    if (currentLinkState === "REVOCADO") {
-      return { status: "error", code: "DELIVERY_LINK_REVOKED", deliveryId: String(updated[map.EntregaID] || "") };
-    }
-    if (currentLinkState === "EXPIRADO") {
-      return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
-    }
-    if (currentLinkState !== "ACTIVO") {
-      return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE", deliveryId: String(updated[map.EntregaID] || "") };
-    }
     var currentExpiry = updated[map.FechaExpiracionEnlace] ? new Date(updated[map.FechaExpiracionEnlace]) : null;
-    if (currentExpiry && (!isFinite(currentExpiry.getTime()) || currentExpiry.getTime() <= Date.now())) {
-      updated[map.EstadoEnlace] = "EXPIRADO";
-      updated[map.UltimoError] = "DELIVERY_LINK_EXPIRED";
-      appendDocumentDeliveryEvent_(updated, map, "DELIVERY_LINK_EXPIRED", actorId, actorRole, {});
-      writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
-      return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: String(updated[map.EntregaID] || "") };
+    if (currentLinkState !== "ACTIVO" || (currentExpiry && (!isFinite(currentExpiry.getTime()) || currentExpiry.getTime() <= Date.now()))) {
+      var currentLinkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,String(updated[map.EntregaID] || ""),{lockHeld:true});
+      return {status:"error",code:currentLinkCheck.code || "DELIVERY_LINK_NOT_ACTIVE",deliveryId:String(updated[map.EntregaID] || "")};
     }
     var finalSnapshot = getIssuedDocumentSnapshot_(ss, updated[map.DocumentoID], updated[map.SolicitudID], {skipDriveVerification:true});
     var finalRecipient = getDocumentDeliveryRecipient_(ss, updated[map.DestinatarioUserID]);
@@ -9755,9 +9743,12 @@ function retryDepartmentalDocumentDelivery(payload) {
     return rearmDepartmentalDocumentEmailRetry_(ss, String(row[map.EntregaID] || ""), p, sender, emailRetrySnapshot);
   }
   if (["PENDIENTE_DESPACHO","PENDIENTE_REINTENTO"].indexOf(String(row[map.EstadoDespacho])) === -1) return { status: "error", code: "DELIVERY_STATE_NOT_RETRYABLE" };
-  if (String(row[map.EstadoEnlace]) !== "ACTIVO") return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE" };
+  var retryLinkState = String(row[map.EstadoEnlace] || "").trim().toUpperCase();
   var retryExpiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
-  if (retryExpiry && (!isFinite(retryExpiry.getTime()) || retryExpiry.getTime() <= Date.now())) return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
+  if (retryLinkState !== "ACTIVO" || (retryExpiry && (!isFinite(retryExpiry.getTime()) || retryExpiry.getTime() <= Date.now()))) {
+    var retryLinkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,String(row[map.EntregaID] || ""));
+    return {status:"error",code:retryLinkCheck.code || "DELIVERY_LINK_NOT_ACTIVE"};
+  }
   var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
   if (snapshot.status !== "success") return snapshot;
   var retryPermission = assertUserDocumentOperationPermission_(p,"SHARE",{

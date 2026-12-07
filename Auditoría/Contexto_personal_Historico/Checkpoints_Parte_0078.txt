@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P70 — IMA-ITER-20261207-016
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** c4cc33958b8548810eeb39f3b8ecaf3220e03df9  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Los reintentos de despacho y la finalización ahora delegan la vigencia del enlace al helper común, que cancela reservas de correo pendientes/desconocidas antes de retornar por expiración o revocación.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_108.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática de reconciliación en retry y finalización.
+- PASS: inspección estática de que no se acepta despacho con enlace terminal.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual con expiración/revocación concurrente.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: auditar rearme explícito y reintentos de correo tras aceptación con enlace/documento/destinatario revalidados.

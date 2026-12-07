@@ -333,3 +333,11 @@ test("document opening reconciles expired or revoked link reservations in both l
  assert.match(open,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(currentRow\[currentMap\.EntregaID\].*lockHeld:true\)/);
  assert.doesNotMatch(open,/EstadoEnlace\] = "EXPIRADO"/);
 });
+
+test("dispatch and retry paths reconcile terminal links instead of leaving pending email reservations",()=>{
+ const dispatch=extract("dispatchDocumentDelivery_");
+ const retry=extract("retryDepartmentalDocumentDelivery");
+ assert.match(dispatch,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(updated\[map\.EntregaID\].*lockHeld:true\)/);
+ assert.match(retry,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(row\[map\.EntregaID\]/);
+ assert.doesNotMatch(dispatch,/currentRow\[currentMap\.EstadoEnlace\] = "EXPIRADO"/);
+});

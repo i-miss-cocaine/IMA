@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P60 | IMA-ITER-20261207-006 | TASK-153: reconciliar estado documental desde notificaciones entregadas sin reenviar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0068.txt |
 | C4-002-P61 | IMA-ITER-20261207-007 | TASK-153: reconciliar correo enviado sin reactivar enlaces revocados o expirados | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0069.txt |
 | C4-002-P62 | IMA-ITER-20261207-008 | TASK-153: vincular la identidad del destinatario en creación, reintento y rearme | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0070.txt |
 | C4-002-P63 | IMA-ITER-20261207-009 | TASK-153: revalidar destinatario y documento inmediatamente antes de MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0071.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P67 | IMA-ITER-20261207-013 | TASK-153: separar lectura, apertura y acuse y cancelar correo al expirar durante apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0075.txt |
 | C4-002-P68 | IMA-ITER-20261207-014 | TASK-153: verificar acuse automático institucional y confirmación explícita | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0076.txt |
 | C4-002-P69 | IMA-ITER-20261207-015 | TASK-153: unificar expiración y cancelación de correo en ambas fases de apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0077.txt |
+| C4-002-P70 | IMA-ITER-20261207-016 | TASK-153: despacho y reintento no dejan correo pendiente con enlace terminal | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt |
