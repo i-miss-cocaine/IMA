@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 1854c1fb446de6e8de12ac856bc512e73bc859f3  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 0f259c30c5c72c757ae31c17937f4d7b4189d94d  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se verificó que marcar una notificación como leída solo actualiza su flag interno, mientras apertura documental y acuse formal mantienen sus operaciones separadas. Además, expirar el enlace durante apertura cancela las reservas de correo pendientes o desconocidas.
+
+**Commit funcional:** 0f259c30c5c72c757ae31c17937f4d7b4189d94d
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
