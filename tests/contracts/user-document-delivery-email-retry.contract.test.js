@@ -187,5 +187,5 @@ test("revocation terminalizes pending, in-flight, and unknown email reservations
  const cancel=extract("cancelPendingDepartmentalDocumentEmailRetry_");
  assert.match(cancel,/state !== "Resultado_Desconocido"/);
  assert.match(cancel,/setValue\("Cancelado_Enlace_No_Activo"\)/);
- assert.match(cancel,/setValue\("\?"\)/);
+ assert.match(cancel,/setValue\("")/);
 });
