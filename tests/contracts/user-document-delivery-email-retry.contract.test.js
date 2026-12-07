@@ -311,3 +311,18 @@ test("marking an internal notification as read does not alter document opening o
  assert.match(receipt,/FechaConfirmacion\] = new Date\(\)/);
  assert.match(receipt,/RECIBIDO_CONFIRMADO/);
 });
+
+test("automatic receipt mode is institution-scoped and only follows authenticated document opening",()=>{
+ const mode=extract("getDocumentDeliveryReceiptMode_");
+ const open=extract("openDepartmentalDocumentDelivery");
+ const receipt=extract("confirmDepartmentalDocumentReceipt");
+ const mark=extract("markNotificationAsRead");
+ assert.match(mode,/institutionId/);
+ assert.match(mode,/EXPLICITO_CLIC_CONFIRMACION/);
+ assert.match(mode,/AUTOMATICO_POR_LECTURA/);
+ assert.match(open,/getDocumentDeliveryReceiptMode_\(ss,institutionId\)/);
+ assert.match(open,/DOCUMENT_RECEIPT_AUTO_BY_READ_WARNING/);
+ assert.match(open,/no sustituye una firma o acuse legal avanzado/);
+ assert.match(receipt,/confirmacionExplicita !== true/);
+ assert.doesNotMatch(mark,/getDocumentDeliveryReceiptMode_|EstadoAcuse|FechaApertura/);
+});
