@@ -222,3 +222,14 @@ test("email reconciliation preserves terminal link state and records historical 
  assert.match(sync,/linkStateAtReconciliation/);
  assert.doesNotMatch(sync,/row\[map\.EstadoEnlace\]\s*=/);
 });
+
+test("document notification identity must match the verified delivery recipient",()=>{
+ const retry=extract("retryFailedNotificationsQueue");
+ const send=extract("sendMultiChannelNotification");
+ const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
+ assert.match(retry,/validation\.recipient\.userId.*current\[1\]/);
+ assert.match(retry,/validation\.recipient\.userId.*reservation\.targetUser/);
+ assert.match(send,/initialExternalValidation\.recipient\.userId.*targetUser/);
+ assert.match(send,/metadataValidation\.recipient\.userId.*targetUser/);
+ assert.match(rearm,/queued\.row\[1\].*row\[map\.DestinatarioUserID\]/);
+});

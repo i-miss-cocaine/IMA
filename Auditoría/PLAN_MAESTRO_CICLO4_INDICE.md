@@ -114,3 +114,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 097](PLAN_MAESTRO_CICLO4_PARTE_097.md) | C4-002 / TASK-153: expiración/revocación terminaliza cola y respeta lock-held metadata-only |
 | [Parte 098](PLAN_MAESTRO_CICLO4_PARTE_098.md) | C4-002 / TASK-153: reconciliación idempotente entre BandejaNotificaciones y EntregasDocumentales |
 | [Parte 099](PLAN_MAESTRO_CICLO4_PARTE_099.md) | C4-002 / TASK-153: preservar enlace terminal al reconciliar correo ya entregado |
+| [Parte 100](PLAN_MAESTRO_CICLO4_PARTE_100.md) | C4-002 / TASK-153: identidad del destinatario consistente entre entrega, cola y rearme |

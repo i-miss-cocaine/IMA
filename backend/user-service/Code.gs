@@ -9667,6 +9667,9 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
     }
     if (matches.length !== 1) return { status: "error", code: matches.length > 1 ? "DOCUMENT_EMAIL_NOTIFICATION_AMBIGUOUS" : "DOCUMENT_EMAIL_NOTIFICATION_NOT_FOUND" };
     var queued = matches[0], queueState = String(queued.row[10] || "").trim();
+    if (String(queued.row[1] || "").trim() !== String(row[map.DestinatarioUserID] || "").trim()) {
+      return {status:"error",code:"DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH"};
+    }
     if (queueState === "Entregado") {
       if (String(row[map.EstadoCorreo] || "") !== "ENVIADO") {
         row[map.EstadoCorreo] = "ENVIADO";
@@ -11240,12 +11243,15 @@ function sameDocumentDeliverySnapshot_(expected, actual) {
 function mapDepartmentalEmailRetryFailure_(code) {
   if (code === "EMAIL_CONSENT_REQUIRED") return {notificationState:"Cancelado_Por_Consentimiento",documentState:"CONSENTIMIENTO_REVOCADO"};
   if (code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") return {notificationState:"Cancelado_Direccion_Desactualizada",documentState:"EMAIL_DESTINO_CAMBIADO"};
+  if (code === "DOCUMENT_RECIPIENT_MISMATCH" || code === "DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH") {
+    return {notificationState:"Cancelado_Destinatario_No_Valido",documentState:"DESTINATARIO_NO_VALIDO"};
+  }
   if (["DELIVERY_LINK_NOT_ACTIVE","DELIVERY_LINK_EXPIRED","DELIVERY_LINK_REVOKED"].indexOf(String(code || "")) !== -1) {
     return {notificationState:"Cancelado_Enlace_No_Activo",documentState:"ENLACE_NO_ACTIVO"};
   }
   if (["DOCUMENT_VERSION_OR_HASH_CHANGED","DOCUMENT_FILE_UNAVAILABLE","DOCUMENT_FILE_EMPTY","DOCUMENT_HASH_MISMATCH",
       "DOCUMENT_NOT_ISSUED","DOCUMENT_FILE_NOT_PRIVATE","DOCUMENT_RECIPIENT_UNRESOLVED","DOCUMENT_REQUEST_MISMATCH",
-      "DOCUMENT_INTEGRITY_METADATA_MISSING","ISSUED_DOCUMENT_NOT_FOUND"].indexOf(String(code || "")) !== -1) {
+      "DOCUMENT_INTEGRITY_METADATA_MISSING","ISSUED_DOCUMENT_NOT_FOUND","DOCUMENT_RECIPIENT_MISMATCH","DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH"].indexOf(String(code || "")) !== -1) {
     return {notificationState:"Cancelado_Documento_No_Vigente",documentState:"DOCUMENTO_NO_VIGENTE"};
   }
   return {notificationState:"Cancelado_Destinatario_No_Valido",documentState:"DESTINATARIO_NO_VALIDO"};
@@ -11330,7 +11336,11 @@ function retryFailedNotificationsQueue(payload) {
       if (!targetEmail) continue;
 
       if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-        const validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true});
+        let validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true});
+        if (validation.status === "success" && validation.documentDelivery &&
+            String(validation.recipient.userId || "") !== String(current[1] || "")) {
+          validation = {status:"error",code:"DOCUMENT_RECIPIENT_MISMATCH",deliveryId:validation.deliveryId || ""};
+        }
         if (validation.status !== "success") {
           const mapped = mapDepartmentalEmailRetryFailure_(validation.code);
           current[10] = mapped.notificationState;
@@ -11357,7 +11367,7 @@ function retryFailedNotificationsQueue(payload) {
       sheet.getRange(i,1,1,14).setValues([current]);
       if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
       reservation = {
-        rowNumber:i, notificationId:String(current[0] || ""), targetEmail:targetEmail,
+        rowNumber:i, notificationId:String(current[0] || ""), targetUser:String(current[1] || ""), targetEmail:targetEmail,
         title:String(current[3] || ""), message:String(current[4] || ""), link:String(current[8] || ""),
         deduplicationKey:deduplicationKey, reservationToken:reservationToken
       };
@@ -11384,10 +11394,18 @@ function retryFailedNotificationsQueue(payload) {
           String(latest[11] || "").trim().toLowerCase() === reservation.targetEmail.toLowerCase() &&
           String(latest[13] || "") === reservation.reservationToken) {
         let validation = externalValidation;
+        if (validation.status === "success" && validation.documentDelivery &&
+            String(validation.recipient.userId || "") !== reservation.targetUser) {
+          validation = {status:"error",code:"DOCUMENT_RECIPIENT_MISMATCH",deliveryId:validation.deliveryId || ""};
+        }
         if (validation.status === "success" && reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
           validation = validateDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.targetEmail,{skipDriveVerification:true,lockHeld:true});
           if (validation.status === "success" && !sameDocumentDeliverySnapshot_(externalValidation,validation)) {
             validation = {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED",deliveryId:externalValidation.deliveryId || ""};
+          }
+          if (validation.status === "success" && validation.documentDelivery &&
+              String(validation.recipient.userId || "") !== reservation.targetUser) {
+            validation = {status:"error",code:"DOCUMENT_RECIPIENT_MISMATCH",deliveryId:validation.deliveryId || ""};
           }
         }
         if (validation.status !== "success") {
@@ -11532,6 +11550,10 @@ function sendMultiChannelNotification(payload) {
     if (initialExternalValidation.status !== "success") {
       return {status:"error",code:initialExternalValidation.code || "DOCUMENT_DELIVERY_PREFLIGHT_FAILED",retryable:false};
     }
+    if (initialExternalValidation.documentDelivery &&
+        String(initialExternalValidation.recipient.userId || "") !== targetUser) {
+      return {status:"error",code:"DOCUMENT_RECIPIENT_MISMATCH",retryable:false};
+    }
   }
 
   const lock = LockService.getScriptLock();
@@ -11555,6 +11577,10 @@ function sendMultiChannelNotification(payload) {
       const metadataValidation = targetEmail
         ? validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true})
         : validateDepartmentalDocumentDeliverySnapshot_(ss,deduplicationKey,{skipDriveVerification:true,lockHeld:true});
+      if (metadataValidation.status === "success" && metadataValidation.documentDelivery &&
+          String(metadataValidation.recipient.userId || "") !== targetUser) {
+        return {status:"error",code:"DOCUMENT_RECIPIENT_MISMATCH",retryable:false};
+      }
       if (metadataValidation.status !== "success" ||
           !sameDocumentDeliverySnapshot_(initialExternalValidation,metadataValidation)) {
         return {status:"error",code:metadataValidation.code || "DOCUMENT_VERSION_OR_HASH_CHANGED",retryable:false};
