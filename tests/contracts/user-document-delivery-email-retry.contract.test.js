@@ -213,5 +213,5 @@ test("delivered notification reconciles document state without resending",()=>{
  assert.match(retry,/syncDepartmentalDocumentEmailRetry_\(ss,deduplicationKey/);
  assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_NOT_CONFIRMED/);
  assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH/);
- assert.match(sync,/notificationRows\[i\]\[10\].*Entregado/);
+ assert.match(sync,/matches\[0\]\[10\].*Entregado/);
 });
