@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 40d0839016c114bd49dc9015b291de9952a4c329  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 591ec97eb0a33ba9e2129dafcbf574834852cf4c  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se añadió una validación externa final del documento y destinatario inmediatamente antes de MailApp en el envío inicial y los reintentos. Si falla, la reserva se libera mediante comparación de ID/propietario/email/token y no se envía el correo. Se conserva el postflight posterior al efecto externo.
+
+**Commit funcional:** 591ec97eb0a33ba9e2129dafcbf574834852cf4c
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
