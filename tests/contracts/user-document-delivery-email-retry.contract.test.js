@@ -280,3 +280,22 @@ test("terminal and unknown email queue states map without changing platform deli
  assert.match(mapper,/ENLACE_NO_ACTIVO/);
  assert.match(mapper,/DOCUMENTO_NO_VIGENTE/);
 });
+
+test("unified notifications recognize all multi-channel email terminal states",()=>{
+ const helper=extract("isMultiChannelNotificationRow_");
+ const unified=extract("getUnifiedNotifications");
+ assert.match(helper,/NO_SOLICITADO/);
+ assert.match(helper,/RESULTADO_DESCONOCIDO/);
+ assert.match(helper,/state\.indexOf\("CANCELADO_"/);
+ assert.match(unified,/estadoCorreo: multiChannel/);
+ assert.match(unified,/estadoNotificacionInterna: "REGISTRADA"/);
+});
+
+test("departmental outbox separates internal notification read state from email and receipt",()=>{
+ const outbox=extract("getDepartmentalOutbox");
+ assert.match(outbox,/notificacionRegistrada/);
+ assert.match(outbox,/notificacionLeida/);
+ assert.match(outbox,/estadoCorreoCola/);
+ assert.match(outbox,/estadoAcuse/);
+ assert.match(outbox,/fechaApertura/);
+});

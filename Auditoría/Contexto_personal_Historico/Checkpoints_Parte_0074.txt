@@ -1,0 +1,31 @@
+# Checkpoint C4-002-P66 — IMA-ITER-20261207-012
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** f0f204656b522cdf319baaf7343ce1bb89d558d1  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se corrigió la clasificación de notificaciones multi-canal para todos los estados de correo y se añadieron campos separados para notificación interna, lectura, estado de correo, apertura documental y acuse formal.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_104.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0074.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática del clasificador y del mapeo de notificaciones.
+- PASS: inspección estática del join por ID, clave y destinatario.
+- PASS: apertura y acuse permanecen independientes.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de vistas y lectura/apertura/acuse.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: revisar que marcar notificación como leída no modifique apertura documental ni acuse.

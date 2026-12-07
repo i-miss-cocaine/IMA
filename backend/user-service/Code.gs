@@ -9812,9 +9812,30 @@ function getDepartmentalOutbox(payload, senderOverride) {
     });
     return permission.authorized === true;
   }).sort(function(a,b){ return new Date(b[map.FechaSolicitud] || 0).getTime() - new Date(a[map.FechaSolicitud] || 0).getTime(); });
+  var notificationStateById = Object.create(null);
+  var notificationSheet = ss.getSheetByName("BandejaNotificaciones");
+  if (notificationSheet && notificationSheet.getLastRow() > 1) {
+    var notificationRows = notificationSheet.getDataRange().getValues();
+    notificationRows.slice(1).forEach(function(notificationRow) {
+      var notificationId = String(notificationRow[0] || "").trim();
+      if (!notificationId) return;
+      notificationStateById[notificationId] = {
+        userId:String(notificationRow[1] || "").trim(),
+        deduplicationKey:String(notificationRow[9] || "").trim(),
+        leido:notificationRow[6] === true || String(notificationRow[6]).toLowerCase() === "true",
+        emailState:String(notificationRow[10] || "NO_SOLICITADO").trim()
+      };
+    });
+  }
   var limit = Number(p.limit === undefined ? 50 : p.limit), offset = Number(p.offset || 0);
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) return { status: "error", code: "DELIVERY_PAGINATION_INVALID" };
   var data = filtered.slice(offset, offset + limit).map(function(row) {
+    var notificationId = String(row[map.NotificacionID] || "").trim();
+    var notificationState = notificationStateById[notificationId];
+    var notificationKey = "ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || "");
+    var notificationMatches = !!notificationState &&
+      notificationState.userId === String(row[map.DestinatarioUserID] || "").trim() &&
+      notificationState.deduplicationKey === notificationKey;
     return {
       entregaId: row[map.EntregaID], documentoId: row[map.DocumentoID], solicitudId: row[map.SolicitudID],
       nombreDocumento: row[map.NombreDocumento], versionDocumento: row[map.VersionDocumento], sha256Documento: row[map.SHA256Documento],
@@ -9825,8 +9846,12 @@ function getDepartmentalOutbox(payload, senderOverride) {
       fechaConfirmacion: row[map.FechaConfirmacion], sha256Confirmacion: row[map.SHA256Confirmacion],
       estadoAcuse: row[map.EstadoAcuse], estadoEnlace: (String(row[map.EstadoEnlace]) === "ACTIVO" && row[map.FechaExpiracionEnlace] && new Date(row[map.FechaExpiracionEnlace]).getTime() <= Date.now()) ? "EXPIRADO" : row[map.EstadoEnlace],
       fechaExpiracionEnlace: row[map.FechaExpiracionEnlace], fechaRevocacionEnlace: row[map.FechaRevocacionEnlace],
-      revocadoPor: row[map.RevocadoPor], notificacionId: row[map.NotificacionID], ultimoError: row[map.UltimoError],
-      correlationId: row[map.CorrelationID]
+      revocadoPor: row[map.RevocadoPor], notificacionId: row[map.NotificacionID],
+      notificacionRegistrada: notificationMatches,
+      notificacionLeida: notificationMatches ? notificationState.leido : null,
+      estadoNotificacionInterna: notificationMatches ? "REGISTRADA" : "NO_REGISTRADA",
+      estadoCorreoCola: notificationMatches ? notificationState.emailState : "NO_REGISTRADO",
+      ultimoError: row[map.UltimoError], correlationId: row[map.CorrelationID]
     };
   });
   return { status: "success", data: data, total: filtered.length, limit: limit, offset: offset };
@@ -10441,6 +10466,12 @@ function sendInternalMessage(payload) {
 }
 
 // [TAREA-F4-P0-02] [Fase 4: Protección IDOR y ABAC] - Aislamiento estricto de notificaciones unificadas
+function isMultiChannelNotificationRow_(row) {
+  var state = String(row && row[10] || "").trim().toUpperCase();
+  return ["PENDIENTE_REINTENTO","ENTREGADO","NO_SOLICITADO","RESULTADO_DESCONOCIDO","ENVIANDO_CORREO"].indexOf(state) !== -1 ||
+    state.indexOf("CANCELADO_") === 0;
+}
+
 function getUnifiedNotifications(payload) {
   var auth = getSignedUserRequestContext_(payload);
   if (!auth.authorized) return { status: "error", code: auth.code };
@@ -10463,13 +10494,13 @@ function getUnifiedNotifications(payload) {
     var ownRows = data.slice(1).filter(function (row) { return String(row[1] || "").trim() === actorId; });
     var unreadCount = ownRows.filter(function (row) { return !(row[6] === true || String(row[6]).toLowerCase() === "true"); }).length;
     var filtered = ownRows.filter(function (row) {
-      var multiChannel = ["PENDIENTE_REINTENTO", "ENTREGADO"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1;
+      var multiChannel = isMultiChannelNotificationRow_(row);
       var category = String(row[multiChannel ? 7 : 5] || "General").trim().toLowerCase();
       var isRead = row[6] === true || String(row[6]).toLowerCase() === "true";
       return (!categoryFilter || category === categoryFilter) && (readFilter === null || isRead === readFilter);
     });
     var notifications = filtered.map(function (row) {
-      var multiChannel = ["PENDIENTE_REINTENTO", "ENTREGADO"].indexOf(String(row[10] || "").trim().toUpperCase()) !== -1;
+      var multiChannel = isMultiChannelNotificationRow_(row);
       var registeredAt = row[multiChannel ? 5 : 8];
       var parsedDate = registeredAt ? new Date(registeredAt) : null;
       return {
@@ -10477,6 +10508,8 @@ function getUnifiedNotifications(payload) {
         titulo: row[multiChannel ? 3 : 2], mensaje: row[multiChannel ? 4 : 3],
         tipo: row[multiChannel ? 2 : 4] || "Informativa",
         categoria: row[multiChannel ? 7 : 5] || "General",
+        estadoNotificacionInterna: "REGISTRADA",
+        estadoCorreo: multiChannel ? String(row[10] || "NO_SOLICITADO") : "NO_APLICA",
         leido: row[6] === true || String(row[6]).toLowerCase() === "true",
         enlaceAccion: row[8] || "",
         fechaRegistro: parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : null
