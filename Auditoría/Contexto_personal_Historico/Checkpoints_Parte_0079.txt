@@ -5,7 +5,7 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 2a336c1ba45558b74e2ce4bf4ff9a84a44765f2d  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit de corrección):** 889a9facc8d91731c6814e86ce12853023464025  
 **Estado:** CORRECCIÓN DE EVIDENCIA — TASK-153 EN EJECUCIÓN.
 
 ## Tarea ejecutada
