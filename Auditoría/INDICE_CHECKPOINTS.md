@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P53 | IMA-ITER-20261206-049 | TASK-153: cache de ID para carpeta privada y lock reducido a inicialización | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0061.txt |
 | C4-002-P54 | IMA-ITER-20261206-050 | TASK-153: limpieza diferida de borradores y notificaciones fuera de ScriptLock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0062.txt |
 | C4-002-P55 | IMA-ITER-20261207-001 | TASK-153: preservar snapshot y destinatario en validación de reintentos de correo documental | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0063.txt |
 | C4-002-P56 | IMA-ITER-20261207-002 | TASK-153: validar documento y destinatario después del envío de correo antes de confirmar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0064.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P60 | IMA-ITER-20261207-006 | TASK-153: reconciliar estado documental desde notificaciones entregadas sin reenviar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0068.txt |
 | C4-002-P61 | IMA-ITER-20261207-007 | TASK-153: reconciliar correo enviado sin reactivar enlaces revocados o expirados | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0069.txt |
 | C4-002-P62 | IMA-ITER-20261207-008 | TASK-153: vincular la identidad del destinatario en creación, reintento y rearme | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0070.txt |
+| C4-002-P63 | IMA-ITER-20261207-009 | TASK-153: revalidar destinatario y documento inmediatamente antes de MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0071.txt |

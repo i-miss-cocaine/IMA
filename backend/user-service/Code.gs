@@ -11257,7 +11257,7 @@ function mapDepartmentalEmailRetryFailure_(code) {
   return {notificationState:"Cancelado_Destinatario_No_Valido",documentState:"DESTINATARIO_NO_VALIDO"};
 }
 
-function validateDocumentEmailRetryAfterSend_(ss, deduplicationKey, targetEmail, expectedValidation) {
+function validateDocumentEmailRetrySnapshot_(ss, deduplicationKey, targetEmail, expectedValidation) {
   var key = String(deduplicationKey || "");
   if (key.indexOf("ENTREGA_DOCUMENTAL:") !== 0) return {status:"success",documentDelivery:false};
   var validation = validateDepartmentalDocumentEmailRetry_(ss,key,targetEmail);
@@ -11277,6 +11277,43 @@ function isTerminalDepartmentalEmailRetryFailure_(code) {
     "DOCUMENT_RECIPIENT_UNRESOLVED","DOCUMENT_REQUEST_MISMATCH",
     "DOCUMENT_INTEGRITY_METADATA_MISSING","ISSUED_DOCUMENT_NOT_FOUND"
   ].indexOf(String(code || "")) !== -1;
+}
+
+function settleNotificationReservationAfterPreflightFailure_(ss, sheet, reservation, validation, source) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); }
+  catch (_) { return {status:"error",code:"LOCK_TIMEOUT",retryable:true}; }
+  try {
+    ensureNotificationRetrySchema_(sheet);
+    var latest = sheet.getRange(reservation.rowNumber,1,1,14).getValues()[0];
+    if (String(latest[0] || "") !== String(reservation.notificationId || "") ||
+        String(latest[1] || "") !== String(reservation.targetUser || "") ||
+        String(latest[10] || "") !== "Enviando_Correo" ||
+        String(latest[11] || "").trim().toLowerCase() !== String(reservation.targetEmail || "").trim().toLowerCase() ||
+        String(latest[13] || "") !== String(reservation.reservationToken || "")) {
+      return {status:"error",code:"MAIL_RESERVATION_CHANGED"};
+    }
+    var terminal = isTerminalDepartmentalEmailRetryFailure_(validation && validation.code);
+    var mapped = terminal ? mapDepartmentalEmailRetryFailure_(validation.code) : null;
+    latest[10] = terminal ? mapped.notificationState : "Pendiente_Reintento";
+    latest[12] = new Date();
+    latest[13] = "";
+    sheet.getRange(reservation.rowNumber,1,1,14).setValues([latest]);
+    if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    if (terminal && String(reservation.deduplicationKey || "").indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+      var sync = updateDepartmentalDocumentEmailRetryState_(ss,reservation.deduplicationKey,mapped.documentState,validation.code);
+      if (sync.status === "error") logStructuredEvent("USER","settleNotificationReservationAfterPreflightFailure_","WARN",
+        "DOCUMENT_EMAIL_STATUS_SYNC_FAILED","La reserva se liberó, pero el estado documental requiere reconciliación.",
+        {notificationId:reservation.notificationId,deliveryId:sync.deliveryId || "",code:sync.code || ""},"Sistema");
+    }
+    logStructuredEvent("USER","settleNotificationReservationAfterPreflightFailure_","WARN",
+      "MAIL_PRE_SEND_VALIDATION_FAILED","El correo no se envió porque la validación final previa no fue satisfactoria.",
+      {notificationId:reservation.notificationId,code:validation && validation.code || "PRE_SEND_VALIDATION_FAILED",
+        terminal:terminal,source:String(source || "")},"Sistema");
+    return {status:"success",state:latest[10],terminal:terminal};
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function retryFailedNotificationsQueue(payload) {
@@ -11432,6 +11469,14 @@ function retryFailedNotificationsQueue(payload) {
     }
     if (!preflightAllowed) continue;
 
+    const dispatchValidation = validateDocumentEmailRetrySnapshot_(ss,reservation.deduplicationKey,
+      reservation.targetEmail,externalValidation);
+    if (dispatchValidation.status !== "success") {
+      settleNotificationReservationAfterPreflightFailure_(ss,sheet,reservation,dispatchValidation,"retry");
+      skippedVerification++;
+      continue;
+    }
+
     retriedCount++;
     let emailSent = false, sendError = "";
     try {
@@ -11448,7 +11493,7 @@ function retryFailedNotificationsQueue(payload) {
     }
 
     const postSendValidation = emailSent
-      ? validateDocumentEmailRetryAfterSend_(ss,reservation.deduplicationKey,reservation.targetEmail,externalValidation)
+      ? validateDocumentEmailRetrySnapshot_(ss,reservation.deduplicationKey,reservation.targetEmail,externalValidation)
       : {status:"success"};
 
     const finalizeLock = LockService.getScriptLock();
@@ -11655,6 +11700,18 @@ function sendMultiChannelNotification(payload) {
     }
 
     if (sendAllowed) {
+      const dispatchReservation = {
+        rowNumber:rowNumber,notificationId:notifId,targetUser:targetUser,targetEmail:targetEmail,
+        deduplicationKey:deduplicationKey,reservationToken:reservationToken
+      };
+      const dispatchValidation = validateDocumentEmailRetrySnapshot_(ss,deduplicationKey,targetEmail,externalValidation);
+      if (dispatchValidation.status !== "success") {
+        const settled = settleNotificationReservationAfterPreflightFailure_(ss,sheet,dispatchReservation,dispatchValidation,"initial");
+        if (settled.status === "success") emailState = settled.state;
+        sendAllowed = false;
+      }
+    }
+    if (sendAllowed) {
       let sendError = "";
       try {
         if (typeof MailApp === "undefined" || !MailApp.sendEmail) throw new Error("MAIL_SERVICE_UNAVAILABLE");
@@ -11670,7 +11727,7 @@ function sendMultiChannelNotification(payload) {
       }
 
       const postSendValidation = emailSent
-        ? validateDocumentEmailRetryAfterSend_(ss,deduplicationKey,targetEmail,externalValidation)
+        ? validateDocumentEmailRetrySnapshot_(ss,deduplicationKey,targetEmail,externalValidation)
         : {status:"success"};
 
       const finalizeLock = LockService.getScriptLock();

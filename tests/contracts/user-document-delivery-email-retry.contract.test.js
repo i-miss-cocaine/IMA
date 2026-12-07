@@ -159,8 +159,10 @@ test("document email retry preflight preserves snapshot and recipient for lock-b
 test("document email dispatch revalidates snapshot after MailApp before confirming delivery",()=>{
  const retry=extract("retryFailedNotificationsQueue");
  const send=extract("sendMultiChannelNotification");
- assert.ok(retry.indexOf("MailApp.sendEmail") < retry.indexOf("validateDocumentEmailRetryAfterSend_"));
- assert.ok(send.indexOf("MailApp.sendEmail") < send.indexOf("validateDocumentEmailRetryAfterSend_"));
+ assert.ok(retry.indexOf("validateDocumentEmailRetrySnapshot_") < retry.indexOf("MailApp.sendEmail"));
+ assert.ok(retry.lastIndexOf("validateDocumentEmailRetrySnapshot_") > retry.indexOf("MailApp.sendEmail"));
+ assert.ok(send.indexOf("validateDocumentEmailRetrySnapshot_") < send.indexOf("MailApp.sendEmail"));
+ assert.ok(send.lastIndexOf("validateDocumentEmailRetrySnapshot_") > send.indexOf("MailApp.sendEmail"));
  assert.match(retry,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
  assert.match(send,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
 });
@@ -234,4 +236,15 @@ test("document notification identity must match the verified delivery recipient"
  assert.match(rearm,/queued\.row\[1\].*row\[map\.DestinatarioUserID\]/);
  assert.match(retry,/latest\[1\][\s\S]*reservation\.targetUser/);
  assert.match(send,/latest\[1\][\s\S]*targetUser/);
+});
+
+test("pre-send reservation validation releases token without sending",()=>{
+ const settle=extract("settleNotificationReservationAfterPreflightFailure_");
+ const retry=extract("retryFailedNotificationsQueue");
+ const send=extract("sendMultiChannelNotification");
+ assert.match(settle,/latest\[13\] = ""/);
+ assert.match(settle,/Pendiente_Reintento/);
+ assert.doesNotMatch(settle,/MailApp\.sendEmail/);
+ assert.match(retry,/settleNotificationReservationAfterPreflightFailure_/);
+ assert.match(send,/settleNotificationReservationAfterPreflightFailure_/);
 });
