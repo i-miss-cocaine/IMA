@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P59 — IMA-ITER-20261207-005
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 01c8576871744e65d7ec163c930cee724e31a531  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se unificó la expiración/revocación del enlace con la cancelación de reservas de correo, incluyendo Resultado_Desconocido, y se aseguró que las rutas metadata-only respeten la propiedad del lock y no llamen Drive dentro de ScriptLock.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_097.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0067.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática del lock condicional y la cancelación de la cola.
+- PASS: inspección estática de la propagación metadata-only.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual con expiración/revocación real y efectos externos.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: reconciliar escrituras de estado en BandejaNotificaciones y EntregasDocumentales ante fallos parciales.

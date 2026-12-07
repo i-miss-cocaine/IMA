@@ -9618,7 +9618,7 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
       category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(row[map.DepartmentID]||"*"),relationship:"DEPARTMENT"
     });
     if (!permission.authorized) return { status: "error", code: "DOCUMENT_PERMISSION_DENIED", permissionSource: permission.decision.source };
-    var snapshotCheck = validateDepartmentalDocumentDeliverySnapshot_(ss, "ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || ""), {skipDriveVerification:true});
+    var snapshotCheck = validateDepartmentalDocumentDeliverySnapshot_(ss, "ENTREGA_DOCUMENTAL:" + String(row[map.EntregaID] || ""), {skipDriveVerification:true,lockHeld:true});
     if (snapshotCheck.status !== "success") return snapshotCheck;
     if (!preflightSnapshot || preflightSnapshot.status !== "success" || !snapshotCheck.snapshot ||
         preflightSnapshot.snapshot.documentId !== snapshotCheck.snapshot.documentId ||
@@ -11074,6 +11074,48 @@ function retryFailedEventsQueue(payload) {
 }
 
 // [F10-Task12] [P1] - Optimizar las notificaciones y las comunicaciones escolares
+function expireDepartmentalDocumentDeliveryIfDue_(ss, deliveryId, options) {
+  var lockHeld = !!(options && options.lockHeld === true), lock = null, acquired = false;
+  if (!lockHeld) {
+    lock = LockService.getScriptLock();
+    try { lock.waitLock(10000); acquired = true; }
+    catch (_) { return {status:"error",code:"LOCK_TIMEOUT",retryable:true,deliveryId:deliveryId}; }
+  }
+  try {
+    var read = getDocumentDeliverySheetForRead_(ss);
+    if (read.status !== "success" || !read.sheet) {
+      return {status:"error",code:read.code || "DOCUMENT_DELIVERY_NOT_FOUND",deliveryId:deliveryId};
+    }
+    var found = findDocumentDeliveryRow_(read.sheet,read.map,deliveryId);
+    if (found.status !== "success") return {status:"error",code:found.code,deliveryId:deliveryId};
+    var row = found.row, map = read.map;
+    var state = String(row[map.EstadoEnlace] || "").trim().toUpperCase();
+    var expiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
+    var expired = state === "EXPIRADO" || (state === "ACTIVO" && expiry &&
+      (!isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()));
+    if (state !== "ACTIVO" || expired) {
+      if (expired && state === "ACTIVO") {
+        row[map.EstadoEnlace] = "EXPIRADO";
+        row[map.UltimoError] = "DELIVERY_LINK_EXPIRED";
+        appendDocumentDeliveryEvent_(row,map,"DELIVERY_LINK_EXPIRED","SYSTEM","Sistema",{});
+        writeDocumentDeliveryRow_(read.sheet,found.rowNumber,row);
+      }
+      var reason = state === "REVOCADO" ? "DELIVERY_LINK_REVOKED" :
+        (expired ? "DELIVERY_LINK_EXPIRED" : "DELIVERY_LINK_NOT_ACTIVE");
+      var cancellation = cancelPendingDepartmentalDocumentEmailRetry_(ss,deliveryId,reason);
+      if (cancellation.status === "error") {
+        logStructuredEvent("USER","expireDepartmentalDocumentDeliveryIfDue_","WARN",
+          "DOCUMENT_EMAIL_RETRY_CANCEL_FAILED","El enlace no está activo, pero la cola requiere reconciliación.",
+          {deliveryId:deliveryId,code:cancellation.code},"Sistema");
+      }
+      return {status:"error",code:reason,deliveryId:deliveryId};
+    }
+    return {status:"success",expired:false,row:row,map:map};
+  } finally {
+    if (acquired) lock.releaseLock();
+  }
+}
+
 function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey, options) {
   var prefix = "ENTREGA_DOCUMENTAL:", key = String(deduplicationKey || "");
   if (key.indexOf(prefix) !== 0) return { status: "success", documentDelivery: false };
@@ -11084,16 +11126,13 @@ function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey, opt
   var found = findDocumentDeliveryRow_(read.sheet, read.map, deliveryId);
   if (found.status !== "success") return { status: "error", code: found.code, deliveryId: deliveryId };
   var row = found.row, map = read.map;
-  if (String(row[map.EstadoEnlace] || "").trim().toUpperCase() !== "ACTIVO") {
-    return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE", deliveryId: deliveryId };
-  }
+  var linkState = String(row[map.EstadoEnlace] || "").trim().toUpperCase();
   var expiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
-  if (expiry && (!isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) {
-    row[map.EstadoEnlace] = "EXPIRADO";
-    row[map.UltimoError] = "DELIVERY_LINK_EXPIRED";
-    appendDocumentDeliveryEvent_(row, map, "DELIVERY_LINK_EXPIRED", "SYSTEM", "Sistema", {});
-    writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
-    return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: deliveryId };
+  if (linkState !== "ACTIVO" || (expiry && (!isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()))) {
+    var linkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,deliveryId,options);
+    if (linkCheck.status !== "success") return linkCheck;
+    row = linkCheck.row;
+    map = linkCheck.map;
   }
   var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID], options);
   if (snapshot.status !== "success") return { status: "error", code: snapshot.code || "DOCUMENT_SNAPSHOT_UNAVAILABLE", deliveryId: deliveryId };
@@ -11257,7 +11296,7 @@ function retryFailedNotificationsQueue(payload) {
       if (!targetEmail) continue;
 
       if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-        const validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true});
+        const validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true});
         if (validation.status !== "success") {
           const mapped = mapDepartmentalEmailRetryFailure_(validation.code);
           current[10] = mapped.notificationState;
@@ -11312,7 +11351,7 @@ function retryFailedNotificationsQueue(payload) {
           String(latest[13] || "") === reservation.reservationToken) {
         let validation = externalValidation;
         if (validation.status === "success" && reservation.deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-          validation = validateDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.targetEmail,{skipDriveVerification:true});
+          validation = validateDepartmentalDocumentEmailRetry_(ss,reservation.deduplicationKey,reservation.targetEmail,{skipDriveVerification:true,lockHeld:true});
           if (validation.status === "success" && !sameDocumentDeliverySnapshot_(externalValidation,validation)) {
             validation = {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED",deliveryId:externalValidation.deliveryId || ""};
           }
@@ -11481,7 +11520,7 @@ function sendMultiChannelNotification(payload) {
     if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
       const metadataValidation = targetEmail
         ? validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true})
-        : validateDepartmentalDocumentDeliverySnapshot_(ss,deduplicationKey,{skipDriveVerification:true});
+        : validateDepartmentalDocumentDeliverySnapshot_(ss,deduplicationKey,{skipDriveVerification:true,lockHeld:true});
       if (metadataValidation.status !== "success" ||
           !sameDocumentDeliverySnapshot_(initialExternalValidation,metadataValidation)) {
         return {status:"error",code:metadataValidation.code || "DOCUMENT_VERSION_OR_HASH_CHANGED",retryable:false};

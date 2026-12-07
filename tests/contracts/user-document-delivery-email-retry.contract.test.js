@@ -189,3 +189,19 @@ test("revocation terminalizes pending, in-flight, and unknown email reservations
  assert.match(cancel,/setValue\("Cancelado_Enlace_No_Activo"\)/);
  assert.match(cancel,/setValue\("")/);
 });
+
+test("expired and revoked delivery links terminalize unknown notification reservations",()=>{
+ const validator=extract("expireDepartmentalDocumentDeliveryIfDue_");
+ assert.match(validator,/cancelPendingDepartmentalDocumentEmailRetry_\(ss,deliveryId,reason\)/);
+ assert.match(validator,/lockHeld === true/);
+ assert.match(validator,/DELIVERY_LINK_REVOKED/);
+});
+
+test("lock-held metadata snapshot paths declare lockHeld and skip Drive verification",()=>{
+ const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
+ const retry=extract("retryFailedNotificationsQueue");
+ const send=extract("sendMultiChannelNotification");
+ assert.match(rearm,/skipDriveVerification:true,lockHeld:true/);
+ assert.match(retry,/skipDriveVerification:true,lockHeld:true/);
+ assert.match(send,/skipDriveVerification:true,lockHeld:true/);
+});
