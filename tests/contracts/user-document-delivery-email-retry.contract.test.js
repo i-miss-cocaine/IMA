@@ -164,3 +164,16 @@ test("document email dispatch revalidates snapshot after MailApp before confirmi
  assert.match(retry,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
  assert.match(send,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
 });
+
+test("stale reservations are quarantined as unknown and never auto-resent",()=>{
+ const retry=extract("retryFailedNotificationsQueue");
+ assert.ok(retry.indexOf('current[10] = "Resultado_Desconocido"') < retry.indexOf("newNotificationReservationToken_()"));
+ assert.match(retry,/MAIL_RESERVATION_STALE_RESULT_UNKNOWN/);
+ assert.match(retry,/no se reenvía automáticamente/);
+});
+
+test("document delivery requires an explicit retry to rearm an unknown email result",()=>{
+ const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
+ assert.match(rearm,/queueState === "Resultado_Desconocido"/);
+ assert.match(rearm,/DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT/);
+});

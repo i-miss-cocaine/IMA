@@ -9666,7 +9666,10 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
       }
       return { status: "success", idempotent: true, retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
     }
-    if (queueState.indexOf("Cancelado_") !== 0) return { status: "error", code: "DOCUMENT_EMAIL_RETRY_STATE_NOT_RECOVERABLE" };
+    var rearmingUnknownResult = queueState === "Resultado_Desconocido";
+    if (queueState.indexOf("Cancelado_") !== 0 && !rearmingUnknownResult) {
+      return { status: "error", code: "DOCUMENT_EMAIL_RETRY_STATE_NOT_RECOVERABLE" };
+    }
     ensureNotificationRetrySchema_(queue);
     queue.getRange(queued.rowNumber, 11).setValue("Pendiente_Reintento");
     queue.getRange(queued.rowNumber, 12).setValue(recipient.email);
@@ -9674,9 +9677,12 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
     queue.getRange(queued.rowNumber, 14).setValue("");
     row[map.EstadoCorreo] = "PENDIENTE_REINTENTO";
     row[map.UltimoError] = "";
-    appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_REARMED", lockedSender.actorId, lockedSender.role, {
-      notificationId: notificationId, previousQueueState: queueState
-    });
+    appendDocumentDeliveryEvent_(row, map,
+      rearmingUnknownResult ? "DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT" : "DOCUMENT_EMAIL_RETRY_REARMED",
+      lockedSender.actorId, lockedSender.role, {
+        notificationId: notificationId, previousQueueState: queueState,
+        warning: rearmingUnknownResult ? "El envío anterior tuvo resultado ambiguo; el reenvío fue solicitado explícitamente." : ""
+      });
     writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
     return { status: "success", retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
   } catch (error) {
@@ -11210,7 +11216,7 @@ function retryFailedNotificationsQueue(payload) {
   const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status:"success", retriedCount:0, resolvedCount:0, skippedLocked:0 };
   const rowCount = sheet.getLastRow();
-  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, skippedVerification = 0, recoveredReservations = 0;
+  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, skippedVerification = 0, recoveredReservations = 0, ambiguousReservations = 0;
   const staleReservationMs = 10 * 60 * 1000;
 
   for (let i = 2; i <= rowCount; i++) {
@@ -11226,10 +11232,30 @@ function retryFailedNotificationsQueue(payload) {
       const lastAttempt = current[12] ? new Date(current[12]) : null;
       const stale = deliveryStatus === "Enviando_Correo" &&
         (!lastAttempt || !isFinite(lastAttempt.getTime()) || Date.now() - lastAttempt.getTime() >= staleReservationMs);
-      if (deliveryStatus !== "Pendiente_Reintento" && !stale) continue;
+      const deduplicationKey = String(current[9] || "");
+      if (stale) {
+        current[10] = "Resultado_Desconocido";
+        current[12] = new Date();
+        current[13] = "";
+        sheet.getRange(i,1,1,14).setValues([current]);
+        if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+        if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,
+            "RESULTADO_DESCONOCIDO","MAIL_RESULT_UNKNOWN_AFTER_STALE_RESERVATION");
+          if (sync.status === "error") logStructuredEvent("USER","retryFailedNotificationsQueue","WARN",
+            "DOCUMENT_EMAIL_STATUS_SYNC_FAILED","La reserva venció; el resultado del envío es ambiguo y requiere reconciliación.",
+            {deliveryId:sync.deliveryId || "",code:sync.code || "DOCUMENT_EMAIL_STATUS_SYNC_FAILED"},"Sistema");
+        }
+        logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","MAIL_RESERVATION_STALE_RESULT_UNKNOWN",
+          "La reserva venció sin confirmación; no se reenvía automáticamente para evitar duplicados.",
+          {notificationId:String(current[0] || ""),deduplicationKey:deduplicationKey},"Sistema");
+        ambiguousReservations++;
+        skippedVerification++;
+        continue;
+      }
+      if (deliveryStatus !== "Pendiente_Reintento") continue;
       if (!targetEmail) continue;
 
-      const deduplicationKey = String(current[9] || "");
       if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
         const validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true});
         if (validation.status !== "success") {
@@ -11250,7 +11276,6 @@ function retryFailedNotificationsQueue(payload) {
         }
       }
 
-      if (stale) recoveredReservations++;
       const reservationToken = newNotificationReservationToken_();
       const reservedAt = new Date();
       current[10] = "Enviando_Correo";
@@ -11405,11 +11430,11 @@ function retryFailedNotificationsQueue(payload) {
   logStructuredEvent("USER","retryFailedNotificationsQueue","INFO","NOTIFICATIONS_RETRIED",
     "Reintento de notificaciones fallidas completado.",
     {retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-      skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations},
+      skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations},
     payload && payload.authRole || "Sistema");
   return {
     status:"success",retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-    skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,
+    skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations,
     message:"Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
   };
 }
