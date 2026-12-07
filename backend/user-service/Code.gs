@@ -11390,6 +11390,7 @@ function retryFailedNotificationsQueue(payload) {
       ensureNotificationRetrySchema_(sheet);
       const latest = sheet.getRange(reservation.rowNumber,1,1,14).getValues()[0];
       if (String(latest[0] || "") === reservation.notificationId &&
+          String(latest[1] || "") === reservation.targetUser &&
           String(latest[10] || "") === "Enviando_Correo" &&
           String(latest[11] || "").trim().toLowerCase() === reservation.targetEmail.toLowerCase() &&
           String(latest[13] || "") === reservation.reservationToken) {
@@ -11464,6 +11465,7 @@ function retryFailedNotificationsQueue(payload) {
       ensureNotificationRetrySchema_(sheet);
       const latest = sheet.getRange(reservation.rowNumber,1,1,14).getValues()[0];
       if (String(latest[0] || "") !== reservation.notificationId ||
+          String(latest[1] || "") !== reservation.targetUser ||
           String(latest[10] || "") !== "Enviando_Correo" ||
           String(latest[11] || "").trim().toLowerCase() !== reservation.targetEmail.toLowerCase() ||
           String(latest[13] || "") !== reservation.reservationToken) {
@@ -11683,6 +11685,7 @@ function sendMultiChannelNotification(payload) {
           ensureNotificationRetrySchema_(sheet);
           const latest = sheet.getRange(rowNumber,1,1,14).getValues()[0];
           if (String(latest[0] || "") === notifId &&
+              String(latest[1] || "") === targetUser &&
               String(latest[10] || "") === "Enviando_Correo" &&
               String(latest[11] || "").trim().toLowerCase() === targetEmail.toLowerCase() &&
               String(latest[13] || "") === reservationToken) {

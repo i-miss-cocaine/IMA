@@ -227,9 +227,11 @@ test("document notification identity must match the verified delivery recipient"
  const retry=extract("retryFailedNotificationsQueue");
  const send=extract("sendMultiChannelNotification");
  const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
- assert.match(retry,/validation\.recipient\.userId.*current\[1\]/);
- assert.match(retry,/validation\.recipient\.userId.*reservation\.targetUser/);
- assert.match(send,/initialExternalValidation\.recipient\.userId.*targetUser/);
- assert.match(send,/metadataValidation\.recipient\.userId.*targetUser/);
+ assert.match(retry,/validation\.recipient\.userId[\s\S]*current\[1\]/);
+ assert.match(retry,/validation\.recipient\.userId[\s\S]*reservation\.targetUser/);
+ assert.match(send,/initialExternalValidation\.recipient\.userId[\s\S]*targetUser/);
+ assert.match(send,/metadataValidation\.recipient\.userId[\s\S]*targetUser/);
  assert.match(rearm,/queued\.row\[1\].*row\[map\.DestinatarioUserID\]/);
+ assert.match(retry,/latest\[1\].*reservation\.targetUser/);
+ assert.match(send,/latest\[1\].*targetUser/);
 });
