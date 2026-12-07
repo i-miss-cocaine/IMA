@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 0c6327d965aa1ec019bd13917142bc9481bc4599  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** c63be2e8e40acde4ae94a69fc45e919572f627ed  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Ambas fases de apertura documental usan el helper común de expiración/revocación bajo el lock que ya poseen. Las reservas de correo pendientes o desconocidas se cancelan y no se registra apertura ni acuse para un enlace terminal.
+
+**Commit funcional:** c63be2e8e40acde4ae94a69fc45e919572f627ed
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
