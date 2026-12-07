@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 4ed8f805e69c2a4cd7d39699eb3b8ef866c84e41  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 49ee184f924d15e0140304f4e94dd153abcce825  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se corrigió la respuesta deduplicada para exponer el estado real del correo y se añadió el mapeo de estados de cola a estado documental, evitando convertir cancelaciones, ausencia de consentimiento o resultados ambiguos en falsos pendientes.
+
+**Commit funcional:** 49ee184f924d15e0140304f4e94dd153abcce825
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
