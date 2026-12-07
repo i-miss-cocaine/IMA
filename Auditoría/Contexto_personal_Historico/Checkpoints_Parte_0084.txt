@@ -1,0 +1,27 @@
+# Checkpoint C4-002-P76 — IMA-ITER-20261207-022
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 72534b9b329eaf8a09365380ab18313216c7ea92  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — C4-002 / TASK-153 EN EJECUCIÓN; aceptación beta pendiente.
+
+## Tarea ejecutada
+Se consolidó la matriz de criterios originales A–E y 15 escenarios manuales para beta. Los criterios A–D tienen implementación revisada estáticamente; el criterio E y la aceptación funcional permanecen NOT RUN/BLOCKED según NDASC 1.12 §2.3.
+
+## Archivos modificados
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_114.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0084.txt`
+
+## Verificación
+- Revisión documental: requisitos originales preservados y mapeados a evidencia/pendientes.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: 15 escenarios beta manuales.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## Continuidad
+C4-002 permanece abierto. La siguiente tarea elegible del Plan Maestro es C4-003 — deduplicación global de tareas — sin perder la matriz beta pendiente.
