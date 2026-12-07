@@ -299,3 +299,15 @@ test("departmental outbox separates internal notification read state from email 
  assert.match(outbox,/estadoAcuse/);
  assert.match(outbox,/fechaApertura/);
 });
+
+test("marking an internal notification as read does not alter document opening or receipt",()=>{
+ const mark=extract("markNotificationAsRead");
+ const open=extract("openDepartmentalDocumentDelivery");
+ const receipt=extract("confirmDepartmentalDocumentReceipt");
+ assert.match(mark,/getRange\(matches\[0\]\.index \+ 1, 7\)\.setValue\(true\)/);
+ assert.doesNotMatch(mark,/FechaApertura|FechaConfirmacion|EstadoAcuse|writeDocumentDeliveryRow_/);
+ assert.match(open,/FechaApertura\] = new Date\(\)/);
+ assert.match(open,/cancelPendingDepartmentalDocumentEmailRetry_/);
+ assert.match(receipt,/FechaConfirmacion\] = new Date\(\)/);
+ assert.match(receipt,/RECIBIDO_CONFIRMADO/);
+});

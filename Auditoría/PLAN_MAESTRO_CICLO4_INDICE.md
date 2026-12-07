@@ -119,3 +119,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 102](PLAN_MAESTRO_CICLO4_PARTE_102.md) | C4-002 / TASK-153: entrega interna independiente del consentimiento de correo y rearme explícito |
 | [Parte 103](PLAN_MAESTRO_CICLO4_PARTE_103.md) | C4-002 / TASK-153: respuesta deduplicada y estado documental reflejan el estado real del correo |
 | [Parte 104](PLAN_MAESTRO_CICLO4_PARTE_104.md) | C4-002 / TASK-153: separar lectura de notificación, estado de correo, apertura y acuse en vistas |
+| [Parte 105](PLAN_MAESTRO_CICLO4_PARTE_105.md) | C4-002 / TASK-153: lectura de notificación separada de apertura y acuse; expiración cancela cola |

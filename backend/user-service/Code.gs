@@ -10043,8 +10043,13 @@ function openDepartmentalDocumentDelivery(payload) {
     var finalExpiry = currentRow[currentMap.FechaExpiracionEnlace] ? new Date(currentRow[currentMap.FechaExpiracionEnlace]) : null;
     if (finalExpiry && (isNaN(finalExpiry.getTime()) || finalExpiry.getTime() <= Date.now())) {
       currentRow[currentMap.EstadoEnlace] = "EXPIRADO";
+      currentRow[currentMap.UltimoError] = "DELIVERY_LINK_EXPIRED";
       appendDocumentDeliveryEvent_(currentRow,currentMap,"DELIVERY_LINK_EXPIRED",actorId,actorRole,{});
       writeDocumentDeliveryRow_(currentRead.sheet,current.rowNumber,currentRow);
+      var expiryCancellation = cancelPendingDepartmentalDocumentEmailRetry_(ss,String(currentRow[currentMap.EntregaID] || ""),"DELIVERY_LINK_EXPIRED");
+      if (expiryCancellation.status === "error") logStructuredEvent("USER","openDepartmentalDocumentDelivery","WARN",
+        "DOCUMENT_EMAIL_RETRY_CANCEL_FAILED","El enlace expiró al abrirse; la cola de correo requiere reconciliación.",
+        {deliveryId:currentRow[currentMap.EntregaID],code:expiryCancellation.code},"Sistema");
       return {status:"error",code:"DELIVERY_LINK_EXPIRED"};
     }
     currentRow[currentMap.FechaApertura] = new Date();

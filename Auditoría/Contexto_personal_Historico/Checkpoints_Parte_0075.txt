@@ -1,0 +1,31 @@
+# Checkpoint C4-002-P67 — IMA-ITER-20261207-013
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 1854c1fb446de6e8de12ac856bc512e73bc859f3  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se verificó que marcar una notificación como leída solo actualiza su flag interno, mientras apertura documental y acuse formal mantienen sus operaciones separadas. Además, expirar el enlace durante apertura cancela las reservas de correo pendientes o desconocidas.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_105.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0075.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática de lectura interna separada.
+- PASS: inspección estática de apertura y acuse formal.
+- PASS: inspección estática de cancelación por expiración al abrir.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de apertura, expiración y acuse.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: revisar la modalidad de acuse automático por lectura y sus advertencias.
