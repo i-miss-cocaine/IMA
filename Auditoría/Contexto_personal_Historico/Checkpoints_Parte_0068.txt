@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** a9aec5b3c6f57eaeb3110b430476fd5db26a4b2d  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 70fb0fc6c9f7c10be40d0fd2f5d5bcd44a050102  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se reforzó `syncDepartmentalDocumentEmailRetry_` para verificar notificación única, destinatario y estado Entregado; el worker ahora repara automáticamente la fila documental cuando la notificación ya está entregada, sin reenviar correo.
+
+**Commit funcional:** 70fb0fc6c9f7c10be40d0fd2f5d5bcd44a050102
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
