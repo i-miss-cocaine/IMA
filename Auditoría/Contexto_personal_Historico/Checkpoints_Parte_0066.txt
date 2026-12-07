@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** fb1e2d4a299465cade7c6395b6a3a3842e98c7e8  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** d76caa14143dd06368cc314661adc488c4a625df  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se corrigió la propagación de `options.skipDriveVerification` en la validación del snapshot documental y se amplió la cancelación de reservas para incluir `Resultado_Desconocido` al revocar el enlace.
+
+**Commit funcional:** d76caa14143dd06368cc314661adc488c4a625df
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
