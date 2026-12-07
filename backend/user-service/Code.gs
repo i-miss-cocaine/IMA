@@ -11183,12 +11183,34 @@ function mapDepartmentalEmailRetryFailure_(code) {
   return {notificationState:"Cancelado_Destinatario_No_Valido",documentState:"DESTINATARIO_NO_VALIDO"};
 }
 
+function validateDocumentEmailRetryAfterSend_(ss, deduplicationKey, targetEmail, expectedValidation) {
+  var key = String(deduplicationKey || "");
+  if (key.indexOf("ENTREGA_DOCUMENTAL:") !== 0) return {status:"success",documentDelivery:false};
+  var validation = validateDepartmentalDocumentEmailRetry_(ss,key,targetEmail);
+  if (validation.status !== "success") return validation;
+  if (!sameDocumentDeliverySnapshot_(expectedValidation,validation)) {
+    return {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED",deliveryId:validation.deliveryId || ""};
+  }
+  return validation;
+}
+
+function isTerminalDepartmentalEmailRetryFailure_(code) {
+  return [
+    "EMAIL_CONSENT_REQUIRED","DELIVERY_RECIPIENT_EMAIL_CHANGED","DELIVERY_RECIPIENT_EMAIL_REQUIRED",
+    "DELIVERY_LINK_NOT_ACTIVE","DELIVERY_LINK_EXPIRED","DELIVERY_LINK_REVOKED",
+    "DOCUMENT_VERSION_OR_HASH_CHANGED","DOCUMENT_FILE_UNAVAILABLE","DOCUMENT_FILE_EMPTY",
+    "DOCUMENT_HASH_MISMATCH","DOCUMENT_NOT_ISSUED","DOCUMENT_FILE_NOT_PRIVATE",
+    "DOCUMENT_RECIPIENT_UNRESOLVED","DOCUMENT_REQUEST_MISMATCH",
+    "DOCUMENT_INTEGRITY_METADATA_MISSING","ISSUED_DOCUMENT_NOT_FOUND"
+  ].indexOf(String(code || "")) !== -1;
+}
+
 function retryFailedNotificationsQueue(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status:"success", retriedCount:0, resolvedCount:0, skippedLocked:0 };
   const rowCount = sheet.getLastRow();
-  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, recoveredReservations = 0;
+  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, skippedVerification = 0, recoveredReservations = 0;
   const staleReservationMs = 10 * 60 * 1000;
 
   for (let i = 2; i <= rowCount; i++) {
@@ -11308,6 +11330,10 @@ function retryFailedNotificationsQueue(payload) {
       sendError = String(error && error.message || error);
     }
 
+    const postSendValidation = emailSent
+      ? validateDocumentEmailRetryAfterSend_(ss,reservation.deduplicationKey,reservation.targetEmail,externalValidation)
+      : {status:"success"};
+
     const finalizeLock = LockService.getScriptLock();
     try { finalizeLock.waitLock(10000); }
     catch (_) {
@@ -11329,6 +11355,26 @@ function retryFailedNotificationsQueue(payload) {
           "La reserva de correo cambió durante el envío; no se sobrescribe el estado actual.",
           {notificationId:reservation.notificationId,reservationToken:reservation.reservationToken},
           payload && payload.authRole || "Sistema");
+        continue;
+      }
+      if (emailSent && postSendValidation.status !== "success") {
+        const terminal = isTerminalDepartmentalEmailRetryFailure_(postSendValidation.code);
+        const mapped = terminal ? mapDepartmentalEmailRetryFailure_(postSendValidation.code) : null;
+        latest[10] = terminal ? mapped.notificationState : "Pendiente_Reintento";
+        latest[12] = new Date();
+        latest[13] = "";
+        sheet.getRange(reservation.rowNumber,1,1,14).setValues([latest]);
+        if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+        if (terminal) {
+          const sync = updateDepartmentalDocumentEmailRetryState_(ss,reservation.deduplicationKey,mapped.documentState,postSendValidation.code);
+          if (sync.status === "error") logStructuredEvent("USER","retryFailedNotificationsQueue","WARN",
+            "DOCUMENT_EMAIL_STATUS_SYNC_FAILED","El correo se envió, pero el documento o destinatario cambió antes de confirmar el estado.",
+            {notificationId:reservation.notificationId,deliveryId:sync.deliveryId || "",code:postSendValidation.code},"Sistema");
+        }
+        logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","MAIL_POST_SEND_VALIDATION_FAILED",
+          "El correo se procesó, pero no se confirmó como entregado porque la validación posterior no coincide.",
+          {notificationId:reservation.notificationId,code:postSendValidation.code || "POST_SEND_VALIDATION_FAILED",terminal:terminal},"Sistema");
+        skippedVerification++;
         continue;
       }
       latest[10] = emailSent ? "Entregado" : "Pendiente_Reintento";
@@ -11359,11 +11405,11 @@ function retryFailedNotificationsQueue(payload) {
   logStructuredEvent("USER","retryFailedNotificationsQueue","INFO","NOTIFICATIONS_RETRIED",
     "Reintento de notificaciones fallidas completado.",
     {retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-      skippedPolicy:skippedPolicy,recoveredReservations:recoveredReservations},
+      skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations},
     payload && payload.authRole || "Sistema");
   return {
     status:"success",retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-    skippedPolicy:skippedPolicy,recoveredReservations:recoveredReservations,
+    skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,
     message:"Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
   };
 }
@@ -11497,6 +11543,10 @@ function sendMultiChannelNotification(payload) {
         sendError = String(mailErr && mailErr.message || mailErr);
       }
 
+      const postSendValidation = emailSent
+        ? validateDocumentEmailRetryAfterSend_(ss,deduplicationKey,targetEmail,externalValidation)
+        : {status:"success"};
+
       const finalizeLock = LockService.getScriptLock();
       try { finalizeLock.waitLock(10000); }
       catch (_) {
@@ -11512,13 +11562,33 @@ function sendMultiChannelNotification(payload) {
               String(latest[10] || "") === "Enviando_Correo" &&
               String(latest[11] || "").trim().toLowerCase() === targetEmail.toLowerCase() &&
               String(latest[13] || "") === reservationToken) {
-            latest[10] = emailSent ? "Entregado" : "Pendiente_Reintento";
-            latest[12] = new Date();
-            latest[13] = "";
-            sheet.getRange(rowNumber,1,1,14).setValues([latest]);
-            if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
-            emailState = emailSent ? "ENVIADO" : "Pendiente_Reintento";
-            if (emailSent && deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+            if (emailSent && postSendValidation.status !== "success") {
+              const terminal = isTerminalDepartmentalEmailRetryFailure_(postSendValidation.code);
+              const mapped = terminal ? mapDepartmentalEmailRetryFailure_(postSendValidation.code) : null;
+              latest[10] = terminal ? mapped.notificationState : "Pendiente_Reintento";
+              latest[12] = new Date();
+              latest[13] = "";
+              sheet.getRange(rowNumber,1,1,14).setValues([latest]);
+              if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+              emailState = latest[10];
+              if (terminal && deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+                const sync = updateDepartmentalDocumentEmailRetryState_(ss,deduplicationKey,mapped.documentState,postSendValidation.code);
+                if (sync.status === "error") logStructuredEvent("USER","sendMultiChannelNotification","WARN",
+                  "DOCUMENT_EMAIL_STATUS_SYNC_FAILED","El correo se envió, pero el documento o destinatario cambió antes de confirmar el estado.",
+                  {notifId,deliveryId:sync.deliveryId || "",code:postSendValidation.code},"Sistema");
+              }
+              logStructuredEvent("USER","sendMultiChannelNotification","WARN","MAIL_POST_SEND_VALIDATION_FAILED",
+                "El correo se procesó, pero no se confirmó como entregado porque la validación posterior no coincide.",
+                {notifId,code:postSendValidation.code || "POST_SEND_VALIDATION_FAILED",terminal:terminal},"Sistema");
+            } else {
+              latest[10] = emailSent ? "Entregado" : "Pendiente_Reintento";
+              latest[12] = new Date();
+              latest[13] = "";
+              sheet.getRange(rowNumber,1,1,14).setValues([latest]);
+              if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+              emailState = emailSent ? "ENVIADO" : "Pendiente_Reintento";
+            }
+            if (emailSent && postSendValidation.status === "success" && deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
               const sync = syncDepartmentalDocumentEmailRetry_(ss,deduplicationKey,notifId);
               if (sync.status === "error") logStructuredEvent("USER","sendMultiChannelNotification","WARN",
                 "DOCUMENT_EMAIL_STATUS_SYNC_FAILED","Correo enviado, pero el estado documental requiere reconciliación.",

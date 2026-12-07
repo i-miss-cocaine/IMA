@@ -155,3 +155,12 @@ test("document email retry preflight preserves snapshot and recipient for lock-b
  assert.match(helper,/recipient:\s*recipient/);
  assert.match(helper,/snapshot:\s*validation\.snapshot/);
 });
+
+test("document email dispatch revalidates snapshot after MailApp before confirming delivery",()=>{
+ const retry=extract("retryFailedNotificationsQueue");
+ const send=extract("sendMultiChannelNotification");
+ assert.ok(retry.indexOf("MailApp.sendEmail") < retry.indexOf("validateDocumentEmailRetryAfterSend_"));
+ assert.ok(send.indexOf("MailApp.sendEmail") < send.indexOf("validateDocumentEmailRetryAfterSend_"));
+ assert.match(retry,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
+ assert.match(send,/isTerminalDepartmentalEmailRetryFailure_\(postSendValidation\.code\)/);
+});
