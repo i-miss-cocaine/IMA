@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 105fc203d45f92261af14d55802a39b68881c739  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** f2fc00595f4a299d594cab33001b89dc5e1e3dea  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Al revocar/expirar un enlace, una fila Pendiente_Reintento se cancela; una fila Enviando_Correo pasa a Resultado_Desconocido porque MailApp pudo haber aceptado el mensaje. Se evita afirmar cancelación sin evidencia.
+
+**Commit funcional:** f2fc00595f4a299d594cab33001b89dc5e1e3dea
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
