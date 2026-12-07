@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 2d701aa477809e13392b7d6d862eb07e2a66df08  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 7f1042d9d2d8bd222859deb039bfd34741e97393  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se alineó la identidad del destinatario entre la entrega documental y la notificación en la creación inicial, la reserva/reintento, el preflight bajo lock, la sincronización y el rearme explícito.
+
+**Commit funcional:** 7f1042d9d2d8bd222859deb039bfd34741e97393
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
