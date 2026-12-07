@@ -1,0 +1,29 @@
+# Checkpoint C4-002-P75 — IMA-ITER-20261207-021
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 3e884281a5521fc864ca36508bab0a77fa93c06e  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se auditó que `Resultado_Desconocido` no sea reintentado ni reconciliado automáticamente; permanece visible y solo puede rearmarse por el flujo explícito validado.
+
+## Archivos modificados
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_113.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0083.txt`
+
+## Verificación
+- Revisión estática: worker, sincronización y rearme.
+- Revisión estática: mapeo de estado desconocido.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de envío ambiguo y recuperación explícita.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## Continuidad
+Preparar matriz de criterios originales y escenarios manuales pendientes para cierre.

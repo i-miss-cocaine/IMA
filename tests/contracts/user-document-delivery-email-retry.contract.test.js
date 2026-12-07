@@ -366,3 +366,16 @@ test("link revocation distinguishes unsent pending mail from an in-flight ambigu
  assert.match(cancel,/MAIL_RESULT_UNKNOWN_DUE_LINK_TERMINAL/);
  assert.match(cancel,/ambiguousCount/);
 });
+
+test("unknown email outcomes cannot be overwritten by generic retry or reconciliation",()=>{
+ const retry=extract("retryFailedNotificationsQueue");
+ const sync=extract("syncDepartmentalDocumentEmailRetry_");
+ const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
+ const mapper=extract("mapNotificationQueueStateToDocumentEmailState_");
+ assert.match(retry,/deliveryStatus !== "Pendiente_Reintento"/);
+ assert.match(retry,/deliveryStatus === "Entregado"/);
+ assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_NOT_CONFIRMED/);
+ assert.match(rearm,/queueState === "Resultado_Desconocido"/);
+ assert.match(rearm,/DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT/);
+ assert.match(mapper,/Resultado_Desconocido/);
+});

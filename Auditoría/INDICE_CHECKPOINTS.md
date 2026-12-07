@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P65 | IMA-ITER-20261207-011 | TASK-153: respuestas deduplicadas reflejan estados reales y terminales del correo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0073.txt |
 | C4-002-P66 | IMA-ITER-20261207-012 | TASK-153: corregir clasificación de notificaciones multi-canal y separar estados en bandeja | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0074.txt |
 | C4-002-P67 | IMA-ITER-20261207-013 | TASK-153: separar lectura, apertura y acuse y cancelar correo al expirar durante apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0075.txt |
 | C4-002-P68 | IMA-ITER-20261207-014 | TASK-153: verificar acuse automático institucional y confirmación explícita | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0076.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P72 | IMA-ITER-20261207-018 | TASK-153: evitar respuesta idempotente de apertura después de revocación/expiración concurrente | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0080.txt |
 | C4-002-P73 | IMA-ITER-20261207-019 | TASK-153: auditar confirmación explícita, hash y idempotencia del acuse | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0081.txt |
 | C4-002-P74 | IMA-ITER-20261207-020 | TASK-153: no declarar cancelado un correo que pudo ser aceptado por MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0082.txt |
+| C4-002-P75 | IMA-ITER-20261207-021 | TASK-153: preservar Resultado_Desconocido frente a retry y reconciliación genéricos | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0083.txt |
