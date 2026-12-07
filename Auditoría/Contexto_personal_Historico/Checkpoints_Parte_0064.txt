@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 03e7b30fe58f0170e938baa53fe3d848a5ddd2ec  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 1eccd99737ed0c27888f12bde2ff10262554f163  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Revalidación posterior a MailApp para que los flujos de envío inicial y reintento no confirmen Entregado si cambió el snapshot documental o el destinatario durante el efecto externo.
+
+**Commit funcional:** 1eccd99737ed0c27888f12bde2ff10262554f163
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
