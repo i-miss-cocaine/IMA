@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P74 — IMA-ITER-20261207-020
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 105fc203d45f92261af14d55802a39b68881c739  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Al revocar/expirar un enlace, una fila Pendiente_Reintento se cancela; una fila Enviando_Correo pasa a Resultado_Desconocido porque MailApp pudo haber aceptado el mensaje. Se evita afirmar cancelación sin evidencia.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_112.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0082.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- Revisión estática: diferenciación de pendientes y en vuelo.
+- Revisión estática: estado documental RESULTADO_DESCONOCIDO cuando el resultado externo es ambiguo.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de revocación concurrente con MailApp.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: asegurar que los estados desconocidos y sus eventos no se sobrescriban como cancelados/entregados por reconciliaciones genéricas.

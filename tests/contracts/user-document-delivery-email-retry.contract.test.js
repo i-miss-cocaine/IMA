@@ -358,3 +358,11 @@ test("explicit receipt is idempotent and bound to the opened document snapshot",
  assert.match(receipt,/row\[currentMap\.EstadoAcuse\] = "RECIBIDO_CONFIRMADO"/);
  assert.match(receipt,/if \(row\[currentMap\.FechaConfirmacion\]\) return \{status:"success",idempotent:true/);
 });
+
+test("link revocation distinguishes unsent pending mail from an in-flight ambiguous result",()=>{
+ const cancel=extract("cancelPendingDepartmentalDocumentEmailRetry_");
+ assert.match(cancel,/state === "Pendiente_Reintento" \? "Cancelado_Enlace_No_Activo" : "Resultado_Desconocido"/);
+ assert.match(cancel,/updateDepartmentalDocumentEmailRetryState_\(ss,key,"RESULTADO_DESCONOCIDO"/);
+ assert.match(cancel,/MAIL_RESULT_UNKNOWN_DUE_LINK_TERMINAL/);
+ assert.match(cancel,/ambiguousCount/);
+});

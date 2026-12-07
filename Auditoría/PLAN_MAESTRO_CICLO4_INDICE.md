@@ -126,3 +126,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 109](PLAN_MAESTRO_CICLO4_PARTE_109.md) | C4-002 / TASK-153: clasificación correcta de evidencia estática y verificación manual |
 | [Parte 110](PLAN_MAESTRO_CICLO4_PARTE_110.md) | C4-002 / TASK-153: apertura idempotente vuelve a validar enlace terminal en lock final |
 | [Parte 111](PLAN_MAESTRO_CICLO4_PARTE_111.md) | C4-002 / TASK-153: auditoría de confirmación explícita de recepción e idempotencia |
+| [Parte 112](PLAN_MAESTRO_CICLO4_PARTE_112.md) | C4-002 / TASK-153: revocación distingue correo pendiente no enviado de correo en vuelo ambiguo |

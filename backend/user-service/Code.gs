@@ -10127,21 +10127,30 @@ function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
   var rows = sheet.getDataRange().getValues();
   var key = "ENTREGA_DOCUMENTAL:" + String(deliveryId || "").trim();
   if (key === "ENTREGA_DOCUMENTAL:") return { status: "error", code: "DOCUMENT_DELIVERY_ID_INVALID" };
-  var cancelled = 0;
+  var cancelled = 0, ambiguous = 0;
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][9] || "").trim() !== key) continue;
     var state = String(rows[i][10] || "").trim();
     if (state !== "Pendiente_Reintento" && state !== "Enviando_Correo" && state !== "Resultado_Desconocido") continue;
-    sheet.getRange(i + 1, 11).setValue("Cancelado_Enlace_No_Activo");
+    var nextState = state === "Pendiente_Reintento" ? "Cancelado_Enlace_No_Activo" : "Resultado_Desconocido";
+    sheet.getRange(i + 1, 11).setValue(nextState);
     sheet.getRange(i + 1, 13).setValue(new Date());
     sheet.getRange(i + 1, 14).setValue("");
-    cancelled++;
+    if (nextState === "Resultado_Desconocido") ambiguous++;
+    else cancelled++;
   }
-  if (cancelled) {
-    var sync = updateDepartmentalDocumentEmailRetryState_(ss, key, "ENLACE_NO_ACTIVO", reason || "DELIVERY_LINK_NOT_ACTIVE");
-    if (sync.status === "error") return { status: "error", code: sync.code, cancelledCount: cancelled };
+  if (ambiguous) {
+    var unknownSync = updateDepartmentalDocumentEmailRetryState_(ss,key,"RESULTADO_DESCONOCIDO",
+      reason || "MAIL_RESULT_UNKNOWN_DUE_LINK_TERMINAL");
+    if (unknownSync.status === "error") return {status:"error",code:unknownSync.code,cancelledCount:cancelled,ambiguousCount:ambiguous};
+    logStructuredEvent("USER","cancelPendingDepartmentalDocumentEmailRetry_","WARN","MAIL_RESULT_UNKNOWN_DUE_LINK_TERMINAL",
+      "El enlace se volvió terminal mientras el correo estaba en vuelo; el resultado externo no puede determinarse.",
+      {deliveryId:deliveryId,reason:reason || "DELIVERY_LINK_NOT_ACTIVE",ambiguousCount:ambiguous},"Sistema");
+  } else if (cancelled) {
+    var sync = updateDepartmentalDocumentEmailRetryState_(ss,key,"ENLACE_NO_ACTIVO",reason || "DELIVERY_LINK_NOT_ACTIVE");
+    if (sync.status === "error") return { status: "error", code: sync.code, cancelledCount: cancelled, ambiguousCount: ambiguous };
   }
-  return { status: "success", cancelledCount: cancelled };
+  return { status: "success", cancelledCount: cancelled, ambiguousCount: ambiguous };
 }
 
 function revokeDepartmentalDocumentDeliveryLink(payload) {
