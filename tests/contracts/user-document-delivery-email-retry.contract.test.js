@@ -263,3 +263,20 @@ test("an explicitly authorized retry can enable email after initial no-consent d
  assert.match(rearm,/queueState === "NO_SOLICITADO"/);
  assert.match(rearm,/DOCUMENT_EMAIL_RETRY_REARMED_AFTER_OPT_IN/);
 });
+
+test("deduplicated notification returns its actual email state, not generic success",()=>{
+ const send=extract("sendMultiChannelNotification");
+ const dispatch=extract("dispatchDocumentDelivery_");
+ assert.match(send,/emailState:duplicateEmailState/);
+ assert.match(send,/emailSent:duplicateEmailState === "Entregado"/);
+ assert.match(dispatch,/mapNotificationQueueStateToDocumentEmailState_/);
+});
+
+test("terminal and unknown email queue states map without changing platform delivery state",()=>{
+ const mapper=extract("mapNotificationQueueStateToDocumentEmailState_");
+ assert.match(mapper,/NO_SOLICITADO/);
+ assert.match(mapper,/RESULTADO_DESCONOCIDO/);
+ assert.match(mapper,/CONSENTIMIENTO_REVOCADO/);
+ assert.match(mapper,/ENLACE_NO_ACTIVO/);
+ assert.match(mapper,/DOCUMENTO_NO_VIGENTE/);
+});

@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P55 | IMA-ITER-20261207-001 | TASK-153: preservar snapshot y destinatario en validación de reintentos de correo documental | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0063.txt |
 | C4-002-P56 | IMA-ITER-20261207-002 | TASK-153: validar documento y destinatario después del envío de correo antes de confirmar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0064.txt |
 | C4-002-P57 | IMA-ITER-20261207-003 | TASK-153: evitar reenvío automático tras reserva de correo expirada y resultado ambiguo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0065.txt |
 | C4-002-P58 | IMA-ITER-20261207-004 | TASK-153: aislar Drive fuera de locks y terminalizar reservas ambiguas al revocar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0066.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P62 | IMA-ITER-20261207-008 | TASK-153: vincular la identidad del destinatario en creación, reintento y rearme | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0070.txt |
 | C4-002-P63 | IMA-ITER-20261207-009 | TASK-153: revalidar destinatario y documento inmediatamente antes de MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0071.txt |
 | C4-002-P64 | IMA-ITER-20261207-010 | TASK-153: no bloquear notificación interna por falta de consentimiento de correo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0072.txt |
+| C4-002-P65 | IMA-ITER-20261207-011 | TASK-153: respuestas deduplicadas reflejan estados reales y terminales del correo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0073.txt |

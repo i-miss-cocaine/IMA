@@ -9493,7 +9493,9 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     }
     updated[map.EstadoDespacho] = "ACEPTADO_POR_PLATAFORMA";
     var emailRequested = ["CORREO", "PLATAFORMA_Y_CORREO"].indexOf(String(updated[map.Canal] || "").toUpperCase()) !== -1;
-    updated[map.EstadoCorreo] = !emailRequested ? "NO_SOLICITADO" : (notification.emailSent === true ? "ENVIADO" : String(notification.emailState || "PENDIENTE_REINTENTO"));
+    updated[map.EstadoCorreo] = !emailRequested ? "NO_SOLICITADO" :
+      (notification.emailSent === true ? "ENVIADO" :
+        mapNotificationQueueStateToDocumentEmailState_(notification.emailState || notification.estadoEntrega || "PENDIENTE_REINTENTO"));
     updated[map.FechaDespacho] = new Date();
     updated[map.NotificacionID] = String(notification.notificacionId || updated[map.NotificacionID] || "");
     updated[map.UltimoError] = "";
@@ -11254,6 +11256,20 @@ function sameDocumentDeliverySnapshot_(expected, actual) {
       String(actual.recipient && actual.recipient.email || "").trim().toLowerCase();
 }
 
+function mapNotificationQueueStateToDocumentEmailState_(queueState) {
+  var state = String(queueState || "").trim();
+  if (state === "Entregado") return "ENVIADO";
+  if (state === "NO_SOLICITADO") return "NO_SOLICITADO";
+  if (state === "Resultado_Desconocido") return "RESULTADO_DESCONOCIDO";
+  if (state === "Pendiente_Reintento" || state === "Enviando_Correo") return "PENDIENTE_REINTENTO";
+  if (state === "Cancelado_Por_Consentimiento") return "CONSENTIMIENTO_REVOCADO";
+  if (state === "Cancelado_Direccion_Desactualizada") return "EMAIL_DESTINO_CAMBIADO";
+  if (state === "Cancelado_Enlace_No_Activo") return "ENLACE_NO_ACTIVO";
+  if (state === "Cancelado_Destinatario_No_Valido") return "DESTINATARIO_NO_VALIDO";
+  if (state === "Cancelado_Documento_No_Vigente") return "DOCUMENTO_NO_VIGENTE";
+  return state.indexOf("Cancelado_") === 0 ? "ENVIO_CANCELADO" : "PENDIENTE_REINTENTO";
+}
+
 function mapDepartmentalEmailRetryFailure_(code) {
   if (code === "EMAIL_CONSENT_REQUIRED") return {notificationState:"Cancelado_Por_Consentimiento",documentState:"CONSENTIMIENTO_REVOCADO"};
   if (code === "DELIVERY_RECIPIENT_EMAIL_CHANGED") return {notificationState:"Cancelado_Direccion_Desactualizada",documentState:"EMAIL_DESTINO_CAMBIADO"};
@@ -11629,9 +11645,10 @@ function sendMultiChannelNotification(payload) {
         String(row[9] || "").trim() === deduplicationKey &&
         String(row[1] || "").trim() === targetUser);
       if (duplicate) {
-        return {status:"success",deduplicated:true,notificacionId:duplicate[0],
-          estadoEntrega:String(duplicate[10] || "Entregado"),
-          emailSent:!!targetEmail && String(duplicate[10] || "") === "Entregado"};
+        var duplicateEmailState = String(duplicate[10] || (targetEmail ? "Pendiente_Reintento" : "NO_SOLICITADO"));
+        return {status:"success",deduplicated:true,internalNotificationCreated:true,notificacionId:duplicate[0],
+          estadoEntrega:duplicateEmailState,emailState:duplicateEmailState,
+          emailSent:duplicateEmailState === "Entregado"};
       }
     }
     if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
