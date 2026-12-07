@@ -1,0 +1,27 @@
+# Checkpoint C4-002-P71 — IMA-ITER-20261207-017
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 2a336c1ba45558b74e2ce4bf4ff9a84a44765f2d  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CORRECCIÓN DE EVIDENCIA — TASK-153 EN EJECUCIÓN.
+
+## Tarea ejecutada
+Se detectó que P55–P70 y las partes 093–108 usaban `PASS` para describir inspecciones estáticas. Conforme a NDASC 1.12 §2.3, una inspección de código no equivale a verificación funcional. Esta aclaración prevalece sobre esas etiquetas históricas: la revisión estática se realizó, pero la aceptación funcional no está demostrada.
+
+## Estado real de verificación
+- Revisión estática de código/contratos: realizada; evidencia no funcional.
+- Node CLI, `node --check`, suites automatizadas y GitHub Actions: NOT RUN.
+- Pruebas manuales en Apps Script/Sheets/Drive/Mail: BLOCKED por falta de entorno beta desplegado disponible en esta sesión.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## Archivos modificados
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_109.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0079.txt`
+
+## Continuidad
+Continuar con la siguiente implementación elegible de TASK-153. Mantener revisión estática y verificación funcional como evidencias distintas.
