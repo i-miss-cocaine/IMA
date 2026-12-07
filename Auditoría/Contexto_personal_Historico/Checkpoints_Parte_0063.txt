@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P55 — IMA-ITER-20261207-001
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** bade14b04d84e277587a966db0a6e42340f742b3  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Corrección del contrato de validación de correo documental: `validateDepartmentalDocumentEmailRetry_` ahora conserva el snapshot documental y el destinatario validados para que las comprobaciones previas y posteriores al lock puedan compararlos mediante `sameDocumentDeliverySnapshot_`.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_093.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0063.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática del retorno y del consumidor `sameDocumentDeliverySnapshot_`.
+- PASS: revisión de alcance del diff; no se cambian reservas, tokens, estados ni otras funciones.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions, conforme NDASC 1.12 §2.3.
+- BLOCKED: prueba manual real de envío/reintento y concurrencia en Apps Script/Sheets/Mail desplegados.
+- TASK-153 no se cierra; beta y criterios globales pendientes.
+
+## Continuidad
+Siguiente tarea: verificar estados terminales y recuperación de reservas de correo ante expiración y cambios de documento/destinatario, conservando idempotencia y evitando confirmaciones obsoletas.

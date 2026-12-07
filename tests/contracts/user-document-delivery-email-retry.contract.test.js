@@ -149,3 +149,9 @@ test("document email retry expires a stale link before sending",()=>{
  assert.equal(h.docRow[h.docMap.EstadoEnlace],"EXPIRADO");
  assert.equal(h.docRow[h.docMap.EstadoCorreo],"ENLACE_NO_ACTIVO");
 });
+
+test("document email retry preflight preserves snapshot and recipient for lock-boundary comparison",()=>{
+ const helper=extract("validateDepartmentalDocumentEmailRetry_");
+ assert.match(helper,/recipient:\s*recipient/);
+ assert.match(helper,/snapshot:\s*validation\.snapshot/);
+});

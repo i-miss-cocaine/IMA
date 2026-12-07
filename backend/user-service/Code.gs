@@ -11122,7 +11122,13 @@ function validateDepartmentalDocumentEmailRetry_(ss, deduplicationKey, targetEma
   if (String(recipient.email || "").trim().toLowerCase() !== String(targetEmail || "").trim().toLowerCase()) {
     return { status: "error", code: "DELIVERY_RECIPIENT_EMAIL_CHANGED", deliveryId: validation.deliveryId };
   }
-  return { status: "success", documentDelivery: true, deliveryId: validation.deliveryId };
+  return {
+    status: "success",
+    documentDelivery: true,
+    deliveryId: validation.deliveryId,
+    recipient: recipient,
+    snapshot: validation.snapshot
+  };
 }
 function updateDepartmentalDocumentEmailRetryState_(ss, deduplicationKey, emailState, errorCode) {
   var prefix = "ENTREGA_DOCUMENTAL:";
