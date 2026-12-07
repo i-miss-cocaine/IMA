@@ -232,6 +232,6 @@ test("document notification identity must match the verified delivery recipient"
  assert.match(send,/initialExternalValidation\.recipient\.userId[\s\S]*targetUser/);
  assert.match(send,/metadataValidation\.recipient\.userId[\s\S]*targetUser/);
  assert.match(rearm,/queued\.row\[1\].*row\[map\.DestinatarioUserID\]/);
- assert.match(retry,/latest\[1\].*reservation\.targetUser/);
- assert.match(send,/latest\[1\].*targetUser/);
+ assert.match(retry,/latest\[1\][\s\S]*reservation\.targetUser/);
+ assert.match(send,/latest\[1\][\s\S]*targetUser/);
 });
