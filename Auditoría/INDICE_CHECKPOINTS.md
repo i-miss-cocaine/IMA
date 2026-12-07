@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuidad: C4-002-P63 (TASK-153 continúa abierta; no implica cierre de C4-002). Se conservan los checkpoints anteriores en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuidad: C4-002-P64 (TASK-153 continúa abierta; no implica cierre de C4-002). Se conservan los checkpoints anteriores en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
