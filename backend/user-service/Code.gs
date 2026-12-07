@@ -11519,7 +11519,7 @@ function sendMultiChannelNotification(payload) {
     }
     if (deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
       const metadataValidation = targetEmail
-        ? validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true})
+        ? validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true})
         : validateDepartmentalDocumentDeliverySnapshot_(ss,deduplicationKey,{skipDriveVerification:true,lockHeld:true});
       if (metadataValidation.status !== "success" ||
           !sameDocumentDeliverySnapshot_(initialExternalValidation,metadataValidation)) {
@@ -11558,7 +11558,7 @@ function sendMultiChannelNotification(payload) {
             String(latest[11] || "").trim().toLowerCase() === targetEmail.toLowerCase()) {
           let validation = externalValidation;
           if (validation.status === "success" && deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
-            validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true});
+            validation = validateDepartmentalDocumentEmailRetry_(ss,deduplicationKey,targetEmail,{skipDriveVerification:true,lockHeld:true});
             if (validation.status === "success" && !sameDocumentDeliverySnapshot_(externalValidation,validation)) {
               validation = {status:"error",code:"DOCUMENT_VERSION_OR_HASH_CHANGED",deliveryId:externalValidation.deliveryId || ""};
             }
