@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** bade14b04d84e277587a966db0a6e42340f742b3  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 34eafe11fb4dbe5484e2e3ecee5d100acb1821f8  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Corrección del contrato de validación de correo documental: `validateDepartmentalDocumentEmailRetry_` ahora conserva el snapshot documental y el destinatario validados para que las comprobaciones previas y posteriores al lock puedan compararlos mediante `sameDocumentDeliverySnapshot_`.
+
+**Commit funcional:** 34eafe11fb4dbe5484e2e3ecee5d100acb1821f8
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
