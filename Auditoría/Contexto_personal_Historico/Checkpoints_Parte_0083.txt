@@ -5,7 +5,7 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 3e884281a5521fc864ca36508bab0a77fa93c06e  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit de auditoría):** a7eb028f98be4d51301de64b3ee65c8ca7e7c4ff  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
