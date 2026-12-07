@@ -9979,15 +9979,11 @@ function openDepartmentalDocumentDelivery(payload) {
     if (String(row[map.InstitutionID]) !== institutionId || String(row[map.DestinatarioUserID]) !== actorId) return { status: "error", code: "DOCUMENT_DELIVERY_RECIPIENT_MISMATCH" };
     var activeRecipient = getDocumentDeliveryRecipient_(ss, actorId);
     if (activeRecipient.status !== "success") return { status: "error", code: activeRecipient.code || "DELIVERY_RECIPIENT_NOT_FOUND" };
-    if (String(row[map.EstadoEnlace]) === "REVOCADO") return { status: "error", code: "DELIVERY_LINK_REVOKED" };
-    if (String(row[map.EstadoEnlace]) === "EXPIRADO") return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
-    if (String(row[map.EstadoEnlace]) !== "ACTIVO") return { status: "error", code: "DELIVERY_LINK_NOT_ACTIVE" };
+    var initialLinkState = String(row[map.EstadoEnlace] || "").trim().toUpperCase();
     var expiry = row[map.FechaExpiracionEnlace] ? new Date(row[map.FechaExpiracionEnlace]) : null;
-    if (expiry && (isNaN(expiry.getTime()) || expiry.getTime() <= Date.now())) {
-      row[map.EstadoEnlace] = "EXPIRADO";
-      appendDocumentDeliveryEvent_(row, map, "DELIVERY_LINK_EXPIRED", actorId, actorRole, {});
-      writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
-      return { status: "error", code: "DELIVERY_LINK_EXPIRED" };
+    if (initialLinkState !== "ACTIVO" || (expiry && (isNaN(expiry.getTime()) || expiry.getTime() <= Date.now()))) {
+      var initialLinkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,String(row[map.EntregaID] || ""),{lockHeld:true});
+      return {status:"error",code:initialLinkCheck.code || "DELIVERY_LINK_NOT_ACTIVE"};
     }
     if (String(row[map.EstadoDespacho]) !== "ACEPTADO_POR_PLATAFORMA") return { status: "error", code: "DOCUMENT_DELIVERY_NOT_DISPATCHED" };
     var previewPermission = assertUserDocumentOperationPermission_(p,"PREVIEW_CONTENT",{
@@ -10037,20 +10033,11 @@ function openDepartmentalDocumentDelivery(payload) {
       category:"DOCUMENT_DELIVERY",sensitivity:"*",departmentId:String(currentRow[currentMap.DepartmentID]||"*"),relationship:"RECIPIENT"
     });
     if (!finalPreviewPermission || finalPreviewPermission.authorized !== true) return {status:"error",code:"RESOURCE_NOT_FOUND",message:"Documento no disponible."};
-    if (String(currentRow[currentMap.EstadoEnlace]) === "REVOCADO") return {status:"error",code:"DELIVERY_LINK_REVOKED"};
-    if (String(currentRow[currentMap.EstadoEnlace]) === "EXPIRADO") return {status:"error",code:"DELIVERY_LINK_EXPIRED"};
-    if (String(currentRow[currentMap.EstadoEnlace]) !== "ACTIVO") return {status:"error",code:"DELIVERY_LINK_NOT_ACTIVE"};
+    var finalLinkState = String(currentRow[currentMap.EstadoEnlace] || "").trim().toUpperCase();
     var finalExpiry = currentRow[currentMap.FechaExpiracionEnlace] ? new Date(currentRow[currentMap.FechaExpiracionEnlace]) : null;
-    if (finalExpiry && (isNaN(finalExpiry.getTime()) || finalExpiry.getTime() <= Date.now())) {
-      currentRow[currentMap.EstadoEnlace] = "EXPIRADO";
-      currentRow[currentMap.UltimoError] = "DELIVERY_LINK_EXPIRED";
-      appendDocumentDeliveryEvent_(currentRow,currentMap,"DELIVERY_LINK_EXPIRED",actorId,actorRole,{});
-      writeDocumentDeliveryRow_(currentRead.sheet,current.rowNumber,currentRow);
-      var expiryCancellation = cancelPendingDepartmentalDocumentEmailRetry_(ss,String(currentRow[currentMap.EntregaID] || ""),"DELIVERY_LINK_EXPIRED");
-      if (expiryCancellation.status === "error") logStructuredEvent("USER","openDepartmentalDocumentDelivery","WARN",
-        "DOCUMENT_EMAIL_RETRY_CANCEL_FAILED","El enlace expiró al abrirse; la cola de correo requiere reconciliación.",
-        {deliveryId:currentRow[currentMap.EntregaID],code:expiryCancellation.code},"Sistema");
-      return {status:"error",code:"DELIVERY_LINK_EXPIRED"};
+    if (finalLinkState !== "ACTIVO" || (finalExpiry && (isNaN(finalExpiry.getTime()) || finalExpiry.getTime() <= Date.now()))) {
+      var finalLinkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,String(currentRow[currentMap.EntregaID] || ""),{lockHeld:true});
+      return {status:"error",code:finalLinkCheck.code || "DELIVERY_LINK_NOT_ACTIVE"};
     }
     currentRow[currentMap.FechaApertura] = new Date();
     currentRow[currentMap.SHA256Apertura] = snapshot.sha256;

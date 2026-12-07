@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P69 — IMA-ITER-20261207-015
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 0c6327d965aa1ec019bd13917142bc9481bc4599  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Ambas fases de apertura documental usan el helper común de expiración/revocación bajo el lock que ya poseen. Las reservas de correo pendientes o desconocidas se cancelan y no se registra apertura ni acuse para un enlace terminal.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_107.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0077.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática de ambos guards y helper común.
+- PASS: inspección estática de retorno previo a apertura/acuse cuando link no activo.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual con cambio de estado concurrente.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: auditar ciclo de vida del enlace en reintentos de despacho y rearme.

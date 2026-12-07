@@ -326,3 +326,10 @@ test("automatic receipt mode is institution-scoped and only follows authenticate
  assert.match(receipt,/confirmacionExplicita !== true/);
  assert.doesNotMatch(mark,/getDocumentDeliveryReceiptMode_|EstadoAcuse|FechaApertura/);
 });
+
+test("document opening reconciles expired or revoked link reservations in both lock phases",()=>{
+ const open=extract("openDepartmentalDocumentDelivery");
+ assert.match(open,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(row\[map\.EntregaID\].*lockHeld:true\)/);
+ assert.match(open,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(currentRow\[currentMap\.EntregaID\].*lockHeld:true\)/);
+ assert.doesNotMatch(open,/EstadoEnlace\] = "EXPIRADO"/);
+});
