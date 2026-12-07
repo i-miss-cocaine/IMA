@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** 01c8576871744e65d7ec163c930cee724e31a531  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 28e03bcce52385ce95383317940b6a60b5aeb850  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Se unificó la expiración/revocación del enlace con la cancelación de reservas de correo, incluyendo Resultado_Desconocido, y se aseguró que las rutas metadata-only respeten la propiedad del lock y no llamen Drive dentro de ScriptLock.
+
+**Commit funcional:** 28e03bcce52385ce95383317940b6a60b5aeb850
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
