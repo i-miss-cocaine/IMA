@@ -1,0 +1,29 @@
+# Checkpoint C4-002-P73 — IMA-ITER-20261207-019
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** d600ba3227e0f89c0c27ac02ef6b72f57309f309  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; verificación beta pendiente.
+
+## Tarea ejecutada
+Auditoría del acuse explícito: requiere apertura autenticada, snapshot/hash/versión vigentes, identidad activa y confirmación explícita; el retorno idempotente evita duplicar el acuse. No se requirió cambio funcional.
+
+## Archivos modificados
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_111.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0081.txt`
+
+## Verificación
+- Revisión estática: requisitos de confirmación explícita, apertura previa, snapshot y hash.
+- Revisión estática: idempotencia y ausencia de reescritura de enlace.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual y validación de la semántica histórica después de expiración/revocación.
+- No se declara PASS funcional ni cierre de TASK-153.
+
+## Continuidad
+Revisar cierre contra criterios originales y preparar matriz de escenarios manuales pendientes.

@@ -347,3 +347,14 @@ test("opening idempotency is checked only after the final link state validation"
  assert.ok(open.lastIndexOf("var finalLinkState") < open.lastIndexOf("if (currentRow[currentMap.FechaApertura])"));
  assert.match(open,/finalLinkCheck = expireDepartmentalDocumentDeliveryIfDue_/);
 });
+
+test("explicit receipt is idempotent and bound to the opened document snapshot",()=>{
+ const receipt=extract("confirmDepartmentalDocumentReceipt");
+ assert.match(receipt,/confirmacionExplicita !== true/);
+ assert.match(receipt,/DOCUMENT_MUST_BE_OPENED_BEFORE_RECEIPT/);
+ assert.match(receipt,/SHA256Apertura/);
+ assert.match(receipt,/row\[currentMap\.FechaConfirmacion\] = new Date\(\)/);
+ assert.match(receipt,/row\[currentMap\.SHA256Confirmacion\] = snapshot\.sha256/);
+ assert.match(receipt,/row\[currentMap\.EstadoAcuse\] = "RECIBIDO_CONFIRMADO"/);
+ assert.match(receipt,/if \(row\[currentMap\.FechaConfirmacion\]\) return \{status:"success",idempotent:true/);
+});

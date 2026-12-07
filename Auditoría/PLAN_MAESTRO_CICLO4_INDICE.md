@@ -125,3 +125,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 108](PLAN_MAESTRO_CICLO4_PARTE_108.md) | C4-002 / TASK-153: despacho y reintento reconciliados con expiración/revocación del enlace |
 | [Parte 109](PLAN_MAESTRO_CICLO4_PARTE_109.md) | C4-002 / TASK-153: clasificación correcta de evidencia estática y verificación manual |
 | [Parte 110](PLAN_MAESTRO_CICLO4_PARTE_110.md) | C4-002 / TASK-153: apertura idempotente vuelve a validar enlace terminal en lock final |
+| [Parte 111](PLAN_MAESTRO_CICLO4_PARTE_111.md) | C4-002 / TASK-153: auditoría de confirmación explícita de recepción e idempotencia |
