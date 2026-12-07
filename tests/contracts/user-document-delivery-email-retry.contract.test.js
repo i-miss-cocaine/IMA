@@ -205,3 +205,13 @@ test("lock-held metadata snapshot paths declare lockHeld and skip Drive verifica
  assert.match(retry,/skipDriveVerification:true,lockHeld:true/);
  assert.match(send,/skipDriveVerification:true,lockHeld:true/);
 });
+
+test("delivered notification reconciles document state without resending",()=>{
+ const retry=extract("retryFailedNotificationsQueue");
+ const sync=extract("syncDepartmentalDocumentEmailRetry_");
+ assert.match(retry,/deliveryStatus === "Entregado"/);
+ assert.match(retry,/syncDepartmentalDocumentEmailRetry_\(ss,deduplicationKey/);
+ assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_NOT_CONFIRMED/);
+ assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH/);
+ assert.match(sync,/notificationRows\[i\]\[10\].*Entregado/);
+});

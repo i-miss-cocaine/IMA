@@ -9155,6 +9155,21 @@ function syncDepartmentalDocumentEmailRetry_(ss, deduplicationKey, notificationI
   var found = findDocumentDeliveryRow_(read.sheet, read.map, deliveryId);
   if (found.status !== "success") return { status: "error", code: found.code, deliveryId: deliveryId };
   var row = found.row, map = read.map;
+  var queue = ss.getSheetByName("BandejaNotificaciones");
+  if (!queue || queue.getLastRow() <= 1) return {status:"error",code:"DOCUMENT_EMAIL_NOTIFICATION_NOT_FOUND",deliveryId:deliveryId};
+  ensureNotificationRetrySchema_(queue);
+  var notificationRows = queue.getDataRange().getValues(), matches = [];
+  for (var i = 1; i < notificationRows.length; i++) {
+    if (String(notificationRows[i][0] || "").trim() === String(notificationId || "").trim() &&
+        String(notificationRows[i][9] || "").trim() === key) matches.push(notificationRows[i]);
+  }
+  if (matches.length !== 1) return {status:"error",code:matches.length > 1 ? "DOCUMENT_EMAIL_NOTIFICATION_AMBIGUOUS" : "DOCUMENT_EMAIL_NOTIFICATION_NOT_FOUND",deliveryId:deliveryId};
+  if (String(matches[0][10] || "").trim() !== "Entregado") {
+    return {status:"error",code:"DOCUMENT_EMAIL_NOTIFICATION_NOT_CONFIRMED",deliveryId:deliveryId};
+  }
+  if (String(matches[0][1] || "").trim() !== String(row[map.DestinatarioUserID] || "").trim()) {
+    return {status:"error",code:"DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH",deliveryId:deliveryId};
+  }
   if (String(row[map.EstadoCorreo] || "") === "ENVIADO") return { status: "success", idempotent: true, deliveryId: deliveryId };
   row[map.EstadoCorreo] = "ENVIADO";
   row[map.UltimoError] = "";
@@ -11255,7 +11270,7 @@ function retryFailedNotificationsQueue(payload) {
   const sheet = getOrCreateSheet(ss, "BandejaNotificaciones");
   if (!sheet || sheet.getLastRow() <= 1) return { status:"success", retriedCount:0, resolvedCount:0, skippedLocked:0 };
   const rowCount = sheet.getLastRow();
-  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, skippedVerification = 0, recoveredReservations = 0, ambiguousReservations = 0;
+  let retriedCount = 0, resolvedCount = 0, skippedLocked = 0, skippedPolicy = 0, skippedVerification = 0, recoveredReservations = 0, ambiguousReservations = 0, reconciledCount = 0;
   const staleReservationMs = 10 * 60 * 1000;
 
   for (let i = 2; i <= rowCount; i++) {
@@ -11272,6 +11287,17 @@ function retryFailedNotificationsQueue(payload) {
       const stale = deliveryStatus === "Enviando_Correo" &&
         (!lastAttempt || !isFinite(lastAttempt.getTime()) || Date.now() - lastAttempt.getTime() >= staleReservationMs);
       const deduplicationKey = String(current[9] || "");
+      if (deliveryStatus === "Entregado" && deduplicationKey.indexOf("ENTREGA_DOCUMENTAL:") === 0) {
+        const sync = syncDepartmentalDocumentEmailRetry_(ss,deduplicationKey,String(current[0] || ""));
+        if (sync.status === "error") {
+          logStructuredEvent("USER","retryFailedNotificationsQueue","WARN","DOCUMENT_EMAIL_STATUS_SYNC_FAILED",
+            "La notificación ya está entregada; la fila documental requiere reconciliación.",
+            {notificationId:String(current[0] || ""),deliveryId:sync.deliveryId || "",code:sync.code || ""},"Sistema");
+        } else if (!sync.idempotent) {
+          reconciledCount++;
+        }
+        continue;
+      }
       if (stale) {
         current[10] = "Resultado_Desconocido";
         current[12] = new Date();
@@ -11469,11 +11495,11 @@ function retryFailedNotificationsQueue(payload) {
   logStructuredEvent("USER","retryFailedNotificationsQueue","INFO","NOTIFICATIONS_RETRIED",
     "Reintento de notificaciones fallidas completado.",
     {retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-      skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations},
+      skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations,reconciledCount:reconciledCount},
     payload && payload.authRole || "Sistema");
   return {
     status:"success",retriedCount:retriedCount,resolvedCount:resolvedCount,skippedLocked:skippedLocked,
-    skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations,
+    skippedPolicy:skippedPolicy,skippedVerification:skippedVerification,recoveredReservations:recoveredReservations,ambiguousReservations:ambiguousReservations,reconciledCount:reconciledCount,
     message:"Reintento de notificaciones completado. " + resolvedCount + "/" + retriedCount + " entregadas exitosamente."
   };
 }

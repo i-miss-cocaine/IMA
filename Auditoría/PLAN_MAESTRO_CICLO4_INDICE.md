@@ -112,3 +112,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 095](PLAN_MAESTRO_CICLO4_PARTE_095.md) | C4-002 / TASK-153: cuarentena de reservas de correo expiradas con resultado ambiguo y reintento explícito |
 | [Parte 096](PLAN_MAESTRO_CICLO4_PARTE_096.md) | C4-002 / TASK-153: respetar preflight metadata-only bajo lock y cancelar reservas desconocidas al revocar enlace |
 | [Parte 097](PLAN_MAESTRO_CICLO4_PARTE_097.md) | C4-002 / TASK-153: expiración/revocación terminaliza cola y respeta lock-held metadata-only |
+| [Parte 098](PLAN_MAESTRO_CICLO4_PARTE_098.md) | C4-002 / TASK-153: reconciliación idempotente entre BandejaNotificaciones y EntregasDocumentales |

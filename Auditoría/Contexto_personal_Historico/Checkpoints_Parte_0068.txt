@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P60 — IMA-ITER-20261207-006
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** a9aec5b3c6f57eaeb3110b430476fd5db26a4b2d  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se reforzó `syncDepartmentalDocumentEmailRetry_` para verificar notificación única, destinatario y estado Entregado; el worker ahora repara automáticamente la fila documental cuando la notificación ya está entregada, sin reenviar correo.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_098.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0068.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática de la reconciliación sin MailApp.
+- PASS: inspección estática de ID, clave, destinatario y estado Entregado.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de fallo parcial de escritura entre hojas.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: asegurar que la reconciliación del correo no reactive ni contradiga estados terminales del enlace/entrega.
