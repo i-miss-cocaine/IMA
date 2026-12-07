@@ -10008,7 +10008,6 @@ function openDepartmentalDocumentDelivery(payload) {
     var currentRow = current.row;
     if (String(currentRow[currentMap.InstitutionID]) !== institutionId ||
         String(currentRow[currentMap.DestinatarioUserID]) !== actorId) return {status:"error",code:"DOCUMENT_DELIVERY_RECIPIENT_MISMATCH"};
-    if (currentRow[currentMap.FechaApertura]) return {status:"success",idempotent:true,deliveryId:currentRow[currentMap.EntregaID],fechaApertura:currentRow[currentMap.FechaApertura],sha256:currentRow[currentMap.SHA256Apertura]};
     if (String(currentRow[currentMap.DocumentoID]) !== snapshot.documentId ||
         String(currentRow[currentMap.SolicitudID]) !== snapshot.solicitudId ||
         String(currentRow[currentMap.DestinatarioUserID]) !== snapshot.recipientUserId ||
@@ -10030,6 +10029,7 @@ function openDepartmentalDocumentDelivery(payload) {
       var finalLinkCheck = expireDepartmentalDocumentDeliveryIfDue_(ss,String(currentRow[currentMap.EntregaID] || ""),{lockHeld:true});
       return {status:"error",code:finalLinkCheck.code || "DELIVERY_LINK_NOT_ACTIVE"};
     }
+    if (currentRow[currentMap.FechaApertura]) return {status:"success",idempotent:true,deliveryId:currentRow[currentMap.EntregaID],fechaApertura:currentRow[currentMap.FechaApertura],sha256:currentRow[currentMap.SHA256Apertura]};
     currentRow[currentMap.FechaApertura] = new Date();
     currentRow[currentMap.SHA256Apertura] = snapshot.sha256;
     var receiptMode = getDocumentDeliveryReceiptMode_(ss,institutionId);

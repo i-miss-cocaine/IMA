@@ -341,3 +341,9 @@ test("dispatch and retry paths reconcile terminal links instead of leaving pendi
  assert.match(retry,/expireDepartmentalDocumentDeliveryIfDue_\(ss,String\(row\[map\.EntregaID\]/);
  assert.doesNotMatch(dispatch,/currentRow\[currentMap\.EstadoEnlace\] = "EXPIRADO"/);
 });
+
+test("opening idempotency is checked only after the final link state validation",()=>{
+ const open=extract("openDepartmentalDocumentDelivery");
+ assert.ok(open.lastIndexOf("var finalLinkState") < open.lastIndexOf("if (currentRow[currentMap.FechaApertura])"));
+ assert.match(open,/finalLinkCheck = expireDepartmentalDocumentDeliveryIfDue_/);
+});

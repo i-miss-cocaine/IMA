@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P62 | IMA-ITER-20261207-008 | TASK-153: vincular la identidad del destinatario en creación, reintento y rearme | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0070.txt |
 | C4-002-P63 | IMA-ITER-20261207-009 | TASK-153: revalidar destinatario y documento inmediatamente antes de MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0071.txt |
 | C4-002-P64 | IMA-ITER-20261207-010 | TASK-153: no bloquear notificación interna por falta de consentimiento de correo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0072.txt |
 | C4-002-P65 | IMA-ITER-20261207-011 | TASK-153: respuestas deduplicadas reflejan estados reales y terminales del correo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0073.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P69 | IMA-ITER-20261207-015 | TASK-153: unificar expiración y cancelación de correo en ambas fases de apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0077.txt |
 | C4-002-P70 | IMA-ITER-20261207-016 | TASK-153: despacho y reintento no dejan correo pendiente con enlace terminal | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt |
 | C4-002-P71 | IMA-ITER-20261207-017 | TASK-153: aclarar que revisión estática no es PASS funcional; beta manual pendiente | Corrección de evidencia | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0079.txt |
+| C4-002-P72 | IMA-ITER-20261207-018 | TASK-153: evitar respuesta idempotente de apertura después de revocación/expiración concurrente | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0080.txt |

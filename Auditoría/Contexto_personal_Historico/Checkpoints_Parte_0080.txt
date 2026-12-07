@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P72 — IMA-ITER-20261207-018
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** ae145aac6b51457abb2aa872f68d3a3fdae6b440  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+El retorno idempotente de apertura ahora ocurre después de validar el estado/expiración del enlace en el lock final. Una revocación o expiración concurrente no puede recibir respuesta de apertura exitosa.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_110.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0080.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- Revisión estática: guard de enlace antes del retorno idempotente.
+- Revisión estática: helper de reconciliación previo al retorno.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual con revocación concurrente entre locks.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: revisar idempotencia de confirmación de acuse ante revocación/expiración y cambios concurrentes.
