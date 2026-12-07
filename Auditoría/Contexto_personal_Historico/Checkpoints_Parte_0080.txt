@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** ae145aac6b51457abb2aa872f68d3a3fdae6b440  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 4fa58363ddcbc90a84cfe19ebdfd00370e3cb332  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 El retorno idempotente de apertura ahora ocurre después de validar el estado/expiración del enlace en el lock final. Una revocación o expiración concurrente no puede recibir respuesta de apertura exitosa.
+
+**Commit funcional:** 4fa58363ddcbc90a84cfe19ebdfd00370e3cb332
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
