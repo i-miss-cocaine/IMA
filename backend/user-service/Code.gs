@@ -9171,9 +9171,17 @@ function syncDepartmentalDocumentEmailRetry_(ss, deduplicationKey, notificationI
     return {status:"error",code:"DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH",deliveryId:deliveryId};
   }
   if (String(row[map.EstadoCorreo] || "") === "ENVIADO") return { status: "success", idempotent: true, deliveryId: deliveryId };
+  var terminalLinkState = String(row[map.EstadoEnlace] || "").trim().toUpperCase();
+  var reconciliationEvent = terminalLinkState === "REVOCADO" || terminalLinkState === "EXPIRADO"
+    ? "DOCUMENT_EMAIL_RECONCILED_SENT_AFTER_LINK_TERMINAL"
+    : "DOCUMENT_EMAIL_RETRY_SENT";
   row[map.EstadoCorreo] = "ENVIADO";
   row[map.UltimoError] = "";
-  appendDocumentDeliveryEvent_(row, map, "DOCUMENT_EMAIL_RETRY_SENT", "SYSTEM", "Sistema", { notificationId: String(notificationId || "") });
+  appendDocumentDeliveryEvent_(row, map, reconciliationEvent, "SYSTEM", "Sistema", {
+    notificationId: String(notificationId || ""),
+    linkStateAtReconciliation: terminalLinkState,
+    emailState: "ENVIADO"
+  });
   writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
   return { status: "success", deliveryId: deliveryId, estadoCorreo: "ENVIADO" };
 }

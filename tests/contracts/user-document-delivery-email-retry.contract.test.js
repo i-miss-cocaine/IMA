@@ -215,3 +215,10 @@ test("delivered notification reconciles document state without resending",()=>{
  assert.match(sync,/DOCUMENT_EMAIL_NOTIFICATION_RECIPIENT_MISMATCH/);
  assert.match(sync,/matches\[0\]\[10\].*Entregado/);
 });
+
+test("email reconciliation preserves terminal link state and records historical send",()=>{
+ const sync=extract("syncDepartmentalDocumentEmailRetry_");
+ assert.match(sync,/DOCUMENT_EMAIL_RECONCILED_SENT_AFTER_LINK_TERMINAL/);
+ assert.match(sync,/linkStateAtReconciliation/);
+ assert.doesNotMatch(sync,/row\[map\.EstadoEnlace\]\s*=/);
+});

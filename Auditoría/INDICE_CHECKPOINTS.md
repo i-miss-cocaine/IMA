@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P51 | IMA-ITER-20261206-047 | TASK-153: reserva durable para revisión de ausencias y verificación fuera del lock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0059.txt |
 | C4-002-P52 | IMA-ITER-20261206-048 | TASK-153: verificación Drive fuera de locks en firmas, auditoría y entregas documentales | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0060.txt |
 | C4-002-P53 | IMA-ITER-20261206-049 | TASK-153: cache de ID para carpeta privada y lock reducido a inicialización | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0061.txt |
 | C4-002-P54 | IMA-ITER-20261206-050 | TASK-153: limpieza diferida de borradores y notificaciones fuera de ScriptLock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0062.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P58 | IMA-ITER-20261207-004 | TASK-153: aislar Drive fuera de locks y terminalizar reservas ambiguas al revocar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0066.txt |
 | C4-002-P59 | IMA-ITER-20261207-005 | TASK-153: converger expiración/revocación con la cola y mantener Drive fuera de locks | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0067.txt |
 | C4-002-P60 | IMA-ITER-20261207-006 | TASK-153: reconciliar estado documental desde notificaciones entregadas sin reenviar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0068.txt |
+| C4-002-P61 | IMA-ITER-20261207-007 | TASK-153: reconciliar correo enviado sin reactivar enlaces revocados o expirados | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0069.txt |
