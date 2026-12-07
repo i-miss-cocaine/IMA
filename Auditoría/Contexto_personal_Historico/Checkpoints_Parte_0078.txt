@@ -5,11 +5,13 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Rama base:** NG_beta_0.0.0.1 (solo lectura)  
 **HEAD de entrada:** c4cc33958b8548810eeb39f3b8ecaf3220e03df9  
-**HEAD de salida:** PENDIENTE_DE_CREACION  
+**HEAD de salida (commit funcional):** 197500453ad9b61e19048f96e68a00ae42b1a951  
 **Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
 
 ## Tarea ejecutada
 Los reintentos de despacho y la finalización ahora delegan la vigencia del enlace al helper común, que cancela reservas de correo pendientes/desconocidas antes de retornar por expiración o revocación.
+
+**Commit funcional:** 197500453ad9b61e19048f96e68a00ae42b1a951
 
 ## Archivos modificados
 - `backend/user-service/Code.gs`
