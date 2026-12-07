@@ -248,3 +248,18 @@ test("pre-send reservation validation releases token without sending",()=>{
  assert.match(retry,/settleNotificationReservationAfterPreflightFailure_/);
  assert.match(send,/settleNotificationReservationAfterPreflightFailure_/);
 });
+
+test("email consent failure does not block the internal platform notification",()=>{
+ const dispatch=extract("dispatchDocumentDelivery_");
+ const send=extract("sendMultiChannelNotification");
+ assert.match(dispatch,/emailSuppressedReason = "EMAIL_CONSENT_REQUIRED"/);
+ assert.match(dispatch,/emailRecipient: emailRecipient/);
+ assert.doesNotMatch(dispatch,/throw new Error\("EMAIL_CONSENT_REQUIRED"\)/);
+ assert.match(send,/initialStatus = targetEmail \? "Pendiente_Reintento" : "NO_SOLICITADO"/);
+});
+
+test("an explicitly authorized retry can enable email after initial no-consent delivery",()=>{
+ const rearm=extract("rearmDepartmentalDocumentEmailRetry_");
+ assert.match(rearm,/queueState === "NO_SOLICITADO"/);
+ assert.match(rearm,/DOCUMENT_EMAIL_RETRY_REARMED_AFTER_OPT_IN/);
+});

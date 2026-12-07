@@ -9393,11 +9393,16 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     var recipient = getDocumentDeliveryRecipient_(ss, recipientId);
     if (recipient.status !== "success") throw new Error(recipient.code || "DELIVERY_RECIPIENT_NOT_FOUND");
     var wantsEmail = ["CORREO", "PLATAFORMA_Y_CORREO"].indexOf(String(row[map.Canal] || "").toUpperCase()) !== -1;
-    if (wantsEmail && !String(recipient.email || "").trim()) throw new Error("DELIVERY_RECIPIENT_EMAIL_REQUIRED");
-    if (wantsEmail && recipient.emailConsent !== true) throw new Error("EMAIL_CONSENT_REQUIRED");
+    var emailSuppressedReason = "";
+    var emailRecipient = "";
+    if (wantsEmail) {
+      if (!String(recipient.email || "").trim()) emailSuppressedReason = "DELIVERY_RECIPIENT_EMAIL_REQUIRED";
+      else if (recipient.emailConsent !== true) emailSuppressedReason = "EMAIL_CONSENT_REQUIRED";
+      else emailRecipient = String(recipient.email).trim();
+    }
     notification = sendMultiChannelNotification({
       userId: recipientId,
-      emailRecipient: wantsEmail ? recipient.email : "",
+      emailRecipient: emailRecipient,
       titulo: "Documento institucional disponible",
       mensaje: "Tiene un documento institucional disponible en el portal. Inicie sesión para revisarlo y, si corresponde, confirmar su recepción. Referencia: " + deliveryId,
       tipo: "EntregaDocumental",
@@ -9492,7 +9497,12 @@ function dispatchDocumentDelivery_(ss, sheet, rowNumber, row, map, actorId, acto
     updated[map.FechaDespacho] = new Date();
     updated[map.NotificacionID] = String(notification.notificacionId || updated[map.NotificacionID] || "");
     updated[map.UltimoError] = "";
-    appendDocumentDeliveryEvent_(updated, map, "DISPATCH_ACCEPTED_BY_PLATFORM", actorId, actorRole, { notificationId: updated[map.NotificacionID] });
+    appendDocumentDeliveryEvent_(updated, map, "DISPATCH_ACCEPTED_BY_PLATFORM", actorId, actorRole, {
+      notificationId: updated[map.NotificacionID],
+      emailRequested: emailRequested,
+      emailState: updated[map.EstadoCorreo],
+      emailSuppressedReason: emailSuppressedReason
+    });
     writeDocumentDeliveryRow_(sheet, current.rowNumber, updated);
     logStructuredEvent("USER", "dispatchDocumentDelivery_", "INFO", "DOCUMENT_DELIVERY_DISPATCH_ACCEPTED", "Notificación de entrega registrada en la bandeja interna; no equivale a apertura ni recepción.", {
       deliveryId: updated[map.EntregaID], documentId: updated[map.DocumentoID], recipientUserId: updated[map.DestinatarioUserID], notificationId: updated[map.NotificacionID]
@@ -9693,7 +9703,8 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
       return { status: "success", idempotent: true, retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
     }
     var rearmingUnknownResult = queueState === "Resultado_Desconocido";
-    if (queueState.indexOf("Cancelado_") !== 0 && !rearmingUnknownResult) {
+    var rearmingNoConsent = queueState === "NO_SOLICITADO";
+    if (queueState.indexOf("Cancelado_") !== 0 && !rearmingUnknownResult && !rearmingNoConsent) {
       return { status: "error", code: "DOCUMENT_EMAIL_RETRY_STATE_NOT_RECOVERABLE" };
     }
     ensureNotificationRetrySchema_(queue);
@@ -9703,12 +9714,15 @@ function rearmDepartmentalDocumentEmailRetry_(ss, deliveryId, payload, sender, p
     queue.getRange(queued.rowNumber, 14).setValue("");
     row[map.EstadoCorreo] = "PENDIENTE_REINTENTO";
     row[map.UltimoError] = "";
-    appendDocumentDeliveryEvent_(row, map,
-      rearmingUnknownResult ? "DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT" : "DOCUMENT_EMAIL_RETRY_REARMED",
-      lockedSender.actorId, lockedSender.role, {
-        notificationId: notificationId, previousQueueState: queueState,
-        warning: rearmingUnknownResult ? "El envío anterior tuvo resultado ambiguo; el reenvío fue solicitado explícitamente." : ""
-      });
+    var rearmEvent = rearmingUnknownResult
+      ? "DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT"
+      : (rearmingNoConsent ? "DOCUMENT_EMAIL_RETRY_REARMED_AFTER_OPT_IN" : "DOCUMENT_EMAIL_RETRY_REARMED");
+    appendDocumentDeliveryEvent_(row, map, rearmEvent, lockedSender.actorId, lockedSender.role, {
+      notificationId: notificationId, previousQueueState: queueState,
+      warning: rearmingUnknownResult
+        ? "El envío anterior tuvo resultado ambiguo; el reenvío fue solicitado explícitamente."
+        : (rearmingNoConsent ? "El correo no se solicitó en el despacho inicial; consentimiento y dirección fueron verificados en el rearme." : "")
+    });
     writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
     return { status: "success", retryQueued: true, deliveryId: deliveryId, estadoCorreo: "PENDIENTE_REINTENTO" };
   } catch (error) {
@@ -11634,7 +11648,7 @@ function sendMultiChannelNotification(payload) {
       }
     }
     notifId = "NTF-" + newNotificationReservationToken_();
-    initialStatus = targetEmail ? "Pendiente_Reintento" : "Entregado";
+    initialStatus = targetEmail ? "Pendiente_Reintento" : "NO_SOLICITADO";
     sheet.appendRow([notifId,targetUser,p.tipo || "NotificacionAdmision",titulo,mensaje,new Date(),false,
       p.categoria || "Admisiones",p.enlaceAccion || "",deduplicationKey,initialStatus,targetEmail]);
     rowNumber = sheet.getLastRow();

@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P64 — IMA-ITER-20261207-010
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** 731de7b90560c4dc640915cfa80e531ce531cdb7  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+La falta de consentimiento o dirección de correo ya no bloquea el registro de la notificación interna. El email queda `NO_SOLICITADO` con motivo auditado y puede rearmarse después mediante una acción explícita y autorizada, tras validar nuevamente destinatario y documento.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_102.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0072.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática del despacho interno independiente del email.
+- PASS: inspección estática del estado `NO_SOLICITADO` y rearme explícito.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual con consentimiento y dirección reales.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: revisar la semántica de respuestas deduplicadas y presentación de estados internos/externos.
