@@ -110,3 +110,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 - [Parte 014](PLAN_MAESTRO_CICLO4_PARTE_014.md) — inventario y deduplicación inicial Contabilidad
 | [Parte 094](PLAN_MAESTRO_CICLO4_PARTE_094.md) | C4-002 / TASK-153: revalidación posterior a Mail antes de confirmar entrega documental |
 | [Parte 095](PLAN_MAESTRO_CICLO4_PARTE_095.md) | C4-002 / TASK-153: cuarentena de reservas de correo expiradas con resultado ambiguo y reintento explícito |
+| [Parte 096](PLAN_MAESTRO_CICLO4_PARTE_096.md) | C4-002 / TASK-153: respetar preflight metadata-only bajo lock y cancelar reservas desconocidas al revocar enlace |

@@ -10081,7 +10081,7 @@ function cancelPendingDepartmentalDocumentEmailRetry_(ss, deliveryId, reason) {
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][9] || "").trim() !== key) continue;
     var state = String(rows[i][10] || "").trim();
-    if (state !== "Pendiente_Reintento" && state !== "Enviando_Correo") continue;
+    if (state !== "Pendiente_Reintento" && state !== "Enviando_Correo" && state !== "Resultado_Desconocido") continue;
     sheet.getRange(i + 1, 11).setValue("Cancelado_Enlace_No_Activo");
     sheet.getRange(i + 1, 13).setValue(new Date());
     sheet.getRange(i + 1, 14).setValue("");
@@ -11095,7 +11095,7 @@ function validateDepartmentalDocumentDeliverySnapshot_(ss, deduplicationKey, opt
     writeDocumentDeliveryRow_(read.sheet, found.rowNumber, row);
     return { status: "error", code: "DELIVERY_LINK_EXPIRED", deliveryId: deliveryId };
   }
-  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID]);
+  var snapshot = getIssuedDocumentSnapshot_(ss, row[map.DocumentoID], row[map.SolicitudID], options);
   if (snapshot.status !== "success") return { status: "error", code: snapshot.code || "DOCUMENT_SNAPSHOT_UNAVAILABLE", deliveryId: deliveryId };
   if (snapshot.documentId !== String(row[map.DocumentoID] || "") ||
       snapshot.recipientUserId !== String(row[map.DestinatarioUserID] || "") ||

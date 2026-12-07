@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P48 | IMA-ITER-20261206-044 | TASK-153: compensación Drive diferida en justificaciones, trámites y pagos | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0056.txt |
 | C4-002-P49 | IMA-ITER-20261206-045 | TASK-153: cleanup Drive diferido en recepción física idempotente | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0057.txt |
 | C4-002-P50 | IMA-ITER-20261206-046 | TASK-153: cleanup Drive y borradores diferido en envío institucional | Continuidad / verificación funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0058.txt |
 | C4-002-P51 | IMA-ITER-20261206-047 | TASK-153: reserva durable para revisión de ausencias y verificación fuera del lock | Continuidad / beta funcional pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0059.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P55 | IMA-ITER-20261207-001 | TASK-153: preservar snapshot y destinatario en validación de reintentos de correo documental | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0063.txt |
 | C4-002-P56 | IMA-ITER-20261207-002 | TASK-153: validar documento y destinatario después del envío de correo antes de confirmar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0064.txt |
 | C4-002-P57 | IMA-ITER-20261207-003 | TASK-153: evitar reenvío automático tras reserva de correo expirada y resultado ambiguo | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0065.txt |
+| C4-002-P58 | IMA-ITER-20261207-004 | TASK-153: aislar Drive fuera de locks y terminalizar reservas ambiguas al revocar | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0066.txt |

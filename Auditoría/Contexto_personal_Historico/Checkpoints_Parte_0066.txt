@@ -1,0 +1,30 @@
+# Checkpoint C4-002-P58 — IMA-ITER-20261207-004
+
+**Fecha:** 2026-12-07  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)  
+**HEAD de entrada:** fb1e2d4a299465cade7c6395b6a3a3842e98c7e8  
+**HEAD de salida:** PENDIENTE_DE_CREACION  
+**Estado:** CONTINUIDAD — TASK-153 EN EJECUCIÓN; beta manual pendiente.
+
+## Tarea ejecutada
+Se corrigió la propagación de `options.skipDriveVerification` en la validación del snapshot documental y se amplió la cancelación de reservas para incluir `Resultado_Desconocido` al revocar el enlace.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-document-delivery-email-retry.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_096.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0066.txt`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Verificación
+- PASS: inspección estática de propagación de la opción metadata-only.
+- PASS: inspección estática de cancelación terminal y limpieza de token en revocación.
+- NOT RUN: Node CLI, `node --check`, suites automatizadas y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual de revocación y medición real de operaciones Drive en Apps Script.
+- TASK-153 no se cierra.
+
+## Continuidad
+Siguiente tarea: reconciliar expiración del enlace con reservas Resultado_Desconocido sin reenvío automático.

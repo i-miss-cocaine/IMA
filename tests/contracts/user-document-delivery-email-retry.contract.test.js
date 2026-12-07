@@ -177,3 +177,15 @@ test("document delivery requires an explicit retry to rearm an unknown email res
  assert.match(rearm,/queueState === "Resultado_Desconocido"/);
  assert.match(rearm,/DOCUMENT_EMAIL_RETRY_REARMED_AFTER_UNKNOWN_RESULT/);
 });
+
+test("metadata-only snapshot checks do not perform Drive verification under ScriptLock",()=>{
+ const validator=extract("validateDepartmentalDocumentDeliverySnapshot_");
+ assert.match(validator,/getIssuedDocumentSnapshot_\(ss,\s*row\[map\.DocumentoID\],\s*row\[map\.SolicitudID\],\s*options\)/);
+});
+
+test("revocation terminalizes pending, in-flight, and unknown email reservations",()=>{
+ const cancel=extract("cancelPendingDepartmentalDocumentEmailRetry_");
+ assert.match(cancel,/state !== "Resultado_Desconocido"/);
+ assert.match(cancel,/setValue\("Cancelado_Enlace_No_Activo"\)/);
+ assert.match(cancel,/setValue\("\?"\)/);
+});
