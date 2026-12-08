@@ -5301,6 +5301,7 @@ function executeDataRetentionPolicyCheck(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const nowMs = new Date().getTime();
     let itemsEvaluated = 0, itemsArchived = 0, itemsPurged = 0, itemsAnonymized = 0;
+    const unsupportedPolicies = [];
 
     policies.forEach(pol => {
       const days = Number(pol.diasRetencion);
@@ -5391,6 +5392,8 @@ function executeDataRetentionPolicyCheck(payload) {
         });
         itemsEvaluated += archivedRows;
         itemsArchived += archivedRows;
+      } else {
+        unsupportedPolicies.push({ categoria: String(pol.categoria || ""), accion: String(pol.accion || "") });
       }
     });
 
@@ -5401,9 +5404,12 @@ function executeDataRetentionPolicyCheck(payload) {
         preMaintenanceBackupChecksum: preBackup.checksum, metrics: metrics
       }, callerRole);
     return {
-      status: "success", timestamp: new Date().toISOString(), metrics: metrics,
+      status: unsupportedPolicies.length ? "partial" : "success", timestamp: new Date().toISOString(), metrics: metrics,
+      unsupportedPolicies: unsupportedPolicies,
       preMaintenanceBackupFileId: preBackup.fileId, preMaintenanceBackupFileName: preBackup.fileName,
-      message: "Políticas de retención ejecutadas; los registros sujetos a preservación legal quedaron incluidos en el respaldo preventivo verificado."
+      message: unsupportedPolicies.length
+        ? "Se aplicaron las políticas compatibles; algunas políticas requieren un handler específico y no fueron ejecutadas."
+        : "Políticas de retención ejecutadas; los registros sujetos a preservación legal quedaron incluidos en el respaldo preventivo verificado."
     };
   } catch (error) {
     logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "ERROR", "RETENTION_CHECK_FAILED",
