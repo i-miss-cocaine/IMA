@@ -688,15 +688,18 @@
             });
         }
 
-        // [TAREA-F5-015] Implementación del guardado automático de borradores en segundo plano con debounce de 3s y recuperación
+        // [TASK-686] Capacidades privadas, recuperación explícita y autosave versionado.
         let autoSaveTimer = null;
-        window.__imaAdmissionDraftTokens = window.__imaAdmissionDraftTokens || {};
+        let activeAdmissionDraftToken = "";
+        let activeAdmissionDraftRevision = 0;
+        let activeAdmissionDraftReference = "";
+        let activeAdmissionDraftSaved = false;
+        let admissionDraftSaveRequestVersion = 0;
+        let latestAdmissionDraftSavePromise = Promise.resolve(null);
 
         function updateDraftSaveIndicator(statusText, iconClass = "fa-save text-blue-500") {
             const indicator = document.getElementById('draft-save-indicator');
-            if (indicator) {
-                indicator.innerHTML = `<i class="fas ${iconClass}"></i> ${statusText}`;
-            }
+            if (indicator) indicator.innerHTML = `<i class="fas ${iconClass}"></i> ${statusText}`;
         }
 
         function collectFormData() {
@@ -708,72 +711,149 @@
             return data;
         }
 
+        function generateAdmissionDraftCapability() {
+            if (!window.crypto || typeof window.crypto.getRandomValues !== "function") return "";
+            const bytes = new Uint8Array(32);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes).map(value => value.toString(16).padStart(2, "0")).join("");
+        }
+
+        async function saveAdmissionDraftNow() {
+            const draftData = collectFormData();
+            if (!activeAdmissionDraftToken) {
+                activeAdmissionDraftToken = generateAdmissionDraftCapability();
+                if (!activeAdmissionDraftToken) {
+                    updateDraftSaveIndicator("Guardado remoto no disponible en este navegador", "fa-triangle-exclamation text-amber-500");
+                    return { status: "local_only" };
+                }
+                const tokenInput = document.getElementById('draft-recovery-token');
+                if (tokenInput) tokenInput.value = activeAdmissionDraftToken;
+                const help = document.getElementById('draft-recovery-help');
+                if (help) help.textContent = "Se generó una credencial privada. Cópiela y consérvela para recuperar este borrador en otro dispositivo.";
+            }
+
+            const revision = ++activeAdmissionDraftRevision;
+            const requestVersion = ++admissionDraftSaveRequestVersion;
+            try {
+                const response = await window.fetchApi('ACADEMIC', 'saveAdmissionDraft', {
+                    draftAccessToken: activeAdmissionDraftToken,
+                    draftRevision: revision,
+                    emailResponsable: draftData.emailContacto || "",
+                    draftDataJSON: JSON.stringify(draftData)
+                });
+                if (!response || (response.status !== "success" && response.status !== "stale") ||
+                    !response.draftAccessToken || response.draftAccessToken !== activeAdmissionDraftToken) {
+                    throw new Error((response && response.message) || "No fue posible confirmar el guardado del borrador.");
+                }
+                activeAdmissionDraftReference = String(response.draftReference || activeAdmissionDraftReference);
+                activeAdmissionDraftRevision = Math.max(activeAdmissionDraftRevision, Number(response.draftRevision) || revision);
+                activeAdmissionDraftSaved = true;
+                const referenceLabel = document.getElementById('draft-reference-label');
+                if (referenceLabel) referenceLabel.textContent = activeAdmissionDraftReference
+                    ? "Referencia pública (no autoriza acceso): " + activeAdmissionDraftReference : "";
+                if (requestVersion === admissionDraftSaveRequestVersion) {
+                    updateDraftSaveIndicator(response.status === "stale" ? "Borrador sincronizado con una revisión más reciente" : "Borrador guardado en nube",
+                        "fa-cloud-arrow-up text-green-500");
+                }
+                return response;
+            } catch (error) {
+                if (/ADMISSION_DRAFT_(EXPIRED|NOT_ACTIVE|CAPABILITY_INVALID|CAPABILITY_AMBIGUOUS)/.test(String(error && error.message || error))) {
+                    activeAdmissionDraftSaved = false;
+                }
+                if (requestVersion === admissionDraftSaveRequestVersion) {
+                    updateDraftSaveIndicator("No se pudo sincronizar; conserve la credencial y reintente", "fa-triangle-exclamation text-amber-500");
+                }
+                throw error;
+            }
+        }
+
         function triggerAdmissionAutoSave() {
             if (autoSaveTimer) clearTimeout(autoSaveTimer);
             updateDraftSaveIndicator("Modificaciones pendientes...", "fa-circle-notch fa-spin text-amber-500");
-
-            autoSaveTimer = setTimeout(async () => {
-                const draftData = collectFormData();
-                const draftKey = (draftData.emailContacto || draftData.identificacion || "draft_local").toLowerCase().trim();
-
-                // 1. Guardar copia local inmediata en localStorage
-                try {
-                    localStorage.setItem('ngca_admission_draft_' + draftKey, JSON.stringify({
-                        timestamp: new Date().toISOString(),
-                        data: draftData
-                    }));
-                } catch (_) {}
-
-                // 2. Sincronización con backend si existe clave
-                if (draftKey && draftKey !== "draft_local") {
-                    try {
-                        const draftTokenStorageKey = "ngca_admission_draft_token_" + draftKey;
-                        let draftAccessToken = "";
-                        try { draftAccessToken = localStorage.getItem(draftTokenStorageKey) || ""; } catch (_) {}
-                        if (!draftAccessToken) draftAccessToken = window.__imaAdmissionDraftTokens[draftKey] || "";
-                        const draftResponse = await window.fetchApi('ACADEMIC', 'saveAdmissionDraft', {
-                            draftAccessToken: draftAccessToken,
-                            emailResponsable: draftData.emailContacto || "",
-                            draftDataJSON: JSON.stringify(draftData)
-                        });
-                        if (!draftResponse || draftResponse.status !== "success" || !draftResponse.draftAccessToken) {
-                            throw new Error("El servidor no devolvió la credencial del borrador.");
-                        }
-                        window.__imaAdmissionDraftTokens[draftKey] = draftResponse.draftAccessToken;
-                        try { localStorage.setItem(draftTokenStorageKey, draftResponse.draftAccessToken); } catch (_) {}
-                        updateDraftSaveIndicator("Borrador guardado en nube", "fa-cloud-arrow-up text-green-500");
-                    } catch (_) {
-                        updateDraftSaveIndicator("Borrador guardado localmente", "fa-check text-blue-500");
-                    }
-                } else {
-                    updateDraftSaveIndicator("Borrador guardado localmente", "fa-check text-blue-500");
-                }
+            autoSaveTimer = setTimeout(function() {
+                autoSaveTimer = null;
+                latestAdmissionDraftSavePromise = saveAdmissionDraftNow().catch(function() { return null; });
             }, 3000);
         }
 
-        function restoreAdmissionDraftOnLoad() {
+        async function recoverAdmissionDraft() {
+            const tokenInput = document.getElementById('draft-recovery-token');
+            const token = String(tokenInput && tokenInput.value || "").trim();
+            if (!/^[a-f0-9]{64}$/i.test(token)) {
+                updateDraftSaveIndicator("Ingrese una credencial privada válida", "fa-lock text-amber-500");
+                return;
+            }
+            const button = document.getElementById('btn-recover-admission-draft');
+            if (button) button.disabled = true;
             try {
-                const keys = Object.keys(localStorage).filter(k => k.indexOf('ngca_admission_draft_') === 0);
-                if (keys.length > 0) {
-                    const raw = localStorage.getItem(keys[0]);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && parsed.data) {
-                            const form = document.getElementById('admission-form');
-                            Object.keys(parsed.data).forEach(field => {
-                                const input = form.querySelector(`[name="${field}"]`);
-                                if (input && parsed.data[field]) {
-                                    input.value = parsed.data[field];
-                                }
-                            });
-                            updateDraftSaveIndicator("Borrador restaurado", "fa-clock-rotate-left text-indigo-500");
-                        }
-                    }
+                const response = await window.fetchApi('ACADEMIC', 'getAdmissionDraft', { draftAccessToken: token });
+                if (!response || response.status !== "success" || response.found !== true || !response.draftData) {
+                    throw new Error((response && response.message) || "No se encontró un borrador activo para esa credencial.");
                 }
-            } catch (e) {
-                console.warn("Fallo al restaurar borrador local:", e);
+                activeAdmissionDraftToken = token;
+                activeAdmissionDraftRevision = Number(response.draftRevision) || 1;
+                activeAdmissionDraftReference = String(response.draftReference || "");
+                activeAdmissionDraftSaved = true;
+                const form = document.getElementById('admission-form');
+                Object.keys(response.draftData).forEach(function(field) {
+                    const control = form && form.elements ? form.elements.namedItem(field) : null;
+                    if (control && "value" in control) control.value = response.draftData[field] == null ? "" : response.draftData[field];
+                });
+                const referenceLabel = document.getElementById('draft-reference-label');
+                if (referenceLabel) referenceLabel.textContent = activeAdmissionDraftReference
+                    ? "Referencia pública (no autoriza acceso): " + activeAdmissionDraftReference : "";
+                updateDraftSaveIndicator("Borrador recuperado. Puede continuar editándolo.", "fa-clock-rotate-left text-indigo-500");
+            } catch (error) {
+                activeAdmissionDraftSaved = false;
+                updateDraftSaveIndicator(error.message || "No fue posible recuperar el borrador", "fa-triangle-exclamation text-amber-500");
+            } finally {
+                if (button) button.disabled = false;
             }
         }
+
+        async function copyAdmissionDraftCredential() {
+            const tokenInput = document.getElementById('draft-recovery-token');
+            const token = String(activeAdmissionDraftToken || tokenInput && tokenInput.value || "").trim();
+            if (!token) {
+                updateDraftSaveIndicator("Todavía no existe una credencial de borrador", "fa-lock text-amber-500");
+                return;
+            }
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(token);
+                } else if (tokenInput) {
+                    tokenInput.type = "text";
+                    tokenInput.focus();
+                    tokenInput.select();
+                    document.execCommand("copy");
+                    tokenInput.type = "password";
+                }
+                const help = document.getElementById('draft-recovery-help');
+                if (help) help.textContent = "Credencial copiada. Guárdela en un lugar privado; no la comparta.";
+            } catch (_) {
+                updateDraftSaveIndicator("Seleccione y copie manualmente la credencial", "fa-copy text-amber-500");
+            }
+        }
+
+        function clearAdmissionDraftCapability() {
+            activeAdmissionDraftToken = "";
+            activeAdmissionDraftRevision = 0;
+            activeAdmissionDraftReference = "";
+            activeAdmissionDraftSaved = false;
+            latestAdmissionDraftSavePromise = Promise.resolve(null);
+            const tokenInput = document.getElementById('draft-recovery-token');
+            const referenceLabel = document.getElementById('draft-reference-label');
+            if (tokenInput) tokenInput.value = "";
+            if (referenceLabel) referenceLabel.textContent = "";
+            updateDraftSaveIndicator("Borrador limpio", "fa-save text-gray-300");
+        }
+
+        function restoreAdmissionDraftOnLoad() {
+            updateDraftSaveIndicator("Para recuperar un borrador, pegue su credencial privada", "fa-lock text-amber-500");
+        }
+
+        document.getElementById('btn-recover-admission-draft')?.addEventListener('click', recoverAdmissionDraft);
+        document.getElementById('btn-copy-admission-draft-token')?.addEventListener('click', copyAdmissionDraftCredential);
 
         let academicOffersRequestId = 0;
         async function fetchAcademicOffers() {
