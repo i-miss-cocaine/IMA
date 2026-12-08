@@ -5525,8 +5525,26 @@ function processSecurityEventQueue(payload) {
       }
       if (state !== "PENDING") continue;
       try {
-        purgeSecurityCachesLocal_({eventType:row[1],targetUserId:row[2],targetRole:row[3],sessionId:row[4],accountState:row[5]});
-        sheet.getRange(i+2,8,1,5).setValues([["PROCESSED",Number(row[8]||0)+1,new Date().toISOString(),""]]);
+        var purgePayload = {eventType:row[1],targetUserId:row[2],targetRole:row[3],sessionId:row[4],accountState:row[5]};
+        purgeSecurityCachesLocal_(purgePayload);
+        var academicResult = callAcademicAbsenceService_("purgeSecurityCaches", Object.assign({}, auth.request, purgePayload));
+        if (!academicResult || academicResult.status !== "success") {
+          throw new Error(String(academicResult && academicResult.code || "ACADEMIC_SECURITY_PURGE_FAILED"));
+        }
+        var taskUrl = String(PropertiesService.getScriptProperties().getProperty("TASK_SERVICE_URL") || "").trim();
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(taskUrl)) {
+          throw new Error("TASK_SECURITY_SERVICE_NOT_CONFIGURED");
+        }
+        var taskPayload = Object.assign({}, auth.request, purgePayload, {contractVersion:SERVICE_CONTRACT_VERSION});
+        var taskResponse = UrlFetchApp.fetch(taskUrl, {method:"post",contentType:"application/json",
+          payload:JSON.stringify({action:"purgeSecurityCaches",payload:taskPayload}),muteHttpExceptions:true});
+        var taskHttpCode = taskResponse.getResponseCode();
+        if (taskHttpCode < 200 || taskHttpCode >= 300) throw new Error("TASK_SECURITY_PURGE_HTTP_" + taskHttpCode);
+        var taskResult = JSON.parse(taskResponse.getContentText() || "{}");
+        if (!taskResult || taskResult.status !== "success") {
+          throw new Error(String(taskResult && taskResult.code || taskResult && taskResult.message || "TASK_SECURITY_PURGE_FAILED"));
+        }
+        sheet.getRange(i+2,8,1,5).setValues([["PROCESSED",Number(row[8]||0)+1,row[9] || "",new Date().toISOString(),""]]);
         processed++;
       } catch (error) {
         sheet.getRange(i+2,8,1,5).setValues([["FAILED",Number(row[8]||0)+1,new Date().toISOString(),String(error.message||error).slice(0,500)]]);
