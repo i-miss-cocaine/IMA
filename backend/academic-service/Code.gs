@@ -3286,7 +3286,7 @@ function saveAdmissionDraft(payload) {
           const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "IDEMPOTENT_STALE_RETRY");
           return { status: "success", idempotent: true, draftReference: context.reference,
             draftRevision: context.revision, draftExpiresAt: context.expiresAt.toISOString(),
-            draftAccessToken: accessToken, auditStatus };
+            capabilityAccepted: true, auditStatus };
         }
         const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "STALE_IGNORED");
         return { status: "stale", draftReference: context.reference, draftRevision: context.revision,
