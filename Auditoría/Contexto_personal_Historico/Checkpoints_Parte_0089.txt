@@ -1,0 +1,45 @@
+# Checkpoint C4-003-P81 — IMA-ITER-20261208-001
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada:** 78038a28ebf5efc8d65dee17759346890bbe2293
+**Commit de implementación/reconciliación:** f1b0f8d84bc99132d68d417b612369abca0a02cc
+**HEAD documental antes de registrar este checkpoint:** f1b0f8d84bc99132d68d417b612369abca0a02cc
+**Estado:** TASK-687 reconciliada estáticamente en rama; beta manual pendiente. No se declara cerrada.
+
+## Tarea
+TASK-687 — Reconciliar contratos API activos sin dispatcher (origen AUD-NG-358).
+
+## Alcance y evidencia de mapeo
+- `getBackupsList` → `SERVICE_URLS.ACADEMIC` → acción `listSystemBackups` → dispatcher ACADEMIC → handler `listSystemBackups(payload)` → lectura de archivos reales de Drive en `New Generation/Respaldos`, validando contenido/checksum y devolviendo metadatos reales.
+- `restoreSpreadsheetBackup`: no existe como wrapper activo. Flujo vigente `restoreBackup` → acción `restoreSystemBackup` → dispatcher ACADEMIC → `restoreSystemBackup(payload)` → `executeSelectiveRestoreWithIntegrity`. Exige preview vigente ligado al archivo, confirmación, autorización administrativa, validación de integridad y respaldo previo.
+- `runSystemMaintenance`: no existe como wrapper activo. Flujo vigente `runMaintenance` → respaldo preventivo mediante ACADEMIC → acción USER `executeDataRetentionPolicyCheck` → dispatcher USER → handler propietario. El servicio verifica actor de sesión, rol Administrador, confirmación y checksum del respaldo preventivo.
+- `exportSchoolYearArchive`: retirado del contrato activo; no hay wrapper ni botón. El panel informa que la exportación ZIP no está disponible y no genera enlaces simulados.
+- `SERVICE_URLS`: existen endpoints USER y ACADEMIC. La autorización se verifica en servidor; las respuestas de error no se convierten en éxito ficticio.
+- Referencia técnica consultada: Google Apps Script Web Apps, https://developers.google.com/apps-script/guides/web (identidad/ejecución y permisos); LockService, https://developers.google.com/apps-script/reference/lock/lock-service (exclusión mutua). Estas referencias no sustituyen pruebas del despliegue IMA.
+
+## Cambios de esta iteración
+- `tests/contracts/developer-ops-wrappers.contract.test.js`: añadido contrato focalizado que fija el enrutamiento activo y la ausencia de aliases retirados.
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_009.md`: estado y trazabilidad de TASK-687 actualizados con wrapper → dispatcher → handler → persistencia y bloqueos beta.
+- No se modificó código funcional: las rutas activas ya estaban implementadas y protegidas; no se añadieron aliases obsoletos ni exportación simulada.
+
+## Verificación
+- PASS (inspección estática): wrapper de listado conectado al dispatcher/handler ACADEMIC.
+- PASS (inspección estática): restauración usa preview/confirmación y handler de restauración selectiva con controles de integridad.
+- PASS (inspección estática): mantenimiento crea respaldo preventivo y enruta al handler USER con control de actor/rol/confirmación/checksum.
+- PASS (inspección estática): exportación ZIP no tiene wrapper ni botón activo; UI comunica indisponibilidad.
+- PASS (inspección estática): guardas de sesión/rol, configuración de endpoints y controles de lock verificados en código y contrato existente.
+- PASS (cambio fuente): aserción contractual añadida para el mapeo de rutas y ausencia de aliases antiguos.
+- NOT RUN: Node.js CLI, ejecución del contrato y suites GitHub Actions. NDASC 1.12 §2.3 prohíbe suites completas rutinarias; no se ejecutó suite focalizada porque no se identificó defecto que requiriera aclaración automatizada.
+- BLOCKED: pruebas manuales de usuario Administrador/Desarrollador en despliegues reales USER y ACADEMIC; requiere Apps Script, Sheets/Drive y credenciales. No se declara PASS funcional.
+
+## Riesgos y dependencias
+- Confirmar en beta que los despliegues USER/ACADEMIC activos correspondan a los proyectos y versiones esperados y que los roles observados coincidan con las reglas de servidor.
+- La exportación ZIP de año escolar continúa fuera de alcance activo hasta que exista contrato funcional aprobado; no se simula.
+- TASK-687 permanece abierta hasta pruebas manuales por rol y verificación de los despliegues reales.
+
+## Continuidad
+- Siguiente tarea independiente elegible: TASK-689 — estabilizar IDs y disponibilidad de bancos QuizPro (P2), conforme al Plan Maestro. TASK-687 beta manual queda pendiente sin bloquear el trabajo independiente.
+- C4-003 continúa EN EJECUCIÓN.
