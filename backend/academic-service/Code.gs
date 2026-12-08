@@ -1822,7 +1822,9 @@ function validateRolePermission(action, payload) {
   const backupAdminActions = ["createSystemBackup", "listSystemBackups", "verifyBackupIntegrity",
     "previewBackupRestoreImpact", "restoreSystemBackup", "reconcileRestoredDataIntegrity"];
   if (backupAdminActions.indexOf(action) !== -1) {
-    const backupRoleAllowed = !!verifiedUserId && ["Administrador", "Desarrollador"].indexOf(userRole) !== -1;
+    const requiredBackupRoles = ["restoreSystemBackup", "reconcileRestoredDataIntegrity"].indexOf(action) !== -1
+      ? ["Administrador"] : ["Administrador", "Desarrollador"];
+    const backupRoleAllowed = !!verifiedUserId && requiredBackupRoles.indexOf(userRole) !== -1;
     if (backupRoleAllowed) cacheRequestAuthorization_(permissionAction, payload, userRole);
     else auditTeacherJustificationDenied_(action, payload, userRole, "BACKUP_ADMIN_REQUIRED");
     return { authorized: backupRoleAllowed, role: userRole, userId: verifiedUserId };
@@ -22356,12 +22358,15 @@ function runBackupRestoreIntegritySuite_(backupData, selectedKeys, preserveGrade
   }
   return { isValid: failures.length === 0, failures: failures, comparison: comparison, reconciliation: reconciliation || null };
 }
-function getBackupAdminContext_(payload) {
+function getBackupAdminContext_(payload, action) {
   const input = payload || {};
   const claims = getVerifiedRequestSessionClaims_(input);
   const userId = String(claims && claims.userId || "").trim();
   const role = String(claims && claims.role || "").trim();
-  const authorized = !!userId && ["Administrador", "Desarrollador"].indexOf(role) !== -1;
+  const actionName = String(action || "");
+  const requiredRoles = ["restoreSystemBackup", "reconcileRestoredDataIntegrity"].indexOf(actionName) !== -1
+    ? ["Administrador"] : ["Administrador", "Desarrollador"];
+  const authorized = !!userId && requiredRoles.indexOf(role) !== -1;
   if (authorized) {
     input._verifiedUserId = userId;
     input._verifiedRole = role;
@@ -22370,7 +22375,7 @@ function getBackupAdminContext_(payload) {
 }
 
 function previewBackupRestoreImpact(payload) {
-  var input = payload || {}, actor = getBackupAdminContext_(input), fileId = String(input.fileId || "").trim();
+  var input = payload || {}, actor = getBackupAdminContext_(input, "previewBackupRestoreImpact"), fileId = String(input.fileId || "").trim();
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED" };
   if (!fileId) return { status: "error", code: "BACKUP_FILE_ID_REQUIRED" };
   var lock = LockService.getScriptLock();
@@ -22425,7 +22430,7 @@ function previewBackupRestoreImpact(payload) {
   } finally { lock.releaseLock(); }
 }
 function executeSelectiveRestoreWithIntegrity(payload) {
-  var input = payload || {}, actor = getBackupAdminContext_(input), simulationId = String(input.simulationId || "").trim();
+  var input = payload || {}, actor = getBackupAdminContext_(input, "restoreSystemBackup"), simulationId = String(input.simulationId || "").trim();
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED" };
   if (!simulationId || input.confirmed !== true || String(input.confirmCode || "") !== "RESTORE-CONFIRMED") {
     return { status: "error", code: "RESTORE_CONFIRMATION_REQUIRED" };
@@ -22546,7 +22551,7 @@ function getBackupFolder() {
 // [TAREA-07] [Fase 1 - Almacenamiento y Recuperación] - Estrategia integral de almacenamiento, políticas de conservación y restauración segura con sumas de comprobación.
 function createSystemBackup(payload, lockAlreadyHeld) {
   const input = payload || {};
-  const actor = getBackupAdminContext_(input);
+  const actor = getBackupAdminContext_(input, "createSystemBackup");
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED" };
   const lock = lockAlreadyHeld === true ? null : LockService.getScriptLock();
   if (lock && !lock.tryLock(30000)) return { status: "error", code: "BACKUP_BUSY" };
@@ -22603,7 +22608,7 @@ function createSystemBackup(payload, lockAlreadyHeld) {
 }
 
 function listSystemBackups(payload) {
-  const actor = getBackupAdminContext_(payload || {});
+  const actor = getBackupAdminContext_(payload || {}, "listSystemBackups");
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED" };
   try {
     const folder = getBackupFolder();
@@ -22633,7 +22638,7 @@ function listSystemBackups(payload) {
 }
 
 function verifyBackupIntegrity(payload) {
-  const actor = getBackupAdminContext_(payload || {});
+  const actor = getBackupAdminContext_(payload || {}, "verifyBackupIntegrity");
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED", isValid: false };
   try {
     var input = payload || {}, fileId = String(input.fileId || "").trim();
@@ -22672,7 +22677,7 @@ function restoreSystemBackup(payload) {
 
 // [FASE2-T11] [Fase 2 - Estrategia de Respaldo, Restauración y Reconciliación] - Verificación de integridad post-restauración, detección de huérfanos, reconciliación de relaciones y prevención de duplicados.
 function reconcileRestoredDataIntegrity(payload) {
-  const actor = getBackupAdminContext_(payload || {});
+  const actor = getBackupAdminContext_(payload || {}, "reconcileRestoredDataIntegrity");
   if (!actor.authorized) return { status: "error", code: "BACKUP_ADMIN_REQUIRED" };
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
