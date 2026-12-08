@@ -779,6 +779,10 @@
         async function recoverAdmissionDraft() {
             const tokenInput = document.getElementById('draft-recovery-token');
             const token = String(tokenInput && tokenInput.value || "").trim();
+            activeAdmissionDraftToken = "";
+            activeAdmissionDraftRevision = 0;
+            activeAdmissionDraftReference = "";
+            activeAdmissionDraftSaved = false;
             if (!/^[a-f0-9]{64}$/i.test(token)) {
                 updateDraftSaveIndicator("Ingrese una credencial privada válida", "fa-lock text-amber-500");
                 return;
