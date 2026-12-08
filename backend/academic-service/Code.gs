@@ -446,6 +446,7 @@ function getOrCreateSheet(ss, name) {
     if (name === "ExpedientesEstudiantes") sheet.appendRow(["ExpedienteID", "PersonaID", "CodigoInstitucional", "FechaNacimiento", "Nacionalidad", "DireccionResidencia", "FotografiaUrl", "EstadoExpediente", "FechaCreacion", "FechaActualizacion", "Observaciones"]);
     if (name === "SolicitudesAdmision") sheet.appendRow(["SolicitudID", "FechaSolicitud", "AnoLectivo", "GradoSolicitado", "NombresAspirante", "ApellidosAspirante", "Identificacion", "FechaNacimiento", "NombreResponsable", "TelefonoContacto", "EmailContacto", "EstadoSolicitud", "CanalIngreso", "Observaciones", "ExpedienteID", "PublicAccessTokenHash"]);
     if (name === "BorradoresAdmision") sheet.appendRow(["BorradorID", "IdentificadorUsuario", "EmailResponsable", "DatosDraftJSON", "FechaCreacion", "FechaActualizacion", "Estado", "AccessTokenHash"]);
+    if (name === "AuditoriaBorradoresAdmision") sheet.appendRow(["EventoID", "DraftReference", "TokenHashPrefix", "Accion", "Revision", "Resultado", "Fecha"]);
     if (name === "ResponsablesTutores") sheet.appendRow(["ResponsableID", "PersonaID", "Nombres", "Apellidos", "Identificacion", "Telefono", "Email", "Direccion", "Ocupacion", "Estado"]);
     if (name === "RelacionesEstudianteTutor") sheet.appendRow(["RelacionID", "ExpedienteID", "ResponsableID", "TipoParentesco", "EsRepresentanteLegal", "EsContactoEmergencia", "EsResponsableFinanciero", "AutorizadoPickUp", "AccesoPortal", "Estado", "Observaciones"]);
     if (name === "DocumentosEstudiante") sheet.appendRow(["DocumentoID","ExpedienteID","SolicitudID","TipoDocumento","NombreArchivo","DriveFileId","DriveUrl","FechaRecepcion","FechaVencimiento","EstadoRevision","SubidoPor","ValidadoPor","Observaciones","VersionDocumento","SHA256"]);
@@ -619,6 +620,178 @@ function ensureAdmissionTokenColumn(sheet, headerName) {
   const newColumn = lastColumn + 1;
   sheet.getRange(1, newColumn).setValue(headerName);
   return newColumn;
+}
+
+const ADMISSION_DRAFT_TTL_MS_ = 30 * 24 * 60 * 60 * 1000;
+const ADMISSION_DRAFT_RATE_WINDOW_SECONDS_ = 600;
+const ADMISSION_DRAFT_RATE_LIMIT_ = 240;
+const ADMISSION_DRAFT_AUDIT_HEADERS_ = ["EventoID", "DraftReference", "TokenHashPrefix", "Accion", "Revision", "Resultado", "Fecha"];
+
+function hashAdmissionDraftData_(serializedDraft) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    String(serializedDraft || ""), Utilities.Charset.UTF_8);
+  return digest.map(b => ("0" + (b & 0xFF).toString(16)).slice(-2)).join("");
+}
+
+function generateAdmissionDraftReference_() {
+  return Utilities.getUuid().replace(/-/g, "").slice(0, 24).toUpperCase();
+}
+
+// Debe invocarse dentro de ScriptLock: agrega/migra columnas y vence capacidades heredadas.
+function ensureAdmissionDraftSchema_(ss) {
+  const sheet = getOrCreateSheet(ss, "BorradoresAdmision");
+  const baseHeaders = ["BorradorID", "IdentificadorUsuario", "EmailResponsable", "DatosDraftJSON",
+    "FechaCreacion", "FechaActualizacion", "Estado"];
+  const first = sheet.getRange(1, 1, 1, Math.max(7, Number(sheet.getLastColumn()) || 1))
+    .getValues()[0].map(value => String(value || "").trim());
+  if (baseHeaders.some((header, index) => first[index] !== header)) {
+    throw new Error("ADMISSION_DRAFT_SCHEMA_INVALID");
+  }
+  const columns = {};
+  ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash"]
+    .forEach(header => { columns[header] = ensureAdmissionTokenColumn(sheet, header); });
+  const lastRow = Number(sheet.getLastRow()) || 0;
+  if (lastRow > 1) {
+    const lastColumn = Number(sheet.getLastColumn()) || columns.DraftDataHash;
+    const rows = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+    let changed = false;
+    rows.forEach(row => {
+      const state = String(row[6] || "").trim();
+      const tokenHash = String(row[columns.AccessTokenHash - 1] || "").trim();
+      if (!String(row[columns.PublicDraftReference - 1] || "").trim()) {
+        row[columns.PublicDraftReference - 1] = generateAdmissionDraftReference_();
+        changed = true;
+      }
+      const revision = Number(row[columns.DraftRevision - 1]);
+      if (!Number.isSafeInteger(revision) || revision < 1) {
+        row[columns.DraftRevision - 1] = 1;
+        changed = true;
+      }
+      if (!String(row[columns.DraftDataHash - 1] || "").trim()) {
+        row[columns.DraftDataHash - 1] = hashAdmissionDraftData_(row[3]);
+        changed = true;
+      }
+      if (tokenHash && state === "Borrador") {
+        let expires = row[columns.AccessTokenExpiresAt - 1];
+        let expiresDate = expires instanceof Date ? new Date(expires.getTime()) : (expires ? new Date(expires) : null);
+        if (!expiresDate || !Number.isFinite(expiresDate.getTime())) {
+          const base = row[5] || row[4];
+          const baseDate = base instanceof Date ? new Date(base.getTime()) : new Date(base);
+          expiresDate = Number.isFinite(baseDate.getTime())
+            ? new Date(baseDate.getTime() + ADMISSION_DRAFT_TTL_MS_) : new Date(0);
+          row[columns.AccessTokenExpiresAt - 1] = expiresDate;
+          changed = true;
+        }
+        if (expiresDate.getTime() <= Date.now()) {
+          row[6] = "Expirado";
+          changed = true;
+        }
+      }
+    });
+    if (changed) sheet.getRange(2, 1, rows.length, lastColumn).setValues(rows);
+  }
+  return { sheet, columns };
+}
+
+function recordAdmissionDraftAudit_(ss, context, action, outcome) {
+  const sheet = getOrCreateSheet(ss, "AuditoriaBorradoresAdmision");
+  if (Number(sheet.getLastRow()) === 0) sheet.appendRow(ADMISSION_DRAFT_AUDIT_HEADERS_.slice());
+  const headers = sheet.getRange(1, 1, 1, ADMISSION_DRAFT_AUDIT_HEADERS_.length)
+    .getValues()[0].map(value => String(value || "").trim());
+  if (ADMISSION_DRAFT_AUDIT_HEADERS_.some((header, index) => headers[index] !== header)) {
+    throw new Error("ADMISSION_DRAFT_AUDIT_SCHEMA_INVALID");
+  }
+  sheet.appendRow([
+    Utilities.getUuid(), String(context && context.reference || ""),
+    String(context && context.tokenHash || "").slice(0, 16),
+    String(action || ""), Number(context && context.revision || 0),
+    String(outcome || ""), new Date()
+  ]);
+  return true;
+}
+
+function recordAdmissionDraftAuditSafely_(ss, context, action, outcome) {
+  try {
+    recordAdmissionDraftAudit_(ss, context, action, outcome);
+    return "RECORDED";
+  } catch (error) {
+    try {
+      logStructuredEvent("ACADEMIC", "admissionDraft", "WARN", "ADMISSION_DRAFT_AUDIT_PENDING",
+        "La mutación del borrador se conservó, pero el registro de auditoría requiere reconciliación.",
+        { draftReference: String(context && context.reference || ""), action: String(action || ""),
+          error: String(error && error.message || error) });
+    } catch (_) {}
+    return "PENDING";
+  }
+}
+
+function enforceAdmissionDraftRateLimit_(tokenHash) {
+  const cache = CacheService.getScriptCache();
+  const key = "admission_draft_rate_" + String(tokenHash || "").slice(0, 32);
+  const count = Number(cache.get(key) || 0);
+  if (!Number.isFinite(count) || count >= ADMISSION_DRAFT_RATE_LIMIT_) {
+    throw new Error("ADMISSION_DRAFT_RATE_LIMIT");
+  }
+  cache.put(key, String(count + 1), ADMISSION_DRAFT_RATE_WINDOW_SECONDS_);
+}
+
+function getAdmissionDraftTokenContext_(ss, token, schema) {
+  const accessToken = String(token || "").trim();
+  if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("ADMISSION_DRAFT_CAPABILITY_INVALID");
+  const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
+  const data = schema.sheet.getDataRange().getValues();
+  const matches = [];
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][schema.columns.AccessTokenHash - 1] || "").trim() === tokenHash) {
+      matches.push({ row: data[i], rowIndex: i + 1 });
+    }
+  }
+  if (matches.length > 1) throw new Error("ADMISSION_DRAFT_CAPABILITY_AMBIGUOUS");
+  if (!matches.length) return null;
+  const match = matches[0];
+  const state = String(match.row[6] || "").trim();
+  if (state !== "Borrador") throw new Error("ADMISSION_DRAFT_NOT_ACTIVE");
+  const expiresValue = match.row[schema.columns.AccessTokenExpiresAt - 1];
+  const expiresAt = expiresValue instanceof Date ? new Date(expiresValue.getTime()) : new Date(expiresValue);
+  if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
+    schema.sheet.getRange(match.rowIndex, 7).setValue("Expirado");
+    recordAdmissionDraftAuditSafely_(ss, {
+      reference: match.row[schema.columns.PublicDraftReference - 1], tokenHash,
+      revision: match.row[schema.columns.DraftRevision - 1]
+    }, "EXPIRE", "EXPIRED");
+    throw new Error("ADMISSION_DRAFT_EXPIRED");
+  }
+  return {
+    sheet: schema.sheet, columns: schema.columns, row: match.row, rowIndex: match.rowIndex,
+    tokenHash, reference: String(match.row[schema.columns.PublicDraftReference - 1] || ""),
+    revision: Number(match.row[schema.columns.DraftRevision - 1]) || 1,
+    dataHash: String(match.row[schema.columns.DraftDataHash - 1] || ""),
+    expiresAt
+  };
+}
+
+function consumeAdmissionDraftCapability_(ss, context, solicitudId) {
+  if (!context || !context.sheet || !context.rowIndex) return false;
+  const state = String(context.sheet.getRange(context.rowIndex, 7).getValue() || "").trim();
+  if (state !== "Borrador") return false;
+  const now = new Date();
+  context.sheet.getRange(context.rowIndex, 7).setValue("Consumido");
+  context.sheet.getRange(context.rowIndex, 6).setValue(now);
+  recordAdmissionDraftAuditSafely_(ss, context, "CONSUME", "CONSUMED:" + String(solicitudId || ""));
+  return true;
+}
+
+function consumeAdmissionDraftByCapability_(token, solicitudId) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return false;
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const schema = ensureAdmissionDraftSchema_(ss);
+    const context = getAdmissionDraftTokenContext_(ss, token, schema);
+    return context ? consumeAdmissionDraftCapability_(ss, context, solicitudId) : false;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // [FASE2-T02] [Fase 2 - Idempotencia de Operaciones] - Mecanismo de verificación de claves de idempotencia, caché de resultados y prevención de duplicación por reintentos HTTP.
