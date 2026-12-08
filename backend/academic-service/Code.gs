@@ -7056,7 +7056,7 @@ function reconcileInstitutionalModulesMatrix(payload) {
 
 // [TAREA-F4-P1-08] [TAREA-F5-020] [Fase 4 y 5: Propagación de Seguridad y Purga de Cachés de Admisiones]
 function purgeSecurityCaches(payload) {
-  const eventType = (payload && payload.eventType) || "GENERIC_PURGE";
+  const eventType = String(payload && payload.eventType || "GENERIC_PURGE").toUpperCase();
   const targetUserId = payload && payload.targetUserId;
   const targetRole = payload && payload.targetRole;
   const sessionId = payload && payload.sessionId;
@@ -7072,8 +7072,8 @@ function purgeSecurityCaches(payload) {
       cache.remove("perm_matrix_" + targetRole);
       cache.remove("dynamic_perms_" + targetRole);
     }
-    if (sessionId) {
-      cache.remove("revoked_session_" + sessionId);
+    if (sessionId && eventType === "SESSION_REVOKED") {
+      cache.put("revoked_session_" + sessionId, "REVOKED", 21600);
     }
     if (eventType === "SESSION_REVOKED" || eventType === "ACCOUNT_STATE_CHANGED") {
       if (targetUserId && payload.accountState && payload.accountState !== "Activa") {
