@@ -62,12 +62,17 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 
 - **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_116.md`; outbox y handlers de seguridad implementados, pruebas beta pendientes.
 ## TASK-689 — Estabilizar IDs y disponibilidad de bancos QuizPro
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-05/PM-08.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA MANUAL PENDIENTE** · **Prioridad:** P2 · **Fase:** PM-05/PM-08.
 - **Origen:** AUD-NG-360.
 - **Archivos:** js/config.js, js/quizpro.js, js/Banco_Preguntas y fuentes editoriales.
 - **Objetivo:** identidad persistente de preguntas y niveles sin contenido accidental.
 - **Requisitos:** asignar ID estable/único a las 791 preguntas sin ID; retirar fallback aleatorio para datos persistidos; rechazar/diagnosticar ID ausente; resolver siete bancos vacíos; validar grado/asignatura/nivel y esquema antes de publicar.
 - **Aceptación:** IDs estables entre cargas/reinicios; seen_questions/reinforcement y analytics conservan referencias; bancos vacíos no seleccionables salvo alternativa aprobada; sin bucles de recarga.
+- **Implementación:** 24 bancos JSON: 17 poblados (1,151 reactivos) y 7 vacíos. Se añadieron 791 IDs deterministas y se conservaron 360 existentes; se normalizaron 132 grados a 11 según `js/data.js` y se clasificaron 20 reactivos sin tipo como `opcion_multiple`. Las rutas de Ofimática I e Informática Aplicada I se corrigieron.
+- **Integridad:** se detectaron 86 respuestas/opciones inconsistentes (85 verdadero/falso con opción `Verdade` y 1 opción múltiple `floa`); se conservan y el validador las excluye, sin corrección editorial inventada. Los siete bancos vacíos siguen `[]` y quedan deshabilitados.
+- **Código:** eliminados IDs aleatorios; validación estricta de ID/metadatos/esquema y coherencia respuesta-opciones; carga con snapshot de criterios, guardas contra doble carga y respuestas asíncronas obsoletas; no hay reload en bancos sin reactivos válidos.
+- **Evidencia:** prueba fuente `tests/contracts/quizpro-bank-identity.contract.test.js`; inspección manual de JSON y unicidad por grupos 499/499 y 652/652. Node/CLI/Actions NOT RUN conforme a NDASC 1.12 §2.3; beta manual BLOCKED por falta de despliegue/entorno. IDs aleatorios históricos no se pueden migrar determinísticamente; no se borraron datos locales.
+- **Commits:** `5baaf317eeee957800c21d80cc48dc42f34a971c`, `9f56b20a8902794df1c5ba02a8a6d4d29110d790`, `7f856c8244d5ba39cea58f3f3d298050400c774c`. TASK-689 permanece abierta hasta beta manual.
 
 ## TASK-690 — Eliminar secreto predecible en recuperación de contraseña
 - **Estado Ciclo 4:** PENDIENTE DE VERIFICACIÓN DE CONDICIÓN · **Prioridad:** P0 · **Fase:** PM-01.

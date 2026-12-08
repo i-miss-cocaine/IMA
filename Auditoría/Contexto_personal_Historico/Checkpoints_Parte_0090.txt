@@ -1,0 +1,37 @@
+# Checkpoint C4-003-P82 — IMA-ITER-20261208-002
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**HEAD de entrada:** 7176f5e63963238c3ba41ef9fa960e67476a9046
+**Commits de implementación/corrección:** 5baaf317eeee957800c21d80cc48dc42f34a971c; 9f56b20a8902794df1c5ba02a8a6d4d29110d790; 7f856c8244d5ba39cea58f3f3d298050400c774c
+**HEAD antes de checkpoint:** 7f856c8244d5ba39cea58f3f3d298050400c774c
+**Estado:** implementación en rama; beta manual pendiente. TASK-689 no se declara cerrada.
+
+## Evidencia de datos
+- 24 rutas JSON: 17 bancos poblados (1,151 reactivos), 7 vacíos.
+- 791 IDs deterministas añadidos; 360 IDs existentes conservados.
+- 132 grados corregidos de 10 a 11 conforme a `js/data.js`.
+- 20 reactivos sin tipo clasificados como `opcion_multiple` por sus cuatro opciones y respuesta.
+- 86 inconsistencias respuesta-opciones detectadas: 85 verdadero/falso con opción `Verdade` frente a respuesta `verdadero`; 1 múltiple con `floa` frente a `float`. Se preserva el contenido y se excluye por validación.
+- Los siete bancos vacíos permanecen `[]`; no se generó contenido ficticio.
+- Unicidad inspeccionada por grupos: 499/499 y 652/652; no se encontraron IDs faltantes ni duplicados locales. La prueba contractual verifica unicidad global, NOT RUN.
+
+## Archivos y cambios
+- 17 JSON de bancos.
+- `js/config.js`: normalizador sin ID aleatorio; validador estricto de ID, asignatura, grado, nivel, enunciado, tipo y coherencia respuesta-opciones.
+- `js/quizpro.js`: mapeos de Ofimática I e Informática Aplicada I; filtro por metadatos; validación de disponibilidad; exclusión de reactivos inconsistentes; guardas para carga doble/obsoleta; retorno a niveles en vez de reload.
+- `juegos/quizpro.html`: ID de botón Básico para controlar disponibilidad.
+- `tests/contracts/quizpro-bank-identity.contract.test.js`: prueba fuente de IDs, metadatos, bancos vacíos, rutas y regresiones.
+
+## Verificación
+- PASS (inspección manual): parseo/recuento de bancos, metadatos normalizados, IDs no vacíos y unicidad por grupo.
+- PASS (inspección manual): siete bancos vacíos confirmados como `[]`.
+- PASS (inspección estática): ausencia de fallback aleatorio y reload en `startQuiz`; validación de metadatos/respuestas; guardas de disponibilidad y concurrencia.
+- NOT RUN: Node.js, CLI, prueba contractual y GitHub Actions. Se respeta NDASC 1.12 §2.3; no se declara sintaxis ejecutada por parser.
+- BLOCKED: pruebas beta manuales en navegador y persistencia real de `seen_questions`, `reinforcement` y analytics.
+- Limitación histórica: los IDs aleatorios anteriores no tienen relación persistida con los reactivos y no pueden migrarse de forma determinista. No se borraron datos locales; los nuevos usos emplean IDs estables.
+
+## Continuidad
+- Siguiente tarea elegible: TASK-690 (P0), verificar la condición de secreto predecible en recuperación de contraseña; inspeccionar Script Properties y código antes de modificar.
+- TASK-689 permanece abierta hasta escenarios beta manuales. C4-003 sigue EN EJECUCIÓN.
