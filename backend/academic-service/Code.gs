@@ -3240,7 +3240,7 @@ function saveAdmissionDraft(payload) {
         message: "Borrador actualizado. Conserve su credencial privada para recuperarlo." };
     }
 
-    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-" });
+    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-" }, true);
     const draftId = String(idGen && idGen.generatedId || ("DFT-" + Utilities.getUuid())).trim();
     const reference = generateAdmissionDraftReference_();
     const row = Array(Number(schema.sheet.getLastColumn()) || schema.columns.DraftDataHash).fill("");
