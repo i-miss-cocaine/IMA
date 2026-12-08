@@ -156,3 +156,12 @@ test("las operaciones de evaluación docente requieren una asignación de oferta
       assert.match(extractFunction(source, name), /assertActiveTeacherAssignmentForGroup_/);
     });
 });
+
+test("las mutaciones y lecturas docentes de un estudiante validan su ownership departamental", () => {
+  ["getAuthorizedExamSubmissionMutationContext_", "getAuthorizedCompetencyEvaluationMutationContext_",
+    "getCompetencyEvaluationsUnlocked_", "getAuthorizedStudentRecoveryMutationContext_"].forEach(name => {
+      assert.match(extractFunction(source, name), /assertStudentInTeacherScope_/);
+    });
+  assert.match(extractFunction(source, "getAuthorizedPeriodGradebookClosureContext_"),
+    /getExamGradebookAuthorizedStudentRoster_/);
+});
