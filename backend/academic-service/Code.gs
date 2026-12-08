@@ -3247,6 +3247,12 @@ function saveAdmissionDraft(payload) {
 
     if (context) {
       if (revision < context.revision) {
+        if (dataHash === context.dataHash) {
+          const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "IDEMPOTENT_STALE_RETRY");
+          return { status: "success", idempotent: true, draftReference: context.reference,
+            draftRevision: context.revision, draftExpiresAt: context.expiresAt.toISOString(),
+            draftAccessToken: accessToken, auditStatus };
+        }
         const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "STALE_IGNORED");
         return { status: "stale", draftReference: context.reference, draftRevision: context.revision,
           draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };

@@ -694,6 +694,7 @@
         let activeAdmissionDraftRevision = 0;
         let activeAdmissionDraftReference = "";
         let activeAdmissionDraftSaved = false;
+        let activeAdmissionDraftConflict = false;
         let admissionDraftSaveRequestVersion = 0;
         let latestAdmissionDraftSavePromise = Promise.resolve(null);
 
@@ -719,6 +720,10 @@
         }
 
         async function saveAdmissionDraftNow() {
+            if (activeAdmissionDraftConflict) {
+                updateDraftSaveIndicator("Otra sesión guardó una versión más reciente. Recupere el borrador antes de seguir guardando.", "fa-triangle-exclamation text-amber-500");
+                return { status: "conflict" };
+            }
             const draftData = collectFormData();
             if (!activeAdmissionDraftToken) {
                 activeAdmissionDraftToken = generateAdmissionDraftCapability();
@@ -741,13 +746,22 @@
                     emailResponsable: draftData.emailContacto || "",
                     draftDataJSON: JSON.stringify(draftData)
                 });
-                if (!response || (response.status !== "success" && response.status !== "stale") ||
+                if (response && response.status === "stale") {
+                    activeAdmissionDraftSaved = false;
+                    activeAdmissionDraftConflict = true;
+                    if (requestVersion === admissionDraftSaveRequestVersion) {
+                        updateDraftSaveIndicator("Existe una versión más reciente. Recupere el borrador para evitar sobrescribirla.", "fa-triangle-exclamation text-amber-500");
+                    }
+                    return response;
+                }
+                if (!response || response.status !== "success" ||
                     !response.draftAccessToken || response.draftAccessToken !== activeAdmissionDraftToken) {
                     throw new Error((response && response.message) || "No fue posible confirmar el guardado del borrador.");
                 }
                 activeAdmissionDraftReference = String(response.draftReference || activeAdmissionDraftReference);
                 activeAdmissionDraftRevision = Math.max(activeAdmissionDraftRevision, Number(response.draftRevision) || revision);
                 activeAdmissionDraftSaved = true;
+                activeAdmissionDraftConflict = false;
                 const referenceLabel = document.getElementById('draft-reference-label');
                 if (referenceLabel) referenceLabel.textContent = activeAdmissionDraftReference
                     ? "Referencia pública (no autoriza acceso): " + activeAdmissionDraftReference : "";
@@ -757,8 +771,9 @@
                 }
                 return response;
             } catch (error) {
-                if (/ADMISSION_DRAFT_(EXPIRED|NOT_ACTIVE|CAPABILITY_INVALID|CAPABILITY_AMBIGUOUS)/.test(String(error && error.message || error))) {
+                if (/ADMISSION_DRAFT_(EXPIRED|NOT_ACTIVE|CAPABILITY_INVALID|CAPABILITY_AMBIGUOUS|REVISION_CONFLICT|REVISION_STALE)/.test(String(error && error.message || error))) {
                     activeAdmissionDraftSaved = false;
+                    if (/REVISION_(CONFLICT|STALE)/.test(String(error && error.message || error))) activeAdmissionDraftConflict = true;
                 }
                 if (requestVersion === admissionDraftSaveRequestVersion) {
                     updateDraftSaveIndicator("No se pudo sincronizar; conserve la credencial y reintente", "fa-triangle-exclamation text-amber-500");
@@ -798,6 +813,7 @@
                 activeAdmissionDraftRevision = Number(response.draftRevision) || 1;
                 activeAdmissionDraftReference = String(response.draftReference || "");
                 activeAdmissionDraftSaved = true;
+                activeAdmissionDraftConflict = false;
                 const form = document.getElementById('admission-form');
                 Object.keys(response.draftData).forEach(function(field) {
                     const control = form && form.elements ? form.elements.namedItem(field) : null;
@@ -844,6 +860,7 @@
             activeAdmissionDraftRevision = 0;
             activeAdmissionDraftReference = "";
             activeAdmissionDraftSaved = false;
+            activeAdmissionDraftConflict = false;
             latestAdmissionDraftSavePromise = Promise.resolve(null);
             const tokenInput = document.getElementById('draft-recovery-token');
             const referenceLabel = document.getElementById('draft-reference-label');
