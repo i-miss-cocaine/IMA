@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuidad: C4-002-P76 (TASK-153 continúa abierta; no implica cierre de C4-002). Se conservan los checkpoints anteriores en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P78 (TASK-688 implementada en rama; aceptación beta pendiente; C4-003 continúa abierta). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P68 | IMA-ITER-20261207-014 | TASK-153: verificar acuse automático institucional y confirmación explícita | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0076.txt |
 | C4-002-P69 | IMA-ITER-20261207-015 | TASK-153: unificar expiración y cancelación de correo en ambas fases de apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0077.txt |
 | C4-002-P70 | IMA-ITER-20261207-016 | TASK-153: despacho y reintento no dejan correo pendiente con enlace terminal | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt |
 | C4-002-P71 | IMA-ITER-20261207-017 | TASK-153: aclarar que revisión estática no es PASS funcional; beta manual pendiente | Corrección de evidencia | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0079.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P75 | IMA-ITER-20261207-021 | TASK-153: preservar Resultado_Desconocido frente a retry y reconciliación genéricos | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0083.txt |
 | C4-002-P76 | IMA-ITER-20261207-022 | TASK-153: matriz de aceptación y escenarios manuales para beta | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0084.txt |
 | C4-003-P77 | IMA-ITER-20261207-023 | TASK-690: secreto externo, JTI durable, uso único y revocación de recuperación de contraseña | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0085.txt |
+| C4-003-P78 | IMA-ITER-20261207-024 | TASK-688: handlers de seguridad, outbox durable y propagación de revocación | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0086.txt |
