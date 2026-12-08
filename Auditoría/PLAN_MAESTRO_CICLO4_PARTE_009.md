@@ -95,11 +95,12 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - **Aceptación:** inventario de símbolos globales; una definición canónica por contrato; consumidores actualizados; pruebas de carga/orden y regresión.
 
 ## TASK-692 — Establecer propiedad única de handlers globales en dashboards
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-02/PM-07.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA MANUAL PENDIENTE** · **Prioridad:** P2 · **Fase:** PM-02/PM-07.
 - **Origen:** AUD-NG-375. **Requisito:** pendientes/Dirección/Pendientes.md.
 - **Objetivo:** asignar propiedad única de handlers globales en dashboards sin cambiar el orden de carga como workaround.
 - **Dependencias:** contratos y modularización UI.
 - **Aceptación:** mapa handler→módulo propietario; sin duplicados/colisiones; consumidores explícitos; pruebas de carga y navegación.
+- **Implementación:** cuatro overrides globales retirados de Teacher; Secretaría queda como propietaria única de analítica, planificación y aulas. Se consolidaron sus listeners, se añadieron guardas anti-duplicado y tokens anti-respuesta obsoleta. Mapa de propietarios y prueba contractual añadidos; beta pendiente. Commit: `8f73b29e44c9a3a43a2791f184a3180e558ee7be`.
 
 ## TASK-693 — Formalizar contratos de helpers compartidos y guardas estáticas
 - **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-02/PM-08.

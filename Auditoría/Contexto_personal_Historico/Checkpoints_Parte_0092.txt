@@ -1,0 +1,35 @@
+# Checkpoint C4-003-P84 — IMA-ITER-20261208-004
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**HEAD de entrada:** c57d106a82aaec3602361f6d4baafedb3dd8b5bd
+**Commit de implementación:** 8f73b29e44c9a3a43a2791f184a3180e558ee7be
+**HEAD antes de checkpoint:** 8f73b29e44c9a3a43a2791f184a3180e558ee7be
+**Estado:** implementación en rama; beta manual pendiente. TASK-692 no se declara cerrada.
+
+## Implementación
+- Se identificaron cuatro nombres globales duplicados entre `js/secretary.js` y `js/teacher.js`: `openAcademicAnalyticsModal`, `openAcademicLoadPlanningModal`, `refreshAcademicPlanningData`, `openClassroomManagerModal`.
+- Secretaría es el único propietario de esos cuatro handlers. Teacher ya no los reasigna. Dirección sigue cargando ambos módulos; el orden de carga no se cambió.
+- `js/ui-common.js` expone `window.IMA_DASHBOARD_HANDLER_OWNERS` con el mapa de propietarios de handlers compartidos.
+- Se trasladaron a `js/secretary.js` los listeners de cierre de modales, `form-assign-dept-head` y `form-classroom-resource`. Esto también corrige la ausencia de esos submit handlers en `dashboard-secretaria.html`, que no carga `teacher.js`.
+- Los listeners usan guardas `imaBound`/ `imaSubmitting`; actualización de planificación y carga de aulas usan tokens para descartar respuestas obsoletas.
+- Se añadió `tests/contracts/dashboard-handler-ownership.contract.test.js` para inspeccionar scripts cargados por Dirección, Secretaría y Coordinación, detectar asignaciones globales duplicadas y comprobar el mapa.
+
+## Archivos modificados
+- `js/secretary.js`
+- `js/teacher.js`
+- `js/ui-common.js`
+- `tests/contracts/dashboard-handler-ownership.contract.test.js`
+
+## Verificación
+- PASS (inspección estática): cuatro duplicados retirados; Secretaría tiene una sola asignación de cada handler; Teacher no conserva esos overrides.
+- PASS (inspección estática): 11 scripts locales cargados por Dirección revisados; 326 asignaciones globales de función y 0 duplicados. `js/document-permission-admin.js` no exporta handlers globales.
+- PASS (inspección estática): nuevos listeners y guardas de concurrencia presentes.
+- NOT RUN: Node.js/CLI, contrato automatizado y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: beta manual en dashboards Dirección, Secretaría y Coordinación; comprobar submit único, actualización única y cierre de modales.
+
+## Continuidad
+- TASK-691 no es elegible hasta completar TASK-685 (dependencia explícita).
+- TASK-693 depende de TASK-691 y TASK-692; permanece bloqueada por TASK-691.
+- Revisar el índice del Plan Maestro para localizar la siguiente tarea independiente elegible. C4-003 continúa EN EJECUCIÓN.
