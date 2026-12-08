@@ -96,3 +96,13 @@ test("the browser isolates concurrent saves and requires explicit conflict recov
   assert.match(admissionHtml, /serverRevision > activeAdmissionDraftRevision/);
   assert.match(admissionHtml, /recoverAdmissionDraft/);
 });
+
+test("revoked draft capabilities are explicitly invalidated server-side", () => {
+  const revoke = extractFunction(backend, "revokeAdmissionDraft");
+  assert.match(revoke, /getAdmissionDraftTokenContext_/);
+  assert.match(revoke, /enforceAdmissionDraftRateLimit_/);
+  assert.match(revoke, /updatedRow\[6\] = "Revocado"/);
+  assert.match(revoke, /recordAdmissionDraftAuditSafely_/);
+  assert.match(backend, /"revokeAdmissionDraft"/);
+  assert.match(admissionHtml, /btn-revoke-admission-draft/);
+});
