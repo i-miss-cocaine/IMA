@@ -767,7 +767,7 @@ function enforceAdmissionDraftRateLimit_(context, schema) {
   return count + 1;
 }
 
-function getAdmissionDraftTokenContext_(ss, token, schema) {
+function getAdmissionDraftTokenContext_(ss, token, schema, options) {
   const accessToken = String(token || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("ADMISSION_DRAFT_CAPABILITY_INVALID");
   const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
@@ -783,9 +783,11 @@ function getAdmissionDraftTokenContext_(ss, token, schema) {
   const match = matches[0];
   const state = String(match.row[6] || "").trim();
   if (state !== "Borrador") throw new Error("ADMISSION_DRAFT_NOT_ACTIVE");
-  const storedDataHash = String(match.row[schema.columns.DraftDataHash - 1] || "").trim();
-  if (!storedDataHash || storedDataHash !== hashAdmissionDraftData_(match.row[3])) {
-    throw new Error("ADMISSION_DRAFT_DATA_INTEGRITY_FAILED");
+  if (!options || options.verifyDataIntegrity !== false) {
+    const storedDataHash = String(match.row[schema.columns.DraftDataHash - 1] || "").trim();
+    if (!storedDataHash || storedDataHash !== hashAdmissionDraftData_(match.row[3])) {
+      throw new Error("ADMISSION_DRAFT_DATA_INTEGRITY_FAILED");
+    }
   }
   const expiresValue = match.row[schema.columns.AccessTokenExpiresAt - 1];
   const expiresAt = expiresValue instanceof Date ? new Date(expiresValue.getTime()) : new Date(expiresValue);
@@ -3407,7 +3409,7 @@ function revokeAdmissionDraft(payload) {
     const existingSheet = ss.getSheetByName("BorradoresAdmision");
     if (!existingSheet) return { status: "success", revoked: false, found: false };
     const schema = ensureAdmissionDraftSchema_(ss);
-    const context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
+    const context = getAdmissionDraftTokenContext_(ss, accessToken, schema, { verifyDataIntegrity: false });
     if (!context) return { status: "success", revoked: false, found: false };
     enforceAdmissionDraftRateLimit_(context, schema);
     const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
