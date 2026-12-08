@@ -10,7 +10,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-c95bec32bb598a74",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -23,7 +24,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-d177c47049a82bd3",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -36,7 +38,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-6b3486bbbbe95734",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -49,7 +52,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-b0b968ee11c5d5ca",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -62,7 +66,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-ba47cb1b21dfa1b4",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -75,7 +80,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-e3292cd42b321d7b",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -88,7 +94,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-b1b0d0b4be8c22ec",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -101,7 +108,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-185aaef38bc114dc",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -114,7 +122,8 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-ef15e9fef156d9cd",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -127,6 +136,7 @@
     "Nivel": "Básico",
     "Asignatura": "Diseño Web",
     "id": "IMA-QP-12-DISENO_WEB-BASICO-ecc3067202b4167d",
-    "Grado": 12
+    "Grado": 12,
+    "TipoActividad": "opcion_multiple"
   }
 ]

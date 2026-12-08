@@ -10,7 +10,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-6d2d642b0c7f86ee",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -23,7 +24,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-d9692302a1803454",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -36,7 +38,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-c1f30b4b652e9b91",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -49,7 +52,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-962ca28de264151a",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -62,7 +66,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-eaf0ecff47503d3a",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -75,7 +80,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-6a9fa9edfc9742a7",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -88,7 +94,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-5842e3cabd6747ed",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -101,7 +108,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-c99f4534649458c3",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -114,7 +122,8 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-8978b857f20374b4",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -127,6 +136,7 @@
     "Nivel": "Básico",
     "Asignatura": "Programación",
     "id": "IMA-QP-11-PROGRAMACION-BASICO-c9b2b6d7c66782f4",
-    "Grado": 11
+    "Grado": 11,
+    "TipoActividad": "opcion_multiple"
   }
 ]
