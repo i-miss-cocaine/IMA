@@ -78,6 +78,8 @@ const PUBLIC_ACTIONS = [
   // Las acciones públicas se limitan a endpoints sin datos académicos o institucionales.
 ];
 
+const EXAM_GUARDIAN_ROLES_ = ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"];
+
 const ROLE_PERMISSIONS = {
   "Administrador": ["*"],
   "Desarrollador": ["*"],
@@ -501,7 +503,7 @@ function validateContextualAccess(action, payload, verifiedUserId, userRole) {
   const role = String(userRole || "").trim();
   if (!actorId || !role) return { authorized: false, reason: "VERIFIED_IDENTITY_REQUIRED" };
   if (role === "Administrador" || role === "Desarrollador") return { authorized: true };
-  const guardianRole = ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"].indexOf(role) !== -1;
+  const guardianRole = EXAM_GUARDIAN_ROLES_.indexOf(role) !== -1;
   let targetStudentId = String(payload && (
     payload.studentId || payload.estudianteId || payload.estudianteUserId || payload.studentUserId ||
     payload.targetStudentId || payload.targetStudentUserId || payload.targetUserId || payload.userId
@@ -2572,7 +2574,7 @@ function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID), role = String(actor.role || "").trim();
   const studentActor = role === "Estudiante" || role === "Alumno";
-  const guardianActor = ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"].indexOf(role) !== -1;
+  const guardianActor = EXAM_GUARDIAN_ROLES_.indexOf(role) !== -1;
   const targetStudentId = studentActor ? String(actor.userId || "").trim()
     : String(requestedStudentId || payload && (payload.studentId || payload.userId) || "").trim();
   const profile = targetStudentId ? getExamStudentProfile_(ss, targetStudentId) : null;
@@ -2870,7 +2872,7 @@ function withAuthorizedExamMetadataRead_(action, payload, reader) {
     if (!permission || permission.authorized !== true) throw new Error("RESOURCE_NOT_AVAILABLE");
     const actor = getVerifiedExamIdentity_(payload);
     const allowedRoles = ["Administrador", "Desarrollador", "Dirección", "Director", "Secretaría",
-      "Profesor", "Estudiante", "Alumno", "Tutor", "Padre", "Responsable"];
+      "Profesor", "Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"];
     if (!actor || actor.authorized !== true || !actor.userId ||
         allowedRoles.indexOf(String(actor.role || "").trim()) === -1) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
@@ -5138,7 +5140,7 @@ function getStudentRecoveriesUnlocked_(payload, context) {
 
   const role = String(actor.role || "").trim();
   const studentRoles = ["Estudiante", "Alumno"];
-  const guardianRoles = ["Tutor", "Padre", "Responsable"];
+  const guardianRoles = EXAM_GUARDIAN_ROLES_;
   const institutionRoles = ["Administrador", "Desarrollador", "Dirección", "Director", "Secretaría"];
   let targetUserId = "";
 
@@ -5984,7 +5986,7 @@ function getGradeRectificationHistoryUnlocked_(payload, context) {
 
   const role = String(actor.role || "").trim();
   const studentRoles = ["Estudiante", "Alumno"];
-  const guardianRoles = ["Tutor", "Padre", "Responsable"];
+  const guardianRoles = EXAM_GUARDIAN_ROLES_;
   const institutionRoles = ["Administrador", "Desarrollador", "Dirección", "Director", "Secretaría"];
   let targetUserId = "";
 
@@ -6236,7 +6238,7 @@ function getStudentAcademicReportUnlocked_(payload, context) {
 
   const role = String(actor.role || "").trim();
   const studentRoles = ["Estudiante", "Alumno"];
-  const guardianRoles = ["Tutor", "Padre", "Responsable"];
+  const guardianRoles = EXAM_GUARDIAN_ROLES_;
   const institutionRoles = ["Administrador", "Desarrollador", "Dirección", "Director", "Secretaría"];
   let targetUserId = "";
   if (studentRoles.indexOf(role) !== -1) {
