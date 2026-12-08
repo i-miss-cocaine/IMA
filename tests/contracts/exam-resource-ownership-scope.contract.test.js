@@ -131,3 +131,28 @@ test("lectura y guardado del gradebook comparten el roster con ownership departa
   assert.match(extractFunction(source, "getGradebookDataUnlocked_"), /getExamGradebookAuthorizedStudentRoster_/);
   assert.match(extractFunction(source, "getAuthorizedGradebookSaveContext_"), /getExamGradebookAuthorizedStudentRoster_/);
 });
+
+test("todos los roles familiares reconocidos comparten el mismo guard de relación vigente", () => {
+  assert.match(source, /const EXAM_GUARDIAN_ROLES_ = \["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"\]/);
+  ["getExamReadContext_", "getStudentRecoveriesUnlocked_", "getGradeRectificationHistoryUnlocked_",
+    "getStudentAcademicReportUnlocked_"].forEach(name => {
+      assert.match(extractFunction(source, name), /EXAM_GUARDIAN_ROLES_/);
+    });
+});
+
+test("docentes solo leen resultados y califican entregas de estudiantes asignados al examen", () => {
+  assert.match(extractFunction(source, "getExamResultUnlocked_"),
+    /!isExamAssignedToStudent_\(exam, profile\)/);
+  assert.match(extractFunction(source, "getAuthorizedExamSubmissionMutationContext_"),
+    /isExamAssignedToStudent_\(examContext\.exam\.row, studentProfile\)/);
+});
+
+test("las operaciones de evaluación docente requieren una asignación de oferta activa", () => {
+  ["saveCompetencyCatalogItem", "getAuthorizedCompetencyEvaluationMutationContext_",
+    "getCompetencyEvaluationsUnlocked_", "getGradebookDataUnlocked_",
+    "getAuthorizedGradebookSaveContext_", "getAuthorizedEvaluationSetupCopyContext_",
+    "getAuthorizedStudentRecoveryMutationContext_", "getAuthorizedPeriodGradebookClosureContext_",
+    "getAuthorizedPeriodGradebookSubmissionContext_"].forEach(name => {
+      assert.match(extractFunction(source, name), /assertActiveTeacherAssignmentForGroup_/);
+    });
+});
