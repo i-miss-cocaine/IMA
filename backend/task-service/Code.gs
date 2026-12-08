@@ -565,7 +565,7 @@ function doPost(e) {
       case "listProjects": response = listProjects(payload); break;
       case "loadProject": response = loadProject(payload); break;
       case "getAllStudentProjects": response = getAllStudentProjects(payload); break;
-      case "generateAcademicArchiveZip": response = generateAcademicArchiveZip(payload); break;
+      // Ruta retirada: no existe implementación ni consumidor directo verificado. No confundir con el backup versionado del servicio TASK.
       case "closeAcademicYear": response = closeAcademicYear(payload); break;
       case "createTaskServiceAcademicYearBackup": response = createTaskServiceAcademicYearBackup(payload); break;
       case "verifyTaskServiceAcademicYearBackup": response = verifyTaskServiceAcademicYearBackup(payload); break;

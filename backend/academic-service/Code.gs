@@ -1909,7 +1909,7 @@ function doPost(e) {
       case "reconcileRestoredDataIntegrity": result = reconcileRestoredDataIntegrity(payload); break;
       case "evaluateTransactionalStorageMigrationNeed": result = evaluateTransactionalStorageMigrationNeed(payload); break;
       case "getInstitutionalReportCatalog": result = getAcademicInstitutionalReportCatalog(payload); break;
-      case "generateInstitutionalReport": result = generateInstitutionalReport(payload); break;
+      // Ruta retirada: no existe handler académico ni consumidor directo verificado. El catálogo conserva el origen de datos propietario.
       case "getSectionEquivalences": result = getSectionEquivalences(payload); break;
       case "calculateUnifiedAcademicGrade": result = calculateUnifiedAcademicGrade(payload); break;
       case "registerSpreadsheetSource": result = registerSpreadsheetSource(payload); break;
