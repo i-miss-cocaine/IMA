@@ -27,13 +27,14 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 
 - **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_117.md`; roles familiares, ownership del estudiante, roster docente y asignación activa implementados en EXAM. No cerrar hasta pruebas beta y contrato focalizado.
 ## TASK-686 — Proteger borradores del portal de admisión
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Fase:** PM-01/PM-02.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA PENDIENTE** · **Prioridad:** P1 · **Fase:** PM-01/PM-02.
 - **Origen:** AUD-NG-357.
 - **Archivos:** backend/academic-service/Code.gs, admision.html y BorradoresAdmision.
 - **Objetivo:** impedir lectura, sobrescritura o suplantación de borradores por email/identificación.
 - **Requisitos:** capacidad/secreto aleatorio de alta entropía vinculado al borrador y con expiración; firma/propiedad verificada en lectura/escritura; límites y auditoría; separar clave pública de seguimiento del ID interno.
 - **Aceptación:** email/DNI/draftKey público no autorizan; capacidad inválida/revocada/expirada falla; solo titular autorizado recupera/actualiza; reintentos/concurrencia no pisan ni duplican borradores.
 
+- **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_118.md`; capacidad privada de 256 bits, expiración/revocación, referencia pública separada, límites/auditoría y control de revisiones implementados. No cerrar hasta beta y contrato Node.
 ## TASK-687 — Reconciliar contratos API activos sin dispatcher
 - **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-03.
 - **Origen:** AUD-NG-358.
@@ -43,13 +44,14 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - **Aceptación:** inventario wrapper→dispatcher→handler→persistencia; cada acción autorizada; respuestas/errores documentados; pruebas por rol.
 
 ## TASK-688 — Completar o retirar handlers referenciados por dispatchers
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Fase:** PM-03/PM-08.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA PENDIENTE** · **Prioridad:** P1 · **Fase:** PM-03/PM-08.
 - **Origen:** AUD-NG-359.
 - **Archivos:** backend/user-service/Code.gs, academic-service/Code.gs y task-service/Code.gs.
 - **Objetivo:** evitar ReferenceError y estados parcialmente persistidos.
 - **Requisitos:** resolver purgeSecurityCaches, dispatchSecurityEvent, processSecurityEventQueue, getSecurityEventsQueue, generateInstitutionalReport, generateAcademicArchiveZip y manageAccountState; mutaciones y eventos atómicos o reanudables; no responder fallo total si el estado ya cambió sin compensación.
 - **Aceptación:** ningún dispatcher referencia handler inexistente; autorización/persistencia definidas; fallos pre/post persistencia probados; eventos reintentables sin duplicados.
 
+- **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_116.md`; outbox y handlers de seguridad implementados, pruebas beta pendientes.
 ## TASK-689 — Estabilizar IDs y disponibilidad de bancos QuizPro
 - **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-05/PM-08.
 - **Origen:** AUD-NG-360.
