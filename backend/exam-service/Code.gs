@@ -1431,6 +1431,7 @@ function getAuthorizedExamSubmissionMutationContext_(payload, action) {
     if (!studentProfile || !isExamAssignedToStudent_(examContext.exam.row, studentProfile)) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertStudentInTeacherScope_(payload, ss, actor, examContext.scope, delivery.row[2]);
   }
   return { ...examContext, deliverySheet, delivery, entregaId };
 }
@@ -2573,6 +2574,20 @@ function getExamStudentResourceScope_(payload, ss, studentUserId, actor) {
     institutionWide: false, studentUserId: targetUserId, expedienteId: expedienteId };
 }
 
+function assertStudentInTeacherScope_(payload, ss, actor, scope, studentUserId) {
+  const studentScope = getExamStudentResourceScope_(payload, ss, studentUserId, actor);
+  if (!studentScope || studentScope.authorized !== true ||
+      String(studentScope.institutionId || "").trim() !== String(scope && scope.institutionId || "").trim()) {
+    throw new Error("RESOURCE_NOT_AVAILABLE");
+  }
+  const departmentId = String(studentScope.activeDepartmentId ||
+    (studentScope.departmentIds || [])[0] || "").trim();
+  const inScope = scope.institutionWide === true ||
+    (scope.departmentIds || []).some(value => String(value || "").trim() === departmentId);
+  if (!departmentId || !inScope) throw new Error("RESOURCE_NOT_AVAILABLE");
+  return studentScope;
+}
+
 function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   const actor = verifiedActor || getVerifiedExamIdentity_(payload);
   if (!actor || actor.authorized !== true || !String(actor.userId || "").trim()) {
@@ -3609,6 +3624,7 @@ function getAuthorizedCompetencyEvaluationMutationContext_(payload) {
   if (!profile || ["Estudiante", "Alumno"].indexOf(String(profile.role || "").trim()) === -1) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
+  if (role === "Profesor") assertStudentInTeacherScope_(p, ss, actor, scope, userId);
 
   const asignaturaId = String(p.asignaturaId || "").trim();
   const periodoId = String(p.periodoId || "").trim();
@@ -3819,6 +3835,7 @@ function getCompetencyEvaluationsUnlocked_(payload, context) {
         !String(targetProfile.grado || "").trim() || !String(targetProfile.seccion || "").trim()) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertStudentInTeacherScope_(payload, ss, actor, scope, targetUserId);
     const configSheet = getSheetOrThrow(ss, "ConfiguracionAcademica");
     const configData = configSheet.getDataRange().getValues();
     const configHeaders = ["ID", "Fecha", "Parcial", "Grado", "Sección", "Asignatura", "Unidad", "Tema", "profesorId"];
@@ -5007,6 +5024,7 @@ function getAuthorizedStudentRecoveryMutationContext_(payload) {
       normalizeString(profile.seccion) !== normalizeString(section)) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
+  if (role === "Profesor") assertStudentInTeacherScope_(p, ss, actor, scope, userId);
   if (role === "Profesor") {
     const config = getSheetOrThrow(ss, "ConfiguracionAcademica").getDataRange().getValues();
     const headers = ["ID", "Fecha", "Parcial", "Grado", "Sección", "Asignatura", "Unidad", "Tema", "profesorId"];
@@ -5341,18 +5359,9 @@ function getAuthorizedPeriodGradebookClosureContext_(payload) {
   }
 
   const users = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues();
-  const counts = Object.create(null);
-  users.slice(1).forEach(row => {
-    const id = String(row[0] || "").trim();
-    if (id) counts[id] = (counts[id] || 0) + 1;
-  });
-  const studentIds = users.slice(1).filter(row => {
-    const id = String(row[0] || "").trim();
-    const studentRole = normalizeString(row[6] || row[5]);
-    return id && counts[id] === 1 && (studentRole === "estudiante" || studentRole === "alumno") &&
-      normalizeString(row[2]) === normalizeString(grado) &&
-      normalizeString(row[3]) === normalizeString(seccion);
-  }).map(row => String(row[0]).trim());
+  const authorizedRoster = getExamGradebookAuthorizedStudentRoster_(p, ss, actor, scope,
+    users.slice(1), grado, seccion);
+  const studentIds = Object.keys(authorizedRoster);
   if (!studentIds.length) throw new Error("GRADEBOOK_CLOSURE_ROSTER_EMPTY");
 
   const weightConfiguration = getGradebookWeightConfigurationFromSheet_(ss, {
