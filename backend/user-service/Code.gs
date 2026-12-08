@@ -5271,7 +5271,7 @@ function validatePreMaintenanceBackup_(fileId) {
   if (!storedChecksum || storedChecksum.toLowerCase() !== computedChecksum.toLowerCase()) {
     throw new Error("RETENTION_PRE_BACKUP_CHECKSUM_INVALID");
   }
-  return { fileId: id, fileName: file.getName(), checksum: storedChecksum };
+  return { fileId: id, fileName: file.getName(), checksum: storedChecksum, sheets: parsed.sheets };
 }
 
 function executeDataRetentionPolicyCheck(payload) {
@@ -5352,9 +5352,45 @@ function executeDataRetentionPolicyCheck(payload) {
             }
           }
         }
-      } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") && pol.preservacionLegal) {
-        itemsEvaluated++;
-        itemsArchived++;
+      } else if (pol.categoria === "USER_SESSIONS" && pol.accion === "PURGE") {
+        const revokedSessions = ss.getSheetByName("SesionesRevocadas");
+        if (revokedSessions) {
+          const sessionRows = revokedSessions.getDataRange().getValues();
+          if (sessionRows.length) {
+            if (JSON.stringify(sessionRows[0].map(String)) !== JSON.stringify(SESSION_REVOCATION_HEADERS_)) {
+              throw new Error("SESSION_REVOCATION_SCHEMA_MISMATCH");
+            }
+            const keepSessionRows = [sessionRows[0]];
+            let expiredSessionRows = 0;
+            for (let k = 1; k < sessionRows.length; k++) {
+              itemsEvaluated++;
+              const expiry = new Date(sessionRows[k][3]).getTime();
+              if (Number.isFinite(expiry) && expiry <= nowMs) expiredSessionRows++;
+              else keepSessionRows.push(sessionRows[k]);
+            }
+            if (expiredSessionRows > 0) {
+              revokedSessions.getRange(1, 1, keepSessionRows.length, keepSessionRows[0].length).setValues(keepSessionRows);
+              const lastSessionRow = Number(revokedSessions.getLastRow()) || 0;
+              const lastSessionColumn = Number(revokedSessions.getLastColumn()) || keepSessionRows[0].length;
+              if (lastSessionRow > keepSessionRows.length) {
+                revokedSessions.getRange(keepSessionRows.length + 1, 1, lastSessionRow - keepSessionRows.length, lastSessionColumn).clearContent();
+              }
+              itemsPurged += expiredSessionRows;
+            }
+          }
+        }
+      } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") &&
+          pol.accion === "ARCHIVE" && pol.preservacionLegal) {
+        const archiveSheets = pol.categoria === "STUDENT_EXPEDIENTS"
+          ? ["ExpedientesEstudiantes", "DocumentosEstudiante", "MovimientosEstudiante", "HistorialAcademico", "Matriculas"]
+          : ["CargosEstudiante", "PagosAbonos", "ComprobantesPago", "AsientosContables", "PlanCuentas"];
+        let archivedRows = 0;
+        archiveSheets.forEach(function(sheetName) {
+          const rows = preBackup.sheets[sheetName];
+          if (Array.isArray(rows) && rows.length > 1) archivedRows += rows.length - 1;
+        });
+        itemsEvaluated += archivedRows;
+        itemsArchived += archivedRows;
       }
     });
 
@@ -5367,7 +5403,7 @@ function executeDataRetentionPolicyCheck(payload) {
     return {
       status: "success", timestamp: new Date().toISOString(), metrics: metrics,
       preMaintenanceBackupFileId: preBackup.fileId, preMaintenanceBackupFileName: preBackup.fileName,
-      message: "Políticas de retención aplicadas correctamente con respaldo preventivo verificado."
+      message: "Políticas de retención ejecutadas; los registros sujetos a preservación legal quedaron incluidos en el respaldo preventivo verificado."
     };
   } catch (error) {
     logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "ERROR", "RETENTION_CHECK_FAILED",
