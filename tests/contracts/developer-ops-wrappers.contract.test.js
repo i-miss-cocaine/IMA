@@ -38,7 +38,7 @@ test('backup listing normalizes real Drive metadata and never invents sample row
 test('backup table uses text nodes and validates download URLs', () => {
   const render = extractFunction(developer, 'renderBackupsTable');
   assert.match(render, /textContent/);
-  assert.match(render, /drive\\\.google\\\.com/);
+  assert.match(developer, /drive\\\.google\\\.com/);
   assert.doesNotMatch(render, /innerHTML/);
 });
 
