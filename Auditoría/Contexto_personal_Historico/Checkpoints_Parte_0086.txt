@@ -1,0 +1,61 @@
+# Checkpoint C4-003-P78 — IMA-ITER-20261207-024
+
+**Fecha:** 2026-12-07
+**Repositorio:** i-miss-cocaine/IMA
+**Rama:** NG_beta_0.0.0.1_work
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)
+**HEAD de entrada de esta iteración:** f78e87be2e7fa93a50e6edb3492083b1ff75b5e0
+**HEAD de salida funcional verificado:** 41606f9e3c0de818926c521907c42f6aa8e95a3d
+**HEAD base verificado:** 44d9891132332e692dbe2ba8602b41f50a508a59
+**Estado:** IMPLEMENTACIÓN REGISTRADA EN RAMA; beta manual pendiente. C4-003 continúa EN EJECUCIÓN.
+
+## Tarea ejecutada
+TASK-688 — completar/retirar handlers referenciados por dispatchers, asegurar propagación de eventos de seguridad y hacer reanudable/correlacionado el cambio de estado de cuenta.
+
+## Continuidad y reconciliación
+- El checkpoint anterior P77 registraba TASK-690 y HEAD de salida 9dcfc22d12c87c4899a2c72a8eff92afaa5d768c.
+- El HEAD de entrada f78e87be2e7fa93a50e6edb3492083b1ff75b5e0 contiene seis commits posteriores a P77 que implementaron la cola durable de seguridad, el cambio de estado correlacionado, handlers y dispatchers, propagación interservicio, correcciones de columnas/timestamps y liberación del lock durante dispatch.
+- Se reconciliaron esos commits contra el bloque original TASK-688 y se registró la ficha completa en Auditoría/PLAN_MAESTRO_CICLO4_PARTE_116.md; no se repitió la implementación existente.
+- Se verificó la rama base como solo lectura; su HEAD permanece 44d9891132332e692dbe2ba8602b41f50a508a59.
+
+## Archivos funcionales modificados en la secuencia TASK-688
+- backend/user-service/Code.gs
+- backend/academic-service/Code.gs
+- backend/task-service/Code.gs
+
+## Commits funcionales reconciliados
+- 1fdface3d26e3624aac1602e78adef99056d8c28 — feat(user): implement durable security event handlers
+- a10dd1445d72420ebbd2b9c03e02cbe177c52203 — fix(services): retire unresolved report and archive routes
+- d3aef614da4a208328d5bf0d3800fd7ba28238fc — fix(user): preserve security event queue timestamps
+- e5fcc76af28d8b32cd440d8b95e228e93512181a — feat(user): propagate security cache events across services
+- 37498c79e0db7fe059b6cc638ecb2dcdd7ec07bf — fix(user): align security event queue row writes
+- f78e87be2e7fa93a50e6edb3492083b1ff75b5e0 — fix(user): release queue lock during interservice dispatch
+- ceb012982079d98d46e4fd9b573d4a0cd4a059c9 — fix(security): preserve revoked session markers across services (USER)
+- df5ba974d9e146295d10a883db408c46d8b55cc6 — fix(security): preserve revoked session markers across services (ACADEMIC)
+- 9aaaf8d5f1f3b0199b8cd3f68111af0634033361 — fix(security): preserve revoked session markers across services (TASK)
+- 41606f9e3c0de818926c521907c42f6aa8e95a3d — fix(user): serialize security queue schema reads
+
+## Cambios específicos de esta iteración
+1. USER: al procesar SESSION_REVOKED, conservar/escribir revoked_session_<id> con TTL 21,600 segundos; no eliminar el marcador de rechazo de sesión.
+2. ACADEMIC y TASK: normalizar eventType y aplicar la misma conservación del marcador SESSION_REVOKED.
+3. USER: inicializar/validar la hoja ColaEventosSeguridad y capturar el snapshot de filas dentro de un ScriptLock breve; liberar el lock antes de transformar la respuesta.
+4. Registrar TASK-688 y su trazabilidad en la parte 116 del Plan Maestro y el índice operativo.
+
+## Verificaciones
+- PASS: parser V8 new Function sobre backend/user-service/Code.gs completo (24,675 líneas).
+- PASS: parser V8 new Function sobre backend/academic-service/Code.gs completo (25,392 líneas).
+- PASS: parser V8 new Function sobre backend/task-service/Code.gs completo (3,662 líneas).
+- PASS estático: cero llamadas cache.remove("revoked_session_") en los tres servicios; escritores de marcador presentes en USER, ACADEMIC y TASK.
+- PASS estático: handlers y dispatchers de seguridad presentes; las rutas heredadas de informes/archivo se bloquean o retiran sin éxito ficticio.
+- PASS estático: diff correctivo de cuatro commits limitado a los tres archivos funcionales indicados.
+- NOT RUN: Node.js CLI, suites automatizadas, E2E y GitHub Actions. NDASC 1.12 §2.3 indica verificación manual focalizada y no ejecutar suites generales de rutina; no se declara ejecución.
+- BLOCKED: beta manual Apps Script/Sheets/CacheService/UrlFetch: propagación real de revocación, carreras entre workers, recuperación tras caída en PROCESSING, fallos pre/post persistencia y permisos/scope requieren despliegue y credenciales.
+
+## Hallazgos y dependencias
+- La purga de caché no debe borrar marcadores de revocación de sesión; una ausencia de cache no es evidencia durable de autorización.
+- La cola durable sigue siendo la autoridad para estado de eventos; CacheService se usa solo como marcador/caché temporal.
+- TASK-688 no se declara funcionalmente aceptada hasta recorrer los diez escenarios beta definidos en la ficha de Plan Maestro.
+- No se alteró la rama base ni se publicaron cambios en otra rama.
+
+## Siguiente tarea elegible
+TASK-685 (P1): proteger consultas y operaciones de evaluación por estudiante. Verificar la cobertura actual, dependencias y requisitos originales antes de implementar; preservar los criterios de identidad, self-scope, relación familiar, asignación docente, integridad de notas y aislamiento de datos.
