@@ -1,0 +1,64 @@
+# Checkpoint C4-003-P79 — IMA-ITER-20261207-025
+
+**Fecha:** 2026-12-07
+**Repositorio:** i-miss-cocaine/IMA
+**Rama:** NG_beta_0.0.0.1_work
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)
+**HEAD de entrada de TASK-685:** 8aceb5886a84c4c270174acc160f8a39facde9b6
+**HEAD de salida funcional:** 66e8cb95d2889097634f091accbed21c8ccbcce9
+**Estado:** IMPLEMENTACIÓN EN RAMA; beta y contrato focalizado pendientes. TASK-685 no se declara cerrada. C4-003 continúa EN EJECUCIÓN.
+
+## Tarea y alcance
+TASK-685 — proteger consultas y operaciones de evaluación por estudiante frente a IDOR, roles familiares inconsistentes, asignaciones docentes vencidas y roster fuera del ownership efectivo.
+
+## Requisitos originales
+- Token/claims verificados; no confiar en userId/profesorId/authRole del cliente.
+- Estudiante limitado a su propio expediente.
+- Tutor con relación familiar vigente y permiso académico.
+- Docente limitado a asignación vigente de grupo/asignatura/período.
+- Examen asociado a la asignación docente y al estudiante.
+- Cierres, reaperturas y rectificaciones con permiso explícito.
+- Respuestas sin datos de terceros; autorización y ownership antes de leer/escribir.
+- Concurrencia e integridad de calificaciones verificables.
+
+## Auditoría y cambios
+1. Unificación de roles familiares: Madre y ResponsableFamiliar estaban reconocidos por validación contextual pero excluidos de algunas lecturas de recuperaciones, historial de rectificaciones y boletín. Se creó EXAM_GUARDIAN_ROLES_ y se reutilizó en las rutas afectadas; se incorporaron al catálogo de roles estáticos.
+2. Resultados docentes: getExamResult verificaba propiedad y asignación del examen, pero no que el estudiante de la entrega perteneciera al grado/sección del examen. Ahora exige isExamAssignedToStudent_(exam, profile); getExamReadContext_ valida además expediente/ownership y departamento del estudiante.
+3. Mutaciones de entrega: el contexto de calificación/eliminación ahora valida que el estudiante de la entrega sea Estudiante/Alumno, corresponda al grado/sección del examen y tenga expediente/ownership en el departamento del docente.
+4. Asignación docente vigente: assertActiveTeacherAssignmentForGroup_ reutiliza hasExamTeacherActiveOfferAssignment_ y exige oferta activa, asignación única/activa y fechas vigentes. Se combina con ConfiguracionAcademica para validar grupo/asignatura/período. Aplicado a catálogo/evaluación por competencias, lectura y guardado de gradebook, copia de configuración, recuperación, cierre y envío de período.
+5. Ownership del estudiante: assertStudentInTeacherScope_ valida rol Estudiante/Alumno, expediente único, ownership activo, misma institución y departamento dentro del scope docente. Aplicado a mutaciones/lecturas de competencias, recuperaciones y calificación de entregas.
+6. Cierre de período: el roster ya no se construye solo por grado/sección; usa getExamGradebookAuthorizedStudentRoster_ y filtra IDs únicos, rol de estudiante, expediente y ownership institucional/departamental.
+7. Contrato EXAM: se agregaron aserciones de regresión para roles familiares, roster del resultado/calificación docente, ownership del estudiante y asignación activa.
+
+## Archivos modificados
+- backend/exam-service/Code.gs
+- tests/contracts/exam-resource-ownership-scope.contract.test.js
+
+Revisión focalizada de js/student.js y js/teacher.js: sus IDs enviados se tratan como selectores de destino/contexto; la autoridad procede de token/claims backend. No se requirió modificación de UI en este bloque.
+
+## Commits funcionales
+- 3c3bd5d33b7200ac41c41f5e58665a115c507454 — alinear roles familiares en acceso a estudiante.
+- 1387549954ccbbcf2137db13696a78f34b9adbc3 — centralizar roles familiares en rutas de lectura.
+- caf6f8300441acf8fc12ff5ad153a2ba617d21c3 — intento intermedio que introdujo un guard no aplicable a getExamQuestions; fue detectado en revisión y revertido en el siguiente commit, sin quedar en HEAD final.
+- 87f000444e45a6226866f6da3a2b2f74ce9add24 — guard de roster en resultados; getExamQuestions recupera su condición original para docentes.
+- 6a02adb752f4ec00624daf403238d41d568a0e98 — asignación docente activa en operaciones de evaluación.
+- c36a82d5e2485710d48806f7fb8c033346940d12 — ownership del estudiante y roster seguro de cierre.
+- 938ff59604ae2d4dad51d70f30613b6dc37fd298 — contratos focalizados de regresión.
+- 66e8cb95d2889097634f091accbed21c8ccbcce9 — validar rol Estudiante/Alumno en scope docente.
+
+## Verificaciones
+- PASS: parser V8 new Function sobre backend/exam-service/Code.gs completo (6,396 líneas).
+- PASS: parser V8 new Function sobre tests/contracts/exam-resource-ownership-scope.contract.test.js.
+- PASS estático: guardian roles compartidos en cuatro rutas de lectura; teacher result/grade guards; estudiante objetivo limitado a Estudiante/Alumno; nueve contextos docentes exigen asignación activa; cierre usa roster ownership-aware.
+- PASS revisión de diff: solo servicio EXAM y contrato; sin cambios en UI; el guard intermedio que afectaba getExamQuestions fue revertido y verificado en el diff final.
+- Node v22.16.0 disponible; NOT RUN: contrato Node por checkout local fallido con DNS: Could not resolve host: github.com. Se consultó el contenido y los commits mediante API GitHub, pero esa vía no ejecuta Node CLI.
+- NOT RUN: suites completas Node/CLI/E2E y GitHub Actions por NDASC 1.12 §2.3 (no ejecutar suites generales por rutina). No hay workflow YAML en .github/workflows en esta rama.
+- BLOCKED / Pendiente beta: escenarios reales de Apps Script/Sheets con roles, relaciones, ofertas activas/expiradas, departamentos con mismo grado/sección, IDs manipulados, concurrencia de notas/cierres y revocación de relaciones; requieren despliegue y credenciales.
+
+## Hallazgos y limitaciones
+- TASK-685 no se cierra: la evidencia estática no sustituye pruebas de comportamiento real ni el contrato focalizado ejecutado.
+- Los wrappers de mutación existentes conservan ScriptLock; las validaciones nuevas se ejecutan dentro del contexto protegido.
+- No se modificó la rama base ni se publicaron cambios en otra rama.
+
+## Siguiente tarea elegible
+TASK-686 (P1), independiente: proteger borradores del portal de admisión contra lectura/sobrescritura/suplantación por email o identificación. Leer requisitos originales y estado actual antes de modificar.
