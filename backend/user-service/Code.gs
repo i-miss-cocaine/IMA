@@ -5889,7 +5889,7 @@ function getUserInfo(payload) {
 }
 function getPasswordResetSecret_() {
   var secret = String(PropertiesService.getScriptProperties().getProperty("PASSWORD_RESET_HMAC_SECRET") || "").trim();
-  if (!secret || secret.length < 64 || secret === "IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE") {
+  if (!secret || secret.length < 64) {
     throw new Error("PASSWORD_RESET_SECRET_NOT_CONFIGURED");
   }
   return secret;

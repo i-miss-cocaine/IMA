@@ -4,12 +4,12 @@
 ## Identidad y procedencia
 - **ID canónico:** TASK-690 (sin alias adicional confirmado).
 - **Área/módulo:** Dirección / USER / autenticación y recuperación de cuenta.
-- **Fuente original:** \`Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md\`, bloque TASK-690, derivado de AUD-NG-361 / AUDITORIA_TASK-638_C1.293.md.
+- **Fuente original:** `Auditoría/AUD-NG-393_ADENDA_9_IDS_C3.075.md`, bloque TASK-690, derivado de AUD-NG-361 / AUDITORIA_TASK-638_C1.293.md.
 - **Estado al ingreso:** Pendiente; hallazgo P0 condicionado a la ausencia de Script Property.
 - **Objetivo original:** impedir la falsificación de tokens de recuperación.
 
 ## Requisitos originales preservados
-1. Eliminar \`IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE\` como fallback.
+1. Eliminar `IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE` como fallback.
 2. Requerir secreto aleatorio externo al repositorio y fallar cerrado si falta.
 3. Rotar la clave e invalidar tokens previos.
 4. Introducir JTI, uso único y revocación.
@@ -23,20 +23,20 @@ Fecha de consulta: 2026-12-07.
 - OWASP Forgot Password Cheat Sheet: tokens aleatorios, suficientemente largos, almacenados de forma segura, de un solo uso y con expiración; respuesta uniforme para evitar enumeración. https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
 - Google Apps Script Properties Service: Script Properties es un almacén de configuración compartido por usuarios de la aplicación, separado del código y de User/Document Properties. https://developers.google.com/apps-script/guides/properties
 - Google Apps Script LockService: ScriptLock serializa secciones críticas entre ejecuciones del mismo script; la exclusión solo se adquiere tras tryLock/waitLock. https://developers.google.com/apps-script/reference/lock/lock-service
-- Decisión IMA: secreto específico \`PASSWORD_RESET_HMAC_SECRET\` configurado externamente; registro durable de JTI en Sheets; emisión, revocación y consumo serializados con ScriptLock; efecto MailApp fuera del lock; respuesta genérica preservada.
+- Decisión IMA: secreto específico `PASSWORD_RESET_HMAC_SECRET` configurado externamente; registro durable de JTI en Sheets; emisión, revocación y consumo serializados con ScriptLock; efecto MailApp fuera del lock; respuesta genérica preservada.
 
 ## Auditoría integrada y hallazgos
-- El código definía un fallback HMAC predecible en la constante global \`SECRET_KEY\`.
-- El token usaba \`nonce\` y CacheService como único registro de estado; la evicción/expiración de caché podía eliminar la evidencia de consumo y debilitar la garantía de un solo uso.
+- El código definía un fallback HMAC predecible en la constante global `SECRET_KEY`.
+- El token usaba `nonce` y CacheService como único registro de estado; la evicción/expiración de caché podía eliminar la evidencia de consumo y debilitar la garantía de un solo uso.
 - No existía revocación durable de tokens previos del mismo usuario.
-- El flujo de recuperación y el de restablecimiento eran los únicos consumidores de la constante en \`backend/user-service/Code.gs\`; se confirmó que no se requiere conservarla para otro handler de ese archivo.
+- El flujo de recuperación y el de restablecimiento eran los únicos consumidores de la constante en `backend/user-service/Code.gs`; se confirmó que no se requiere conservarla para otro handler de ese archivo.
 
 ## Implementación realizada
-Archivo: \`backend/user-service/Code.gs\`.
-- Eliminado el fallback y la constante global \`SECRET_KEY\`; la clave se obtiene bajo demanda de Script Properties mediante \`PASSWORD_RESET_HMAC_SECRET\`.
+Archivo: `backend/user-service/Code.gs`.
+- Eliminado el fallback y la constante global `SECRET_KEY`; la clave se obtiene bajo demanda de Script Properties mediante `PASSWORD_RESET_HMAC_SECRET`.
 - Se falla cerrado si la propiedad no existe o tiene menos de 64 caracteres; no se incluye ningún valor alternativo en el repositorio.
 - Tokens versión 2 con JTI UUID, expiración de una hora y firma HMAC-SHA-256.
-- Añadido registro durable \`PasswordResetTokens\` con esquema validado: JTI, UserId, ExpiresAt, State, CreatedAt, UsedAt y RevokedAt.
+- Añadido registro durable `PasswordResetTokens` con esquema validado: JTI, UserId, ExpiresAt, State, CreatedAt, UsedAt y RevokedAt.
 - Una nueva emisión revoca tokens ISSUED anteriores del mismo usuario antes de registrar el nuevo.
 - El consumo valida unicidad del JTI, usuario, expiración y estado ISSUED; cambia a USED y hace flush dentro del mismo ScriptLock que protege la modificación de contraseña.
 - Un fallo de MailApp intenta revocar el JTI; MailApp permanece fuera del lock.
@@ -55,10 +55,10 @@ Archivo: \`backend/user-service/Code.gs\`.
 
 ## Verificación y límites
 - PASS: compilación sintáctica del archivo completo mediante parser V8 (new Function); no ejecuta servicios de Apps Script.
-- PASS estático: no quedan referencias a la constante \`SECRET_KEY\` ni al fallback predecible en el handler.
+- PASS estático: no quedan referencias a la constante `SECRET_KEY` ni al fallback predecible en el handler.
 - PASS estático: emisión, revocación y consumo del JTI usan ScriptLock; MailApp queda fuera del lock.
 - NOT RUN: Node.js CLI, suites de contratos/E2E y GitHub Actions, conforme a NDASC 1.12 §2.3.
-- BLOCKED: beta manual en Apps Script/Sheets/MailApp; propiedad externa \`PASSWORD_RESET_HMAC_SECRET\` no puede configurarse desde GitHub; rotación real, envío, expiración, doble consumo concurrente y revocación requieren entorno desplegado.
+- BLOCKED: beta manual en Apps Script/Sheets/MailApp; propiedad externa `PASSWORD_RESET_HMAC_SECRET` no puede configurarse desde GitHub; rotación real, envío, expiración, doble consumo concurrente y revocación requieren entorno desplegado.
 - La implementación no se declara aceptada funcionalmente hasta ejecutar los escenarios beta. C4-003 continúa EN EJECUCIÓN.
 
 ## Escenarios beta pendientes
