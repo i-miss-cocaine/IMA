@@ -1758,8 +1758,7 @@ function getExamQuestionsUnlocked_(payload, context) {
     if (ownDeliveries.length > 1 || (String(exam[7] || "") !== "Activo" && ownDeliveries.length !== 1)) throw new Error("RESOURCE_NOT_AVAILABLE");
   } else {
     if (actor.role === "Profesor" && (String(exam[8] || "").trim() !== actor.userId ||
-        !hasExamTeacherActiveOfferAssignment_(ss, actor.userId, exam) ||
-        !isExamAssignedToStudent_(exam, profile))) throw new Error("RESOURCE_NOT_AVAILABLE");
+        !hasExamTeacherActiveOfferAssignment_(ss, actor.userId, exam))) throw new Error("RESOURCE_NOT_AVAILABLE");
     if (!assertExamResourceOwnershipForScope_(ss, scope, "EXAMEN", examenId, "READ_QUESTIONS", payload).authorized) throw new Error("RESOURCE_NOT_AVAILABLE");
   }
   const questionRows = getSheetOrThrow(ss, "PreguntasExamen").getDataRange().getValues().slice(1)
@@ -2660,7 +2659,8 @@ function getExamResultUnlocked_(payload, context) {
         !assertExamResourceOwnershipForScope_(ss, scope, "EXAMEN", examId, "READ_RESULT", payload).authorized) throw new Error("RESOURCE_NOT_AVAILABLE");
   } else {
     if (actor.role === "Profesor" && (String(exam[8] || "").trim() !== actor.userId ||
-        !hasExamTeacherActiveOfferAssignment_(ss, actor.userId, exam))) throw new Error("RESOURCE_NOT_AVAILABLE");
+        !hasExamTeacherActiveOfferAssignment_(ss, actor.userId, exam) ||
+        !isExamAssignedToStudent_(exam, profile))) throw new Error("RESOURCE_NOT_AVAILABLE");
     if (!assertExamResourceOwnershipForScope_(ss, scope, "EXAMEN", examId, "READ_RESULT", payload).authorized) throw new Error("RESOURCE_NOT_AVAILABLE");
   }
   const answers = JSON.parse(delivery[4] || "[]");
