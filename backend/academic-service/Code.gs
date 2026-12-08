@@ -779,8 +779,12 @@ function consumeAdmissionDraftCapability_(ss, context, solicitudId) {
   const state = String(context.sheet.getRange(context.rowIndex, 7).getValue() || "").trim();
   if (state !== "Borrador") return false;
   const now = new Date();
-  context.sheet.getRange(context.rowIndex, 7).setValue("Consumido");
-  context.sheet.getRange(context.rowIndex, 6).setValue(now);
+  const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
+  const updatedRow = context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).getValues()[0];
+  updatedRow[6] = "Consumido";
+  updatedRow[5] = now;
+  context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).setValues([updatedRow]);
+  SpreadsheetApp.flush();
   recordAdmissionDraftAuditSafely_(ss, context, "CONSUME", "CONSUMED:" + String(solicitudId || ""));
   return true;
 }
@@ -3253,12 +3257,15 @@ function saveAdmissionDraft(payload) {
         return { status: "success", draftReference: context.reference, draftRevision: context.revision,
           draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };
       }
-      context.sheet.getRange(context.rowIndex, 4).setValue(serializedDraft);
-      context.sheet.getRange(context.rowIndex, 6).setValue(now);
-      context.sheet.getRange(context.rowIndex, schema.columns.AccessTokenExpiresAt).setValue(expiresAt);
-      context.sheet.getRange(context.rowIndex, schema.columns.DraftRevision).setValue(revision);
-      context.sheet.getRange(context.rowIndex, schema.columns.DraftDataHash).setValue(dataHash);
-      if (emailResponsable) context.sheet.getRange(context.rowIndex, 3).setValue(emailResponsable);
+      const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
+      const updatedRow = context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).getValues()[0];
+      updatedRow[3] = serializedDraft;
+      updatedRow[5] = now;
+      updatedRow[schema.columns.AccessTokenExpiresAt - 1] = expiresAt;
+      updatedRow[schema.columns.DraftRevision - 1] = revision;
+      updatedRow[schema.columns.DraftDataHash - 1] = dataHash;
+      if (emailResponsable) updatedRow[2] = emailResponsable;
+      context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).setValues([updatedRow]);
       SpreadsheetApp.flush();
       context.revision = revision;
       context.dataHash = dataHash;
@@ -3341,9 +3348,10 @@ function getAdmissionDraft(payload) {
     let draftData;
     try { draftData = JSON.parse(context.row[3]); } catch (_) { throw new Error("El borrador almacenado no contiene JSON válido."); }
     const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "READ", "SUCCESS");
+    const updatedAt = context.row[5] ? new Date(context.row[5]) : null;
     return { status: "success", found: true, draftReference: context.reference,
       draftRevision: context.revision, draftExpiresAt: context.expiresAt.toISOString(),
-      fechaActualizacion: context.row[5] ? new Date(context.row[5]).toISOString() : "",
+      fechaActualizacion: updatedAt && Number.isFinite(updatedAt.getTime()) ? updatedAt.toISOString() : "",
       draftData, auditStatus };
   } finally {
     lock.releaseLock();
