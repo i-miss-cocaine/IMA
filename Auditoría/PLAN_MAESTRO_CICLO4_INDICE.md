@@ -102,6 +102,7 @@
 
 | [Parte 115](PLAN_MAESTRO_CICLO4_PARTE_115.md) | C4-003: TASK-690, secreto externo, JTI durable, uso único y revocación |
 | [Parte 116](PLAN_MAESTRO_CICLO4_PARTE_116.md) | C4-003: TASK-688, handlers de seguridad, outbox durable y propagación de revocación |
+| [Parte 117](PLAN_MAESTRO_CICLO4_PARTE_117.md) | C4-003: TASK-685, aislamiento por estudiante, relación familiar y asignación docente activa |
 
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
