@@ -7,8 +7,10 @@
     "opcionC": "Header, Main, Footer y Nav",
     "opcionD": "Static, Relative, Absolute y Fixed",
     "respuesta_correcta_literal": "Content, Padding, Border y Margin",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-c95bec32bb598a74",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -18,8 +20,10 @@
     "opcionC": "La línea que rodea al elemento",
     "opcionD": "El área donde aparece el texto",
     "respuesta_correcta_literal": "El espacio transparente entre el contenido y el borde",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-d177c47049a82bd3",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -29,8 +33,10 @@
     "opcionC": "Solo el Content",
     "opcionD": "Padding + Border",
     "respuesta_correcta_literal": "Content + Padding + Border + Margin",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-6b3486bbbbe95734",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -40,8 +46,10 @@
     "opcionC": "Absolute",
     "opcionD": "Fixed",
     "respuesta_correcta_literal": "Static",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-b0b968ee11c5d5ca",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -51,8 +59,10 @@
     "opcionC": "Sigue el flujo normal del texto",
     "opcionD": "Oculta el elemento de la pantalla",
     "respuesta_correcta_literal": "Fija el elemento respecto a la ventana del navegador",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-ba47cb1b21dfa1b4",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -62,8 +72,10 @@
     "opcionC": "No permite el uso de márgenes",
     "opcionD": "Se coloca al lado de otros elementos sin romper la línea",
     "respuesta_correcta_literal": "Ocupa todo el ancho disponible y empieza en nueva línea",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-e3292cd42b321d7b",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -73,8 +85,10 @@
     "opcionC": "Para centrar un elemento horizontalmente",
     "opcionD": "Para definir el ancho de los bordes",
     "respuesta_correcta_literal": "Para controlar el orden de las capas (qué aparece encima de qué)",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-b1b0d0b4be8c22ec",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -84,8 +98,10 @@
     "opcionC": "vh",
     "opcionD": "vw",
     "respuesta_correcta_literal": "px (píxeles)",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-185aaef38bc114dc",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -95,8 +111,10 @@
     "opcionC": "315px",
     "opcionD": "360px",
     "respuesta_correcta_literal": "330px",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-ef15e9fef156d9cd",
+    "Grado": 12
   },
   {
     "tema": "Posicionamiento_Layout_Caja",
@@ -106,7 +124,9 @@
     "opcionC": "Display",
     "opcionD": "Z-index",
     "respuesta_correcta_literal": "Float",
-    "Nivel": "basico",
-    "Asignatura": "Diseno_Web"
+    "Nivel": "Básico",
+    "Asignatura": "Diseño Web",
+    "id": "IMA-QP-12-DISENO_WEB-BASICO-ecc3067202b4167d",
+    "Grado": 12
   }
 ]

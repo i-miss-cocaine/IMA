@@ -1,8 +1,8 @@
 [
   {
     "id": "Q-12-PRG2-BAS-001",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental de un programa",
     "tipo_pregunta": "completacion",
     "enunciado": "En lenguajes compilados como C y C++, la directiva del preprocesador que se utiliza al inicio del archivo fuente para incluir la librería estándar de entrada y salida de datos en consola se escribe como <code>#include &lt;________&gt;</code>.",
@@ -13,12 +13,15 @@
       "math.h "
     ],
     "respuesta_correcta_literal": "iostream",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-002",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En la sintaxis del entorno de desarrollo Dev-C++ empleando el lenguaje C++, omitir el carácter de punto y coma (<code>;</code>) al finalizar una sentencia u operación provocará un error en tiempo de compilación.",
@@ -27,12 +30,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-003",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Cuál de los siguientes tipos de datos se utiliza en C++ para almacenar números decimales de precisión simple?",
@@ -43,12 +49,15 @@
       "bool"
     ],
     "respuesta_correcta_literal": "float",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-004",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Entornos de Desarrollo (IDEs)",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué función cumple el proceso de 'Compilación' en un IDE como Dev-C++?",
@@ -59,12 +68,15 @@
       "Borrar los archivos temporales del sistema operativo.          "
     ],
     "respuesta_correcta_literal": "Traducir el código fuente escrito por el programador a lenguaje de máquina ejecutable por la computadora.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-005",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "completacion",
     "enunciado": "Todo programa en C++ debe contener una función principal obligatoria llamada ________, que es el punto de inicio de la ejecución.",
@@ -75,12 +87,15 @@
       "init"
     ],
     "respuesta_correcta_literal": "main",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-006",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En C++, las llaves <code>{ }</code> se utilizan para delimitar bloques de código, como el cuerpo de una función o una estructura de control.",
@@ -89,12 +104,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-007",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Variables",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Cómo se declara correctamente una variable entera llamada 'puntos' con un valor inicial de 10 en C++?",
@@ -105,12 +123,15 @@
       "entero puntos = 1"
     ],
     "respuesta_correcta_literal": "int puntos = 10;",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-008",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Para incluir comentarios de una sola línea en C++, se utiliza el símbolo de doble ________ (//).",
@@ -121,12 +142,15 @@
       "guion "
     ],
     "respuesta_correcta_literal": "barra",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-009",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El tipo de dato <code>bool</code> en C++ se utiliza para almacenar valores de verdad: true (verdadero) o false (falso).",
@@ -135,12 +159,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-010",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Entrada/Salida",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "En C++, utilizando la librería iostream, ¿qué objeto se usa para mostrar texto en la consola?",
@@ -151,12 +178,15 @@
       "scan"
     ],
     "respuesta_correcta_literal": "cout",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-011",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "El operador de inserción que se utiliza con <code>cout</code> para enviar datos a la salida estándar es ________ (<<).",
@@ -167,12 +197,15 @@
       "++"
     ],
     "respuesta_correcta_literal": "<<",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-012",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El tipo de dato <code>char</code> en C++ ocupa generalmente 1 byte de memoria y se usa para almacenar un solo carácter.",
@@ -181,12 +214,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-013",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Qué significa la instrucción <code>return 0;</code> al final de la función main?",
@@ -197,12 +233,15 @@
       "Que el resultado del cálculo es c"
     ],
     "respuesta_correcta_literal": "Que el programa terminó correctamente.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-014",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Para indicar el final de una línea de salida y mover el cursor a la siguiente fila en la consola, se usa el manipulador ________.",
@@ -213,12 +252,15 @@
       "sto"
     ],
     "respuesta_correcta_literal": "endl",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-015",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Variables",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En C++, es obligatorio declarar el tipo de una variable antes de poder utilizarla.",
@@ -227,12 +269,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-016",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Qué tipo de dato es más adecuado para almacenar una calificación con decimales como 9.5?",
@@ -243,12 +288,15 @@
       "long"
     ],
     "respuesta_correcta_literal": "double",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-017",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "C++ es un lenguaje 'Case Sensitive', lo que significa que distingue entre letras ________ y minúsculas.",
@@ -259,12 +307,15 @@
       "cursivas"
     ],
     "respuesta_correcta_literal": "mayúsculas",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-018",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El operador <code>%</code> (módulo) devuelve el residuo de una división entera.",
@@ -273,12 +324,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-019",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Entrada/Salida",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué objeto de la librería iostream se utiliza para leer datos desde el teclado?",
@@ -289,12 +343,15 @@
       "read"
     ],
     "respuesta_correcta_literal": "cin",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-020",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "El operador de extracción utilizado con <code>cin</code> es ________ (>>).",
@@ -305,12 +362,15 @@
       "||"
     ],
     "respuesta_correcta_literal": ">>",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-021",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "IDEs",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Dev-C++ es un ejemplo de Entorno de Desarrollo Integrado (IDE) utilizado comúnmente para aprender C y C++.",
@@ -319,12 +379,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-022",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿En qué parte de un programa en C++ suelen colocarse las directivas #include?",
@@ -335,12 +398,15 @@
       "Dentro de cada bloque i"
     ],
     "respuesta_correcta_literal": "Al inicio del archivo.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-023",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "La instrucción <code>using namespace ________;</code> permite usar nombres de objetos de la librería estándar (como cout) sin prefijos.",
@@ -351,12 +417,15 @@
       "cpp"
     ],
     "respuesta_correcta_literal": "std",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-024",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una variable de tipo <code>int</code> puede almacenar números con punto decimal.",
@@ -365,12 +434,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Falso",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-025",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué operador se utiliza para asignar un valor a una variable en C++?",
@@ -381,12 +453,15 @@
       ":"
     ],
     "respuesta_correcta_literal": "=",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-026",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Para incluir comentarios multilínea en C++, se inicia con /* y se termina con ________.",
@@ -397,12 +472,15 @@
       "--"
     ],
     "respuesta_correcta_literal": "*/",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-027",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La función main debe retornar siempre un valor de tipo entero (int).",
@@ -411,12 +489,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-028",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Qué operador se usa para comparar si dos valores son exactamente iguales?",
@@ -427,12 +508,15 @@
       "!"
     ],
     "respuesta_correcta_literal": "==",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-029",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "completacion",
     "enunciado": "El tipo de dato ________ se utiliza para almacenar cadenas de texto largas (requiere #include <string>).",
@@ -443,12 +527,15 @@
       "arra"
     ],
     "respuesta_correcta_literal": "string",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-030",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "IDEs",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un 'Error de Sintaxis' es aquel que impide que el programa se compile porque no sigue las reglas del lenguaje.",
@@ -457,12 +544,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-031",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es la extensión de archivo estándar para el código fuente de C++?",
@@ -473,12 +563,15 @@
       ".h  "
     ],
     "respuesta_correcta_literal": ".cpp",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-032",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Variables",
     "tipo_pregunta": "completacion",
     "enunciado": "Dar un valor inicial a una variable al momento de crearla se conoce como ________.",
@@ -489,12 +582,15 @@
       "Declara"
     ],
     "respuesta_correcta_literal": "Inicializar",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-033",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El operador <code>++</code> incrementa el valor de una variable en una unidad.",
@@ -503,12 +599,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-034",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Cuántos valores posibles puede tener una variable de tipo bool?",
@@ -519,12 +618,15 @@
       "10     "
     ],
     "respuesta_correcta_literal": "2 (true o false)",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-035",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "En C++, el carácter especial <code>\n</code> dentro de una cadena de texto representa un ________.",
@@ -535,12 +637,15 @@
       "Error   "
     ],
     "respuesta_correcta_literal": "Salto de línea",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-036",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El operador <code>&&</code> representa la operación lógica AND (Y).",
@@ -549,12 +654,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-037",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Variables",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál de los siguientes es un nombre de variable VÁLIDO en C++?",
@@ -565,12 +673,15 @@
       "valor-tota"
     ],
     "respuesta_correcta_literal": "valor_total",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-038",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Las constantes cuyos valores no cambian durante la ejecución se declaran con la palabra clave ________.",
@@ -581,12 +692,15 @@
       "fixed"
     ],
     "respuesta_correcta_literal": "const",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-039",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El operador <code>||</code> representa la operación lógica OR (O).",
@@ -595,12 +709,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-040",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Qué tipo de dato usarías para almacenar la edad de una persona?",
@@ -611,12 +728,15 @@
       "stri"
     ],
     "respuesta_correcta_literal": "int",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-041",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Un error que ocurre mientras el programa se está ejecutando se llama error de tiempo de ________.",
@@ -627,12 +747,15 @@
       "Diseño  "
     ],
     "respuesta_correcta_literal": "Ejecución",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-042",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El operador <code>!</code> representa la operación lógica NOT (NO o negación).",
@@ -641,12 +764,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-043",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Entrada/Salida",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué sucede si olvidas incluir la librería <iostream> en un programa que usa cout?",
@@ -657,12 +783,15 @@
       "La computadora se apaga.         "
     ],
     "respuesta_correcta_literal": "El programa no compila porque cout no está definido.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-044",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Las sentencias en C++ se ejecutan de forma ________, una tras otra, a menos que haya una estructura de control.",
@@ -673,12 +802,15 @@
       "Simultáne"
     ],
     "respuesta_correcta_literal": "Secuencial",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-045",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Operadores",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En C++, el operador <code>!=</code> significa 'distinto de' o 'no igual a'.",
@@ -687,12 +819,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-046",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Tipado de datos",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Cuál es el valor predeterminado que suele retornar la función main al SO si todo salió bien?",
@@ -703,12 +838,15 @@
       "nu"
     ],
     "respuesta_correcta_literal": "0",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-047",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis",
     "tipo_pregunta": "completacion",
     "enunciado": "Para asignar un valor a una variable char, el carácter debe estar encerrado entre comillas ________ (ej. 'A').",
@@ -719,12 +857,15 @@
       "Grosas"
     ],
     "respuesta_correcta_literal": "Simples",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-048",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "IDEs",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El 'Depurador' (Debugger) es una herramienta que ayuda a encontrar y corregir errores lógicos ejecutando el programa paso a paso.",
@@ -733,12 +874,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-049",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Variables",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué sucede con el valor anterior de una variable cuando le asignas uno nuevo?",
@@ -749,12 +893,15 @@
       "Se convierte en un comentari"
     ],
     "respuesta_correcta_literal": "Se sobrescribe y se pierde.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-PRG2-BAS-050",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructura fundamental",
     "tipo_pregunta": "completacion",
     "enunciado": "El archivo de cabecera que permite realizar operaciones matemáticas avanzadas como raíz cuadrada o potencia es ________.",
@@ -765,6 +912,9 @@
       "iomani"
     ],
     "respuesta_correcta_literal": "cmath",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Básico"
   }
 ]

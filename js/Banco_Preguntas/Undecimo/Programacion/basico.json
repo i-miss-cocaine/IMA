@@ -7,8 +7,10 @@
     "opcionC": "En el uso de clases y herencia",
     "opcionD": "En la abstracción de datos complejos",
     "respuesta_correcta_literal": "En dar órdenes directas sobre cómo realizar cada paso",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-6d2d642b0c7f86ee",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -18,8 +20,10 @@
     "opcionC": "Una función aislada que procesa datos globales",
     "opcionD": "Un valor de variable que cambia el estado",
     "respuesta_correcta_literal": "Una entidad que combina datos (atributos) y comportamientos (métodos)",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-d9692302a1803454",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -29,8 +33,10 @@
     "opcionC": "Guardar únicamente datos globales",
     "opcionD": "Pasar parámetros entre funciones aisladas",
     "respuesta_correcta_literal": "Funcionar como una plantilla o molde para crear objetos",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-c1f30b4b652e9b91",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -40,8 +46,10 @@
     "opcionC": "Usando solo variables globales",
     "opcionD": "No es posible gestionar múltiples objetos",
     "respuesta_correcta_literal": "Usando Arreglos (Arrays) de objetos",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-962ca28de264151a",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -51,8 +59,10 @@
     "opcionC": "Los pasos para resolver un algoritmo",
     "opcionD": "Las funciones globales del programa",
     "respuesta_correcta_literal": "Las características o propiedades (datos) del objeto",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-eaf0ecff47503d3a",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -62,8 +72,10 @@
     "opcionC": "Linealidad",
     "opcionD": "Escalabilidad",
     "respuesta_correcta_literal": "Encapsulamiento",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-6a9fa9edfc9742a7",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -73,8 +85,10 @@
     "opcionC": "Ejecutar instrucciones una tras otra",
     "opcionD": "Eliminar la necesidad de usar clases",
     "respuesta_correcta_literal": "Manejar la complejidad ocultando detalles innecesarios y mostrando lo relevante",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-5842e3cabd6747ed",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -84,8 +98,10 @@
     "opcionC": "nombre.tienda(1)",
     "opcionD": "tienda{1}->nombre",
     "respuesta_correcta_literal": "tienda[1].nombre",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-c99f4534649458c3",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -95,8 +111,10 @@
     "opcionC": "Ejecución lineal",
     "opcionD": "Modificación directa del estado global",
     "respuesta_correcta_literal": "Objetos y entidades",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-8978b857f20374b4",
+    "Grado": 11
   },
   {
     "tema": "Diferencias_Imperativa_vs_POO",
@@ -106,7 +124,9 @@
     "opcionC": "Están protegidos por métodos privados",
     "opcionD": "No existen en este paradigma",
     "respuesta_correcta_literal": "Son pasados de una función a otra o son globales",
-    "Nivel": "basico",
-    "Asignatura": "Programacion"
+    "Nivel": "Básico",
+    "Asignatura": "Programación",
+    "id": "IMA-QP-11-PROGRAMACION-BASICO-c9b2b6d7c66782f4",
+    "Grado": 11
   }
 ]

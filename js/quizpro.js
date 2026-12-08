@@ -19,6 +19,8 @@
     var responseChanges = 0;
     var currentStreak = 0;
     var sessionXP = 0;
+    var levelAvailabilityRequestVersion = 0;
+    var bankAvailabilityState = {};
 
     // NUEVAS MÉTRICAS PSICOMÉTRICAS - ÍNDICE DE AUTENTICIDAD (IAK) v7.6
     var sessionResponseTimes = [];
@@ -221,9 +223,115 @@
         return false;
     }
 
+    function getQuestionBankPath(subjectName, gradeLabel, levelName) {
+        var gradeText = String(gradeLabel || "").trim().toLowerCase().normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+        if (["10", "11", "12", "decimo", "undecimo", "duodecimo", "10mo", "11no", "12mo", "ibtp", "iibtp", "iiibtp"].indexOf(gradeText) === -1) return null;
+        var gradeNum = window.parseGrade ? window.parseGrade(gradeLabel) : parseInt(gradeLabel, 10);
+        var gradeFolder = gradeNum === 10 ? "Decimo" : (gradeNum === 11 ? "Undecimo" : (gradeNum === 12 ? "Duodecimo" : null));
+        if (!gradeFolder) return null;
+
+        var mapping = {
+            "Informática": "Informatica",
+            "Informática I": "Informatica",
+            "Informática Aplicada": "Informatica_Aplicada",
+            "Informática Aplicada I": "Informatica_Aplicada",
+            "Diseño Web": "Diseno_Web",
+            "Programación": "Programacion",
+            "Análisis y Diseño": "Analisis_Diseno",
+            "Ofimática": "Ofimatica",
+            "Ofimática I": "Ofimatica",
+            "Programación II": "Programacion_2",
+            "Programación Orientada a Objetos": "Programacion_Orientada_a_Objetos"
+        };
+        var asignaturaFolder = mapping[subjectName] || String(subjectName || "").normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "_");
+        var rawLevel = window.getStandardLevelName ? window.getStandardLevelName(levelName) : levelName;
+        var levelFile = String(rawLevel || "").toLowerCase().normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "") + ".json";
+        var isRoot = window.location.pathname.indexOf("/juegos/") === -1;
+        return (isRoot ? "" : "../") + "js/Banco_Preguntas/" + gradeFolder + "/" + asignaturaFolder + "/" + levelFile;
+    }
+
+    function isQuestionBankRecordValid(rawQuestion, subjectName, gradeLabel, levelName) {
+        var normalized = window.normalizeQuestion(rawQuestion);
+        if (!normalized || !window.validateQuestion(normalized).valid) return false;
+        if (window.parseGrade(normalized.Grado) !== window.parseGrade(gradeLabel)) return false;
+        if (window.normalizeSubject(normalized.Asignatura) !== window.normalizeSubject(subjectName)) return false;
+        if (window.getStandardLevelName(normalized.Nivel) !== window.getStandardLevelName(levelName)) return false;
+        return true;
+    }
+
+    function ensureBankAvailabilityNote(button) {
+        if (!button || !button.parentNode) return null;
+        var note = button.parentNode.querySelector(".bank-availability-note");
+        if (!note) {
+            note = document.createElement("p");
+            note.className = "bank-availability-note text-[10px] font-bold text-amber-600 mt-2";
+            button.parentNode.insertBefore(note, button.nextSibling);
+        }
+        return note;
+    }
+
+    function refreshLevelBankAvailability(subjectName, gradeLabel) {
+        var requestVersion = ++levelAvailabilityRequestVersion;
+        var levels = [
+            { key: "basico", label: "Básico", button: document.getElementById("btn-basico"), card: document.getElementById("level-basico") },
+            { key: "intermedio", label: "Intermedio", button: document.getElementById("btn-intermedio"), card: document.getElementById("level-intermedio") },
+            { key: "avanzado", label: "Avanzado", button: document.getElementById("btn-avanzado"), card: document.getElementById("level-avanzado") }
+        ];
+        var checks = levels.map(function(item) {
+            if (!item.button) return Promise.resolve({ item: item, available: false });
+            item.progressionDisabled = item.button.disabled;
+            item.originalHtml = item.button.innerHTML;
+            item.note = ensureBankAvailabilityNote(item.button);
+            item.button.disabled = true;
+            item.button.textContent = "Verificando...";
+            bankAvailabilityState[item.key] = null;
+            if (item.note) item.note.textContent = "Verificando disponibilidad del banco...";
+            var path = getQuestionBankPath(subjectName, gradeLabel, item.label);
+            if (!path) return Promise.resolve({ item: item, available: false });
+            return fetch(path, { cache: "no-store" }).then(function(response) {
+                if (!response.ok) return [];
+                return response.json();
+            }).then(function(data) {
+                var available = Array.isArray(data) && data.some(function(question) {
+                    return isQuestionBankRecordValid(question, subjectName, gradeLabel, item.label);
+                });
+                return { item: item, available: available };
+            }).catch(function() {
+                return { item: item, available: false };
+            });
+        });
+        Promise.all(checks).then(function(results) {
+            if (requestVersion !== levelAvailabilityRequestVersion ||
+                selectedAsignatura !== subjectName || selectedGrado !== gradeLabel) return;
+            results.forEach(function(result) {
+                var item = result.item;
+                if (!item.button) return;
+                bankAvailabilityState[item.key] = result.available === true;
+                if (result.available === true) {
+                    item.button.disabled = item.progressionDisabled === true;
+                    item.button.innerHTML = item.originalHtml;
+                    if (item.card) item.card.classList.toggle("locked", item.progressionDisabled === true);
+                    if (item.note) item.note.textContent = "";
+                } else {
+                    item.button.disabled = true;
+                    item.button.textContent = "No disponible";
+                    if (item.card) item.card.classList.add("locked");
+                    if (item.note) item.note.textContent = "Este banco no contiene reactivos válidos.";
+                }
+            });
+        });
+    }
+
     function navigateToLevels(subjectName, gradeLabel) {
         selectedAsignatura = subjectName;
         selectedGrado = gradeLabel;
+        var btnBasic = document.getElementById("btn-basico");
+        var cardBasic = document.getElementById("level-basico");
+        if (btnBasic) { btnBasic.disabled = false; btnBasic.innerHTML = "Entrar"; }
+        if (cardBasic) cardBasic.classList.remove("locked");
         document.getElementById('selected-subject-title').textContent = subjectName;
 
         var userRaw = localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser');
@@ -417,6 +525,8 @@
             progA.textContent = "Bloqueado. " + reasonA;
         }
 
+        refreshLevelBankAvailability(subjectName, gradeLabel);
+
         document.getElementById('subjects-screen').classList.add('hidden');
         document.getElementById('levels-screen').classList.remove('hidden');
     }
@@ -449,6 +559,11 @@
     }
 
     function selectLevel(level) {
+        var levelKey = String(level || "").toLowerCase();
+        if (bankAvailabilityState[levelKey] !== true) {
+            alert("Este nivel no está disponible porque no tiene un banco validado de reactivos.");
+            return;
+        }
         selectedDifficulty = level;
         if (document.documentElement.requestFullscreen) {
             document.documentElement.requestFullscreen()["catch"](function(e) { console.warn("FS failed", e); });
@@ -476,8 +591,10 @@
 
         loadQuestions().then(function() {
             if (allPresentationQuestions.length === 0) {
-                alert('No hay preguntas disponibles para estos criterios.');
-                location.reload();
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('levels-screen').classList.remove('hidden');
+                if (window.releaseWakeLock) window.releaseWakeLock();
+                alert('No hay preguntas válidas para este banco. Seleccione otro nivel o asignatura.');
                 return;
             }
 
@@ -538,9 +655,8 @@
                         return false;
                     }
 
-                    var validation = window.validateQuestion(q);
-                    if (!validation.valid) {
-                        console.warn("[QuizPro] Pregunta descartada por integridad:", validation.error, q);
+                    if (!isQuestionBankRecordValid(q, selectedAsignatura, selectedGrado, selectedDifficulty)) {
+                        console.warn("[QuizPro] Pregunta descartada por ID, grado, asignatura, nivel o esquema:", q && q.id);
                         return false;
                     }
 
@@ -560,6 +676,14 @@
             sessionSuccessMap = [];
             knowledgeAuthenticityIndex = 100;
             externalConsultationRisk = 0;
+
+            if (currentQuizQuestions.length === 0) {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('levels-screen').classList.remove('hidden');
+                if (window.releaseWakeLock) window.releaseWakeLock();
+                alert('No hay reactivos que cumplan el esquema y los criterios seleccionados.');
+                return;
+            }
 
             startTimer();
             showQuestion();
@@ -602,45 +726,37 @@
         allPresentationQuestions = [];
         console.log("[QuizPro] Enrutamiento Local para: " + selectedAsignatura + " (" + selectedDifficulty + ")");
 
-        var gradeNum = window.parseGrade ? window.parseGrade(selectedGrado) : parseInt(selectedGrado);
-        var gradeFolder = gradeNum === 10 ? 'Decimo' : (gradeNum === 11 ? 'Undecimo' : 'Duodecimo');
-
-        var mapping = {
-            'Informática': 'Informatica',
-            'Informática Aplicada': 'Informatica_Aplicada',
-            'Diseño Web': 'Diseno_Web',
-            'Programación': 'Programacion',
-            'Análisis y Diseño': 'Analisis_Diseno',
-            'Ofimática': 'Ofimatica',
-            'Informática I': 'Informatica',
-            'Programación II': 'Programacion_2',
-            'Programación Orientada a Objetos': 'Programacion_Orientada_a_Objetos'
-        };
-        var asignaturaFolder = mapping[selectedAsignatura] || selectedAsignatura.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, '_');
-
-        var rawLevel = window.getStandardLevelName(selectedDifficulty);
-        var levelFile = (rawLevel || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") + '.json';
-
-        var isRoot = window.location.pathname.indexOf('/juegos/') === -1;
-        var pathPrefix = isRoot ? '' : '../';
-        var path = pathPrefix + "js/Banco_Preguntas/" + gradeFolder + "/" + asignaturaFolder + "/" + levelFile;
+        var path = getQuestionBankPath(selectedAsignatura, selectedGrado, selectedDifficulty);
+        if (!path) {
+            console.error("[QuizPro] Grado, asignatura o nivel sin ruta de banco válida.");
+            return Promise.resolve();
+        }
         console.log("[QuizPro] Intentando cargar desde: " + path);
 
-        return fetch(path).then(function(localRes) {
-            if (localRes.ok) {
-                return localRes.json().then(function(localData) {
-                    if (localData && localData.length > 0) {
-                        console.log("[QuizPro] Persistencia Local: " + localData.length + " reactivos cargados.");
-                        allPresentationQuestions = transformBankQuestions(localData);
-                    } else {
-                        console.warn("[QuizPro] El nodo de persistencia está vacío: " + path);
-                    }
-                });
-            } else {
-                console.error("[QuizPro] Error de direccionamiento local: " + path);
+        return fetch(path, { cache: "no-store" }).then(function(localRes) {
+            if (!localRes.ok) {
+                console.error("[QuizPro] Banco no disponible: " + path + " (" + localRes.status + ")");
+                return null;
             }
-        })["catch"](function(e) {
-            console.error("[QuizPro] Fallo crítico en el motor de persistencia local:", e);
+            return localRes.json();
+        }).then(function(localData) {
+            if (!Array.isArray(localData) || localData.length === 0) {
+                console.warn("[QuizPro] El banco está vacío o no tiene el esquema esperado: " + path);
+                return;
+            }
+            var validQuestions = localData.filter(function(question) {
+                var valid = isQuestionBankRecordValid(question, selectedAsignatura, selectedGrado, selectedDifficulty);
+                if (!valid) console.warn("[QuizPro] Reactivo excluido por ID, grado, asignatura, nivel o esquema:", question && (question.id || question.PreguntaID));
+                return valid;
+            });
+            if (validQuestions.length > 0) {
+                allPresentationQuestions = transformBankQuestions(validQuestions);
+                console.log("[QuizPro] Reactivos válidos cargados: " + allPresentationQuestions.length + " de " + localData.length);
+            } else {
+                console.warn("[QuizPro] No hay reactivos válidos en el banco: " + path);
+            }
+        }).catch(function(error) {
+            console.error("[QuizPro] Fallo al cargar el banco local:", error);
         });
     }
 
@@ -675,7 +791,8 @@
             }
 
             return {
-                id: q.id || q.PreguntaID || ("bank_" + Math.random().toString(36).substr(2, 9)),
+                id: q.id || q.PreguntaID || "",
+                grado: q.Grado,
                 question: questionText,
                 options: options,
                 items: items,

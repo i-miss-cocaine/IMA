@@ -1,8 +1,8 @@
 [
   {
     "id": "Q-12-POO-BAS-001",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Paradigma POO",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la Programación Orientada a Objetos (POO)?",
@@ -13,12 +13,15 @@
       "Un tipo de hardware para procesar gráficos 3D.                "
     ],
     "respuesta_correcta_literal": "Un paradigma de programación que usa 'objetos' para representar datos y métodos.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-002",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Clases",
     "tipo_pregunta": "completacion",
     "enunciado": "Una ________ es una plantilla o molde que define los atributos y comportamientos comunes a todos los objetos de ese tipo.",
@@ -29,12 +32,15 @@
       "Bucle "
     ],
     "respuesta_correcta_literal": "Clase",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-003",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Objetos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un objeto en POO?",
@@ -45,12 +51,15 @@
       "El nombre del archivo donde se guarda el prog"
     ],
     "respuesta_correcta_literal": "Una instancia específica de una clase con datos propios.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-004",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Abstracción",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La abstracción consiste en ignorar los detalles irrelevantes de un objeto y centrarse en sus características esenciales.",
@@ -59,12 +68,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-005",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Atributos",
     "tipo_pregunta": "completacion",
     "enunciado": "Las características o datos que describen a un objeto se denominan ________.",
@@ -75,12 +87,15 @@
       "Eventos "
     ],
     "respuesta_correcta_literal": "Atributos",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-006",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Métodos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué representan los métodos de un objeto?",
@@ -91,12 +106,15 @@
       "La cantidad de variables globales del sistema"
     ],
     "respuesta_correcta_literal": "Las acciones o comportamientos que el objeto puede realizar.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-007",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Instanciación",
     "tipo_pregunta": "completacion",
     "enunciado": "El proceso de crear un objeto a partir de una clase se llama ________.",
@@ -107,12 +125,15 @@
       "Ejecución  "
     ],
     "respuesta_correcta_literal": "Instanciación",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-008",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Encapsulamiento",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El encapsulamiento permite proteger los datos de un objeto, limitando el acceso directo a ellos desde el exterior.",
@@ -121,12 +142,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-009",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modificadores de Acceso",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Qué modificador de acceso permite que un atributo sea visto solo dentro de su propia clase?",
@@ -137,12 +161,15 @@
       "Interna"
     ],
     "respuesta_correcta_literal": "Private",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-010",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modificadores de Acceso",
     "tipo_pregunta": "completacion",
     "enunciado": "Un atributo marcado como ________ es accesible desde cualquier parte del programa.",
@@ -153,12 +180,15 @@
       "Hidden"
     ],
     "respuesta_correcta_literal": "Public",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-011",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Getters y Setters",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirven los métodos 'Getter'?",
@@ -169,12 +199,15 @@
       "Para instalar librerías externas.          "
     ],
     "respuesta_correcta_literal": "Para obtener o leer el valor de un atributo privado de forma segura.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-012",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Getters y Setters",
     "tipo_pregunta": "completacion",
     "enunciado": "Un método que se utiliza para asignar o modificar el valor de un atributo privado se llama ________.",
@@ -185,12 +218,15 @@
       "Deleter"
     ],
     "respuesta_correcta_literal": "Setter",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-013",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructor",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un constructor en una clase?",
@@ -201,12 +237,15 @@
       "Un tipo de variable que solo guarda constantes.          "
     ],
     "respuesta_correcta_literal": "Un método especial que se ejecuta automáticamente al crear un objeto para inicializarlo.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-014",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructor",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una clase puede tener más de un constructor si tienen diferentes parámetros (sobrecarga).",
@@ -215,12 +254,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-015",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Destructor",
     "tipo_pregunta": "completacion",
     "enunciado": "El método que se encarga de liberar los recursos y limpiar la memoria cuando un objeto deja de usarse se llama ________.",
@@ -231,12 +273,15 @@
       "Finalize"
     ],
     "respuesta_correcta_literal": "Destructor",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-016",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Estado de un Objeto",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué define el 'estado' de un objeto en un momento dado?",
@@ -247,12 +292,15 @@
       "El nombre del sistema operativo.        "
     ],
     "respuesta_correcta_literal": "Los valores actuales de todos sus atributos.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-017",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modularidad",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La modularidad permite dividir un sistema en partes independientes y colaborativas.",
@@ -261,12 +309,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-018",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Lenguajes POO",
     "tipo_pregunta": "opcion_multiple",
     "enunciado": "¿Cuál de estos lenguajes es un lenguaje orientado a objetos muy popular?",
@@ -277,12 +328,15 @@
       "CSS"
     ],
     "respuesta_correcta_literal": "Java",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-019",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Atributos Estáticos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un atributo estático (static)?",
@@ -293,12 +347,15 @@
       "Un atributo que solo guarda texto.           "
     ],
     "respuesta_correcta_literal": "Un atributo que es compartido por todos los objetos de la misma clase.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-020",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Mensajes",
     "tipo_pregunta": "completacion",
     "enunciado": "En POO, la comunicación entre objetos se realiza mediante el envío de ________ (invocación de métodos).",
@@ -309,12 +366,15 @@
       "Datos "
     ],
     "respuesta_correcta_literal": "Mensajes",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-021",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Clases y Objetos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un solo plano (clase) puede usarse para construir muchos edificios (objetos) diferentes.",
@@ -323,12 +383,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-022",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Atributos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "Si tenemos una clase 'Coche', ¿cuál sería un atributo lógico?",
@@ -339,12 +402,15 @@
       "Girar "
     ],
     "respuesta_correcta_literal": "Color",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-023",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Métodos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "Si tenemos una clase 'Coche', ¿cuál sería un método lógico?",
@@ -355,12 +421,15 @@
       "Placa "
     ],
     "respuesta_correcta_literal": "Acelerar",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-024",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructor por Defecto",
     "tipo_pregunta": "completacion",
     "enunciado": "Si un programador no escribe un constructor, el compilador suele crear un constructor por ________ sin parámetros.",
@@ -371,12 +440,15 @@
       "Suerte "
     ],
     "respuesta_correcta_literal": "Defecto",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-025",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Ocultamiento de Información",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El ocultamiento de información es un sinónimo directo del concepto de encapsulamiento.",
@@ -385,12 +457,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-026",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modificadores de Acceso",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué significa el modificador 'Protected'?",
@@ -401,12 +476,15 @@
       "El atributo solo puede usarse en sistemas operativos protegido"
     ],
     "respuesta_correcta_literal": "El atributo es accesible dentro de la clase y en sus clases hijas (herencia).",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-027",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Identidad de un Objeto",
     "tipo_pregunta": "completacion",
     "enunciado": "La propiedad que permite distinguir a un objeto de otro, incluso si tienen los mismos atributos, se llama ________.",
@@ -417,12 +495,15 @@
       "Tipo  "
     ],
     "respuesta_correcta_literal": "Identidad",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-028",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Parámetros del Constructor",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Los constructores pueden recibir parámetros para asignar valores a los atributos en el momento del nacimiento del objeto.",
@@ -431,12 +512,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-029",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "POO vs Estructural",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es una ventaja de la POO sobre la programación estructural?",
@@ -447,12 +531,15 @@
       "La POO es solo para programas de una sola línea.     "
     ],
     "respuesta_correcta_literal": "Mejor organización del código y facilidad para modelar el mundo real.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-030",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Referencia 'this'",
     "tipo_pregunta": "completacion",
     "enunciado": "En muchos lenguajes (Java, C++), la palabra clave ________ se usa para referirse al objeto actual dentro de sus propios métodos.",
@@ -463,12 +550,15 @@
       "curr"
     ],
     "respuesta_correcta_literal": "this",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-031",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Sobrecarga de Métodos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La sobrecarga de métodos permite definir varios métodos con el mismo nombre pero con diferentes parámetros.",
@@ -477,12 +567,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-032",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Clases y Objetos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "Si creamos dos objetos de la clase 'Persona' llamados Juan y Maria, ¿qué comparten?",
@@ -493,12 +586,15 @@
       "El mismo cerebro electrónico.               "
     ],
     "respuesta_correcta_literal": "La estructura (tienen los mismos atributos como nombre, edad).",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-033",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Encapsulamiento",
     "tipo_pregunta": "completacion",
     "enunciado": "El encapsulamiento agrupa datos y métodos en una sola unidad llamada ________.",
@@ -509,12 +605,15 @@
       "Variabl"
     ],
     "respuesta_correcta_literal": "Clase",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-034",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Acceso a Métodos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Para llamar a un método de un objeto en Java se usa el operador punto (.), por ejemplo: objeto.metodo().",
@@ -523,12 +622,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-035",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Diagrama de Clases",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué se usa para representar visualmente las clases y sus relaciones?",
@@ -539,12 +641,15 @@
       "Planos de AutoCAD  "
     ],
     "respuesta_correcta_literal": "UML (Unified Modeling Language)",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-036",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Atributos",
     "tipo_pregunta": "completacion",
     "enunciado": "En la clase 'CuentaBancaria', el 'Saldo' es un ________.",
@@ -555,12 +660,15 @@
       "Constru"
     ],
     "respuesta_correcta_literal": "Atributo",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-037",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Métodos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "En la clase 'CuentaBancaria', 'RetirarEfectivo' es un ________.",
@@ -571,12 +679,15 @@
       "Símbolo"
     ],
     "respuesta_correcta_literal": "Método",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-038",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Visibilidad",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Poner todos los atributos como Públicos es una mala práctica de programación en POO.",
@@ -585,12 +696,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-039",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructores",
     "tipo_pregunta": "completacion",
     "enunciado": "El constructor de una clase suele tener el mismo ________ que la propia clase.",
@@ -601,12 +715,15 @@
       "Color"
     ],
     "respuesta_correcta_literal": "Nombre",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-040",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Herencia (Intro)",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué permite la herencia básica?",
@@ -617,12 +734,15 @@
       "Enviar correos electrónicos entre clases."
     ],
     "respuesta_correcta_literal": "Crear una nueva clase basada en una clase existente.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-041",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Abstracción",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un ejemplo de abstracción es manejar un coche sabiendo qué hace el pedal, sin saber exactamente cómo funciona el motor interno.",
@@ -631,12 +751,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-042",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Instancias",
     "tipo_pregunta": "completacion",
     "enunciado": "Si 'Gato' es la clase, 'Misifú' es el ________.",
@@ -647,12 +770,15 @@
       "Método "
     ],
     "respuesta_correcta_literal": "Objeto",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-043",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modificadores",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué pasa si intentas acceder a un atributo 'Private' desde fuera de la clase?",
@@ -663,12 +789,15 @@
       "El programa se ejecuta normalmente"
     ],
     "respuesta_correcta_literal": "Se produce un error de compilación.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-044",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Clases",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una clase puede no tener atributos y solo tener métodos.",
@@ -677,12 +806,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-045",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructores",
     "tipo_pregunta": "completacion",
     "enunciado": "La palabra clave ________ en Java se usa para invocar al constructor de la clase padre.",
@@ -693,12 +825,15 @@
       "base"
     ],
     "respuesta_correcta_literal": "super",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-046",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Setters",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué permite hacer un Setter además de cambiar el valor?",
@@ -709,12 +844,15 @@
       "Imprimir el código en la impresora local.   "
     ],
     "respuesta_correcta_literal": "Validar que el nuevo valor sea correcto antes de asignarlo.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-047",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Atributos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Cada objeto tiene su propia copia de los atributos no estáticos.",
@@ -723,12 +861,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-048",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Métodos",
     "tipo_pregunta": "completacion",
     "enunciado": "Un método que no devuelve nada tiene como tipo de retorno la palabra ________.",
@@ -739,12 +880,15 @@
       "none"
     ],
     "respuesta_correcta_literal": "void",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-049",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Paradigma",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es una 'instancia'?",
@@ -755,12 +899,15 @@
       "Un cable de conexión de red.      "
     ],
     "respuesta_correcta_literal": "Un objeto concreto nacido de una clase.",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   },
   {
     "id": "Q-12-POO-BAS-050",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Conclusión",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La POO facilita enormemente el mantenimiento de software a gran escala.",
@@ -769,6 +916,9 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Básico"
+    "nivel": "Básico",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Básico"
   }
 ]

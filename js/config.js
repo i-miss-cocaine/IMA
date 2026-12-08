@@ -929,24 +929,54 @@ window.fetchInstitutionalCatalog = function(catalogType) {
 
 window.validateQuestion = function(q) {
     var normalized = window.normalizeQuestion(q);
-    var required = ['Asignatura', 'Nivel', 'Pregunta', 'RespuestaCorrecta'];
+    if (!normalized) return { valid: false, error: "Pregunta ausente" };
 
-    if (normalized.TipoActividad === 'ordering' || normalized.TipoActividad === 'matching') {
-        var index = required.indexOf('RespuestaCorrecta');
-        if (index > -1) required.splice(index, 1);
-    }
-
+    var required = [
+        ["id", normalized.id],
+        ["Asignatura", normalized.Asignatura],
+        ["Grado", normalized.Grado],
+        ["Nivel", normalized.Nivel],
+        ["Pregunta", normalized.Pregunta],
+        ["TipoActividad", normalized.TipoActividad]
+    ];
     for (var i = 0; i < required.length; i++) {
-        var field = required[i];
-        if (!normalized[field] || normalized[field].toString().trim() === "") {
-            return { valid: false, error: "Campo requerido faltante: " + field };
+        if (required[i][1] === undefined || required[i][1] === null || String(required[i][1]).trim() === "") {
+            return { valid: false, error: "Campo requerido faltante: " + required[i][0] };
         }
     }
 
-    if (normalized.TipoActividad === 'verdadero_falso') {
-        if (!normalized.OpcionA || !normalized.OpcionB) return { valid: false, error: "Verdadero/Falso requiere OpcionA y OpcionB" };
-    } else if (normalized.TipoActividad === 'opcion_multiple' || normalized.TipoActividad === 'Selección múltiple') {
-        if (!normalized.OpcionA || !normalized.OpcionB || !normalized.OpcionC) return { valid: false, error: "Opción Múltiple requiere al menos 3 opciones (A, B, C)" };
+    var gradeKey = String(normalized.Grado).trim().toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+    var gradeMap = { "10": 10, "10mo": 10, "decimo": 10, "ibtp": 10,
+        "11": 11, "11no": 11, "undecimo": 11, "iibtp": 11,
+        "12": 12, "12mo": 12, "duodecimo": 12, "iiibtp": 12 };
+    if (!gradeMap[gradeKey]) return { valid: false, error: "Grado no reconocido: " + normalized.Grado };
+
+    var levelKey = String(normalized.Nivel).trim().toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (["basico", "intermedio", "avanzado"].indexOf(levelKey) === -1) {
+        return { valid: false, error: "Nivel no reconocido: " + normalized.Nivel };
+    }
+
+    var typeKey = String(normalized.TipoActividad).trim().toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    var answer = normalized.RespuestaCorrecta === null || normalized.RespuestaCorrecta === undefined
+        ? "" : String(normalized.RespuestaCorrecta).trim();
+    var noSingleAnswer = ["ordering", "matching", "emparejamiento"].indexOf(typeKey) !== -1;
+    if (!noSingleAnswer && !answer) return { valid: false, error: "Respuesta correcta ausente" };
+
+    var options = [normalized.OpcionA, normalized.OpcionB, normalized.OpcionC, normalized.OpcionD]
+        .filter(function(option) { return option !== undefined && option !== null && String(option).trim() !== ""; })
+        .map(function(option) { return String(option).trim().replace(/\s+/g, " ").toLowerCase(); });
+    var answerKey = answer.replace(/\s+/g, " ").toLowerCase();
+    var multipleChoice = ["opcion_multiple", "seleccion multiple", "multiple_choice", "multiple_choice_question"].indexOf(typeKey) !== -1;
+    if (multipleChoice) {
+        if (options.length < 3) return { valid: false, error: "Opción múltiple requiere al menos tres opciones" };
+        if (options.indexOf(answerKey) === -1) return { valid: false, error: "La respuesta correcta no coincide con ninguna opción" };
+    }
+    if (["verdadero_falso", "true_false"].indexOf(typeKey) !== -1) {
+        if (options.length < 2) return { valid: false, error: "Verdadero/Falso requiere dos opciones" };
+        if (options.indexOf(answerKey) === -1) return { valid: false, error: "La respuesta correcta no coincide con las opciones" };
     }
 
     return { valid: true };
@@ -970,18 +1000,19 @@ window.GamesAdapter = window.GamesAdapter || {
 window.normalizeQuestion = function(q) {
     if (!q) return null;
 
-    var id = q.id || q.ID || q.PreguntaID || ("bank_" + Math.random().toString(36).substr(2, 9));
-    var Asignatura = q.Asignatura || q.subject || q.asignatura || "Informática I";
+    var id = q.id || q.ID || q.PreguntaID || "";
+    var Asignatura = q.Asignatura || q.subject || q.asignatura || "";
     var Pregunta = q.Pregunta || q.question || q.pregunta || q.enunciado || "";
-    var TipoActividad = q.TipoActividad || q.type || q.tipoActividad || q.tipo_pregunta || "opcion_multiple";
-    var Nivel = q.Nivel || q.nivel || "Básico";
+    var TipoActividad = q.TipoActividad || q.type || q.tipoActividad || q.tipo_pregunta || "";
+    var Nivel = q.Nivel || q.nivel || "";
     var Tema = q.Tema || q.tema || (q.tags && q.tags[0]) || "General";
-    var Grado = q.Grado || q.grado || 10;
+    var Grado = q.Grado || q.grado || null;
 
-    var OpcionA = q.OpcionA || q.opcionA || (q.options && q.options[0]) || "";
-    var OpcionB = q.OpcionB || q.opcionB || (q.options && q.options[1]) || "";
-    var OpcionC = q.OpcionC || q.opcionC || (q.options && q.options[2]) || "";
-    var OpcionD = q.OpcionD || q.opcionD || (q.options && q.options[3]) || "";
+    var optionSource = Array.isArray(q.options) ? q.options : (Array.isArray(q.opciones_visibles) ? q.opciones_visibles : (Array.isArray(q.opciones) ? q.opciones : []));
+    var OpcionA = q.OpcionA || q.opcionA || optionSource[0] || "";
+    var OpcionB = q.OpcionB || q.opcionB || optionSource[1] || "";
+    var OpcionC = q.OpcionC || q.opcionC || optionSource[2] || "";
+    var OpcionD = q.OpcionD || q.opcionD || optionSource[3] || "";
 
     var respuestaCorrecta = (q.RespuestaCorrecta !== undefined) ? q.RespuestaCorrecta :
                              ((q.respuestaCorrecta !== undefined) ? q.respuestaCorrecta :

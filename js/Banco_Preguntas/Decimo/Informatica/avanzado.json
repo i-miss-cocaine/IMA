@@ -1,8 +1,8 @@
 [
   {
     "id": "Q-10-INF-AV-001",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "completacion",
     "enunciado": "La clasificación de software que está diseñada específicamente para interactuar directamente con el hardware del ordenador, gestionar los recursos del sistema y proporcionar una plataforma para otras aplicaciones se conoce como software de ________.",
@@ -13,12 +13,15 @@
       "Sistema Binario"
     ],
     "respuesta_correcta_literal": "Sistema Operativo",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-002",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad Informatica",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un software antivirus comercial o de código abierto es capaz de mitigar ataques mediante la detección basada en firmas y el análisis heurístico de comportamientos maliciosos.",
@@ -27,12 +30,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-003",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es la función primordial del componente denominado 'Kernel' o núcleo dentro de un sistema operativo como Windows, Linux o macOS?",
@@ -42,12 +48,15 @@
       "Traducir las instrucciones de alto nivel hacia el lenguaje de la máquina."
     ],
     "respuesta_correcta_literal": "Actuar como enlace entre las aplicaciones y el procesamiento del hardware.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-004",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software de Sistema",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un software controlador o 'Driver'?",
@@ -58,12 +67,15 @@
       "Un componente físico del disco duro que almacena los archivos de forma permanente."
     ],
     "respuesta_correcta_literal": "Un programa que traduce instrucciones entre el sistema operativo y el hardware físico.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-005",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad Informatica",
     "tipo_pregunta": "completacion",
     "enunciado": "El tipo de malware que cifra los archivos del usuario y exige un pago para liberarlos se conoce como ________.",
@@ -74,12 +86,15 @@
       "Malware Fix"
     ],
     "respuesta_correcta_literal": "Ransomware",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-006",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La gestión de archivos es la función del sistema operativo encargada de organizar y controlar el acceso a los datos almacenados en las unidades de disco.",
@@ -88,12 +103,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-007",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es la función del programador de procesos (Scheduler) en un sistema operativo multitarea?",
@@ -104,12 +122,15 @@
       "Realizar el análisis de virus en el disco rígido."
     ],
     "respuesta_correcta_literal": "Asignar el tiempo de uso de la CPU a los programas.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-008",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "completacion",
     "enunciado": "Un programa que parece legítimo pero que al ejecutarse realiza acciones maliciosas se denomina caballo de ________.",
@@ -120,12 +141,15 @@
       "Metal"
     ],
     "respuesta_correcta_literal": "Troya",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-009",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El software de programación incluye herramientas como compiladores e intérpretes que los desarrolladores usan para crear otros programas.",
@@ -134,12 +158,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-010",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la multitarea (multitasking) en un sistema operativo moderno?",
@@ -150,12 +177,15 @@
       "La instalación de muchos discos en el PC."
     ],
     "respuesta_correcta_literal": "La ejecución de procesos de forma simultánea.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-011",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "completacion",
     "enunciado": "Un 'exploit' de día ________ (Zero-day) es aquel que aprovecha una vulnerabilidad desconocida antes de que el fabricante publique un parche.",
@@ -166,12 +196,15 @@
       "Tres"
     ],
     "respuesta_correcta_literal": "Cero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-012",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Plataformas",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Android es un sistema operativo móvil basado en el núcleo (kernel) de Linux.",
@@ -180,12 +213,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-013",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es una 'Interrupción' (Interrupt) en la arquitectura de un ordenador?",
@@ -196,12 +232,15 @@
       "La finalización programada de todas las tareas activas al terminar el día laboral."
     ],
     "respuesta_correcta_literal": "Una señal enviada al procesador indicando un evento que requiere atención inmediata.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-014",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "completacion",
     "enunciado": "El software que se distribuye gratuitamente pero que requiere un pago posterior para desbloquear todas sus funciones se llama ________.",
@@ -212,12 +251,15 @@
       "Firmware "
     ],
     "respuesta_correcta_literal": "Shareware",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-015",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un cortafuegos (Firewall) es un sistema que supervisa y controla el tráfico de red entrante y saliente basándose en reglas de seguridad.",
@@ -226,12 +268,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-016",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es la principal diferencia entre un virus y un gusano (worm)?",
@@ -242,12 +287,15 @@
       "No existe diferencia real, ambos términos son sinónimos."
     ],
     "respuesta_correcta_literal": "El virus requiere ejecución humana, el gusano se propaga solo.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-017",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "completacion",
     "enunciado": "La capacidad de un sistema operativo para permitir que varios usuarios ejecuten programas simultáneamente se llama ________.",
@@ -258,12 +306,15 @@
       "Multihilo   "
     ],
     "respuesta_correcta_literal": "Multiusuario",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-018",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad Informatica",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El phishing es una técnica de ingeniería social que utiliza correos electrónicos fraudulentos para obtener información sensible como contraseñas o datos bancarios.",
@@ -272,12 +323,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-019",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la 'Memoria Virtual' en un sistema operativo?",
@@ -288,12 +342,15 @@
       "Archivo de texto donde se guardan las claves."
     ],
     "respuesta_correcta_literal": "Espacio en el disco que simula memoria RAM.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-020",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software de Aplicación",
     "tipo_pregunta": "completacion",
     "enunciado": "Un entorno de desarrollo integrado (IDE) es un ejemplo de software de ________.",
@@ -304,12 +361,15 @@
       "Firmware    "
     ],
     "respuesta_correcta_literal": "Programación",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-021",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad Informatica",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La detección heurística en un antivirus busca patrones de comportamiento sospechosos en lugar de comparar firmas de archivos conocidos.",
@@ -318,12 +378,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-022",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué función cumple el sistema de archivos (File System) en un SO?",
@@ -334,12 +397,15 @@
       "Dibujar los iconos de las carpetas en la pantalla del usuario."
     ],
     "respuesta_correcta_literal": "Organizar, almacenar y recuperar archivos en unidades de disco.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-023",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "completacion",
     "enunciado": "El software diseñado para mostrar anuncios no deseados y recolectar datos de navegación del usuario se llama ________.",
@@ -350,12 +416,15 @@
       "Sharewar"
     ],
     "respuesta_correcta_literal": "Adware",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-024",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El software de código abierto (Open Source) permite a cualquier usuario ver, modificar y distribuir el código fuente del programa.",
@@ -364,12 +433,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-025",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué significa que un sistema operativo sea 'Portable'?",
@@ -380,12 +452,15 @@
       "Que puede llevarse fácilmente en una memoria externa."
     ],
     "respuesta_correcta_literal": "Ejecutarse en arquitecturas de hardware con pocos cambios.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-026",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "completacion",
     "enunciado": "La práctica de realizar copias de seguridad de los datos para prevenir su pérdida se denomina ________.",
@@ -396,12 +471,15 @@
       "Phish "
     ],
     "respuesta_correcta_literal": "Backup",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-027",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La interfaz de línea de comandos (CLI) permite al usuario interactuar con el sistema mediante la escritura de instrucciones de texto.",
@@ -410,12 +488,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-028",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software de Sistema",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es la función de una utilidad de desfragmentación de disco?",
@@ -426,12 +507,15 @@
       "Dividir el disco físico en varias particiones de tipo lógico."
     ],
     "respuesta_correcta_literal": "Reorganizar archivos para que estén contiguos y ganar velocidad.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-029",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "completacion",
     "enunciado": "Un tipo de malware que se oculta en el sistema y permite el acceso remoto persistente y el control total por parte de un atacante es un ________.",
@@ -442,12 +526,15 @@
       "Popup  "
     ],
     "respuesta_correcta_literal": "Rootkit",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-030",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un Sistema Operativo de Tiempo Real (RTOS) está diseñado para procesar datos sin retrasos significativos en el tiempo de respuesta.",
@@ -456,12 +543,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-031",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la 'BIOS' (Basic Input/Output System)?",
@@ -472,12 +562,15 @@
       "Un tipo de conector físico para los monitores de tubo."
     ],
     "respuesta_correcta_literal": "Software de bajo nivel que inicia el hardware en el arranque.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-032",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "completacion",
     "enunciado": "El proceso de convertir información en un código ilegible para proteger su confidencialidad se llama ________.",
@@ -488,12 +581,15 @@
       "Escaneo "
     ],
     "respuesta_correcta_literal": "Cifrado",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-033",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La 'Paginación' es una técnica de gestión de memoria que divide la memoria física en bloques de tamaño fijo llamados marcos.",
@@ -502,12 +598,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-034",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un 'Compilador'?",
@@ -518,12 +617,15 @@
       "Un hardware que acelera los cálculos matemáticos de CPU."
     ],
     "respuesta_correcta_literal": "Traduce todo el código a lenguaje máquina de una sola vez.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-035",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "completacion",
     "enunciado": "Un attack que inunda un servidor con tráfico falso para dejarlo fuera de servicio se conoce como attack de denegación de servicio o ________.",
@@ -534,12 +636,15 @@
       "Spa"
     ],
     "respuesta_correcta_literal": "DoS",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-036",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un sistema operativo distribuido gestiona un grupo de computadoras independientes y las hace parecer un solo sistema coherente ante el usuario.",
@@ -548,12 +653,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-037",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Hardware/Software",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es el 'Firmware'?",
@@ -564,12 +672,15 @@
       "Un programa de contabilidad para empresas de tipo firme."
     ],
     "respuesta_correcta_literal": "Software grabado permanentemente en un chip de tipo ROM.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-038",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "completacion",
     "enunciado": "La parte del sistema operativo que se encarga de decidir qué proceso se ejecuta a continuación en la CPU es el ________.",
@@ -580,12 +691,15 @@
       "Console"
     ],
     "respuesta_correcta_literal": "Planner",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-039",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un troyano puede abrir una 'puerta trasera' (backdoor) para que un atacante tome control remoto del equipo infectado.",
@@ -594,12 +708,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-040",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un 'Intérprete' en programación?",
@@ -610,12 +727,15 @@
       "Un componente del monitor que mejora el color de imagen."
     ],
     "respuesta_correcta_literal": "Traduce y ejecuta el código línea por línea en tiempo real.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-041",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "completacion",
     "enunciado": "Un software diseñado para infiltrarse en un sistema y dañarlo sin el consentimiento del usuario se llama de forma genérica ________.",
@@ -626,12 +746,15 @@
       "Profile"
     ],
     "respuesta_correcta_literal": "Malware",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-042",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La fragmentación del disco ocurre cuando los archivos se dividen en trozos dispersos, lo que ralentiza el acceso a los datos.",
@@ -640,12 +763,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-043",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la autenticación de dos factores (2FA)?",
@@ -656,12 +782,15 @@
       "Usar dos teclados diferentes en la misma computadora."
     ],
     "respuesta_correcta_literal": "Un método que requiere dos formas de identificación.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-044",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "completacion",
     "enunciado": "El conjunto de reglas que determinan cómo se nombran, guardan y organizan los archivos en un disco se llama ________ de archivos.",
@@ -672,12 +801,15 @@
       "Gestor "
     ],
     "respuesta_correcta_literal": "Sistema",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-045",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un virus informático siempre necesita un programa anfitrión o archivo ejecutable para infectar un sistema.",
@@ -686,12 +818,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-046",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Software de Sistema",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué hace un sistema operativo durante el proceso de 'Swap' o intercambio?",
@@ -702,12 +837,15 @@
       "Actualiza el reloj de la computadora cada cierto tiempo."
     ],
     "respuesta_correcta_literal": "Mueve procesos de la RAM al disco para liberar memoria.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-047",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Malware",
     "tipo_pregunta": "completacion",
     "enunciado": "Un malware que se replica a sí mismo a través de una red sin necesidad de intervención humana se llama ________.",
@@ -718,12 +856,15 @@
       "Macro "
     ],
     "respuesta_correcta_literal": "Gusano",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-048",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La 'GUI' (Graphical User Interface) utiliza elementos visuales como iconos y ventanas para facilitar la interacción del usuario.",
@@ -732,12 +873,15 @@
       "Falso    "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-049",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Seguridad",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un 'Parche de Seguridad'?",
@@ -748,12 +892,15 @@
       "Una contraseña muy larga que protege todas las cuentas."
     ],
     "respuesta_correcta_literal": "Actualización de software que corrige una vulnerabilidad.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-10-INF-AV-050",
-    "grado": "Decimo",
-    "asignatura": "Informatica",
+    "grado": 10,
+    "asignatura": "Informática I",
     "tema": "Sistemas Operativos",
     "tipo_pregunta": "completacion",
     "enunciado": "El acrónimo del componente del sistema operativo que permite la comunicación con el hardware de red y periféricos es ________.",
@@ -764,6 +911,9 @@
       "Socket"
     ],
     "respuesta_correcta_literal": "Driver",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Informática I",
+    "Grado": 10,
+    "Nivel": "Avanzado"
   }
 ]

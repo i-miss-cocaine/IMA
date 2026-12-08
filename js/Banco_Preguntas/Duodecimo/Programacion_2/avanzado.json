@@ -1,8 +1,8 @@
 [
   {
     "id": "Q-12-PRG2-AV-001",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Transicion a Lenguajes de Alto Nivel Modernos",
     "tipo_pregunta": "completacion",
     "enunciado": "A diferencia de lenguajes de tipado rígido como C++, el lenguaje de programación estructurado y multipropósito ________ no requiere del uso de punto y coma finales ni llaves de apertura, utilizando en su lugar la <strong>indentación u organización de bloques por espacios</strong>.",
@@ -13,12 +13,15 @@
       "Assem"
     ],
     "respuesta_correcta_literal": "Python",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-002",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Estructuras de Datos Estáticas",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "En C++, ¿cómo se declara un arreglo unidimensional (vector) de 10 números enteros?",
@@ -29,12 +32,15 @@
       "int[10] arreglo;"
     ],
     "respuesta_correcta_literal": "int arreglo[10];",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-003",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización Práctica",
     "tipo_pregunta": "completacion",
     "enunciado": "Un bloque de código modular que realiza una tarea específica y devuelve un valor al programa principal se denomina ________.",
@@ -45,12 +51,15 @@
       "Librerí"
     ],
     "respuesta_correcta_literal": "Función",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-004",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración de Errores",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un error de sintaxis en programación?",
@@ -61,12 +70,15 @@
       "Un problema físico en el teclado de la computadora.             "
     ],
     "respuesta_correcta_literal": "Un error que impide que el programa se compile porque no cumple las reglas del lenguaje.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-005",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Matrices",
     "tipo_pregunta": "completacion",
     "enunciado": "Para declarar una matriz bidimensional de 3 filas y 4 columnas en C++, la sintaxis correcta es <code>int matriz[________][________];</code>.",
@@ -77,12 +89,15 @@
       "3, 4"
     ],
     "respuesta_correcta_literal": "3][4",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-006",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En C++, una función puede recibir parámetros por valor o por referencia.",
@@ -91,12 +106,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-007",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Tipado",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué significa que Python sea un lenguaje de tipado dinámico?",
@@ -107,12 +125,15 @@
       "Que el lenguaje se traduce a binario mientras el usuario escribe.          "
     ],
     "respuesta_correcta_literal": "Que no es necesario declarar el tipo de dato de una variable, ya que se determina al asignarle un valor.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-008",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "completacion",
     "enunciado": "Un error que ocurre durante la ejecución del programa (como dividir por cero) se llama error de ________.",
@@ -123,12 +144,15 @@
       "Sintaxis   "
     ],
     "respuesta_correcta_literal": "Tiempo de ejecución",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-009",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Funciones",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirve la instrucción <code>return</code> dentro de una función?",
@@ -139,12 +163,15 @@
       "Para imprimir un mensaje en la pantalla del usuario."
     ],
     "respuesta_correcta_literal": "Para finalizar la ejecución de la función y devolver un valor al llamador.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-010",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Arreglos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El primer elemento de un arreglo en C++ siempre se encuentra en el índice 0.",
@@ -153,12 +180,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-011",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Listas",
     "tipo_pregunta": "completacion",
     "enunciado": "En Python, la estructura equivalente a un arreglo dinámico que puede crecer y encogerse se llama ________.",
@@ -169,12 +199,15 @@
       "Colecc"
     ],
     "respuesta_correcta_literal": "Lista",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-012",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un prototipo de función en C++?",
@@ -185,12 +218,15 @@
       "La primera vez que se ejecuta el código en la computadora.        "
     ],
     "respuesta_correcta_literal": "Una declaración de la función al principio del archivo que indica su nombre, parámetros y retorno.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-013",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un error de lógica es aquel donde el programa compila y corre, pero produce resultados incorrectos.",
@@ -199,12 +235,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-014",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Matrices",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cómo se accede al elemento de la segunda fila y tercera columna de una matriz 'M'?",
@@ -215,12 +254,15 @@
       "M[2,3]"
     ],
     "respuesta_correcta_literal": "M[1][2]",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-015",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Bucles",
     "tipo_pregunta": "completacion",
     "enunciado": "En Python, para recorrer los elementos de una lista uno por uno se utiliza frecuentemente el bucle ________.",
@@ -231,12 +273,15 @@
       "do  "
     ],
     "respuesta_correcta_literal": "for",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-016",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Void",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué significa que una función sea de tipo <code>void</code> en C++?",
@@ -247,12 +292,15 @@
       "Que la función borra el archivo fuente al terminar.   "
     ],
     "respuesta_correcta_literal": "Que la función no devuelve ningún valor al finalizar su ejecución.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-017",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Sintaxis C++",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Olvidar un punto y coma (;) al final de una instrucción en C++ provocará un error de compilación.",
@@ -261,12 +309,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-018",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Arreglos",
     "tipo_pregunta": "completacion",
     "enunciado": "Un arreglo que contiene otros arreglos como sus elementos se conoce como arreglo ________ (o matriz).",
@@ -277,12 +328,15 @@
       "Dinámico "
     ],
     "respuesta_correcta_literal": "Multidimensional",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-019",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Entrada",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué función se utiliza en Python para capturar datos ingresados por el usuario desde el teclado?",
@@ -293,12 +347,15 @@
       "read("
     ],
     "respuesta_correcta_literal": "input()",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-020",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Librerías C++",
     "tipo_pregunta": "completacion",
     "enunciado": "Para usar la función <code>pow()</code> (potencia) en C++, se debe incluir la librería encabezado <code>&lt;________&gt;</code>.",
@@ -309,12 +366,15 @@
       "iomani"
     ],
     "respuesta_correcta_literal": "cmath",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-021",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es el ámbito (scope) de una variable?",
@@ -325,12 +385,15 @@
       "La cantidad de veces que la variable cambia de valor.   "
     ],
     "respuesta_correcta_literal": "La parte del programa donde la variable es visible y puede ser utilizada.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-022",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Comentarios",
     "tipo_pregunta": "completacion",
     "enunciado": "En Python, los comentarios de una sola línea comienzan con el carácter ________.",
@@ -341,12 +404,15 @@
       ":"
     ],
     "respuesta_correcta_literal": "#",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-023",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Arreglos - Límites",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Acceder a un índice negativo en un arreglo de C++ es una operación segura y permitida.",
@@ -355,12 +421,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Falso",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-024",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Matrices",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "Para recorrer todos los elementos de una matriz de 5x5, ¿cuántos bucles anidados se necesitan?",
@@ -371,12 +440,15 @@
       "Ninguno, se hace automáticamente.  "
     ],
     "respuesta_correcta_literal": "Dos bucles (uno para filas y otro para columnas).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-025",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Salida",
     "tipo_pregunta": "completacion",
     "enunciado": "La función nativa de Python para mostrar información en la consola es ________.",
@@ -387,12 +459,15 @@
       "echo "
     ],
     "respuesta_correcta_literal": "print",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-026",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un 'Breakpoint' o punto de interrupción?",
@@ -403,12 +478,15 @@
       "Un comando para acelerar el procesador al doble de su velocidad.      "
     ],
     "respuesta_correcta_literal": "Un marcador que detiene la ejecución del programa en una línea específica para inspeccionar variables.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-027",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Main",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Todo programa en C++ debe tener una función llamada <code>main()</code>, que es el punto de inicio de la ejecución.",
@@ -417,12 +495,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-028",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización",
     "tipo_pregunta": "completacion",
     "enunciado": "Las variables declaradas dentro de una función se llaman variables ________.",
@@ -433,12 +514,15 @@
       "Públicas"
     ],
     "respuesta_correcta_literal": "Locales",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-029",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Operadores",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué hace el operador <code>**</code> en Python?",
@@ -449,12 +533,15 @@
       "Compara si dos valores son ig"
     ],
     "respuesta_correcta_literal": "Calcula la potencia (ej: 2 ** 3 es 8).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-030",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "completacion",
     "enunciado": "La herramienta del IDE que permite ejecutar el programa paso a paso se llama ________.",
@@ -465,12 +552,15 @@
       "Editor "
     ],
     "respuesta_correcta_literal": "Debugger",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-031",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Librerías",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirve <code>#include &lt;string&gt;</code>?",
@@ -481,12 +571,15 @@
       "Para borrar archivos del disco duro.        "
     ],
     "respuesta_correcta_literal": "Para poder usar el tipo de dato string y manipular cadenas de texto.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-032",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Identación",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En Python, una identación incorrecta provocará un error y el programa no funcionará.",
@@ -495,12 +588,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-033",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Arreglos",
     "tipo_pregunta": "completacion",
     "enunciado": "Para saber el tamaño total en bytes de un arreglo en C++, se usa el operador ________.",
@@ -511,12 +607,15 @@
       "count"
     ],
     "respuesta_correcta_literal": "sizeof",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-034",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Parámetros",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué sucede cuando pasas un parámetro 'por valor'?",
@@ -527,12 +626,15 @@
       "El valor se borra automáticamente después de usarse.                  "
     ],
     "respuesta_correcta_literal": "Se crea una copia del dato; los cambios dentro de la función no afectan a la variable original.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-035",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - If",
     "tipo_pregunta": "completacion",
     "enunciado": "En Python, la palabra clave para escribir un 'Sino Si' (else if) es ________.",
@@ -543,12 +645,15 @@
       "else "
     ],
     "respuesta_correcta_literal": "elif",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-036",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La 'Prueba de Escritorio' es una técnica manual para verificar la lógica de un algoritmo antes de codificarlo.",
@@ -557,12 +662,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-037",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Namespace",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirve <code>using namespace std;</code>?",
@@ -573,12 +681,15 @@
       "Para declarar todas las variables como globales.      "
     ],
     "respuesta_correcta_literal": "Para evitar escribir 'std::' antes de objetos como cout, cin y endl.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-038",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Matrices",
     "tipo_pregunta": "completacion",
     "enunciado": "Una matriz cuadrada es aquella que tiene el mismo número de ________ y columnas.",
@@ -589,12 +700,15 @@
       "Índices"
     ],
     "respuesta_correcta_literal": "Filas",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-039",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Tipos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué tipo de dato devuelve la función <code>input()</code> en Python por defecto?",
@@ -605,12 +719,15 @@
       "No devuelve nada.                "
     ],
     "respuesta_correcta_literal": "Siempre devuelve una cadena de texto (string).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-040",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Const",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una variable declarada con <code>const</code> no puede cambiar su valor durante la ejecución del programa.",
@@ -619,12 +736,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-041",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Funciones",
     "tipo_pregunta": "completacion",
     "enunciado": "La información que una función envía de vuelta al programa principal se llama valor de ________.",
@@ -635,12 +755,15 @@
       "Salida"
     ],
     "respuesta_correcta_literal": "Retorno",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-042",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Operadores",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué hace el operador <code>%</code> en C++?",
@@ -651,12 +774,15 @@
       "Es un comentario de código.        "
     ],
     "respuesta_correcta_literal": "Calcula el residuo de una división entera (módulo).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-043",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Listas",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En Python, una lista puede contener elementos de diferentes tipos de datos al mismo tiempo.",
@@ -665,12 +791,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-044",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Modularización",
     "tipo_pregunta": "completacion",
     "enunciado": "Dividir un problema complejo en subproblemas más pequeños se conoce como la técnica de ________ y vencerás.",
@@ -681,12 +810,15 @@
       "Multipl"
     ],
     "respuesta_correcta_literal": "Dividir",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-045",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Depuración",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es un beneficio de usar un Debugger?",
@@ -697,12 +829,15 @@
       "Aumenta la resolución de la pantalla.                   "
     ],
     "respuesta_correcta_literal": "Permite encontrar errores difíciles de ver a simple vista observando el valor de las variables en tiempo real.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-046",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Arreglos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un arreglo de caracteres en C++ se puede utilizar para almacenar una palabra o cadena de texto.",
@@ -711,12 +846,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-047",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Python - Range",
     "tipo_pregunta": "completacion",
     "enunciado": "En Python, la función ________ se usa comúnmente en los bucles for para generar una secuencia de números.",
@@ -727,12 +865,15 @@
       "count("
     ],
     "respuesta_correcta_literal": "range()",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-048",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "C++ - Bibliotecas",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué hace <code>#include &lt;iomanip&gt;</code>?",
@@ -743,12 +884,15 @@
       "Permite guardar archivos en PDF.             "
     ],
     "respuesta_correcta_literal": "Permite manipular el formato de entrada y salida (como fijar decimales).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-049",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Matrices",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Las matrices en C++ se almacenan en la memoria de forma contigua, fila tras fila.",
@@ -757,12 +901,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-PRG2-AV-050",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_2",
+    "grado": 12,
+    "asignatura": "Programación II",
     "tema": "Conclusión",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Aprender C++ y Python prepara al estudiante para entender tanto lenguajes de bajo nivel como de alto nivel.",
@@ -771,6 +918,9 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación II",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   }
 ]

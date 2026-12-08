@@ -1,8 +1,8 @@
 [
   {
     "id": "Q-12-POO-AV-001",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Relaciones entre Objetos",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la 'Asociación' en el diseño orientado a objetos?",
@@ -13,12 +13,15 @@
       "La instalación de un driver para la impresora.           "
     ],
     "respuesta_correcta_literal": "Una relación estructural que describe una conexión entre dos clases (un objeto usa a otro).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-002",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Agregación",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué caracteriza a la relación de 'Agregación' (relación de todo-parte débil)?",
@@ -29,12 +32,15 @@
       "Es un método para sumar números en un arreglo.                    "
     ],
     "respuesta_correcta_literal": "La parte puede existir independientemente del todo (ej: un Profesor en un Departamento).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-003",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Composición",
     "tipo_pregunta": "completacion",
     "enunciado": "La ________ es una forma fuerte de agregación donde la 'parte' no tiene sentido sin el 'todo' y su ciclo de vida depende totalmente de este (ej: Habitaciones en una Casa).",
@@ -45,12 +51,15 @@
       "Interfaz "
     ],
     "respuesta_correcta_literal": "Composición",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-004",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Composición",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En la composición, si el objeto contenedor se destruye, los objetos contenidos también se destruyen.",
@@ -59,12 +68,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-005",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Principios SOLID",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué establece el Principio de Responsabilidad Única (SRP)?",
@@ -75,12 +87,15 @@
       "La base de datos solo debe tener una tabla.                 "
     ],
     "respuesta_correcta_literal": "Una clase debe tener una sola razón para cambiar, es decir, debe realizar una sola tarea específica.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-006",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Principios SOLID",
     "tipo_pregunta": "completacion",
     "enunciado": "El principio de Abierto/Cerrado (OCP) dice que las entidades de software deben estar abiertas para su extensión, pero ________ para su modificación.",
@@ -91,12 +106,15 @@
       "Pública"
     ],
     "respuesta_correcta_literal": "Cerradas",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-007",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Principios SOLID",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué sugiere el Principio de Sustitución de Liskov (LSP)?",
@@ -107,12 +125,15 @@
       "El servidor principal debe ser sustituido si falla una vez.                      "
     ],
     "respuesta_correcta_literal": "Los objetos de una clase hija deben poder sustituir a objetos de la clase padre sin alterar el funcionamiento del programa.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-008",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Principios SOLID",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El Principio de Segregación de Interfaces (ISP) indica que es mejor tener muchas interfaces específicas que una sola interfaz general muy grande.",
@@ -121,12 +142,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-009",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Principios SOLID",
     "tipo_pregunta": "completacion",
     "enunciado": "El Principio de Inversión de Dependencias (DIP) establece que debemos depender de ________ y no de implementaciones concretas.",
@@ -137,12 +161,15 @@
       "Funciones"
     ],
     "respuesta_correcta_literal": "Abstracciones",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-010",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Patrones de Diseño",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es el objetivo del patrón 'Singleton'?",
@@ -153,12 +180,15 @@
       "Permitir que una clase herede de diez padres distintos.            "
     ],
     "respuesta_correcta_literal": "Garantizar que una clase tenga una única instancia en todo el programa y proporcionar un punto de acceso global a ella.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-011",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Patrones de Diseño",
     "tipo_pregunta": "completacion",
     "enunciado": "El patrón ________ Method define una interfaz para crear un objeto, pero deja que las subclases decidan qué clase instanciar.",
@@ -169,12 +199,15 @@
       "Adapter"
     ],
     "respuesta_correcta_literal": "Factory",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-012",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Patrones de Diseño",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirve el patrón 'Observer'?",
@@ -185,12 +218,15 @@
       "Para contar cuántas veces se ejecuta un bucle.         "
     ],
     "respuesta_correcta_literal": "Para notificar automáticamente a múltiples objetos cuando el estado de otro objeto cambia.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-013",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Acoplamiento",
     "tipo_pregunta": "completacion",
     "enunciado": "En buen diseño de software, se busca un bajo ________, lo que significa que las clases deben ser lo más independientes posible.",
@@ -201,12 +237,15 @@
       "Esfuerz"
     ],
     "respuesta_correcta_literal": "Acoplamiento",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-014",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Cohesión",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "La alta cohesión significa que los elementos dentro de una clase están estrechamente relacionados y trabajan para un fin común.",
@@ -215,12 +254,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-015",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Interfaces - Avanzado",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un método 'default' en una interfaz de Java moderna?",
@@ -231,12 +273,15 @@
       "Un error de sintaxis que no se puede corregir."
     ],
     "respuesta_correcta_literal": "Un método que tiene una implementación base dentro de la propia interfaz.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-016",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Polimorfismo",
     "tipo_pregunta": "completacion",
     "enunciado": "El polimorfismo que ocurre cuando sobrecargamos métodos se conoce como polimorfismo en tiempo de ________.",
@@ -247,12 +292,15 @@
       "Vuelo  "
     ],
     "respuesta_correcta_literal": "Compilación",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-017",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Relaciones",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué símbolo representa la 'Composición' en un diagrama de clases UML?",
@@ -263,12 +311,15 @@
       "Una línea en zigzag.    "
     ],
     "respuesta_correcta_literal": "Un rombo relleno de color negro.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-018",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Relaciones",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué símbolo representa la 'Agregación' en UML?",
@@ -279,12 +330,15 @@
       "Una estrella dorada."
     ],
     "respuesta_correcta_literal": "Un rombo vacío (blanco).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-019",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Herencia Múltiple",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "C++ permite la herencia múltiple de clases, lo que puede llevar al problema del 'Diamante'.",
@@ -293,12 +347,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-020",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "SOLID - DIP",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es un beneficio de aplicar la Inversión de Dependencias (DIP)?",
@@ -309,12 +366,15 @@
       "Aumenta el consumo de memoria RAM para mayor velocidad.    "
     ],
     "respuesta_correcta_literal": "Facilita las pruebas unitarias y permite cambiar componentes sin romper el sistema.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-021",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "UML - Visibilidad",
     "tipo_pregunta": "completacion",
     "enunciado": "En un diagrama UML, el símbolo <code>-</code> antes de un atributo indica que su visibilidad es ________.",
@@ -325,12 +385,15 @@
       "Global "
     ],
     "respuesta_correcta_literal": "Privada",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-022",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "UML - Visibilidad",
     "tipo_pregunta": "completacion",
     "enunciado": "En un diagrama UML, el símbolo <code>+</code> antes de un método indica que su visibilidad es ________.",
@@ -341,12 +404,15 @@
       "Virtual"
     ],
     "respuesta_correcta_literal": "Pública",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-023",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Clases Final",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una clase 'Final' no puede tener subclases.",
@@ -355,12 +421,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-024",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Refactorización",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la refactorización de código?",
@@ -371,12 +440,15 @@
       "Traducir el código al español.                      "
     ],
     "respuesta_correcta_literal": "Mejorar la estructura interna del código sin cambiar su comportamiento externo.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-025",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Patrones de Diseño",
     "tipo_pregunta": "completacion",
     "enunciado": "Los patrones de diseño se dividen en tres categorías principales: Creacionales, Estructurales y de ________.",
@@ -387,12 +459,15 @@
       "Redes    "
     ],
     "respuesta_correcta_literal": "Comportamiento",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-026",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Inyección de Dependencias",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿En qué consiste la Inyección de Dependencias?",
@@ -403,12 +478,15 @@
       "En duplicar las variables globales del sistema.                "
     ],
     "respuesta_correcta_literal": "En pasarle a un objeto las dependencias que necesita desde afuera, en lugar de que él las cree internamente.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-027",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Interfaces",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Una clase puede implementar múltiples interfaces en Java.",
@@ -417,12 +495,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-028",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Encapsulamiento - Beneficio",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es un beneficio directo del encapsulamiento?",
@@ -433,12 +514,15 @@
       "No tiene beneficios técnicos reales.                   "
     ],
     "respuesta_correcta_literal": "Facilidad para cambiar la implementación interna sin afectar a quienes usan la clase.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-029",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Colecciones",
     "tipo_pregunta": "completacion",
     "enunciado": "Un ________ es una colección que no permite elementos duplicados.",
@@ -449,12 +533,15 @@
       "Arr"
     ],
     "respuesta_correcta_literal": "Set",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-030",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Colecciones",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es un 'Map' (o Diccionario) en programación avanzada?",
@@ -465,12 +552,15 @@
       "Una lista que solo guarda números nega"
     ],
     "respuesta_correcta_literal": "Una colección que almacena pares de clave-valor.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-031",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Excepciones",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Un bloque Try-Catch se utiliza para capturar y manejar errores en tiempo de ejecución de forma elegante.",
@@ -479,12 +569,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-032",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Excepciones",
     "tipo_pregunta": "completacion",
     "enunciado": "La palabra clave ________ se usa para lanzar manualmente una excepción en el código.",
@@ -495,12 +588,15 @@
       "final"
     ],
     "respuesta_correcta_literal": "throw",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-033",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Excepciones",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Para qué sirve el bloque 'finally'?",
@@ -511,12 +607,15 @@
       "Es un comentario de fin de archivo.               "
     ],
     "respuesta_correcta_literal": "Para ejecutar código que debe correr siempre, ocurra o no una excepción (como cerrar un archivo).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-034",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Genéricos",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Los 'Generics' permiten crear clases y métodos que funcionan con diferentes tipos de datos manteniendo la seguridad de tipos.",
@@ -525,12 +624,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-035",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Relación de Dependencia",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es la 'Dependencia' entre clases en UML?",
@@ -541,12 +643,15 @@
       "Cuando la base de datos está llena.                         "
     ],
     "respuesta_correcta_literal": "Una relación transitoria donde una clase usa a otra temporalmente (ej: como parámetro de un método).",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-036",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Sobreescritura",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "No se pueden sobreescritos los métodos marcados como 'Static'.",
@@ -555,12 +660,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-037",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Casting - Peligros",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué error ocurre si haces un Downcasting inválido en Java?",
@@ -571,12 +679,15 @@
       "InternetConnectionE"
     ],
     "respuesta_correcta_literal": "ClassCastException",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-038",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Interfaces",
     "tipo_pregunta": "completacion",
     "enunciado": "Una interface que no tiene métodos se conoce como interface ________ (Marker Interface).",
@@ -587,12 +698,15 @@
       "Falsa"
     ],
     "respuesta_correcta_literal": "Marcadora",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-039",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "SOLID - OCP",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El uso de polimorfismo e interfaces es una excelente forma de cumplir con el principio Abierto/Cerrado.",
@@ -601,12 +715,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-040",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Diagrama de Clases",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué indica una flecha con punta de triángulo vacía en UML?",
@@ -617,12 +734,15 @@
       "Asociación simple.   "
     ],
     "respuesta_correcta_literal": "Herencia o Generalización.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-041",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Diagrama de Clases",
     "tipo_pregunta": "completacion",
     "enunciado": "La línea punteada con una flecha abierta en UML representa una relación de ________.",
@@ -633,12 +753,15 @@
       "Composició"
     ],
     "respuesta_correcta_literal": "Dependencia",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-042",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Garbage Collector",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "El recolector de basura de Java libera automáticamente la memoria de los objetos que ya no tienen ninguna referencia apuntándolos.",
@@ -647,12 +770,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-043",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Encapsulamiento",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Por qué se dice que el encapsulamiento ayuda a la seguridad?",
@@ -663,12 +789,15 @@
       "Porque apaga el servidor si detecta un intruso.                  "
     ],
     "respuesta_correcta_literal": "Porque impide que se alteren datos sensibles de forma accidental o malintencionada saltándose las reglas de la clase.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-044",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Constructores",
     "tipo_pregunta": "completacion",
     "enunciado": "Un constructor que no recibe parámetros se llama constructor ________.",
@@ -679,12 +808,15 @@
       "Simple"
     ],
     "respuesta_correcta_literal": "Por defecto",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-045",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Herencia",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En Java, una clase puede heredar de una clase padre e implementar tres interfaces al mismo tiempo.",
@@ -693,12 +825,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-046",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Abstracción",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Qué es una interfaz en el sentido más amplio del diseño?",
@@ -709,12 +844,15 @@
       "Un cable de red de alta velocidad.       "
     ],
     "respuesta_correcta_literal": "Un punto de contacto o contrato entre dos sistemas o componentes.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-047",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Polimorfismo",
     "tipo_pregunta": "completacion",
     "enunciado": "La capacidad de una variable de referencia de apuntar a objetos de diferentes clases hijas se llama ________.",
@@ -725,12 +863,15 @@
       "Enlace  "
     ],
     "respuesta_correcta_literal": "Polimorfismo",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-048",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "UML - Clases",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "En un diagrama de clases, los nombres de las clases abstractas se escriben generalmente en cursiva.",
@@ -739,12 +880,15 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-049",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Modularización",
     "tipo_pregunta": "funcionalidad",
     "enunciado": "¿Cuál es un beneficio de la modularidad en equipos grandes?",
@@ -755,12 +899,15 @@
       "No tiene beneficios para el trabajo en equipo.             "
     ],
     "respuesta_correcta_literal": "Permite que diferentes programadores trabajen en módulos distintos simultáneamente sin estorbarse.",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   },
   {
     "id": "Q-12-POO-AV-050",
-    "grado": "Duodecimo",
-    "asignatura": "Programacion_Orientada_a_Objetos",
+    "grado": 12,
+    "asignatura": "Programación Orientada a Objetos",
     "tema": "Conclusión",
     "tipo_pregunta": "verdadero_falso",
     "enunciado": "Dominar la POO Avanzada y los principios SOLID es clave para convertirse en un arquitecto de software profesional.",
@@ -769,6 +916,9 @@
       "Falso  "
     ],
     "respuesta_correcta_literal": "Verdadero",
-    "nivel": "Avanzado"
+    "nivel": "Avanzado",
+    "Asignatura": "Programación Orientada a Objetos",
+    "Grado": 12,
+    "Nivel": "Avanzado"
   }
 ]
