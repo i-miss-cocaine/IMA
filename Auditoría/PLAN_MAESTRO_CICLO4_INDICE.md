@@ -100,6 +100,8 @@
 | [Parte 092](PLAN_MAESTRO_CICLO4_PARTE_092.md) | C4-002 / TASK-153: diferir limpieza Drive y notificaciones hasta liberar los locks de borradores/comunicados |
 | [Parte 093](PLAN_MAESTRO_CICLO4_PARTE_093.md) | C4-002 / TASK-153: corrección del snapshot de validación de correo documental en preflight de reintentos |
 
+| [Parte 115](PLAN_MAESTRO_CICLO4_PARTE_115.md) | C4-003: TASK-690, secreto externo, JTI durable, uso único y revocación |
+
 ## Regla de uso
 Las partes 002–008 preservan íntegramente el contenido de origen y se convierten en material del Plan Maestro. Los estados históricos no constituyen cierre Ciclo 4. Las tareas deben deduplicarse semánticamente, conservar todos los requisitos y pasar por el ciclo entender → investigar → auditoría integrada única → plan → implementar → verificar → siguiente tarea automática.
 

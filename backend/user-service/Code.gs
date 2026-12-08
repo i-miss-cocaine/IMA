@@ -7,7 +7,7 @@ const SERVICE_CONTRACT_VERSION = "v8.4.0";
 const SPREADSHEET_ID = "1txfudU4TR4AhVtvFgGRT5Wtmwjl78hK4bfR4XbRwwww";
 const FRONTEND_URL = "https://informatica0101.github.io";
 const DEBUG_MODE = true;
-const SECRET_KEY = PropertiesService.getScriptProperties().getProperty('SECRET_KEY') || "IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE";
+// Password reset HMAC secret is loaded on demand from Script Properties; no repository fallback.
 
 /**
  * CONFIGURACIÓN DE ANALÍTICA INTEGRAL (ICR v3.1)
@@ -5887,10 +5887,88 @@ function getUserInfo(payload) {
   return { status: "success", data: { userId: row[0], nombre: row[1], email: row[4], rol: row[6],
     telefono: row[7] || "", personaId: row[9] || "", estadoCuenta: row[10] || "Activa" } };
 }
+function getPasswordResetSecret_() {
+  var secret = String(PropertiesService.getScriptProperties().getProperty("PASSWORD_RESET_HMAC_SECRET") || "").trim();
+  if (!secret || secret.length < 64 || secret === "IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE") {
+    throw new Error("PASSWORD_RESET_SECRET_NOT_CONFIGURED");
+  }
+  return secret;
+}
+
+function ensurePasswordResetTokenSchema_(ss) {
+  var headers = ["JTI", "UserId", "ExpiresAt", "State", "CreatedAt", "UsedAt", "RevokedAt"];
+  var sheet = ss.getSheetByName("PasswordResetTokens");
+  if (!sheet) {
+    sheet = ss.insertSheet("PasswordResetTokens");
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    SpreadsheetApp.flush();
+    return sheet;
+  }
+  var width = Number(sheet.getLastColumn()) || 0;
+  if (width === 0 && Number(sheet.getLastRow()) === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    SpreadsheetApp.flush();
+    return sheet;
+  }
+  if (width !== headers.length) throw new Error("PASSWORD_RESET_TOKEN_SCHEMA_INVALID");
+  var current = sheet.getRange(1, 1, 1, headers.length).getValues()[0] || [];
+  for (var i = 0; i < headers.length; i++) {
+    if (String(current[i] || "") !== headers[i]) throw new Error("PASSWORD_RESET_TOKEN_SCHEMA_INVALID");
+  }
+  return sheet;
+}
+
+function passwordResetSignatureMatches_(provided, expected) {
+  provided = String(provided || "");
+  expected = String(expected || "");
+  if (!provided || provided.length !== expected.length) return false;
+  var difference = 0;
+  for (var i = 0; i < expected.length; i++) difference |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
+  return difference === 0;
+}
+
+function revokeIssuedPasswordResetTokensLocked_(sheet, userId, revokedAt) {
+  var lastRow = Number(sheet.getLastRow()) || 0;
+  if (lastRow < 2) return;
+  var rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  var changed = false;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][1] || "") === userId && String(rows[i][3] || "") === "ISSUED") {
+      rows[i][3] = "REVOKED";
+      rows[i][6] = revokedAt;
+      changed = true;
+    }
+  }
+  if (changed) sheet.getRange(2, 1, rows.length, 7).setValues(rows);
+}
+
+function revokePasswordResetTokenLocked_(sheet, jti, userId, revokedAt) {
+  var lastRow = Number(sheet.getLastRow()) || 0;
+  if (lastRow < 2) return false;
+  var rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  var matches = [];
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || "") === jti) matches.push(i);
+  }
+  if (matches.length !== 1) return false;
+  var index = matches[0], row = rows[index];
+  if (String(row[1] || "") !== userId || String(row[3] || "") !== "ISSUED") return false;
+  sheet.getRange(index + 2, 4, 1, 4).setValues([["REVOKED", row[4], row[5], revokedAt]]);
+  return true;
+}
+
 function requestPasswordRecovery(payload) {
   var email = String((payload && payload.email) || "").trim().toLowerCase();
   var genericResponse = { status:"success", message:"Si el correo está registrado, recibirás un enlace para recuperar la contraseña." };
   if (!email || email.length > 254) return genericResponse;
+  var resetSecret = "";
+  try {
+    resetSecret = getPasswordResetSecret_();
+  } catch (_) {
+    try { logStructuredEvent("USER", "requestPasswordRecovery", "ERROR", "PASSWORD_RECOVERY_SECRET_NOT_CONFIGURED", "No está configurado el secreto externo de recuperación.", {}, "SYSTEM"); } catch (_) {}
+    return genericResponse;
+  }
+
   var cache = CacheService.getScriptCache(), rateKey = "";
   try {
     var rateBytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email);
@@ -5917,19 +5995,40 @@ function requestPasswordRecovery(payload) {
     var user = matches[0];
     var state = String(user[10] || "Activa").trim().toLowerCase();
     if (["activa","activo","active"].indexOf(state) === -1) return genericResponse;
-    var p = { userId:String(user[0] || "").trim(), exp:Date.now() + 3600000, nonce:String(Utilities.getUuid()) };
-    if (!p.userId) return genericResponse;
-    var hmacBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(p), SECRET_KEY);
+    var userId = String(user[0] || "").trim();
+    if (!userId) return genericResponse;
+    var now = new Date(), nowISO = now.toISOString();
+    var p = { v:2, userId:userId, exp:now.getTime() + 3600000, jti:String(Utilities.getUuid()) };
+    var hmacBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(p), resetSecret);
     var hmacArray = Array.from ? Array.from(hmacBytes) : [].slice.call(hmacBytes);
     var signature = hmacArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
     var token = Utilities.base64Encode(JSON.stringify({ p:p, s:signature }));
-    cache.put("password_reset_" + p.nonce, "ISSUED", 3600);
-    if (cache.get("password_reset_" + p.nonce) !== "ISSUED") return genericResponse;
+
+    var tokenLock = LockService.getScriptLock();
+    if (!tokenLock.tryLock(10000)) return genericResponse;
+    try {
+      var tokenSheet = ensurePasswordResetTokenSchema_(SpreadsheetApp.openById(SPREADSHEET_ID));
+      revokeIssuedPasswordResetTokensLocked_(tokenSheet, userId, nowISO);
+      tokenSheet.appendRow([p.jti, userId, p.exp, "ISSUED", nowISO, "", ""]);
+      SpreadsheetApp.flush();
+    } finally {
+      tokenLock.releaseLock();
+    }
+
     try {
       MailApp.sendEmail(String(user[4]), "Recuperación de Contraseña",
         "Enlace: " + FRONTEND_URL + "/reset-password.html?token=" + encodeURIComponent(token));
     } catch (mailError) {
-      try { cache.remove("password_reset_" + p.nonce); } catch (_) {}
+      var revokeLock = LockService.getScriptLock();
+      if (revokeLock.tryLock(10000)) {
+        try {
+          var revokeSheet = ensurePasswordResetTokenSchema_(SpreadsheetApp.openById(SPREADSHEET_ID));
+          revokePasswordResetTokenLocked_(revokeSheet, p.jti, userId, new Date().toISOString());
+          SpreadsheetApp.flush();
+        } finally {
+          revokeLock.releaseLock();
+        }
+      }
       try { logStructuredEvent("USER", "requestPasswordRecovery", "ERROR", "PASSWORD_RECOVERY_EMAIL_FAILED", "No fue posible enviar el enlace de recuperación.", { emailHash:rateKey }, "SYSTEM"); } catch (_) {}
     }
     return genericResponse;
@@ -5944,24 +6043,45 @@ function resetPassword(payload) {
     var token = String((payload && payload.token) || "");
     var newPassword = String((payload && payload.newPassword) || "");
     if (!token || !newPassword || newPassword.length > 128) return { status:"error", code:"RESET_PASSWORD_FIELDS_INVALID" };
+    var resetSecret = "";
+    try { resetSecret = getPasswordResetSecret_(); }
+    catch (_) { return { status:"error", code:"RESET_TOKEN_INVALID" }; }
     var decoded = JSON.parse(Utilities.newBlob(Utilities.base64Decode(token)).getDataAsString());
-    if (!decoded || !decoded.p || !decoded.s || !decoded.p.userId || !decoded.p.nonce ||
-        !Number.isFinite(Number(decoded.p.exp))) return { status:"error", code:"RESET_TOKEN_INVALID" };
-    var expBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(decoded.p), SECRET_KEY);
+    if (!decoded || !decoded.p || decoded.p.v !== 2 || !decoded.s || !decoded.p.userId ||
+        !decoded.p.jti || String(decoded.p.jti).length > 128 || !Number.isFinite(Number(decoded.p.exp))) {
+      return { status:"error", code:"RESET_TOKEN_INVALID" };
+    }
+    var expBytes = Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, JSON.stringify(decoded.p), resetSecret);
     var expArray = Array.from ? Array.from(expBytes) : [].slice.call(expBytes);
     var expectedSignature = expArray.map(function(b) { return ("0" + (b & 0xFF).toString(16)).slice(-2); }).join("");
-    if (String(decoded.s) !== expectedSignature) return { status:"error", code:"RESET_TOKEN_INVALID" };
+    if (!passwordResetSignatureMatches_(decoded.s, expectedSignature)) return { status:"error", code:"RESET_TOKEN_INVALID" };
     if (Date.now() > Number(decoded.p.exp)) return { status:"error", code:"RESET_TOKEN_EXPIRED" };
 
-    var cache = CacheService.getScriptCache(), tokenKey = "password_reset_" + String(decoded.p.nonce);
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(10000)) return { status:"error", code:"RESET_PASSWORD_LOCK_TIMEOUT" };
-    var userId = String(decoded.p.userId).trim();
+    var userId = String(decoded.p.userId).trim(), jti = String(decoded.p.jti);
     try {
-      if (cache.get(tokenKey) !== "ISSUED") return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
-      cache.put(tokenKey, "USED", 3600);
-      if (cache.get(tokenKey) !== "USED") return { status:"error", code:"RESET_TOKEN_CONSUMPTION_FAILED" };
-      var sheet = getSheetOrThrow(SpreadsheetApp.openById(SPREADSHEET_ID), "Usuarios");
+      var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+      var tokenSheet = ensurePasswordResetTokenSchema_(ss);
+      var tokenLastRow = Number(tokenSheet.getLastRow()) || 0;
+      if (tokenLastRow < 2) return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
+      var tokenRows = tokenSheet.getRange(2, 1, tokenLastRow - 1, 7).getValues();
+      var tokenMatches = [];
+      for (var t = 0; t < tokenRows.length; t++) {
+        if (String(tokenRows[t][0] || "") === jti) tokenMatches.push(t);
+      }
+      if (tokenMatches.length !== 1) return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
+      var tokenIndex = tokenMatches[0], tokenRow = tokenRows[tokenIndex];
+      if (String(tokenRow[1] || "") !== userId || Number(tokenRow[2]) !== Number(decoded.p.exp)) {
+        return { status:"error", code:"RESET_TOKEN_INVALID" };
+      }
+      if (String(tokenRow[3] || "") !== "ISSUED") return { status:"error", code:"RESET_TOKEN_INVALID_OR_USED" };
+      if (Date.now() > Number(tokenRow[2])) return { status:"error", code:"RESET_TOKEN_EXPIRED" };
+      var usedAt = new Date().toISOString();
+      tokenSheet.getRange(tokenIndex + 2, 4, 1, 3).setValues([["USED", tokenRow[4], usedAt]]);
+      SpreadsheetApp.flush();
+
+      var sheet = getSheetOrThrow(ss, "Usuarios");
       var data = sheet.getDataRange().getValues(), matches = [];
       for (var i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === userId) matches.push(i);
       if (matches.length !== 1) return { status:"error", code:matches.length ? "USER_ID_AMBIGUOUS" : "USER_NOT_FOUND" };
