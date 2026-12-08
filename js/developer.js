@@ -302,248 +302,283 @@ document.addEventListener('DOMContentLoaded', function () {
     // SECCIÓN 5: GESTIÓN DE COPIAS DE SEGURIDAD Y MANTENIMIENTO (REQ-EXP-019)
     // =========================================================================
     let activeRestoreBackupId = null;
+let activeRestorePreview = null;
+let restorePreviewRequestVersion = 0;
 
-    async function loadBackupsList() {
-        const tbody = document.getElementById('backups-table-body');
-        if (!tbody) return;
-
-        try {
-            const resp = await window.getBackupsList();
-            if (resp && resp.status === 'success' && Array.isArray(resp.backups) && resp.backups.length > 0) {
-                renderBackupsTable(resp.backups);
-            } else {
-                // Mock visual inicial si no hay registros en la base de datos
-                renderBackupsTable([
-                    {
-                        backupId: 'BKP-USER-1761942000000',
-                        fechaHora: new Date().toISOString(),
-                        servicio: 'USER',
-                        tipo: 'MANUAL',
-                        archivoId: 'DRIVE_FILE_REF_01',
-                        nombreArchivo: 'Backup_USER_2026-11-01_19-00-00',
-                        urlDescarga: '#',
-                        checksum: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-                        tamanioBytes: 245890,
-                        estado: 'EXITOSO'
-                    }
-                ]);
-            }
-        } catch (err) {
-            logToUI('[BACKUP] Error cargando lista de respaldos: ' + err.message, 'warn');
-        }
+function renderBackupsTable(backups, emptyMessage) {
+    const tbody = document.getElementById('backups-table-body');
+    if (!tbody) return;
+    tbody.replaceChildren();
+    if (!Array.isArray(backups) || backups.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.className = 'p-4 text-center text-slate-500 font-sans';
+        td.textContent = emptyMessage || 'No se han registrado copias de seguridad.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
     }
-
-    function renderBackupsTable(backups) {
-        const tbody = document.getElementById('backups-table-body');
-        if (!tbody) return;
-        tbody.innerHTML = '';
-
-        backups.forEach(b => {
-            const tr = document.createElement('tr');
-            tr.className = 'hover:bg-slate-700/30 transition-colors';
-
-            const timeStr = b.fechaHora ? window.IMARegionalFormatters.formatDateTime(b.fechaHora) : '--';
-            const sizeKb = b.tamanioBytes ? (b.tamanioBytes / 1024).toFixed(1) + ' KB' : 'N/A';
-            const shortChecksum = b.checksum ? String(b.checksum).substring(0, 12) + '...' : 'N/A';
-
-            let estadoBadge = 'bg-slate-700 text-slate-300';
-            if (b.estado === 'EXITOSO') estadoBadge = 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-            if (b.estado === 'RESTAURADO') estadoBadge = 'bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold';
-            if (b.estado === 'ERROR') estadoBadge = 'bg-rose-500/20 text-rose-400 border border-rose-500/30';
-
-            tr.innerHTML = `
-                <td class="p-3 font-mono text-[10px] text-slate-300 font-bold">${b.backupId || '-'}</td>
-                <td class="p-3 text-slate-400 whitespace-nowrap text-[10px]">${timeStr}</td>
-                <td class="p-3 text-slate-300 font-bold">${b.servicio || '-'}</td>
-                <td class="p-3">
-                    <a href="${b.urlDescarga || '#'}" target="_blank" class="text-indigo-400 hover:underline flex items-center gap-1">
-                        <i class="fab fa-google-drive"></i> ${b.nombreArchivo || 'Ver Archivo'}
-                    </a>
-                </td>
-                <td class="p-3 font-mono text-[10px] text-slate-400" title="${b.checksum || ''}">${shortChecksum}</td>
-                <td class="p-3 text-slate-300">${sizeKb}</td>
-                <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] ${estadoBadge}">${b.estado || 'EXITOSO'}</span></td>
-                <td class="p-3 text-right">
-                    <button class="btn-open-restore px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] transition" data-id="${b.backupId}" data-name="${b.nombreArchivo}">
-                        <i class="fas fa-undo"></i> Restaurar
-                    </button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        // Vincular botones de restaurar
-        document.querySelectorAll('.btn-open-restore').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const target = e.currentTarget;
-                activeRestoreBackupId = target.getAttribute('data-id');
-                const targetName = target.getAttribute('data-name');
-                const modal = document.getElementById('modal-confirm-restore');
-                const nameLabel = document.getElementById('restore-target-name');
-                const tokenInput = document.getElementById('input-restore-token');
-                if (nameLabel) nameLabel.textContent = `${activeRestoreBackupId} (${targetName})`;
-                if (tokenInput) tokenInput.value = '';
-                if (modal) modal.classList.remove('hidden');
-            });
-        });
-    }
-
-    // Modal de restauración
-    const btnCancelRestore = document.getElementById('btn-cancel-restore');
-    if (btnCancelRestore) {
-        btnCancelRestore.addEventListener('click', () => {
-            const modal = document.getElementById('modal-confirm-restore');
-            if (modal) modal.classList.add('hidden');
-            activeRestoreBackupId = null;
-        });
-    }
-
-    const btnExecuteRestore = document.getElementById('btn-execute-restore');
-    if (btnExecuteRestore) {
-        btnExecuteRestore.addEventListener('click', async () => {
-            const tokenInput = document.getElementById('input-restore-token');
-            const token = tokenInput ? tokenInput.value.trim() : '';
-
-            if (token !== 'CONFIRMAR_RESTAURACION_INSTITUCIONAL') {
-                alert('Clave de confirmación incorrecta. Debe ingresar exactamente CONFIRMAR_RESTAURACION_INSTITUCIONAL');
-                return;
-            }
-
+    backups.forEach(function(backup) {
+        const b = backup || {};
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-700/30 transition-colors';
+        const addCell = function(value, className) {
+            const td = document.createElement('td');
+            td.className = className || 'p-3 text-slate-300';
+            td.textContent = value === null || value === undefined || value === '' ? '-' : String(value);
+            tr.appendChild(td);
+            return td;
+        };
+        addCell(b.backupId || b.fileId, 'p-3 font-mono text-[10px] text-slate-300 font-bold');
+        let timeText = '--';
+        if (b.fechaHora) {
             try {
-                logToUI(`[RESTORE] Ejecutando restauración segura de ${activeRestoreBackupId}...`, 'warn');
-                const resp = await window.restoreBackup(activeRestoreBackupId, token);
+                timeText = window.IMARegionalFormatters && typeof window.IMARegionalFormatters.formatDateTime === 'function'
+                    ? window.IMARegionalFormatters.formatDateTime(b.fechaHora)
+                    : new Date(b.fechaHora).toLocaleString();
+            } catch (_) { timeText = String(b.fechaHora); }
+        }
+        addCell(timeText, 'p-3 text-slate-400 whitespace-nowrap text-[10px]');
+        addCell(b.servicio || 'CENTRAL', 'p-3 text-slate-300 font-bold');
+        const fileCell = document.createElement('td');
+        fileCell.className = 'p-3';
+        const fileUrl = String(b.urlDescarga || '');
+        if (/^https:\/\/drive\.google\.com\//i.test(fileUrl)) {
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'text-indigo-400 hover:underline';
+            link.textContent = b.nombreArchivo || 'Ver archivo';
+            fileCell.appendChild(link);
+        } else {
+            fileCell.textContent = b.nombreArchivo || 'Enlace no disponible';
+        }
+        tr.appendChild(fileCell);
+        const checksum = String(b.checksum || '');
+        const checksumCell = addCell(checksum ? checksum.substring(0, 12) + '…' : 'N/A',
+            'p-3 font-mono text-[10px] text-slate-400');
+        checksumCell.title = checksum;
+        const sizeKb = Number(b.tamanioBytes) > 0 ? (Number(b.tamanioBytes) / 1024).toFixed(1) + ' KB' : 'N/A';
+        addCell(sizeKb, 'p-3 text-slate-300');
+        const status = String(b.estado || 'ERROR');
+        const badge = document.createElement('span');
+        badge.className = 'px-2 py-0.5 rounded text-[10px]';
+        if (status === 'EXITOSO') badge.className += ' bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        else if (status === 'NO_RESTAURABLE') badge.className += ' bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        else if (status === 'RESTAURADO') badge.className += ' bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold';
+        else badge.className += ' bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        badge.textContent = status;
+        const statusCell = document.createElement('td');
+        statusCell.className = 'p-3';
+        statusCell.appendChild(badge);
+        tr.appendChild(statusCell);
+        const actionCell = document.createElement('td');
+        actionCell.className = 'p-3 text-right';
+        const restoreButton = document.createElement('button');
+        restoreButton.type = 'button';
+        restoreButton.className = 'btn-open-restore px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] transition';
+        restoreButton.textContent = 'Restaurar';
+        restoreButton.dataset.id = String(b.backupId || b.fileId || '');
+        restoreButton.dataset.name = String(b.nombreArchivo || '');
+        restoreButton.disabled = b.restoreEligible !== true;
+        restoreButton.title = restoreButton.disabled ? 'El respaldo no es restaurable o no superó la verificación SHA-256.' : 'Generar vista previa de restauración';
+        actionCell.appendChild(restoreButton);
+        tr.appendChild(actionCell);
+        tbody.appendChild(tr);
+
+        restoreButton.addEventListener('click', async function() {
+            const backupId = restoreButton.dataset.id;
+            activeRestoreBackupId = backupId;
+            activeRestorePreview = null;
+            const requestVersion = ++restorePreviewRequestVersion;
+            const modal = document.getElementById('modal-confirm-restore');
+            const nameLabel = document.getElementById('restore-target-name');
+            const tokenInput = document.getElementById('input-restore-token');
+            const summary = document.getElementById('restore-impact-summary');
+            const executeButton = document.getElementById('btn-execute-restore');
+            if (nameLabel) nameLabel.textContent = backupId + ' (' + restoreButton.dataset.name + ')';
+            if (tokenInput) tokenInput.value = '';
+            if (summary) summary.textContent = 'Calculando impacto y validando el respaldo…';
+            if (executeButton) executeButton.disabled = true;
+            if (modal) modal.classList.remove('hidden');
+            try {
+                const preview = await window.previewBackupRestoreImpact(backupId);
+                if (requestVersion !== restorePreviewRequestVersion || activeRestoreBackupId !== backupId) return;
+                if (!preview || preview.status !== 'success' || preview.fileId !== backupId) {
+                    throw new Error((preview && (preview.message || preview.code)) || 'No se pudo generar la vista previa.');
+                }
+                activeRestorePreview = preview;
+                const impact = preview.impact || {};
+                const blocked = Array.isArray(impact.blockedDatasets) ? impact.blockedDatasets : [];
+                const lines = [
+                    'Verificación SHA-256: ' + (preview.sha256Verified ? 'válida' : 'no confirmada'),
+                    'Filas que se sobrescribirían: ' + (Number(impact.overwriteCount) || 0),
+                    'Filas que se recuperarían: ' + (Number(impact.recoveryCount) || 0),
+                    'Datos potencialmente perdidos: ' + (Number(impact.dataLossCount) || 0),
+                    'Registros vivos preservados: ' + (Number(impact.preservedLiveCount) || 0),
+                    'Registros modificados preservados: ' + (Number(impact.preservedModifiedCount) || 0),
+                    'Simulación válida hasta: ' + (preview.expiresAt || 'no informado')
+                ];
+                if (blocked.length) lines.push('Bloqueos: ' + blocked.join(', '));
+                if (summary) summary.textContent = lines.join('\n');
+                if (preview.canRestore === true && executeButton) executeButton.disabled = false;
+                else if (summary) summary.textContent += '\nRestauración bloqueada: revise los bloqueos o el estado de integridad.';
+            } catch (error) {
+                activeRestorePreview = null;
+                if (summary) summary.textContent = 'Vista previa no disponible: ' + (error.message || error);
+                if (executeButton) executeButton.disabled = true;
+                logToUI('[RESTORE] No se pudo generar vista previa: ' + (error.message || error), 'error');
+            }
+        });
+    });
+}
+
+async function loadBackupsList() {
+    const tbody = document.getElementById('backups-table-body');
+    if (!tbody) return;
+    try {
+        const response = await window.getBackupsList();
+        if (!response || response.status !== 'success' || !Array.isArray(response.backups)) {
+            const message = response && (response.message || response.code) || 'El servicio de respaldos no devolvió una respuesta válida.';
+            renderBackupsTable([], 'No se pudo consultar la lista real de respaldos: ' + message);
+            logToUI('[BACKUP] Error cargando lista de respaldos: ' + message, 'error');
+            return;
+        }
+        renderBackupsTable(response.backups);
+    } catch (error) {
+        renderBackupsTable([], 'No se pudo consultar la lista real de respaldos: ' + (error.message || error));
+        logToUI('[BACKUP] Error cargando lista de respaldos: ' + (error.message || error), 'error');
+    }
+}
+
+const btnCancelRestore = document.getElementById('btn-cancel-restore');
+if (btnCancelRestore) {
+    btnCancelRestore.addEventListener('click', function() {
+        restorePreviewRequestVersion++;
+        const modal = document.getElementById('modal-confirm-restore');
+        if (modal) modal.classList.add('hidden');
+        activeRestoreBackupId = null;
+        activeRestorePreview = null;
+        const executeButton = document.getElementById('btn-execute-restore');
+        if (executeButton) executeButton.disabled = true;
+    });
+}
+
+const btnExecuteRestore = document.getElementById('btn-execute-restore');
+if (btnExecuteRestore) {
+    btnExecuteRestore.disabled = true;
+    btnExecuteRestore.addEventListener('click', async function() {
+        const tokenInput = document.getElementById('input-restore-token');
+        const token = tokenInput ? tokenInput.value.trim() : '';
+        if (token !== 'CONFIRMAR_RESTAURACION_INSTITUCIONAL') {
+            alert('Clave de confirmación incorrecta. Debe ingresar exactamente CONFIRMAR_RESTAURACION_INSTITUCIONAL');
+            return;
+        }
+        if (!activeRestoreBackupId || !activeRestorePreview || activeRestorePreview.fileId !== activeRestoreBackupId ||
+            activeRestorePreview.canRestore !== true) {
+            alert('Debe generar una vista previa válida antes de restaurar.');
+            return;
+        }
+        btnExecuteRestore.disabled = true;
+        try {
+            logToUI('[RESTORE] Ejecutando restauración simulada y confirmada de ' + activeRestoreBackupId + '...', 'warn');
+            const response = await window.restoreBackup(activeRestoreBackupId, token, activeRestorePreview);
+            if (response && response.status === 'success') {
                 const modal = document.getElementById('modal-confirm-restore');
                 if (modal) modal.classList.add('hidden');
-
-                if (resp && resp.status === 'success') {
-                    alert('Restauración completada exitosamente.');
-                    logToUI(`[RESTORE] Restauración completada exitosamente para ${activeRestoreBackupId}.`, 'success');
-                    loadBackupsList();
-                } else {
-                    alert('Error en la restauración: ' + (resp ? resp.message : 'Respuesta no válida'));
-                    logToUI(`[RESTORE] Falló la restauración: ${resp ? resp.message : 'Error desconocido'}`, 'error');
-                }
-            } catch (err) {
-                alert('Excepción durante la restauración: ' + err.message);
-                logToUI(`[RESTORE] Error crítico: ${err.message}`, 'error');
+                alert('Restauración completada y verificada exitosamente.');
+                logToUI('[RESTORE] Restauración completada para ' + activeRestoreBackupId + '.', 'success');
+                activeRestoreBackupId = null;
+                activeRestorePreview = null;
+                loadBackupsList();
+            } else {
+                const message = response && (response.message || response.code) || 'Respuesta no válida';
+                const summary = document.getElementById('restore-impact-summary');
+                if (summary) summary.textContent = 'La restauración no se completó: ' + message +
+                    (response && response.preRestoreBackupFileId ? '\nRespaldo preventivo: ' + response.preRestoreBackupFileId : '');
+                logToUI('[RESTORE] Restauración rechazada: ' + message, 'error');
+                if (response && response.code === 'RESTORE_PREVIEW_STALE') activeRestorePreview = null;
             }
-        });
-    }
+        } catch (error) {
+            const message = error.message || String(error);
+            const summary = document.getElementById('restore-impact-summary');
+            if (summary) summary.textContent = 'Error al restaurar: ' + message;
+            logToUI('[RESTORE] Error crítico: ' + message, 'error');
+        } finally {
+            btnExecuteRestore.disabled = !(activeRestorePreview && activeRestorePreview.canRestore === true);
+        }
+    });
+}
 
-    // Botón crear respaldo manual
-    const btnCreateBackup = document.getElementById('btn-create-backup');
-    if (btnCreateBackup) {
-        btnCreateBackup.addEventListener('click', async () => {
-            const selectService = document.getElementById('select-backup-service');
-            const service = selectService ? selectService.value : 'USER';
-            const icon = document.getElementById('icon-backup');
-
-            if (icon) icon.className = 'fas fa-spinner fa-spin';
-            btnCreateBackup.disabled = true;
-
-            try {
-                logToUI(`[BACKUP] Generando respaldo seguro para ${service}...`, 'info');
-                const resp = await window.createBackup(service, 'MANUAL');
-                if (resp && resp.status === 'success') {
-                    logToUI(`[BACKUP] Respaldo generado con éxito: ${resp.backup.backupId} (${resp.backup.checksum.substring(0, 10)}...)`, 'success');
-                    alert(`Copia de seguridad para ${service} generada exitosamente.`);
-                    loadBackupsList();
-                } else {
-                    logToUI(`[BACKUP] No se pudo generar respaldo: ${resp ? resp.message : 'Error desconocido'}`, 'error');
-                    alert('Error al generar respaldo: ' + (resp ? resp.message : 'Desconocido'));
-                }
-            } catch (err) {
-                logToUI(`[BACKUP] Excepción al invocar respaldo: ${err.message}`, 'error');
-                alert('Excepción de red al generar respaldo: ' + err.message);
-            } finally {
-                if (icon) icon.className = 'fas fa-save';
-                btnCreateBackup.disabled = false;
+const btnCreateBackup = document.getElementById('btn-create-backup');
+if (btnCreateBackup) {
+    btnCreateBackup.addEventListener('click', async function() {
+        const icon = document.getElementById('icon-backup');
+        if (icon) icon.className = 'fas fa-spinner fa-spin';
+        btnCreateBackup.disabled = true;
+        try {
+            logToUI('[BACKUP] Generando respaldo del libro institucional compartido (USER + ACADEMIC)...', 'info');
+            const response = await window.createBackup('CENTRAL', 'MANUAL');
+            if (response && response.status === 'success' && response.backup && response.backup.backupId) {
+                logToUI('[BACKUP] Respaldo verificado: ' + response.backup.fileName + ' (' +
+                    String(response.backup.checksum || '').substring(0, 12) + '…)', 'success');
+                alert('Respaldo institucional creado: ' + response.backup.fileName);
+                loadBackupsList();
+            } else {
+                const message = response && (response.message || response.code) || 'Error desconocido';
+                logToUI('[BACKUP] No se pudo crear respaldo: ' + message, 'error');
+                alert('Error al generar respaldo: ' + message);
             }
-        });
-    }
+        } catch (error) {
+            logToUI('[BACKUP] Error al generar respaldo: ' + (error.message || error), 'error');
+            alert('Error al generar respaldo: ' + (error.message || error));
+        } finally {
+            if (icon) icon.className = 'fas fa-save';
+            btnCreateBackup.disabled = false;
+        }
+    });
+}
 
-    // Botón mantenimiento preventivo
-    const btnRunMaintenance = document.getElementById('btn-run-maintenance');
-    if (btnRunMaintenance) {
-        btnRunMaintenance.addEventListener('click', async () => {
-            if (!confirm('¿Desea ejecutar el mantenimiento preventivo del sistema (purga de logs > 90 días y comprobación de integridad)?')) {
-                return;
+const btnRunMaintenance = document.getElementById('btn-run-maintenance');
+if (btnRunMaintenance) {
+    btnRunMaintenance.addEventListener('click', async function() {
+        if (!confirm('Se creará primero un respaldo SHA-256 del libro institucional. Después se aplicarán las políticas configuradas de retención, que pueden purgar registros y anonimizar cuentas inactivas. ¿Desea continuar?')) return;
+        const icon = document.getElementById('icon-maint');
+        if (icon) icon.className = 'fas fa-spinner fa-spin';
+        btnRunMaintenance.disabled = true;
+        try {
+            logToUI('[MAINTENANCE] Creando respaldo preventivo y aplicando políticas configuradas...', 'info');
+            const response = await window.runMaintenance({ confirmed: true, confirmationCode: 'RUN_RETENTION_MAINTENANCE' });
+            if (response && response.status === 'success' && response.details) {
+                const details = response.details;
+                const summary = 'Evaluados: ' + details.itemsEvaluated + ', logs purgados: ' + details.purgedLogs +
+                    ', cuentas anonimizadas: ' + details.anonymizedUsers + ', protegidos por retención legal: ' + details.preservedByLegalRetention;
+                logToUI('[MAINTENANCE] ' + summary + '. Respaldo: ' + (response.backup && response.backup.fileName || 'verificado'), 'success');
+                alert('Mantenimiento finalizado. ' + summary + '. Respaldo preventivo: ' +
+                    (response.backup && response.backup.fileName || 'verificado'));
+                loadStructuredLogs();
+                loadBackupsList();
+            } else {
+                const message = response && (response.message || response.code) || 'Error desconocido';
+                logToUI('[MAINTENANCE] No se completó: ' + message, 'error');
+                alert('Mantenimiento no ejecutado o incompleto: ' + message +
+                    (response && response.backup && response.backup.fileName ? '\nRespaldo creado: ' + response.backup.fileName : ''));
             }
-            const icon = document.getElementById('icon-maint');
-            if (icon) icon.className = 'fas fa-spinner fa-spin';
-            btnRunMaintenance.disabled = true;
+        } catch (error) {
+            logToUI('[MAINTENANCE] Error: ' + (error.message || error), 'error');
+            alert('Mantenimiento no completado: ' + (error.message || error));
+        } finally {
+            if (icon) icon.className = 'fas fa-broom';
+            btnRunMaintenance.disabled = false;
+        }
+    });
+}
 
-            try {
-                logToUI('[MAINTENANCE] Ejecutando rutinas de mantenimiento preventivo...', 'info');
-                const resp = await window.runMaintenance({ retentionDays: 90 });
-                if (resp && resp.status === 'success') {
-                    logToUI(`[MAINTENANCE] Mantenimiento concluido. Registros purgados: ${resp.details.purgedLogs}`, 'success');
-                    alert(`Mantenimiento finalizado con éxito. Registros purgados: ${resp.details.purgedLogs}`);
-                    loadStructuredLogs();
-                } else {
-                    logToUI(`[MAINTENANCE] Error en mantenimiento: ${resp ? resp.message : 'Error'}`, 'error');
-                    alert('Error durante el mantenimiento: ' + (resp ? resp.message : 'Desconocido'));
-                }
-            } catch (err) {
-                logToUI(`[MAINTENANCE] Excepción: ${err.message}`, 'error');
-                alert('Excepción al ejecutar mantenimiento: ' + err.message);
-            } finally {
-                if (icon) icon.className = 'fas fa-broom';
-                btnRunMaintenance.disabled = false;
-            }
-        });
-    }
+loadBackupsList();
 
-    // Carga inicial de respaldos
-    loadBackupsList();
-
-    // -------------------------------------------------------------
-    // Sección 6: Exportación de Archivos ZIP por Año Lectivo (REQ-DOC-010)
-    // -------------------------------------------------------------
-    const btnExportZip = document.getElementById('btn-export-zip');
-    const selectExportYear = document.getElementById('select-export-year');
-    const selectExportPartial = document.getElementById('select-export-partial');
-    const exportResultContainer = document.getElementById('export-zip-result-container');
-    const exportFilenameEl = document.getElementById('export-zip-filename');
-    const exportDetailsEl = document.getElementById('export-zip-details');
-    const linkDownloadZip = document.getElementById('link-download-export-zip');
-
-    if (btnExportZip) {
-        btnExportZip.addEventListener('click', async () => {
-            const anio = selectExportYear ? selectExportYear.value : new Date().getFullYear();
-            const parcial = selectExportPartial ? selectExportPartial.value : '';
-            const icon = document.getElementById('icon-export-zip');
-
-            if (icon) icon.className = 'fas fa-spinner fa-spin';
-            btnExportZip.disabled = true;
-
-            logToUI(`[EXPORT] Generando archivo comprimido ZIP para el año escolar ${anio}...`, 'info');
-
-            try {
-                const resp = await window.exportSchoolYearArchive(anio, { parcial: parcial });
-                if (resp && resp.status === 'success') {
-                    logToUI(`[EXPORT] Paquete ZIP generado con éxito: ${resp.archiveName} (${resp.totalFiles} archivos)`, 'success');
-                    if (exportResultContainer) exportResultContainer.classList.remove('hidden');
-                    if (exportFilenameEl) exportFilenameEl.textContent = resp.archiveName || `Archivos_Escolares_${anio}.zip`;
-                    if (exportDetailsEl) exportDetailsEl.textContent = `${resp.totalFiles} archivos empaquetados desde Google Drive.`;
-                    if (linkDownloadZip) linkDownloadZip.href = resp.downloadUrl || '#';
-                    alert(`Paquete comprimido generado con éxito (${resp.totalFiles} archivos). Haz clic en "Descargar ZIP" para obtenerlo.`);
-                } else {
-                    logToUI(`[EXPORT] Error al generar ZIP: ${resp ? resp.message : 'Error desconocido'}`, 'error');
-                    alert('Error al generar archivo comprimido: ' + (resp ? resp.message : 'Error desconocido'));
-                }
-            } catch (err) {
-                logToUI(`[EXPORT] Excepción en exportación: ${err.message}`, 'error');
-                alert('Excepción durante la exportación: ' + err.message);
-            } finally {
-                if (icon) icon.className = 'fas fa-download';
-                btnExportZip.disabled = false;
-            }
-        });
-    }
-
-
-    // TASK-501: editor de matriz dinámica. La UI solo facilita la operación; el servidor vuelve a autorizar cada llamada.
+// TASK-501: editor de matriz dinámica. La UI solo facilita la operación; el servidor vuelve a autorizar cada llamada.
     const permissionMatrixSection=document.getElementById('permission-matrix-section');
     if(permissionMatrixSection){
         if(['Administrador','Director'].indexOf(userRole)===-1)permissionMatrixSection.classList.add('hidden');
