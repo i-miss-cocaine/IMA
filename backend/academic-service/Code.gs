@@ -598,7 +598,7 @@ const ROLE_PERMISSIONS = {
   ]
 };
 
-const PUBLIC_ACTIONS = ["ping", "createAdmissionRequest", "getPublicAdmissionStatus", "saveAdmissionDraft", "getAdmissionDraft"];
+const PUBLIC_ACTIONS = ["ping", "createAdmissionRequest", "getPublicAdmissionStatus", "saveAdmissionDraft", "getAdmissionDraft", "revokeAdmissionDraft"];
 
 // Capacidades públicas de admisión: el secreto se entrega una sola vez y solo se conserva su hash.
 function generateOpaqueAdmissionAccessToken() {
@@ -2270,6 +2270,7 @@ function doPost(e) {
       case "getAdmissionRequests": result = getAdmissionRequests(payload); break;
       case "saveAdmissionDraft": result = saveAdmissionDraft(payload); break;
       case "getAdmissionDraft": result = getAdmissionDraft(payload); break;
+      case "revokeAdmissionDraft": result = revokeAdmissionDraft(payload); break;
       case "getPublicAdmissionStatus": result = getPublicAdmissionStatus(payload); break;
       case "updateAdmissionStatus": result = updateAdmissionStatus(payload); break;
       case "scheduleAdmissionInterview": result = scheduleAdmissionInterview(payload); break;
@@ -3396,6 +3397,34 @@ function getAdmissionDraft(payload) {
     lock.releaseLock();
   }
 }
+function revokeAdmissionDraft(payload) {
+  const accessToken = String(payload && payload.draftAccessToken || "").trim();
+  if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para revocar el borrador.");
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("ADMISSION_DRAFT_BUSY");
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const existingSheet = ss.getSheetByName("BorradoresAdmision");
+    if (!existingSheet) return { status: "success", revoked: false, found: false };
+    const schema = ensureAdmissionDraftSchema_(ss);
+    const context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
+    if (!context) return { status: "success", revoked: false, found: false };
+    enforceAdmissionDraftRateLimit_(context, schema);
+    const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
+    const updatedRow = context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).getValues()[0];
+    updatedRow[6] = "Revocado";
+    updatedRow[5] = new Date();
+    context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).setValues([updatedRow]);
+    SpreadsheetApp.flush();
+    recordAdmissionDraftAuditSafely_(ss, context, "REVOKE", "REVOKED");
+    return { status: "success", revoked: true, draftReference: context.reference,
+      message: "La credencial fue revocada y el borrador ya no puede recuperarse ni modificarse." };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
 function getPublicAdmissionStatus(payload) {
   const accessToken = String(payload && payload.accessToken || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para consultar el estado de admisión.");
