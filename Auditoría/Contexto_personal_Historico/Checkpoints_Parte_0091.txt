@@ -1,0 +1,30 @@
+# Checkpoint C4-003-P83 — IMA-ITER-20261208-003
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**HEAD de entrada:** 9ecf3ad6d182daf407f25cf6443c60ccb6ff5bb1
+**Commit de contrato:** 070bebeee823781418d7cd2d7260a6641aa2b8f1
+**HEAD antes de checkpoint:** 070bebeee823781418d7cd2d7260a6641aa2b8f1
+**Estado:** código fail-closed verificado; Script Property real no verificable. TASK-690 sigue abierta.
+
+## Evidencia
+- `getPasswordResetSecret_` obtiene `PASSWORD_RESET_HMAC_SECRET` únicamente desde `PropertiesService.getScriptProperties()`; falta o longitud <64 produce `PASSWORD_RESET_SECRET_NOT_CONFIGURED`.
+- No se encontró el fallback `IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE` en `backend/user-service/Code.gs`.
+- `requestPasswordRecovery` comprueba secreto antes de cache, Sheets y correo; si falta, retorna respuesta genérica sin emitir token.
+- `resetPassword` exige secreto antes de decodificar token; si falta, retorna `RESET_TOKEN_INVALID`.
+- Firma HMAC-SHA-256, expiración de una hora, JTI UUID, ledger `PasswordResetTokens`, revocación de tokens previos ISSUED, uso único bajo ScriptLock, y actualización de versión de seguridad verificados estáticamente.
+- `reset-password.html` no contiene la propiedad ni el secreto.
+- No existen `.clasp.json`, `appsscript.json` ni configuración de Script Properties en la rama. No se tiene acceso al proyecto Apps Script desplegado; el valor/aleatoriedad de la propiedad real no puede confirmarse.
+- `tests/contracts/password-recovery-secret.contract.test.js` añadido para fijar el comportamiento fail-closed y el ciclo de vida del token.
+
+## Verificación
+- PASS: inspección estática de helper, solicitud, reset, ledger y frontend.
+- NOT RUN: Node.js/CLI, contrato y GitHub Actions conforme a NDASC 1.12 §2.3.
+- BLOCKED: lectura de Script Properties del despliegue y escenarios reales de secreto ausente/presente, token alterado, expirado, revocado y reutilizado.
+
+## Continuidad
+- TASK-690 no se cierra hasta confirmar Script Property real y probar el ciclo en Apps Script.
+- TASK-691 no es elegible: depende de TASK-685, que permanece en ejecución con beta pendiente.
+- TASK-692 es el siguiente candidato independiente; confirmar contratos y modularización UI antes de modificar dashboards.
+- C4-003 continúa EN EJECUCIÓN.

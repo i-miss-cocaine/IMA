@@ -75,12 +75,17 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - **Commits:** `5baaf317eeee957800c21d80cc48dc42f34a971c`, `9f56b20a8902794df1c5ba02a8a6d4d29110d790`, `7f856c8244d5ba39cea58f3f3d298050400c774c`. TASK-689 permanece abierta hasta beta manual.
 
 ## TASK-690 — Eliminar secreto predecible en recuperación de contraseña
-- **Estado Ciclo 4:** PENDIENTE DE VERIFICACIÓN DE CONDICIÓN · **Prioridad:** P0 · **Fase:** PM-01.
+- **Estado Ciclo 4:** CÓDIGO FAIL-CLOSED VERIFICADO · **SCRIPT PROPERTY DE DESPLIEGUE NO VERIFICABLE** · **Prioridad:** P0 · **Fase:** PM-01.
 - **Origen:** AUD-NG-361; el hallazgo era condicionado a ausencia de Script Property.
 - **Archivos:** backend/user-service/Code.gs, Script Properties, requestPasswordRecovery/resetPassword.
 - **Objetivo:** impedir fabricar tokens con IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE.
 - **Requisitos:** verificar primero configuración real; eliminar fallback hardcodeado si existe; exigir secreto aleatorio externo; fallar cerrado si falta; rotación/revocación de tokens antiguos; uso único/JTI y registro de revocación.
 - **Aceptación:** sin secreto no se emiten/aceptan tokens; no hay secretos en repo/logs/frontend; token falsificado/alterado/reutilizado/expirado se rechaza; token legítimo solo se usa una vez; rotación probada.
+- **Revisión de código en rama:** `getPasswordResetSecret_` lee exclusivamente `PASSWORD_RESET_HMAC_SECRET` de Script Properties y lanza `PASSWORD_RESET_SECRET_NOT_CONFIGURED` si falta o tiene menos de 64 caracteres. No se encontró `IMA-PORTAL-DEVELOPMENT-KEY-UNSECURE` en USER service; no hay fallback de secreto.
+- `requestPasswordRecovery` valida secreto antes de cache/Sheet/Mail y retorna respuesta genérica si falta; `resetPassword` falla con `RESET_TOKEN_INVALID` antes de decodificar token. Código incluye HMAC-SHA-256, expiración 1h, JTI UUID, ledger durable, revocación de tokens ISSUED anteriores, single-use bajo ScriptLock y rotación de versión de seguridad.
+- No existen `.clasp.json`, `appsscript.json` ni valores de Script Properties en el repositorio; no hay acceso al proyecto Apps Script desplegado en esta sesión. Por tanto, no se puede confirmar el valor/entropía real de la propiedad. La condición de ausencia de fallback en código está descartada, pero la condición de despliegue queda BLOCKED; TASK-690 no se cierra.
+- Añadido `tests/contracts/password-recovery-secret.contract.test.js` para preservar el contrato fail-closed, firma, expiración, JTI, revocación, single-use y ausencia de secreto en frontend. NOT RUN.
+- **Commits:** `070bebeee823781418d7cd2d7260a6641aa2b8f1` (contrato estático). **Verificación:** PASS inspección estática de USER service y frontend; NOT RUN Node/CLI/Actions conforme a NDASC 1.12 §2.3; BLOCKED comprobación de Script Properties reales y pruebas de tokens en despliegue.
 
 ## TASK-691 — Consolidar redefiniciones globales en microservicios
 - **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-02.
