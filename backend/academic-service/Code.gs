@@ -22468,7 +22468,8 @@ function executeSelectiveRestoreWithIntegrity(payload) {
     }
     var actorId = actor.userId;
     var actorRole = actor.role;
-    var preBackup = createSystemBackup(input, true);
+    var preBackupPayload = Object.assign({}, input, { backupType: "PRE_RESTORE" });
+    var preBackup = createSystemBackup(preBackupPayload, true);
     if (!preBackup || preBackup.status !== "success" || !preBackup.fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_FAILED", details: preBackup };
     if (String(preBackup.fileId) === fileId) return { status: "error", code: "RESTORE_PRE_BACKUP_ID_COLLISION" };
     var preBackupValidation;
