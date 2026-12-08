@@ -5713,8 +5713,9 @@ function manageAccountState(payload) {
       } else {
         // El estado ya se confirmó: nunca devolver error ambiguo; el evento PREPARED
         // queda correlacionado para reconciliación por processSecurityEventQueue.
-        return {status:"success",userId:targetUserId,oldState:oldState,newState:newState,eventId:prepared.eventId,
-          eventStatus:"RECONCILIATION_REQUIRED",message:"Estado actualizado; la cola reconciliará el evento pendiente."};
+        return {status:"error",code:"ACCOUNT_STATE_RESULT_UNKNOWN",userId:targetUserId,eventId:prepared.eventId,
+          correlationId:prepared.eventId,eventStatus:"RECONCILIATION_REQUIRED",
+          message:"No se pudo confirmar el resultado final del cambio. La cola reconciliará el evento correlacionado."};
       }
       throw error;
     }
