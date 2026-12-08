@@ -5406,6 +5406,163 @@ function _revokeUserSessionRecord_(payload, actorRole) {
   }
 }
 
+// Cola durable de eventos de seguridad: los registros PREPARED se reconcilian
+// contra el estado autoritativo antes de procesarse.
+const SECURITY_EVENT_QUEUE_HEADERS_ = ["EventId","EventType","TargetUserId","TargetRole","SessionId","AccountState","Details","Status","Attempts","CreatedAt","UpdatedAt","Error"];
+
+function ensureSecurityEventQueueSheet_(ss) {
+  var sheet = ss.getSheetByName("ColaEventosSeguridad");
+  if (!sheet) {
+    sheet = ss.insertSheet("ColaEventosSeguridad");
+    sheet.getRange(1, 1, 1, SECURITY_EVENT_QUEUE_HEADERS_.length).setValues([SECURITY_EVENT_QUEUE_HEADERS_]);
+    SpreadsheetApp.flush();
+    return sheet;
+  }
+  var lastColumn = Number(sheet.getLastColumn()) || 0;
+  if (lastColumn === 0 && Number(sheet.getLastRow()) === 0) {
+    sheet.getRange(1, 1, 1, SECURITY_EVENT_QUEUE_HEADERS_.length).setValues([SECURITY_EVENT_QUEUE_HEADERS_]);
+    SpreadsheetApp.flush();
+    return sheet;
+  }
+  if (lastColumn !== SECURITY_EVENT_QUEUE_HEADERS_.length) throw new Error("SECURITY_EVENT_QUEUE_SCHEMA_INVALID");
+  var headers = sheet.getRange(1, 1, 1, SECURITY_EVENT_QUEUE_HEADERS_.length).getValues()[0];
+  for (var i = 0; i < SECURITY_EVENT_QUEUE_HEADERS_.length; i++) {
+    if (String(headers[i] || "") !== SECURITY_EVENT_QUEUE_HEADERS_[i]) throw new Error("SECURITY_EVENT_QUEUE_SCHEMA_INVALID");
+  }
+  return sheet;
+}
+
+function prepareSecurityEventLocked_(ss, payload) {
+  var eventType = String(payload && payload.eventType || "").trim().toUpperCase();
+  var allowed = ["ACCOUNT_STATE_CHANGED","SESSION_REVOKED","ROLE_ASSIGNMENT_CHANGED","PERMISSIONS_CHANGED","SECURITY_CACHE_PURGE"];
+  if (allowed.indexOf(eventType) === -1) throw new Error("SECURITY_EVENT_TYPE_INVALID");
+  var eventId = "SEC-" + Utilities.getUuid();
+  var now = new Date().toISOString();
+  var sheet = ensureSecurityEventQueueSheet_(ss);
+  sheet.appendRow([eventId,eventType,String(payload.targetUserId || ""),String(payload.targetRole || ""),
+    String(payload.sessionId || ""),String(payload.accountState || ""),String(payload.details || "").slice(0,1200),
+    "PREPARED",0,now,now,""]);
+  SpreadsheetApp.flush();
+  return {eventId:eventId,sheet:sheet,row:sheet.getLastRow()};
+}
+
+function activateSecurityEventLocked_(prepared) {
+  if (!prepared || !prepared.sheet || !prepared.row) throw new Error("SECURITY_EVENT_PREPARATION_REQUIRED");
+  prepared.sheet.getRange(prepared.row, 8, 1, 4).setValues([["PENDING",0,new Date().toISOString(), ""]]);
+  SpreadsheetApp.flush();
+  return {status:"success",eventId:prepared.eventId,state:"PENDING"};
+}
+
+function cancelSecurityEventLocked_(prepared, reason) {
+  if (!prepared || !prepared.sheet || !prepared.row) return;
+  prepared.sheet.getRange(prepared.row, 8, 1, 5).setValues([["CANCELLED",0,new Date().toISOString(),String(reason || "").slice(0,500)]]);
+  SpreadsheetApp.flush();
+}
+
+function purgeSecurityCachesLocal_(payload) {
+  var eventType = String(payload && payload.eventType || "GENERIC_PURGE").toUpperCase();
+  var targetUserId = String(payload && payload.targetUserId || "").trim();
+  var targetRole = String(payload && payload.targetRole || "").trim();
+  var sessionId = String(payload && payload.sessionId || "").trim();
+  var cache = CacheService.getScriptCache();
+  if (targetUserId) {
+    cache.remove("user_role_" + targetUserId);
+    cache.remove("acct_state_" + targetUserId);
+    cache.remove("delegations_" + targetUserId);
+  }
+  if (targetRole) {
+    cache.remove("perm_matrix_" + targetRole);
+    cache.remove("dynamic_perms_" + targetRole);
+  }
+  if (sessionId) cache.remove("revoked_session_" + sessionId);
+  if ((eventType === "SESSION_REVOKED" || eventType === "ACCOUNT_STATE_CHANGED") && targetUserId) {
+    if (payload.accountState && String(payload.accountState) !== "Activa") cache.put("revoked_user_" + targetUserId,"REVOKED",86400);
+    else if (payload.accountState === "Activa") cache.remove("revoked_user_" + targetUserId);
+  }
+  return {status:"success",service:"USER",eventType:eventType,targetUserId:targetUserId || null,targetRole:targetRole || null};
+}
+
+function dispatchSecurityEvent(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "dispatchSecurityEvent");
+  if (!auth.authorized) return {status:"error",code:auth.code};
+  var request = auth.request || {};
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true};
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var prepared = prepareSecurityEventLocked_(ss, request);
+    return activateSecurityEventLocked_(prepared);
+  } finally { lock.releaseLock(); }
+}
+
+function processSecurityEventQueue(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "processSecurityEventQueue");
+  if (!auth.authorized) return {status:"error",code:auth.code};
+  var role = String(auth.role || "");
+  if (["Administrador","Desarrollador","Dirección"].indexOf(role) === -1) return {status:"error",code:"SECURITY_ADMIN_ROLE_REQUIRED"};
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true};
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ensureSecurityEventQueueSheet_(ss);
+    var lastRow = Number(sheet.getLastRow()) || 0;
+    if (lastRow < 2) return {status:"success",processed:0,reconciled:0,failed:0};
+    var rows = sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues();
+    var userSheet = getSheetOrThrow(ss,"Usuarios"), userRows = userSheet.getDataRange().getValues();
+    var userStates = Object.create(null);
+    for (var u=1;u<userRows.length;u++) {
+      var uid=String(userRows[u][0] || "").trim();
+      if (uid) userStates[uid] = String(userRows[u][10] || "Activa").trim();
+    }
+    var processed=0,reconciled=0,failed=0,limit=Math.min(rows.length,50);
+    for (var i=0;i<limit;i++) {
+      var row=rows[i], state=String(row[7] || "").toUpperCase(), userId=String(row[2] || "").trim();
+      if (state === "PREPARED") {
+        if (row[1] === "ACCOUNT_STATE_CHANGED" && userId && userStates[userId] === String(row[5] || "")) {
+          state="PENDING"; sheet.getRange(i+2,8).setValue("PENDING"); sheet.getRange(i+2,11).setValue(new Date().toISOString()); reconciled++;
+        } else {
+          sheet.getRange(i+2,8,1,5).setValues([["CANCELLED",Number(row[8]||0),new Date().toISOString(),"PREPARED_EVENT_NOT_CONFIRMED"]]); continue;
+        }
+      }
+      if (state !== "PENDING") continue;
+      try {
+        purgeSecurityCachesLocal_({eventType:row[1],targetUserId:row[2],targetRole:row[3],sessionId:row[4],accountState:row[5]});
+        sheet.getRange(i+2,8,1,5).setValues([["PROCESSED",Number(row[8]||0)+1,new Date().toISOString(),""]]);
+        processed++;
+      } catch (error) {
+        sheet.getRange(i+2,8,1,5).setValues([["FAILED",Number(row[8]||0)+1,new Date().toISOString(),String(error.message||error).slice(0,500)]]);
+        failed++;
+      }
+    }
+    SpreadsheetApp.flush();
+    return {status:"success",processed:processed,reconciled:reconciled,failed:failed,remaining:Math.max(0,rows.length-limit)};
+  } finally { lock.releaseLock(); }
+}
+
+function getSecurityEventsQueue(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "getSecurityEventsQueue");
+  if (!auth.authorized) return {status:"error",code:auth.code,events:[]};
+  if (["Administrador","Desarrollador","Dirección"].indexOf(String(auth.role||"")) === -1) return {status:"error",code:"SECURITY_ADMIN_ROLE_REQUIRED",events:[]};
+  var scope = getInstitutionalDepartmentScope_(auth.request,auth.role);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED",events:[]};
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ensureSecurityEventQueueSheet_(ss),lastRow=Number(sheet.getLastRow())||0;
+  if(lastRow<2)return {status:"success",total:0,events:[]};
+  var rows=sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues();
+  var limit=Math.max(1,Math.min(200,parseInt(auth.request.limit,10)||100));
+  var events=rows.slice(-limit).reverse().map(function(r){return {eventId:r[0],eventType:r[1],targetUserId:r[2],targetRole:r[3],sessionId:r[4],accountState:r[5],status:r[7],attempts:Number(r[8]||0),createdAt:r[9],updatedAt:r[10],error:r[11]||""};});
+  return {status:"success",total:rows.length,events:events};
+}
+
+function purgeSecurityCaches(payload) {
+  var auth = getVerifiedUserActionContext_(payload, "purgeSecurityCaches");
+  if (!auth.authorized) return {status:"error",code:auth.code};
+  try {
+    return purgeSecurityCachesLocal_(auth.request || {});
+  } catch (error) {
+    return {status:"error",code:"SECURITY_CACHE_PURGE_FAILED",message:String(error.message||error)};
+  }
+}
+
+
 // [TAREA-F4-P2-04] [TAREA-F4-P2-02] [Fase 4: Ciclo de Vida de Cuentas y Concurrencia] - Máquina de estados y candado atómico LockService para cambios de cuenta
 const ALLOWED_ACCOUNT_STATE_TRANSITIONS = {
   "Pendiente": ["InvitacionEnviada", "Activa", "Desactivada"],
@@ -5423,62 +5580,75 @@ function manageAccountState(payload) {
   const actorId = auth.userId, actorRole = auth.role;
   const { userId, newState, motivo } = payload || {};
   if (!userId || !newState) throw new Error("userId y newState son requeridos.");
-
+  const targetUserId = String(userId).trim();
   const validStates = ["Pendiente", "InvitacionEnviada", "Activa", "Suspendida", "Bloqueada", "Desactivada"];
-  if (validStates.indexOf(newState) === -1) throw new Error(`Estado inválido. Debe ser uno de: ${validStates.join(", ")}`);
-
+  if (validStates.indexOf(newState) === -1) throw new Error("Estado inválido. Debe ser uno de: " + validStates.join(", "));
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
-    const authAfter = getVerifiedUserActionContext_(payload, "manageAccountState");
-    if (!authAfter.authorized || authAfter.userId !== actorId || authAfter.role !== actorRole) throw new Error("SESSION_CHANGED");
-    payload = authAfter.request;
-
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = getSheetOrThrow(ss, "Usuarios");
     const data = sheet.getDataRange().getValues();
-
     const matchingIndexes = [];
     for (let rowIndex = 1; rowIndex < data.length; rowIndex++) {
-      if (String(data[rowIndex][0] || "").trim() === String(userId).trim()) matchingIndexes.push(rowIndex);
+      if (String(data[rowIndex][0] || "").trim() === targetUserId) matchingIndexes.push(rowIndex);
     }
     if (!matchingIndexes.length) throw new Error("Cuenta de usuario no encontrada.");
     if (matchingIndexes.length !== 1) throw new Error("USER_ID_AMBIGUOUS");
     const scope = _getUserContextScope_(payload);
     if (!scope || scope.status !== "success") throw new Error("DEPARTMENT_SCOPE_NOT_ASSIGNED");
     const directory = getDepartmentScopedUserIds_(payload, ss, scope);
-    if (!directory.authorized || directory.userIds[String(userId).trim()] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
-    const idx = matchingIndexes[0];
-
-    const oldState = String(data[idx][10] || "Activa").trim();
-
+    if (!directory.authorized || directory.userIds[targetUserId] !== true) throw new Error("RESOURCE_SCOPE_DENIED");
+    const idx = matchingIndexes[0], oldState = String(data[idx][10] || "Activa").trim();
     if (oldState !== newState) {
       const allowedTargets = ALLOWED_ACCOUNT_STATE_TRANSITIONS[oldState] || ["Activa", "Suspendida", "Bloqueada", "Desactivada"];
-      if (allowedTargets.indexOf(newState) === -1) {
-        throw new Error(`Transición de estado no permitida de '${oldState}' a '${newState}'. Transiciones válidas: ${allowedTargets.join(", ")}`);
-      }
+      if (allowedTargets.indexOf(newState) === -1) throw new Error("Transición de estado no permitida de '" + oldState + "' a '" + newState + "'.");
     }
+    if (oldState === newState) return {status:"success",userId:targetUserId,oldState:oldState,newState:newState,idempotent:true,message:"La cuenta ya tenía el estado solicitado."};
 
-    if (oldState !== newState) advanceSaceUserSourceRevisionLocked_();
-    sheet.getRange(idx + 1, 11).setValue(newState);
-    if (oldState !== newState && incrementSecurityVersionLocked_("USER_ROLE:" + String(userId).trim(), actorId) === false) {
-      try { sheet.getRange(idx + 1, 11).setValue(oldState); } catch (compensationError) { throw new Error("ACCOUNT_STATE_COMPENSATION_REQUIRED"); }
-      throw new Error("ROLE_VERSION_INVALIDATION_FAILED");
-    }
-    invalidateUserRoleCache(userId);
-
-    recordEntityChangeLog("Usuario", userId, { estadoCuenta: oldState }, { estadoCuenta: newState }, "ACCOUNT_STATE_CHANGED", actorId);
-
-    dispatchSecurityEvent({
-      eventType: "ACCOUNT_STATE_CHANGED",
-      targetUserId: userId,
-      accountState: newState,
-      details: `Transición de estado de cuenta: ${oldState} -> ${newState}. Motivo: ${motivo || 'N/A'}`
+    // Persistir primero el outbox PREPARED: un fallo aquí impide modificar la cuenta.
+    const prepared = prepareSecurityEventLocked_(ss, {
+      eventType:"ACCOUNT_STATE_CHANGED",targetUserId:targetUserId,accountState:newState,
+      details:"Transición de estado de cuenta: " + oldState + " -> " + newState + ". Motivo: " + (motivo || "N/A")
     });
-
-    logStructuredEvent("USER", "manageAccountState", "WARN", "ACCOUNT_STATE_CHANGED", `Estado de cuenta ${userId} cambiado de ${oldState} a ${newState}. Motivo: ${motivo || 'N/A'}`, { userId, oldState, newState, motivo }, actorRole);
-
-    return { status: "success", userId: userId, oldState: oldState, newState: newState, message: `Estado de la cuenta actualizado exitosamente de '${oldState}' a '${newState}'.` };
+    let accountWriteApplied = false;
+    try {
+      advanceSaceUserSourceRevisionLocked_();
+      sheet.getRange(idx + 1, 11).setValue(newState);
+      SpreadsheetApp.flush();
+      accountWriteApplied = true;
+      if (incrementSecurityVersionLocked_("USER_ROLE:" + targetUserId, actorId) === false) {
+        sheet.getRange(idx + 1, 11).setValue(oldState);
+        SpreadsheetApp.flush();
+        accountWriteApplied = false;
+        cancelSecurityEventLocked_(prepared,"ROLE_VERSION_INVALIDATION_FAILED");
+        throw new Error("ROLE_VERSION_INVALIDATION_FAILED");
+      }
+      invalidateUserRoleCache(targetUserId);
+      let eventStatus = "PENDING";
+      try { activateSecurityEventLocked_(prepared); }
+      catch (eventError) { eventStatus = "RECONCILIATION_REQUIRED"; }
+      try {
+        recordEntityChangeLog("Usuario", targetUserId, {estadoCuenta:oldState}, {estadoCuenta:newState}, "ACCOUNT_STATE_CHANGED", actorId);
+      } catch (auditError) {
+        try { logStructuredEvent("USER","manageAccountState","ERROR","ACCOUNT_STATE_AUDIT_LOG_FAILED","El cambio de estado quedó persistido; falló el registro secundario.",{userId:targetUserId,eventId:prepared.eventId,error:String(auditError.message||auditError).slice(0,300)},actorRole); } catch (_) {}
+      }
+      try {
+        logStructuredEvent("USER","manageAccountState","WARN","ACCOUNT_STATE_CHANGED","Estado de cuenta actualizado.",{userId:targetUserId,oldState:oldState,newState:newState,motivo:motivo||"",eventId:prepared.eventId},actorRole);
+      } catch (_) {}
+      return {status:"success",userId:targetUserId,oldState:oldState,newState:newState,eventId:prepared.eventId,eventStatus:eventStatus,
+        message:eventStatus==="PENDING"?"Estado de cuenta actualizado; evento de seguridad en cola.":"Estado actualizado; evento durable pendiente de reconciliación."};
+    } catch (error) {
+      if (!accountWriteApplied) {
+        try { cancelSecurityEventLocked_(prepared,String(error.message||error)); } catch (_) {}
+      } else {
+        // El estado ya se confirmó: nunca devolver error ambiguo; el evento PREPARED
+        // queda correlacionado para reconciliación por processSecurityEventQueue.
+        return {status:"success",userId:targetUserId,oldState:oldState,newState:newState,eventId:prepared.eventId,
+          eventStatus:"RECONCILIATION_REQUIRED",message:"Estado actualizado; la cola reconciliará el evento pendiente."};
+      }
+      throw error;
+    }
   } finally {
     lock.releaseLock();
   }
