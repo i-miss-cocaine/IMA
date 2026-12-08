@@ -5443,19 +5443,19 @@ function prepareSecurityEventLocked_(ss, payload) {
     String(payload.sessionId || ""),String(payload.accountState || ""),String(payload.details || "").slice(0,1200),
     "PREPARED",0,now,now,""]);
   SpreadsheetApp.flush();
-  return {eventId:eventId,sheet:sheet,row:sheet.getLastRow()};
+  return {eventId:eventId,sheet:sheet,row:sheet.getLastRow(),createdAt:now};
 }
 
 function activateSecurityEventLocked_(prepared) {
   if (!prepared || !prepared.sheet || !prepared.row) throw new Error("SECURITY_EVENT_PREPARATION_REQUIRED");
-  prepared.sheet.getRange(prepared.row, 8, 1, 4).setValues([["PENDING",0,new Date().toISOString(), ""]]);
+  prepared.sheet.getRange(prepared.row, 8, 1, 5).setValues([["PENDING",0,prepared.createdAt || "",new Date().toISOString(),""]]);
   SpreadsheetApp.flush();
   return {status:"success",eventId:prepared.eventId,state:"PENDING"};
 }
 
 function cancelSecurityEventLocked_(prepared, reason) {
   if (!prepared || !prepared.sheet || !prepared.row) return;
-  prepared.sheet.getRange(prepared.row, 8, 1, 5).setValues([["CANCELLED",0,new Date().toISOString(),String(reason || "").slice(0,500)]]);
+  prepared.sheet.getRange(prepared.row, 8, 1, 5).setValues([["CANCELLED",0,prepared.createdAt || "",new Date().toISOString(),String(reason || "").slice(0,500)]]);
   SpreadsheetApp.flush();
 }
 
