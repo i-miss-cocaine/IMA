@@ -436,54 +436,16 @@
             </div>
         </div>
 
-        <!-- Section 6: Exportación de Archivos y Paquetes Comprimidos (ZIP) por Año Lectivo (REQ-DOC-010) -->
-        <section class="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-6 backdrop-blur shadow-2xl space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-700/70 pb-4">
-                <div>
-                    <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
-                        <i class="fas fa-file-archive text-amber-400"></i> Exportación Documental y Paquetes ZIP por Año Lectivo
-                    </h3>
-                    <p class="text-xs text-slate-400">Compilación y empaquetado comprimido de adjuntos y tareas respetando la jerarquía institucional de almacenamiento en Drive.</p>
-                </div>
-                <div class="flex items-center gap-3 flex-wrap">
-                    <label for="select-export-year" class="text-xs text-slate-300 font-semibold">Año:</label>
-                    <select id="select-export-year" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
-                        <option value="2026">2026</option>
-                        <option value="2025">2025</option>
-                        <option value="2024">2024</option>
-                    </select>
-
-                    <label for="select-export-partial" class="text-xs text-slate-300 font-semibold">Filtro:</label>
-                    <select id="select-export-partial" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500">
-                        <option value="">Todo el año</option>
-                        <option value="I parcial">I Parcial</option>
-                        <option value="II parcial">II Parcial</option>
-                        <option value="III parcial">III Parcial</option>
-                        <option value="IV parcial">IV Parcial</option>
-                    </select>
-
-                    <button id="btn-export-zip" class="px-4 py-2 rounded-xl bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 text-xs font-semibold border border-amber-500/50 flex items-center gap-2 transition">
-                        <i class="fas fa-download" id="icon-export-zip"></i> Generar Archivo ZIP
-                    </button>
-                </div>
-            </div>
-
-            <div id="export-zip-result-container" class="hidden p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg">
-                        <i class="fas fa-file-zipper"></i>
-                    </div>
-                    <div>
-                        <h4 id="export-zip-filename" class="text-xs font-bold text-amber-200">Archivos_Escolares_2026.zip</h4>
-                        <p id="export-zip-details" class="text-[11px] text-slate-400">0 archivos compilados</p>
-                    </div>
-                </div>
-                <a id="link-download-export-zip" href="#" target="_blank" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-2 transition">
-                    <i class="fas fa-arrow-down"></i> Descargar ZIP
-                </a>
-            </div>
+        <!-- Exportación ZIP deshabilitada hasta disponer de un handler propietario validado. -->
+        <section id="school-year-archive-unavailable" class="bg-slate-800/60 border border-amber-500/30 rounded-3xl p-6 space-y-2">
+            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+                <i class="fas fa-file-archive text-amber-400"></i> Exportación ZIP por año lectivo
+            </h3>
+            <p class="text-xs text-slate-400">
+                Esta operación está deshabilitada: no existe un handler propietario activo con contrato de exportación y verificación.
+                No se generará un enlace de descarga simulado. El respaldo integral del libro institucional está disponible en la sección anterior.
+            </p>
         </section>
-
 
         <!-- TASK-501: matriz de permisos por servicio, acción y ámbito -->
         <section id="permission-matrix-section" class="bg-slate-800/80 border border-indigo-500/30 rounded-3xl p-6 shadow-2xl space-y-5">
