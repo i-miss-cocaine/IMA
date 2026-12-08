@@ -3194,39 +3194,85 @@ function saveAdmissionDraft(payload) {
   const serializedDraft = typeof draftDataJSON === "string" ? draftDataJSON : JSON.stringify(draftDataJSON);
   if (!serializedDraft || serializedDraft.length > 100000) throw new Error("El borrador está vacío o supera el tamaño permitido.");
   try { JSON.parse(serializedDraft); } catch (_) { throw new Error("draftDataJSON debe contener JSON válido."); }
-  const suppliedToken = String(payload && payload.draftAccessToken || "").trim();
-  if (suppliedToken && !isValidOpaqueAdmissionAccessToken(suppliedToken)) throw new Error("La credencial del borrador no es válida.");
-  const accessToken = suppliedToken || generateOpaqueAdmissionAccessToken();
-  const accessTokenHash = hashOpaqueAdmissionAccessToken(accessToken);
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BorradoresAdmision");
-  const tokenColumn = ensureAdmissionTokenColumn(sheet, "AccessTokenHash");
-  const data = sheet.getDataRange().getValues();
-  let rowIndex = -1;
-  if (suppliedToken) {
-    rowIndex = data.findIndex((row, index) => index > 0 && String(row[tokenColumn - 1] || "") === accessTokenHash && String(row[6] || "").trim() === "Borrador");
-    if (rowIndex === -1) throw new Error("Borrador no encontrado o credencial revocada.");
-  }
-  const now = new Date();
-  let draftId;
-  if (rowIndex !== -1) {
-    draftId = data[rowIndex][0];
-    sheet.getRange(rowIndex + 1, 4).setValue(serializedDraft);
-    sheet.getRange(rowIndex + 1, 6).setValue(now);
-    sheet.getRange(rowIndex + 1, 7).setValue("Borrador");
-    if (emailResponsable) sheet.getRange(rowIndex + 1, 3).setValue(emailResponsable);
-  } else {
-    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-" });
-    draftId = (idGen && idGen.generatedId) ? idGen.generatedId : ("DFT-" + Utilities.getUuid());
-    const newRow = [draftId, "", emailResponsable, serializedDraft, now, now, "Borrador"];
-    while (newRow.length < tokenColumn - 1) newRow.push("");
-    newRow[tokenColumn - 1] = accessTokenHash;
-    sheet.appendRow(newRow);
-  }
-  return { status: "success", borradorId: draftId, draftAccessToken: accessToken, fechaActualizacion: now.toISOString(),
-    message: "Borrador de admisión guardado. Conserve su credencial privada para recuperarlo." };
-}
+  const accessToken = String(payload && payload.draftAccessToken || "").trim();
+  if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para guardar el borrador.");
+  const revision = Number(payload && payload.draftRevision);
+  if (!Number.isSafeInteger(revision) || revision < 1 || revision > 1000000) throw new Error("ADMISSION_DRAFT_REVISION_INVALID");
 
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("ADMISSION_DRAFT_BUSY");
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const schema = ensureAdmissionDraftSchema_(ss);
+    const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
+    enforceAdmissionDraftRateLimit_(tokenHash);
+    const dataHash = hashAdmissionDraftData_(serializedDraft);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + ADMISSION_DRAFT_TTL_MS_);
+    let context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
+
+    if (context) {
+      if (revision < context.revision) {
+        const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "STALE_IGNORED");
+        return { status: "stale", draftReference: context.reference, draftRevision: context.revision,
+          draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };
+      }
+      if (revision === context.revision) {
+        if (dataHash !== context.dataHash) throw new Error("ADMISSION_DRAFT_REVISION_CONFLICT");
+        const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "IDEMPOTENT_RETRY");
+        return { status: "success", draftReference: context.reference, draftRevision: context.revision,
+          draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };
+      }
+      context.sheet.getRange(context.rowIndex, 4).setValue(serializedDraft);
+      context.sheet.getRange(context.rowIndex, 6).setValue(now);
+      context.sheet.getRange(context.rowIndex, schema.columns.AccessTokenExpiresAt).setValue(expiresAt);
+      context.sheet.getRange(context.rowIndex, schema.columns.DraftRevision).setValue(revision);
+      context.sheet.getRange(context.rowIndex, schema.columns.DraftDataHash).setValue(dataHash);
+      if (emailResponsable) context.sheet.getRange(context.rowIndex, 3).setValue(emailResponsable);
+      SpreadsheetApp.flush();
+      context.revision = revision;
+      context.dataHash = dataHash;
+      context.expiresAt = expiresAt;
+      context.row = context.sheet.getRange(context.rowIndex, 1, 1, context.sheet.getLastColumn()).getValues()[0];
+      const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "UPDATE", "SUCCESS");
+      return { status: "success", draftReference: context.reference, draftRevision: revision,
+        draftExpiresAt: expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus,
+        message: "Borrador actualizado. Conserve su credencial privada para recuperarlo." };
+    }
+
+    const idGen = generateInstitutionalId({ entityType: "BorradorAdmision", prefix: "DFT-" });
+    const draftId = String(idGen && idGen.generatedId || ("DFT-" + Utilities.getUuid())).trim();
+    const reference = generateAdmissionDraftReference_();
+    const row = Array(Number(schema.sheet.getLastColumn()) || schema.columns.DraftDataHash).fill("");
+    row[0] = draftId;
+    row[1] = "";
+    row[2] = emailResponsable;
+    row[3] = serializedDraft;
+    row[4] = now;
+    row[5] = now;
+    row[6] = "Borrador";
+    row[schema.columns.AccessTokenHash - 1] = tokenHash;
+    row[schema.columns.AccessTokenExpiresAt - 1] = expiresAt;
+    row[schema.columns.PublicDraftReference - 1] = reference;
+    row[schema.columns.DraftRevision - 1] = revision;
+    row[schema.columns.DraftDataHash - 1] = dataHash;
+    schema.sheet.appendRow(row);
+    SpreadsheetApp.flush();
+
+    const matches = schema.sheet.getDataRange().getValues().filter((item, index) =>
+      index > 0 && String(item[schema.columns.AccessTokenHash - 1] || "").trim() === tokenHash);
+    if (matches.length !== 1 || String(matches[0][6] || "").trim() !== "Borrador") {
+      throw new Error(matches.length > 1 ? "ADMISSION_DRAFT_CAPABILITY_AMBIGUOUS" : "ADMISSION_DRAFT_PERSISTENCE_UNCONFIRMED");
+    }
+    const contextForAudit = { reference, tokenHash, revision };
+    const auditStatus = recordAdmissionDraftAuditSafely_(ss, contextForAudit, "CREATE", "SUCCESS");
+    return { status: "success", draftReference: reference, draftRevision: revision,
+      draftExpiresAt: expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus,
+      message: "Borrador guardado. Guarde su credencial privada para recuperarlo." };
+  } finally {
+    lock.releaseLock();
+  }
+}
 function getExistingAdmissionTokenColumn_(sheet, headerName) {
   try {
     if (!sheet || typeof sheet.getLastColumn !== "function") return 0;
@@ -3243,22 +3289,36 @@ function getExistingAdmissionTokenColumn_(sheet, headerName) {
 function getAdmissionDraft(payload) {
   const accessToken = String(payload && payload.draftAccessToken || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para recuperar el borrador.");
-  const accessTokenHash = hashOpaqueAdmissionAccessToken(accessToken);
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ss.getSheetByName("BorradoresAdmision");
-  const tokenColumn = getExistingAdmissionTokenColumn_(sheet, "AccessTokenHash");
-  if (!sheet || !tokenColumn) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
-  const data = sheet.getDataRange().getValues().slice(1);
-  const tokenMatches = data.filter(row => String(row[tokenColumn - 1] || "") === accessTokenHash);
-  const found = tokenMatches.length === 1 && String(tokenMatches[0][6] || "").trim() === "Borrador" ? tokenMatches[0] : null;
-  if (!found) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
-  let draftObj;
-  try { draftObj = JSON.parse(found[3]); } catch (_) { throw new Error("El borrador almacenado no contiene JSON válido."); }
-  return { status: "success", found: true, borradorId: found[0], fechaActualizacion: found[5] ? new Date(found[5]).toISOString() : "", draftData: draftObj };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error("ADMISSION_DRAFT_BUSY");
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const existingSheet = ss.getSheetByName("BorradoresAdmision");
+    if (!existingSheet) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
+    const schema = ensureAdmissionDraftSchema_(ss);
+    const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
+    enforceAdmissionDraftRateLimit_(tokenHash);
+    let context = null;
+    try {
+      context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
+    } catch (error) {
+      if (["ADMISSION_DRAFT_EXPIRED", "ADMISSION_DRAFT_NOT_ACTIVE"].indexOf(String(error && error.message || error)) !== -1) {
+        return { status: "success", found: false, message: "La credencial del borrador expiró o ya fue consumida." };
+      }
+      throw error;
+    }
+    if (!context) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
+    let draftData;
+    try { draftData = JSON.parse(context.row[3]); } catch (_) { throw new Error("El borrador almacenado no contiene JSON válido."); }
+    const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "READ", "SUCCESS");
+    return { status: "success", found: true, draftReference: context.reference,
+      draftRevision: context.revision, draftExpiresAt: context.expiresAt.toISOString(),
+      fechaActualizacion: context.row[5] ? new Date(context.row[5]).toISOString() : "",
+      draftData, auditStatus };
+  } finally {
+    lock.releaseLock();
+  }
 }
-
-// [TAREA-F5-004] El estado público solo se consulta con una capacidad aleatoria de alta entropía.
-// DNI, correo y el identificador secuencial de la solicitud no son credenciales de acceso.
 function getPublicAdmissionStatus(payload) {
   const accessToken = String(payload && payload.accessToken || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("Se requiere una credencial privada válida para consultar el estado de admisión.");
