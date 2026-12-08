@@ -21,6 +21,7 @@
     var sessionXP = 0;
     var levelAvailabilityRequestVersion = 0;
     var bankAvailabilityState = {};
+    var isQuizLoading = false;
 
     // NUEVAS MÉTRICAS PSICOMÉTRICAS - ÍNDICE DE AUTENTICIDAD (IAK) v7.6
     var sessionResponseTimes = [];
@@ -586,10 +587,23 @@
     }
 
     function startQuiz() {
+        if (isQuizLoading) return;
+        isQuizLoading = true;
+        allPresentationQuestions = [];
+        var requestSubject = selectedAsignatura;
+        var requestGrade = selectedGrado;
+        var requestLevel = selectedDifficulty;
         document.getElementById('levels-screen').classList.add('hidden');
         document.getElementById('quiz-screen').classList.remove('hidden');
 
-        loadQuestions().then(function() {
+        loadQuestions(requestSubject, requestGrade, requestLevel).then(function(loadedQuestions) {
+            isQuizLoading = false;
+            if (requestSubject !== selectedAsignatura || requestGrade !== selectedGrado || requestLevel !== selectedDifficulty) {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('levels-screen').classList.remove('hidden');
+                return;
+            }
+            allPresentationQuestions = Array.isArray(loadedQuestions) ? loadedQuestions : [];
             if (allPresentationQuestions.length === 0) {
                 document.getElementById('quiz-screen').classList.add('hidden');
                 document.getElementById('levels-screen').classList.remove('hidden');
@@ -722,41 +736,45 @@
         return 0;
     }
 
-    function loadQuestions() {
-        allPresentationQuestions = [];
-        console.log("[QuizPro] Enrutamiento Local para: " + selectedAsignatura + " (" + selectedDifficulty + ")");
+    function loadQuestions(subjectName, gradeLabel, levelName) {
+        var targetSubject = subjectName || selectedAsignatura;
+        var targetGrade = gradeLabel || selectedGrado;
+        var targetLevel = levelName || selectedDifficulty;
+        console.log("[QuizPro] Enrutamiento Local para: " + targetSubject + " (" + targetLevel + ")");
 
-        var path = getQuestionBankPath(selectedAsignatura, selectedGrado, selectedDifficulty);
+        var path = getQuestionBankPath(targetSubject, targetGrade, targetLevel);
         if (!path) {
             console.error("[QuizPro] Grado, asignatura o nivel sin ruta de banco válida.");
-            return Promise.resolve();
+            return Promise.resolve([]);
         }
         console.log("[QuizPro] Intentando cargar desde: " + path);
 
         return fetch(path, { cache: "no-store" }).then(function(localRes) {
             if (!localRes.ok) {
                 console.error("[QuizPro] Banco no disponible: " + path + " (" + localRes.status + ")");
-                return null;
+                return [];
             }
             return localRes.json();
         }).then(function(localData) {
             if (!Array.isArray(localData) || localData.length === 0) {
                 console.warn("[QuizPro] El banco está vacío o no tiene el esquema esperado: " + path);
-                return;
+                return [];
             }
             var validQuestions = localData.filter(function(question) {
-                var valid = isQuestionBankRecordValid(question, selectedAsignatura, selectedGrado, selectedDifficulty);
+                var valid = isQuestionBankRecordValid(question, targetSubject, targetGrade, targetLevel);
                 if (!valid) console.warn("[QuizPro] Reactivo excluido por ID, grado, asignatura, nivel o esquema:", question && (question.id || question.PreguntaID));
                 return valid;
             });
             if (validQuestions.length > 0) {
-                allPresentationQuestions = transformBankQuestions(validQuestions);
-                console.log("[QuizPro] Reactivos válidos cargados: " + allPresentationQuestions.length + " de " + localData.length);
-            } else {
-                console.warn("[QuizPro] No hay reactivos válidos en el banco: " + path);
+                var transformed = transformBankQuestions(validQuestions);
+                console.log("[QuizPro] Reactivos válidos cargados: " + transformed.length + " de " + localData.length);
+                return transformed;
             }
+            console.warn("[QuizPro] No hay reactivos válidos en el banco: " + path);
+            return [];
         }).catch(function(error) {
             console.error("[QuizPro] Fallo al cargar el banco local:", error);
+            return [];
         });
     }
 

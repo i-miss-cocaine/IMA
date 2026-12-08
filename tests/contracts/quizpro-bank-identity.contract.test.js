@@ -86,6 +86,7 @@ test('QuizPro no longer invents persisted IDs and returns to levels instead of r
   const startEnd = quiz.indexOf('function calculateXP', startStart);
   assert.doesNotMatch(quiz.slice(startStart, startEnd), /location\.reload/);
   assert.match(quiz, /isQuestionBankRecordValid/);
+  assert.match(quiz, /if \(isQuizLoading\) return/);
   assert.match(config, /La respuesta correcta no coincide con ninguna opción/);
 });
 

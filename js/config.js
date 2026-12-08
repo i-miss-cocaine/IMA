@@ -950,7 +950,7 @@ window.validateQuestion = function(q) {
     var gradeMap = { "10": 10, "10mo": 10, "decimo": 10, "ibtp": 10,
         "11": 11, "11no": 11, "undecimo": 11, "iibtp": 11,
         "12": 12, "12mo": 12, "duodecimo": 12, "iiibtp": 12 };
-    if (!gradeMap[gradeKey]) return { valid: false, error: "Grado no reconocido: " + normalized.Grado };
+    if (!Object.prototype.hasOwnProperty.call(gradeMap, gradeKey)) return { valid: false, error: "Grado no reconocido: " + normalized.Grado };
 
     var levelKey = String(normalized.Nivel).trim().toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
