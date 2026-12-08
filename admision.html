@@ -66,6 +66,20 @@
                 </div>
                 <h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">Solicitud de Admisión de Aspirante</h2>
                 <p class="text-xs md:text-sm text-gray-500 mt-2 max-w-xl mx-auto">Complete el formulario formal para iniciar el trámite de postulación académica en New Generation Christian Academy.</p>
+                <div class="mt-5 max-w-2xl mx-auto rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left">
+                    <label for="draft-recovery-token" class="block text-[10px] font-black uppercase tracking-wider text-amber-900">Credencial privada para recuperar un borrador</label>
+                    <div class="mt-2 flex flex-col sm:flex-row gap-2">
+                        <input id="draft-recovery-token" type="password" autocomplete="off" spellcheck="false" maxlength="64"
+                            class="min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-mono"
+                            placeholder="Pegue aquí su credencial privada de 64 caracteres">
+                        <button type="button" id="btn-recover-admission-draft"
+                            class="rounded-xl bg-amber-700 px-4 py-2 text-[10px] font-black uppercase text-white">Recuperar</button>
+                        <button type="button" id="btn-copy-admission-draft-token"
+                            class="rounded-xl bg-white px-4 py-2 text-[10px] font-black uppercase text-amber-900 border border-amber-300">Copiar</button>
+                    </div>
+                    <p id="draft-recovery-help" class="mt-2 text-[10px] text-amber-800">El correo y el DNI no permiten recuperar borradores. Guarde esta credencial y no la comparta.</p>
+                    <p id="draft-reference-label" class="mt-1 text-[10px] font-mono text-amber-900"></p>
+                </div>
             </div>
 
             <!-- Stepper Visual -->
@@ -570,12 +584,14 @@
                 observaciones: document.getElementById('observaciones').value.trim(),
                 canalIngreso: "PortalWebPublico"
             };
-            const draftKey = (payload.emailContacto || payload.identificacion || "draft_local").toLowerCase().trim();
-            const draftTokenStorageKey = "ngca_admission_draft_token_" + draftKey;
-            try {
-                const savedDraftToken = localStorage.getItem(draftTokenStorageKey) || (window.__imaAdmissionDraftTokens && window.__imaAdmissionDraftTokens[draftKey]) || "";
-                if (savedDraftToken) payload.draftAccessToken = savedDraftToken;
-            } catch (_) {}
+            if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
+            if (activeAdmissionDraftToken) {
+                try {
+                    await latestAdmissionDraftSavePromise.catch(function() { return null; });
+                    await saveAdmissionDraftNow();
+                    if (activeAdmissionDraftSaved) payload.draftAccessToken = activeAdmissionDraftToken;
+                } catch (_) {}
+            }
 
             try {
                 const res = await window.fetchApi('ACADEMIC', 'createAdmissionRequest', payload);
@@ -588,11 +604,7 @@
                     } else {
                         alert("La solicitud fue registrada, pero no se recibió la credencial privada. Contacte a Secretaría antes de cerrar esta ventana.");
                     }
-                    try {
-                        localStorage.removeItem('ngca_admission_draft_' + draftKey);
-                        localStorage.removeItem(draftTokenStorageKey);
-                        if (window.__imaAdmissionDraftTokens) delete window.__imaAdmissionDraftTokens[draftKey];
-                    } catch (_) {}
+                    clearAdmissionDraftCapability();
                     showAdmissionModal();
                     document.getElementById('admission-form').reset();
                     goToStep(1);
