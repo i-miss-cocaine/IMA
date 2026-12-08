@@ -5520,7 +5520,7 @@ function processSecurityEventQueue(payload) {
         if (row[1] === "ACCOUNT_STATE_CHANGED" && userId && userStates[userId] === String(row[5] || "")) {
           state="PENDING"; sheet.getRange(i+2,8).setValue("PENDING"); sheet.getRange(i+2,11).setValue(new Date().toISOString()); reconciled++;
         } else {
-          sheet.getRange(i+2,8,1,5).setValues([["CANCELLED",Number(row[8]||0),new Date().toISOString(),"PREPARED_EVENT_NOT_CONFIRMED"]]); continue;
+          sheet.getRange(i+2,8,1,5).setValues([["CANCELLED",Number(row[8]||0),row[9] || "",new Date().toISOString(),"PREPARED_EVENT_NOT_CONFIRMED"]]); continue;
         }
       }
       if (state !== "PENDING") continue;
@@ -5547,7 +5547,7 @@ function processSecurityEventQueue(payload) {
         sheet.getRange(i+2,8,1,5).setValues([["PROCESSED",Number(row[8]||0)+1,row[9] || "",new Date().toISOString(),""]]);
         processed++;
       } catch (error) {
-        sheet.getRange(i+2,8,1,5).setValues([["FAILED",Number(row[8]||0)+1,new Date().toISOString(),String(error.message||error).slice(0,500)]]);
+        sheet.getRange(i+2,8,1,5).setValues([["FAILED",Number(row[8]||0)+1,row[9] || "",new Date().toISOString(),String(error.message||error).slice(0,500)]]);
         failed++;
       }
     }
