@@ -5342,12 +5342,18 @@ function executeDataRetentionPolicyCheck(payload) {
             const acctState = String(uRows[j][10] || "");
             const lastAccess = new Date(uRows[j][12] || uRows[j][11]).getTime();
             if ((acctState === "Desactivada" || acctState === "Inactiva") && Number.isFinite(lastAccess) && lastAccess < limitMs) {
-              const anonymizedRow = uRows[j].slice();
-              anonymizedRow[1] = "Usuario Anonimizado";
-              anonymizedRow[4] = "anon_" + uRows[j][0] + "@ngca.edu";
-              anonymizedRow[7] = "00000000";
-              userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
-              itemsAnonymized++;
+              const currentRow = userSheet.getRange(j + 1, 1, 1, uRows[j].length).getValues()[0];
+              const currentState = String(currentRow[10] || "");
+              const currentLastAccess = new Date(currentRow[12] || currentRow[11]).getTime();
+              if ((currentState === "Desactivada" || currentState === "Inactiva") &&
+                  Number.isFinite(currentLastAccess) && currentLastAccess < limitMs) {
+                const anonymizedRow = currentRow.slice();
+                anonymizedRow[1] = "Usuario Anonimizado";
+                anonymizedRow[4] = "anon_" + currentRow[0] + "@ngca.edu";
+                anonymizedRow[7] = "00000000";
+                userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
+                itemsAnonymized++;
+              }
             }
           }
         }
