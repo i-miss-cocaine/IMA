@@ -421,6 +421,7 @@
                     <p>Esta acción puede revertir registros recientes. Para proceder, escriba exactamente la clave de confirmación obligatoria:</p>
                     <span class="font-mono text-amber-300 font-bold block mt-1">CONFIRMAR_RESTAURACION_INSTITUCIONAL</span>
                 </div>
+                <div id="restore-impact-summary" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-[11px] text-slate-300 whitespace-pre-line" role="status">Seleccione un respaldo para calcular su impacto antes de restaurar.</div>
                 <div>
                     <input type="text" id="input-restore-token" placeholder="Escriba la clave de confirmación..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-rose-200 font-mono focus:outline-none focus:border-rose-500">
                 </div>
@@ -428,7 +429,7 @@
                     <button id="btn-cancel-restore" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
                         Cancelar
                     </button>
-                    <button id="btn-execute-restore" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs flex items-center gap-2">
+                    <button id="btn-execute-restore" disabled class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs flex items-center gap-2">
                         <i class="fas fa-undo"></i> Proceder con Restauración
                     </button>
                 </div>
