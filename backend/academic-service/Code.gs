@@ -651,9 +651,10 @@ function ensureAdmissionDraftSchema_(ss) {
   ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash"]
     .forEach(header => { columns[header] = ensureAdmissionTokenColumn(sheet, header); });
   const lastRow = Number(sheet.getLastRow()) || 0;
+  let data = sheet.getDataRange().getValues();
   if (lastRow > 1) {
     const lastColumn = Number(sheet.getLastColumn()) || columns.DraftDataHash;
-    const rows = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+    const rows = data.slice(1);
     let changed = false;
     rows.forEach(row => {
       const state = String(row[6] || "").trim();
@@ -688,9 +689,12 @@ function ensureAdmissionDraftSchema_(ss) {
         }
       }
     });
-    if (changed) sheet.getRange(2, 1, rows.length, lastColumn).setValues(rows);
+    if (changed) {
+      sheet.getRange(2, 1, rows.length, lastColumn).setValues(rows);
+      data = [data[0]].concat(rows);
+    }
   }
-  return { sheet, columns };
+  return { sheet, columns, data };
 }
 
 function recordAdmissionDraftAudit_(ss, context, action, outcome) {
@@ -739,7 +743,7 @@ function getAdmissionDraftTokenContext_(ss, token, schema) {
   const accessToken = String(token || "").trim();
   if (!isValidOpaqueAdmissionAccessToken(accessToken)) throw new Error("ADMISSION_DRAFT_CAPABILITY_INVALID");
   const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
-  const data = schema.sheet.getDataRange().getValues();
+  const data = Array.isArray(schema.data) ? schema.data : schema.sheet.getDataRange().getValues();
   const matches = [];
   for (let i = 1; i < data.length; i++) {
     if (String(data[i][schema.columns.AccessTokenHash - 1] || "").trim() === tokenHash) {
