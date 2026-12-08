@@ -2313,7 +2313,7 @@ function validateRolePermission(action, payload) {
 
   if (action === "executeDataRetentionPolicyCheck") {
     const maintenanceActorId = String(payload && payload._verifiedUserId || "").trim();
-    const maintenanceRoleAllowed = ["Administrador", "Desarrollador"].indexOf(userRole) !== -1;
+    const maintenanceRoleAllowed = userRole === "Administrador";
     return { authorized: !!maintenanceActorId && maintenanceRoleAllowed, role: userRole, userId: maintenanceActorId };
   }
 
@@ -5283,7 +5283,7 @@ function executeDataRetentionPolicyCheck(payload) {
   const input = payload || {};
   const callerRole = getUserVerifiedRole(input);
   const callerId = String(input._verifiedUserId || "").trim();
-  if (!callerId || ["Administrador", "Desarrollador"].indexOf(callerRole) === -1) {
+  if (!callerId || callerRole !== "Administrador") {
     return { status: "error", code: "RETENTION_ADMIN_REQUIRED", message: "Se requiere una sesión administrativa autorizada." };
   }
   if (input.confirmed !== true || String(input.confirmationCode || "") !== "RUN_RETENTION_MAINTENANCE") {
