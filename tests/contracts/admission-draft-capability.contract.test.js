@@ -106,3 +106,12 @@ test("revoked draft capabilities are explicitly invalidated server-side", () => 
   assert.match(backend, /"revokeAdmissionDraft"/);
   assert.match(admissionHtml, /btn-revoke-admission-draft/);
 });
+
+test("per-capability rate limits persist in the draft row rather than relying on volatile cache", () => {
+  const limiter = extractFunction(backend, "enforceAdmissionDraftRateLimit_");
+  assert.match(limiter, /RateWindowStartedAt/);
+  assert.match(limiter, /RateWindowCount/);
+  assert.match(limiter, /ADMISSION_DRAFT_RATE_LIMIT_/);
+  assert.doesNotMatch(limiter, /CacheService/);
+  assert.match(extractFunction(backend, "ensureAdmissionDraftSchema_"), /RateWindowCount/);
+});
