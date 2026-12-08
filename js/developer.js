@@ -499,7 +499,7 @@ if (btnExecuteRestore) {
                 if (summary) summary.textContent = 'La restauración no se completó: ' + message +
                     (response && response.preRestoreBackupFileId ? '\nRespaldo preventivo: ' + response.preRestoreBackupFileId : '');
                 logToUI('[RESTORE] Restauración rechazada: ' + message, 'error');
-                if (response && response.code === 'RESTORE_PREVIEW_STALE') activeRestorePreview = null;
+                if (response && ['RESTORE_PREVIEW_STALE', 'RESTORE_SIMULATION_EXPIRED', 'RESTORE_SIMULATION_NOT_EXECUTABLE', 'BACKUP_CHECKSUM_MISMATCH'].indexOf(response.code) !== -1) activeRestorePreview = null;
             }
         } catch (error) {
             const message = error.message || String(error);
