@@ -532,7 +532,7 @@ window.runMaintenance = function(options) {
                 purgedLogs: Number(metrics.itemsPurged) || 0,
                 anonymizedUsers: Number(metrics.itemsAnonymized) || 0,
                 itemsEvaluated: Number(metrics.itemsEvaluated) || 0,
-                preservedByLegalRetention: Number(metrics.itemsArchived) || 0
+                preservedByLegalRetention: Number(metrics.itemsPreservedInBackup) || 0
             };
             response.backup = backupResponse.backup;
             return response;
