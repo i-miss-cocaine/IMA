@@ -5518,7 +5518,7 @@ function processSecurityEventQueue(payload) {
 
   for(var i=0;i<maxItems;i++){
     var candidate=snapshot[i],candidateStatus=String(candidate[7]||"").toUpperCase();
-    if(["PREPARED","PENDING","FAILED"].indexOf(candidateStatus)===-1)continue;
+    if(["PREPARED","PENDING","FAILED","PROCESSING"].indexOf(candidateStatus)===-1)continue;
     var eventId=String(candidate[0]||"").trim();
     if(!eventId)continue;
     considered++;
@@ -5531,6 +5531,11 @@ function processSecurityEventQueue(payload) {
       for(var r=1;r<currentRows.length;r++)if(String(currentRows[r][0]||"").trim()===eventId)matches.push({row:r+1,data:currentRows[r]});
       if(matches.length!==1)continue;
       var current=matches[0].data,currentStatus=String(current[7]||"").toUpperCase();
+      if(currentStatus==="PROCESSING"){
+        var processingAt=new Date(current[10]||0).getTime();
+        if(!Number.isFinite(processingAt)||Date.now()-processingAt<600000)continue;
+        currentStatus="FAILED";
+      }
       if(currentStatus==="PREPARED"){
         if(current[1]!=="ACCOUNT_STATE_CHANGED"||!String(current[2]||"").trim()) {
           sheet.getRange(matches[0].row,8,1,5).setValues([["CANCELLED",Number(current[8]||0),current[9]||"",new Date().toISOString(),"PREPARED_EVENT_NOT_RECONCILABLE"]]);
