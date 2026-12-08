@@ -18,13 +18,14 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - **Aceptación:** C1.286/C1.287 comparados con Git y archivos; estado y SHA actuales correctos; historial previo conservado.
 
 ## TASK-685 — Proteger consultas y operaciones de evaluación por estudiante
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Fase:** PM-01/PM-08.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA PENDIENTE** · **Prioridad:** P1 · **Fase:** PM-01/PM-08.
 - **Origen:** AUD-NG-356, AUD-NG-371, AUD-NG-372 y AUD-NG-373.
 - **Archivos:** backend/exam-service/Code.gs, js/student.js, js/teacher.js y contratos EXAM.
 - **Objetivo:** impedir consultas anónimas/IDOR y acceso o modificación de exámenes, entregas, notas, recuperaciones, comentarios y reportes fuera del ámbito efectivo.
 - **Requisitos:** token/claims verificados; no aceptar userId/profesorId/authRole del cliente como autoridad; estudiante self-scope; tutor relación vigente; docente asignación vigente de grupo/asignatura/período; examen asociado a asignación; cierres/reaperturas/rectificaciones con permiso explícito; respuestas sin datos de terceros.
 - **Aceptación:** pruebas positivas/negativas por rol y relación; IDs alterados o ámbitos omitidos se deniegan; lecturas y mutaciones protegidas; autorización y ownership antes de leer/escribir; concurrencia e integridad de calificaciones verificadas.
 
+- **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_117.md`; roles familiares, ownership del estudiante, roster docente y asignación activa implementados en EXAM. No cerrar hasta pruebas beta y contrato focalizado.
 ## TASK-686 — Proteger borradores del portal de admisión
 - **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Fase:** PM-01/PM-02.
 - **Origen:** AUD-NG-357.
