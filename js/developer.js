@@ -551,13 +551,19 @@ if (btnRunMaintenance) {
         try {
             logToUI('[MAINTENANCE] Creando respaldo preventivo y aplicando políticas configuradas...', 'info');
             const response = await window.runMaintenance({ confirmed: true, confirmationCode: 'RUN_RETENTION_MAINTENANCE' });
-            if (response && response.status === 'success' && response.details) {
+            if (response && (response.status === 'success' || response.status === 'partial') && response.details) {
                 const details = response.details;
-                const summary = 'Evaluados: ' + details.itemsEvaluated + ', logs purgados: ' + details.purgedLogs +
-                    ', cuentas anonimizadas: ' + details.anonymizedUsers + ', protegidos por retención legal: ' + details.preservedByLegalRetention;
-                logToUI('[MAINTENANCE] ' + summary + '. Respaldo: ' + (response.backup && response.backup.fileName || 'verificado'), 'success');
-                alert('Mantenimiento finalizado. ' + summary + '. Respaldo preventivo: ' +
-                    (response.backup && response.backup.fileName || 'verificado'));
+                const summary = 'Evaluados: ' + details.itemsEvaluated + ', logs/sesiones purgados: ' + details.purgedLogs +
+                    ', cuentas anonimizadas: ' + details.anonymizedUsers + ', registros preservados en respaldo legal: ' + details.preservedByLegalRetention;
+                const partial = response.status === 'partial';
+                const warnings = Array.isArray(response.unsupportedPolicies) ? response.unsupportedPolicies
+                    .map(function(item) { return item.categoria + ' (' + item.accion + ')'; }).join(', ') : '';
+                logToUI('[MAINTENANCE] ' + (partial ? 'Ejecución parcial. ' : '') + summary +
+                    '. Respaldo: ' + (response.backup && response.backup.fileName || 'verificado') +
+                    (warnings ? '. Pendientes: ' + warnings : ''), partial ? 'warn' : 'success');
+                alert((partial ? 'Mantenimiento parcialmente ejecutado. ' : 'Mantenimiento finalizado. ') + summary +
+                    '. Respaldo preventivo: ' + (response.backup && response.backup.fileName || 'verificado') +
+                    (warnings ? '. Políticas no ejecutadas: ' + warnings : ''));
                 loadStructuredLogs();
                 loadBackupsList();
             } else {
