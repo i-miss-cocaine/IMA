@@ -76,6 +76,8 @@
                             class="rounded-xl bg-amber-700 px-4 py-2 text-[10px] font-black uppercase text-white">Recuperar</button>
                         <button type="button" id="btn-copy-admission-draft-token"
                             class="rounded-xl bg-white px-4 py-2 text-[10px] font-black uppercase text-amber-900 border border-amber-300">Copiar</button>
+                        <button type="button" id="btn-revoke-admission-draft"
+                            class="rounded-xl bg-red-700 px-4 py-2 text-[10px] font-black uppercase text-white">Revocar</button>
                     </div>
                     <p id="draft-recovery-help" class="mt-2 text-[10px] text-amber-800">El correo y el DNI no permiten recuperar borradores. Guarde esta credencial y no la comparta.</p>
                     <p id="draft-reference-label" class="mt-1 text-[10px] font-mono text-amber-900"></p>
@@ -847,6 +849,30 @@
             }
         }
 
+        async function revokeAdmissionDraft() {
+            const tokenInput = document.getElementById('draft-recovery-token');
+            const token = String(activeAdmissionDraftToken || tokenInput && tokenInput.value || "").trim();
+            if (!/^[a-f0-9]{64}$/i.test(token)) {
+                updateDraftSaveIndicator("Pegue la credencial privada que desea revocar", "fa-lock text-amber-500");
+                return;
+            }
+            if (!window.confirm("¿Revocar esta credencial? El borrador dejará de poder recuperarse o modificarse.")) return;
+            const button = document.getElementById('btn-revoke-admission-draft');
+            if (button) button.disabled = true;
+            try {
+                const response = await window.fetchApi('ACADEMIC', 'revokeAdmissionDraft', { draftAccessToken: token });
+                if (!response || response.status !== "success" || response.revoked !== true) {
+                    throw new Error((response && response.message) || "No fue posible revocar la credencial.");
+                }
+                clearAdmissionDraftCapability();
+                updateDraftSaveIndicator("Credencial revocada; el borrador quedó inaccesible", "fa-shield-halved text-green-600");
+            } catch (error) {
+                updateDraftSaveIndicator(error.message || "No fue posible revocar la credencial", "fa-triangle-exclamation text-amber-500");
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
         async function copyAdmissionDraftCredential() {
             const tokenInput = document.getElementById('draft-recovery-token');
             const token = String(activeAdmissionDraftToken || tokenInput && tokenInput.value || "").trim();
@@ -892,6 +918,7 @@
 
         document.getElementById('btn-recover-admission-draft')?.addEventListener('click', recoverAdmissionDraft);
         document.getElementById('btn-copy-admission-draft-token')?.addEventListener('click', copyAdmissionDraftCredential);
+        document.getElementById('btn-revoke-admission-draft')?.addEventListener('click', revokeAdmissionDraft);
 
         let academicOffersRequestId = 0;
         async function fetchAcademicOffers() {
