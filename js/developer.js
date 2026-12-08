@@ -413,7 +413,7 @@ function renderBackupsTable(backups, emptyMessage) {
                 const impact = preview.impact || {};
                 const blocked = Array.isArray(impact.blockedDatasets) ? impact.blockedDatasets : [];
                 const lines = [
-                    'Verificación SHA-256: ' + (preview.checksumValid ? 'válida' : 'no confirmada'),
+                    'Verificación SHA-256: ' + (preview.sha256Verified ? 'válida' : 'no confirmada'),
                     'Filas que se sobrescribirían: ' + (Number(impact.overwriteCount) || 0),
                     'Filas que se recuperarían: ' + (Number(impact.recoveryCount) || 0),
                     'Datos potencialmente perdidos: ' + (Number(impact.dataLossCount) || 0),
