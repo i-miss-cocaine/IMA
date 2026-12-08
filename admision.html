@@ -762,8 +762,7 @@
                     }
                     return response;
                 }
-                if (!response || response.status !== "success" ||
-                    !response.draftAccessToken || response.draftAccessToken !== accessToken) {
+                if (!response || response.status !== "success" || response.capabilityAccepted !== true) {
                     throw new Error((response && response.message) || "No fue posible confirmar el guardado del borrador.");
                 }
                 if (activeAdmissionDraftToken !== accessToken) return response;
