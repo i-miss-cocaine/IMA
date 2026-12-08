@@ -526,7 +526,7 @@ window.runMaintenance = function(options) {
             preMaintenanceBackupFileId: backupResponse.backup.backupId,
             idempotencyToken: idempotencyToken
         }).then(unwrapDeveloperServiceResponse).then(function(response) {
-            if (response.status !== 'success') return Object.assign({}, response, { backup: backupResponse.backup });
+            if (response.status !== 'success' && response.status !== 'partial') return Object.assign({}, response, { backup: backupResponse.backup });
             const metrics = response.metrics || {};
             response.details = {
                 purgedLogs: Number(metrics.itemsPurged) || 0,
