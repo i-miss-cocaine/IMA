@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P79 (TASK-685 implementada en rama; beta y contrato focalizado pendientes; C4-003 continúa abierta). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P80 (TASK-686 implementada en rama; beta y contrato Node pendientes; C4-003 continúa abierta). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P79
 
 
 
-| C4-002-P70 | IMA-ITER-20261207-016 | TASK-153: despacho y reintento no dejan correo pendiente con enlace terminal | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt |
 | C4-002-P71 | IMA-ITER-20261207-017 | TASK-153: aclarar que revisión estática no es PASS funcional; beta manual pendiente | Corrección de evidencia | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0079.txt |
 | C4-002-P72 | IMA-ITER-20261207-018 | TASK-153: evitar respuesta idempotente de apertura después de revocación/expiración concurrente | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0080.txt |
 | C4-002-P73 | IMA-ITER-20261207-019 | TASK-153: auditar confirmación explícita, hash y idempotencia del acuse | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0081.txt |
@@ -31,3 +30,5 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P79
 | C4-003-P78 | IMA-ITER-20261207-024 | TASK-688: handlers de seguridad, outbox durable y propagación de revocación | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0086.txt |
 
 | C4-003-P79 | IMA-ITER-20261207-025 | TASK-685: aislar resultados, roster y operaciones docentes por relación y asignación activa | Implementación en rama / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0087.txt |
+
+| C4-003-P80 | IMA-ITER-20261207-026 | TASK-686: capacidades privadas, expiración, revocación y control de concurrencia de borradores | Implementación en rama / beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0088.txt |
