@@ -648,8 +648,13 @@ function ensureAdmissionDraftSchema_(ss) {
     throw new Error("ADMISSION_DRAFT_SCHEMA_INVALID");
   }
   const columns = {};
-  ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash"]
-    .forEach(header => { columns[header] = ensureAdmissionTokenColumn(sheet, header); });
+  const requiredHeaders = ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash"];
+  requiredHeaders.forEach(header => { columns[header] = ensureAdmissionTokenColumn(sheet, header); });
+  const finalHeaders = sheet.getRange(1, 1, 1, Number(sheet.getLastColumn()) || 1)
+    .getValues()[0].map(value => String(value || "").trim());
+  requiredHeaders.forEach(header => {
+    if (finalHeaders.filter(value => value === header).length !== 1) throw new Error("ADMISSION_DRAFT_SCHEMA_AMBIGUOUS");
+  });
   const lastRow = Number(sheet.getLastRow()) || 0;
   let data = sheet.getDataRange().getValues();
   if (lastRow > 1) {
