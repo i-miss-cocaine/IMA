@@ -751,6 +751,10 @@ function getAdmissionDraftTokenContext_(ss, token, schema) {
   const match = matches[0];
   const state = String(match.row[6] || "").trim();
   if (state !== "Borrador") throw new Error("ADMISSION_DRAFT_NOT_ACTIVE");
+  const storedDataHash = String(match.row[schema.columns.DraftDataHash - 1] || "").trim();
+  if (!storedDataHash || storedDataHash !== hashAdmissionDraftData_(match.row[3])) {
+    throw new Error("ADMISSION_DRAFT_DATA_INTEGRITY_FAILED");
+  }
   const expiresValue = match.row[schema.columns.AccessTokenExpiresAt - 1];
   const expiresAt = expiresValue instanceof Date ? new Date(expiresValue.getTime()) : new Date(expiresValue);
   if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
