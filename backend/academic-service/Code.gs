@@ -3290,13 +3290,13 @@ function saveAdmissionDraft(payload) {
         }
         const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "STALE_IGNORED");
         return { status: "stale", draftReference: context.reference, draftRevision: context.revision,
-          draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };
+          draftExpiresAt: context.expiresAt.toISOString(), capabilityAccepted: true, auditStatus };
       }
       if (revision === context.revision) {
         if (dataHash !== context.dataHash) throw new Error("ADMISSION_DRAFT_REVISION_CONFLICT");
         const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "IDEMPOTENT_RETRY");
         return { status: "success", draftReference: context.reference, draftRevision: context.revision,
-          draftExpiresAt: context.expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus };
+          draftExpiresAt: context.expiresAt.toISOString(), capabilityAccepted: true, auditStatus };
       }
       const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
       const updatedRow = context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).getValues()[0];
@@ -3314,7 +3314,7 @@ function saveAdmissionDraft(payload) {
       context.row = context.sheet.getRange(context.rowIndex, 1, 1, context.sheet.getLastColumn()).getValues()[0];
       const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "UPDATE", "SUCCESS");
       return { status: "success", draftReference: context.reference, draftRevision: revision,
-        draftExpiresAt: expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus,
+        draftExpiresAt: expiresAt.toISOString(), capabilityAccepted: true, auditStatus,
         message: "Borrador actualizado. Conserve su credencial privada para recuperarlo." };
     }
 
@@ -3347,7 +3347,7 @@ function saveAdmissionDraft(payload) {
     const contextForAudit = { reference, tokenHash, revision };
     const auditStatus = recordAdmissionDraftAuditSafely_(ss, contextForAudit, "CREATE", "SUCCESS");
     return { status: "success", draftReference: reference, draftRevision: revision,
-      draftExpiresAt: expiresAt.toISOString(), draftAccessToken: accessToken, auditStatus,
+      draftExpiresAt: expiresAt.toISOString(), capabilityAccepted: true, auditStatus,
       message: "Borrador guardado. Guarde su credencial privada para recuperarlo." };
   } finally {
     lock.releaseLock();
