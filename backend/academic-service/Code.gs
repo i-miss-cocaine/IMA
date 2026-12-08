@@ -815,6 +815,12 @@ function sanitizeIdempotencyPayload_(payload) {
     "sessionToken","authToken","accessToken","csrfToken","token"];
   var sanitized = {};
   Object.keys(payload || {}).sort().forEach(function(key) {
+    if (key === "draftAccessToken") {
+      const token = String(payload[key] || "").trim();
+      sanitized.draftAccessTokenHash = isValidOpaqueAdmissionAccessToken(token)
+        ? hashOpaqueAdmissionAccessToken(token) : "INVALID";
+      return;
+    }
     if (excluded.indexOf(key) === -1) sanitized[key] = normalizeIdempotencyValue_(payload[key]);
   });
   return sanitized;
