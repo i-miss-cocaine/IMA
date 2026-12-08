@@ -2311,6 +2311,12 @@ function validateRolePermission(action, payload) {
     return { authorized: false, role: "Cuenta Inactiva/Bloqueada" };
   }
 
+  if (action === "executeDataRetentionPolicyCheck") {
+    const maintenanceActorId = String(payload && payload._verifiedUserId || "").trim();
+    const maintenanceRoleAllowed = ["Administrador", "Desarrollador"].indexOf(userRole) !== -1;
+    return { authorized: !!maintenanceActorId && maintenanceRoleAllowed, role: userRole, userId: maintenanceActorId };
+  }
+
   var formActorId = String(payload && payload._verifiedUserId || "").trim();
   var formReadRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
   var formSubmitRoles = ["Administrador", "Director", "Subdirector", "Secretaría", "Estudiante", "Alumno", "Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar", "PadreTutor"];
@@ -5241,76 +5247,128 @@ function saveRetentionPolicy(payload) {
 }
 
 // [TAREA-F4-P1-02] [Fase 4: Motor de Retención y Archivo de Datos] - Ejecución programada de evaluación de plazos vencidos
+function computePreMaintenanceBackupHash_(value) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value === null || value === undefined ? "" : value));
+  return bytes.map(function(byte) { return ("0" + (byte & 255).toString(16)).slice(-2); }).join("");
+}
+
+function validatePreMaintenanceBackup_(fileId) {
+  const id = String(fileId || "").trim();
+  if (!id) throw new Error("RETENTION_PRE_BACKUP_REQUIRED");
+  const file = DriveApp.getFileById(id);
+  if (file.isTrashed() || !/^NGCA_Backup_.*\.json$/i.test(file.getName())) throw new Error("RETENTION_PRE_BACKUP_INVALID");
+  const parsed = JSON.parse(file.getBlob().getDataAsString());
+  if (!parsed || !parsed.metadata || !parsed.sheets || typeof parsed.sheets !== "object" ||
+      String(parsed.metadata.spreadsheetId || "") !== String(SPREADSHEET_ID) ||
+      String(parsed.metadata.checksumAlgorithm || "") !== "SHA-256" ||
+      !parsed.metadata.createdById || !parsed.metadata.createdByRole || !parsed.metadata.timestamp) {
+    throw new Error("RETENTION_PRE_BACKUP_METADATA_INVALID");
+  }
+  const storedChecksum = String(parsed.metadata.checksum || "");
+  delete parsed.metadata.checksum;
+  const computedChecksum = computePreMaintenanceBackupHash_(JSON.stringify(parsed));
+  if (!storedChecksum || storedChecksum.toLowerCase() !== computedChecksum.toLowerCase()) {
+    throw new Error("RETENTION_PRE_BACKUP_CHECKSUM_INVALID");
+  }
+  return { fileId: id, fileName: file.getName(), checksum: storedChecksum };
+}
+
 function executeDataRetentionPolicyCheck(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const policiesRes = getRetentionPolicies(payload);
-  const policies = policiesRes.data || [];
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const nowMs = new Date().getTime();
-
-  let itemsEvaluated = 0;
-  let itemsArchived = 0;
-  let itemsPurged = 0;
-  let itemsAnonymized = 0;
-
-  policies.forEach(pol => {
-    const limitMs = nowMs - (pol.diasRetencion * 86400000);
-
-    if (pol.categoria === "AUDIT_LOGS" && pol.accion === "PURGE" && !pol.preservacionLegal) {
-      const bitacoraSheet = ss.getSheetByName("BitacoraEventos");
-      if (bitacoraSheet) {
-        const rows = bitacoraSheet.getDataRange().getValues();
-        const keepRows = [rows[0]];
-        for (let i = 1; i < rows.length; i++) {
-          itemsEvaluated++;
-          const rowDate = new Date(rows[i][0] || rows[i][1]).getTime();
-          const eventSeverity = String(rows[i][2] || "");
-          if (rowDate < limitMs && eventSeverity !== "CRITICAL" && eventSeverity !== "WARN") {
-            itemsPurged++;
-          } else {
-            keepRows.push(rows[i]);
-          }
-        }
-        if (itemsPurged > 0) {
-          bitacoraSheet.clearContents();
-          bitacoraSheet.getRange(1, 1, keepRows.length, keepRows[0].length).setValues(keepRows);
-        }
-      }
-    } else if (pol.categoria === "INACTIVE_USERS" && pol.accion === "ANONYMIZE") {
-      const userSheet = ss.getSheetByName("Usuarios");
-      if (userSheet) {
-        const uRows = userSheet.getDataRange().getValues();
-        for (let j = 1; j < uRows.length; j++) {
-          itemsEvaluated++;
-          const acctState = String(uRows[j][10] || "");
-          const lastAccess = new Date(uRows[j][12] || uRows[j][11]).getTime();
-          if ((acctState === "Desactivada" || acctState === "Inactiva") && lastAccess < limitMs) {
-            userSheet.getRange(j + 1, 2).setValue("Usuario Anonimizado");
-            userSheet.getRange(j + 1, 5).setValue("anon_" + uRows[j][0] + "@ngca.edu");
-            userSheet.getRange(j + 1, 8).setValue("00000000");
-            itemsAnonymized++;
-          }
-        }
-      }
-    } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") && pol.preservacionLegal) {
-      itemsEvaluated++;
-      itemsArchived++;
+  const input = payload || {};
+  const callerRole = getUserVerifiedRole(input);
+  const callerId = String(input._verifiedUserId || "").trim();
+  if (!callerId || ["Administrador", "Desarrollador"].indexOf(callerRole) === -1) {
+    return { status: "error", code: "RETENTION_ADMIN_REQUIRED", message: "Se requiere una sesión administrativa autorizada." };
+  }
+  if (input.confirmed !== true || String(input.confirmationCode || "") !== "RUN_RETENTION_MAINTENANCE") {
+    return { status: "error", code: "RETENTION_CONFIRMATION_REQUIRED", message: "La ejecución requiere confirmación explícita." };
+  }
+  let preBackup;
+  try { preBackup = validatePreMaintenanceBackup_(input.preMaintenanceBackupFileId); }
+  catch (backupError) {
+    return { status: "error", code: backupError.message || "RETENTION_PRE_BACKUP_INVALID",
+      message: "No se ejecutó el mantenimiento porque el respaldo preventivo no superó la validación." };
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { status: "error", code: "RETENTION_MAINTENANCE_BUSY" };
+  try {
+    const policiesRes = getRetentionPolicies(input);
+    if (!policiesRes || policiesRes.status !== "success" || !Array.isArray(policiesRes.data)) {
+      throw new Error("RETENTION_POLICIES_UNAVAILABLE");
     }
-  });
+    const policies = policiesRes.data;
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const nowMs = new Date().getTime();
+    let itemsEvaluated = 0, itemsArchived = 0, itemsPurged = 0, itemsAnonymized = 0;
 
-  logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "INFO", "RETENTION_CHECK_EXECUTED", `Verificación de políticas de retención ejecutada. Evaluados: ${itemsEvaluated}, Archivados: ${itemsArchived}, Purgados: ${itemsPurged}, Anonimizados: ${itemsAnonymized}`, { itemsEvaluated, itemsArchived, itemsPurged, itemsAnonymized }, callerRole);
+    policies.forEach(pol => {
+      const days = Number(pol.diasRetencion);
+      if (!Number.isFinite(days) || days < 0) throw new Error("RETENTION_POLICY_INVALID: " + String(pol.categoria || ""));
+      const limitMs = nowMs - (days * 86400000);
+      if (pol.categoria === "AUDIT_LOGS" && pol.accion === "PURGE" && !pol.preservacionLegal) {
+        const bitacoraSheet = ss.getSheetByName("BitacoraEventos");
+        if (bitacoraSheet) {
+          const rows = bitacoraSheet.getDataRange().getValues();
+          if (rows.length) {
+            const keepRows = [rows[0]];
+            let purgedForPolicy = 0;
+            for (let i = 1; i < rows.length; i++) {
+              itemsEvaluated++;
+              const rowDate = new Date(rows[i][0] || rows[i][1]).getTime();
+              const eventSeverity = String(rows[i][2] || "");
+              if (Number.isFinite(rowDate) && rowDate < limitMs && eventSeverity !== "CRITICAL" && eventSeverity !== "WARN") {
+                purgedForPolicy++;
+              } else {
+                keepRows.push(rows[i]);
+              }
+            }
+            if (purgedForPolicy > 0) {
+              bitacoraSheet.clearContents();
+              bitacoraSheet.getRange(1, 1, keepRows.length, keepRows[0].length).setValues(keepRows);
+              itemsPurged += purgedForPolicy;
+            }
+          }
+        }
+      } else if (pol.categoria === "INACTIVE_USERS" && pol.accion === "ANONYMIZE") {
+        const userSheet = ss.getSheetByName("Usuarios");
+        if (userSheet) {
+          const uRows = userSheet.getDataRange().getValues();
+          for (let j = 1; j < uRows.length; j++) {
+            itemsEvaluated++;
+            const acctState = String(uRows[j][10] || "");
+            const lastAccess = new Date(uRows[j][12] || uRows[j][11]).getTime();
+            if ((acctState === "Desactivada" || acctState === "Inactiva") && Number.isFinite(lastAccess) && lastAccess < limitMs) {
+              userSheet.getRange(j + 1, 2).setValue("Usuario Anonimizado");
+              userSheet.getRange(j + 1, 5).setValue("anon_" + uRows[j][0] + "@ngca.edu");
+              userSheet.getRange(j + 1, 8).setValue("00000000");
+              itemsAnonymized++;
+            }
+          }
+        }
+      } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") && pol.preservacionLegal) {
+        itemsEvaluated++;
+        itemsArchived++;
+      }
+    });
 
-  return {
-    status: "success",
-    timestamp: new Date().toISOString(),
-    metrics: {
-      itemsEvaluated,
-      itemsArchived,
-      itemsPurged,
-      itemsAnonymized
-    },
-    message: "Verificación y aplicación de políticas de retención ejecutada correctamente."
-  };
+    const metrics = { itemsEvaluated, itemsArchived, itemsPurged, itemsAnonymized };
+    logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "INFO", "RETENTION_CHECK_EXECUTED",
+      "Políticas de retención ejecutadas con respaldo preventivo verificado.", {
+        actorUserId: callerId, actorRole: callerRole, preMaintenanceBackupFileId: preBackup.fileId,
+        preMaintenanceBackupChecksum: preBackup.checksum, metrics: metrics
+      }, callerRole);
+    return {
+      status: "success", timestamp: new Date().toISOString(), metrics: metrics,
+      preMaintenanceBackupFileId: preBackup.fileId, preMaintenanceBackupFileName: preBackup.fileName,
+      message: "Políticas de retención aplicadas correctamente con respaldo preventivo verificado."
+    };
+  } catch (error) {
+    logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "ERROR", "RETENTION_CHECK_FAILED",
+      error.message, { actorUserId: callerId, preMaintenanceBackupFileId: preBackup.fileId }, callerRole);
+    return { status: "error", code: "RETENTION_MAINTENANCE_FAILED", message: error.message };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // [TAREA-F4-P1-01] [Fase 4: Motor de Delegaciones] - Revocación anticipada de delegación
