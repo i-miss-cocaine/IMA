@@ -5261,6 +5261,7 @@ function validatePreMaintenanceBackup_(fileId) {
   if (!parsed || !parsed.metadata || !parsed.sheets || typeof parsed.sheets !== "object" ||
       String(parsed.metadata.spreadsheetId || "") !== String(SPREADSHEET_ID) ||
       String(parsed.metadata.checksumAlgorithm || "") !== "SHA-256" ||
+      String(parsed.metadata.backupType || "") !== "PRE_MAINTENANCE" || String(parsed.metadata.serviceScope || "") !== "CENTRAL" ||
       !parsed.metadata.createdById || !parsed.metadata.createdByRole || !parsed.metadata.timestamp) {
     throw new Error("RETENTION_PRE_BACKUP_METADATA_INVALID");
   }
@@ -5323,8 +5324,12 @@ function executeDataRetentionPolicyCheck(payload) {
               }
             }
             if (purgedForPolicy > 0) {
-              bitacoraSheet.clearContents();
               bitacoraSheet.getRange(1, 1, keepRows.length, keepRows[0].length).setValues(keepRows);
+              const currentLastRow = Number(bitacoraSheet.getLastRow()) || 0;
+              const currentLastColumn = Number(bitacoraSheet.getLastColumn()) || keepRows[0].length;
+              if (currentLastRow > keepRows.length) {
+                bitacoraSheet.getRange(keepRows.length + 1, 1, currentLastRow - keepRows.length, currentLastColumn).clearContent();
+              }
               itemsPurged += purgedForPolicy;
             }
           }
@@ -5338,9 +5343,11 @@ function executeDataRetentionPolicyCheck(payload) {
             const acctState = String(uRows[j][10] || "");
             const lastAccess = new Date(uRows[j][12] || uRows[j][11]).getTime();
             if ((acctState === "Desactivada" || acctState === "Inactiva") && Number.isFinite(lastAccess) && lastAccess < limitMs) {
-              userSheet.getRange(j + 1, 2).setValue("Usuario Anonimizado");
-              userSheet.getRange(j + 1, 5).setValue("anon_" + uRows[j][0] + "@ngca.edu");
-              userSheet.getRange(j + 1, 8).setValue("00000000");
+              const anonymizedRow = uRows[j].slice();
+              anonymizedRow[1] = "Usuario Anonimizado";
+              anonymizedRow[4] = "anon_" + uRows[j][0] + "@ngca.edu";
+              anonymizedRow[7] = "00000000";
+              userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
               itemsAnonymized++;
             }
           }
