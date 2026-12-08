@@ -5271,7 +5271,12 @@ function validatePreMaintenanceBackup_(fileId) {
   if (!storedChecksum || storedChecksum.toLowerCase() !== computedChecksum.toLowerCase()) {
     throw new Error("RETENTION_PRE_BACKUP_CHECKSUM_INVALID");
   }
-  return { fileId: id, fileName: file.getName(), checksum: storedChecksum, sheets: parsed.sheets };
+  const sheetRowCounts = {};
+  Object.keys(parsed.sheets).forEach(function(name) {
+    const rows = parsed.sheets[name];
+    sheetRowCounts[name] = Array.isArray(rows) ? Math.max(0, rows.length - 1) : 0;
+  });
+  return { fileId: id, fileName: file.getName(), checksum: storedChecksum, sheetRowCounts: sheetRowCounts };
 }
 
 function executeDataRetentionPolicyCheck(payload) {
@@ -5387,8 +5392,7 @@ function executeDataRetentionPolicyCheck(payload) {
           : ["CargosEstudiante", "PagosAbonos", "ComprobantesPago", "AsientosContables", "PlanCuentas"];
         let archivedRows = 0;
         archiveSheets.forEach(function(sheetName) {
-          const rows = preBackup.sheets[sheetName];
-          if (Array.isArray(rows) && rows.length > 1) archivedRows += rows.length - 1;
+          archivedRows += Number(preBackup.sheetRowCounts[sheetName]) || 0;
         });
         itemsEvaluated += archivedRows;
         itemsPreservedInBackup += archivedRows;
