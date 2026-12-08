@@ -5498,62 +5498,97 @@ function dispatchSecurityEvent(payload) {
 function processSecurityEventQueue(payload) {
   var auth = getVerifiedUserActionContext_(payload, "processSecurityEventQueue");
   if (!auth.authorized) return {status:"error",code:auth.code};
-  var role = String(auth.role || "");
-  if (["Administrador","Desarrollador","Dirección"].indexOf(role) === -1) return {status:"error",code:"SECURITY_ADMIN_ROLE_REQUIRED"};
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true};
-  try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID), sheet = ensureSecurityEventQueueSheet_(ss);
-    var lastRow = Number(sheet.getLastRow()) || 0;
-    if (lastRow < 2) return {status:"success",processed:0,reconciled:0,failed:0};
-    var rows = sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues();
-    var userSheet = getSheetOrThrow(ss,"Usuarios"), userRows = userSheet.getDataRange().getValues();
-    var userStates = Object.create(null);
-    for (var u=1;u<userRows.length;u++) {
-      var uid=String(userRows[u][0] || "").trim();
-      if (uid) userStates[uid] = String(userRows[u][10] || "Activa").trim();
-    }
-    var processed=0,reconciled=0,failed=0,limit=Math.min(rows.length,50);
-    for (var i=0;i<limit;i++) {
-      var row=rows[i], state=String(row[7] || "").toUpperCase(), userId=String(row[2] || "").trim();
-      if (state === "PREPARED") {
-        if (row[1] === "ACCOUNT_STATE_CHANGED" && userId && userStates[userId] === String(row[5] || "")) {
-          state="PENDING"; sheet.getRange(i+2,8).setValue("PENDING"); sheet.getRange(i+2,11).setValue(new Date().toISOString()); reconciled++;
-        } else {
-          sheet.getRange(i+2,8,1,5).setValues([["CANCELLED",Number(row[8]||0),row[9] || "",new Date().toISOString(),"PREPARED_EVENT_NOT_CONFIRMED"]]); continue;
+  if (["Administrador","Desarrollador","Dirección"].indexOf(String(auth.role||"")) === -1) return {status:"error",code:"SECURITY_ADMIN_ROLE_REQUIRED"};
+  var scope = getInstitutionalDepartmentScope_(auth.request,auth.role);
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
+
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet;
+  var initLock=LockService.getScriptLock();
+  if(!initLock.tryLock(10000))return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true};
+  try { sheet=ensureSecurityEventQueueSheet_(ss); }
+  finally { initLock.releaseLock(); }
+
+  var lastRow=Number(sheet.getLastRow())||0;
+  if(lastRow<2)return {status:"success",processed:0,reconciled:0,failed:0,remaining:0};
+  var snapshot=sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues();
+  var processed=0,reconciled=0,failed=0,claimed=0,considered=0;
+  var maxItems=Math.min(snapshot.length,50);
+
+  for(var i=0;i<maxItems;i++){
+    var candidate=snapshot[i],candidateStatus=String(candidate[7]||"").toUpperCase();
+    if(["PREPARED","PENDING","FAILED"].indexOf(candidateStatus)===-1)continue;
+    var eventId=String(candidate[0]||"").trim();
+    if(!eventId)continue;
+    considered++;
+    var claimLock=LockService.getScriptLock();
+    if(!claimLock.tryLock(10000)){failed++;continue;}
+    var claimedRow=null,claimedAttempt=0;
+    try{
+      sheet=ensureSecurityEventQueueSheet_(ss);
+      var currentRows=sheet.getDataRange().getValues(),matches=[];
+      for(var r=1;r<currentRows.length;r++)if(String(currentRows[r][0]||"").trim()===eventId)matches.push({row:r+1,data:currentRows[r]});
+      if(matches.length!==1)continue;
+      var current=matches[0].data,currentStatus=String(current[7]||"").toUpperCase();
+      if(currentStatus==="PREPARED"){
+        if(current[1]!=="ACCOUNT_STATE_CHANGED"||!String(current[2]||"").trim()) {
+          sheet.getRange(matches[0].row,8,1,5).setValues([["CANCELLED",Number(current[8]||0),current[9]||"",new Date().toISOString(),"PREPARED_EVENT_NOT_RECONCILABLE"]]);
+          continue;
         }
+        var userSheet=getSheetOrThrow(ss,"Usuarios"),userRows=userSheet.getDataRange().getValues(),userMatches=[];
+        for(var u=1;u<userRows.length;u++)if(String(userRows[u][0]||"").trim()===String(current[2]).trim())userMatches.push(userRows[u]);
+        if(userMatches.length!==1||String(userMatches[0][10]||"Activa").trim()!==String(current[5]||"")){
+          sheet.getRange(matches[0].row,8,1,5).setValues([["CANCELLED",Number(current[8]||0),current[9]||"",new Date().toISOString(),"PREPARED_EVENT_NOT_CONFIRMED"]]);
+          continue;
+        }
+        currentStatus="PENDING";sheet.getRange(matches[0].row,8).setValue("PENDING");reconciled++;
       }
-      if (state !== "PENDING") continue;
-      try {
-        var purgePayload = {eventType:row[1],targetUserId:row[2],targetRole:row[3],sessionId:row[4],accountState:row[5]};
-        purgeSecurityCachesLocal_(purgePayload);
-        var academicResult = callAcademicAbsenceService_("purgeSecurityCaches", Object.assign({}, auth.request, purgePayload));
-        if (!academicResult || academicResult.status !== "success") {
-          throw new Error(String(academicResult && academicResult.code || "ACADEMIC_SECURITY_PURGE_FAILED"));
-        }
-        var taskUrl = String(PropertiesService.getScriptProperties().getProperty("TASK_SERVICE_URL") || "").trim();
-        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(taskUrl)) {
-          throw new Error("TASK_SECURITY_SERVICE_NOT_CONFIGURED");
-        }
-        var taskPayload = Object.assign({}, auth.request, purgePayload, {contractVersion:SERVICE_CONTRACT_VERSION});
-        var taskResponse = UrlFetchApp.fetch(taskUrl, {method:"post",contentType:"application/json",
-          payload:JSON.stringify({action:"purgeSecurityCaches",payload:taskPayload}),muteHttpExceptions:true});
-        var taskHttpCode = taskResponse.getResponseCode();
-        if (taskHttpCode < 200 || taskHttpCode >= 300) throw new Error("TASK_SECURITY_PURGE_HTTP_" + taskHttpCode);
-        var taskResult = JSON.parse(taskResponse.getContentText() || "{}");
-        if (!taskResult || taskResult.status !== "success") {
-          throw new Error(String(taskResult && taskResult.code || taskResult && taskResult.message || "TASK_SECURITY_PURGE_FAILED"));
-        }
-        sheet.getRange(i+2,8,1,5).setValues([["PROCESSED",Number(row[8]||0)+1,row[9] || "",new Date().toISOString(),""]]);
-        processed++;
-      } catch (error) {
-        sheet.getRange(i+2,8,1,5).setValues([["FAILED",Number(row[8]||0)+1,row[9] || "",new Date().toISOString(),String(error.message||error).slice(0,500)]]);
+      if(currentStatus==="FAILED"&&Number(current[8]||0)>=3)continue;
+      if(currentStatus!=="PENDING"&&currentStatus!=="FAILED")continue;
+      claimedAttempt=Number(current[8]||0)+1;
+      sheet.getRange(matches[0].row,8,1,5).setValues([["PROCESSING",claimedAttempt,current[9]||"",new Date().toISOString(),""]]);
+      SpreadsheetApp.flush();
+      claimedRow={row:matches[0].row,data:current,attempt:claimedAttempt};
+      claimed++;
+    }finally{claimLock.releaseLock();}
+    if(!claimedRow)continue;
+
+    var processingError="";
+    try{
+      var purgePayload={eventType:claimedRow.data[1],targetUserId:claimedRow.data[2],targetRole:claimedRow.data[3],sessionId:claimedRow.data[4],accountState:claimedRow.data[5]};
+      purgeSecurityCachesLocal_(purgePayload);
+      var academicResult=callAcademicAbsenceService_("purgeSecurityCaches",Object.assign({},auth.request,purgePayload));
+      if(!academicResult||academicResult.status!=="success")throw new Error(String(academicResult&&academicResult.code||"ACADEMIC_SECURITY_PURGE_FAILED"));
+      var taskUrl=String(PropertiesService.getScriptProperties().getProperty("TASK_SERVICE_URL")||"").trim();
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(taskUrl))throw new Error("TASK_SECURITY_SERVICE_NOT_CONFIGURED");
+      var taskPayload=Object.assign({},auth.request,purgePayload,{contractVersion:SERVICE_CONTRACT_VERSION});
+      var taskResponse=UrlFetchApp.fetch(taskUrl,{method:"post",contentType:"application/json",
+        payload:JSON.stringify({action:"purgeSecurityCaches",payload:taskPayload}),muteHttpExceptions:true});
+      var taskHttpCode=taskResponse.getResponseCode();
+      if(taskHttpCode<200||taskHttpCode>=300)throw new Error("TASK_SECURITY_PURGE_HTTP_"+taskHttpCode);
+      var taskResult=JSON.parse(taskResponse.getContentText()||"{}");
+      if(!taskResult||taskResult.status!=="success")throw new Error(String(taskResult&&taskResult.code||taskResult&&taskResult.message||"TASK_SECURITY_PURGE_FAILED"));
+    }catch(error){processingError=String(error&&error.message||error).slice(0,500);}
+
+    var finishLock=LockService.getScriptLock();
+    if(!finishLock.tryLock(10000)){failed++;continue;}
+    try{
+      sheet=ensureSecurityEventQueueSheet_(ss);
+      var finishRows=sheet.getDataRange().getValues(),finishMatches=[];
+      for(var z=1;z<finishRows.length;z++)if(String(finishRows[z][0]||"").trim()===eventId)finishMatches.push({row:z+1,data:finishRows[z]});
+      if(finishMatches.length!==1||String(finishMatches[0].data[7]||"")!=="PROCESSING"){failed++;continue;}
+      var originalCreatedAt=finishMatches[0].data[9]||"";
+      if(processingError){
+        sheet.getRange(finishMatches[0].row,8,1,5).setValues([["FAILED",claimedAttempt,originalCreatedAt,new Date().toISOString(),processingError]]);
         failed++;
+      }else{
+        sheet.getRange(finishMatches[0].row,8,1,5).setValues([["PROCESSED",claimedAttempt,originalCreatedAt,new Date().toISOString(),""]]);
+        processed++;
       }
-    }
-    SpreadsheetApp.flush();
-    return {status:"success",processed:processed,reconciled:reconciled,failed:failed,remaining:Math.max(0,rows.length-limit)};
-  } finally { lock.releaseLock(); }
+      SpreadsheetApp.flush();
+    }finally{finishLock.releaseLock();}
+  }
+  return {status:"success",processed:processed,reconciled:reconciled,failed:failed,claimed:claimed,
+    considered:considered,remaining:Math.max(0,snapshot.length-maxItems)};
 }
 
 function getSecurityEventsQueue(payload) {
