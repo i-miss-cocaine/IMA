@@ -737,27 +737,34 @@
                 if (help) help.textContent = "Se generó una credencial privada. Cópiela y consérvela para recuperar este borrador en otro dispositivo.";
             }
 
+            const accessToken = activeAdmissionDraftToken;
             const revision = ++activeAdmissionDraftRevision;
             const requestVersion = ++admissionDraftSaveRequestVersion;
             try {
                 const response = await window.fetchApi('ACADEMIC', 'saveAdmissionDraft', {
-                    draftAccessToken: activeAdmissionDraftToken,
+                    draftAccessToken: accessToken,
                     draftRevision: revision,
                     emailResponsable: draftData.emailContacto || "",
                     draftDataJSON: JSON.stringify(draftData)
                 });
                 if (response && response.status === "stale") {
-                    activeAdmissionDraftSaved = false;
-                    activeAdmissionDraftConflict = true;
-                    if (requestVersion === admissionDraftSaveRequestVersion) {
-                        updateDraftSaveIndicator("Existe una versión más reciente. Recupere el borrador para evitar sobrescribirla.", "fa-triangle-exclamation text-amber-500");
+                    if (activeAdmissionDraftToken !== accessToken) return response;
+                    const serverRevision = Number(response.draftRevision) || 0;
+                    if (serverRevision > activeAdmissionDraftRevision) {
+                        activeAdmissionDraftRevision = serverRevision;
+                        activeAdmissionDraftSaved = false;
+                        activeAdmissionDraftConflict = true;
+                        if (requestVersion === admissionDraftSaveRequestVersion) {
+                            updateDraftSaveIndicator("Otra sesión guardó una versión más reciente. Recupere el borrador para evitar sobrescribirla.", "fa-triangle-exclamation text-amber-500");
+                        }
                     }
                     return response;
                 }
                 if (!response || response.status !== "success" ||
-                    !response.draftAccessToken || response.draftAccessToken !== activeAdmissionDraftToken) {
+                    !response.draftAccessToken || response.draftAccessToken !== accessToken) {
                     throw new Error((response && response.message) || "No fue posible confirmar el guardado del borrador.");
                 }
+                if (activeAdmissionDraftToken !== accessToken) return response;
                 activeAdmissionDraftReference = String(response.draftReference || activeAdmissionDraftReference);
                 activeAdmissionDraftRevision = Math.max(activeAdmissionDraftRevision, Number(response.draftRevision) || revision);
                 activeAdmissionDraftSaved = true;
@@ -771,7 +778,8 @@
                 }
                 return response;
             } catch (error) {
-                if (/ADMISSION_DRAFT_(EXPIRED|NOT_ACTIVE|CAPABILITY_INVALID|CAPABILITY_AMBIGUOUS|REVISION_CONFLICT|REVISION_STALE)/.test(String(error && error.message || error))) {
+                if (activeAdmissionDraftToken === accessToken &&
+                    /ADMISSION_DRAFT_(EXPIRED|NOT_ACTIVE|CAPABILITY_INVALID|CAPABILITY_AMBIGUOUS|DATA_INTEGRITY_FAILED|REVISION_CONFLICT|REVISION_STALE)/.test(String(error && error.message || error))) {
                     activeAdmissionDraftSaved = false;
                     if (/REVISION_(CONFLICT|STALE)/.test(String(error && error.message || error))) activeAdmissionDraftConflict = true;
                 }
@@ -783,6 +791,10 @@
         }
 
         function triggerAdmissionAutoSave() {
+            if (activeAdmissionDraftConflict) {
+                updateDraftSaveIndicator("Recupere la versión más reciente antes de continuar guardando.", "fa-triangle-exclamation text-amber-500");
+                return;
+            }
             if (autoSaveTimer) clearTimeout(autoSaveTimer);
             updateDraftSaveIndicator("Modificaciones pendientes...", "fa-circle-notch fa-spin text-amber-500");
             autoSaveTimer = setTimeout(function() {
@@ -795,11 +807,13 @@
             const tokenInput = document.getElementById('draft-recovery-token');
             const token = String(tokenInput && tokenInput.value || "").trim();
             if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
+            admissionDraftSaveRequestVersion++;
             await latestAdmissionDraftSavePromise.catch(function() { return null; });
             activeAdmissionDraftToken = "";
             activeAdmissionDraftRevision = 0;
             activeAdmissionDraftReference = "";
             activeAdmissionDraftSaved = false;
+            activeAdmissionDraftConflict = false;
             if (!/^[a-f0-9]{64}$/i.test(token)) {
                 updateDraftSaveIndicator("Ingrese una credencial privada válida", "fa-lock text-amber-500");
                 return;
@@ -858,6 +872,7 @@
         }
 
         function clearAdmissionDraftCapability() {
+            admissionDraftSaveRequestVersion++;
             activeAdmissionDraftToken = "";
             activeAdmissionDraftRevision = 0;
             activeAdmissionDraftReference = "";
