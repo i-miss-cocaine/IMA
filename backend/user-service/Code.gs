@@ -5340,7 +5340,7 @@ function executeDataRetentionPolicyCheck(payload) {
             }
           }
         }
-      } else if (pol.categoria === "INACTIVE_USERS" && pol.accion === "ANONYMIZE") {
+      } else if (pol.categoria === "INACTIVE_USERS" && pol.accion === "ANONYMIZE" && !pol.preservacionLegal) {
         const userSheet = ss.getSheetByName("Usuarios");
         if (userSheet) {
           const uRows = userSheet.getDataRange().getValues();
@@ -5358,7 +5358,7 @@ function executeDataRetentionPolicyCheck(payload) {
             }
           }
         }
-      } else if (pol.categoria === "USER_SESSIONS" && pol.accion === "PURGE") {
+      } else if (pol.categoria === "USER_SESSIONS" && pol.accion === "PURGE" && !pol.preservacionLegal) {
         const revokedSessions = ss.getSheetByName("SesionesRevocadas");
         if (revokedSessions) {
           const sessionRows = revokedSessions.getDataRange().getValues();
