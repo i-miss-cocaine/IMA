@@ -5486,6 +5486,8 @@ function dispatchSecurityEvent(payload) {
   var auth = getVerifiedUserActionContext_(payload, "dispatchSecurityEvent");
   if (!auth.authorized) return {status:"error",code:auth.code};
   var request = auth.request || {};
+  var dispatchScope = getInstitutionalDepartmentScope_(request,auth.role);
+  if (!dispatchScope || dispatchScope.status !== "success" || dispatchScope.institutionWide !== true) return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true};
   try {
@@ -5608,6 +5610,8 @@ function getSecurityEventsQueue(payload) {
 function purgeSecurityCaches(payload) {
   var auth = getVerifiedUserActionContext_(payload, "purgeSecurityCaches");
   if (!auth.authorized) return {status:"error",code:auth.code};
+  var purgeScope = getInstitutionalDepartmentScope_(auth.request,auth.role);
+  if (!purgeScope || purgeScope.status !== "success" || purgeScope.institutionWide !== true) return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED"};
   try {
     return purgeSecurityCachesLocal_(auth.request || {});
   } catch (error) {
