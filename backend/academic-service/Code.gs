@@ -648,7 +648,7 @@ function ensureAdmissionDraftSchema_(ss) {
     throw new Error("ADMISSION_DRAFT_SCHEMA_INVALID");
   }
   const columns = {};
-  const requiredHeaders = ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash"];
+  const requiredHeaders = ["AccessTokenHash", "AccessTokenExpiresAt", "PublicDraftReference", "DraftRevision", "DraftDataHash", "RateWindowStartedAt", "RateWindowCount"];
   requiredHeaders.forEach(header => { columns[header] = ensureAdmissionTokenColumn(sheet, header); });
   const finalHeaders = sheet.getRange(1, 1, 1, Number(sheet.getLastColumn()) || 1)
     .getValues()[0].map(value => String(value || "").trim());
@@ -675,6 +675,15 @@ function ensureAdmissionDraftSchema_(ss) {
       }
       if (!String(row[columns.DraftDataHash - 1] || "").trim()) {
         row[columns.DraftDataHash - 1] = hashAdmissionDraftData_(row[3]);
+        changed = true;
+      }
+      if (!row[columns.RateWindowStartedAt - 1]) {
+        row[columns.RateWindowStartedAt - 1] = new Date();
+        changed = true;
+      }
+      const rateCount = Number(row[columns.RateWindowCount - 1]);
+      if (!Number.isSafeInteger(rateCount) || rateCount < 0) {
+        row[columns.RateWindowCount - 1] = 0;
         changed = true;
       }
       if (tokenHash && state === "Borrador") {
@@ -734,14 +743,28 @@ function recordAdmissionDraftAuditSafely_(ss, context, action, outcome) {
   }
 }
 
-function enforceAdmissionDraftRateLimit_(tokenHash) {
-  const cache = CacheService.getScriptCache();
-  const key = "admission_draft_rate_" + String(tokenHash || "").slice(0, 32);
-  const count = Number(cache.get(key) || 0);
-  if (!Number.isFinite(count) || count >= ADMISSION_DRAFT_RATE_LIMIT_) {
-    throw new Error("ADMISSION_DRAFT_RATE_LIMIT");
+function enforceAdmissionDraftRateLimit_(context, schema) {
+  if (!context || !context.sheet || !context.rowIndex || !schema || !schema.columns) {
+    throw new Error("ADMISSION_DRAFT_RATE_CONTEXT_INVALID");
   }
-  cache.put(key, String(count + 1), ADMISSION_DRAFT_RATE_WINDOW_SECONDS_);
+  const lastColumn = Number(context.sheet.getLastColumn()) || context.row.length;
+  const row = context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).getValues()[0];
+  const now = new Date();
+  const windowValue = row[schema.columns.RateWindowStartedAt - 1];
+  let windowStart = windowValue instanceof Date ? new Date(windowValue.getTime()) : new Date(windowValue);
+  let count = Number(row[schema.columns.RateWindowCount - 1]);
+  if (!Number.isFinite(windowStart.getTime()) || now.getTime() < windowStart.getTime() ||
+      now.getTime() - windowStart.getTime() >= ADMISSION_DRAFT_RATE_WINDOW_SECONDS_ * 1000 ||
+      !Number.isSafeInteger(count) || count < 0) {
+    windowStart = now;
+    count = 0;
+  }
+  if (count >= ADMISSION_DRAFT_RATE_LIMIT_) throw new Error("ADMISSION_DRAFT_RATE_LIMIT");
+  row[schema.columns.RateWindowStartedAt - 1] = windowStart;
+  row[schema.columns.RateWindowCount - 1] = count + 1;
+  context.sheet.getRange(context.rowIndex, 1, 1, lastColumn).setValues([row]);
+  SpreadsheetApp.flush();
+  return count + 1;
 }
 
 function getAdmissionDraftTokenContext_(ss, token, schema) {
@@ -2629,7 +2652,7 @@ function createAdmissionRequest(payload) {
       const draftSchema = ensureAdmissionDraftSchema_(ss);
       draftContext = getAdmissionDraftTokenContext_(ss, String(draftAccessToken).trim(), draftSchema);
       if (!draftContext) throw new Error("ADMISSION_DRAFT_NOT_FOUND");
-      enforceAdmissionDraftRateLimit_(draftContext.tokenHash);
+      enforceAdmissionDraftRateLimit_(draftContext, draftSchema);
     }
     const targetAno = String(anolectivo || "2026").trim();
     const routing = getPublicAdmissionDepartmentRouting_(ss,targetAno,gradoSolicitado);
@@ -3248,13 +3271,13 @@ function saveAdmissionDraft(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const schema = ensureAdmissionDraftSchema_(ss);
     const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
-    enforceAdmissionDraftRateLimit_(tokenHash);
     const dataHash = hashAdmissionDraftData_(serializedDraft);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ADMISSION_DRAFT_TTL_MS_);
     let context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
 
     if (context) {
+      enforceAdmissionDraftRateLimit_(context, schema);
       if (revision < context.revision) {
         if (dataHash === context.dataHash) {
           const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "SAVE", "IDEMPOTENT_STALE_RETRY");
@@ -3308,6 +3331,8 @@ function saveAdmissionDraft(payload) {
     row[schema.columns.PublicDraftReference - 1] = reference;
     row[schema.columns.DraftRevision - 1] = revision;
     row[schema.columns.DraftDataHash - 1] = dataHash;
+    row[schema.columns.RateWindowStartedAt - 1] = now;
+    row[schema.columns.RateWindowCount - 1] = 1;
     schema.sheet.appendRow(row);
     SpreadsheetApp.flush();
 
@@ -3348,8 +3373,6 @@ function getAdmissionDraft(payload) {
     const existingSheet = ss.getSheetByName("BorradoresAdmision");
     if (!existingSheet) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
     const schema = ensureAdmissionDraftSchema_(ss);
-    const tokenHash = hashOpaqueAdmissionAccessToken(accessToken);
-    enforceAdmissionDraftRateLimit_(tokenHash);
     let context = null;
     try {
       context = getAdmissionDraftTokenContext_(ss, accessToken, schema);
@@ -3360,6 +3383,7 @@ function getAdmissionDraft(payload) {
       throw error;
     }
     if (!context) return { status: "success", found: false, message: "No se encontró un borrador activo para esa credencial." };
+    enforceAdmissionDraftRateLimit_(context, schema);
     let draftData;
     try { draftData = JSON.parse(context.row[3]); } catch (_) { throw new Error("El borrador almacenado no contiene JSON válido."); }
     const auditStatus = recordAdmissionDraftAuditSafely_(ss, context, "READ", "SUCCESS");
