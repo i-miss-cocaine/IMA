@@ -5474,7 +5474,7 @@ function purgeSecurityCachesLocal_(payload) {
     cache.remove("perm_matrix_" + targetRole);
     cache.remove("dynamic_perms_" + targetRole);
   }
-  if (sessionId) cache.remove("revoked_session_" + sessionId);
+  if (sessionId && eventType === "SESSION_REVOKED") cache.put("revoked_session_" + sessionId, "REVOKED", 21600);
   if ((eventType === "SESSION_REVOKED" || eventType === "ACCOUNT_STATE_CHANGED") && targetUserId) {
     if (payload.accountState && String(payload.accountState) !== "Activa") cache.put("revoked_user_" + targetUserId,"REVOKED",86400);
     else if (payload.accountState === "Activa") cache.remove("revoked_user_" + targetUserId);
