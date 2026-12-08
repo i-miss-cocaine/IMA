@@ -1,0 +1,98 @@
+# Checkpoint C4-003-P80 — IMA-ITER-20261207-026
+
+**Fecha:** 2026-12-07
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada (P79):** 0512cb732dc0588862add40401931942ff565773
+**HEAD funcional TASK-686:** 506296ce12e1330f1bd1b458a74bb0007e4be135
+**HEAD documental antes de checkpoint:** ad6003b815d16f8aef29721439a62a5e56a96d32
+**HEAD base verificado:** 44d9891132332e692dbe2ba8602b41f50a508a59
+**Estado:** TASK-686 implementada en rama; beta y ejecución Node pendientes. C4-003 continúa EN EJECUCIÓN.
+
+## Tarea
+TASK-686 — Proteger borradores del portal de admisión frente a lectura, sobrescritura o suplantación mediante email/identificación.
+
+## Requisitos originales
+- Capacidad/secreto aleatorio de alta entropía ligado al borrador y con expiración.
+- Propiedad verificada en lectura y escritura.
+- Límites y auditoría.
+- Clave pública de seguimiento separada del ID interno.
+- Email/DNI/draftKey público no autorizan.
+- Capacidad inválida, revocada o expirada falla.
+- Solo el titular autorizado recupera/actualiza.
+- Reintentos y concurrencia no pisan ni duplican borradores.
+
+## Auditoría y cambios funcionales
+Archivos funcionales:
+- backend/academic-service/Code.gs
+- admision.html
+- tests/contracts/admission-draft-capability.contract.test.js
+
+1. Capacidad de 256 bits generada por CSPRNG del navegador (32 bytes vía window.crypto.getRandomValues; 64 caracteres hex). Backend exige formato válido y almacena solo SHA-256. El token no se refleja en respuestas de guardado, no se escribe en la hoja/auditoría y se transforma en hash antes de incorporarse a la firma de idempotencia.
+2. La hoja BorradoresAdmision añade AccessTokenExpiresAt, PublicDraftReference, DraftRevision, DraftDataHash, RateWindowStartedAt y RateWindowCount. Migración bajo ScriptLock crea referencia, revisión y hash para filas antiguas y expira capacidades heredadas vencidas.
+3. TTL de inactividad de 30 días desde creación/último guardado; se renueva solo tras guardado exitoso, no al leer. El servidor aplica la expiración. No hay timeout absoluto porque el Plan Maestro no define el máximo del ciclo de admisión; se registra como decisión pendiente de producto.
+4. Lectura, actualización, revocación y consumo validan una coincidencia única de hash, estado Borrador, expiración y hash de integridad del JSON. EmailResponsable queda como metadato y no participa en autorización.
+5. Se añade revokeAdmissionDraft; cambia estado a Revocado. La resolución de capacidad solo admite Borrador, por lo que Revocado, Consumido, Expirado y estados desconocidos fallan cerrados. createAdmissionRequest valida y consume la capacidad presentada.
+6. PublicDraftReference es referencia pública no autorizante de 24 caracteres hex; BorradorID queda interno y saveAdmissionDraft/getAdmissionDraft no devuelven el ID interno.
+7. ScriptLock (tryLock 10s) serializa creación, lectura, actualización, revocación y consumo. Las escrituras de fila usan una operación setValues y flush antes de liberar el lock.
+8. DraftRevision + DraftDataHash: menor revisión con datos distintos no sobrescribe; misma revisión con mismos datos es idempotente; misma revisión con datos distintos da conflicto; menor revisión con mismo hash es reintento idempotente. La UI identifica conflictos de otra sesión y exige recuperar la versión vigente antes de continuar guardando.
+9. Límite persistente: 240 operaciones por ventana de 10 minutos por capacidad, contadores guardados en la fila. Tamaño máximo del JSON: 100,000 caracteres.
+10. AuditoriaBorradoresAdmision registra CREATE, UPDATE, READ, EXPIRE, CONSUME y REVOKE, con referencia, prefijo de hash, acción, revisión, resultado y fecha; no guarda token ni PII adicional. Si la auditoría falla después de persistir, respuesta indica auditStatus=PENDING y se emite evento estructurado.
+11. La UI deja de leer/escribir nuevas claves de borrador por email/DNI/draftKey y deja de persistir la capacidad en localStorage/sessionStorage. Incluye recuperación explícita, copiar credencial y revocar. El titular debe guardar/pegar la credencial; no hay recuperación por email/DNI.
+12. createAdmissionRequest transforma draftAccessToken en hash dentro de sanitizeIdempotencyPayload_; el token en claro no se almacena en la firma de idempotencia.
+
+## Commits funcionales de TASK-686 (28 commits)
+- 55cc83179b70b1dd2d006b2f6318b57efba2e49c — esquema de capacidad, expiración y auditoría.
+- e50554d9909bcd4358487125287502cfb288cf2a — guardado con lock, revisión y expiración.
+- 0a8606e144aa660fd1e200a905a5ba2f336aa2cc — reutilizar lock retenido para generar ID interno.
+- aa063531bc7bb94d1337673b6563cae9b7fd410f — validar y consumir capacidad en envío formal.
+- b5bca1036fe684060fed85a1ab2ab5cf430e1e9f — control UI de recuperación.
+- 197d87ea18d7a9c7e9a1036b050707585d58b768 — retirar caché local por email/DNI.
+- 99bc7f2a577fdf347bedcc0c8e153ad64c2f18a5 — validar integridad del JSON almacenado.
+- f7a316ed7027cb984d59e9b0d120b8cd389e80fc — limpiar capacidad anterior antes de recuperación.
+- c5832078aeacd5836be0332493bb02da8754a16f — contratos iniciales.
+- 972397b7fe86895229614afaf0d27526ef4252c0 — hash de capacidad en firma idempotente.
+- eee5a73292f97c093336cc89220586d8fc2f7b59 — contrato de redacción de secreto.
+- c0e888b1ed7ba8470b9531f5f2b866ea0132ae58 — escrituras atómicas de fila.
+- 7362a4df5f2d419f44091cfa62eb8d37428a45db — prevenir overwrite por revisión obsoleta.
+- 5e8da3463c38737060743b0262a863fba86ff4c1 — serializar cambio de capacidad con autosave pendiente.
+- bfc41f6782db9cc6efcdf87db01db73931497654 — reutilizar snapshot bloqueado.
+- 7db09c9e9f48693595f1ee5c3d520c6022406f7b — rechazar columnas de esquema ambiguas.
+- 675395a78bf8578eb0058d7546fb204d6b21a2d4 — aislamiento de autosaves y conflicto cross-session.
+- 85c409bbf2540a75bc4fd6d3cfb5362e35e5f13b — contratos de carreras y recuperación.
+- db80b3ae01569f3a434224599e03a85076a429d4 — rate limit persistente por capacidad.
+- 927979960a058f919976a3f88d83f2aeb6dcf2a4 — revocación explícita backend.
+- e946c3a2230b955960079937cb1d255524c75a21 — control UI de revocación.
+- 45b4bd1a91c9711c988ca365098fba8e98fe257d — contrato de revocación.
+- 74ec41d813f6b883cf0bcb0baf84d2f3c611c83c — contrato de rate limit.
+- effbe364ffb52c3c2c3804c5007c81175f0b40bf — permitir revocar aun con contenido corrupto.
+- f5d1462faabe9c29285ac43055f67fdde163f6b6 — dejar de reflejar token privado.
+- 20f3968dee49794e8b868b265535c36bd3e25544 — validar aceptación sin eco del secreto.
+- d6f79485a18f13fcc5b3eaafde9c16e0cb4dd556 — contrato de no eco.
+- 506296ce12e1330f1bd1b458a74bb0007e4be135 — retirar eco de token en respuesta de retry obsoleto.
+
+## Verificación
+- PASS: parser V8 new Function sobre backend/academic-service/Code.gs completo (25,733 líneas).
+- PASS: parser V8 sobre el script inline de admision.html (983 líneas de HTML).
+- PASS: parser V8 sobre tests/contracts/admission-draft-capability.contract.test.js (125 líneas; 12 casos).
+- PASS estático focalizado: 16/16 condiciones revisadas (capacidad, expiración, revocación, integridad, unicidad, límites persistentes, auditoría, revisión/idempotencia, consumo, hash en idempotencia, no eco, referencia pública, CSPRNG, recuperación UI, eliminación de claves email/DNI y control de conflicto).
+- PASS estructural: IDs de recuperación/copia/revocación únicos.
+- NOT RUN: Node.js CLI no ejecutó los 12 casos. Node v22.16.0 está disponible, pero el checkout local falló por DNS (Could not resolve host: github.com); parser V8 no equivale a node --test.
+- NOT RUN: suites completas Node/CLI/E2E y GitHub Actions conforme a NDASC 1.12 §2.3; no existen workflows YAML en .github/workflows en la rama.
+- BLOCKED / beta: probar con Apps Script/Sheets y dos navegadores: token válido/inválido/expirado/revocado/consumido, integridad alterada, doble save, reintentos, revisiones cruzadas, límite 240/10m, fallo de auditoría, duplicación inicial y submit/consumo. Requiere despliegue y credenciales.
+
+## Limitaciones y riesgos residuales
+- El TTL es de inactividad (30 días); no hay timeout absoluto. OWASP recomienda ambos tipos de expiración; no se fijó plazo absoluto sin requisito institucional del ciclo de admisión.
+- El límite es por capacidad, no por IP ni global; la app no dispone de una identidad de red confiable en este handler.
+- La capacidad nueva no se guarda en almacenamiento persistente del navegador; el titular debe copiarla. Si la pierde, email/DNI no recuperan el borrador.
+- Claves locales legacy creadas por versiones anteriores pueden permanecer en el navegador; el código nuevo no las consulta ni las usa para autorizar y no las elimina automáticamente para no destruir datos locales sin consentimiento.
+- Si la hoja de auditoría no está disponible después de persistir una mutación, el estado se conserva y se informa PENDING para reconciliación; no se declara auditoría confirmada.
+- TASK-686 queda implementada en rama, no cerrada funcionalmente hasta beta y ejecución Node del contrato.
+
+## Estado de tareas relacionadas
+- TASK-688: implementación en rama según parte 116; beta pendiente.
+- TASK-685: implementación en rama según parte 117; beta y contrato focalizado pendientes.
+- TASK-686: implementación en rama según parte 118; beta y contrato Node pendientes.
+- Siguiente tarea elegible independiente: TASK-687 (P2), wrappers API activos sin dispatcher.
+- C4-003 continúa EN EJECUCIÓN.
