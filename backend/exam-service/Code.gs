@@ -2794,6 +2794,17 @@ function hasExamTeacherActiveOfferAssignment_(ss, teacherUserId, examRow) {
   }
 }
 
+function assertActiveTeacherAssignmentForGroup_(ss, teacherUserId, subjectReference, grade, section) {
+  const probe = [];
+  probe[2] = subjectReference;
+  probe[3] = grade;
+  probe[4] = section;
+  if (!hasExamTeacherActiveOfferAssignment_(ss, teacherUserId, probe)) {
+    throw new Error("TEACHER_ACTIVE_ASSIGNMENT_REQUIRED");
+  }
+  return true;
+}
+
 function getTeacherExamActivityUnlocked_(payload, context) {
   const { actor, ss, scope } = context;
   const userRows = getSheetOrThrow(ss, "Usuarios").getDataRange().getValues().slice(1);
@@ -3485,6 +3496,7 @@ function saveCompetencyCatalogItem(payload) {
       if (!assignments.length || assignments.some(row => String(row[8] || "").trim() !== actor.userId)) {
         throw new Error("RESOURCE_NOT_AVAILABLE");
       }
+      assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignaturaId, grado, seccion);
     } else if (scope.institutionWide !== true || (departmentId && !(scope.departmentIds || []).some(value => String(value || "").trim() === departmentId))) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
@@ -3629,6 +3641,7 @@ function getAuthorizedCompetencyEvaluationMutationContext_(payload) {
         String(row[8] || "").trim() !== String(actor.userId).trim())) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignaturaId, profile.grado, profile.seccion);
   } else if (scope.institutionWide !== true) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
@@ -3819,6 +3832,7 @@ function getCompetencyEvaluationsUnlocked_(payload, context) {
       normalizeString(row[5]) === normalizeString(asignaturaId));
     if (!matchingAssignments.length || matchingAssignments.some(row =>
       String(row[8] || "").trim() !== String(actor.userId).trim())) throw new Error("RESOURCE_NOT_AVAILABLE");
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignaturaId, targetProfile.grado, targetProfile.seccion);
   } else if (institutionRoles.indexOf(role) !== -1) {
     if (scope.institutionWide !== true) throw new Error("RESOURCE_NOT_AVAILABLE");
     targetUserId = String(p.userId || "").trim();
@@ -4380,6 +4394,7 @@ function getGradebookDataUnlocked_(payload, context) {
       String(row[8] || "").trim() !== String(actor.userId).trim())) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignatura, grado, seccion);
   } else if (institutionRoles.indexOf(role) !== -1) {
     if (scope.institutionWide !== true) throw new Error("RESOURCE_NOT_AVAILABLE");
   } else {
@@ -4581,6 +4596,7 @@ function getAuthorizedGradebookSaveContext_(payload, permissionAction) {
     if (!assignments.length || assignments.some(r => String(r[8] || "").trim() !== String(actor.userId).trim())) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignatura, grado, seccion);
   }
 
   const closeSheet = ss.getSheetByName("CierresPeriodos");
@@ -4825,6 +4841,7 @@ function getAuthorizedEvaluationSetupCopyContext_(payload) {
     if (matches.length !== 1 || String(matches[0][8] || "").trim() !== String(actor.userId).trim()) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, group.asignatura, group.grado, group.seccion);
   });
 
   const categorySheet = getSheetOrThrow(ss, "CategoriasEvaluacion");
@@ -5004,6 +5021,7 @@ function getAuthorizedStudentRecoveryMutationContext_(payload) {
     if (!matches.length || matches.some(row => String(row[8] || "").trim() !== String(actor.userId).trim())) {
       throw new Error("RESOURCE_NOT_AVAILABLE");
     }
+    assertActiveTeacherAssignmentForGroup_(ss, actor.userId, subject, grade, section);
   } else if (scope.institutionWide !== true) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
@@ -5310,6 +5328,7 @@ function getAuthorizedPeriodGradebookClosureContext_(payload) {
       assignments.some(row => String(row[8] || "").trim() !== String(actor.userId).trim()))) {
     throw new Error("RESOURCE_NOT_AVAILABLE");
   }
+  if (role === "Profesor") assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignatura, grado, seccion);
 
   const groupAssignments = config.slice(1).filter(row =>
     normalizeString(row[3]) === normalizeString(grado) &&
@@ -5530,6 +5549,7 @@ function getAuthorizedPeriodGradebookSubmissionContext_(payload) {
     String(row[8] || "").trim() !== assignedTeacherId)) {
     throw new Error("GRADEBOOK_SUBMISSION_ASSIGNMENT_UNVERIFIED");
   }
+  assertActiveTeacherAssignmentForGroup_(ss, actor.userId, asignatura, grado, seccion);
 
   const weightConfiguration = getGradebookWeightConfigurationFromSheet_(ss, {
     scope, anoId, parcial: periodoId, grado, seccion, asignatura
