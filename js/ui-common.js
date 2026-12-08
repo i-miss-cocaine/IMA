@@ -3,6 +3,21 @@
  * ES5 Compliance Mandatory.
  */
 
+window.IMA_DASHBOARD_HANDLER_OWNERS = Object.freeze({
+    openUserManagementAdministrationModal: "js/ui-common.js",
+    openSecurityAndComplianceDashboardModal: "js/ui-common.js",
+    initCoordinatorDashboard: "js/secretary.js",
+    openAdmissionAnalyticsModal: "js/teacher.js",
+    loadAdmissionAnalyticsData: "js/teacher.js",
+    openAcademicAnalyticsModal: "js/secretary.js",
+    loadAcademicAnalyticsData: "js/secretary.js",
+    openAcademicLoadPlanningModal: "js/secretary.js",
+    refreshAcademicPlanningData: "js/secretary.js",
+    openClassroomManagerModal: "js/secretary.js",
+    loadClassroomResourcesTable: "js/secretary.js",
+    openClassroomMaintenanceModal: "js/secretary.js"
+});
+
 window.setupCommonUI = function() {
     var mainHeader = document.getElementById('main-header');
     var openProfileBtn = document.getElementById('open-profile-btn');

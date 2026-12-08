@@ -714,12 +714,15 @@ window.openClassroomManagerModal = async function() {
 };
 
 window.loadClassroomResourcesTable = async function() {
+    const requestToken = Number(window.__classroomResourcesLoadToken || 0) + 1;
+    window.__classroomResourcesLoadToken = requestToken;
     const tbody = document.getElementById('tbl-classroom-resources-body');
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-slate-400">Cargando espacios...</td></tr>';
 
     try {
         const res = await window.fetchApi('ACADEMIC', 'getClassroomResources', {});
+        if (requestToken !== window.__classroomResourcesLoadToken) return;
         if (res && res.status === 'success' && Array.isArray(res.data)) {
             if (res.data.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="7" class="p-3 text-center text-slate-400">No hay espacios registrados.</td></tr>';
@@ -811,6 +814,60 @@ window.openClassroomMaintenanceModal = async function(aulaCodigo) {
     }
 };
 
+
+const btnCloseClsrManager = document.getElementById('btn-close-classroom-manager');
+if (btnCloseClsrManager && btnCloseClsrManager.dataset.imaBound !== 'true') {
+    btnCloseClsrManager.dataset.imaBound = 'true';
+    btnCloseClsrManager.addEventListener('click', () => {
+        const modal = document.getElementById('modal-classroom-manager');
+        if (modal) modal.classList.add('hidden');
+    });
+}
+
+const formClassroomResource = document.getElementById('form-classroom-resource');
+if (formClassroomResource && formClassroomResource.dataset.imaBound !== 'true') {
+    formClassroomResource.dataset.imaBound = 'true';
+    formClassroomResource.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (formClassroomResource.dataset.imaSubmitting === 'true') return;
+        const aulaCodigo = document.getElementById('clsr-codigo').value.trim();
+        const nombreAula = document.getElementById('clsr-nombre').value.trim();
+        const capacidad = parseInt(document.getElementById('clsr-capacidad').value, 10);
+        const tipoEspacio = document.getElementById('clsr-tipo').value;
+        const estado = document.getElementById('clsr-estado').value;
+        const eqInput = document.getElementById('clsr-equipamiento');
+        const equipamiento = eqInput ? eqInput.value.trim() : '';
+
+        if (!aulaCodigo || !nombreAula) {
+            alert('Código y Nombre del espacio son obligatorios.');
+            return;
+        }
+
+        formClassroomResource.dataset.imaSubmitting = 'true';
+        try {
+            if (window.showLoading) window.showLoading('Guardando recurso de aula/espacio...');
+            const res = await window.fetchApi('ACADEMIC', 'saveClassroomResource', {
+                aulaCodigo, nombreAula, capacidad, tipoEspacio, estado, equipamiento
+            });
+            if (window.hideLoading) window.hideLoading();
+
+            if (res && res.status === 'success') {
+                alert('Espacio y equipamiento guardado correctamente.');
+                formClassroomResource.reset();
+                await window.loadClassroomResourcesTable();
+            } else {
+                alert(res && res.message ? res.message : 'Error al guardar el espacio.');
+            }
+        } catch (err) {
+            if (window.hideLoading) window.hideLoading();
+            console.error('Error al guardar espacio:', err);
+            alert('Error al conectar con el servidor.');
+        } finally {
+            formClassroomResource.dataset.imaSubmitting = 'false';
+        }
+    });
+}
+
 /*
  * [TAREA-13] [Fase 1 - Planificación de Carga Académica]
  * Controlador del modal de planificación de carga académica, jefaturas y vacantes.
@@ -824,12 +881,15 @@ window.openAcademicLoadPlanningModal = function() {
 };
 
 window.refreshAcademicPlanningData = async function() {
+    const requestToken = Number(window.__academicPlanningLoadToken || 0) + 1;
+    window.__academicPlanningLoadToken = requestToken;
     const tableBody = document.getElementById('table-academic-planning-vacancies');
     if (!tableBody) return;
 
     try {
         tableBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400 italic">Cargando planificación y vacantes...</td></tr>';
         const res = await window.fetchApi('ACADEMIC', 'getDepartmentAcademicPlanning', {});
+        if (requestToken !== window.__academicPlanningLoadToken) return;
         if (res && res.status === 'success' && res.data) {
             const vacantes = res.data.vacantes || [];
             if (vacantes.length === 0) {
@@ -849,10 +909,60 @@ window.refreshAcademicPlanningData = async function() {
             tableBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-red-500">Error al cargar la planificación.</td></tr>';
         }
     } catch (err) {
+        if (requestToken !== window.__academicPlanningLoadToken) return;
         console.error('Error al obtener planificación:', err);
         tableBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-red-500">Error de conexión con el servidor.</td></tr>';
     }
 };
+
+
+const btnCloseAcademicPlanning = document.getElementById('btn-close-academic-load-planning');
+if (btnCloseAcademicPlanning && btnCloseAcademicPlanning.dataset.imaBound !== 'true') {
+    btnCloseAcademicPlanning.dataset.imaBound = 'true';
+    btnCloseAcademicPlanning.addEventListener('click', () => {
+        document.getElementById('modal-academic-load-planning')?.classList.add('hidden');
+    });
+}
+
+const formAssignDeptHead = document.getElementById('form-assign-dept-head');
+if (formAssignDeptHead && formAssignDeptHead.dataset.imaBound !== 'true') {
+    formAssignDeptHead.dataset.imaBound = 'true';
+    formAssignDeptHead.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (formAssignDeptHead.dataset.imaSubmitting === 'true') return;
+        const deptId = document.getElementById('load-dept-select')?.value;
+        const jefeUserId = document.getElementById('load-dept-head-user-id')?.value?.trim();
+
+        if (!deptId || !jefeUserId) {
+            alert('Por favor complete todos los campos obligatorios.');
+            return;
+        }
+
+        formAssignDeptHead.dataset.imaSubmitting = 'true';
+        try {
+            if (window.showLoading) window.showLoading('Asignando jefe de departamento...');
+            const res = await window.fetchApi('ACADEMIC', 'assignDepartmentHead', {
+                departamentoId: deptId,
+                jefeUserId: jefeUserId
+            });
+            if (window.hideLoading) window.hideLoading();
+
+            if (res && res.status === 'success') {
+                alert('Jefe asignado correctamente al departamento de ' + deptId + '.');
+                document.getElementById('load-dept-head-user-id').value = '';
+                await window.refreshAcademicPlanningData();
+            } else {
+                alert(res && res.message ? res.message : 'No se pudo asignar el jefe de departamento.');
+            }
+        } catch (err) {
+            if (window.hideLoading) window.hideLoading();
+            console.error('Error al asignar jefe de departamento:', err);
+            alert('Error al conectar con el servidor.');
+        } finally {
+            formAssignDeptHead.dataset.imaSubmitting = 'false';
+        }
+    });
+}
 
 /*
  * [TAREA-F6-019] Analítica y Reportes de Rendimiento y Cobertura Académica.
@@ -890,6 +1000,15 @@ window.openAcademicAnalyticsModal = function() {
     bindAcademicAnalyticsFilters_();
     window.loadAcademicAnalyticsData(readAcademicAnalyticsFilters_());
 };
+
+const btnCloseAcademicAnalytics = document.getElementById('btn-close-academic-analytics');
+if (btnCloseAcademicAnalytics && btnCloseAcademicAnalytics.dataset.imaBound !== 'true') {
+    btnCloseAcademicAnalytics.dataset.imaBound = 'true';
+    btnCloseAcademicAnalytics.addEventListener('click', () => {
+        document.getElementById('modal-academic-analytics')?.classList.add('hidden');
+    });
+}
+
 
 window.loadAcademicAnalyticsData = async function(filters) {
     const requestToken = Number(window.__academicAnalyticsLoadToken || 0) + 1;
