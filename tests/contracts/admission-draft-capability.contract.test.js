@@ -73,3 +73,9 @@ test("draft references are distinct from internal IDs and rate/audit controls ex
   assert.match(backend, /AuditoriaBorradoresAdmision/);
   assert.match(backend, /ADMISSION_DRAFT_AUDIT_HEADERS_/);
 });
+
+test("the draft capability is hashed before it enters idempotency signatures", () => {
+  const sanitize = extractFunction(backend, "sanitizeIdempotencyPayload_");
+  assert.match(sanitize, /draftAccessTokenHash/);
+  assert.match(sanitize, /hashOpaqueAdmissionAccessToken\(token\)/);
+});
