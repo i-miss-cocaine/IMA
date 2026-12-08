@@ -2575,6 +2575,10 @@ function getExamStudentResourceScope_(payload, ss, studentUserId, actor) {
 }
 
 function assertStudentInTeacherScope_(payload, ss, actor, scope, studentUserId) {
+  const studentProfile = getExamStudentProfile_(ss, studentUserId);
+  if (!studentProfile || ["Estudiante", "Alumno"].indexOf(String(studentProfile.role || "").trim()) === -1) {
+    throw new Error("RESOURCE_NOT_AVAILABLE");
+  }
   const studentScope = getExamStudentResourceScope_(payload, ss, studentUserId, actor);
   if (!studentScope || studentScope.authorized !== true ||
       String(studentScope.institutionId || "").trim() !== String(scope && scope.institutionId || "").trim()) {
