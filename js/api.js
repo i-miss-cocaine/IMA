@@ -418,29 +418,126 @@ window.logStructuredEvent = function(service, severidad, funcion, codigoError, d
 
 /**
  * GESTIÓN DE COPIAS DE SEGURIDAD, RESTAURACIÓN Y MANTENIMIENTO (REQ-EXP-019)
+ * USER y ACADEMIC comparten el mismo libro institucional; ACADEMIC es el servicio propietario
+ * del contrato de respaldos. Se omite el control plane para usar el endpoint ACADEMIC verificado.
  */
+function unwrapDeveloperServiceResponse(response) {
+    if (!response || typeof response !== 'object') return { status: 'error', message: 'Respuesta vacía del servicio.' };
+    const result = Object.assign({}, response, response.data && typeof response.data === 'object' ? response.data : {});
+    delete result.data;
+    if (!result.status) result.status = response.status || 'error';
+    return result;
+}
+
+function createDeveloperOperationId(prefix) {
+    try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return prefix + '-' + window.crypto.randomUUID();
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            return prefix + '-' + Array.from(bytes).map(function(v) { return v.toString(16).padStart(2, '0'); }).join('');
+        }
+    } catch (_) {}
+    return prefix + '-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+}
+
 window.createBackup = function(service, tipo) {
-    var targetService = (service || 'USER').toUpperCase();
-    var payload = {
-        servicio: targetService,
-        tipo: tipo || 'MANUAL'
-    };
-    return window.fetchApi(targetService === 'ACADEMIC' ? 'ACADEMIC' : 'USER', 'createSpreadsheetBackup', payload);
-};
-
-window.getBackupsList = function(filters) {
-    return window.fetchApi('USER', 'getBackupsList', filters || {});
-};
-
-window.restoreBackup = function(backupId, confirmationToken) {
-    return window.fetchApi('USER', 'restoreSpreadsheetBackup', {
-        backupId: backupId,
-        confirmationToken: confirmationToken
+    const backupType = String(tipo || 'MANUAL').trim().toUpperCase();
+    return window.fetchApi('ACADEMIC', 'createSystemBackup', {
+        backupType: backupType,
+        serviceScope: 'CENTRAL',
+        idempotencyToken: createDeveloperOperationId('backup')
+    }, true, { skipCentralRouting: true }).then(unwrapDeveloperServiceResponse).then(function(response) {
+        if (response.status !== 'success' || !response.fileId) return response;
+        response.backup = {
+            backupId: response.fileId,
+            checksum: response.checksum || '',
+            fileName: response.fileName || '',
+            fileUrl: response.fileUrl || '',
+            timestamp: response.timestamp || '',
+            serviceScope: 'CENTRAL',
+            backupType: backupType
+        };
+        return response;
     });
 };
 
+window.getBackupsList = function(filters) {
+    return window.fetchApi('ACADEMIC', 'listSystemBackups', filters || {}, true, { skipCentralRouting: true })
+        .then(unwrapDeveloperServiceResponse).then(function(response) {
+            if (response.status !== 'success' || !Array.isArray(response.backups)) return response;
+            response.backups = response.backups.map(function(item) {
+                const valid = item.isValid === true;
+                const restoreEligible = item.restoreEligible === true;
+                return Object.assign({}, item, {
+                    backupId: item.fileId,
+                    fechaHora: item.createdDate,
+                    servicio: item.serviceScope || 'CENTRAL',
+                    tipo: item.backupType || 'MANUAL',
+                    archivoId: item.fileId,
+                    nombreArchivo: item.fileName,
+                    urlDescarga: item.fileUrl,
+                    tamanioBytes: item.sizeBytes,
+                    estado: !valid ? 'ERROR' : (restoreEligible ? 'EXITOSO' : 'NO_RESTAURABLE')
+                });
+            });
+            return response;
+        });
+};
+
+window.previewBackupRestoreImpact = function(backupId, selectedDatasets) {
+    return window.fetchApi('ACADEMIC', 'previewBackupRestoreImpact', {
+        fileId: String(backupId || '').trim(),
+        selectedDatasets: Array.isArray(selectedDatasets) ? selectedDatasets : undefined
+    }, true, { skipCentralRouting: true }).then(unwrapDeveloperServiceResponse);
+};
+
+window.restoreBackup = function(backupId, confirmationToken, preview) {
+    if (confirmationToken !== 'CONFIRMAR_RESTAURACION_INSTITUCIONAL') {
+        return Promise.resolve({ status: 'error', code: 'RESTORE_CONFIRMATION_REQUIRED', message: 'Clave de confirmación incorrecta.' });
+    }
+    if (!preview || preview.fileId !== backupId || preview.canRestore !== true ||
+        !preview.simulationId || !preview.simulationHash) {
+        return Promise.resolve({ status: 'error', code: 'RESTORE_PREVIEW_REQUIRED', message: 'Debe existir una vista previa vigente y restaurable para este archivo.' });
+    }
+    return window.fetchApi('ACADEMIC', 'restoreSystemBackup', {
+        simulationId: preview.simulationId,
+        simulationHash: preview.simulationHash,
+        confirmed: true,
+        confirmCode: 'RESTORE-CONFIRMED',
+        idempotencyToken: 'restore-' + preview.simulationId
+    }, true, { skipCentralRouting: true }).then(unwrapDeveloperServiceResponse);
+};
+
 window.runMaintenance = function(options) {
-    return window.fetchApi('USER', 'runSystemMaintenance', options || {});
+    options = options || {};
+    if (options.confirmed !== true || options.confirmationCode !== 'RUN_RETENTION_MAINTENANCE') {
+        return Promise.resolve({ status: 'error', code: 'RETENTION_CONFIRMATION_REQUIRED', message: 'Se requiere confirmación explícita.' });
+    }
+    return window.createBackup('CENTRAL', 'PRE_MAINTENANCE').then(function(backupResponse) {
+        if (!backupResponse || backupResponse.status !== 'success' || !backupResponse.backup || !backupResponse.backup.backupId) {
+            return { status: 'error', code: 'RETENTION_PRE_BACKUP_FAILED',
+                message: 'No se ejecutó mantenimiento porque no se pudo crear el respaldo preventivo.', backup: backupResponse };
+        }
+        const idempotencyToken = createDeveloperOperationId('retention');
+        return window.fetchApi('USER', 'executeDataRetentionPolicyCheck', {
+            confirmed: true,
+            confirmationCode: 'RUN_RETENTION_MAINTENANCE',
+            preMaintenanceBackupFileId: backupResponse.backup.backupId,
+            idempotencyToken: idempotencyToken
+        }).then(unwrapDeveloperServiceResponse).then(function(response) {
+            if (response.status !== 'success') return Object.assign({}, response, { backup: backupResponse.backup });
+            const metrics = response.metrics || {};
+            response.details = {
+                purgedLogs: Number(metrics.itemsPurged) || 0,
+                anonymizedUsers: Number(metrics.itemsAnonymized) || 0,
+                itemsEvaluated: Number(metrics.itemsEvaluated) || 0,
+                preservedByLegalRetention: Number(metrics.itemsArchived) || 0
+            };
+            response.backup = backupResponse.backup;
+            return response;
+        });
+    });
 };
 
 /**
@@ -458,18 +555,6 @@ window.toggleStudyGuideStatus = function(guideId, status) {
     return window.fetchApi('ACADEMIC', 'toggleStudyGuideStatus', {
         id_guia: guideId,
         status: status
-    });
-};
-
-/**
- * EXPORTACIÓN DOCUMENTAL COMPRIMIDA POR AÑO LECTIVO (REQ-DOC-010)
- */
-window.exportSchoolYearArchive = function(anio, options) {
-    options = options || {};
-    return window.fetchApi('ACADEMIC', 'exportSchoolYearArchive', {
-        anio: anio,
-        parcial: options.parcial,
-        tipoRecurso: options.tipoRecurso
     });
 };
 
