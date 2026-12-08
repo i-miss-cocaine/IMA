@@ -82,8 +82,10 @@ const ROLE_PERMISSIONS = {
   "Administrador": ["*"],
   "Desarrollador": ["*"],
   "Padre": ["getStudentExams", "getExamQuestions", "getExamResult", "getEvaluationCategories", "getRubrics", "getStudentRecoveries", "getStudentAcademicReport", "getGradeRectificationHistory"],
+  "Madre": ["getStudentExams", "getExamQuestions", "getExamResult", "getEvaluationCategories", "getRubrics", "getStudentRecoveries", "getStudentAcademicReport", "getGradeRectificationHistory"],
   "Tutor": ["getStudentExams", "getExamQuestions", "getExamResult", "getEvaluationCategories", "getRubrics", "getStudentRecoveries", "getStudentAcademicReport", "getGradeRectificationHistory"],
   "Responsable": ["getStudentExams", "getExamQuestions", "getExamResult", "getEvaluationCategories", "getRubrics", "getStudentRecoveries", "getStudentAcademicReport", "getGradeRectificationHistory"],
+  "ResponsableFamiliar": ["getStudentExams", "getExamQuestions", "getExamResult", "getEvaluationCategories", "getRubrics", "getStudentRecoveries", "getStudentAcademicReport", "getGradeRectificationHistory"],
   "Dirección": ["*"],
   "Director": ["reviewPeriodGradebook", "reopenPeriodGradebook", "rectifyStudentGrade", "saveGradebookGrades", "getGradebookWeightConfiguration", "saveGradebookWeightConfiguration", "getCompetencyCatalog", "saveCompetencyCatalogItem"],
   "Secretaría": ["*"],
@@ -2570,7 +2572,7 @@ function getExamReadContext_(payload, requestedStudentId, verifiedActor) {
   }
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID), role = String(actor.role || "").trim();
   const studentActor = role === "Estudiante" || role === "Alumno";
-  const guardianActor = ["Tutor", "Padre", "Responsable"].indexOf(role) !== -1;
+  const guardianActor = ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"].indexOf(role) !== -1;
   const targetStudentId = studentActor ? String(actor.userId || "").trim()
     : String(requestedStudentId || payload && (payload.studentId || payload.userId) || "").trim();
   const profile = targetStudentId ? getExamStudentProfile_(ss, targetStudentId) : null;
