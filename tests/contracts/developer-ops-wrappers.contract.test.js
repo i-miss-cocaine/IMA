@@ -137,3 +137,20 @@ test('unsupported school-year ZIP export has no active wrapper or button', () =>
   assert.match(dashboard, /school-year-archive-unavailable/);
   assert.match(dashboard, /No se generará un enlace de descarga simulado/);
 });
+
+test('TASK-687 routes active developer operations to owning dispatchers and retires stale aliases', () => {
+  assert.match(api, /window\.getBackupsList[\s\S]*?fetchApi\('ACADEMIC', 'listSystemBackups'/);
+  assert.match(academic, /case "listSystemBackups": result = listSystemBackups\(payload\); break;/);
+  assert.match(academic, /function listSystemBackups\(payload\)[\s\S]*?getBackupAdminContext_/);
+
+  assert.match(api, /window\.restoreBackup[\s\S]*?fetchApi\('ACADEMIC', 'restoreSystemBackup'/);
+  assert.match(academic, /case "restoreSystemBackup": result = restoreSystemBackup\(payload\); break;/);
+  assert.doesNotMatch(api, /window\.restoreSpreadsheetBackup\s*=/);
+
+  assert.match(api, /window\.runMaintenance[\s\S]*?fetchApi\('USER', 'executeDataRetentionPolicyCheck'/);
+  assert.match(user, /case "executeDataRetentionPolicyCheck": result = executeDataRetentionPolicyCheck\(payload\); break;/);
+  assert.doesNotMatch(api, /window\.runSystemMaintenance\s*=/);
+
+  assert.doesNotMatch(api, /window\.exportSchoolYearArchive\s*=/);
+  assert.match(dashboard, /school-year-archive-unavailable/);
+});

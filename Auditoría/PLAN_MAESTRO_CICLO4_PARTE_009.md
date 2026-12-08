@@ -36,12 +36,21 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 
 - **Seguimiento vigente:** `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_118.md`; capacidad privada de 256 bits, expiración/revocación, referencia pública separada, límites/auditoría y control de revisiones implementados. No cerrar hasta beta y contrato Node.
 ## TASK-687 — Reconciliar contratos API activos sin dispatcher
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P2 · **Fase:** PM-03.
+- **Estado Ciclo 4:** IMPLEMENTACIÓN RECONCILIADA EN RAMA · **BETA MANUAL PENDIENTE** · **Prioridad:** P2 · **Fase:** PM-03.
 - **Origen:** AUD-NG-358.
 - **Archivos:** js/api.js, js/developer.js, USER/ACADEMIC y SERVICE_URLS.
 - **Objetivo:** que cada wrapper usado por el panel llegue a acción/handler real y autorizado.
 - **Requisitos:** reconciliar getBackupsList, restoreSpreadsheetBackup, runSystemMaintenance y exportSchoolYearArchive; implementar en el servicio propietario o retirar/reenrutar el wrapper según contrato vigente; actor derivado de sesión; permisos mínimos; errores reales sin mocks como éxito.
 - **Aceptación:** inventario wrapper→dispatcher→handler→persistencia; cada acción autorizada; respuestas/errores documentados; pruebas por rol.
+- **Reconciliación verificada en la rama NG_beta_0.0.0.1_work (HEAD de entrada 78038a28):**
+  - `getBackupsList` → `SERVICE_URLS.ACADEMIC` → `listSystemBackups` (dispatcher ACADEMIC) → `listSystemBackups(payload)` → carpeta Drive institucional `New Generation/Respaldos`; se devuelven metadatos reales y estado de validación SHA-256.
+  - `restoreSpreadsheetBackup` no tiene wrapper activo. El flujo vigente es `restoreBackup` → `restoreSystemBackup` (dispatcher ACADEMIC) → `executeSelectiveRestoreWithIntegrity`; exige vista previa vinculada al archivo, confirmación explícita, autorización de Administrador, verificación de integridad y respaldo previo.
+  - `runSystemMaintenance` no tiene wrapper activo. El flujo vigente es `runMaintenance` → respaldo preventivo ACADEMIC → `executeDataRetentionPolicyCheck` (dispatcher USER); el servicio exige actor de sesión verificada, rol Administrador, confirmación y checksum del respaldo.
+  - `exportSchoolYearArchive` se mantiene retirado: no hay wrapper ni botón activo; la interfaz declara que la exportación ZIP no está disponible y no fabrica enlaces ni resultados.
+  - `SERVICE_URLS` conserva endpoints configurados USER y ACADEMIC. Los handlers propietarios realizan autorización en servidor; los errores del servicio se propagan sin sustituirse por éxito simulado.
+- **Cambio de esta iteración:** se añade una aserción contractual focalizada en `tests/contracts/developer-ops-wrappers.contract.test.js` para fijar el mapeo activo y la ausencia de aliases retirados. No se altera código funcional porque las rutas seguras ya existen.
+- **Verificación:** inspección estática de wrapper→dispatcher→handler→persistencia, guardas de rol/sesión, confirmación, checksum y locks; fuente contractual revisada. **NOT RUN:** ejecución Node/CLI y suites GitHub Actions, conforme a NDASC 1.12 §2.3. **BLOCKED:** prueba manual con Apps Script/Sheets y cuentas por rol; requiere despliegue/credenciales.
+- **Estado:** implementación reconciliada en rama; TASK-687 permanece abierta hasta completar escenarios beta manuales por rol y confirmar el comportamiento de despliegues USER/ACADEMIC.
 
 ## TASK-688 — Completar o retirar handlers referenciados por dispatchers
 - **Estado Ciclo 4:** IMPLEMENTACIÓN EN RAMA · **BETA PENDIENTE** · **Prioridad:** P1 · **Fase:** PM-03/PM-08.
