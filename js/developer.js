@@ -554,7 +554,7 @@ if (btnRunMaintenance) {
             if (response && (response.status === 'success' || response.status === 'partial') && response.details) {
                 const details = response.details;
                 const summary = 'Evaluados: ' + details.itemsEvaluated + ', logs/sesiones purgados: ' + details.purgedLogs +
-                    ', cuentas anonimizadas: ' + details.anonymizedUsers + ', registros preservados en respaldo legal: ' + details.preservedByLegalRetention;
+                    ', cuentas anonimizadas: ' + details.anonymizedUsers + ', filas incluidas en respaldo de preservación legal: ' + details.preservedByLegalRetention;
                 const partial = response.status === 'partial';
                 const warnings = Array.isArray(response.unsupportedPolicies) ? response.unsupportedPolicies
                     .map(function(item) { return item.categoria + ' (' + item.accion + ')'; }).join(', ') : '';
