@@ -2564,7 +2564,16 @@ function createAdmissionRequest(payload) {
 
   // Verificación de clave de idempotencia
   const cachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
-  if (cachedResult) return cachedResult;
+  if (cachedResult) {
+    if (draftAccessToken) {
+      try { consumeAdmissionDraftByCapability_(String(draftAccessToken).trim(), cachedResult.solicitudId); }
+      catch (consumeError) {
+        try { logStructuredEvent("ACADEMIC", "createAdmissionRequest", "WARN", "DRAFT_CONSUME_RETRY_PENDING",
+          "La solicitud ya estaba registrada; el consumo del borrador requiere reconciliación.", { solicitudId: cachedResult.solicitudId }); } catch (_) {}
+      }
+    }
+    return cachedResult;
+  }
 
   let hasLock = false;
   const lock = LockService.getScriptLock();
@@ -2577,10 +2586,28 @@ function createAdmissionRequest(payload) {
     // El primer check es solo un fast path para evitar tomar el lock si ya existe respuesta.
     // Revalidar dentro de la sección crítica: otra ejecución pudo completar y guardar el resultado
     // mientras esta llamada esperaba el lock; esta segunda lectura es la comprobación autoritativa.
-    const lockedCachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
-    if (lockedCachedResult) return lockedCachedResult;
-
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const lockedCachedResult = checkAndRegisterIdempotencyKey("createAdmissionRequest_v2", payload);
+    if (lockedCachedResult) {
+      if (draftAccessToken) {
+        try {
+          const draftSchema = ensureAdmissionDraftSchema_(ss);
+          const draftContext = getAdmissionDraftTokenContext_(ss, String(draftAccessToken).trim(), draftSchema);
+          if (draftContext) consumeAdmissionDraftCapability_(ss, draftContext, lockedCachedResult.solicitudId);
+        } catch (consumeError) {
+          try { logStructuredEvent("ACADEMIC", "createAdmissionRequest", "WARN", "DRAFT_CONSUME_RETRY_PENDING",
+            "La solicitud ya estaba registrada; el consumo del borrador requiere reconciliación.", { solicitudId: lockedCachedResult.solicitudId }); } catch (_) {}
+        }
+      }
+      return lockedCachedResult;
+    }
+    let draftContext = null;
+    if (draftAccessToken) {
+      const draftSchema = ensureAdmissionDraftSchema_(ss);
+      draftContext = getAdmissionDraftTokenContext_(ss, String(draftAccessToken).trim(), draftSchema);
+      if (!draftContext) throw new Error("ADMISSION_DRAFT_NOT_FOUND");
+      enforceAdmissionDraftRateLimit_(draftContext.tokenHash);
+    }
     const targetAno = String(anolectivo || "2026").trim();
     const routing = getPublicAdmissionDepartmentRouting_(ss,targetAno,gradoSolicitado);
     if (!routing || routing.authorized !== true) throw new Error(routing && routing.code || "ADMISSION_DEPARTMENT_ROUTING_NOT_CONFIGURED");
@@ -2693,20 +2720,13 @@ function createAdmissionRequest(payload) {
       logStructuredEvent("ACADEMIC", "createAdmissionRequest", "WARN", "NOTIF_DISPATCH_FAILED", `Fallo no bloqueante de notificación: ${notifErr.message}`, { solicitudId });
     }
 
-    // Consumir únicamente el borrador cuya capacidad privada fue presentada por el solicitante.
-    if (draftAccessToken) {
+    // Consumir la capacidad ya validada dentro de la misma sección crítica.
+    if (draftContext) {
       try {
-        const draftSheet = getOrCreateSheet(ss, "BorradoresAdmision");
-        const draftTokenColumn = ensureAdmissionTokenColumn(draftSheet, "AccessTokenHash");
-        const draftHash = hashOpaqueAdmissionAccessToken(String(draftAccessToken).trim());
-        const dData = draftSheet.getDataRange().getValues();
-        const dIdx = dData.findIndex((row, index) => index > 0 &&
-          String(row[draftTokenColumn - 1] || "") === draftHash &&
-          String(row[6] || "").trim() === "Borrador");
-        if (dIdx !== -1) draftSheet.getRange(dIdx + 1, 7).setValue("Consumido");
+        consumeAdmissionDraftCapability_(ss, draftContext, solicitudId);
       } catch (draftError) {
         logStructuredEvent("ACADEMIC", "createAdmissionRequest", "WARN", "DRAFT_CONSUME_FAILED",
-          "No se pudo consumir el borrador presentado; la solicitud formal ya fue registrada.", { solicitudId });
+          "La solicitud formal fue registrada; el consumo de la capacidad requiere reconciliación.", { solicitudId });
       }
     }
 
