@@ -22463,7 +22463,7 @@ function executeSelectiveRestoreWithIntegrity(payload) {
     if (comparison.impactHash !== String(row[8] || "")) {
       simulationSheet.getRange(simulation.row, 11, 1, 4).setValues([["STALE", row[11], "", JSON.stringify({ code: "RESTORE_PREVIEW_STALE", impact: comparison })]]);
       try { logStructuredEvent("ACADEMIC", "executeSelectiveRestoreWithIntegrity", "WARN", "RESTORE_PREVIEW_STALE",
-        "La restauración se detuvo porque el estado vivo cambió después de la simulación.", { simulationId: simulationId }, input._verifiedRole || input.authRole); } catch (auditError) {}
+        "La restauración se detuvo porque el estado vivo cambió después de la simulación.", { simulationId: simulationId }, actor.role); } catch (auditError) {}
       return { status: "error", code: "RESTORE_PREVIEW_STALE", message: "Los datos vivos cambiaron después de la simulación; genere una nueva vista previa." };
     }
     var actorId = actor.userId;
@@ -22715,7 +22715,7 @@ function reconcileRestoredDataIntegrity(payload) {
 
   logStructuredEvent("ACADEMIC", "reconcileRestoredDataIntegrity", "INFO", "RESTORE_RECONCILIATION_COMPLETED", `Reconciliación de restauración completada. Inconsistencias: ${report.registrosInconsistentes}, Huérfanos: ${report.referenciasHuerfanasDetectadas}.`, {
     report
-  }, payload && payload.authRole);
+  }, actor.role);
 
   return {
     status: "success",
