@@ -115,3 +115,10 @@ test("per-capability rate limits persist in the draft row rather than relying on
   assert.doesNotMatch(limiter, /CacheService/);
   assert.match(extractFunction(backend, "ensureAdmissionDraftSchema_"), /RateWindowCount/);
 });
+
+test("the private capability is not echoed in save responses", () => {
+  const save = extractFunction(backend, "saveAdmissionDraft");
+  assert.doesNotMatch(save, /draftAccessToken:\s*accessToken/);
+  assert.match(save, /capabilityAccepted:\s*true/);
+  assert.match(admissionHtml, /response\.capabilityAccepted !== true/);
+});
