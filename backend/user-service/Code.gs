@@ -5604,9 +5604,16 @@ function getSecurityEventsQueue(payload) {
   if (["Administrador","Desarrollador","Dirección"].indexOf(String(auth.role||"")) === -1) return {status:"error",code:"SECURITY_ADMIN_ROLE_REQUIRED",events:[]};
   var scope = getInstitutionalDepartmentScope_(auth.request,auth.role);
   if (!scope || scope.status !== "success" || scope.institutionWide !== true) return {status:"error",code:"INSTITUTION_WIDE_SCOPE_REQUIRED",events:[]};
-  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=ensureSecurityEventQueueSheet_(ss),lastRow=Number(sheet.getLastRow())||0;
+  var ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet;
+  var readLock=LockService.getScriptLock();
+  if(!readLock.tryLock(10000))return {status:"error",code:"SECURITY_EVENT_LOCK_TIMEOUT",retryable:true,events:[]};
+  var rows,lastRow;
+  try{
+    sheet=ensureSecurityEventQueueSheet_(ss);
+    lastRow=Number(sheet.getLastRow())||0;
+    rows=lastRow>1?sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues():[];
+  }finally{readLock.releaseLock();}
   if(lastRow<2)return {status:"success",total:0,events:[]};
-  var rows=sheet.getRange(2,1,lastRow-1,SECURITY_EVENT_QUEUE_HEADERS_.length).getValues();
   var limit=Math.max(1,Math.min(200,parseInt(auth.request.limit,10)||100));
   var events=rows.slice(-limit).reverse().map(function(r){return {eventId:r[0],eventType:r[1],targetUserId:r[2],targetRole:r[3],sessionId:r[4],accountState:r[5],status:r[7],attempts:Number(r[8]||0),createdAt:r[9],updatedAt:r[10],error:r[11]||""};});
   return {status:"success",total:rows.length,events:events};
