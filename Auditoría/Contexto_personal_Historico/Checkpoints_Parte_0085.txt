@@ -1,0 +1,49 @@
+# Checkpoint C4-003-P77 — IMA-ITER-20261207-023
+
+**Fecha:** 2026-12-07
+**Repositorio:** i-miss-cocaine/IMA
+**Rama:** NG_beta_0.0.0.1_work
+**Rama base:** NG_beta_0.0.0.1 (solo lectura)
+**HEAD de entrada:** 1539f7286c277b3a7a0d0ce286f536401a093b8f
+**Commit funcional inicial:** fca2b8b01d42a10bb8baee2bedd1b1f2f10d1cb9
+**Commit de corrección/revisión:** 9dcfc22d12c87c4899a2c72a8eff92afaa5d768c
+**HEAD de salida funcional verificado:** 9dcfc22d12c87c4899a2c72a8eff92afaa5d768c
+**Estado:** IMPLEMENTACIÓN EN RAMA; aceptación beta pendiente. C4-003 continúa EN EJECUCIÓN.
+
+## Tarea ejecutada
+TASK-690 — eliminar secreto predecible de recuperación de contraseña, exigir secreto externo, e incorporar JTI durable con uso único y revocación. La ficha oficial se registró en Auditoría/PLAN_MAESTRO_CICLO4_PARTE_115.md y se enlazó desde el índice del Plan Maestro.
+
+## Archivos modificados
+- backend/user-service/Code.gs
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_115.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Este checkpoint y Auditoría/INDICE_CHECKPOINTS.md se incorporan en el commit de checkpoint siguiente.
+
+## Implementación
+- Se retiró la constante SECRET_KEY y el fallback predecible.
+- PASSWORD_RESET_HMAC_SECRET se obtiene desde Script Properties; si falta o tiene menos de 64 caracteres, la recuperación no emite token y el reset falla cerrado.
+- El payload v2 contiene JTI UUID, usuario y expiración; firma HMAC-SHA-256.
+- PasswordResetTokens conserva JTI/usuario/expiración/estado/fechas; la emisión revoca tokens ISSUED previos del mismo usuario.
+- El consumo valida unicidad, usuario, expiración y estado; marca USED bajo ScriptLock antes de cambiar la contraseña.
+- MailApp permanece fuera del lock; si falla, se intenta revocar el JTI.
+- Se conserva la respuesta genérica para la solicitud y el mecanismo existente de invalidación de versión de seguridad.
+
+## Verificación y revisión
+- PASS: parser V8 new Function sobre el archivo completo backend/user-service/Code.gs; comprobación sintáctica, no ejecución de Apps Script.
+- PASS estático: no existe literal del fallback ni constante global SECRET_KEY.
+- PASS estático: el secreto se obtiene de Script Properties; JTI persistente, revocación y consumo bajo ScriptLock.
+- PASS estático: no se usa CacheService como autoridad del estado del token.
+- PASS estático: diff focalizado limitado a los dos handlers de recuperación/reset, helpers asociados y retirada de la constante.
+- NOT RUN: Node.js CLI, suites de contratos/E2E y GitHub Actions, conforme a NDASC 1.12 §2.3; no se declaró su ejecución.
+- BLOCKED: beta manual en Apps Script/Sheets/MailApp y configuración/rotación del secreto externo. No se puede verificar desde GitHub la propiedad de despliegue.
+
+## Riesgos y dependencias
+- Antes de habilitar recuperación en beta, configurar en Apps Script Script Properties PASSWORD_RESET_HMAC_SECRET con secreto aleatorio de al menos 64 caracteres, fuera del repositorio.
+- La primera emisión crea la hoja PasswordResetTokens; esquema inesperado provoca fallo cerrado.
+- La hoja de JTI crece con el uso; se requiere observar su volumen y diseñar retención solo con requisitos aprobados, sin borrar registros de auditoría por suposición.
+- Un fallo de persistencia después de consumir JTI puede requerir que el usuario solicite un enlace nuevo; no se reutiliza el token consumido.
+
+## Continuidad
+- TASK-690 implementada en la rama; no se declara aceptación funcional completa.
+- C4-003 permanece abierta: falta cotejar semánticamente el resto de IDs y las 248 partes de backlog con las partes del Plan Maestro; no retirar fuentes.
+- Siguiente unidad: continuar el crosswalk de C4-003 con el siguiente bloque P0/P1 documentado y no reconciliado. TASK-688 (AUD-NG-359) es un candidato visible en la adenda, pero debe verificarse su cobertura/duplicidad antes de iniciarlo.

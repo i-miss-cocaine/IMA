@@ -20,7 +20,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 
 
 
-| C4-002-P67 | IMA-ITER-20261207-013 | TASK-153: separar lectura, apertura y acuse y cancelar correo al expirar durante apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0075.txt |
 | C4-002-P68 | IMA-ITER-20261207-014 | TASK-153: verificar acuse automático institucional y confirmación explícita | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0076.txt |
 | C4-002-P69 | IMA-ITER-20261207-015 | TASK-153: unificar expiración y cancelación de correo en ambas fases de apertura | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0077.txt |
 | C4-002-P70 | IMA-ITER-20261207-016 | TASK-153: despacho y reintento no dejan correo pendiente con enlace terminal | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0078.txt |
@@ -30,3 +29,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último registro de continuida
 | C4-002-P74 | IMA-ITER-20261207-020 | TASK-153: no declarar cancelado un correo que pudo ser aceptado por MailApp | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0082.txt |
 | C4-002-P75 | IMA-ITER-20261207-021 | TASK-153: preservar Resultado_Desconocido frente a retry y reconciliación genéricos | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0083.txt |
 | C4-002-P76 | IMA-ITER-20261207-022 | TASK-153: matriz de aceptación y escenarios manuales para beta | Continuidad / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0084.txt |
+| C4-003-P77 | IMA-ITER-20261207-023 | TASK-690: secreto externo, JTI durable, uso único y revocación de recuperación de contraseña | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0085.txt |
