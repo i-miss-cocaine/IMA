@@ -79,3 +79,20 @@ test("the draft capability is hashed before it enters idempotency signatures", (
   assert.match(sanitize, /draftAccessTokenHash/);
   assert.match(sanitize, /hashOpaqueAdmissionAccessToken\(token\)/);
 });
+
+test("retries are idempotent and older revisions cannot overwrite newer drafts", () => {
+  const save = extractFunction(backend, "saveAdmissionDraft");
+  assert.match(save, /revision < context\.revision/);
+  assert.match(save, /revision === context\.revision/);
+  assert.match(save, /ADMISSION_DRAFT_REVISION_CONFLICT/);
+  assert.match(save, /setValues\(\[updatedRow\]\)/);
+  const consume = extractFunction(backend, "consumeAdmissionDraftCapability_");
+  assert.match(consume, /setValues\(\[updatedRow\]\)/);
+});
+
+test("the browser isolates concurrent saves and requires explicit conflict recovery", () => {
+  assert.match(admissionHtml, /admissionDraftSaveRequestVersion/);
+  assert.match(admissionHtml, /activeAdmissionDraftConflict/);
+  assert.match(admissionHtml, /serverRevision > activeAdmissionDraftRevision/);
+  assert.match(admissionHtml, /recoverAdmissionDraft/);
+});
