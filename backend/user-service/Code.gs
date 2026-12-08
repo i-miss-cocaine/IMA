@@ -5317,27 +5317,20 @@ function executeDataRetentionPolicyCheck(payload) {
         if (bitacoraSheet) {
           const rows = bitacoraSheet.getDataRange().getValues();
           if (rows.length) {
-            const keepRows = [rows[0]];
-            let purgedForPolicy = 0;
+            const expiredRowNumbers = [];
             for (let i = 1; i < rows.length; i++) {
               itemsEvaluated++;
               const rowDate = new Date(rows[i][0] || rows[i][1]).getTime();
               const eventSeverity = String(rows[i][2] || "");
               if (Number.isFinite(rowDate) && rowDate < limitMs && eventSeverity !== "CRITICAL" && eventSeverity !== "WARN") {
-                purgedForPolicy++;
-              } else {
-                keepRows.push(rows[i]);
+                expiredRowNumbers.push(i + 1);
               }
             }
-            if (purgedForPolicy > 0) {
-              bitacoraSheet.getRange(1, 1, keepRows.length, keepRows[0].length).setValues(keepRows);
-              const currentLastRow = Number(bitacoraSheet.getLastRow()) || 0;
-              const currentLastColumn = Number(bitacoraSheet.getLastColumn()) || keepRows[0].length;
-              if (currentLastRow > keepRows.length) {
-                bitacoraSheet.getRange(keepRows.length + 1, 1, currentLastRow - keepRows.length, currentLastColumn).clearContent();
-              }
-              itemsPurged += purgedForPolicy;
-            }
+            expiredRowNumbers.sort(function(a, b) { return b - a; });
+            expiredRowNumbers.forEach(function(rowNumber) {
+              bitacoraSheet.deleteRow(rowNumber);
+              itemsPurged++;
+            });
           }
         }
       } else if (pol.categoria === "INACTIVE_USERS" && pol.accion === "ANONYMIZE" && !pol.preservacionLegal) {
@@ -5366,23 +5359,17 @@ function executeDataRetentionPolicyCheck(payload) {
             if (JSON.stringify(sessionRows[0].map(String)) !== JSON.stringify(SESSION_REVOCATION_HEADERS_)) {
               throw new Error("SESSION_REVOCATION_SCHEMA_MISMATCH");
             }
-            const keepSessionRows = [sessionRows[0]];
-            let expiredSessionRows = 0;
+            const expiredSessionRows = [];
             for (let k = 1; k < sessionRows.length; k++) {
               itemsEvaluated++;
               const expiry = new Date(sessionRows[k][3]).getTime();
-              if (Number.isFinite(expiry) && expiry <= nowMs) expiredSessionRows++;
-              else keepSessionRows.push(sessionRows[k]);
+              if (Number.isFinite(expiry) && expiry <= nowMs) expiredSessionRows.push(k + 1);
             }
-            if (expiredSessionRows > 0) {
-              revokedSessions.getRange(1, 1, keepSessionRows.length, keepSessionRows[0].length).setValues(keepSessionRows);
-              const lastSessionRow = Number(revokedSessions.getLastRow()) || 0;
-              const lastSessionColumn = Number(revokedSessions.getLastColumn()) || keepSessionRows[0].length;
-              if (lastSessionRow > keepSessionRows.length) {
-                revokedSessions.getRange(keepSessionRows.length + 1, 1, lastSessionRow - keepSessionRows.length, lastSessionColumn).clearContent();
-              }
-              itemsPurged += expiredSessionRows;
-            }
+            expiredSessionRows.sort(function(a, b) { return b - a; });
+            expiredSessionRows.forEach(function(rowNumber) {
+              revokedSessions.deleteRow(rowNumber);
+              itemsPurged++;
+            });
           }
         }
       } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") &&
