@@ -5300,7 +5300,7 @@ function executeDataRetentionPolicyCheck(payload) {
     const policies = policiesRes.data;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const nowMs = new Date().getTime();
-    let itemsEvaluated = 0, itemsArchived = 0, itemsPurged = 0, itemsAnonymized = 0;
+    let itemsEvaluated = 0, itemsPreservedInBackup = 0, itemsPurged = 0, itemsAnonymized = 0;
     const unsupportedPolicies = [];
 
     policies.forEach(pol => {
@@ -5391,13 +5391,13 @@ function executeDataRetentionPolicyCheck(payload) {
           if (Array.isArray(rows) && rows.length > 1) archivedRows += rows.length - 1;
         });
         itemsEvaluated += archivedRows;
-        itemsArchived += archivedRows;
+        itemsPreservedInBackup += archivedRows;
       } else {
         unsupportedPolicies.push({ categoria: String(pol.categoria || ""), accion: String(pol.accion || "") });
       }
     });
 
-    const metrics = { itemsEvaluated, itemsArchived, itemsPurged, itemsAnonymized };
+    const metrics = { itemsEvaluated, itemsArchived: 0, itemsPreservedInBackup, itemsPurged, itemsAnonymized };
     logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "INFO", "RETENTION_CHECK_EXECUTED",
       "Políticas de retención ejecutadas con respaldo preventivo verificado.", {
         actorUserId: callerId, actorRole: callerRole, preMaintenanceBackupFileId: preBackup.fileId,
