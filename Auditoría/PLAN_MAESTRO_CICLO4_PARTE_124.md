@@ -91,3 +91,12 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 **Verificación:** se añadió contrato estático para la supresión por coordenadas/tiempo. Prueba manual en navegador táctil: BLOCKED. No se afirma que la secuencia touchend→click haya sido ejecutada en dispositivo real.
 
 **Commit:** se registra en C4-003-P92. C4-005 permanece ABIERTA hasta la verificación manual integral.
+## Continuidad técnica — doble clic de portada y pantalla completa
+
+**Hallazgo:** el clic simple avanzaba inmediatamente la primera diapositiva; el evento dblclick llega después de dos eventos click. Por tanto, al llegar dblclick el motor ya podía estar en la diapositiva 2 y rechazaba la solicitud de pantalla completa por la condición currentSlide === 0.
+
+**Investigación:** MDN documenta que dblclick se dispara después de dos eventos click y que UIEvent.detail informa el número de clics; el intervalo puede variar según navegador y preferencias. Referencias: https://developer.mozilla.org/en-US/docs/Web/API/Element/dblclick_event y https://developer.mozilla.org/en-US/docs/Web/API/UIEvent/detail. Consulta: 2026-12-09.
+
+**Implementación:** en portada de escritorio, el primer click difiere el avance 500 ms; si llega un segundo click (detail > 1), cancela el avance pendiente. El listener dblclick también limpia el temporizador antes de solicitar fullscreen. Clic simple conserva avance, con una demora limitada a la portada; el resto de la navegación no cambia.
+
+**Verificación:** contrato estático añadido para el aplazamiento/cancelación. Prueba real de doble clic y requestFullscreen: BLOCKED por ausencia de navegador/dispositivo de prueba. C4-005 continúa ABIERTA.

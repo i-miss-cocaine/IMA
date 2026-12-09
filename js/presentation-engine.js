@@ -73,6 +73,19 @@
                         return;
                     }
                     if (swipeClick && now > swipeClick.until) swipeClick = null;
+                    if (window.innerWidth > 768 && self.currentSlide === 0) {
+                        if (e.detail > 1) {
+                            if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                            self.pendingCoverClickTimer = null;
+                            return;
+                        }
+                        if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                        self.pendingCoverClickTimer = setTimeout(function() {
+                            self.pendingCoverClickTimer = null;
+                            self.nextSlide();
+                        }, 500);
+                        return;
+                    }
                     if (now - lastClickTime < 300) return; // Debounce
                     lastClickTime = now;
 
@@ -133,6 +146,8 @@
             container.addEventListener('dblclick', function(e) {
                 // Mechanism: Only trigger on Portada (Slide 1)
                 if (self.currentSlide !== 0) return;
+                if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                self.pendingCoverClickTimer = null;
                 if (e.target.closest('.quiz-option, a, button')) return;
 
                 if (!document.fullscreenElement && !document.webkitFullscreenElement) {

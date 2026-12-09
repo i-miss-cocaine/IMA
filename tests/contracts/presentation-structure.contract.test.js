@@ -113,3 +113,10 @@ test("el clic sintético posterior al swipe no duplica la navegación", () => {
   assert.match(engine, /Math\.abs\(e\.clientX - swipeClick\.x\) < 30/);
   assert.match(engine, /until: new Date\(\)\.getTime\(\) \+ 400/);
 });
+
+test("el doble clic de portada cancela el avance simple pendiente y permite fullscreen", () => {
+  assert.match(engine, /if \(e\.detail > 1\)/);
+  assert.match(engine, /self\.pendingCoverClickTimer = setTimeout/);
+  assert.match(engine, /clearTimeout\(self\.pendingCoverClickTimer\)/);
+  assert.match(engine, /self\.currentSlide === 0/);
+});
