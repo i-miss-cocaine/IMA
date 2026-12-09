@@ -483,7 +483,7 @@ if (btnExecuteRestore) {
         }
         btnExecuteRestore.disabled = true;
         try {
-            logToUI('[RESTORE] Ejecutando restauración simulada y confirmada de ' + activeRestoreBackupId + '...', 'warn');
+            logToUI('[RESTORE] Ejecutando restauración institucional confirmada de ' + activeRestoreBackupId + '...', 'warn');
             const response = await window.restoreBackup(activeRestoreBackupId, token, activeRestorePreview);
             if (response && response.status === 'success') {
                 const modal = document.getElementById('modal-confirm-restore');

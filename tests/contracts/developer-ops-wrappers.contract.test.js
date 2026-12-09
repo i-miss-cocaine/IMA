@@ -139,6 +139,13 @@ test('unsupported school-year ZIP export has no active wrapper or button', () =>
 });
 
 test('TASK-687 routes active developer operations to owning dispatchers and retires stale aliases', () => {
+  assert.match(developer, /window\.getBackupsList\(/);
+  assert.match(developer, /window\.previewBackupRestoreImpact\(/);
+  assert.match(developer, /window\.restoreBackup\(/);
+  assert.match(developer, /window\.runMaintenance\(/);
+  assert.match(developer, /window\.createBackup\(/);
+  assert.match(developer, /window\.checkAllMicroservicesHealth\(/);
+  assert.doesNotMatch(developer, /restauración simulada/i);
   assert.match(api, /window\.getBackupsList[\s\S]*?fetchApi\('ACADEMIC', 'listSystemBackups'/);
   assert.match(academic, /case "listSystemBackups": result = listSystemBackups\(payload\); break;/);
   assert.match(academic, /function listSystemBackups\(payload\)[\s\S]*?getBackupAdminContext_/);
