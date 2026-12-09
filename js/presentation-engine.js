@@ -239,7 +239,7 @@
                     .replace(/[áàäâ]/g, "a").replace(/[éèëê]/g, "e")
                     .replace(/[íìïî]/g, "i").replace(/[óòöô]/g, "o")
                     .replace(/[úùüû]/g, "u").replace(/ñ/g, "n")
-                    .replace(/[\\s_]+/g, "").trim();
+                    .replace(/[\s_]+/g, "").trim();
             }
             function normalizeGrade(value) {
                 var normalized = normalizeToken(value);
@@ -418,14 +418,13 @@
                 self.renderCurrentQuizQuestion();
             }, 2000);
         }
-        }
     };
 
     window.PresentationEngine = PresentationEngine;
     document.addEventListener('DOMContentLoaded', function() {
         PresentationEngine.init();
 
-        // REQ: Handle back/forward navigation within slides (v2.5)
+        // REQ: Handle back/forward navigation within slides (v2.6)
         window.addEventListener('popstate', function(event) {
             if (event.state && event.state.type === 'presentation-slide') {
                 PresentationEngine.showSlide(event.state.slideIndex, false);
