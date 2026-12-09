@@ -4,7 +4,7 @@
 **Repositorio:** i-miss-cocaine/IMA  
 **Rama autorizada:** NG_beta_0.0.0.1_work  
 **Rama base (solo lectura):** NG_beta_0.0.0.1  
-**HEAD de entrada de la iteración:** 8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652  
+**HEAD de entrada de la iteración:** 92a9ac2eece12fce30e1c56d40e8ad4bef27f271  
 **Commit de implementación:** 47472946aa68f6f01b72d47908f4b79be3754de9  
 **Commit correctivo:** 8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652  
 **Commit de registro del Plan:** 75a55a9aefe01e84ca2febc36f737274c26020f5  
