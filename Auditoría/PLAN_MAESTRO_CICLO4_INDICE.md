@@ -139,3 +139,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 121](PLAN_MAESTRO_CICLO4_PARTE_121.md) | C4-003 / TASK-687: contratos API del panel de desarrollador |
 | [Parte 122](PLAN_MAESTRO_CICLO4_PARTE_122.md) | C4-003 / TASK-688: integridad de dispatchers y outbox de seguridad |
 | [Parte 123](PLAN_MAESTRO_CICLO4_PARTE_123.md) | C4-003 / TASK-683–684: reconciliación de PLAN-IMA-004 y checkpoints históricos C1.286–C1.287 |
+| [Parte 124](PLAN_MAESTRO_CICLO4_PARTE_124.md) | C4-005: reconciliación de estándares, plantilla de 16 diapositivas y motor de evaluación |

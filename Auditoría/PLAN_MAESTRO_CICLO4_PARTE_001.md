@@ -118,10 +118,15 @@ Ninguna tarea hereda marcada como completada en Ciclo 4. Los checks previos son 
 - Pendiente: migrar el registro histórico tareas_auditoria.txt y sus siete partes (113,921 caracteres), revisar los 62 informes de auditoría no legacy y demás hallazgos, cotejar las siete listas departamentales y terminar la deduplicación. El inventario inicial contiene 583 archivos bajo Auditoría. No se borra ninguno hasta terminar el mapa de migración y verificar evidencia única.
 
 ### C4-005 — Reconciliación de estándares de presentaciones
-- Estado: PENDIENTE.
-- La fuente integrada conserva sin alterar las contradicciones detectadas en el documento original: propósito menciona 14 diapositivas, la sección principal exige 16, la numeración asigna diapositivas 15/16, el protocolo de validación vuelve a exigir 14; además se mencionan dos bloques de preguntas de cinco y un cuestionario de diez en una diapositiva.
-- Objetivo: contrastar con las plantillas aprobadas y el comportamiento real del generador, decidir una única estructura vigente y armonizar cantidad, secuencia, evaluación y pruebas. No corregir por suposición ni eliminar requisitos sin evidencia.
-- Aceptación: una sola cantidad y secuencia de diapositivas; número de reactivos y distribución coherentes; checklist de validación alineado; plantilla y pruebas coincidentes; ninguna referencia contradictoria.
+- Estado: IMPLEMENTACIÓN EN RAMA; cierre pendiente de verificación manual y migración de presentaciones heredadas.
+- Decisión respaldada: se fija una estructura de **16 diapositivas**. La sección normativa principal exige 16; la plantilla de referencia `Imperativa_vs_POO.html` ya contiene 16, con transición en 14, cuestionario en 15 y cierre en 16, y usa `js/presentation-engine.js`. La plantilla anterior `Imperativos_Procedurales.html` tenía 14 y dividía el cuestionario en dos bloques de cinco; se normalizó a 16 sin añadir contenido académico externo.
+- Secuencia única: 1 portada; 2–12 desarrollo temático (incluye el ejercicio guiado); 13 actividad en clase; 14 transición a evaluación; 15 un cuestionario secuencial de 10 reactivos; 16 cierre institucional.
+- Implementación: se separaron los contenidos existentes de variables/memoria y planteamiento/resolución guiada; se trasladaron los 10 reactivos existentes a objetos con las claves `question, options, answer, tema, asignatura, grado, nivel`; el motor valida los diez reactivos, normaliza el banco heredado, falla cerrado si faltan preguntas válidas y vuelve a renderizar al terminar la carga asíncrona.
+- Se alinearon el Anexo A de `Normas_Desarollo.md`, la plantilla y el motor. Se añadió `tests/contracts/presentation-structure.contract.test.js`.
+- Verificación estática de fuente: 16 bloques de diapositiva, 10 objetos de pregunta, tres selectores únicos del cuestionario, ausencia de los dos bloques antiguos y cero contradicciones de 14 diapositivas en el Anexo A.
+- Node/CLI/GitHub Actions no ejecutados conforme a `Normas_Desarollo.md` §2.3. La verificación manual en navegador queda pendiente.
+- Alcance heredado no cerrado: otras páginas de Programación aún presentan 14 o 17 diapositivas; no se declaran conformes por el cambio de la plantilla. Su migración requiere revisión individual del contenido fuente.
+- Detalle y evidencia: [Parte 124](PLAN_MAESTRO_CICLO4_PARTE_124.md).
 
 ## Migración del registro histórico de hallazgos — avance verificado
 - Las siete partes del registro tareas_auditoria.txt (114,701 caracteres Unicode efectivos) se copiaron literalmente a PLAN_MAESTRO_CICLO4_PARTE_002.md hasta PARTE_008.md. Se comparó cada destino con su fuente y los siete resultados fueron exactos (destino.endsWith(fuente)=true).

@@ -1,0 +1,65 @@
+# Plan Maestro IMA — Ciclo 4, parte activa 124
+
+**Tarea:** C4-005 — Reconciliación de estándares de presentaciones.  
+**Sesión:** IMA-ITER-20261208-010.  
+**Estado:** Implementación en rama; verificación manual y migración heredada pendientes.
+
+## Evidencia comparativa
+
+- `Normas_Desarollo.md`, Anexo Normativo A: el cuerpo exige 16 diapositivas, ubica el cuestionario en la 15 y el cierre en la 16; el encabezado decía 14 y el checklist volvía a exigir 14.
+- `II_BTP_A/Programacion/Imperativa_vs_POO.html`: 16 diapositivas, transición en 14, cuestionario en 15, cierre en 16; integra `js/presentation-engine.js`.
+- `II_BTP_A/Programacion/Imperativos_Procedurales.html` antes del cambio: 14 diapositivas, cuestionario partido en dos bloques de cinco y lógica inline que no utilizaba el motor común.
+- El motor ya seleccionaba el índice 14 (diapositiva 15) y cargaba preguntas por XHR; sin embargo, si el usuario llegaba a la evaluación antes de finalizar la carga, permanecía el mensaje de carga porque no se volvía a renderizar al completar la última respuesta.
+
+## Decisión de estructura
+
+Se establece una sola secuencia de 16 diapositivas:
+
+1. Portada institucional.
+2–12. Desarrollo temático y ejercicio guiado.
+13. Actividad en clase.
+14. Transición a la evaluación.
+15. Cuestionario secuencial de 10 preguntas en una sola diapositiva.
+16. Cierre institucional.
+
+La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositivas que ya utiliza el motor. El encabezado de 14 y el protocolo de validación de 14 eran las contradicciones; el reparto de 5+5 de la plantilla antigua se reemplazó por los diez reactivos secuenciales requeridos.
+
+## Implementación realizada
+
+- La plantilla de Imperativos/Procedurales pasa de 14 a 16 diapositivas.
+- El contenido existente de variables/memoria se separó en dos diapositivas; el ejercicio de promedio se separó en planteamiento y resolución. No se añadió contenido académico externo.
+- Se incorporó la diapositiva 14 de transición siguiendo el patrón ya presente en `Imperativa_vs_POO.html`.
+- Se consolidó el cuestionario en la diapositiva 15. Los diez reactivos conservan sus textos, opciones y respuestas, ahora con exactamente las siete claves obligatorias.
+- La plantilla utiliza el motor común y sus selectores de pregunta, opciones y retroalimentación.
+- El motor normaliza preguntas incrustadas y el esquema heredado del banco a `question/options/answer/tema/asignatura/grado/nivel`; valida tema, asignatura, grado, nivel, cuatro opciones y respuesta incluida.
+- La evaluación falla cerrada si no hay exactamente diez reactivos válidos. Al completar la carga asíncrona, el motor vuelve a renderizar si el estudiante ya está en la diapositiva 15, evitando el estado de carga permanente.
+- Se conserva compatibilidad con la plantilla `Imperativa_vs_POO.html` y su banco actual.
+- Se corrigió la selección de encabezado y pie para reconocer tanto `main-header/main-footer` como los IDs normativos `page-header/page-footer`.
+- El Anexo A ahora declara 16 diapositivas, transición 14, evaluación 15, cierre 16 y checklist de 16.
+
+## Archivos modificados
+
+- `Normas_Desarollo.md`
+- `II_BTP_A/Programacion/Imperativos_Procedurales.html`
+- `js/presentation-engine.js`
+- `tests/contracts/presentation-structure.contract.test.js`
+
+## Verificación y límites
+
+- Verificación estática de la fuente después de la implementación: 16 bloques `.slide`, 10 objetos de pregunta, claves exactas en los objetos generados, IDs de cuestionario únicos y ausencia de los dos encabezados de cuestionario anteriores.
+- El motor mantiene el punto de entrada de evaluación en el índice cero-based 14 y la navegación se calcula por el número real de diapositivas.
+- Se añadió una prueba de contrato para estructura, metadatos, compatibilidad del banco y alineación normativa.
+- No se ejecutaron Node.js, CLI ni GitHub Actions, por la restricción de `Normas_Desarollo.md` §2.3. La prueba añadida es fuente de verificación, no evidencia de ejecución.
+- Pendiente: abrir la plantilla en navegador y verificar navegación 1–16, diez respuestas, retroalimentación, avance de 2 segundos, fullscreen y carga real de scripts.
+- Inventario observado antes de la migración: en Programación permanecían páginas de 14 y 17 diapositivas además de las de 16. No se declaran conformes; requieren revisión individual para evitar agregar/eliminar contenido académico sin su PDF/plan fuente.
+
+## Referencias técnicas consultadas
+
+- MDN, `XMLHttpRequest.readyState`: el estado 4 corresponde a `DONE`, cuando la operación terminó. https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/readyState
+- MDN, evento `DOMContentLoaded`: ocurre después de parsear el documento y ejecutar scripts clásicos/deferidos en orden. https://developer.mozilla.org/en-US/docs/Web/API/Document/DOMContentLoaded_event
+- MDN, `Element.requestFullscreen()`: es una solicitud asíncrona que puede rechazarse y emite `fullscreenchange` al concederse. https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen
+
+## Commits
+
+- Implementación: `47472946aa68f6f01b72d47908f4b79be3754de9`.
+- Corrección de cierre y normalización ES5: `8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652`.
