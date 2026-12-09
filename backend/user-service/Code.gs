@@ -11359,7 +11359,6 @@ function auditAndReconcileIdentityInconsistencies(payload) {
         }
       }
 
-      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
       logStructuredEvent("USER", "auditAndReconcileIdentityInconsistencies", "WARN",
         "IDENTITY_INCONSISTENCIES_RECONCILED",
         "Auto-reconciliación finalizada. Detectados: " + issuesFound.length + ", corregidos: " + fixedCount + ", fallos: " + auditFailureCount,

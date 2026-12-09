@@ -26,7 +26,7 @@ Fecha: 2026-12-08.
 6. La evidencia solo era un resumen, sin ID/estado anterior/nuevo/actor/resultado por registro.
 
 ## Plan e implementación realizada
-- Fuente maestra fail-closed: exigir Usuarios con filas y columnas únicas UserID/IdUsuario y EstadoCuenta/Estado; abortar si está ausente, vacía, mal formada, contiene IDs duplicados, no tiene identidades activas o menos del 50% de sus filas pobladas contiene IDs únicos. El umbral mínimo se define como `max(1, ceil(filasPobladas * 0.5)`; nunca se ejecuta autocorrección con fuente degradada.
+- Fuente maestra fail-closed: exigir Usuarios con filas y columnas únicas UserID/IdUsuario y EstadoCuenta/Estado; abortar si está ausente, vacía, mal formada, contiene IDs duplicados, no tiene identidades activas o menos del 50% de sus filas pobladas contiene IDs únicos. El umbral mínimo se define como `max(1, ceil(filasPobladas * 0.5))`; nunca se ejecuta autocorrección con fuente degradada.
 - Diagnóstico por defecto: solo `autoFix === true` habilita mutaciones; strings, números, false y ausencia del parámetro no mutan.
 - Autorización y concurrencia: exigir actor verificado para autoFix; revalidar ámbito institucional y actor después de adquirir ScriptLock; liberar en finally y hacer flush antes de liberarlo.
 - Prevalidación integral: revisar todos los candidatos antes de mutar; IDs activos duplicados/ausentes bloquean autocorrección; validar delegante y delegado como usuarios activos; validar userId, deptId y cargoId contra catálogos y estados activos; detectar cargo asignado a otro departamento.
