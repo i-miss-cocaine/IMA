@@ -39,6 +39,11 @@ AUD-NG-230 — Automatizar, persistir y verificar la revisión periódica de pri
 - No se declara PASS funcional ni cierre de tarea.
 
 ## Investigación comparativa
+- Microsoft Entra Access Reviews: revisiones recurrentes, historial, decisiones y resultados exportables: https://learn.microsoft.com/entra/id-governance/complete-access-review
+- Okta Access Certifications: campañas recurrentes y reportes de decisiones/remediación: https://help.okta.com/en-us/Content/Topics/identity-governance/access-certification/ac-get-started.htm
+- Reddit r/okta (hilo 2024, pocas respuestas): trade-offs entre scripts programados, Workflows y licenciamiento: https://www.reddit.com/r/okta/comments/1d7i63c
+- Reddit r/entra (hilo 2026): limitaciones de remediación para grupos mail-enabled: https://www.reddit.com/r/entra/comments/1wcviof/access_reviews_in_microsoft_entra_id_governance/
+- Reddit r/AZURE (hilo 2024): segmentación por departamento y asignación explícita de revisores: https://www.reddit.com/r/AZURE/comments/1hfavqd/how_to_plan_access_review_for_20K_users/
 - Installable/time-driven triggers: https://developers.google.com/apps-script/guides/triggers/installable
 - Properties Service: https://developers.google.com/apps-script/guides/properties
 - MailApp: https://developers.google.com/apps-script/reference/mail/mail-app

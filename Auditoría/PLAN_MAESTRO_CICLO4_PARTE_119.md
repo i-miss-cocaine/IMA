@@ -25,6 +25,13 @@ Fecha: 2026-12-08.
 5. Adscripciones no validaban departamento/cargo ni estado de catálogos, y se cerraban sin actor, motivo ni fecha de cierre.
 6. La evidencia solo era un resumen, sin ID/estado anterior/nuevo/actor/resultado por registro.
 
+### Comparativa de producto y comunidad
+- Microsoft Entra ID Governance Access Reviews (servicio cloud, documentación consultada 2026): permite revisiones recurrentes, historial, decisiones y consulta/exportación de resultados; el plan oficial pide definir recursos, identidades, frecuencia, revisores, acciones y comunicaciones. Fuentes: https://learn.microsoft.com/entra/id-governance/deploy-access-reviews ; https://learn.microsoft.com/entra/id-governance/complete-access-review
+- Okta Identity Governance Access Certifications (servicio cloud, documentación consultada 2026): campañas recurrentes, decisiones aprobar/revocar, revisión por identidad/recurso y paquetes de auditoría con decisiones y resultados de remediación. Fuentes: https://help.okta.com/en-us/Content/Topics/identity-governance/access-certification/iga-access-cert.htm ; https://help.okta.com/en-us/Content/Topics/identity-governance/access-certification/ac-get-started.htm
+- Reddit r/entra (septiembre 2026, un hilo): se reporta que la remediación automática no cubría mail-enabled groups; es evidencia anecdótica de límites por tipo de recurso, no una prueba general. https://www.reddit.com/r/entra/comments/1wcviof/access_reviews_in_microsoft_entra_id_governance/
+- Reddit r/sysadmin (abril 2026, un hilo de migración multi-tenant): usuarios describen cuentas huérfanas y offboarding incompleto cuando hay fuentes de identidad paralelas; recomiendan resolver autoridad de identidad y responsable antes de desactivar. Evidencia anecdótica, muestra pequeña. https://fr.reddit.com/r/sysadmin/comments/1swwto6/8_months_post-acquisition_and_we_still_have_200/
+- Decisión para IMA: no desactivar cuentas maestras automáticamente por inactividad o referencias inconsistentes; validar fuente y catálogos, corregir solo delegaciones/adscripciones huérfanas, registrar actor/motivo/resultado por fila y dejar la decisión humana trazable.
+
 ## Plan e implementación realizada
 - Fuente maestra fail-closed: exigir Usuarios con filas y columnas únicas UserID/IdUsuario y EstadoCuenta/Estado; abortar si está ausente, vacía, mal formada, contiene IDs duplicados, no tiene identidades activas o menos del 50% de sus filas pobladas contiene IDs únicos. El umbral mínimo se define como `max(1, ceil(filasPobladas * 0.5))`; nunca se ejecuta autocorrección con fuente degradada.
 - Diagnóstico por defecto: solo `autoFix === true` habilita mutaciones; strings, números, false y ausencia del parámetro no mutan.

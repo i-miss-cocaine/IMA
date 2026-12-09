@@ -15,6 +15,12 @@
 - Cuotas: https://developers.google.com/apps-script/guides/services/quotas — límites diarios de destinatarios y triggers; la entrega debe poder informar agotamiento de cuota.
 - Decisión: periodicidad mensual, día 1, franja 08:00–09:00 en `America/Tegucigalpa`; el informe cubre el mes calendario anterior completo. El propietario debe ser una cuenta activa Administrador/Director y coincidir con el usuario efectivo que crea el trigger.
 
+### Observaciones de usuarios y decisión de diseño
+- Reddit r/okta (junio 2024, hilo con pocas respuestas): scripts + Jenkins se mencionan como alternativa de bajo costo para informes recurrentes; Okta Workflows simplifica operación pero puede implicar licencias/costos; Access Certifications añade revisores y decisiones formales. Evidencia anecdótica, no benchmark. https://www.reddit.com/r/okta/comments/1d7i63c
+- Reddit r/entra (septiembre 2026, un hilo): un administrador reporta límites de remediación para grupos mail-enabled; no se debe asumir que toda clase de recurso admite revocación automática. https://www.reddit.com/r/entra/comments/1wcviof/access_reviews_in_microsoft_entra_id_governance/
+- Reddit r/AZURE (diciembre 2024, un hilo): se recomienda segmentar revisiones por departamento y definir claramente quién certifica; muestra pequeña y no representativa. https://www.reddit.com/r/AZURE/comments/1hfavqd/how_to_plan_access_review_for_20K_users/
+- Decisión: mantener un único propietario nominal, periodo mensual y evidencia histórica; no revocar automáticamente por inactividad; dejar decisiones y acciones correctivas a un revisor autorizado. El correo es notificación resumida; el detalle restringido queda en el servicio protegido.
+
 ## Hallazgos de la implementación previa
 1. El reporte solo devolvía datos en memoria y emitía un log; no persistía periodo, política, métricas ni detalle.
 2. El conteo de delegaciones podía fallar silenciosamente y devolver cero; no comprobaba estado del resultado ni vigencia temporal.

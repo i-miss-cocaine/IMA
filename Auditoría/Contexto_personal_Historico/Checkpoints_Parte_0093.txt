@@ -42,6 +42,10 @@ AUD-NG-231 — Hacer fail-safe y trazable la auto-reconciliación de identidades
 - El contrato fuente se amplió con fixtures para esos casos, pero no se ejecutó. No se declara PASS funcional ni cierre de tarea.
 
 ## Investigación comparativa
+- Microsoft Entra ID Governance Access Reviews: https://learn.microsoft.com/entra/id-governance/deploy-access-reviews
+- Okta Identity Governance Access Certifications: https://help.okta.com/en-us/Content/Topics/identity-governance/access-certification/iga-access-cert.htm
+- Comunidad: discusión sobre límites de remediación de grupos mail-enabled: https://www.reddit.com/r/entra/comments/1wcviof/access_reviews_in_microsoft_entra_id_governance/
+- Comunidad: cuentas huérfanas y offboarding multi-tenant: https://fr.reddit.com/r/sysadmin/comments/1swwto6/8_months_post-acquisition_and_we_still_have_200/
 - Google Apps Script Lock Service: https://developers.google.com/apps-script/reference/lock/
 - Google Apps Script Class Lock: https://developers.google.com/apps-script/reference/lock/lock.html
 - Google Apps Script Range: https://developers.google.com/apps-script/reference/spreadsheet/range.html

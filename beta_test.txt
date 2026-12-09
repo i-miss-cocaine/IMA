@@ -15,3 +15,34 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 6. [Parte_006.txt](Parte_006.txt) — 15,978 caracteres.
 7. [Parte_007.txt](Parte_007.txt) — 16,000 caracteres.
 8. [Parte_008.txt](Parte_008.txt) — 1,199 caracteres.
+
+---
+
+## Verificaciones beta pendientes — Ciclo 4 (2026-12-08)
+
+**Regla:** ningún escenario de esta sección se ejecutó en un entorno Apps Script/Sheets real. Todos permanecen BLOCKED; la inspección estática y los contratos fuente no se contabilizan como PASS funcional.
+
+### AUD-NG-231 — Auto-reconciliación fail-safe y trazable
+- **Entorno requerido:** despliegue aislado de Apps Script, Spreadsheet sintético con Usuarios, DelegacionesSeguridad, HistorialAdscripciones, CatalogoDepartamentos y CatalogoCargos; caché y dos ejecuciones concurrentes controlables.
+- **Versión:** rama \`NG_beta_0.0.0.1_work\`, commit \`bb50dfefb87effbdaec8a7f502f1c0546cfbd085\`.
+- **BETA-231-01 — Fuente maestra ausente/vacía:** retirar hoja Usuarios, luego probar vacía y solo encabezados. Esperado: error fail-closed y cero escrituras en delegaciones/adscripciones. Observado: NOT RUN; entorno no disponible. Estado: BLOCKED.
+- **BETA-231-02 — Esquema/umbral/duplicados:** quitar UserID/EstadoCuenta, introducir IDs duplicados, reducir filas válidas bajo 50% o dejar cero identidades activas. Esperado: abortar antes de mutar. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-231-03 — Diagnóstico:** ejecutar autoFix ausente, false, "false", "true" y 1. Esperado: solo diagnóstico; ninguna escritura. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-231-04 — Delegación huérfana:** usar delegante/delegado inexistente o inactivo con estado Activa. Esperado: revocar solo el registro identificado, incrementar versión, invalidar caché y guardar evidencia por fila. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-231-05 — Adscripción huérfana:** usar usuario, departamento o cargo inexistente/inactivo y cargo asociado a otro departamento. Esperado: actualizar solo fechaFin/estado/motivo/autorizadoPor; conservar las demás columnas. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-231-06 — Fallo intermedio/compensación:** provocar fallo de escritura y fallo de rollback. Esperado: rollback cuando sea posible; resultado partial/repair-required y evidencia PENDING/ERROR cuando no. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-231-07 — Permisos y concurrencia:** ejecutar sin actor verificado, sin alcance institucional y dos autoFix simultáneos. Esperado: denegar sin escrituras; lock serializa la ejecución y libera en finally. Observado: NOT RUN. Estado: BLOCKED.
+
+### AUD-NG-230 — Revisión periódica de privilegios y cuentas
+- **Entorno requerido:** proyecto Apps Script desplegado, cuenta de Director/Administrador activa, Script Properties, MailApp autorizado y Spreadsheet sintético.
+- **Versión:** rama \`NG_beta_0.0.0.1_work\`, commit \`31af2b0e77d7395cd4d22595889783a736c634c4\`.
+- **BETA-230-01 — Instalación:** configurar con email efectivo igual al usuario propietario. Esperado: un trigger mensual día 1 a las 08:00 en America/Tegucigalpa; repetición idempotente sin duplicados. Observado: NOT RUN; no existe runtime Apps Script conectado. Estado: BLOCKED.
+- **BETA-230-02 — Propietario inválido:** email efectivo distinto, usuario inactivo, rol no autorizado o timezone inválida. Esperado: no instalar ni reemplazar trigger. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-03 — Periodo/idempotencia:** ejecutar dos veces el worker en el mismo mes. Esperado: periodo anterior local correcto y un solo ReportId PRIV-AUDIT-YYYY-MM. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-04 — Delegaciones:** mezclar Activa, Revocada, fechas futuras, expiradas y fechas inválidas. Esperado: contar solo Activa y vigente; fechas inválidas producen PARTIAL, no éxito silencioso. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-05 — Persistencia y privacidad:** verificar hoja ReportesRevisionPrivilegios, política, métricas, detalle mínimo, ExecutionId y estados. Esperado: IDs/roles/fechas sin nombres/correos en JSON de detalle; esquema incorrecto se rechaza. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-06 — Entrega/reintentos:** cuota 0 antes del envío; después cuota disponible, reintento manual; simular excepción durante sendEmail y fallo al marcar SENT. Esperado: FAILED reintentable solo si no se envió; UNKNOWN/SENDING no se reenvía automáticamente. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-07 — Recepción/revisión:** ACKNOWLEDGE y REVIEW con APPROVED, NO_ACTION y ACTION_REQUIRED; omitir acciones correctivas en ACTION_REQUIRED. Esperado: actor/fecha/decisión/acciones persistidos; la validación rechaza acciones vacías. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-230-08 — Autorización:** usuario sin rol Director/Administrador o sin alcance institucional intenta leer, revisar o reintentar. Esperado: denegación sin revelar detalle. Observado: NOT RUN. Estado: BLOCKED.
+
+**Evidencia automatizada fuente:** contratos \`tests/contracts/user-identity-reconciliation-scope.contract.test.js\` y \`tests/contracts/privilege-account-audit.contract.test.js\`; no ejecutados conforme NDASC 1.12 §2.3.
