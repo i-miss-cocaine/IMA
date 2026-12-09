@@ -11090,13 +11090,24 @@ function revokeSecurityDelegationRecordLocked_(sheet, rowNumber, previousRow, co
   if (String(previousRow[columns.estado] || "").trim().toLowerCase() === "revocada") {
     return { status: "success", delegacionId: delegationId, idempotent: true };
   }
-  const nextRow = previousRow.slice();
-  nextRow[columns.estado] = "Revocada";
-  if (columns.motivo >= 0 && reason) nextRow[columns.motivo] = reason;
-  sheet.getRange(rowNumber, 1, 1, nextRow.length).setValues([nextRow]);
+  const previousState = previousRow[columns.estado];
+  const previousReason = columns.motivo >= 0 ? previousRow[columns.motivo] : undefined;
+  try {
+    sheet.getRange(rowNumber, columns.estado + 1).setValue("Revocada");
+    if (columns.motivo >= 0 && reason) sheet.getRange(rowNumber, columns.motivo + 1).setValue(reason);
+  } catch (writeError) {
+    try {
+      sheet.getRange(rowNumber, columns.estado + 1).setValue(previousState);
+      if (columns.motivo >= 0 && reason) sheet.getRange(rowNumber, columns.motivo + 1).setValue(previousReason);
+    } catch (rollbackError) {
+      throw new Error("DELEGATION_WRITE_COMPENSATION_REQUIRED");
+    }
+    throw writeError;
+  }
   if (incrementSecurityVersionLocked_("USER_DELEGATION:" + delegatedUserId, actorId) === false) {
     try {
-      sheet.getRange(rowNumber, 1, 1, previousRow.length).setValues([previousRow]);
+      sheet.getRange(rowNumber, columns.estado + 1).setValue(previousState);
+      if (columns.motivo >= 0 && reason) sheet.getRange(rowNumber, columns.motivo + 1).setValue(previousReason);
     } catch (compensationError) {
       throw new Error("DELEGATION_VERSION_COMPENSATION_REQUIRED");
     }
@@ -11109,7 +11120,6 @@ function revokeSecurityDelegationRecordLocked_(sheet, rowNumber, previousRow, co
   if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
   return { status: "success", delegacionId: delegationId, idempotent: false };
 }
-
 function auditAndReconcileIdentityInconsistencies(payload) {
   const request = payload && typeof payload === "object" ? payload : {};
   const autoFix = request.autoFix === true;
@@ -11324,22 +11334,29 @@ function auditAndReconcileIdentityInconsistencies(payload) {
           if (fix.entityType === "DELEGACION") {
             revokeSecurityDelegationRecordLocked_(fix.sheet, fix.rowNumber, fix.row, fix.columns, actorId, access.role, "Auto-reconciliación: " + fix.reason);
           } else {
-            const nextRow = fix.row.slice();
-            nextRow[fix.columns.fechaFin] = now;
-            nextRow[fix.columns.estado] = "Inactiva";
-            nextRow[fix.columns.motivo] = "Auto-reconciliación: " + fix.reason;
-            nextRow[fix.columns.autorizadoPor] = actorId;
+            const changes = [
+              { column: fix.columns.fechaFin, value: now },
+              { column: fix.columns.estado, value: "Inactiva" },
+              { column: fix.columns.motivo, value: "Auto-reconciliación: " + fix.reason },
+              { column: fix.columns.autorizadoPor, value: actorId }
+            ];
+            const previousValues = changes.map(function(change) { return fix.row[change.column]; });
             try {
-              fix.sheet.getRange(fix.rowNumber, 1, 1, nextRow.length).setValues([nextRow]);
+              changes.forEach(function(change) { fix.sheet.getRange(fix.rowNumber, change.column + 1).setValue(change.value); });
               const verifyRow = fix.sheet.getDataRange().getValues()[fix.rowNumber - 1] || [];
               if (String(verifyRow[fix.columns.estado] || "").trim().toLowerCase() !== "inactiva" ||
                   String(verifyRow[fix.columns.autorizadoPor] || "").trim() !== actorId ||
-                  String(verifyRow[fix.columns.motivo] || "").trim() !== "Auto-reconciliación: " + fix.reason) {
+                  String(verifyRow[fix.columns.motivo] || "").trim() !== "Auto-reconciliación: " + fix.reason ||
+                  !verifyRow[fix.columns.fechaFin]) {
                 throw new Error("AFFILIATION_WRITE_VERIFY_FAILED");
               }
             } catch (writeError) {
-              try { fix.sheet.getRange(fix.rowNumber, 1, 1, fix.row.length).setValues([fix.row]); }
-              catch (rollbackError) { throw new Error("AFFILIATION_REPAIR_REQUIRED"); }
+              let rollbackFailed = false;
+              changes.forEach(function(change, index) {
+                try { fix.sheet.getRange(fix.rowNumber, change.column + 1).setValue(previousValues[index]); }
+                catch (rollbackError) { rollbackFailed = true; }
+              });
+              if (rollbackFailed) throw new Error("AFFILIATION_REPAIR_REQUIRED");
               throw writeError;
             }
           }
