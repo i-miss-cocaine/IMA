@@ -1,0 +1,29 @@
+# Checkpoint C4-003-P96 — 2026-12-09
+
+- **Sesión:** IMA-ITER-20261209-001
+- **Repositorio/rama:** i-miss-cocaine/IMA / NG_beta_0.0.0.1_work
+- **HEAD entrada:** c045e1dcd2af21342c7e1afe2ceefad3759e7321
+- **Tarea:** C4-005 — completar la migración de las presentaciones HTML de Programación al estándar de 16 diapositivas.
+- **Alcance P96:** ocho páginas heredadas adicionales: siete con 14 diapositivas y una con 17.
+- **Páginas migradas:**
+  - analisis_diseno_algoritmos.html
+  - clasificacion_etapas_algoritmos.html
+  - diagramas_flujo.html
+  - estrategias_solucion_problemas.html
+  - introduccion_programacion.html
+  - programacion_representacion.html
+  - pseudocodigo_ordenacion.html
+  - intro_lenguajes_programacion.html
+- **Cambios:**
+  - Las siete páginas de 14 diapositivas conservan sus contenidos temáticos, resumen y asignación; se sitúa el resumen en 11, un ejemplo guiado básico derivado del tema en 12, actividad en 13, transición en 14, cuestionario secuencial de diez reactivos en 15 y cierre en 16.
+  - Los diez reactivos que se mostraban en dos bloques de cinco se migraron a metadatos incrustados compatibles con el motor; cuatro opciones y respuesta correcta por pregunta, más tema, asignatura, grado y nivel.
+  - En intro_lenguajes_programacion.html se combinaron Complejidad Computacional y medición de complejidad en una diapositiva, preservando ambos contenidos; las dos actividades se integraron en la 13, el ejemplo de ajedrez se conserva como ejemplo de contenido, y se añadieron transición, evaluación y cierre para completar 16.
+  - Las portadas muestran asignatura/unidad temática y logotipo responsivo; las páginas cargan js/presentation-engine.js y usan controls-wrapper.
+- **Resultado de inventario:** inspección estática de las 14 páginas HTML de II_BTP_A/Programacion: 14/14 tienen 16 diapositivas y motor común; 13 usan diez preguntas incrustadas y una conserva el banco externo compatible. No quedan páginas de 14 o 17 diapositivas en ese directorio.
+- **Contrato fuente:** tests/contracts/presentation-structure.contract.test.js se amplió para comprobar las ocho páginas nuevas y las migraciones anteriores.
+- **Verificación:** inspección estática realizada. No se ejecutaron Node.js, CLI ni GitHub Actions conforme NDASC §2.3. Navegación, swipe, doble clic/fullscreen, carga de recursos, respuestas y retroalimentación en navegador/dispositivo: BLOCKED/NOT RUN. No se declara PASS funcional.
+- **Fuentes académicas:** los PDF de plan/guía/unidad siguen en el repositorio, pero no se pudieron extraer en esta sesión. Se mantuvo el contenido HTML existente; los ejemplos nuevos se derivan de los conceptos ya incluidos en cada página.
+- **Commits P96:** 0105a1bbede9702f84add403292d929e78d89313; d28f64266e46f7c1da8e5030f25286bd48ddd903; 3d7f5b3782c3760044c70af3e4bb3b7ab565364d; 60f4e097a65c3c810676f3ffb5eb108ac79b470b; 9b6821079e53102f2fb59ad7defbce6911785887; 4973e6ee8eacd2b0aed701cdc2782e0cf0c42492; b7acc24141bfc2b76f94ab5d2cd2ba38cd3e929d; 23ddfde5065148f7fd11f3bc79a1804e869cbdb7; 050f123bbf7d0886b21b74d8edc3c0ace64fcf9d.
+- **HEAD salida funcional:** 050f123bbf7d0886b21b74d8edc3c0ace64fcf9d.
+- **Estado:** migración de inventario completada en fuente; C4-005 sigue ABIERTA hasta ejecutar la verificación manual requerida por NDASC.
+- **Siguiente tarea:** continuar con la siguiente tarea funcional elegible sin convertir la falta de navegador beta en bloqueo global.
