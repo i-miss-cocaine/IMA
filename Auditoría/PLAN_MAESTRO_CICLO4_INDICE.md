@@ -136,3 +136,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 114](PLAN_MAESTRO_CICLO4_PARTE_114.md) | C4-002 / TASK-153: matriz de aceptación original y escenarios manuales pendientes de beta |
 | [Parte 119](PLAN_MAESTRO_CICLO4_PARTE_119.md) | C4-003 / AUD-NG-231: auto-reconciliación fail-safe y trazable de identidades |
 | [Parte 120](PLAN_MAESTRO_CICLO4_PARTE_120.md) | C4-003 / AUD-NG-230: revisión periódica, persistencia y entrega segura de privilegios |
+| [Parte 121](PLAN_MAESTRO_CICLO4_PARTE_121.md) | C4-003 / TASK-687: contratos API del panel de desarrollador |

@@ -46,3 +46,18 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 - **BETA-230-08 — Autorización:** usuario sin rol Director/Administrador o sin alcance institucional intenta leer, revisar o reintentar. Esperado: denegación sin revelar detalle. Observado: NOT RUN. Estado: BLOCKED.
 
 **Evidencia automatizada fuente:** contratos \`tests/contracts/user-identity-reconciliation-scope.contract.test.js\` y \`tests/contracts/privilege-account-audit.contract.test.js\`; no ejecutados conforme NDASC 1.12 §2.3.
+
+---
+
+### TASK-687 — Contratos API del panel de desarrollador
+**Commit de implementación:** \`5a3c24340852b9e96c21ab4a9db6cdb48912e84c\`  
+**Estado beta:** BLOCKED — no hay despliegue Apps Script de prueba conectado. Los contratos fuente existen; no se ejecutaron.
+
+- **BETA-687-01 — Lista de respaldos:** sesión válida de Desarrollador/Administrador; cargar lista. Esperado: llamada ACADEMIC:listSystemBackups, metadatos reales de Drive, checksum/restoreEligible y errores visibles; nunca filas de muestra. Observado: inspección estática PASS; interacción real NOT RUN. Estado: BLOCKED.
+- **BETA-687-02 — Vista previa/restauración:** probar archivo válido, archivo alterado, vista previa de otro archivo, simulationId/hash ausente y código de confirmación incorrecto. Esperado: solo ACADEMIC:restoreSystemBackup con preview vigente y confirmación explícita; ningún cambio antes de confirmar. Observado: inspección estática PASS; ejecución real NOT RUN. Estado: BLOCKED.
+- **BETA-687-03 — Mantenimiento:** simular fallo de respaldo preventivo, confirmación incorrecta, éxito y respuesta parcial de USER:executeDataRetentionPolicyCheck. Esperado: si falla el backup no se ejecuta mantenimiento; la respuesta parcial/error se conserva y no se presenta como éxito total. Observado: inspección estática PASS; ejecución real NOT RUN. Estado: BLOCKED.
+- **BETA-687-04 — Permisos/identidad:** sesión inválida/expirada, authRole falsificado, rol no permitido, restauración por Desarrollador. Esperado: identidad derivada de claims de sesión; listar/crear solo roles autorizados; restaurar solo Administrador. Observado: contrato fuente cubre sesión/roles; no ejecutado. Estado: BLOCKED.
+- **BETA-687-05 — Exportación de ciclo escolar:** abrir consola y comprobar el estado de school-year-archive-unavailable. Esperado: no existe wrapper exportSchoolYearArchive ni botón de ZIP; no aparece enlace de descarga ficticio. Observado: inspección estática PASS; interacción real NOT RUN. Estado: BLOCKED.
+- **BETA-687-06 — Consumidores de wrappers:** comprobar consumidores de getBackupsList, previewBackupRestoreImpact, restoreBackup, runMaintenance, createBackup y checkAllMicroservicesHealth; checkMicroserviceHealth se consume desde checkAllMicroservicesHealth. Esperado: cada wrapper del panel tiene consumidor; aliases restoreSpreadsheetBackup/runSystemMaintenance no existen. Observado: inspección estática PASS; prueba automatizada NOT RUN. Estado: BLOCKED.
+
+**Contratos fuente:** \`tests/contracts/developer-ops-wrappers.contract.test.js\` (14 casos) y \`tests/contracts/developer-service-registry.contract.test.js\`; no ejecutados conforme NDASC 1.12 §2.3.
