@@ -2,7 +2,7 @@
 
 **Tarea:** C4-005 — Reconciliación de estándares de presentaciones.  
 **Sesión:** IMA-ITER-20261208-010.  
-**Estado:** Implementación en rama; verificación manual y migración heredada pendientes.
+**Estado:** Implementación ampliada en cinco presentaciones; quedan migraciones heredadas adicionales y verificación manual beta pendientes. No cerrar todavía.
 
 ## Evidencia comparativa
 
@@ -107,3 +107,36 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 **Cambio:** las acciones de teclado y los botones manuales cancelan y limpian el temporizador pendiente antes de ejecutar su propia navegación. Se conserva la cancelación en dblclick.
 
 **Verificación:** contrato estático añadido para los tres caminos de cancelación. Prueba manual de intercalado click/tecla/botón BLOCKED; no se declara PASS. C4-005 continúa ABIERTA.
+
+## Continuidad de implementación — migración de presentaciones heredadas (P95)
+
+**Sesión:** IMA-ITER-20261209-001.  
+**Alcance ejecutado:** cinco presentaciones HTML del área Programación quedan alineadas con la secuencia de 16 diapositivas y el motor común js/presentation-engine.js:
+
+- II_BTP_A/Programacion/Imperativos_Procedurales.html — base migrada previamente.
+- II_BTP_A/Programacion/lenguajes_declarativos_mientras.html.
+- II_BTP_A/Programacion/lenguajes_compilados_interpretados.html.
+- II_BTP_A/Programacion/prog_logica_repetir.html.
+- II_BTP_A/Programacion/prog_bd_modelos.html.
+
+**Cambios y preservación:**
+- Se sustituyó la navegación y evaluación inline por el motor compartido; se conservaron los diez reactivos originales de cada presentación, opciones y respuestas, y se incorporaron los siete metadatos obligatorios por reactivo.
+- Se consolidaron los cuestionarios divididos en una única diapositiva 15; la diapositiva 14 quedó como transición y la 16 como cierre institucional.
+- Se conservaron las actividades y las asignaciones existentes en la diapositiva 13; se normalizó su encabezado a "Actividad en clase" y se incorporó una nota breve de criterios de revisión.
+- En las presentaciones de bucles se ubicó el ejemplo existente en la diapositiva 12. En bases de datos se convirtió la explicación del modelo relacional en un ejemplo guiado de tabla, derivado de los conceptos ya presentes en la misma presentación.
+- Se completaron metadatos visibles de asignatura/unidad temática y adaptación móvil del logotipo en las páginas migradas en esta continuidad.
+
+**Trazabilidad requisito → cambio → verificación estática:**
+- 16 diapositivas y secuencia 13–16 → reorganización de las secciones y un solo contenedor de evaluación → conteo de fuente: 16 por archivo.
+- Diez reactivos y siete claves → normalización a question/options/answer/tema/asignatura/grado/nivel → inspección de fuente: 10 objetos por archivo; cuatro opciones y respuesta incluida.
+- Motor compartido → eliminación de quizData y showSlide inline; carga de presentation-engine.js → presencia del script común y ausencia de los handlers antiguos en fuente.
+- Contrato de presentación → ampliación de tests/contracts/presentation-structure.contract.test.js para las páginas migradas.
+
+**Verificación funcional:** las inspecciones estáticas anteriores se completaron; no equivalen a ejecución. Navegación 1–16, swipe táctil, doble clic/fullscreen, carga de recursos en navegador, diez respuestas y retroalimentación temporizada quedan BLOCKED/NOT RUN hasta disponer de entorno de navegador/dispositivo. No se ejecutó Node.js, CLI ni GitHub Actions, conforme NDASC §2.3.
+
+**Migraciones todavía pendientes dentro del inventario observado:**
+- Siete páginas de 14 diapositivas: analisis_diseno_algoritmos.html, clasificacion_etapas_algoritmos.html, diagramas_flujo.html, estrategias_solucion_problemas.html, introduccion_programacion.html, programacion_representacion.html y pseudocodigo_ordenacion.html.
+- Una página de 17 diapositivas: intro_lenguajes_programacion.html.
+- Aunque hay PDF de plan/guía/unidad en II_BTP_A/Programacion/II Parcial/, su contenido no pudo extraerse en esta sesión. No se reordenarán ni modificarán contenidos académicos de esas ocho páginas sin verificar la fuente correspondiente y preservar su secuencia.
+
+**Estado C4-005:** ABIERTA. La implementación compartida y cinco páginas están migradas; el resto del inventario y la verificación manual siguen pendientes. No declarar PASS ni cierre global.
