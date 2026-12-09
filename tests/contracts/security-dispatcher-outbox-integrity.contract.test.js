@@ -64,7 +64,7 @@ test("security event outbox schema and state transitions are durable", () => {
   assert.match(user, /Number\(current\[8\]\|\|0\)>=3/);
 });
 
-test("manageAccountState persists PREPARED before changing state and correlates uncertain outcomes", () => {
+test("manageAccountState persists PREPARED before changing account state", () => {
   const start = user.indexOf("function manageAccountState(payload)");
   const end = user.indexOf("\n// ---------------------------------------------------------------------------\n// LÓGICA DE USUARIOS", start);
   assert.ok(start >= 0 && end > start);
@@ -74,11 +74,26 @@ test("manageAccountState persists PREPARED before changing state and correlates 
   const version = body.indexOf("incrementSecurityVersionLocked_");
   const activate = body.indexOf("activateSecurityEventLocked_(prepared)");
   assert.ok(prepare >= 0 && write > prepare && version > write && activate > version);
+});
+
+test("failure before account persistence cancels the prepared event", () => {
+  const start = user.indexOf("function manageAccountState(payload)");
+  const end = user.indexOf("\n// ---------------------------------------------------------------------------\n// LÓGICA DE USUARIOS", start);
+  const body = user.slice(start, end);
+  assert.match(body, /if \(!accountWriteApplied\) \{\s*try \{ cancelSecurityEventLocked_\(prepared/);
+  assert.match(body, /throw error;/);
+});
+
+test("failure after account persistence returns the event correlation instead of an untraceable error", () => {
+  const start = user.indexOf("function manageAccountState(payload)");
+  const end = user.indexOf("\n// ---------------------------------------------------------------------------\n// LÓGICA DE USUARIOS", start);
+  const body = user.slice(start, end);
+  assert.match(body, /else \{\s*\/\/ El estado ya se confirmó/);
   assert.match(body, /ACCOUNT_STATE_RESULT_UNKNOWN/);
+  assert.match(body, /eventId:prepared\.eventId/);
   assert.match(body, /correlationId:prepared\.eventId/);
   assert.match(body, /eventStatus:"RECONCILIATION_REQUIRED"/);
 });
-
 test("prepared events are reconciled against authoritative account state", () => {
   const start = user.indexOf("function processSecurityEventQueue(payload)");
   const end = user.indexOf("\nfunction getSecurityEventsQueue(payload)", start);

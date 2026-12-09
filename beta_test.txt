@@ -61,3 +61,21 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 - **BETA-687-06 — Consumidores de wrappers:** comprobar consumidores de getBackupsList, previewBackupRestoreImpact, restoreBackup, runMaintenance, createBackup y checkAllMicroservicesHealth; checkMicroserviceHealth se consume desde checkAllMicroservicesHealth. Esperado: cada wrapper del panel tiene consumidor; aliases restoreSpreadsheetBackup/runSystemMaintenance no existen. Observado: inspección estática PASS; prueba automatizada NOT RUN. Estado: BLOCKED.
 
 **Contratos fuente:** \`tests/contracts/developer-ops-wrappers.contract.test.js\` (14 casos) y \`tests/contracts/developer-service-registry.contract.test.js\`; no ejecutados conforme NDASC 1.12 §2.3.
+
+---
+
+### TASK-688 — Dispatchers, handlers y outbox de eventos de seguridad
+**Commit funcional:** \`59e47b4d67a9913873977740ad174b99e039a699\`  
+**Estado beta:** BLOCKED — sin entorno Apps Script/Sheets desplegado; contratos fuente no ejecutados.
+
+- **BETA-688-01 — Integridad de dispatchers:** comparar cada \`case\` de USER/ACADEMIC/TASK con una función declarada y permiso. Esperado: cero handlers ausentes; revisar 566 rutas directas. Observado: inspección estática PASS, 245 USER + 273 ACADEMIC + 48 TASK; cero ausentes. Ejecución funcional NOT RUN. Estado: BLOCKED.
+- **BETA-688-02 — Purga multi-servicio:** invocar USER/ACADEMIC/TASK purgeSecurityCaches con identidad y ámbito institucional válidos; luego con rol no permitido/ámbito parcial. Esperado: purga idempotente y denegación fail-closed. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+- **BETA-688-03 — Cola de eventos:** crear eventos válidos e inválidos con dispatchSecurityEvent; verificar persistencia PREPARED→PENDING y consulta limitada por getSecurityEventsQueue. Esperado: solo tipos permitidos, actor verificado y hoja ColaEventosSeguridad con esquema exacto. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+- **BETA-688-04 — Fallo antes de persistir cuenta:** provocar error al preparar evento, avanzar revisión de fuente o escribir estado. Esperado: estado de cuenta sin mutación; si el outbox quedó PREPARED, cancelar o reconciliar como no confirmado. Observado: NOT RUN. Estado: BLOCKED.
+- **BETA-688-05 — Fallo después de persistir cuenta:** provocar error de invalidación de versión, activación de evento o rollback. Esperado: rollback y CANCELLED si se confirma; si el estado ya quedó aplicado, respuesta ACCOUNT_STATE_RESULT_UNKNOWN con eventId/correlationId y eventStatus RECONCILIATION_REQUIRED. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+- **BETA-688-06 — Reanudación/concurrencia:** ejecutar dos workers simultáneos; dejar un PROCESSING más de 10 minutos; simular fallo en ACADEMIC o TASK. Esperado: claim exclusivo, recuperación de PROCESSING obsoleto, reintentos acotados a 3, estados FAILED/PROCESSED y purgas idempotentes. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+- **BETA-688-07 — Permisos de cola:** intentar processSecurityEventQueue/getSecurityEventsQueue como Secretaría, Desarrollador, Dirección y Director/Administrador. Esperado: solo Administrador/Director, en concordancia con ROLE_PERMISSIONS y alcance institucional. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+- **BETA-688-08 — Informe institucional legado:** invocar USER:generateInstitutionalReport para REP-ACAD-01 y REP-CONT-01. Esperado: error REPORT_SOURCE_SERVICE_REQUIRED con servicio/acción propietaria; UI utiliza ACADEMIC/ACCOUNTING directamente, sin éxito simulado. Observado: contrato de enrutamiento existente; NOT RUN. Estado: BLOCKED.
+- **BETA-688-09 — ZIP académico no implementado:** comprobar que generateAcademicArchiveZip no aparece en catálogo TASK ni dispatcher/handler y que no hay acción UI activa. Esperado: ninguna concesión de permiso ni descarga ficticia. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
+
+**Contrato fuente:** \`tests/contracts/security-dispatcher-outbox-integrity.contract.test.js\` (11 casos); no ejecutado conforme NDASC 1.12 §2.3.
