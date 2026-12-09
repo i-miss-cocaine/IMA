@@ -1,0 +1,24 @@
+# Checkpoint C4-003-P95 — 2026-12-09
+
+- **Sesión:** IMA-ITER-20261209-001
+- **Repositorio/rama:** i-miss-cocaine/IMA / NG_beta_0.0.0.1_work
+- **HEAD entrada:** 87b3f89f937b2fb51456de5d4eb0fe426bc78623
+- **Tarea:** C4-005 — migración de presentaciones heredadas al contrato institucional de 16 diapositivas.
+- **Alcance:** continuidad del motor compartido y migración de cuatro presentaciones adicionales; junto con Imperativos_Procedurales, quedan cinco presentaciones con motor común.
+- **Cambios funcionales:**
+  - lenguajes_declarativos_mientras.html: 16 diapositivas; ejemplo guiado en 12; actividad y asignación en 13; transición 14; cuestionario secuencial de 10 reactivos en 15; cierre 16; metadatos completos y logo móvil.
+  - lenguajes_compilados_interpretados.html: misma secuencia; conserva los 10 reactivos; ubica el ejemplo existente del bucle Para en 12.
+  - prog_logica_repetir.html: misma secuencia; conserva los 10 reactivos; ubica el ejemplo existente del bucle Repetir en 12.
+  - prog_bd_modelos.html: misma secuencia; conserva los 10 reactivos; incluye ejemplo guiado de tabla relacional derivado de la definición ya presente.
+  - Las cuatro páginas sustituyen la navegación/evaluación inline por js/presentation-engine.js y usan los siete metadatos obligatorios por pregunta.
+- **Pruebas/inspecciones:**
+  - Inspección estática de las cinco páginas migradas: 16 bloques de diapositiva, 10 preguntas, selectores del motor, wrapper de controles y motor común presentes; navegación y quiz inline antiguos ausentes.
+  - Se amplió tests/contracts/presentation-structure.contract.test.js para las cuatro páginas nuevas y la página declarativa.
+  - Node.js, CLI y GitHub Actions: NOT RUN conforme NDASC §2.3.
+  - Navegador de escritorio/móvil, interacción táctil, fullscreen, secuencia completa de diez respuestas y carga real de recursos: BLOCKED/NOT RUN; no hay entorno de navegador/dispositivo beta disponible.
+- **Limitaciones y trabajo pendiente:** quedan siete páginas de 14 diapositivas y una de 17 en el inventario. Los PDF de plan/guía/unidad están presentes en el repositorio, pero su contenido no se pudo extraer en esta sesión; no se reordenó contenido de esas ocho páginas. C4-005 continúa ABIERTA.
+- **Archivos:** cuatro HTML migrados; tests/contracts/presentation-structure.contract.test.js; Auditoría/PLAN_MAESTRO_CICLO4_PARTE_124.md; Auditoría/INDICE_CHECKPOINTS.md; este checkpoint.
+- **Commits funcionales:** dc1cfd79c5f70e3e361dcdee27fd70ca5268ad0d; 9a9531b3bad980ad99579e685d4009aa4b6efab1; 44141e58cac96565eb7b25a2af51ef5883273be9; 8a4f978e027d23654f32dd120553b43dac616f1b; bf70ef47aa65f5a635b8df9bfbedc9a23792a5c9; 4a0d0bdc2320c90291b1a453d25eaf8e0c2e6eb8; feb3a872628b257cc0decfec7938dbcd9ecc401d.
+- **HEAD salida funcional:** feb3a872628b257cc0decfec7938dbcd9ecc401d.
+- **Estado:** implementación parcial de C4-005; cinco presentaciones alineadas en fuente; validación manual y ocho migraciones restantes pendientes.
+- **Siguiente tarea elegible:** continuar migración del inventario de presentaciones después de recuperar/extraer las fuentes académicas, sin detener tareas funcionales independientes.
