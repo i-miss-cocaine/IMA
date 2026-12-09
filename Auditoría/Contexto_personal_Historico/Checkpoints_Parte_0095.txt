@@ -1,0 +1,63 @@
+# Checkpoint C4-003-P87 — IMA-ITER-20261208-007
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada a tarea:** 70dcf32d09a5c36bbab97de0959768f6be9e464f
+**Commit funcional:** 5a3c24340852b9e96c21ab4a9db6cdb48912e84c
+**Commit de documentación y beta:** 49905fe682c9a57aa021eec04ea2b9dd78faa80d
+**HEAD antes de checkpoint:** 49905fe682c9a57aa021eec04ea2b9dd78faa80d
+**Estado:** contratos API activos verificados en rama; beta manual pendiente. TASK-687 no se declara cerrada.
+
+## Tarea y resultado
+TASK-687 — Reparar los contratos API activos sin dispatcher (AUD-NG-358, MEDIO/P2).
+- Se verificó que las acciones de respaldo/restauración usan el servicio propietario ACADEMIC y que mantenimiento usa el handler USER de retención:
+  - `getBackupsList` → ACADEMIC:listSystemBackups.
+  - `restoreBackup` → ACADEMIC:restoreSystemBackup.
+  - `runMaintenance` → USER:executeDataRetentionPolicyCheck.
+  - `createBackup` → ACADEMIC:createSystemBackup.
+- Los tres dispatchers/handlers tienen permisos: listado y creación para Administrador/Desarrollador; restauración y mantenimiento solo Administrador.
+- La identidad se deriva de claims de sesión verificados en backend; no se confía en authRole del cliente.
+- Restauración exige vista previa del mismo archivo, simulationId/hash y confirmación explícita. Mantenimiento exige respaldo PRE_MAINTENANCE válido antes de ejecutar la política.
+- Los aliases antiguos `restoreSpreadsheetBackup` y `runSystemMaintenance` no existen; `USER:getBackupsList` fue reenrutado al dueño real ACADEMIC.
+- No existe wrapper ni botón activo para `ACADEMIC:exportSchoolYearArchive`; el panel muestra estado no disponible, sin generar un enlace simulado.
+- Se revisaron consumidores del panel: getBackupsList, previewBackupRestoreImpact, restoreBackup, runMaintenance, createBackup y checkAllMicroservicesHealth; checkMicroserviceHealth tiene consumidor interno en checkAllMicroservicesHealth.
+- Se corrigió el log UI que describía la restauración real como “simulada” y se reforzó el contrato para comprobar consumidores efectivos.
+
+## Archivos modificados
+- `js/developer.js`
+- `tests/contracts/developer-ops-wrappers.contract.test.js`
+- `beta_test.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_121.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0095.txt`
+
+## Archivos auditados sin cambios
+- `js/api.js`
+- `developer-dashboard.html`
+- `backend/academic-service/Code.gs`
+- `backend/user-service/Code.gs`
+- `tests/contracts/developer-service-registry.contract.test.js`
+
+## Verificación
+- PASS (inspección estática): cada llamada activa tiene dispatcher, handler y permiso.
+- PASS (inspección estática): identidad derivada de sesión y permisos del backend.
+- PASS (inspección estática): no hay wrappers activos para acciones no implementadas; exportación ZIP permanece explícitamente deshabilitada.
+- PASS (inspección estática): contrato fuente contiene 14 casos y ahora verifica los consumidores reales del panel.
+- NOT RUN: Node.js/CLI y GitHub Actions conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas manuales BETA-687-01..06 en deployment Apps Script con Drive/Sheets y cuentas sintéticas; no hay entorno desplegado conectado a esta sesión.
+- No se declara PASS funcional ni cierre de tarea.
+
+## Investigación comparativa
+- Apps Script Web Apps y doPost: https://developers.google.com/apps-script/guides/web
+- Google Cloud API Gateway: https://docs.cloud.google.com/api-gateway/docs/about-api-gateway
+- Reddit r/GoogleAppsScript, autenticación de webhooks/doPost: https://www.reddit.com/r/GoogleAppsScript/comments/l1vxr7
+- Reddit r/GoogleAppsScript, problemas de deployment/302: https://www.reddit.com/r/GoogleAppsScript/comments/1s06gil
+
+## Continuidad
+- TASK-687 queda implementada; beta pendiente.
+- TASK-691 sigue dependiendo de TASK-685; TASK-693 depende de TASK-691/TASK-692.
+- TASK-683/TASK-684 son documentales y no bloquean la implementación de plataforma.
+- Identificar la siguiente tarea técnica independiente del backlog consolidado y continuar sin esperar la beta de TASK-687.
