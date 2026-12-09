@@ -2,7 +2,7 @@
 
 **Tarea:** C4-005 — Reconciliación de estándares de presentaciones.  
 **Sesión:** IMA-ITER-20261208-010.  
-**Estado:** Implementación ampliada en cinco presentaciones; quedan migraciones heredadas adicionales y verificación manual beta pendientes. No cerrar todavía.
+**Estado:** Las 14 presentaciones HTML de Programación están alineadas en fuente con 16 diapositivas y motor común; verificación manual beta pendiente. No cerrar todavía.
 
 ## Evidencia comparativa
 
@@ -134,9 +134,37 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 
 **Verificación funcional:** las inspecciones estáticas anteriores se completaron; no equivalen a ejecución. Navegación 1–16, swipe táctil, doble clic/fullscreen, carga de recursos en navegador, diez respuestas y retroalimentación temporizada quedan BLOCKED/NOT RUN hasta disponer de entorno de navegador/dispositivo. No se ejecutó Node.js, CLI ni GitHub Actions, conforme NDASC §2.3.
 
-**Migraciones todavía pendientes dentro del inventario observado:**
+**Inventario pendiente observado al cierre de P95 (resuelto en P96):**
 - Siete páginas de 14 diapositivas: analisis_diseno_algoritmos.html, clasificacion_etapas_algoritmos.html, diagramas_flujo.html, estrategias_solucion_problemas.html, introduccion_programacion.html, programacion_representacion.html y pseudocodigo_ordenacion.html.
 - Una página de 17 diapositivas: intro_lenguajes_programacion.html.
 - Aunque hay PDF de plan/guía/unidad en II_BTP_A/Programacion/II Parcial/, su contenido no pudo extraerse en esta sesión. No se reordenarán ni modificarán contenidos académicos de esas ocho páginas sin verificar la fuente correspondiente y preservar su secuencia.
 
 **Estado C4-005:** ABIERTA. La implementación compartida y cinco páginas están migradas; el resto del inventario y la verificación manual siguen pendientes. No declarar PASS ni cierre global.
+
+
+## Continuidad de implementación — cierre de migración del inventario (P96)
+
+**Sesión:** IMA-ITER-20261209-001.  
+**Resultado de inventario:** las 14 presentaciones HTML de II_BTP_A/Programacion quedan con exactamente 16 bloques .slide, controles compatibles y carga de js/presentation-engine.js. Las dos páginas que ya utilizaban el motor se conservaron como referencia; se migraron las doce restantes a lo largo de P95/P96.
+
+**Migraciones P96 (ocho páginas):**
+- Siete páginas que tenían 14 diapositivas: analisis_diseno_algoritmos.html, clasificacion_etapas_algoritmos.html, diagramas_flujo.html, estrategias_solucion_problemas.html, introduccion_programacion.html, programacion_representacion.html y pseudocodigo_ordenacion.html.
+- Una página que tenía 17 diapositivas: intro_lenguajes_programacion.html.
+
+**Reconciliación de estructura y contenido:**
+- En las siete páginas de 14 diapositivas se conservaron portada, nueve diapositivas temáticas, resumen y asignación; el resumen se ubicó en 11, se incorporó un ejercicio guiado básico en 12 derivado del tema de cada página, la asignación se normalizó como Actividad en clase en 13, y se añadieron transición 14, cuestionario único 15 y cierre 16.
+- Los dos bloques de cinco reactivos activos de cada cuestionario antiguo se unificaron en una sola evaluación secuencial de diez reactivos. Los diez reactivos conservan enunciado, cuatro opciones y respuesta correcta, con los siete metadatos requeridos.
+- En intro_lenguajes_programacion.html se combinaron los contenidos de Complejidad Computacional y su medición en una sola diapositiva sin retirar sus conceptos; las dos actividades previas se integraron en la diapositiva 13. El ejemplo de ajedrez se conserva como ejemplo de contenido en 12; se añadió transición 14, evaluación 15 y cierre 16.
+- Las portadas de las páginas migradas muestran asignatura/unidad temática y el logotipo usa 250 px en escritorio y 100 px en móvil.
+- Las fuentes PDF del plan y unidad permanecen en el repositorio, pero su extracción no estuvo disponible. Los cambios conservaron el contenido HTML existente; los ejemplos nuevos son ilustraciones básicas derivadas de los conceptos de cada presentación, no afirmaciones de que se verificó el contenido PDF.
+
+**Verificación estática de inventario:**
+- 14/14 páginas con 16 diapositivas.
+- 14/14 páginas cargan el motor compartido y tienen controles compatibles.
+- 13 páginas usan diez preguntas incrustadas con cuatro opciones, respuesta incluida y siete metadatos; Imperativa_vs_POO conserva el banco externo que ya consumía el motor.
+- Las páginas migradas ya no contienen los controladores inline anteriores de navegación/evaluación.
+- tests/contracts/presentation-structure.contract.test.js amplía los contratos a las migraciones P95/P96.
+
+**Verificación funcional y cierre:** no se ejecutaron Node.js, CLI ni GitHub Actions, conforme NDASC §2.3. Tampoco se pudo abrir navegador/dispositivo beta para recorrer navegación, swipe, doble clic/fullscreen, recursos, evaluación y retroalimentación. Esos escenarios quedan BLOCKED/NOT RUN, no PASS. La implementación del inventario está completa en fuente, pero C4-005 permanece ABIERTA hasta la verificación manual ejecutable. La falta de entorno no detiene tareas funcionales independientes.
+
+**Commits P96:** 0105a1bbede9702f84add403292d929e78d89313; d28f64266e46f7c1da8e5030f25286bd48ddd903; 3d7f5b3782c3760044c70af3e4bb3b7ab565364d; 60f4e097a65c3c810676f3ffb5eb108ac79b470b; 9b6821079e53102f2fb59ad7defbce6911785887; 4973e6ee8eacd2b0aed701cdc2782e0cf0c42492; b7acc24141bfc2b76f94ab5d2cd2ba38cd3e929d; 23ddfde5065148f7fd11f3bc79a1804e869cbdb7; 050f123bbf7d0886b21b74d8edc3c0ace64fcf9d.
