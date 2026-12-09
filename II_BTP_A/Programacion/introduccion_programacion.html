@@ -32,6 +32,8 @@
             .slide p { font-size: 1.3rem !important; }
             .slide h3 { font-size: 1.8rem !important; }
         }
+    .cover-logo { width: 250px; height: auto; }
+        @media (max-width: 768px) { .cover-logo { width: 100px !important; margin-bottom: 1.5rem; } }
     </style>
 </head>
 <body class="antialiased">
@@ -49,10 +51,10 @@
 
     <main class="flex-grow flex justify-center items-center p-3">
         <div id="presentation-container" class="relative">
-            <!-- Diapositiva 1: Portada -->
-            <div id="slide-1" class="slide active">
-                <img src="../../imagenes/logo.png" alt="Logo del instituto" class="w-40 sm:w-56 md:w-72 h-auto mb-4">
+<div id="slide-1" class="slide active">
+                <img style="width: 250px; height: auto;" src="../../imagenes/logo.png" alt="Logo del instituto" class="cover-logo mb-4">
                 <h2 class="text-xl sm:text-2xl mb-2 text-blue-600">Introducción a la Programación</h2>
+<p class="mt-2 text-lg text-gray-500">Asignatura: Programación I</p><p class="text-base text-gray-500">Unidad temática: Introducción a la Programación</p>
                 <p class="text-sm sm:text-base text-gray-600 mb-6">Semana 1: Fundamentos Básicos</p>
                 <div class="text-xs text-gray-500 space-y-1">
                     <p>Lic. Pablo Antonio Peña Mancia</p>
@@ -60,9 +62,7 @@
                     <p>Grado: Undécimo de Informática - Sección "A"</p>                    
                 </div>
             </div>
-
-            <!-- Diapositiva 2: ¿Qué es Programación? -->
-            <div id="slide-2" class="slide">
+<div id="slide-2" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">¿Qué es Programación?</h3>
                 <div class="concept-box">
                     <p class="font-bold text-lg mb-3">📝 Definición:</p>
@@ -79,9 +79,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 3: ¿Qué es un Algoritmo? -->
-            <div id="slide-3" class="slide">
+<div id="slide-3" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">¿Qué es un Algoritmo?</h3>
                 
                 <div class="concept-box mb-4">
@@ -105,9 +103,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 4: Característica 1 - Finito -->
-            <div id="slide-4" class="slide">
+<div id="slide-4" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Características: Finito</h3>
                 
                 <div class="example-container">
@@ -135,9 +131,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 5: Característica 2 - Preciso -->
-            <div id="slide-5" class="slide">
+<div id="slide-5" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Características: Preciso</h3>
                 
                 <div class="example-container">
@@ -170,9 +164,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 6: Características 3 y 4 -->
-            <div id="slide-6" class="slide">
+<div id="slide-6" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Más Características</h3>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl">
@@ -206,9 +198,7 @@
                     <p class="text-center text-sm">Todo algoritmo debe ser: <span class="font-bold">Finito, Preciso, Definido y General</span></p>
                 </div>
             </div>
-
-            <!-- Diapositiva 7: Ejemplo 1 - Cambiar Llanta (Parte 1) -->
-            <div id="slide-7" class="slide">
+<div id="slide-7" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Ejemplo: Cambiar Llanta</h3>
                 
                 <div class="example-container">
@@ -239,9 +229,7 @@
                     <p>Próximo: Veremos los pasos finales</p>
                 </div>
             </div>
-
-            <!-- Diapositiva 8: Ejemplo 1 - Cambiar Llanta (Parte 2) -->
-            <div id="slide-8" class="slide">
+<div id="slide-8" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Ejemplo: Cambiar Llanta (Cont.)</h3>
                 
                 <div class="example-container">
@@ -279,9 +267,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 9: Ejemplo 2 - Ir al Colegio -->
-            <div id="slide-9" class="slide">
+<div id="slide-9" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Ejemplo: Ir al Colegio</h3>
                 
                 <div class="example-container">
@@ -327,9 +313,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 10: Ejemplo 3 - Área de Triángulo -->
-            <div id="slide-10" class="slide">
+<div id="slide-10" class="slide">
                 <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Ejemplo: Área de Triángulo</h3>
                 
                 <div class="example-container">
@@ -382,65 +366,8 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Diapositiva 11: Ejercicio Práctico -->
-            <div id="slide-11" class="slide">
-                <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Tu Turno: Crear un Algoritmo</h3>
-                
-                <div class="example-container">
-                    <div class="text-center mb-4">
-                        <p class="font-bold text-lg">🍞 Problema: Preparar un sándwich de jamón y queso</p>
-                        <p class="text-sm text-gray-600">Materiales: Pan, jamón, queso, mayonesa, plato</p>
-                    </div>
-                    
-                    <div class="mb-4">
-                        <p class="font-bold mb-2">Organiza los pasos en el orden correcto:</p>
-                        <div id="sandwichSteps" class="space-y-2">
-                            <div class="step-box draggable" data-order="1">Tomar dos rebanadas de pan</div>
-                            <div class="step-box draggable" data-order="4">Untar mayonesa en una rebanada</div>
-                            <div class="step-box draggable" data-order="2">Colocar jamón sobre una rebanada</div>
-                            <div class="step-box draggable" data-order="5">Colocar la otra rebanada encima</div>
-                            <div class="step-box draggable" data-order="3">Colocar queso sobre el jamón</div>
-                            <div class="step-box draggable" data-order="6">Servir en un plato</div>
-                        </div>
-                    </div>
-                    
-                    <div class="flex justify-center space-x-3">
-                        <button onclick="shuffleSandwichSteps()" class="bg-gray-500 text-white px-4 py-2 rounded text-sm hover:bg-gray-600">
-                            Mezclar Pasos
-                        </button>
-                        <button onclick="checkSandwichOrder()" class="bg-blue-500 text-white px-4 py-2 rounded text-sm hover:bg-blue-600">
-                            Verificar Orden
-                        </button>
-                    </div>
-                    
-                    <div id="sandwichFeedback" class="mt-3 text-center font-bold hidden"></div>
-                    
-                    <div class="mt-4 p-3 bg-blue-50 rounded">
-                        <p class="font-bold mb-1">💭 Preguntas para reflexionar:</p>
-                        <p class="text-sm">¿Tu algoritmo cumple con las 4 características? (Finito, Preciso, Definido, General)</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Diapositiva 12: Cuestionario (Preguntas 1-5) -->
-            <div id="slide-12" class="slide">
-                <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Cuestionario (Parte 1)</h3>
-                
-                <div id="quiz-container-1" class="bg-gray-100 p-4 sm:p-6 rounded-lg shadow max-w-2xl w-full">
-                    <div id="quiz-question-1" class="text-base sm:text-lg font-semibold mb-4 text-gray-800"></div>
-                    <div id="quiz-options-1" class="flex flex-col space-y-2"></div>
-                    <div id="quiz-feedback-1" class="mt-3 text-sm font-bold"></div>
-                </div>
-                
-                <div class="mt-4 text-sm text-gray-500">
-                    <p>Pregunta <span id="question-counter">1</span> de 5</p>
-                </div>
-            </div>
-
-            <!-- Diapositiva 13: Cuestionario (Preguntas 6-10) -->
-            <div id="slide-13" class="slide">
-                <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Cuestionario (Parte 2)</h3>
+<div id="slide-13" class="slide">
+                <h3>Resumen de la clase</h3>
                 
                 <div id="quiz-container-2" class="bg-gray-100 p-4 sm:p-6 rounded-lg shadow max-w-2xl w-full">
                     <div id="quiz-question-2" class="text-base sm:text-lg font-semibold mb-4 text-gray-800"></div>
@@ -452,10 +379,9 @@
                     <p>Pregunta <span id="question-counter-2">6</span> de 10</p>
                 </div>
             </div>
-
-            <!-- Diapositiva 14: Resumen y Tarea -->
-            <div id="slide-14" class="slide">
-                <h3 class="text-xl sm:text-2xl mb-4 text-blue-500">Resumen y Tarea</h3>
+<div class="slide"><h3>Ejercicio guiado: calcular el doble de un número</h3><div class="concept-box"><ol class="text-left list-decimal list-inside space-y-2"><li><strong>Entrada:</strong> leer un número N.</li><li><strong>Proceso:</strong> calcular D = N × 2.</li><li><strong>Salida:</strong> mostrar el valor de D.</li><li><strong>Comprobación:</strong> si N = 6, el resultado debe ser 12.</li></ol></div></div>
+<div id="slide-14" class="slide">
+                <h3>Actividad en clase</h3>
                 
                 <div class="max-w-2xl mx-auto">
                     <div class="bg-white p-4 rounded-lg border-2 border-blue-200 mb-4">
@@ -495,11 +421,14 @@
                         <p class="text-sm text-gray-500 mt-2">Lic. Pablo Antonio Peña Mancia<br>Instituto María Auxiliadora - Sistema ISEMED</p>
                     </div>
                 </div>
-            </div>
-        </div>
+            <div class="concept-box border-blue-400"><p class="text-sm italic">Criterio de revisión: presentar el procedimiento en pasos ordenados, identificar los datos y comprobar el resultado con un caso de prueba.</p></div></div>
+<div class="slide"><h3>Transición a la evaluación</h3><div class="concept-box text-center"><p class="font-bold text-xl">Repasa los conceptos centrales y aplica el procedimiento explicado en clase.</p><p class="mt-4 text-base text-gray-500">Lee cada reactivo y selecciona una de las cuatro opciones.</p></div></div>
+<div class="slide"><div class="quiz-container max-w-2xl w-full"><p id="quiz-question-text" class="font-bold text-xl text-blue-800 text-left">Cargando evaluación...</p><div id="quiz-options-grid" class="grid grid-cols-1 gap-3 mt-4"></div><div id="quiz-feedback" class="mt-6 p-4 rounded-xl hidden font-bold text-center"></div></div></div>
+<div class="slide"><h2>¡Fin del tema!</h2><div class="concept-box border-blue-600 text-center"><p class="font-bold text-xl">¿Preguntas sobre el tema de hoy?</p><p class="mt-4 text-base text-gray-600">Gracias por participar. Conserva tus apuntes y ejercicios para la revisión de la clase práctica.</p></div></div>
+
 
         <!-- Botones de navegación -->
-        <div class="absolute bottom-3 sm:bottom-7 left-1/2 transform -translate-x-1/2 flex space-x-2 sm:space-x-3 z-20">
+        <div id="controls-wrapper" class="absolute bottom-3 sm:bottom-7 left-1/2 transform -translate-x-1/2 flex space-x-2 sm:space-x-3 z-20">
             <button id="prev-btn" class="nav-button bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1 text-xs sm:text-sm">Anterior</button>
             <button id="next-btn" class="nav-button bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1 text-xs sm:text-sm">Siguiente</button>
         </div>
@@ -513,381 +442,158 @@
         </div>
     </footer>
 
+    <script src="../../js/config.js?v=23"></script>
+    <script src="../../js/api.js?v=23"></script>
+    <script src="../../js/presentation-engine.js?v=23"></script>
     <script>
-        const slides = document.querySelectorAll('.slide');
-        const nextButton = document.getElementById('next-btn');
-        const prevButton = document.getElementById('prev-btn');
-        const slideCounter = document.getElementById('slide-counter');
-        const header = document.getElementById('page-header');
-        const footer = document.getElementById('page-footer');
-        let currentSlideIndex = 0;
-        let isTransitioning = false;
-
-        // Preguntas del cuestionario divididas en dos partes
-        const quizQuestions = [
-            {
-                question: "¿Qué es la programación?",
-                options: ["Creación de instrucciones precisas para la computadora", "Reparación de diversos componentes de hardware", "Instalación de software y sistemas operativos", "Navegación y búsqueda de información en la web"],
-                correctAnswer: "Creación de instrucciones precisas para la computadora"
-            },
-            {
-                question: "¿Qué es un algoritmo?",
-                options: ["Pasos ordenados para la solución de un problema", "Componente interno de un procesador moderno", "Programa malicioso que daña archivos del sistema", "Plataforma digital para la interacción social"],
-                correctAnswer: "Pasos ordenados para la solución de un problema"
-            },
-            {
-                question: "¿De dónde proviene la palabra 'algoritmo'?",
-                options: ["Del matemático árabe Al-Khwarizmi", "Del científico británico Alan Turing", "Del empresario tecnológico Bill Gates", "De un término latín que significa alegría"],
-                correctAnswer: "Del matemático árabe Al-Khwarizmi"
-            },
-            {
-                question: "¿Qué significa que un algoritmo sea 'Finito'?",
-                options: ["Que cuenta con un número determinado de pasos", "Que se ejecuta de forma rápida y eficiente", "Que no presenta ningún tipo de error lógico", "Que puede resolver cualquier tipo de problema"],
-                correctAnswer: "Que cuenta con un número determinado de pasos"
-            },
-            {
-                question: "¿Qué significa que un algoritmo sea 'Preciso'?",
-                options: ["Que cada paso está definido sin ambigúedades", "Que los resultados son exactos matemáticamente", "Que el código es breve y fácil de leer", "Que no requiere de mucha memoria RAM"],
-                correctAnswer: "Que cada paso está definido sin ambigúedades"
-            },
-            {
-                question: "¿Qué significa que un algoritmo sea 'Definido'?",
-                options: ["Que ante mismas entradas produce siempre lo mismo", "Que tiene un inicio y un final claramente marcados", "Que utiliza variables globales en todo su proceso", "Que está escrito en un lenguaje de alto nivel"],
-                correctAnswer: "Que ante mismas entradas produce siempre lo mismo"
-            },
-            {
-                question: "¿Qué significa que un algoritmo sea 'General'?",
-                options: ["Que resuelve todos los casos de un mismo problema", "Que puede ejecutarse en cualquier sistema operativo", "Que es comprendido por cualquier programador", "Que no utiliza funciones o librerías específicas"],
-                correctAnswer: "Que resuelve todos los casos de un mismo problema"
-            },
-            {
-                question: "¿Cuál es un ejemplo de algoritmo cualitativo?",
-                options: ["Instrucciones para seguir una receta de cocina", "Cálculo matemático de impuestos mensuales", "Suma secuencial de una serie de números", "Obtención del promedio final de calificaciones"],
-                correctAnswer: "Instrucciones para seguir una receta de cocina"
-            },
-            {
-                question: "¿Cuál es un ejemplo de algoritmo cuantitativo?",
-                options: ["Cálculo del área de una figura geométrica", "Pasos necesarios para cambiar una llanta", "Instrucciones para preparar un sándwich", "Ruta lógica para llegar desde casa al colegio"],
-                correctAnswer: "Cálculo del área de una figura geométrica"
-            },
-            {
-                question: "¿Qué requiere la computadora para ejecutar un algoritmo?",
-                options: ["Instrucciones lógicas exactas y sin ambigüedad", "Capacidad de intuición y pensamiento propio", "Sentido común para interpretar pasos vagos", "Habilidad para adivinar el proceso deseado"],
-                correctAnswer: "Instrucciones lógicas exactas y sin ambigüedad"
-            },
-            // Parte 2 (preguntas 6-10)
-            {
-                question: "6. Un algoritmo para 'cambiar llanta' es:",
-                options: [
-                    "Computacional y cuantitativo",
-                    "No computacional y cualitativo",
-                    "Computacional y cualitativo",
-                    "No computacional y cuantitativo"
-                ],
-                correctAnswer: "No computacional y cualitativo"
-            },
-            {
-                question: "7. ¿Qué fórmula se usa para el área de triángulo?",
-                options: [
-                    "Base + Altura",
-                    "Base × Altura",
-                    "(Base × Altura) ÷ 2",
-                    "Base² × Altura"
-                ],
-                correctAnswer: "(Base × Altura) ÷ 2"
-            },
-            {
-                question: "8. ¿Qué característica asegura mismo resultado con mismas entradas?",
-                options: [
-                    "Finito",
-                    "Preciso",
-                    "Definido",
-                    "General"
-                ],
-                correctAnswer: "Definido"
-            },
-            {
-                question: "9. En 'ir al colegio', ¿qué estructura tiene '¿Hay tiempo?'?",
-                options: [
-                    "Secuencia",
-                    "Decisión (SI/NO)",
-                    "Repetición",
-                    "Inicio"
-                ],
-                correctAnswer: "Decisión (SI/NO)"
-            },
-            {
-                question: "10. ¿Por qué es importante que un algoritmo sea 'general'?",
-                options: [
-                    "Para que sea más corto",
-                    "Para que funcione en diferentes casos del mismo problema",
-                    "Para que sea más rápido",
-                    "Para que use menos memoria"
-                ],
-                correctAnswer: "Para que funcione en diferentes casos del mismo problema"
-            }
-        ];
-
-        let currentQuizPart1Index = 0;
-        let currentQuizPart2Index = 5;
-
-        // Funciones para interactividad
-        function initializeSliders() {
-            const baseSlider = document.getElementById('baseSlider');
-            const heightSlider = document.getElementById('heightSlider');
-            const baseValue = document.getElementById('baseValue');
-            const heightValue = document.getElementById('heightValue');
-            const areaResult = document.getElementById('areaResult');
-            
-            if (baseSlider && heightSlider) {
-                function updateTriangleArea() {
-                    const base = parseInt(baseSlider.value);
-                    const height = parseInt(heightSlider.value);
-                    const area = (base * height) / 2;
-                    
-                    baseValue.textContent = base;
-                    heightValue.textContent = height;
-                    areaResult.textContent = `Área = (${base} × ${height}) ÷ 2 = ${area}`;
-                }
-                
-                baseSlider.addEventListener('input', updateTriangleArea);
-                heightSlider.addEventListener('input', updateTriangleArea);
-                updateTriangleArea();
-            }
+        window.presentationMetadata = {
+    "grado": "Undecimo",
+    "asignatura": "Programacion",
+    "tema": "Introduccion_a_la_programacion",
+    "nivel": "BTP",
+    "questions": [
+        {
+            "question": "¿Qué es la programación?",
+            "options": [
+                "Creación de instrucciones precisas para la computadora",
+                "Reparación de diversos componentes de hardware",
+                "Instalación de software y sistemas operativos",
+                "Navegación y búsqueda de información en la web"
+            ],
+            "answer": "Creación de instrucciones precisas para la computadora",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué es un algoritmo?",
+            "options": [
+                "Pasos ordenados para la solución de un problema",
+                "Componente interno de un procesador moderno",
+                "Programa malicioso que daña archivos del sistema",
+                "Plataforma digital para la interacción social"
+            ],
+            "answer": "Pasos ordenados para la solución de un problema",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿De dónde proviene la palabra 'algoritmo'?",
+            "options": [
+                "Del matemático árabe Al-Khwarizmi",
+                "Del científico británico Alan Turing",
+                "Del empresario tecnológico Bill Gates",
+                "De un término latín que significa alegría"
+            ],
+            "answer": "Del matemático árabe Al-Khwarizmi",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué significa que un algoritmo sea 'Finito'?",
+            "options": [
+                "Que cuenta con un número determinado de pasos",
+                "Que se ejecuta de forma rápida y eficiente",
+                "Que no presenta ningún tipo de error lógico",
+                "Que puede resolver cualquier tipo de problema"
+            ],
+            "answer": "Que cuenta con un número determinado de pasos",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué significa que un algoritmo sea 'Preciso'?",
+            "options": [
+                "Que cada paso está definido sin ambigúedades",
+                "Que los resultados son exactos matemáticamente",
+                "Que el código es breve y fácil de leer",
+                "Que no requiere de mucha memoria RAM"
+            ],
+            "answer": "Que cada paso está definido sin ambigúedades",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué significa que un algoritmo sea 'Definido'?",
+            "options": [
+                "Que ante mismas entradas produce siempre lo mismo",
+                "Que tiene un inicio y un final claramente marcados",
+                "Que utiliza variables globales en todo su proceso",
+                "Que está escrito en un lenguaje de alto nivel"
+            ],
+            "answer": "Que ante mismas entradas produce siempre lo mismo",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué significa que un algoritmo sea 'General'?",
+            "options": [
+                "Que resuelve todos los casos de un mismo problema",
+                "Que puede ejecutarse en cualquier sistema operativo",
+                "Que es comprendido por cualquier programador",
+                "Que no utiliza funciones o librerías específicas"
+            ],
+            "answer": "Que resuelve todos los casos de un mismo problema",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuál es un ejemplo de algoritmo cualitativo?",
+            "options": [
+                "Instrucciones para seguir una receta de cocina",
+                "Cálculo matemático de impuestos mensuales",
+                "Suma secuencial de una serie de números",
+                "Obtención del promedio final de calificaciones"
+            ],
+            "answer": "Instrucciones para seguir una receta de cocina",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuál es un ejemplo de algoritmo cuantitativo?",
+            "options": [
+                "Cálculo del área de una figura geométrica",
+                "Pasos necesarios para cambiar una llanta",
+                "Instrucciones para preparar un sándwich",
+                "Ruta lógica para llegar desde casa al colegio"
+            ],
+            "answer": "Cálculo del área de una figura geométrica",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué requiere la computadora para ejecutar un algoritmo?",
+            "options": [
+                "Instrucciones lógicas exactas y sin ambigüedad",
+                "Capacidad de intuición y pensamiento propio",
+                "Sentido común para interpretar pasos vagos",
+                "Habilidad para adivinar el proceso deseado"
+            ],
+            "answer": "Instrucciones lógicas exactas y sin ambigüedad",
+            "tema": "Introduccion_a_la_programacion",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
         }
-        
-        function shuffleSandwichSteps() {
-            const container = document.getElementById('sandwichSteps');
-            if (!container) return;
-            
-            const steps = Array.from(container.children);
-            steps.sort(() => Math.random() - 0.5);
-            container.innerHTML = '';
-            steps.forEach(step => container.appendChild(step));
-            
-            const feedback = document.getElementById('sandwichFeedback');
-            if (feedback) {
-                feedback.classList.add('hidden');
-            }
-        }
-        
-        function checkSandwichOrder() {
-            const steps = document.querySelectorAll('#sandwichSteps .draggable');
-            let correct = 0;
-            const correctOrder = [1, 2, 3, 4, 5, 6];
-            
-            steps.forEach((step, index) => {
-                const order = parseInt(step.getAttribute('data-order'));
-                if (order === correctOrder[index]) {
-                    step.style.background = '#d1fae5';
-                    correct++;
-                } else {
-                    step.style.background = '#fee2e2';
-                }
-            });
-            
-            const feedback = document.getElementById('sandwichFeedback');
-            if (correct === 6) {
-                feedback.textContent = '¡Perfecto! Orden correcto del sándwich.';
-                feedback.style.color = '#065f46';
-            } else {
-                feedback.textContent = `Tienes ${correct} de 6 correctos. ¡Intenta de nuevo!`;
-                feedback.style.color = '#991b1b';
-            }
-            feedback.classList.remove('hidden');
-        }
-
-        // Funciones para el cuestionario dividido
-        function updateQuizPart1() {
-            if (currentQuizPart1Index >= 5) return;
-            
-            const questionElement = document.getElementById('quiz-question-1');
-            const optionsElement = document.getElementById('quiz-options-1');
-            const feedbackElement = document.getElementById('quiz-feedback-1');
-            const counterElement = document.getElementById('question-counter');
-            
-            const currentQuestion = quizQuestions[currentQuizPart1Index];
-            
-            questionElement.textContent = currentQuestion.question;
-            optionsElement.innerHTML = '';
-            feedbackElement.textContent = '';
-            counterElement.textContent = currentQuizPart1Index + 1;
-            
-            currentQuestion.options.forEach(option => {
-                const button = document.createElement('button');
-                button.textContent = option;
-                button.className = "quiz-option-button w-full px-4 py-3 rounded-lg border border-blue-300 bg-blue-50 text-blue-800 font-medium hover:bg-blue-100 text-sm";
-                button.onclick = () => checkQuizAnswer(option, currentQuestion.correctAnswer, feedbackElement, button.parentElement.children, 1);
-                optionsElement.appendChild(button);
-            });
-        }
-        
-        function updateQuizPart2() {
-            if (currentQuizPart2Index >= 10) return;
-            
-            const questionElement = document.getElementById('quiz-question-2');
-            const optionsElement = document.getElementById('quiz-options-2');
-            const feedbackElement = document.getElementById('quiz-feedback-2');
-            const counterElement = document.getElementById('question-counter-2');
-            
-            const currentQuestion = quizQuestions[currentQuizPart2Index];
-            
-            questionElement.textContent = currentQuestion.question;
-            optionsElement.innerHTML = '';
-            feedbackElement.textContent = '';
-            counterElement.textContent = currentQuizPart2Index + 1;
-            
-            currentQuestion.options.forEach(option => {
-                const button = document.createElement('button');
-                button.textContent = option;
-                button.className = "quiz-option-button w-full px-4 py-3 rounded-lg border border-blue-300 bg-blue-50 text-blue-800 font-medium hover:bg-blue-100 text-sm";
-                button.onclick = () => checkQuizAnswer(option, currentQuestion.correctAnswer, feedbackElement, button.parentElement.children, 2);
-                optionsElement.appendChild(button);
-            });
-        }
-        
-        function checkQuizAnswer(selected, correct, feedbackElement, buttons, part) {
-            const isCorrect = selected === correct;
-            
-            Array.from(buttons).forEach(button => {
-                button.disabled = true;
-                if (button.textContent === correct) {
-                    button.classList.add('correct');
-                } else if (button.textContent === selected) {
-                    button.classList.add('incorrect');
-                }
-            });
-            
-            if (isCorrect) {
-                feedbackElement.textContent = '¡Correcto!';
-                feedbackElement.style.color = '#065f46';
-            } else {
-                feedbackElement.textContent = `Incorrecto. La respuesta es: ${correct}`;
-                feedbackElement.style.color = '#991b1b';
-            }
-            
-            setTimeout(() => {
-                if (part === 1) {
-                    currentQuizPart1Index++;
-                    if (currentQuizPart1Index < 5) {
-                        updateQuizPart1();
-                    }
-                } else {
-                    currentQuizPart2Index++;
-                    if (currentQuizPart2Index < 10) {
-                        updateQuizPart2();
-                    }
-                }
-            }, 1500);
-        }
-
-        function showSlide(index) {
-            if (isTransitioning || index < 0 || index >= slides.length) return;
-            isTransitioning = true;
-
-            slides.forEach(s => {
-                s.classList.remove('active');
-                s.style.display = 'none';
-            });
-
-            currentSlideIndex = index;
-
-            const presentationContainer = document.getElementById('presentation-container');
-
-
-            // Inicializar contenido según la diapositiva
-            if (currentSlideIndex === 10) { // Ejercicio sándwich
-                setTimeout(shuffleSandwichSteps, 100);
-            } else if (currentSlideIndex === 9) { // Sliders triángulo
-                setTimeout(initializeSliders, 100);
-            } else if (currentSlideIndex === 11) { // Cuestionario parte 1
-                currentQuizPart1Index = 0;
-                setTimeout(updateQuizPart1, 100);
-            } else if (currentSlideIndex === 12) { // Cuestionario parte 2
-                currentQuizPart2Index = 5;
-                setTimeout(updateQuizPart2, 100);
-            }
-
-            const activeSlide = slides[currentSlideIndex];
-            activeSlide.style.display = 'flex';
-
-            setTimeout(() => {
-                activeSlide.classList.add('active');
-                slideCounter.textContent = `${currentSlideIndex + 1} / ${slides.length}`;
-                prevButton.disabled = currentSlideIndex === 0;
-                nextButton.disabled = currentSlideIndex === slides.length - 1;
-                isTransitioning = false;
-            }, 10);
-        }
-
-        // Event listeners
-        nextButton.addEventListener('click', () => showSlide(currentSlideIndex + 1));
-        prevButton.addEventListener('click', () => showSlide(currentSlideIndex - 1));
-
-        document.getElementById('presentation-container').addEventListener('click', (e) => {
-            if (e.target.closest('button') || e.target.closest('a') || e.target.closest('input')) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const clickX = e.clientX - rect.left;
-            if (clickX > rect.width / 2) {
-                showSlide(currentSlideIndex + 1);
-            } else {
-                showSlide(currentSlideIndex - 1);
-            }
-        });
-
-        // Inicialización
-        document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('current-year').textContent = new Date().getFullYear();
-            showSlide(0); handleFullscreenChange();
-            
-            // Preparar ejercicio sándwich
-            shuffleSandwichSteps();
-        });
-
-
-    function handleFullscreenChange() {
-        const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) || (window.innerHeight >= screen.height - 10);
-        const header = document.getElementById('page-header');
-        const footer = document.getElementById('page-footer');
-        const container = document.getElementById('presentation-container');
-
-        if (isFS) {
-            if (header) header.style.setProperty('display', 'none', 'important');
-            if (footer) footer.style.setProperty('display', 'none', 'important');
-            if (container) container.style.setProperty('height', '100vh', 'important');
-            document.body.classList.add('is-fullscreen');
-        } else {
-            if (header) header.style.display = '';
-            if (footer) footer.style.display = '';
-            if (container) container.style.height = '';
-            document.body.classList.remove('is-fullscreen');
-        }
-    }
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-    window.addEventListener('resize', handleFullscreenChange);
-
-
-    // Navigation improvements (2026)
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight') typeof nextSlide === 'function' ? nextSlide() : showSlide(currentSlideIndex + 1);
-        if (e.key === 'ArrowLeft') typeof prevSlide === 'function' ? prevSlide() : showSlide(currentSlideIndex - 1);
-    });
-
-    (function() {
-        const container = document.getElementById('presentation-container');
-        if (!container) return;
-        let tsX = 0;
-        container.addEventListener('touchstart', e => { tsX = e.changedTouches[0].screenX; }, {passive: true});
-        container.addEventListener('touchend', e => {
-            let teX = e.changedTouches[0].screenX;
-            if (tsX - teX > 50) typeof nextSlide === 'function' ? nextSlide() : showSlide(currentSlideIndex + 1);
-            if (teX - tsX > 50) typeof prevSlide === 'function' ? prevSlide() : showSlide(currentSlideIndex - 1);
-        }, {passive: true});
-    })();
-
-</script>
+    ]
+};
+    </script>
 </body>
 </html>
