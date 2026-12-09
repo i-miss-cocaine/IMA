@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P94 (C4-005: contrato de 16 diapositivas, navegación táctil/doble clic y prevención de carreras; verificación manual y migración heredada pendientes). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P95 (C4-005: cinco presentaciones con motor común de 16 diapositivas; quedan ocho migraciones heredadas y verificación manual beta). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -24,7 +24,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P94
 
 
 
-| C4-003-P85 | IMA-ITER-20261208-005 | AUD-NG-231: auto-reconciliación fail-safe y trazable de identidades | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0093.txt |
 | C4-003-P86 | IMA-ITER-20261208-006 | AUD-NG-230: automatizar y persistir revisión periódica de privilegios/cuentas | Implementación backend / instalación de trigger pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0094.txt |
 | C4-003-P87 | IMA-ITER-20261208-007 | TASK-687: reparar contratos API activos del panel de desarrollador | Implementación verificada en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0095.txt |
 | C4-003-P88 | IMA-ITER-20261208-008 | TASK-688: reparar handlers inexistentes y hacer reanudable manageAccountState | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0096.txt |
