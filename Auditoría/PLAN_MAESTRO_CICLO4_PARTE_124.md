@@ -82,3 +82,12 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 **Verificación:** inspección del diff y del texto fuente realizada; ejecución Node/CLI/Actions y prueba manual táctil: NOT RUN conforme NDASC §2.3 y por no disponer de navegador/dispositivo beta en esta sesión. No se declara PASS funcional. La tarea C4-005 permanece ABIERTA hasta recorrer manualmente navegación vertical, diagonal, horizontal izquierda/derecha, multitouch y cancelación en navegador.
 
 **Siguiente elegible:** completar la verificación manual de C4-005 y continuar la revisión individual de presentaciones heredadas con sus fuentes académicas.
+## Continuidad técnica — supresión del clic sintético posterior al swipe
+
+**Hallazgo:** el navegador puede generar un clic emulado después de una interacción táctil de un solo contacto. Como la plantilla procesa touchend y también click para navegar, un swipe válido podía provocar dos avances/retrocesos si el clic emulado alcanzaba el contenedor y no un elemento excluido.
+
+**Cambio:** al aceptar un swipe se conserva por 400 ms la coordenada clientX/clientY de liberación. El listener click consume y descarta un clic coincidente dentro de 30 px, sin bloquear clics posteriores en otras coordenadas. La supresión se limita a la coordenada del gesto para no convertir la ventana temporal en un bloqueo global de interacción.
+
+**Verificación:** se añadió contrato estático para la supresión por coordenadas/tiempo. Prueba manual en navegador táctil: BLOCKED. No se afirma que la secuencia touchend→click haya sido ejecutada en dispositivo real.
+
+**Commit:** se registra en C4-003-P92. C4-005 permanece ABIERTA hasta la verificación manual integral.

@@ -60,12 +60,19 @@
             });
 
             var lastClickTime = 0;
+            var swipeClick = null;
             if (container) {
                 container.addEventListener('click', function(e) {
                     // Ignore clicks on interactive elements
                     if (e.target.closest('.quiz-option, a, .concept-box, button')) return;
 
                     var now = new Date().getTime();
+                    if (swipeClick && now <= swipeClick.until &&
+                        Math.abs(e.clientX - swipeClick.x) < 30 && Math.abs(e.clientY - swipeClick.y) < 30) {
+                        swipeClick = null;
+                        return;
+                    }
+                    if (swipeClick && now > swipeClick.until) swipeClick = null;
                     if (now - lastClickTime < 300) return; // Debounce
                     lastClickTime = now;
 
@@ -101,6 +108,11 @@
                     touchStartY = null;
                     // Navigate only for a predominantly horizontal swipe.
                     if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
+                        swipeClick = {
+                            x: e.changedTouches[0].clientX,
+                            y: e.changedTouches[0].clientY,
+                            until: new Date().getTime() + 400
+                        };
                         if (diffX > 0) self.nextSlide();
                         else self.prevSlide();
                     }

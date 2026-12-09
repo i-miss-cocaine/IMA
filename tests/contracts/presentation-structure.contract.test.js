@@ -107,3 +107,9 @@ test("el gesto táctil exige desplazamiento horizontal predominante y descarta c
   assert.match(engine, /addEventListener\('touchcancel'/);
   assert.match(engine, /touchStartX = null;\s*\n\s*touchStartY = null;/);
 });
+
+test("el clic sintético posterior al swipe no duplica la navegación", () => {
+  assert.match(engine, /var swipeClick = null/);
+  assert.match(engine, /Math\.abs\(e\.clientX - swipeClick\.x\) < 30/);
+  assert.match(engine, /until: new Date\(\)\.getTime\(\) \+ 400/);
+});

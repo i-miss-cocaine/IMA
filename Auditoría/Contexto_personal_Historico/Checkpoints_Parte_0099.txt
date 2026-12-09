@@ -12,5 +12,6 @@
 - **Pruebas:** revisión estática del cambio: realizada. Node/CLI/Actions: NOT RUN conforme NDASC §2.3. Prueba manual en navegador/dispositivo: BLOCKED (entorno no disponible).
 - **Estado:** unidad técnica implementada, C4-005 global sigue ABIERTA; no se declara aceptación funcional ni PASS manual.
 - **Investigación:** MDN Using Touch Events y Touch.clientX consultados el 2026-12-09; URLs registradas en Parte 124.
-- **HEAD salida:** se completará tras crear commit.
+- **HEAD salida:** 6aa6d4afb00966dee8c9c548ccfa1f7157598644.
+- **Commit:** 6aa6d4afb00966dee8c9c548ccfa1f7157598644.
 - **Siguiente:** verificación manual de swipes horizontal/vertical/diagonal, multitouch y cancelación; luego migración individual de presentaciones heredadas usando sus fuentes oficiales.
