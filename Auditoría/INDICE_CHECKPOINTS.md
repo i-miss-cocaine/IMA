@@ -24,7 +24,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P90
 
 
 
-| C4-003-P84 | IMA-ITER-20261208-004 | TASK-692: propiedad única de handlers globales en dashboards | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0092.txt |
 | C4-003-P85 | IMA-ITER-20261208-005 | AUD-NG-231: auto-reconciliación fail-safe y trazable de identidades | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0093.txt |
 | C4-003-P86 | IMA-ITER-20261208-006 | AUD-NG-230: automatizar y persistir revisión periódica de privilegios/cuentas | Implementación backend / instalación de trigger pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0094.txt |
 | C4-003-P87 | IMA-ITER-20261208-007 | TASK-687: reparar contratos API activos del panel de desarrollador | Implementación verificada en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0095.txt |
@@ -34,3 +33,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P90
 | C4-003-P91 | IMA-ITER-20261209-001 | C4-005: navegación táctil solo ante swipe horizontal predominante; limpieza de gesto cancelado/multitouch | Cambio implementado / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0099.txt |
 | C4-003-P92 | IMA-ITER-20261209-001 | C4-005: evitar doble navegación por clic sintético posterior a swipe | Cambio implementado / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0100.txt |
 | C4-003-P93 | IMA-ITER-20261209-001 | C4-005: preservar doble clic de portada para fullscreen sin avance previo | Cambio implementado / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0101.txt |
+| C4-003-P94 | IMA-ITER-20261209-001 | C4-005: cancelar avance diferido de portada ante teclado/controles | Cambio implementado / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0102.txt |

@@ -40,17 +40,23 @@
             if (nextBtn) {
                 nextBtn.onclick = function(e) {
                     if (e.stopPropagation) e.stopPropagation();
+                    if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                    self.pendingCoverClickTimer = null;
                     self.nextSlide();
                 };
             }
             if (prevBtn) {
                 prevBtn.onclick = function(e) {
                     if (e.stopPropagation) e.stopPropagation();
+                    if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                    self.pendingCoverClickTimer = null;
                     self.prevSlide();
                 };
             }
 
             document.addEventListener('keydown', function(e) {
+                if (self.pendingCoverClickTimer) clearTimeout(self.pendingCoverClickTimer);
+                self.pendingCoverClickTimer = null;
                 if (e.keyCode === 39) self.nextSlide(); // Arrow Right
                 if (e.keyCode === 37) self.prevSlide(); // Arrow Left
                 if (e.keyCode === 32) { // Space

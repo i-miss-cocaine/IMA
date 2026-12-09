@@ -120,3 +120,9 @@ test("el doble clic de portada cancela el avance simple pendiente y permite full
   assert.match(engine, /clearTimeout\(self\.pendingCoverClickTimer\)/);
   assert.match(engine, /self\.currentSlide === 0/);
 });
+
+test("la navegación explícita cancela el avance diferido pendiente de portada", () => {
+  assert.match(engine, /document\.addEventListener\('keydown', function\(e\) \{\s*if \(self\.pendingCoverClickTimer\) clearTimeout\(self\.pendingCoverClickTimer\)/);
+  assert.match(engine, /nextBtn\.onclick = function\(e\) \{[\s\S]*?clearTimeout\(self\.pendingCoverClickTimer\)/);
+  assert.match(engine, /prevBtn\.onclick = function\(e\) \{[\s\S]*?clearTimeout\(self\.pendingCoverClickTimer\)/);
+});

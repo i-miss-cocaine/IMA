@@ -100,3 +100,10 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 **Implementación:** en portada de escritorio, el primer click difiere el avance 500 ms; si llega un segundo click (detail > 1), cancela el avance pendiente. El listener dblclick también limpia el temporizador antes de solicitar fullscreen. Clic simple conserva avance, con una demora limitada a la portada; el resto de la navegación no cambia.
 
 **Verificación:** contrato estático añadido para el aplazamiento/cancelación. Prueba real de doble clic y requestFullscreen: BLOCKED por ausencia de navegador/dispositivo de prueba. C4-005 continúa ABIERTA.
+## Continuidad técnica — cancelación del avance diferido por otras entradas
+
+**Hallazgo:** el aplazamiento de 500 ms que permite distinguir click simple de doble click en portada podía quedar pendiente si el usuario usaba inmediatamente teclado o controles Anterior/Siguiente. Al vencer el temporizador, se podía producir un segundo avance no solicitado (condición de carrera entre entradas de navegación).
+
+**Cambio:** las acciones de teclado y los botones manuales cancelan y limpian el temporizador pendiente antes de ejecutar su propia navegación. Se conserva la cancelación en dblclick.
+
+**Verificación:** contrato estático añadido para los tres caminos de cancelación. Prueba manual de intercalado click/tecla/botón BLOCKED; no se declara PASS. C4-005 continúa ABIERTA.

@@ -1,0 +1,12 @@
+# Checkpoint C4-003-P94 — 2026-12-09
+
+- **Sesión:** IMA-ITER-20261209-001
+- **Repositorio/rama:** i-miss-cocaine/IMA / NG_beta_0.0.0.1_work
+- **HEAD entrada:** 7434d8b93bb4d568130570424dc24bb2a2beb999
+- **Tarea:** C4-005 — evitar carrera entre click simple diferido y otras entradas de navegación.
+- **Hallazgo:** teclado o botones podían navegar mientras el temporizador de click simple seguía activo; su vencimiento producía un avance adicional.
+- **Cambio:** teclado, botón anterior y botón siguiente cancelan el temporizador pendiente antes de ejecutar navegación.
+- **Archivos:** js/presentation-engine.js; tests/contracts/presentation-structure.contract.test.js; Auditoría/PLAN_MAESTRO_CICLO4_PARTE_124.md; Auditoría/INDICE_CHECKPOINTS.md; este checkpoint.
+- **Pruebas:** revisión estática y contrato fuente añadidos; Node/CLI/Actions NOT RUN conforme NDASC §2.3; intercalado real en navegador BLOCKED.
+- **Estado:** cambio implementado; C4-005 global sigue ABIERTA hasta verificación manual.
+- **HEAD salida:** se completará tras crear commit.
