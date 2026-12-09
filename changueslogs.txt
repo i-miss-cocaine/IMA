@@ -49,3 +49,13 @@ El archivo original `changueslogs.txt` se preservó íntegramente en 42 segmento
 40. [Parte_040.txt](Parte_040.txt) — 15,928 caracteres.
 41. [Parte_041.txt](Parte_041.txt) — 15,868 caracteres.
 42. [Parte_042.txt](Parte_042.txt) — 11,671 caracteres.
+
+---
+
+## Addendum append-only — reconciliación PLAN-IMA-004 y checkpoints C1.286/C1.287 (2026-12-08)
+
+- Las dos entradas PLAN-IMA-004 de \`legacy/changueslogs/Parte_001.txt\` (líneas 18 y 25) describen el mismo cambio: comparten fecha, título, HEAD de partida \`2522203e4bac9984bbfa68100497065f9d42edcc\` y los mismos cambios centrales de orden PM, selección topológica y metodología §19. No son dos implementaciones.
+- Referencia canónica del cambio central: primera entrada (línea 18). La segunda (línea 25) es una ampliación duplicada. Su separación del backlog de producto y del registro \`tareas_auditoria.txt\` concuerda con metodología §3.4; su afirmación de que se elimina la excepción de corrección durante auditoría es incorrecta: metodología §19.2.1 conserva una excepción estrecha y condicionada de dos commits.
+- C1.286 fue publicado en commit \`a77e9a6dc373a66e243d6287743139cea67e4c26\`; el índice actualizado en el commit siguiente \`e255ee616e3d82394243e2d924ab7c52d17a17d1\` lo registra como Publicado.
+- C1.287 fue publicado en \`e255ee616e3d82394243e2d924ab7c52d17a17d1\` (padre directo: C1.286/\`a77e9a6dc373a66e243d6287743139cea67e4c26\`). El índice histórico decía «Publicado en este commit» sin copiar el SHA; esta nota aporta el SHA verificado.
+- El índice vigente del Ciclo 4 es rotativo y no vuelve a listar checkpoints C1 históricos. No se agregan C1.286/C1.287 al índice C4 ni se alteran los 42 segmentos originales de este changelog. La evidencia completa y los SHA están en \`Auditoría/PLAN_MAESTRO_CICLO4_PARTE_123.md\`.

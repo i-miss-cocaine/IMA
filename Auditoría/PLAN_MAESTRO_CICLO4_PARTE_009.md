@@ -4,14 +4,14 @@
 Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus estados históricos no constituyen cierre Ciclo 4. Antes de implementar cada tarea se debe entender el requisito original, investigar referencias funcionales/técnicas, ejecutar una única auditoría integrada del código actual, registrar plan aquí, implementar y verificar. No crear auditorías repetidas.
 
 ## TASK-683 — Desambiguar duplicación histórica de PLAN-IMA-004
-- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN · **Prioridad:** P2 · **Fase:** PM-00/PM-02 documental.
+- **Estado Ciclo 4:** COMPLETADA · **Prioridad:** P2 · **Fase:** PM-00/PM-02 documental.
 - **Origen:** AUD-NG-343 / C1.282. **Requisito original:** METODOLOGIA_DESARROLLO.md §3.2 y changueslogs.txt.
 - **Objetivo:** desambiguar dos entradas históricas de PLAN-IMA-004 sin borrar ni sobrescribir historial.
 - **Requisitos:** identificar ambas entradas, explicar si describen el mismo cambio, fijar una referencia canónica y agregar nota correctiva append-only; no reescribir entradas previas ni commits.
 - **Aceptación:** nota al final; ambas entradas previas permanecen íntegras; referencia canónica identificada; diff/SHA verificados.
 
 ## TASK-684 — Corregir estado de publicación del checkpoint C1.286
-- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN · **Prioridad:** P2 · **Fase:** PM-00 documental.
+- **Estado Ciclo 4:** COMPLETADA · **Prioridad:** P2 · **Fase:** PM-00 documental.
 - **Origen:** AUD-NG-349 / C1.287. **Requisito:** índice de checkpoints.
 - **Histórico:** se reportó actualización de C1.286 a Publicado con SHA a77e9a6dc373a66e243d6287743139cea67e4c26 y alta de C1.287.
 - **Objetivo:** verificar que el índice vigente conserva el estado real y la referencia exacta de ambos checkpoints; no asumir que el cambio histórico sigue siendo correcto en HEAD actual.
