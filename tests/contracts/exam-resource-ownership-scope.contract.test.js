@@ -89,6 +89,7 @@ test("docente no consulta un estudiante fuera de su ámbito departamental", () =
   const studentScope={authorized:true,userId:"TEACHER-1",role:"Profesor",institutionId:"INST-1",
     departmentIds:["DEP-B"],institutionWide:false};
   const context={
+    EXAM_GUARDIAN_ROLES_: ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"],
     SPREADSHEET_ID:"SS-1",
     SpreadsheetApp:{openById:()=>({})},
     getVerifiedExamIdentity_:()=>actor,
