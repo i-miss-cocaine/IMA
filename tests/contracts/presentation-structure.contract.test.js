@@ -24,10 +24,12 @@ const engine = read("js/presentation-engine.js");
 const norm = read("Normas_Desarollo.md");
 
 function slideBlocks(source) {
-  const containerStart = source.indexOf('<div id="presentation-container">');
-  const containerEnd = source.indexOf('<div id="controls-wrapper">', containerStart);
-  assert.notEqual(containerStart, -1);
-  assert.notEqual(containerEnd, -1);
+  const containerMatch = source.match(/<div\\b[^>]*id=["']presentation-container["'][^>]*>/i);
+  assert.ok(containerMatch, "Falta presentation-container");
+  const containerStart = containerMatch.index;
+  const controlsMatch = source.slice(containerStart).match(/<div\\b[^>]*id=["']controls-wrapper["'][^>]*>/i);
+  assert.ok(controlsMatch, "Falta controls-wrapper");
+  const containerEnd = containerStart + controlsMatch.index;
   const container = source.slice(containerStart, containerEnd);
   const tags = /<\/?div\b[^>]*>/gi;
   const blocks = [];
