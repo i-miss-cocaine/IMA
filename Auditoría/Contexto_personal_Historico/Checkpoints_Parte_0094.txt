@@ -1,0 +1,48 @@
+# Checkpoint C4-003-P86 — IMA-ITER-20261208-006
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada:** 724e9b65657de59b13d39483339f3bb8cc6b32f5
+**Commit funcional:** 31af2b0e77d7395cd4d22595889783a736c634c4
+**HEAD antes de checkpoint:** 31af2b0e77d7395cd4d22595889783a736c634c4
+**Estado:** implementación backend en rama; instalación del trigger y beta Apps Script pendientes. AUD-NG-230 no se declara cerrada.
+
+## Tarea y resultado
+AUD-NG-230 — Automatizar, persistir y verificar la revisión periódica de privilegios y cuentas (P2).
+- Reporte versionado `PRIVILEGE_REVIEW_V1` para el mes calendario anterior.
+- Activador mensual día 1 a las 08:00 en `America/Tegucigalpa`; propietario activo Administrador/Director verificado contra el usuario efectivo que crea el trigger.
+- ReportId determinístico por periodo y ScriptLock en persistencia evitan duplicados.
+- Reportes persistidos en `ReportesRevisionPrivilegios`, con periodo, métricas, detalle mínimo, ExecutionId, política, estado, entrega y revisión.
+- Lectura de delegaciones bajo contexto institucional verificado; solo estado Activa y vigencia temporal al corte; filas inválidas producen PARTIAL.
+- Entrega por MailApp al propietario autorizado con resumen y ReportId; el detalle se recupera por endpoint protegido.
+- Estados SENDING/SENT/UNKNOWN/FAILED; los estados SENDING/UNKNOWN no se reenvían. Reintento manual solo cuando el control previo de cuota impidió enviar el correo.
+- Endpoints protegidos para consulta, ACKNOWLEDGE/REVIEW, decisiones y acciones correctivas.
+
+## Archivos
+- `backend/user-service/Code.gs`
+- `tests/contracts/privilege-account-audit.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_009.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_120.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0094.txt`
+
+## Verificación
+- PASS (inspección estática): nuevas funciones, dispatcher y permisos Director; no se detectaron nombres globales duplicados.
+- PASS (inspección estática): periodo en timezone explícita, trigger mensual, propietario verificado, idempotencia, persistencia, delegaciones activas/vigentes y estados de entrega/revisión.
+- PASS (inspección estática): contrato fuente añadido con siete grupos de aceptación.
+- NOT RUN: Node.js/CLI y GitHub Actions; NDASC 1.12 §2.3.
+- BLOCKED: el repositorio no contiene proyecto Apps Script desplegado ni `appsscript.json`; no se pudo instalar el activador, autorizar MailApp ni verificar entrega real/Sheets. Un Director/Administrador activo cuyo email coincida con Session.getEffectiveUser() debe invocar `configurePrivilegeAuditSchedule` después del despliegue.
+- El trigger usa la cuenta que lo crea; el horario de Apps Script puede ejecutarse dentro de la franja de la hora elegida, no en un minuto exacto.
+- No se declara PASS funcional ni cierre de tarea.
+
+## Investigación comparativa
+- Installable/time-driven triggers: https://developers.google.com/apps-script/guides/triggers/installable
+- Properties Service: https://developers.google.com/apps-script/guides/properties
+- MailApp: https://developers.google.com/apps-script/reference/mail/mail-app
+- Quotas: https://developers.google.com/apps-script/guides/services/quotas
+
+## Continuidad
+AUD-NG-230 queda pendiente de instalación y beta; no bloquea tareas independientes. TASK-691 requiere TASK-685 y TASK-693 requiere TASK-691/TASK-692. Continuar con la siguiente tarea técnica elegible; las tareas documentales TASK-683/TASK-684 no deben bloquear implementación de plataforma.

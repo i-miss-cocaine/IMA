@@ -1,7 +1,7 @@
 # Plan Maestro IMA — Ciclo 4, parte activa 120
 
 **Tarea:** AUD-NG-230 · **Prioridad:** P2 · **Área:** Otros / Seguridad  
-**Fecha:** 2026-12-08 · **Norma:** NDASC 1.12 · **Estado:** implementación backend en rama; instalación de trigger y beta pendientes.
+**Fecha:** 2026-12-08 · **Norma:** NDASC 1.12 · **Estado:** implementación backend en rama; instalación de trigger y beta pendientes. **Commit:** `31af2b0e77d7395cd4d22595889783a736c634c4`.
 
 ## Identidad y procedencia
 - Definición canónica: `pendientes/Otros/Original_legacy/Parte_078.md`, C1.90 / TAREA-F4-P3-01. Parte 077 solo contenía el stub y queda fusionada en el mismo ID.
