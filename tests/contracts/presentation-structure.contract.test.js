@@ -100,3 +100,10 @@ test("el motor y la norma usan el mismo contrato de 16 diapositivas", () => {
   assert.match(norm, /Diapositiva 16 — Cierre Institucional/);
   assert.doesNotMatch(norm, /14 diapositivas exactas|10 preguntas por diapositiva|alcanzar la diapositiva 14/);
 });
+
+test("el gesto táctil exige desplazamiento horizontal predominante y descarta cancelaciones", () => {
+  assert.match(engine, /var touchStartY = null/);
+  assert.match(engine, /Math\.abs\(diffX\) > 50 && Math\.abs\(diffX\) > Math\.abs\(diffY\)/);
+  assert.match(engine, /addEventListener\('touchcancel'/);
+  assert.match(engine, /touchStartX = null;\s*\n\s*touchStartY = null;/);
+});

@@ -81,17 +81,34 @@
                     }
                 });
 
-                var touchStartX = 0;
+                var touchStartX = null;
+                var touchStartY = null;
                 container.addEventListener('touchstart', function(e) {
+                    if (e.touches.length !== 1 || !e.changedTouches.length) {
+                        touchStartX = null;
+                        touchStartY = null;
+                        return;
+                    }
                     touchStartX = e.changedTouches[0].screenX;
+                    touchStartY = e.changedTouches[0].screenY;
                 }, { passive: true });
 
                 container.addEventListener('touchend', function(e) {
+                    if (touchStartX === null || touchStartY === null || !e.changedTouches.length) return;
                     var diffX = touchStartX - e.changedTouches[0].screenX;
-                    if (Math.abs(diffX) > 50) {
+                    var diffY = touchStartY - e.changedTouches[0].screenY;
+                    touchStartX = null;
+                    touchStartY = null;
+                    // Navigate only for a predominantly horizontal swipe.
+                    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
                         if (diffX > 0) self.nextSlide();
                         else self.prevSlide();
                     }
+                }, { passive: true });
+
+                container.addEventListener('touchcancel', function() {
+                    touchStartX = null;
+                    touchStartY = null;
                 }, { passive: true });
             }
         },

@@ -63,3 +63,22 @@ La elección se apoya en el cuerpo del Anexo A y en la plantilla de 16 diapositi
 
 - Implementación: `47472946aa68f6f01b72d47908f4b79be3754de9`.
 - Corrección de cierre y normalización ES5: `8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652`.
+
+## Continuidad técnica — gesto táctil de navegación
+
+**Sesión:** IMA-ITER-20261209-001.  
+**Hallazgo:** el listener touchend comparaba únicamente diffX. Un desplazamiento diagonal o predominantemente vertical con componente horizontal superior a 50 px podía cambiar de diapositiva, contradiciendo el Anexo A, que exige comparar los vectores X/Y y que predomine el desplazamiento horizontal.
+
+**Investigación de referencia:** MDN, *Using Touch Events* (https://developer.mozilla.org/en-US/docs/Web/API/Touch_events/Using_Touch_Events), documenta que la semántica de un gesto se determina a partir de los puntos de contacto y su movimiento; MDN *Touch.clientX* (https://developer.mozilla.org/en-US/docs/Web/API/Touch/clientX) muestra el cálculo de deltas X/Y entre inicio y fin. Consulta: 2026-12-09.
+
+**Implementación:** se conserva el umbral horizontal existente de 50 px y se exige adicionalmente abs(diffX) > abs(diffY). El inicio solo se conserva para un único contacto; se limpia el estado tras touchend y touchcancel, evitando reutilizar coordenadas obsoletas o navegar por gestos multitáctiles/cancelados.
+
+**Archivos modificados:** js/presentation-engine.js, tests/contracts/presentation-structure.contract.test.js, este registro y el índice/checkpoint.
+
+**Trazabilidad requisito → hallazgo → cambio → verificación:**
+- Anexo A, §4, swipe horizontal predominante → comparación X/Y ausente → comparación estricta X/Y y limpieza de estado → contrato estático añadido.
+- Contacto único/cancelación → coordenadas iniciales podían persistir → invalidación para multitouch y touchcancel → contrato estático añadido.
+
+**Verificación:** inspección del diff y del texto fuente realizada; ejecución Node/CLI/Actions y prueba manual táctil: NOT RUN conforme NDASC §2.3 y por no disponer de navegador/dispositivo beta en esta sesión. No se declara PASS funcional. La tarea C4-005 permanece ABIERTA hasta recorrer manualmente navegación vertical, diagonal, horizontal izquierda/derecha, multitouch y cancelación en navegador.
+
+**Siguiente elegible:** completar la verificación manual de C4-005 y continuar la revisión individual de presentaciones heredadas con sus fuentes académicas.

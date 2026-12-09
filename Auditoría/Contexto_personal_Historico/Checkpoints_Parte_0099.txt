@@ -1,0 +1,16 @@
+# Checkpoint C4-003-P91 — 2026-12-09
+
+- **Sesión:** IMA-ITER-20261209-001
+- **Repositorio:** i-miss-cocaine/IMA
+- **Rama exclusiva:** NG_beta_0.0.0.1_work
+- **HEAD entrada:** 35acd9ee2a5ad2a944a53b9b1c503286e5015aaf
+- **Tarea:** C4-005 — corrección focalizada del gesto táctil de navegación.
+- **Requisito:** Anexo A, §4; swipe horizontal predominante y umbral de 50 px.
+- **Hallazgo:** touchend solo evaluaba abs(diffX)>50; gestos verticales/diagonales podían cambiar diapositiva.
+- **Cambio:** compara abs(diffX)>50 y abs(diffX)>abs(diffY); invalida inicio si hay multitouch; limpia coordenadas en touchend/touchcancel.
+- **Archivos:** js/presentation-engine.js; tests/contracts/presentation-structure.contract.test.js; Auditoría/PLAN_MAESTRO_CICLO4_PARTE_124.md; Auditoría/INDICE_CHECKPOINTS.md.
+- **Pruebas:** revisión estática del cambio: realizada. Node/CLI/Actions: NOT RUN conforme NDASC §2.3. Prueba manual en navegador/dispositivo: BLOCKED (entorno no disponible).
+- **Estado:** unidad técnica implementada, C4-005 global sigue ABIERTA; no se declara aceptación funcional ni PASS manual.
+- **Investigación:** MDN Using Touch Events y Touch.clientX consultados el 2026-12-09; URLs registradas en Parte 124.
+- **HEAD salida:** se completará tras crear commit.
+- **Siguiente:** verificación manual de swipes horizontal/vertical/diagonal, multitouch y cancelación; luego migración individual de presentaciones heredadas usando sus fuentes oficiales.
