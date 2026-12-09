@@ -10,4 +10,5 @@
 - **Pruebas:** contrato estático añadido e inspección de fuente: realizada. Node/CLI/Actions NOT RUN conforme NDASC §2.3. Prueba manual de doble clic/fullscreen BLOCKED.
 - **Estado:** cambio implementado; C4-005 global sigue ABIERTA hasta verificación manual en navegador.
 - **Investigación:** MDN Element.dblclick_event y UIEvent.detail, consultados 2026-12-09.
-- **HEAD salida:** se completará tras crear commit.
+- **HEAD salida:** cab7a706d509a8a4311786142b70bc28b4e56c4b.
+- **Commit:** cab7a706d509a8a4311786142b70bc28b4e56c4b.
