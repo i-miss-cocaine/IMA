@@ -8,6 +8,9 @@ const vm = require("node:vm");
 const read = relative => fs.readFileSync(path.join(__dirname, "..", "..", relative), "utf8");
 const html = read("II_BTP_A/Programacion/Imperativos_Procedurales.html");
 const declarative = read("II_BTP_A/Programacion/lenguajes_declarativos_mientras.html");
+const compiled = read("II_BTP_A/Programacion/lenguajes_compilados_interpretados.html");
+const logical = read("II_BTP_A/Programacion/prog_logica_repetir.html");
+const database = read("II_BTP_A/Programacion/prog_bd_modelos.html");
 const reference = read("II_BTP_A/Programacion/Imperativa_vs_POO.html");
 const engine = read("js/presentation-engine.js");
 const norm = read("Normas_Desarollo.md");
@@ -158,5 +161,38 @@ test("la evaluación declarativa conserva diez reactivos y los siete metadatos o
     assert.ok(question.nivel);
     assert.equal(question.options.length, 4);
     assert.ok(question.options.includes(question.answer));
+  }
+});
+
+test("las presentaciones heredadas de bucles y bases de datos usan el motor común", () => {
+  const cases = [
+    { source: compiled, guided: /Ejemplo: Imprimir números del 1 al 5/ },
+    { source: logical, guided: /Ejemplo: Validar número positivo/ },
+    { source: database, guided: /Ejemplo guiado: organizar alumnos en una tabla relacional/ }
+  ];
+  for (const item of cases) {
+    const slides = slideBlocks(item.source);
+    assert.equal(slides.length, 16);
+    assert.match(slides[11], item.guided);
+    assert.match(slides[12], /Actividad en clase/);
+    assert.match(slides[13], /Evaluación de conceptos/);
+    assert.match(slides[14], /quiz-question-text/);
+    assert.match(slides[14], /quiz-options-grid/);
+    assert.match(slides[14], /quiz-feedback/);
+    assert.match(slides[15], /¡Fin del tema!/);
+    assert.match(item.source, /presentation-engine\.js/);
+    assert.doesNotMatch(item.source, /const quizData|function showSlide/);
+    const metadata = metadataFrom(item.source);
+    assert.equal(metadata.questions.length, 10);
+    const required = ["answer","asignatura","grado","nivel","options","question","tema"];
+    for (const question of metadata.questions) {
+      assert.deepEqual(Object.keys(question).sort(), required);
+      assert.equal(question.tema, metadata.tema);
+      assert.equal(question.asignatura, metadata.asignatura);
+      assert.equal(question.grado, metadata.grado);
+      assert.ok(question.nivel);
+      assert.equal(question.options.length, 4);
+      assert.ok(question.options.includes(question.answer));
+    }
   }
 });
