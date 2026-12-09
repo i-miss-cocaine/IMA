@@ -9,4 +9,5 @@
 - **Archivos:** js/presentation-engine.js; tests/contracts/presentation-structure.contract.test.js; Auditoría/PLAN_MAESTRO_CICLO4_PARTE_124.md; Auditoría/INDICE_CHECKPOINTS.md; checkpoint P91 actualizado; este checkpoint.
 - **Pruebas:** revisión estática del cambio y contrato añadido: inspección realizada; Node/CLI/Actions NOT RUN conforme NDASC §2.3; navegador táctil BLOCKED.
 - **Estado:** corrección implementada, C4-005 global permanece ABIERTA; no se declara PASS funcional.
-- **HEAD salida:** se completará tras crear commit.
+- **HEAD salida:** 8b0fc98fa2b449d6573caa63d5e68bc45f70b8a9.
+- **Commit:** 8b0fc98fa2b449d6573caa63d5e68bc45f70b8a9.
