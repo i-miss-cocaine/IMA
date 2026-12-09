@@ -213,7 +213,7 @@ test("las ocho presentaciones heredadas restantes cumplen la secuencia instituci
     { source: classification, guided: /Ejercicio guiado: identificar si un número es par/ },
     { source: flowcharts, guided: /Ejercicio guiado: decidir si un número es positivo/ },
     { source: strategies, guided: /Ejercicio guiado: calcular el total de una compra/ },
-    { source: introLanguages, guided: /Ejemplo: El Juego de Ajedrez/ },
+    { source: introLanguages, guided: /Ejercicio guiado: analizar la complejidad en el ajedrez/ },
     { source: introProgramming, guided: /Ejercicio guiado: calcular el doble/ },
     { source: representation, guided: /Ejercicio guiado: representar la suma/ },
     { source: pseudocode, guided: /Ejercicio guiado: calcular el costo/ }
