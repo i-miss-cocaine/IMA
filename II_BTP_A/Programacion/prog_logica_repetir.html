@@ -133,6 +133,7 @@
         /* Adaptación Móvil */
         @media (max-width: 768px) {
             .slide { padding: 2rem 1.5rem; }
+            .cover-logo { width: 100px !important; margin-bottom: 1.5rem; }
             h2 { font-size: 1.75rem; }
             h3 { font-size: 1.4rem; }
             p, li { font-size: 1rem; line-height: 1.4; }
@@ -161,8 +162,10 @@
         <div id="presentation-container">
             <!-- Diapositiva 1: Portada -->
             <div class="slide active">
-                <img src="../../imagenes/logo.png" alt="Logo" style="width: 250px;" class="mb-8">
+                <img src="../../imagenes/logo.png" alt="Logo" style="width: 250px;" class="mb-8 cover-logo">
                 <h2>Programación Lógica / Bucle Repetir</h2>
+                <p class="mt-2 text-lg text-gray-500">Asignatura: Programación I</p>
+                <p class="text-base text-gray-500">Unidad temática: Programación Lógica / Bucle Repetir</p>
                 <div class="mt-8 text-lg text-gray-500">
                     <p>Lic. Pablo Antonio Peña Mancia</p>
                     <p>Fecha: 17 de mayo de 2026</p>
@@ -262,18 +265,6 @@
                 </ol>
             </div>
 
-            <!-- Diapositiva 11: Ejemplo Desarrollado -->
-            <div class="slide">
-                <h3>Ejemplo: Validar número positivo</h3>
-                <div class="bg-gray-100 p-6 rounded text-left mt-4 font-mono">
-                    Repetir<br>
-                    &nbsp;&nbsp;Escribir "Ingrese un número mayor a 0:"<br>
-                    &nbsp;&nbsp;Leer n<br>
-                    Hasta Que (n > 0)
-                </div>
-                <p class="mt-4 text-sm">El programa seguirá pidiendo el número hasta que el usuario ingrese uno correcto.</p>
-            </div>
-
             <!-- Diapositiva 12: Mientras vs Repetir -->
             <div class="slide">
                 <h3>Comparativa de Bucles</h3>
@@ -295,47 +286,42 @@
                 </div>
             </div>
 
+            <!-- Diapositiva 11: Ejemplo Desarrollado -->
+            <div class="slide">
+                <h3>Ejemplo: Validar número positivo</h3>
+                <div class="bg-gray-100 p-6 rounded text-left mt-4 font-mono">
+                    Repetir<br>
+                    &nbsp;&nbsp;Escribir "Ingrese un número mayor a 0:"<br>
+                    &nbsp;&nbsp;Leer n<br>
+                    Hasta Que (n > 0)
+                </div>
+                <p class="mt-4 text-sm">El programa seguirá pidiendo el número hasta que el usuario ingrese uno correcto.</p>
+            </div>
+
             <!-- Diapositiva 13: Ejercicio 2: Algoritmos -->
             <div class="slide">
-                <h3>Ejercicio 2: Práctica</h3>
+                <h3>Actividad en clase</h3>
                 <p>Diseña un algoritmo que sume números ingresados por el usuario hasta que la suma total sea mayor a 100.</p>
                 <div class="concept-box bg-green-50 border-green-400">
                     <p><strong>Criterio:</strong> Utiliza la estructura <strong>Repetir</strong> para asegurar que se pida al menos un dato.</p>
                 </div>
+            
+                <div class="concept-box border-blue-400"><p><strong>Asignación:</strong> Realizar en el cuaderno tres ejercicios de algoritmos que utilicen el bucle "Repetir".</p><p class="mt-2 text-sm italic">Criterio de revisión: presentar el algoritmo en secuencia clara, identificar su condición de control y comprobar su resultado.</p></div>
             </div>
 
-            <!-- Diapositiva 14: Cuestionario (Parte 1) -->
-            <div class="slide">
-                <h3>Cuestionario: Evaluación</h3>
-                <div class="quiz-container max-w-2xl w-full">
-                    <p class="quiz-question mb-4 font-bold text-xl text-blue-800 text-left"></p>
-                    <div class="quiz-options flex flex-col gap-2"></div>
-                    <p class="quiz-feedback mt-4 font-bold text-lg"></p>
-                </div>
-            </div>
+            <!-- Diapositiva 14: Transición a la evaluación -->
+            <div class="slide"><h3>Evaluación de conceptos</h3><div class="concept-box text-center"><p class="font-bold text-xl">Aplica las relaciones lógicas y la condición de salida del bucle Repetir en la evaluación.</p><p class="mt-4 text-base text-gray-500">Lee cada reactivo y selecciona una de las cuatro opciones.</p></div></div>
 
-            <!-- Diapositiva 15: Cuestionario (Parte 2) -->
-            <div class="slide">
-                <h3>Cuestionario: Continuación</h3>
-                <div class="quiz-container max-w-2xl w-full">
-                    <p class="quiz-question mb-4 font-bold text-xl text-blue-800 text-left"></p>
-                    <div class="quiz-options flex flex-col gap-2"></div>
-                    <p class="quiz-feedback mt-4 font-bold text-lg"></p>
-                </div>
-            </div>
+            <!-- Diapositiva 15: Cuestionario secuencial de 10 preguntas -->
+            <div class="slide"><div class="quiz-container max-w-2xl w-full"><p id="quiz-question-text" class="font-bold text-xl text-blue-800 text-left">Cargando evaluación...</p><div id="quiz-options-grid" class="grid grid-cols-1 gap-3 mt-4"></div><div id="quiz-feedback" class="mt-6 p-4 rounded-xl hidden font-bold text-center"></div></div></div>
 
-            <!-- Diapositiva 16: Fin y Asignación -->
-            <div class="slide">
-                <h2>¡Muchas Gracias!</h2>
-                <div class="concept-box border-blue-600">
-                    <p><strong>Asignación:</strong> Realizar en el cuaderno tres ejercicios de algoritmos que utilicen el bucle "Repetir".</p>
-                    <p class="mt-4 text-sm">Fecha de entrega: Próxima clase presencial.</p>
-                </div>
+            <!-- Diapositiva 16: Cierre institucional -->
+            <div class="slide"><h2>¡Fin del tema!</h2><div class="concept-box border-blue-600 text-center"><p class="font-bold text-xl">¿Preguntas sobre el tema de hoy?</p><p class="mt-4 text-base text-gray-600">Gracias por participar. Conserva tus apuntes y ejercicios para la revisión de la clase práctica.</p></div></div>
+
             </div>
-        </div>
 
         <!-- Controles -->
-        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-4 z-20">
+        <div id="controls-wrapper" class="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-4 z-20">
             <button id="prev-btn" class="nav-button">Anterior</button>
             <button id="next-btn" class="nav-button">Siguiente</button>
         </div>
@@ -349,115 +335,158 @@
         </div>
     </footer>
 
+    <script src="../../js/config.js?v=23"></script>
+    <script src="../../js/api.js?v=23"></script>
+    <script src="../../js/presentation-engine.js?v=23"></script>
     <script>
-        const slides = document.querySelectorAll('.slide');
-        const nextBtn = document.getElementById('next-btn');
-        const prevBtn = document.getElementById('prev-btn');
-        const slideCounter = document.getElementById('slide-counter');
-        const header = document.getElementById('page-header');
-        const footer = document.getElementById('page-footer');
-        let currentSlide = 0;
-
-        const quizData = [
-            { q: "¿Qué caracteriza a la programación lógica?", options: ["Uso de órdenes", "Es declarativa", "Manejo de memoria", "Pasos secuenciales"], a: "Es declarativa" },
-            { q: "¿Qué especifica el programador en este paradigma?", options: ["Cómo se debe resolver", "Qué problema resolver", "El hardware a utilizar", "Instrucciones de pasos"], a: "Qué problema resolver" },
-            { q: "¿Cuál es la idea esencial de la prog. lógica?", options: ["Entrada + Salida", "Lógica + Control", "Datos + Procesos", "Memoria + Código"], a: "Lógica + Control" },
-            { q: "¿En qué lenguaje se basa la prog. lógica?", options: ["Java++", "Prolog", "Python", "Kotlin"], a: "Prolog" },
-            { q: "¿Qué es una 'entidad' en este contexto?", options: ["Una relación", "Un objeto", "Un fallo técnico", "Una función"], a: "Un objeto" },
-            { q: "¿Cuántas veces corre mínimo el bucle 'Repetir'?", options: ["0 veces", "1 vez", "10 veces", "Infinitas"], a: "1 vez" },
-            { q: "¿Cuándo se evalúa la condición en 'Repetir'?", options: ["Evaluación inicial", "Al final", "Proceso intermedio", "Evaluación previa"], a: "Al final" },
-            { q: "¿Qué lenguaje es clásico de la IA?", options: ["Assembly", "Prolog", "Python", "Fortran"], a: "Prolog" },
-            { q: "¿Cuándo sale el flujo del bucle 'Repetir'?", options: ["Si la condición es falsa", "Condición es verdadera", "Error en el algoritmo", "Fallas de comunicación"], a: "Condición es verdadera" },
-            { q: "¿Cómo se describen los algoritmos según el PDF?", options: ["Manual de instrucciones", "Conocimiento formal", "Esquemas de procesos", "Secuencias numéricas"], a: "Conocimiento formal" }
-        ];
-        let currentQuiz = 0;
-
-        function showSlide(n) {
-            slides[currentSlide].classList.remove('active');
-            slides[currentSlide].style.display = 'none';
-            currentSlide = (n + slides.length) % slides.length;
-            slides[currentSlide].style.display = 'flex';
-            setTimeout(() => slides[currentSlide].classList.add('active'), 10);
-
-            slideCounter.textContent = `${currentSlide + 1} / ${slides.length}`;
-            prevBtn.disabled = currentSlide === 0;
-            nextBtn.disabled = currentSlide === slides.length - 1;
-
-            if (currentSlide === 13 || currentSlide === 14) loadQuiz();
+        window.presentationMetadata = {
+    "grado": "Undecimo",
+    "asignatura": "Programacion",
+    "tema": "Programacion_logica_y_bucle_repetir",
+    "nivel": "BTP",
+    "questions": [
+        {
+            "question": "¿Qué caracteriza a la programación lógica?",
+            "options": [
+                "Uso de órdenes",
+                "Es declarativa",
+                "Manejo de memoria",
+                "Pasos secuenciales"
+            ],
+            "answer": "Es declarativa",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué especifica el programador en este paradigma?",
+            "options": [
+                "Cómo se debe resolver",
+                "Qué problema resolver",
+                "El hardware a utilizar",
+                "Instrucciones de pasos"
+            ],
+            "answer": "Qué problema resolver",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuál es la idea esencial de la prog. lógica?",
+            "options": [
+                "Entrada + Salida",
+                "Lógica + Control",
+                "Datos + Procesos",
+                "Memoria + Código"
+            ],
+            "answer": "Lógica + Control",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿En qué lenguaje se basa la prog. lógica?",
+            "options": [
+                "Java++",
+                "Prolog",
+                "Python",
+                "Kotlin"
+            ],
+            "answer": "Prolog",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué es una 'entidad' en este contexto?",
+            "options": [
+                "Una relación",
+                "Un objeto",
+                "Un fallo técnico",
+                "Una función"
+            ],
+            "answer": "Un objeto",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuántas veces corre mínimo el bucle 'Repetir'?",
+            "options": [
+                "0 veces",
+                "1 vez",
+                "10 veces",
+                "Infinitas"
+            ],
+            "answer": "1 vez",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuándo se evalúa la condición en 'Repetir'?",
+            "options": [
+                "Evaluación inicial",
+                "Al final",
+                "Proceso intermedio",
+                "Evaluación previa"
+            ],
+            "answer": "Al final",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Qué lenguaje es clásico de la IA?",
+            "options": [
+                "Assembly",
+                "Prolog",
+                "Python",
+                "Fortran"
+            ],
+            "answer": "Prolog",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cuándo sale el flujo del bucle 'Repetir'?",
+            "options": [
+                "Si la condición es falsa",
+                "Condición es verdadera",
+                "Error en el algoritmo",
+                "Fallas de comunicación"
+            ],
+            "answer": "Condición es verdadera",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
+        },
+        {
+            "question": "¿Cómo se describen los algoritmos según el PDF?",
+            "options": [
+                "Manual de instrucciones",
+                "Conocimiento formal",
+                "Esquemas de procesos",
+                "Secuencias numéricas"
+            ],
+            "answer": "Conocimiento formal",
+            "tema": "Programacion_logica_y_bucle_repetir",
+            "asignatura": "Programacion",
+            "grado": "Undecimo",
+            "nivel": "Básico"
         }
-
-        function loadQuiz() {
-            const currentSlideEl = slides[currentSlide];
-            const questionEl = currentSlideEl.querySelector('.quiz-question');
-            const optionsEl = currentSlideEl.querySelector('.quiz-options');
-            const feedbackEl = currentSlideEl.querySelector('.quiz-feedback');
-
-            if (!questionEl) return;
-
-            if (currentQuiz >= quizData.length) {
-                questionEl.textContent = "¡Cuestionario completado!";
-                optionsEl.innerHTML = "";
-                feedbackEl.textContent = "Has respondido todas las preguntas.";
-                return;
-            }
-
-            if (currentQuiz < 5 && currentSlide === 14) { showSlide(13); return; }
-            if (currentQuiz >= 5 && currentSlide === 13) { showSlide(14); return; }
-
-            const data = quizData[currentQuiz];
-            questionEl.textContent = `${currentQuiz + 1}. ${data.q}`;
-            optionsEl.innerHTML = "";
-            feedbackEl.textContent = "";
-
-            data.options.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.textContent = opt;
-                btn.className = "quiz-option";
-                btn.onclick = () => {
-                    const btns = optionsEl.querySelectorAll('button');
-                    btns.forEach(b => b.disabled = true);
-                    if (opt === data.a) {
-                        btn.classList.add('correct');
-                        feedbackEl.textContent = "¡Correcto!";
-                        feedbackEl.style.color = "#16a34a";
-                    } else {
-                        btn.classList.add('incorrect');
-                        feedbackEl.textContent = `Incorrecto. La respuesta es: ${data.a}`;
-                        feedbackEl.style.color = "#dc2626";
-                    }
-                    setTimeout(() => {
-                        currentQuiz++;
-                        if (currentQuiz === 5 && currentSlide === 13) {
-                            showSlide(14);
-                        } else {
-                            loadQuiz();
-                        }
-                    }, 2000);
-                };
-                optionsEl.appendChild(btn);
-            });
-        }
-
-        nextBtn.onclick = () => showSlide(currentSlide + 1);
-        prevBtn.onclick = () => showSlide(currentSlide - 1);
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight') showSlide(currentSlide + 1);
-            if (e.key === 'ArrowLeft') showSlide(currentSlide - 1);
-        });
-
-        // Fullscreen Logic
-        function handleFullscreen() {
-            const isFull = window.innerHeight >= screen.height - 10 || document.fullscreenElement;
-            header.style.setProperty('display', isFull ? 'none' : 'flex', 'important');
-            footer.style.setProperty('display', isFull ? 'none' : 'block', 'important');
-        }
-
-        window.addEventListener('resize', handleFullscreen);
-        document.addEventListener('fullscreenchange', handleFullscreen);
-
-        showSlide(0);
-        handleFullscreen();
+    ]
+};
     </script>
 </body>
 </html>
