@@ -1,0 +1,61 @@
+# Checkpoint C4-003-P90 — IMA-ITER-20261208-010
+
+**Fecha:** 2026-12-08  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama autorizada:** NG_beta_0.0.0.1_work  
+**Rama base (solo lectura):** NG_beta_0.0.0.1  
+**HEAD de entrada de la iteración:** 8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652  
+**Commit de implementación:** 47472946aa68f6f01b72d47908f4b79be3754de9  
+**Commit correctivo:** 8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652  
+**Commit de registro del Plan:** 75a55a9aefe01e84ca2febc36f737274c26020f5  
+**HEAD antes de checkpoint:** 75a55a9aefe01e84ca2febc36f737274c26020f5  
+**Estado:** C4-005 implementada en código; verificación manual y migración de presentaciones heredadas pendientes.
+
+## Tarea ejecutada
+
+### C4-005 — Reconciliación de estándares de presentaciones
+
+- Se eligió la estructura de 16 diapositivas con evidencia del Anexo A de `Normas_Desarollo.md` y de la plantilla `Imperativa_vs_POO.html`, que ya implementa transición 14, evaluación 15 y cierre 16.
+- La plantilla `Imperativos_Procedurales.html` pasó de 14 a 16 diapositivas. Se dividieron contenidos existentes de variables/memoria y planteamiento/resolución guiada; no se incorporó contenido académico externo.
+- Se consolidó el cuestionario de dos bloques de cinco en una sola diapositiva con diez reactivos secuenciales. Los diez objetos contienen exactamente `question, options, answer, tema, asignatura, grado, nivel`.
+- El motor `js/presentation-engine.js` valida diez preguntas, cuatro opciones y respuesta incluida; normaliza el banco heredado; falla cerrado ante datos incompletos; vuelve a renderizar cuando termina la carga asíncrona; y reconoce `page-header/page-footer`.
+- El Anexo A fue armonizado a 16 diapositivas, transición 14, cuestionario 15 y cierre 16.
+- Se añadió `tests/contracts/presentation-structure.contract.test.js`.
+
+## Archivos modificados
+
+- `Normas_Desarollo.md`
+- `II_BTP_A/Programacion/Imperativos_Procedurales.html`
+- `js/presentation-engine.js`
+- `tests/contracts/presentation-structure.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_001.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_124.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0098.txt`
+
+## Verificación
+
+- PASS estático: 16 bloques de diapositiva en la plantilla actualizada.
+- PASS estático: 10 objetos de pregunta con siete claves cada uno; cuatro opciones por pregunta y respuesta incluida.
+- PASS estático: IDs únicos del área de evaluación; retirados los dos bloques de cuestionario anteriores.
+- PASS estático: cero referencias contradictorias a 14 diapositivas en el Anexo A actualizado.
+- PASS estático: el motor conserva compatibilidad de lectura con el banco de la plantilla `Imperativa_vs_POO.html`.
+- La prueba de contrato fue añadida, pero **no ejecutada**.
+- Node.js, CLI y GitHub Actions no se ejecutaron conforme a `Normas_Desarollo.md` §2.3.
+- Pendiente: prueba manual en navegador de navegación 1–16, carga de scripts, diez respuestas, retroalimentación, avance de dos segundos y pantalla completa.
+- Pendiente: otras presentaciones de Programación todavía tienen 14 o 17 diapositivas; no se declaran conformes por esta implementación.
+
+## Hallazgos y dependencias
+
+- La plantilla anterior y la norma tenían una contradicción real: 14 en el encabezado/checklist frente a 16 en la secuencia, además de cuestionario 5+5 frente a diez en una diapositiva. La evidencia comparativa respalda 16.
+- La carga asíncrona podía dejar el cuestionario en «Cargando evaluación...» si el usuario llegaba antes de finalizar XHR. Se corrigió el re-render al terminar el último nivel.
+- TASK-691 sigue bloqueada por TASK-685; TASK-693 sigue bloqueada por TASK-691/TASK-692. No se alteraron dependencias.
+- No se identificó otra tarea técnica independiente elegible en el conjunto activo sin saltar dependencias. Continuidad inmediata: verificación manual de C4-005 y migración individual de las páginas heredadas.
+
+## Commits y continuidad
+
+- Implementación: `47472946aa68f6f01b72d47908f4b79be3754de9`.
+- Corrección: `8bbfa4befcc3a8c937ae91681fa6d28bbc7e7652`.
+- Registro de Plan: `75a55a9aefe01e84ca2febc36f737274c26020f5`.
+- El checkpoint P90 se registra en el commit que actualiza este archivo y el índice; el HEAD se verificará después de publicarlo.
