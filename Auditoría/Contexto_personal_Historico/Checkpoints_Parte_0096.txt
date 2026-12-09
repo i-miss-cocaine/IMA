@@ -1,0 +1,59 @@
+# Checkpoint C4-003-P88 — IMA-ITER-20261208-008
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada a tarea:** d6bdaa9582c1b9df93b4678e172238e6169eeab5
+**Commit funcional:** 59e47b4d67a9913873977740ad174b99e039a699
+**Commit de pruebas/documentación:** 46fbf2310670436f35b386bb8216834239febeb3
+**HEAD antes de checkpoint:** 46fbf2310670436f35b386bb8216834239febeb3
+**Estado:** implementación backend en rama; beta Apps Script/Sheets pendiente. TASK-688 no se declara cerrada.
+
+## Tarea y resultado
+TASK-688 — Handlers inexistentes, permisos y atomicidad/reanudación de manageAccountState (AUD-NG-359, P1).
+- Auditoría estática de tres servicios: USER 245, ACADEMIC 273 y TASK 48 rutas directas; 566 total y cero casos con handler ausente.
+- `purgeSecurityCaches` tiene función/dispatcher/permiso en USER, ACADEMIC y TASK.
+- USER contiene `dispatchSecurityEvent`, `processSecurityEventQueue` y `getSecurityEventsQueue` con función, dispatcher, permisos y persistencia en `ColaEventosSeguridad`.
+- `generateInstitutionalReport` USER se conserva como guard de compatibilidad que devuelve `REPORT_SOURCE_SERVICE_REQUIRED`; no simula ni persiste reportes. Se retiró la concesión fantasma de ACADEMIC, sin handler ni dispatcher.
+- `generateAcademicArchiveZip` se retiró del catálogo TASK porque no tenía handler, dispatcher ni consumidor.
+- Los guards de `processSecurityEventQueue` y `getSecurityEventsQueue` se alinearon con ROLE_PERMISSIONS: Administrador/Director, sin permisos inalcanzables para Desarrollador/Dirección.
+- `manageAccountState` prepara y persiste evento PREPARED antes de modificar Usuarios; activa PENDING tras el cambio; el worker reconcilia PREPARED, recupera PROCESSING obsoleto, limita reintentos a 3 y ejecuta purgas idempotentes.
+- Si falla antes de persistir estado, cancela el evento preparado; si el estado ya se aplicó y el resultado es incierto, responde ACCOUNT_STATE_RESULT_UNKNOWN con eventId/correlationId y RECONCILIATION_REQUIRED.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/security-dispatcher-outbox-integrity.contract.test.js`
+- `beta_test.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_122.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0096.txt`
+
+## Archivos auditados sin cambios
+- `backend/academic-service/Code.gs`
+- `backend/task-service/Code.gs`
+- `tests/contracts/user-institutional-report-source-routing.contract.test.js`
+- `tests/contracts/institutional-report-ui-routing.contract.test.js`
+
+## Verificación
+- PASS (inspección estática): 566 rutas directas de dispatcher, cero handlers ausentes.
+- PASS (inspección estática): permisos, persistencia de cola, transiciones y recuperación de eventos.
+- PASS (inspección estática): ramas pre/post escritura y correlación de resultados inciertos.
+- PASS (inspección estática): acciones fantasma retiradas del catálogo.
+- PASS (contrato fuente): 11 casos en el nuevo test; no ejecutados.
+- NOT RUN: Node.js/CLI y GitHub Actions, conforme NDASC 1.12 §2.3.
+- BLOCKED: pruebas BETA-688-01..09 en Apps Script/Sheets con fallos inducidos, servicios ACADEMIC/TASK configurados y cuentas sintéticas.
+- No se declara aceptación funcional hasta ejecutar beta.
+
+## Investigación comparativa
+- AWS Transactional Outbox: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
+- Google Cloud Pub/Sub retries/DLQ: https://docs.cloud.google.com/pubsub/docs/subscription-retry-policy ; https://docs.cloud.google.com/pubsub/docs/dead-letter-topics
+- Amazon SQS DLQ: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+- Reddit r/Backend, discusión de outbox/event dispatch: https://www.reddit.com/r/Backend/comments/1v86f66/feedback_on_event_dispatch_system_design/
+
+## Continuidad
+- TASK-688 queda implementada; beta manual pendiente.
+- AUD-NG-230 y TASK-687 permanecen con beta pendiente, sin bloquear tareas independientes.
+- TASK-691 depende de TASK-685; TASK-693 depende de TASK-691/TASK-692.
+- Continuar con la siguiente tarea técnica elegible del backlog; no esperar aprobaciones administrativas ajenas al código.
