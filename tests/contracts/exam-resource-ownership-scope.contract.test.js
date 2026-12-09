@@ -67,6 +67,7 @@ test("guardian accede a exámenes solo con relación vigente y ámbito del exped
   const scope={authorized:true,userId:"TUTOR-1",role:"Tutor",institutionId:"INST-1",
     departmentIds:["DEP-A"],activeDepartmentId:"DEP-A",institutionWide:false};
   const context={
+    EXAM_GUARDIAN_ROLES_: ["Padre", "Madre", "Tutor", "Responsable", "ResponsableFamiliar"],
     SPREADSHEET_ID:"SS-1",
     SpreadsheetApp:{openById:()=>({})},
     getVerifiedExamIdentity_:()=>actor,
