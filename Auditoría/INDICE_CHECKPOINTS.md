@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P90 (C4-005: contrato único de 16 diapositivas y cuestionario de diez reactivos; verificación manual y migración heredada pendientes). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P94 (C4-005: contrato de 16 diapositivas, navegación táctil/doble clic y prevención de carreras; verificación manual y migración heredada pendientes). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
