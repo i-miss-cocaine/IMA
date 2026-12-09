@@ -135,3 +135,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 113](PLAN_MAESTRO_CICLO4_PARTE_113.md) | C4-002 / TASK-153: estados Resultado_Desconocido protegidos de workers genéricos y sync no autorizado |
 | [Parte 114](PLAN_MAESTRO_CICLO4_PARTE_114.md) | C4-002 / TASK-153: matriz de aceptación original y escenarios manuales pendientes de beta |
 | [Parte 119](PLAN_MAESTRO_CICLO4_PARTE_119.md) | C4-003 / AUD-NG-231: auto-reconciliación fail-safe y trazable de identidades |
+| [Parte 120](PLAN_MAESTRO_CICLO4_PARTE_120.md) | C4-003 / AUD-NG-230: revisión periódica, persistencia y entrega segura de privilegios |

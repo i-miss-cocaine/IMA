@@ -125,7 +125,7 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - La deduplicación semántica contra las siete listas departamentales y el Plan Maestro histórico continúa en C4-003; esta lista no declara cerrada esa conciliación.
 
 ## AUD-NG-230 — Automatizar, persistir y verificar la revisión periódica de privilegios y cuentas
-- **Estado Ciclo 4:** PENDIENTE DE REVALIDACIÓN · **Prioridad:** P2 · **Área:** Otros/Seguridad.
+- **Estado Ciclo 4:** EN CURSO · **Prioridad:** P2 · **Área:** Otros/Seguridad.
 - **Origen:** pendientes/Otros/Original_legacy/Parte_077.md (stub) y Parte_078.md (definición completa), C1.90 / TAREA-F4-P3-01.
 - **Objetivo:** automatizar la revisión periódica de privilegios/cuentas y conservar evidencia verificable.
 - **Requisitos:** definir frecuencia, propietario, zona horaria y activador temporal; prevenir ejecuciones duplicadas; persistir informe con periodo, versión de política, métricas, detalle permitido, ejecución y resultado; entregar a responsables autorizados y registrar recepción/revisión/decisiones; consultar delegaciones con contexto autenticado y filtro correcto estado Activa; errores parciales explícitos y reintentos seguros.

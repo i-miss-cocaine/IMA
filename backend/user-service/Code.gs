@@ -1021,7 +1021,7 @@ const ROLE_PERMISSIONS = {
     "createLinkInvitation", "acceptLinkInvitation", "getGuardianStudents", "registerLegalCustodyRestriction", "getStudentGuardianConsolidatedList", "getInstitutionalAnnouncements", "createInstitutionalAnnouncement", "submitAnnouncementReceiptConfirmation", "getAnnouncementReadReport", "getDepartmentalWorkInbox", "getDepartmentalOutbox", "registerDepartmentalDocumentDelivery", "retryDepartmentalDocumentDelivery", "revokeDepartmentalDocumentDeliveryLink", "closeConversationThread", "getInternalConversations", "getInternalMessages", "sendInternalMessage", "sendInstitutionalMessage", "getInstitutionalConversations", "getConversationMessages", "archiveInstitutionalConversation", "getUserNotifications", "getUnifiedNotifications", "markNotificationAsRead", "createUserNotification", "sendMultiChannelNotification", "dispatchScheduleChangeNotifications", "getScheduleChangeNotificationLogs", "getAdmissionNotificationLogs", "getStudentProcedureNotificationLogs", "getNotificationPreferences", "getAdministrativeRequests", "verifyDocumentEvidenceIntegrity", "getAdministrativeRequestsHistory", "submitAdministrativeRequest", "submitStudentAbsenceJustification", "getStudentAbsenceJustifications", "reviewAbsenceJustification", "updateRequestStatus", "saveInstitutionalForm", "getInstitutionalForms", "getFormBlankTemplatePdf", "registerPhysicalFormReception", "submitInstitutionalFormRequest", "saveApprovalWorkflow", "getApprovalWorkflows", "processWorkflowDecision", "getWorkflowHistory", "registerDocumentSignature", "generateSignatureAuditCertificate", "configureAdvancedSignatureProvider", "getAdvancedSignatureProviderConfig", "createAdvancedSignatureRequest", "checkAdvancedSignatureStatus", "configureNotificationChannel", "getNotificationChannelConfigs", "sendChannelNotificationTest", "getAppointmentBookings", "bookAppointment", "updateAppointmentStatus", "getInstitutionalCalendarEvents", "saveInstitutionalCalendarEvent", "checkCalendarEventOverlap", "getPendingReminders",
     "getUserSettings", "saveUserSettings", "getSystemConfigurations", "saveSystemConfiguration", "getProviderIntegrations", "configureProviderIntegration",
     "registerSpreadsheetSource", "resolveSpreadsheetSource", "getSpreadsheetCatalog", "verifyWorkflowDecisionAuditChain", "recordWorkflowDecisionCorrection",
-    "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "updateTicketStatus", "saveVisualPaletteProposal", "approveVisualPaletteProposal", "registerAndDispatchEvent", "retryFailedEventsQueue", "recordTraceabilityLog", "getTraceabilityCorrelationLogs", "getOperationalCapacityMetrics", "runInterdepartmentalIntegrationTestSuite", "getSharedConfigurationsCatalog", "manageInstitutionalDataCache", "purgeSecurityCaches", "dispatchSecurityEvent", "processSecurityEventQueue", "getSecurityEventsQueue", "getSecurityAndComplianceDashboardData", "generatePrivilegeAndAccountAuditReport", "getPaginatedAuditLogReport", "auditAndReconcileIdentityInconsistencies", "saveEvidenceIntegrityPolicy"
+    "manageInternalRoleCatalog", "getInternalRoleCatalog", "getInternalRoleAssignments", "assignRoleScope", "updateTicketStatus", "saveVisualPaletteProposal", "approveVisualPaletteProposal", "registerAndDispatchEvent", "retryFailedEventsQueue", "recordTraceabilityLog", "getTraceabilityCorrelationLogs", "getOperationalCapacityMetrics", "runInterdepartmentalIntegrationTestSuite", "getSharedConfigurationsCatalog", "manageInstitutionalDataCache", "purgeSecurityCaches", "dispatchSecurityEvent", "processSecurityEventQueue", "getSecurityEventsQueue", "getSecurityAndComplianceDashboardData", "generatePrivilegeAndAccountAuditReport", "configurePrivilegeAuditSchedule", "getPrivilegeAuditReports", "recordPrivilegeAuditReportReview", "retryPrivilegeAuditReportDelivery", "getPaginatedAuditLogReport", "auditAndReconcileIdentityInconsistencies", "saveEvidenceIntegrityPolicy"
   , "getDocumentPermissionMatrix", "saveDocumentPermissionRule", "revokeDocumentPermissionRule", "setDocumentPermissionInheritancePolicy", "getEffectiveDocumentPermissions", "migrateLegacyDocumentPermissionMatrix"],
   "Subdirector": [
     "registerLegacyDocumentInventory", "getLegacyDocumentInventory", "createNews", "uploadNewsImage", "getNews", "updateNewsStatus", "getStudents", "getStudentsByGradoSeccion", "getUserInfo", "saveGameResult", "getGameStats", "getGlobalTop", "recordAnalytics", "getLearningProfile", "mergeGuestData", "updateUserProfile", "findPersonMatches", "generateInstitutionalId",
@@ -3411,6 +3411,10 @@ function doPost(e) {
       case "getSecurityEventsQueue": result = getSecurityEventsQueue(payload); break;
       case "getSecurityAndComplianceDashboardData": result = getSecurityAndComplianceDashboardData(payload); break;
       case "generatePrivilegeAndAccountAuditReport": result = generatePrivilegeAndAccountAuditReport(payload); break;
+      case "configurePrivilegeAuditSchedule": result = configurePrivilegeAuditSchedule(payload); break;
+      case "getPrivilegeAuditReports": result = getPrivilegeAuditReports(payload); break;
+      case "recordPrivilegeAuditReportReview": result = recordPrivilegeAuditReportReview(payload); break;
+      case "retryPrivilegeAuditReportDelivery": result = retryPrivilegeAuditReportDelivery(payload); break;
       case "getPaginatedAuditLogReport": result = getPaginatedAuditLogReport(payload); break;
       case "auditAndReconcileIdentityInconsistencies": result = auditAndReconcileIdentityInconsistencies(payload); break;
       case "sendInstitutionalMessage": result = sendInstitutionalMessage(payload); break;
@@ -11466,34 +11470,512 @@ function getPaginatedAuditLogReport(payload) {
 }
 
 // [TAREA-F4-P3-01] [Fase 4: Gobierno de Privilegios] - Reporte periódico automático de revisión de cuentas inactivas y privilegios elevados para auditoría
+function getPrivilegeAuditReportHeaders_() {
+  return ["ReportId","ExecutionId","PeriodKey","PeriodStart","PeriodEnd","GeneratedAt","PolicyVersion","OwnerUserId","OwnerEmail","Status","MetricsJSON","DetailsJSON","DeliveryStatus","DeliveredAt","ReceivedAt","ReceivedBy","ReviewedAt","ReviewedBy","Decision","CorrectiveActions","LastError","AttemptCount"];
+}
+
+function getPrivilegeAuditReportSheet_(ss, createIfMissing) {
+  let sheet = ss.getSheetByName("ReportesRevisionPrivilegios");
+  if (!sheet && createIfMissing) sheet = ss.insertSheet("ReportesRevisionPrivilegios");
+  if (!sheet) return null;
+  const expected = getPrivilegeAuditReportHeaders_();
+  if (sheet.getLastRow() === 0) sheet.appendRow(expected);
+  if (sheet.getLastColumn() < expected.length) throw new Error("PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID");
+  const actual = sheet.getRange(1, 1, 1, expected.length).getValues()[0].map(String);
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID");
+  return sheet;
+}
+
+function getPrivilegeAuditReportColumns_() {
+  const columns = {};
+  getPrivilegeAuditReportHeaders_().forEach(function(header, index) { columns[header] = index; });
+  return columns;
+}
+
+function getPrivilegeAuditOwnerRecord_(ss, userId) {
+  const sheet = ss.getSheetByName("Usuarios");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_NOT_FOUND" };
+  const rows = sheet.getDataRange().getValues();
+  const normalize = function(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  const headers = (rows[0] || []).map(normalize);
+  const find = function(aliases) {
+    const matches = headers.map(function(value, index) { return aliases.indexOf(value) !== -1 ? index : -1; }).filter(function(index) { return index >= 0; });
+    return matches.length === 1 ? matches[0] : -1;
+  };
+  const map = {
+    userId: find(["userid","idusuario"]),
+    email: find(["email","correoelectronico"]),
+    role: find(["rol","role"]),
+    state: find(["estadocuenta","estado"])
+  };
+  if (Object.keys(map).some(function(key) { return map[key] < 0; })) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_SCHEMA_INVALID" };
+  const matches = [];
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][map.userId] || "").trim() === String(userId || "").trim()) matches.push(rows[i]);
+  if (matches.length !== 1) return { status: "error", code: matches.length ? "PRIVILEGE_AUDIT_OWNER_AMBIGUOUS" : "PRIVILEGE_AUDIT_OWNER_NOT_FOUND" };
+  const row = matches[0], state = String(row[map.state] || "").trim().toLowerCase(), role = String(row[map.role] || "").trim();
+  if (["activa","activo","active","enabled","vigente"].indexOf(state) === -1) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_INACTIVE" };
+  if (["Administrador","Director"].indexOf(role) === -1) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_ROLE_INVALID" };
+  const email = String(row[map.email] || "").trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_EMAIL_INVALID" };
+  return { status: "success", userId: String(userId).trim(), email: email, role: role };
+}
+
+function getPrivilegeAuditPeriod_(timezone, now) {
+  const localDate = Utilities.formatDate(now || new Date(), timezone, "yyyy-MM-dd").split("-");
+  const year = Number(localDate[0]), month = Number(localDate[1]);
+  const previousMonthStart = new Date(Date.UTC(year, month - 2, 1));
+  const currentMonthStart = new Date(Date.UTC(year, month - 1, 1));
+  const previousMonthKey = Utilities.formatDate(previousMonthStart, "UTC", "yyyy-MM");
+  const currentMonthKey = Utilities.formatDate(currentMonthStart, "UTC", "yyyy-MM");
+  const start = Utilities.parseDate(previousMonthKey + "-01 00:00:00", timezone, "yyyy-MM-dd HH:mm:ss");
+  const nextStart = Utilities.parseDate(currentMonthKey + "-01 00:00:00", timezone, "yyyy-MM-dd HH:mm:ss");
+  const end = new Date(nextStart.getTime() - 1);
+  return { periodKey: previousMonthKey, periodStart: start.toISOString(), periodEnd: end.toISOString() };
+}
+
+function getSecurityDelegationsForPrivilegeAudit_(ss, actorContext) {
+  if (!actorContext || actorContext.verified !== true || !actorContext.userId ||
+      actorContext.institutionWide !== true || ["Administrador","Director"].indexOf(actorContext.role) === -1) {
+    return { status: "error", code: "PRIVILEGE_AUDIT_DELEGATION_CONTEXT_UNVERIFIED", data: [] };
+  }
+  const sheet = ss.getSheetByName("DelegacionesSeguridad");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_DELEGATION_SOURCE_UNAVAILABLE", data: [] };
+  const rows = sheet.getDataRange().getValues();
+  const normalize = function(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  const headers = (rows[0] || []).map(normalize);
+  const map = {
+    id: headers.indexOf("delegacionid"),
+    delegante: headers.indexOf("deleganteuserid"),
+    delegado: headers.indexOf("delegadouserid"),
+    start: headers.indexOf("fechainicio"),
+    end: headers.indexOf("fechafin"),
+    state: headers.indexOf("estado")
+  };
+  if ([map.id,map.delegante,map.delegado,map.start,map.end,map.state].some(function(index) { return index < 0; })) {
+    return { status: "error", code: "PRIVILEGE_AUDIT_DELEGATION_SCHEMA_INVALID", data: [] };
+  }
+  const now = Date.now(), activeDelegations = [], invalidRows = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i] || [];
+    if (String(row[map.state] || "").trim() !== "Activa") continue;
+    const start = new Date(row[map.start]).getTime(), end = new Date(row[map.end]).getTime();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) { invalidRows.push(i + 1); continue; }
+    if (start <= now && now <= end) activeDelegations.push({
+      delegacionId: String(row[map.id] || "").trim(),
+      deleganteUserId: String(row[map.delegante] || "").trim(),
+      delegadoUserId: String(row[map.delegado] || "").trim(),
+      estado: "Activa"
+    });
+  }
+  return { status: invalidRows.length ? "partial" : "success",
+    code: invalidRows.length ? "DELEGATION_ROWS_WITH_INVALID_DATES" : "",
+    data: activeDelegations, invalidRows: invalidRows };
+}
+
+function buildPrivilegeAndAccountAuditReport_(ss, actorContext, owner, period) {
+  const sheet = ss.getSheetByName("Usuarios");
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_USER_SOURCE_UNAVAILABLE" };
+  const data = sheet.getDataRange().getValues();
+  const normalize = function(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  const headers = (data[0] || []).map(normalize);
+  const find = function(aliases) {
+    const matches = headers.map(function(value, index) { return aliases.indexOf(value) !== -1 ? index : -1; }).filter(function(index) { return index >= 0; });
+    return matches.length === 1 ? matches[0] : -1;
+  };
+  const map = {
+    userId: find(["userid","idusuario"]), name: find(["nombre","nombres"]),
+    email: find(["email","correoelectronico"]), role: find(["rol","role"]),
+    state: find(["estadocuenta","estado"]), lastLogin: find(["ultimoacceso","ultimologin","lastlogin"])
+  };
+  if (Object.keys(map).some(function(key) { return map[key] < 0; })) return { status: "error", code: "PRIVILEGE_AUDIT_USER_SCHEMA_INVALID" };
+
+  const now = new Date(), nowMs = now.getTime(), ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+  const elevatedRoles = ["Administrador","Director","Subdirector","Sistemas","Secretaría","RecursosHumanos"];
+  const activeStates = ["activa","activo","active","enabled","vigente"];
+  const seenUserIds = new Set(), privileged = [], inactive = [], privilegedDetails = [], inactiveDetails = [];
+  let totalAccounts = 0, activeAccounts = 0;
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i] || [], userId = String(row[map.userId] || "").trim();
+    if (!userId) continue;
+    if (seenUserIds.has(userId)) return { status: "error", code: "PRIVILEGE_AUDIT_DUPLICATE_USER_ID" };
+    seenUserIds.add(userId);
+    totalAccounts++;
+    const role = String(row[map.role] || "").trim(), state = String(row[map.state] || "").trim();
+    const isActive = activeStates.indexOf(state.toLowerCase()) !== -1;
+    if (isActive) activeAccounts++;
+    const lastLoginDate = row[map.lastLogin] ? new Date(row[map.lastLogin]) : null;
+    const lastLoginMs = lastLoginDate && Number.isFinite(lastLoginDate.getTime()) ? lastLoginDate.getTime() : 0;
+    const daysSinceLogin = lastLoginMs ? Math.max(0, Math.floor((nowMs - lastLoginMs) / 86400000)) : null;
+    const isStale = !lastLoginMs || nowMs - lastLoginMs > ninetyDaysMs;
+    const detail = { userId: userId, rol: role, estadoCuenta: state || "Sin estado",
+      ultimoAcceso: lastLoginMs ? lastLoginDate.toISOString() : "", diasSinActividad: daysSinceLogin,
+      motivo: !isActive ? "CUENTA_NO_ACTIVA" : !lastLoginMs ? "SIN_REGISTRO_DE_ACCESO" : isStale ? "MAS_DE_90_DIAS_SIN_ACCESO" : "" };
+    if (elevatedRoles.indexOf(role) !== -1) {
+      privileged.push({ userId: userId, nombre: row[map.name], email: row[map.email], rol: role, estadoCuenta: state, ultimoAcceso: detail.ultimoAcceso });
+      privilegedDetails.push(detail);
+    }
+    if (!isActive || isStale) {
+      inactive.push({ userId: userId, nombre: row[map.name], email: row[map.email], rol: role, estadoCuenta: state,
+        diasSinActividad: daysSinceLogin === null ? "Sin registro" : daysSinceLogin, motivoInactividad: detail.motivo });
+      inactiveDetails.push(detail);
+    }
+  }
+
+  const delegations = getSecurityDelegationsForPrivilegeAudit_(ss, actorContext);
+  const report = {
+    reportId: "PRIV-AUDIT-" + period.periodKey, executionId: Utilities.getUuid(),
+    periodKey: period.periodKey, periodStart: period.periodStart, periodEnd: period.periodEnd,
+    generatedAt: now.toISOString(), policyVersion: "PRIVILEGE_REVIEW_V1",
+    ownerUserId: owner.userId, ownerEmail: owner.email,
+    status: delegations.status === "success" ? "COMPLETE" : "PARTIAL",
+    lastError: delegations.status === "success" ? "" : delegations.code || "DELEGATION_AUDIT_INCOMPLETE",
+    metrics: {
+      totalCuentasRegistradas: totalAccounts, cuentasActivas: activeAccounts,
+      cuentasPrivilegiadasElevadas: privileged.length, cuentasInactivasOEstancadas: inactive.length,
+      delegacionesSeguridadVigentes: delegations.data.length
+    },
+    details: {
+      cuentasPrivilegiadas: privilegedDetails, cuentasInactivas: inactiveDetails,
+      delegacionesSeguridad: delegations.data, delegacionesConFechaInvalida: delegations.invalidRows || []
+    },
+    cuentasPrivilegiadas: privileged, cuentasInactivas: inactive,
+    resumen: {
+      totalCuentasRegistradas: totalAccounts, cuentasActivas: activeAccounts,
+      cuentasPrivilegiadasElevadas: privileged.length, cuentasInactivasOEstancadas: inactive.length,
+      delegacionesSeguridadVigentes: delegations.data.length, fechaReporte: now.toISOString()
+    }
+  };
+  return { status: "success", report: report };
+}
+
+function persistPrivilegeAuditReport_(ss, report) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_PERSISTENCE_LOCK_TIMEOUT" };
+  try {
+    const sheet = getPrivilegeAuditReportSheet_(ss, true), columns = getPrivilegeAuditReportColumns_();
+    const rows = sheet.getDataRange().getValues(), matches = [];
+    for (let i = 1; i < rows.length; i++) if (String(rows[i][columns.ReportId] || "").trim() === report.reportId) matches.push(i + 1);
+    if (matches.length > 1) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_ID_AMBIGUOUS" };
+    if (matches.length === 1) {
+      const row = rows[matches[0] - 1];
+      if (String(row[columns.OwnerUserId] || "").trim() !== report.ownerUserId) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_OWNER_MISMATCH" };
+      let metrics = {};
+      try { metrics = JSON.parse(String(row[columns.MetricsJSON] || "{}")); } catch (_) {}
+      return { status: "success", existing: true, rowNumber: matches[0], reportId: report.reportId,
+        deliveryStatus: String(row[columns.DeliveryStatus] || ""),
+        report: { reportId: report.reportId, periodKey: row[columns.PeriodKey], periodStart: row[columns.PeriodStart],
+          periodEnd: row[columns.PeriodEnd], status: row[columns.Status], ownerEmail: row[columns.OwnerEmail], metrics: metrics } };
+    }
+    sheet.appendRow([
+      report.reportId, report.executionId, report.periodKey, report.periodStart, report.periodEnd, report.generatedAt,
+      report.policyVersion, report.ownerUserId, report.ownerEmail, report.status, JSON.stringify(report.metrics),
+      JSON.stringify(report.details), "PENDING", "", "", "", "", "", "", "", report.lastError || "", 0
+    ]);
+    return { status: "success", existing: false, rowNumber: sheet.getLastRow(), reportId: report.reportId,
+      deliveryStatus: "PENDING", report: report };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "PRIVILEGE_AUDIT_PERSISTENCE_FAILED") };
+  } finally {
+    try { SpreadsheetApp.flush(); } catch (_) {}
+    lock.releaseLock();
+  }
+}
+
+function dispatchPrivilegeAuditReportEmail_(ss, rowNumber, report, allowQuotaRetry) {
+  const columns = getPrivilegeAuditReportColumns_();
+  let sheet = null;
+  try { sheet = getPrivilegeAuditReportSheet_(ss, false); }
+  catch (schemaError) { return { status: "error", code: String(schemaError && schemaError.message || "PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID") }; }
+  if (!sheet || rowNumber <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_LOCK_TIMEOUT" };
+  let attempt = 0;
+  try {
+    const row = sheet.getDataRange().getValues()[rowNumber - 1];
+    if (!row || String(row[columns.ReportId] || "") !== report.reportId) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+    const deliveryStatus = String(row[columns.DeliveryStatus] || "");
+    if (deliveryStatus === "SENT") return { status: "success", idempotent: true };
+    if (deliveryStatus === "SENDING" || deliveryStatus === "UNKNOWN") return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RESULT_UNKNOWN" };
+    if (deliveryStatus === "FAILED" && allowQuotaRetry !== true) return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RETRY_NOT_AUTHORIZED" };
+    if (deliveryStatus !== "PENDING" && deliveryStatus !== "FAILED") return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_STATE_INVALID" };
+    if (deliveryStatus === "FAILED" && String(row[columns.LastError] || "") !== "EMAIL_QUOTA_EXHAUSTED") {
+      return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RETRY_NOT_SAFE" };
+    }
+    let remaining = 0;
+    try { remaining = MailApp.getRemainingDailyQuota(); }
+    catch (quotaError) {
+      sheet.getRange(rowNumber, columns.DeliveryStatus + 1).setValue("FAILED");
+      sheet.getRange(rowNumber, columns.LastError + 1).setValue("EMAIL_QUOTA_CHECK_FAILED");
+      SpreadsheetApp.flush();
+      return { status: "error", code: "EMAIL_QUOTA_CHECK_FAILED" };
+    }
+    if (!Number.isFinite(remaining) || remaining < 1) {
+      sheet.getRange(rowNumber, columns.DeliveryStatus + 1).setValue("FAILED");
+      sheet.getRange(rowNumber, columns.LastError + 1).setValue("EMAIL_QUOTA_EXHAUSTED");
+      SpreadsheetApp.flush();
+      return { status: "error", code: "EMAIL_QUOTA_EXHAUSTED" };
+    }
+    attempt = Number(row[columns.AttemptCount] || 0) + 1;
+    sheet.getRange(rowNumber, columns.DeliveryStatus + 1).setValue("SENDING");
+    sheet.getRange(rowNumber, columns.AttemptCount + 1).setValue(attempt);
+    sheet.getRange(rowNumber, columns.LastError + 1).setValue("");
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+
+  const subject = "IMA — Revisión periódica de privilegios " + report.periodKey;
+  const body = [
+    "Se ha generado el informe periódico de revisión de privilegios y cuentas.",
+    "Informe: " + report.reportId,
+    "Periodo: " + report.periodStart + " a " + report.periodEnd,
+    "Estado: " + report.status,
+    "Cuentas registradas: " + report.metrics.totalCuentasRegistradas,
+    "Cuentas activas: " + report.metrics.cuentasActivas,
+    "Cuentas privilegiadas: " + report.metrics.cuentasPrivilegiadasElevadas,
+    "Cuentas inactivas o sin acceso reciente: " + report.metrics.cuentasInactivasOEstancadas,
+    "Delegaciones de seguridad vigentes: " + report.metrics.delegacionesSeguridadVigentes,
+    "El detalle se consulta mediante el servicio protegido getPrivilegeAuditReports usando el identificador del informe."
+  ].join("\n");
+  try {
+    MailApp.sendEmail(report.ownerEmail, subject, body);
+  } catch (sendError) {
+    const errorLock = LockService.getScriptLock();
+    if (errorLock.tryLock(10000)) {
+      try {
+        sheet.getRange(rowNumber, columns.DeliveryStatus + 1).setValue("UNKNOWN");
+        sheet.getRange(rowNumber, columns.LastError + 1).setValue(String(sendError && sendError.message || "MAIL_SEND_RESULT_UNKNOWN").slice(0, 180));
+        SpreadsheetApp.flush();
+      } finally { errorLock.releaseLock(); }
+    }
+    return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RESULT_UNKNOWN" };
+  }
+
+  const finalLock = LockService.getScriptLock();
+  if (!finalLock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_FINALIZE_PENDING" };
+  try {
+    const latest = sheet.getDataRange().getValues()[rowNumber - 1];
+    if (String(latest[columns.DeliveryStatus] || "") !== "SENDING") return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_STATE_CHANGED" };
+    sheet.getRange(rowNumber, columns.DeliveryStatus + 1).setValue("SENT");
+    sheet.getRange(rowNumber, columns.DeliveredAt + 1).setValue(new Date());
+    SpreadsheetApp.flush();
+    return { status: "success", attempts: attempt };
+  } finally { finalLock.releaseLock(); }
+}
+
+function configurePrivilegeAuditSchedule(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "configurePrivilegeAuditSchedule");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request, access = getVerifiedInstitutionWideAuditContext_(request);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
+  const ownerUserId = String(request.ownerUserId || auth.userId).trim();
+  if (ownerUserId !== auth.userId) return { status: "error", code: "PRIVILEGE_AUDIT_OWNER_MUST_BE_ACTOR" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), owner = getPrivilegeAuditOwnerRecord_(ss, ownerUserId);
+  if (owner.status !== "success" || owner.role !== auth.role) return { status: "error", code: owner.code || "PRIVILEGE_AUDIT_OWNER_ROLE_MISMATCH" };
+  const effectiveEmail = String(Session.getEffectiveUser().getEmail() || "").trim().toLowerCase();
+  if (!effectiveEmail || effectiveEmail !== owner.email.toLowerCase()) return { status: "error", code: "TRIGGER_OWNER_MISMATCH" };
+  const frequency = String(request.frequency || "MONTHLY").trim().toUpperCase();
+  const timezone = String(request.timezone || "America/Tegucigalpa").trim();
+  if (frequency !== "MONTHLY") return { status: "error", code: "PRIVILEGE_AUDIT_FREQUENCY_INVALID" };
+  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date()); }
+  catch (timezoneError) { return { status: "error", code: "PRIVILEGE_AUDIT_TIMEZONE_INVALID" }; }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_SCHEDULE_LOCK_TIMEOUT" };
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const existing = ScriptApp.getProjectTriggers().filter(function(trigger) {
+      return trigger.getHandlerFunction() === "runScheduledPrivilegeAndAccountAuditReview_";
+    });
+    const sameConfig = properties.getProperty("IMA_PRIVILEGE_AUDIT_OWNER_USER_ID") === ownerUserId &&
+      properties.getProperty("IMA_PRIVILEGE_AUDIT_OWNER_EMAIL") === owner.email &&
+      properties.getProperty("IMA_PRIVILEGE_AUDIT_FREQUENCY") === frequency &&
+      properties.getProperty("IMA_PRIVILEGE_AUDIT_TIMEZONE") === timezone;
+    if (existing.length === 1 && sameConfig) return { status: "success", idempotent: true, frequency: frequency, timezone: timezone, ownerUserId: ownerUserId };
+    const builder = ScriptApp.newTrigger("runScheduledPrivilegeAndAccountAuditReview_").timeBased();
+    const created = builder.onMonthDay(1).atHour(8).inTimezone(timezone).create();
+    try {
+      properties.setProperties({
+        IMA_PRIVILEGE_AUDIT_OWNER_USER_ID: ownerUserId, IMA_PRIVILEGE_AUDIT_OWNER_EMAIL: owner.email,
+        IMA_PRIVILEGE_AUDIT_FREQUENCY: frequency, IMA_PRIVILEGE_AUDIT_TIMEZONE: timezone,
+        IMA_PRIVILEGE_AUDIT_POLICY_VERSION: "PRIVILEGE_REVIEW_V1"
+      });
+    } catch (propertyError) {
+      try { ScriptApp.deleteTrigger(created); } catch (_) {}
+      throw propertyError;
+    }
+    let cleanupFailures = 0;
+    existing.forEach(function(trigger) { try { ScriptApp.deleteTrigger(trigger); } catch (_) { cleanupFailures++; } });
+    return { status: cleanupFailures ? "partial" : "success", triggerId: created.getUniqueId(),
+      frequency: frequency, day: 1, hour: 8,
+      timezone: timezone, ownerUserId: ownerUserId, cleanupFailures: cleanupFailures };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "PRIVILEGE_AUDIT_TRIGGER_INSTALL_FAILED") };
+  } finally { lock.releaseLock(); }
+}
+
+function runScheduledPrivilegeAndAccountAuditReview_() {
+  const properties = PropertiesService.getScriptProperties();
+  const ownerUserId = String(properties.getProperty("IMA_PRIVILEGE_AUDIT_OWNER_USER_ID") || "").trim();
+  const ownerEmail = String(properties.getProperty("IMA_PRIVILEGE_AUDIT_OWNER_EMAIL") || "").trim();
+  const timezone = String(properties.getProperty("IMA_PRIVILEGE_AUDIT_TIMEZONE") || "America/Tegucigalpa").trim();
+  if (!ownerUserId || !ownerEmail) return { status: "error", code: "PRIVILEGE_AUDIT_SCHEDULE_NOT_CONFIGURED" };
+  const effectiveEmail = String(Session.getEffectiveUser().getEmail() || "").trim().toLowerCase();
+  if (!effectiveEmail || effectiveEmail !== ownerEmail.toLowerCase()) return { status: "error", code: "TRIGGER_OWNER_MISMATCH" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), owner = getPrivilegeAuditOwnerRecord_(ss, ownerUserId);
+  if (owner.status !== "success" || owner.email.toLowerCase() !== effectiveEmail) return { status: "error", code: owner.code || "PRIVILEGE_AUDIT_OWNER_INVALID" };
+  const context = { verified: true, source: "TIME_DRIVEN_TRIGGER", userId: ownerUserId, role: owner.role, institutionWide: true };
+  const period = getPrivilegeAuditPeriod_(timezone, new Date());
+  const built = buildPrivilegeAndAccountAuditReport_(ss, context, owner, period);
+  if (built.status !== "success") {
+    logStructuredEvent("USER", "runScheduledPrivilegeAndAccountAuditReview_", "ERROR", built.code || "PRIVILEGE_AUDIT_BUILD_FAILED",
+      "No se pudo construir el reporte periódico de privilegios.", { periodKey: period.periodKey, ownerUserId: ownerUserId }, owner.role);
+    return built;
+  }
+  const persisted = persistPrivilegeAuditReport_(ss, built.report);
+  if (persisted.status !== "success") return persisted;
+  const report = persisted.report || built.report;
+  if (persisted.deliveryStatus === "PENDING") {
+    const delivery = dispatchPrivilegeAuditReportEmail_(ss, persisted.rowNumber, report, false);
+    const deliveryStatus = delivery.status === "success" ? "SENT" :
+      ["EMAIL_QUOTA_EXHAUSTED","EMAIL_QUOTA_CHECK_FAILED"].indexOf(delivery.code || "") !== -1 ? "FAILED" :
+      delivery.code === "PRIVILEGE_AUDIT_DELIVERY_RESULT_UNKNOWN" ? "UNKNOWN" : "SENDING";
+    return { status: deliveryStatus === "SENT" && report.status === "COMPLETE" ? "success" : "partial",
+      reportId: report.reportId, reportStatus: report.status, deliveryStatus: deliveryStatus, deliveryCode: delivery.code || "" };
+  }
+  return { status: report.status === "COMPLETE" && persisted.deliveryStatus === "SENT" ? "success" : "partial",
+    reportId: report.reportId, reportStatus: report.status, deliveryStatus: persisted.deliveryStatus, idempotent: persisted.existing === true };
+}
+
+function getPrivilegeAuditReports(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "getPrivilegeAuditReports");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const access = getVerifiedInstitutionWideAuditContext_(auth.request);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED", data: [] };
+  try {
+    const sheet = getPrivilegeAuditReportSheet_(SpreadsheetApp.openById(SPREADSHEET_ID), false);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [] };
+    const columns = getPrivilegeAuditReportColumns_(), rows = sheet.getDataRange().getValues();
+    const limit = Math.min(50, Math.max(1, parseInt(auth.request.limit, 10) || 12));
+    const data = rows.slice(1).reverse().slice(0, limit).map(function(row) {
+      let metrics = {}, details = {};
+      try { metrics = JSON.parse(String(row[columns.MetricsJSON] || "{}")); } catch (_) {}
+      try { details = JSON.parse(String(row[columns.DetailsJSON] || "{}")); } catch (_) {}
+      return {
+        reportId: row[columns.ReportId], periodKey: row[columns.PeriodKey], periodStart: row[columns.PeriodStart],
+        periodEnd: row[columns.PeriodEnd], generatedAt: row[columns.GeneratedAt], policyVersion: row[columns.PolicyVersion],
+        ownerUserId: row[columns.OwnerUserId], status: row[columns.Status], metrics: metrics, details: details,
+        deliveryStatus: row[columns.DeliveryStatus], deliveredAt: row[columns.DeliveredAt],
+        receivedAt: row[columns.ReceivedAt], receivedBy: row[columns.ReceivedBy], reviewedAt: row[columns.ReviewedAt],
+        reviewedBy: row[columns.ReviewedBy], decision: row[columns.Decision], correctiveActions: row[columns.CorrectiveActions],
+        lastError: row[columns.LastError], attemptCount: Number(row[columns.AttemptCount] || 0)
+      };
+    });
+    return { status: "success", data: data, total: rows.length - 1 };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "PRIVILEGE_AUDIT_REPORT_READ_FAILED"), data: [] };
+  }
+}
+
+function recordPrivilegeAuditReportReview(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "recordPrivilegeAuditReportReview");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const access = getVerifiedInstitutionWideAuditContext_(auth.request);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
+  const request = auth.request, reportId = String(request.reportId || "").trim();
+  const action = String(request.action || "REVIEW").trim().toUpperCase();
+  const decision = String(request.decision || "").trim().toUpperCase();
+  const correctiveActions = String(request.correctiveActions || "").trim();
+  if (!reportId || ["ACKNOWLEDGE","REVIEW"].indexOf(action) === -1) return { status: "error", code: "PRIVILEGE_AUDIT_REVIEW_REQUEST_INVALID" };
+  if (action === "REVIEW" && ["APPROVED","ACTION_REQUIRED","NO_ACTION"].indexOf(decision) === -1) return { status: "error", code: "PRIVILEGE_AUDIT_DECISION_INVALID" };
+  if (action === "REVIEW" && decision === "ACTION_REQUIRED" && !correctiveActions) return { status: "error", code: "PRIVILEGE_AUDIT_CORRECTIVE_ACTIONS_REQUIRED" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_REVIEW_LOCK_TIMEOUT" };
+  try {
+    const sheet = getPrivilegeAuditReportSheet_(SpreadsheetApp.openById(SPREADSHEET_ID), false);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+    const columns = getPrivilegeAuditReportColumns_(), rows = sheet.getDataRange().getValues(), matches = [];
+    for (let i = 1; i < rows.length; i++) if (String(rows[i][columns.ReportId] || "").trim() === reportId) matches.push(i + 1);
+    if (matches.length !== 1) return { status: "error", code: matches.length ? "PRIVILEGE_AUDIT_REPORT_ID_AMBIGUOUS" : "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+    const rowNumber = matches[0], now = new Date();
+    if (!rows[rowNumber - 1][columns.ReceivedAt]) {
+      sheet.getRange(rowNumber, columns.ReceivedAt + 1).setValue(now);
+      sheet.getRange(rowNumber, columns.ReceivedBy + 1).setValue(auth.userId);
+    }
+    if (action === "REVIEW") {
+      sheet.getRange(rowNumber, columns.ReviewedAt + 1).setValue(now);
+      sheet.getRange(rowNumber, columns.ReviewedBy + 1).setValue(auth.userId);
+      sheet.getRange(rowNumber, columns.Decision + 1).setValue(decision);
+      sheet.getRange(rowNumber, columns.CorrectiveActions + 1).setValue(correctiveActions);
+    }
+    SpreadsheetApp.flush();
+    return { status: "success", reportId: reportId, action: action, decision: action === "REVIEW" ? decision : "" };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "PRIVILEGE_AUDIT_REVIEW_FAILED") };
+  } finally { lock.releaseLock(); }
+}
+
+function retryPrivilegeAuditReportDelivery(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "retryPrivilegeAuditReportDelivery");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const access = getVerifiedInstitutionWideAuditContext_(auth.request);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
+  const reportId = String(auth.request.reportId || "").trim();
+  if (!reportId) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_ID_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let sheet = null;
+  try { sheet = getPrivilegeAuditReportSheet_(ss, false); }
+  catch (schemaError) { return { status: "error", code: String(schemaError && schemaError.message || "PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID") }; }
+  if (!sheet || sheet.getLastRow() <= 1) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+  const columns = getPrivilegeAuditReportColumns_(), rows = sheet.getDataRange().getValues(), matches = [];
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][columns.ReportId] || "").trim() === reportId) matches.push(i + 1);
+  if (matches.length !== 1) return { status: "error", code: matches.length ? "PRIVILEGE_AUDIT_REPORT_ID_AMBIGUOUS" : "PRIVILEGE_AUDIT_REPORT_NOT_FOUND" };
+  const rowNumber = matches[0], row = rows[rowNumber - 1];
+  if (String(row[columns.DeliveryStatus] || "") !== "FAILED" ||
+      ["EMAIL_QUOTA_EXHAUSTED","EMAIL_QUOTA_CHECK_FAILED"].indexOf(String(row[columns.LastError] || "")) === -1) {
+    return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RETRY_NOT_SAFE" };
+  }
+  let metrics = {};
+  try { metrics = JSON.parse(String(row[columns.MetricsJSON] || "{}")); } catch (_) {}
+  const report = { reportId: reportId, periodKey: row[columns.PeriodKey], periodStart: row[columns.PeriodStart],
+    periodEnd: row[columns.PeriodEnd], status: row[columns.Status], ownerEmail: row[columns.OwnerEmail], metrics: metrics };
+  return dispatchPrivilegeAuditReportEmail_(ss, rowNumber, report, true);
+}
+
 function generatePrivilegeAndAccountAuditReport(payload) {
   const auth = getVerifiedUserActionContext_(payload, "generatePrivilegeAndAccountAuditReport");
   if (!auth.authorized) return { status: "error", code: auth.code || "AUDIT_PERMISSION_DENIED" };
-  const request = auth.request;
-  const actorRole = auth.role;
-  const actorId = auth.userId;
-  const access=getVerifiedInstitutionWideAuditContext_(request);
-  if(!access||access.authorized!==true)return {status:"error",code:access&&access.code||"INSTITUTION_SCOPE_REQUIRED"};
-  const ss=SpreadsheetApp.openById(SPREADSHEET_ID),sheet=getSheetOrThrow(ss,"Usuarios"),data=sheet.getDataRange().getValues();
-  let adminAccounts=[],inactiveAccounts=[],totalAccounts=0,activeAccounts=0;
-  const nowMs=Date.now(),ninetyDaysMs=90*24*60*60*1000;
-  if(data.length>1)for(let i=1;i<data.length;i++){
-    const row=data[i],uid=String(row[0]||"").trim(),name=row[1],email=row[4],role=String(row[6]||"").trim(),state=String(row[10]||"Activa").trim(),lastLoginStr=row[12];
-    if(!uid)continue;totalAccounts++;if(state==="Activa")activeAccounts++;
-    if(["Administrador","Director","Subdirector","Sistemas","Secretaría","RecursosHumanos"].indexOf(role)!==-1)adminAccounts.push({userId:uid,nombre:name,email:email,rol:role,estadoCuenta:state,ultimoAcceso:lastLoginStr});
-    const lastLoginMs=lastLoginStr?new Date(lastLoginStr).getTime():0,isStale=(nowMs-lastLoginMs)>ninetyDaysMs;
-    if(state!=="Activa"||isStale)inactiveAccounts.push({userId:uid,nombre:name,email:email,rol:role,estadoCuenta:state,
-      diasSinActividad:lastLoginMs?Math.floor((nowMs-lastLoginMs)/(1000*60*60*24)):"Sin registro",
-      motivoInactividad:state!=="Activa"?"Estado "+state:"Más de 90 días sin iniciar sesión"});
+  const request = auth.request, access = getVerifiedInstitutionWideAuditContext_(request);
+  if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID), owner = getPrivilegeAuditOwnerRecord_(ss, auth.userId);
+  if (owner.status !== "success" || owner.role !== auth.role) return { status: "error", code: owner.code || "PRIVILEGE_AUDIT_OWNER_ROLE_MISMATCH" };
+  const timezone = String(PropertiesService.getScriptProperties().getProperty("IMA_PRIVILEGE_AUDIT_TIMEZONE") || "America/Tegucigalpa");
+  const period = getPrivilegeAuditPeriod_(timezone, new Date());
+  const actorContext = { verified: true, source: "USER_REQUEST", userId: auth.userId, role: auth.role, institutionWide: true };
+  const built = buildPrivilegeAndAccountAuditReport_(ss, actorContext, owner, period);
+  if (built.status !== "success") return built;
+  const persisted = persistPrivilegeAuditReport_(ss, built.report);
+  if (persisted.status !== "success") return persisted;
+  const report = persisted.report || built.report;
+  let delivery = { status: "success", idempotent: true };
+  let deliveryStatus = persisted.deliveryStatus;
+  if (persisted.deliveryStatus === "PENDING") {
+    delivery = dispatchPrivilegeAuditReportEmail_(ss, persisted.rowNumber, report, false);
+    deliveryStatus = delivery.status === "success" ? "SENT" :
+      ["EMAIL_QUOTA_EXHAUSTED","EMAIL_QUOTA_CHECK_FAILED"].indexOf(delivery.code || "") !== -1 ? "FAILED" :
+      delivery.code === "PRIVILEGE_AUDIT_DELIVERY_RESULT_UNKNOWN" ? "UNKNOWN" : "SENDING";
   }
-  let delegationsCount=0;try{const delRes=getSecurityDelegations(Object.assign({}, request, { estado: "Activa" }));if(delRes)delegationsCount=(delRes.delegations||delRes.data||[]).length;}catch(e){}
-  logStructuredEvent("USER","generatePrivilegeAndAccountAuditReport","INFO","PRIVILEGE_AUDIT_REPORT_GENERATED","Generado reporte de revisión de privilegios y cuentas",null,access.role);
-  return {status:"success",service:"USER",resumen:{totalCuentasRegistradas:totalAccounts,cuentasActivas:activeAccounts,
-    cuentasPrivilegiadasElevadas:adminAccounts.length,cuentasInactivasOEstancadas:inactiveAccounts.length,
-    delegacionesSeguridadVigentes:delegationsCount,fechaReporte:new Date().toISOString()},
-    cuentasPrivilegiadas:adminAccounts,cuentasInactivas:inactiveAccounts,timestamp:new Date().toISOString()};
+  const overall = report.status === "COMPLETE" && deliveryStatus === "SENT" ? "success" : "partial";
+  logStructuredEvent("USER", "generatePrivilegeAndAccountAuditReport", overall === "success" ? "INFO" : "WARN",
+    overall === "success" ? "PRIVILEGE_AUDIT_REPORT_GENERATED" : "PRIVILEGE_AUDIT_REPORT_PARTIAL",
+    "Reporte de privilegios persistido. Estado: " + report.status + "; entrega: " + (delivery.status || "unknown"),
+    { reportId: report.reportId, periodKey: report.periodKey, deliveryStatus: deliveryStatus, deliveryCode: delivery.code || "" }, auth.role);
+  return {
+    status: overall, service: "USER", reportId: report.reportId, periodKey: report.periodKey,
+    resumen: report.metrics, cuentasPrivilegiadas: persisted.existing ? [] : report.cuentasPrivilegiadas,
+    cuentasInactivas: persisted.existing ? [] : report.cuentasInactivas,
+    deliveryStatus: deliveryStatus, deliveryCode: delivery.code || "",
+    existing: persisted.existing === true, timestamp: report.generatedAt
+  };
 }
-
 // [TAREA-F4-P1-09] [Fase 4: Panel de Seguridad, Auditoría y Cumplimiento Institucional] - Consolidación de indicadores de seguridad, auditoría de eventos y delegaciones activas
 function getSecurityAndComplianceDashboardData(payload) {
   const auth = getVerifiedUserActionContext_(payload, "getSecurityAndComplianceDashboardData");
