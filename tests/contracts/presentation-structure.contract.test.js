@@ -7,6 +7,7 @@ const vm = require("node:vm");
 
 const read = relative => fs.readFileSync(path.join(__dirname, "..", "..", relative), "utf8");
 const html = read("II_BTP_A/Programacion/Imperativos_Procedurales.html");
+const declarative = read("II_BTP_A/Programacion/lenguajes_declarativos_mientras.html");
 const reference = read("II_BTP_A/Programacion/Imperativa_vs_POO.html");
 const engine = read("js/presentation-engine.js");
 const norm = read("Normas_Desarollo.md");
@@ -125,4 +126,37 @@ test("la navegación explícita cancela el avance diferido pendiente de portada"
   assert.match(engine, /document\.addEventListener\('keydown', function\(e\) \{\s*if \(self\.pendingCoverClickTimer\) clearTimeout\(self\.pendingCoverClickTimer\)/);
   assert.match(engine, /nextBtn\.onclick = function\(e\) \{[\s\S]*?clearTimeout\(self\.pendingCoverClickTimer\)/);
   assert.match(engine, /prevBtn\.onclick = function\(e\) \{[\s\S]*?clearTimeout\(self\.pendingCoverClickTimer\)/);
+});
+
+test("la presentación declarativa migrada cumple 16 diapositivas y el contrato secuencial", () => {
+  const slides = slideBlocks(declarative);
+  assert.equal(slides.length, 16);
+  assert.match(slides[11], /Ejemplo: Contador hasta 5/);
+  assert.match(slides[12], /Actividad en clase/);
+  assert.match(slides[12], /Realizar en el cuaderno 3 ejercicios/);
+  assert.match(slides[13], /Evaluación de conceptos/);
+  assert.match(slides[14], /quiz-question-text/);
+  assert.match(slides[14], /quiz-options-grid/);
+  assert.match(slides[14], /quiz-feedback/);
+  assert.match(slides[15], /¡Fin del tema!/);
+  assert.equal((declarative.match(/id="quiz-question-text"/g) || []).length, 1);
+  assert.match(declarative, /presentation-engine\.js/);
+  assert.doesNotMatch(declarative, /const quizData|function showSlide/);
+  assert.match(declarative, /cover-logo/);
+});
+
+test("la evaluación declarativa conserva diez reactivos y los siete metadatos obligatorios", () => {
+  const metadata = metadataFrom(declarative);
+  assert.equal(metadata.tema, "Lenguajes_declarativos_y_bucle_mientras");
+  assert.equal(metadata.questions.length, 10);
+  const required = ["answer","asignatura","grado","nivel","options","question","tema"];
+  for (const question of metadata.questions) {
+    assert.deepEqual(Object.keys(question).sort(), required);
+    assert.equal(question.tema, metadata.tema);
+    assert.equal(question.asignatura, metadata.asignatura);
+    assert.equal(question.grado, metadata.grado);
+    assert.ok(question.nivel);
+    assert.equal(question.options.length, 4);
+    assert.ok(question.options.includes(question.answer));
+  }
 });
