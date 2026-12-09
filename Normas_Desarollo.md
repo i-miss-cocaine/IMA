@@ -100,7 +100,7 @@ Ninguna presentación será válida si no cumple el 100% de estas normas. Es de 
 
 ---
 
-# 1. Estructura Académica Obligatoria (14 diapositivas exactas)
+# 1. Estructura Académica Obligatoria (16 diapositivas exactas)
 
 Toda presentación que se construya a partir de la plantilla debe contener **EXACTAMENTE 16 diapositivas** indexadas de forma nativa (visualizadas como `1 / 16` hasta `16 / 16`).
 
@@ -141,14 +141,17 @@ Sección de aplicación individual autónoma titulada obligatoriamente como **"A
 - Nota aclaratoria o recordatorio en formato itálico y fuente reducida sobre los criterios específicos de la arquitectura que se evaluará en los apuntes del cuaderno o su trabajo en la computadora segun la clase, para su posterior revisión en la clase práctica.
 - la actividad guiada debe ser ejercicio debe ser basico y no ser repedito por algun ejercicio o ejemplo de ejercicio anterior de la presentacion o de otro tema anterior o posterior de la misma asignatura
 
+## Diapositiva 14 — Transición a la evaluación
+Diapositiva breve de transición que prepara al estudiante para el cuestionario. La plantilla de referencia `Imperativa_vs_POO.html` contiene este bloque entre la actividad práctica y la evaluación.
+
 ---
 
-## Diapositivas 15 — Cuestionario Automatizados de Evaluación
+## Diapositiva 15 — Cuestionario Automatizado de Evaluación
 Bloque interactivo controlado dinámicamente por la matriz de datos de la aplicación (`quizData`),debe de contener las 10 preguntas en la misma diapositiva:
 - **Diapositiva 15:** Cuestionario de Evaluación (Preguntas 1 a 10).
 
 Reglas críticas de los cuestionarios:
-- El examen consta de **10 preguntas de opción múltiple en total**, distribuidas exactamente a razón de **10 preguntas por diapositiva**.
+- El examen consta de **10 preguntas de opción múltiple en total**, presentadas secuencialmente en **una única diapositiva (la 15)**.
 - Cada pregunta contará con cuatro opciones en forma de botones dinámicos (`.quiz-option`). Solo una opción será matemáticamente correcta.
 - Las opciones incorrectas deben operar como distractores académicos plausibles basados fielmente en los textos técnicos estudiados; quedan prohibidas las respuestas de descarte obvio.
 - Al interactuar con las opciones, el script bloqueará los botones y renderizará una respuesta visual inmediata cambiando los estilos del botón presionado (Verde `#d1fae5` para aciertos / Rojo `#fee2e2` para fallos) junto con un mensaje explícito de retroalimentación en la parte inferior antes de avanzar automáticamente tras 2 segundos al siguiente reactivo.
@@ -205,7 +208,7 @@ El script debe interceptar y procesar las interacciones de los usuarios en entor
 - **Flecha Derecha o Barra Espaciadora:** Avanzar inmediatamente a la siguiente diapositiva. Para la barra espaciadora, se debe prevenir el comportamiento por defecto del navegador (`e.preventDefault()`).
 - **Flecha Izquierda:** Retroceder a la diapositiva anterior.
 - **Clic de Ratón Continuo:** Un clic simple en cualquier región libre del contenedor (`#presentation-container`) provocará el avance a la siguiente diapositiva, excepto cuando se interactúe con funciones como el doble clic en la portada de la presentacion para activar el modo pantalla completa o elementos interactivos como  hipervínculos, cajas de texto (`.concept-box`) o botones de cuestionarios (`.quiz-option`).
-- **Botones Manuales de Control:** Un contenedor de botones inferior (`#controls-wrapper`) proporciona controles gráficos de *"Anterior"* y *"Siguiente"*. El botón anterior se deshabilita automáticamente en la diapositiva 1, y el botón siguiente hace lo propio al alcanzar la diapositiva 14, en modo panatalla completa deben de ocultarse permitiendo la navegacion con el teclado, gestor y clics, 
+- **Botones Manuales de Control:** Un contenedor de botones inferior (`#controls-wrapper`) proporciona controles gráficos de *"Anterior"* y *"Siguiente"*. El botón anterior se deshabilita automáticamente en la diapositiva 1, y el botón siguiente hace lo propio al alcanzar la diapositiva 16, en modo panatalla completa deben de ocultarse permitiendo la navegacion con el teclado, gestor y clics, 
 
 ## Dispositivos Móviles (Gestos Táctiles y Zonas de Toque)
 - **Zonas de Toque Simples:** Al registrarse un toque en una pantalla móvil ($\le$ 768px), el script evaluará la coordenada horizontal del impacto en relación con el ancho total del contenedor. Si el toque ocurre dentro del primer **30% de la pantalla (lado izquierdo)**, la presentación retrocederá. Si ocurre en el **70% restante (lado derecho)**, la presentación avanzará.
@@ -249,7 +252,7 @@ Debido a que los niveles de zoom del navegador pueden alterarse de forma manual 
 # 7. Protocolo de Auditoría Técnica Obligatoria
 
 Ninguna presentación de la asignatura de informática será empaquetada ni dada por aprobada en el portal IMA si no supera de forma exitosa los siguientes puntos de control de calidad en el entorno local antes de su despliegue:
-1. **Validación Numérica Estricta:** Comprobar que el contador registre exactamente 14 diapositivas en total y que la navegación secuencial no salte ningún índice.
+1. **Validación Numérica Estricta:** Comprobar que el contador registre exactamente 16 diapositivas en total y que la navegación secuencial no salte ningún índice.
 2. **Auditoría de Navegación Multidispositivo:** Verificar que los eventos de teclado (Flechas/Espacio), clics zonales en escritorio, toques y gestos de deslizamiento (*swipe*) en móviles funcionen de manera fluida y sin bloqueos de interfaz.
 3. **Control de Cuestionarios:** Validar que los dos bloques de preguntas inyecten los textos de forma correcta, que evalúen la lógica de acierto/error según las hojas de respuestas del PDF y que realicen la transición automática de diapositivas al cumplir el ciclo de 5 preguntas.
 4. **Prueba de Resistencia de Pantalla Completa y Zoom:** Activar el modo fullscreen por doble clic, modificar repetidamente el zoom del navegador (escalar a 110%, 125%, 150% y viceversa) y certificar que el encabezado y el pie de página permanezcan completamente ocultos sin corromper la alineación vertical centrada de los contenidos académicos.

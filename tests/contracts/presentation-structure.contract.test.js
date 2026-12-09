@@ -1,0 +1,102 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const read = relative => fs.readFileSync(path.join(__dirname, "..", "..", relative), "utf8");
+const html = read("II_BTP_A/Programacion/Imperativos_Procedurales.html");
+const reference = read("II_BTP_A/Programacion/Imperativa_vs_POO.html");
+const engine = read("js/presentation-engine.js");
+const norm = read("Normas_Desarollo.md");
+
+function slideBlocks(source) {
+  const containerStart = source.indexOf('<div id="presentation-container">');
+  const containerEnd = source.indexOf('<div id="controls-wrapper">', containerStart);
+  assert.notEqual(containerStart, -1);
+  assert.notEqual(containerEnd, -1);
+  const container = source.slice(containerStart, containerEnd);
+  const tags = /<\/?div\b[^>]*>/gi;
+  const blocks = [];
+  let inside = false, depth = 0, start = -1, match;
+  while ((match = tags.exec(container)) !== null) {
+    const opening = !match[0].startsWith("</");
+    if (!inside && opening && match[0].indexOf('class="slide') !== -1) {
+      inside = true;
+      depth = 1;
+      start = match.index;
+    } else if (inside) {
+      if (opening) depth++;
+      else depth--;
+      if (depth === 0) {
+        blocks.push(container.slice(start, tags.lastIndex));
+        inside = false;
+        start = -1;
+      }
+    }
+  }
+  return blocks;
+}
+
+function metadataFrom(source) {
+  const match = source.match(/window\.presentationMetadata\s*=\s*(\{[\s\S]*?\n\s*\});/);
+  assert.ok(match, "Falta presentationMetadata");
+  return vm.runInNewContext("(" + match[1] + ")");
+}
+
+test("la plantilla aprobada mantiene 16 diapositivas y la secuencia 13–16", () => {
+  const slides = slideBlocks(html);
+  assert.equal(slides.length, 16);
+  assert.match(slides[12], /Actividad en clase/);
+  assert.match(slides[13], /Evaluación de Conceptos/);
+  assert.match(slides[14], /quiz-question-text/);
+  assert.match(slides[14], /quiz-options-grid/);
+  assert.match(slides[14], /quiz-feedback/);
+  assert.match(slides[15], /¡Fin del Tema!/);
+  assert.equal((html.match(/id="quiz-question-text"/g) || []).length, 1);
+  assert.doesNotMatch(html, /Cuestionario: Evaluación \(1-5\)|Cuestionario: Evaluación \(6-10\)/);
+});
+
+test("el cuestionario contiene exactamente diez reactivos con los siete metadatos", () => {
+  const metadata = metadataFrom(html);
+  assert.equal(metadata.tema, "Lenguajes_Imperativos_y_Procedurales");
+  assert.equal(metadata.questions.length, 10);
+  const required = ["answer","asignatura","grado","nivel","options","question","tema"];
+  for (const question of metadata.questions) {
+    assert.deepEqual(Object.keys(question).sort(), required);
+    assert.equal(question.tema, metadata.tema);
+    assert.equal(question.asignatura, metadata.asignatura);
+    assert.equal(question.grado, metadata.grado);
+    assert.ok(question.nivel);
+    assert.equal(question.options.length, 4);
+    assert.ok(question.options.includes(question.answer));
+  }
+});
+
+test("el motor mantiene compatibilidad con el banco legacy y exige diez preguntas válidas", () => {
+  const referenceMetadata = metadataFrom(reference);
+  const basic = JSON.parse(read("js/Banco_Preguntas/Undecimo/Programacion/basico.json"));
+  assert.equal(slideBlocks(reference).length, 16);
+  assert.match(reference, /presentation-engine\.js/);
+  assert.equal(basic.filter(question => question.tema === referenceMetadata.tema).length, 10);
+  assert.match(engine, /normalizeQuizQuestion:\s*function/);
+  assert.match(engine, /raw\.Pregunta/);
+  assert.match(engine, /raw\.opcionA/);
+  assert.match(engine, /raw\.respuesta_correcta_literal/);
+  assert.match(engine, /No hay 10 preguntas válidas/);
+  assert.match(engine, /meta\.questions/);
+  assert.match(engine, /self\.currentSlide === 14 && !self\.quizStarted/);
+});
+
+test("el motor y la norma usan el mismo contrato de 16 diapositivas", () => {
+  assert.match(engine, /this\.slides\.length !== 16/);
+  assert.match(engine, /getElementById\('page-header'\)/);
+  assert.match(engine, /getElementById\('page-footer'\)/);
+  assert.match(norm, /Estructura Académica Obligatoria \(16 diapositivas exactas\)/);
+  assert.match(norm, /Diapositiva 14 — Transición a la evaluación/);
+  assert.match(norm, /Diapositiva 15 — Cuestionario Automatizado de Evaluación/);
+  assert.match(norm, /una única diapositiva \(la 15\)/);
+  assert.match(norm, /Diapositiva 16 — Cierre Institucional/);
+  assert.doesNotMatch(norm, /14 diapositivas exactas|10 preguntas por diapositiva|alcanzar la diapositiva 14/);
+});

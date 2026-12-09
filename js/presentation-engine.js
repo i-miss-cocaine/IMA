@@ -1,5 +1,5 @@
 /**
- * IMA Presentation Engine v2.4
+ * IMA Presentation Engine v2.6
  * Centralized logic for navigation, security, and dynamic evaluation.
  * Optimized for ES5 legacy compatibility, Zoom resistance, and PWA/Mobile support.
  */
@@ -11,9 +11,11 @@
         quizQuestions: [],
         currentQuizIndex: 0,
         quizStarted: false,
+        quizLoadError: "",
 
         init: function() {
             this.slides = document.querySelectorAll('.slide');
+            if (this.slides.length !== 16) console.warn("[PresentationEngine] Se esperaban 16 diapositivas; encontradas: " + this.slides.length);
             this.setupNavigation();
             this.setupFullscreen();
             this.setupSecurity();
@@ -133,8 +135,8 @@
         },
 
         handleUIState: function() {
-            var header = document.getElementById('main-header');
-            var footer = document.getElementById('main-footer');
+            var header = document.getElementById('main-header') || document.getElementById('page-header');
+            var footer = document.getElementById('main-footer') || document.getElementById('page-footer');
             var mobileNav = document.querySelector('.mobile-bottom-nav');
             var controls = document.getElementById('controls-wrapper');
             var presentationContainer = document.getElementById('presentation-container');
@@ -208,7 +210,7 @@
                 }
             }
 
-            // 16-Slide Structure Rule: Evaluation typically on index 14
+            // Slide 15 of 16: evaluation (zero-based index 14)
             if (this.currentSlide === 14 && !this.quizStarted) {
                 this.renderCurrentQuizQuestion();
             }
@@ -222,46 +224,108 @@
             if (this.currentSlide > 0) this.showSlide(this.currentSlide - 1);
         },
 
+        normalizeQuizQuestion: function(raw, meta) {
+            if (!raw || typeof raw !== "object" || !meta) return null;
+            var question = raw.question || raw.enunciado || raw.Pregunta;
+            var options = Array.isArray(raw.options) ? raw.options :
+                (Array.isArray(raw.opciones) ? raw.opciones : [raw.opcionA, raw.opcionB, raw.opcionC, raw.opcionD].filter(function(value) { return !!value; }));
+            var answer = raw.answer || raw.respuesta_correcta_literal || raw.RespuestaCorrecta;
+            var topic = raw.tema || raw.Tema || "";
+            var subject = raw.asignatura || raw.Asignatura || "";
+            var grade = raw.grado || raw.Grado || "";
+            var level = raw.nivel || raw.Nivel || "";
+            function normalizeToken(value) {
+                return String(value || "").toLowerCase()
+                    .replace(/[áàäâ]/g, "a").replace(/[éèëê]/g, "e")
+                    .replace(/[íìïî]/g, "i").replace(/[óòöô]/g, "o")
+                    .replace(/[úùüû]/g, "u").replace(/ñ/g, "n")
+                    .replace(/[\\s_]+/g, "").trim();
+            }
+            function normalizeGrade(value) {
+                var normalized = normalizeToken(value);
+                var aliases = { "10": "decimo", "11": "undecimo", "12": "duodecimo" };
+                return aliases[normalized] || normalized;
+            }
+            if (!question || !Array.isArray(options) || options.length !== 4 ||
+                !options.every(function(value) { return typeof value === "string" && value.trim(); }) ||
+                typeof answer !== "string" || options.indexOf(answer) === -1 || !level ||
+                normalizeToken(topic) !== normalizeToken(meta.tema) ||
+                normalizeToken(subject) !== normalizeToken(meta.asignatura) ||
+                normalizeGrade(grade) !== normalizeGrade(meta.grado)) return null;
+            return {
+                question: String(question),
+                options: options.map(function(value) { return String(value); }),
+                answer: String(answer),
+                tema: String(meta.tema),
+                asignatura: String(meta.asignatura),
+                grado: String(meta.grado),
+                nivel: String(level)
+            };
+        },
+
         loadQuizFromBank: function() {
             var self = this;
             var meta = window.presentationMetadata;
             if (!meta) return;
 
-            var levels = ['basico', 'intermedio', 'avanzado'];
-            var allLoaded = [];
+            if (Array.isArray(meta.questions)) {
+                var embedded = meta.questions.map(function(question) {
+                    return self.normalizeQuizQuestion(question, meta);
+                }).filter(function(question) { return question !== null; });
+                if (meta.questions.length !== 10 || embedded.length !== 10) {
+                    this.quizQuestions = [];
+                    this.quizLoadError = "La evaluación requiere exactamente 10 preguntas válidas con sus siete metadatos obligatorios y cuatro opciones.";
+                } else {
+                    this.quizQuestions = embedded;
+                    this.quizLoadError = "";
+                }
+                if (this.currentSlide === 14 && !this.quizStarted) this.renderCurrentQuizQuestion();
+                return;
+            }
 
+            var levels = ["basico", "intermedio", "avanzado"];
+            var allLoaded = [];
             function fetchLevel(idx) {
                 if (idx >= levels.length) {
-                    self.quizQuestions = self.filterAndShuffle(allLoaded, 10);
+                    var unique = [];
+                    var seen = Object.create(null);
+                    allLoaded.forEach(function(question) {
+                        var key = question.question + "\n" + question.answer;
+                        if (!seen[key]) { seen[key] = true; unique.push(question); }
+                    });
+                    if (unique.length < 10) {
+                        self.quizQuestions = [];
+                        self.quizLoadError = "No hay 10 preguntas válidas para el tema, asignatura y grado seleccionados.";
+                    } else {
+                        self.quizQuestions = self.filterAndShuffle(unique, 10);
+                        self.quizLoadError = "";
+                    }
+                    if (self.currentSlide === 14 && !self.quizStarted) self.renderCurrentQuizQuestion();
                     return;
                 }
-                // Dynamic path prefixing based on nesting level
-                var pathPrefix = window.location.pathname.split('/').length > 2 ? '../../' : '../';
-                if (window.location.pathname.indexOf('/juegos/') !== -1) pathPrefix = '../'; // Special case for games folder
-
-                var path = pathPrefix + 'js/Banco_Preguntas/' + meta.grado + '/' + meta.asignatura + '/' + levels[idx] + '.json';
-
+                var pathPrefix = window.location.pathname.split("/").length > 2 ? "../../" : "../";
+                if (window.location.pathname.indexOf("/juegos/") !== -1) pathPrefix = "../";
+                var path = pathPrefix + "js/Banco_Preguntas/" + meta.grado + "/" + meta.asignatura + "/" + levels[idx] + ".json";
                 var xhr = new XMLHttpRequest();
-                xhr.open('GET', path, true);
+                xhr.open("GET", path, true);
                 xhr.onreadystatechange = function() {
                     if (xhr.readyState === 4) {
                         if (xhr.status === 200) {
                             try {
                                 var data = JSON.parse(xhr.responseText);
-                                var filtered = data.filter(function(q) {
-                                    var qTema = (q.tema || q.Tema || "").toLowerCase().replace(/\s+/g, '_');
-                                    var targetTema = meta.tema.toLowerCase().replace(/\s+/g, '_');
-                                    return qTema === targetTema;
+                                data.forEach(function(rawQuestion) {
+                                    var question = self.normalizeQuizQuestion(rawQuestion, meta);
+                                    if (question) allLoaded.push(question);
                                 });
-                                allLoaded = allLoaded.concat(filtered);
-                            } catch (e) {}
+                            } catch (error) {
+                                self.quizLoadError = "El banco de preguntas contiene datos inválidos.";
+                            }
                         }
                         fetchLevel(idx + 1);
                     }
                 };
                 xhr.send();
             }
-
             fetchLevel(0);
         },
 
@@ -278,81 +342,82 @@
 
         renderCurrentQuizQuestion: function() {
             var self = this;
-            var qText = document.getElementById('quiz-question-text');
-            var qGrid = document.getElementById('quiz-options-grid');
-            var qFeedback = document.getElementById('quiz-feedback');
+            var qText = document.getElementById("quiz-question-text");
+            var qGrid = document.getElementById("quiz-options-grid");
+            var qFeedback = document.getElementById("quiz-feedback");
+            if (!qText || !qGrid) return;
 
-            if (!qText || this.quizQuestions.length === 0) {
-                if (qText) qText.innerHTML = "Cargando evaluación...";
+            if (this.quizLoadError) {
+                qText.textContent = "Evaluación no disponible";
+                qGrid.innerHTML = "";
+                if (qFeedback) {
+                    qFeedback.textContent = this.quizLoadError;
+                    qFeedback.className = "mt-6 p-4 rounded-xl bg-red-50 text-red-700 font-bold block";
+                    qFeedback.style.display = "block";
+                }
+                return;
+            }
+            if (this.quizQuestions.length === 0) {
+                qText.textContent = "Cargando evaluación...";
                 return;
             }
 
             this.quizStarted = true;
-            if (this.currentQuizIndex >= this.quizQuestions.length) {
-                qText.innerHTML = "¡Evaluación Completada!";
+            if (this.currentQuizIndex >= 10) {
+                qText.textContent = "¡Evaluación completada!";
                 qGrid.innerHTML = "";
-                qFeedback.innerHTML = "Has finalizado el quiz con éxito.";
-                qFeedback.className = "mt-6 p-4 rounded-xl bg-green-50 text-green-700 font-bold block";
-                qFeedback.style.display = "block";
+                if (qFeedback) {
+                    qFeedback.textContent = "Has respondido las 10 preguntas.";
+                    qFeedback.className = "mt-6 p-4 rounded-xl bg-green-50 text-green-700 font-bold block";
+                    qFeedback.style.display = "block";
+                }
                 return;
             }
 
-            var rawQ = this.quizQuestions[this.currentQuizIndex];
-            var q = window.normalizeQuestion ? window.normalizeQuestion(rawQ) : rawQ;
-
-            qText.innerHTML = (this.currentQuizIndex + 1) + ". " + (window.sanitizarHTMLTecnico ? window.sanitizarHTMLTecnico(q.enunciado || q.Pregunta) : (q.enunciado || q.Pregunta));
+            var question = this.quizQuestions[this.currentQuizIndex];
+            qText.textContent = (this.currentQuizIndex + 1) + ". " + question.question;
             qGrid.innerHTML = "";
             if (qFeedback) qFeedback.style.display = "none";
 
-            var options = [q.opcionA, q.opcionB, q.opcionC, q.opcionD].filter(function(o) { return !!o; });
-            if (q.tipo_pregunta === 'verdadero_falso' || q.TipoActividad === 'verdadero_falso') {
-                options = ["Verdadero", "Falso"];
-            }
-
-            for (var i = 0; i < options.length; i++) {
-                (function(opt) {
-                    var btn = document.createElement('button');
-                    btn.className = "quiz-option";
-                    btn.innerHTML = window.sanitizarHTMLTecnico ? window.sanitizarHTMLTecnico(opt) : opt;
-                    btn.onclick = function(e) {
-                        if (e.stopPropagation) e.stopPropagation();
-                        self.handleAnswer(opt, q.respuesta_correcta_literal || q.RespuestaCorrecta, btn);
-                    };
-                    qGrid.appendChild(btn);
-                })(options[i]);
-            }
+            question.options.forEach(function(option) {
+                var btn = document.createElement("button");
+                btn.className = "quiz-option";
+                btn.type = "button";
+                btn.textContent = option;
+                btn.onclick = function(event) {
+                    if (event.stopPropagation) event.stopPropagation();
+                    self.handleAnswer(option, question.answer, btn);
+                };
+                qGrid.appendChild(btn);
+            });
         },
 
         handleAnswer: function(selected, correct, btn) {
             var self = this;
-            var qFeedback = document.getElementById('quiz-feedback');
-            var buttons = document.querySelectorAll('.quiz-option');
+            var qFeedback = document.getElementById("quiz-feedback");
+            var buttons = document.querySelectorAll("#quiz-options-grid .quiz-option");
+            if (!btn || btn.disabled) return;
 
-            for (var i = 0; i < buttons.length; i++) {
-                buttons[i].disabled = true;
-            }
-
-            var isCorrect = (selected === correct);
-            btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+            for (var i = 0; i < buttons.length; i++) buttons[i].disabled = true;
+            var isCorrect = selected === correct;
+            btn.classList.add(isCorrect ? "correct" : "incorrect");
 
             if (!isCorrect) {
                 for (var j = 0; j < buttons.length; j++) {
-                    if (buttons[j].innerHTML === correct || buttons[j].textContent === correct) {
-                        buttons[j].classList.add('correct');
-                    }
+                    if (buttons[j].textContent === correct) buttons[j].classList.add("correct");
                 }
             }
-
             if (qFeedback) {
-                qFeedback.innerHTML = isCorrect ? "¡Excelente! Respuesta correcta." : "Incorrecto. La respuesta es: " + correct;
-                qFeedback.className = "mt-6 p-4 rounded-xl font-bold text-center block " + (isCorrect ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700");
+                qFeedback.textContent = isCorrect ? "¡Excelente! Respuesta correcta." : "Incorrecto. La respuesta es: " + correct;
+                qFeedback.className = "mt-6 p-4 rounded-xl font-bold text-center block " +
+                    (isCorrect ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700");
                 qFeedback.style.display = "block";
             }
-
             setTimeout(function() {
                 self.currentQuizIndex++;
                 self.renderCurrentQuizQuestion();
             }, 2000);
+        }
         }
     };
 

@@ -242,10 +242,13 @@
             <div class="slide">
                 <h3>Variables y Memoria</h3>
                 <p>Los lenguajes procedurales están fundamentados en la utilización de variables para almacenar valores y en la realización de operaciones con los datos.</p>
+            </div>
+
+            <div class="slide">
+                <h3>Memoria y Procesador</h3>
                 <div class="concept-box text-left">
-                    <p><strong>Arquitectura base:</strong> Consta de una secuencia de celdas llamadas <em>memoria</em> (donde se guardan datos e instrucciones de forma codificada) y de un <em>procesador</em> capaz de ejecutar comandos aritméticos y booleanos en secuencia.</p>
+                    <p>La arquitectura base consta de una secuencia de celdas llamadas <em>memoria</em> (donde se guardan datos e instrucciones de forma codificada) y de un <em>procesador</em> capaz de ejecutar comandos aritméticos y booleanos en secuencia.</p>
                 </div>
-                <p class="mt-2 text-sm italic text-gray-500">Ejemplos clásicos: FORTRAN, PASCAL, C, ADA, ALGOL.</p>
             </div>
 
             <div class="slide">
@@ -271,10 +274,14 @@
             </div>
 
             <div class="slide">
-                <h3>Ejercicio Guiado: Lógica de Pasos</h3>
-                <p>A partir del contenido estudiado, identifiquemos de forma ordenada los pasos secuenciales de este problema cotidiano:</p>
+                <h3>Ejercicio Guiado: Planteamiento</h3>
+                <p>Problema: calcular el promedio de dos notas.</p>
+            </div>
+
+            <div class="slide">
+                <h3>Ejercicio Guiado: Resolución Secuencial</h3>
+                <p>Resolver el problema mediante una secuencia ordenada de instrucciones:</p>
                 <div class="concept-box border-green-500 bg-green-50 text-left">
-                    <p class="font-bold text-green-800">Problema: Calcular el promedio de dos notas.</p>
                     <ol class="list-decimal list-inside mt-2 space-y-1 font-mono text-base">
                         <li>Paso 1: Solicitar y almacenar Nota 1 en memoria.</li>
                         <li>Paso 2: Solicitar y almacenar Nota 2 en memoria.</li>
@@ -285,7 +292,7 @@
             </div>
 
             <div class="slide">
-                <h3>Actividad en el Cuaderno</h3>
+                <h3>Actividad en clase</h3>
                 <p>Aplica el enfoque secuencial imperativo aprendido en la lectura del texto:</p>
                 <div class="concept-box border-blue-500 text-left text-lg">
                     <p class="font-bold">Instrucciones:</p>
@@ -295,22 +302,22 @@
             </div>
 
             <div class="slide">
-                <h3>Cuestionario: Evaluación (1-5)</h3>
-                <div class="quiz-container max-w-2xl w-full">
-                    <p class="quiz-question mb-4 font-bold text-xl text-blue-800 text-left"></p>
-                    <div class="quiz-options flex flex-col gap-2"></div>
-                    <p class="quiz-feedback mt-4 font-bold text-lg"></p>
+                <h3>Evaluación de Conceptos</h3>
+                <div class="concept-box text-center">
+                    <p class="font-bold text-xl">¿Puedes explicar cómo se ejecutan las instrucciones y dónde se conservan los datos?</p>
+                    <p class="mt-4 text-base text-gray-500">Aplica los conceptos de secuencia, variables, memoria y procesador en el cuestionario.</p>
                 </div>
             </div>
 
             <div class="slide">
-                <h3>Cuestionario: Evaluación (6-10)</h3>
                 <div class="quiz-container max-w-2xl w-full">
-                    <p class="quiz-question mb-4 font-bold text-xl text-blue-800 text-left"></p>
-                    <div class="quiz-options flex flex-col gap-2"></div>
-                    <p class="quiz-feedback mt-4 font-bold text-lg"></p>
+                    <p id="quiz-question-text" class="font-bold text-xl text-blue-800 text-left">Cargando evaluación...</p>
+                    <div id="quiz-options-grid" class="grid grid-cols-1 gap-3 mt-4"></div>
+                    <div id="quiz-feedback" class="mt-6 p-4 rounded-xl hidden font-bold text-center"></div>
                 </div>
             </div>
+
+            
 
             <div class="slide">
                 <h2>¡Fin del Tema!</h2>
@@ -325,7 +332,7 @@
             <button id="prev-btn" class="nav-button">Anterior</button>
             <button id="next-btn" class="nav-button">Siguiente</button>
         </div>
-        <div id="slide-counter">1 / 14</div>
+        <div id="slide-counter">1 / 16</div>
     </main>
 
     <footer id="page-footer" class="w-full bg-gray-900 text-white text-center p-2 text-sm">
@@ -335,222 +342,158 @@
         </div>
     </footer>
 
+    <script src="../../js/config.js?v=23"></script>
+    <script src="../../js/api.js?v=23"></script>
+    <script src="../../js/presentation-engine.js?v=23"></script>
     <script>
-        const slides = document.querySelectorAll('.slide');
-        const nextBtn = document.getElementById('next-btn');
-        const prevBtn = document.getElementById('prev-btn');
-        const slideCounter = document.getElementById('slide-counter');
-        const header = document.getElementById('page-header');
-        const footer = document.getElementById('page-footer');
-        const container = document.getElementById('presentation-container');
-        const controlsWrapper = document.getElementById('controls-wrapper');
-        
-        let currentSlide = 0;
-        let lastClickTime = 0;
-
-        // Cuestionario con preguntas 100% basadas en el texto del PDF entregado
-        const quizData = [
-            { q: "¿Cómo le indica un lenguaje imperativo a la computadora realizar una tarea?", options: ["Describiendo únicamente el problema", "Siguiendo una serie de pasos o instrucciones", "Mediante la inferencia de reglas lógicas", "Ocultando los datos del sistema"], a: "Siguiendo una serie de pasos o instrucciones" },
-            { q: "¿En qué se basan los lenguajes de programación imperativos?", options: ["En árboles lógicos invertidos", "En tablas, filas y columnas", "En comandos u órdenes", "En objetos autónomos y encapsulados"], a: "En comandos u órdenes" },
-            { q: "¿De qué forma se realiza la ejecución de comandos en la mayoría de estos lenguajes?", options: ["De forma desordenada", "De forma secuencial", "De forma simultánea e imprevista", "De forma puramente aleatoria"], a: "De forma secuencial" },
-            { q: "Si un comando de un lenguaje imperativo no ha sido ejecutado...", options: ["Se cancela todo el programa", "Se lee el siguiente comando de inmediato", "No se lee el siguiente comando", "El procesador se destruye de la memoria"], a: "No se lee el siguiente comando" },
-            { q: "¿Cuál de los siguientes lenguajes es mencionado en el texto como imperativo?", options: ["PROLOG", "SQL", "C++", "HTML"], a: "C++" },
-            { q: "En los lenguajes tradicionales o procedurales, ¿quién controla qué porciones de código se ejecutan?", options: ["El usuario final de forma manual", "El sistema operativo del disco", "La aplicación misma", "Un intérprete declarativo"], a: "La aplicación misma" },
-            { q: "¿En qué están fundamentados principalmente los lenguajes procedurales?", options: ["En el uso de variables para almacenar valores", "En bases de datos de solo lectura", "En la eliminación de celdas de memoria", "En la construcción exclusiva de páginas web"], a: "En el uso de variables para almacenar valores" },
-            { q: "¿De qué celdas consta la arquitectura de un lenguaje procedural?", options: ["Llamadas registros bibliográficos", "Llamadas memoria", "Llamadas tuplas de datos", "Llamadas nodos hijos"], a: "Llamadas memoria" },
-            { q: "El programador de lenguajes procedurales debe traducir la solución a términos...", options: ["Muy complejos para el usuario común", "Muy abstractos y lejanos al sistema", "Muy primitivos, cercanos a la máquina", "Totalmente independientes de la memoria"], a: "Muy primitivos, cercanos a la máquina" },
-            { q: "¿Cómo acceden y procesan la información los lenguajes procedurales?", options: ["Acceden a un registro, lo procesan y pasan a otro", "Procesan toda la base de datos de un solo golpe", "Ignoran los registros individuales", "Mediante consultas declarativas estándar SQL"], a: "Acceden a un registro, lo procesan y pasan a otro" }
-        ];
-        let currentQuiz = 0;
-
-        function showSlide(n) {
-            slides[currentSlide].classList.remove('active');
-            
-            currentSlide = n;
-            if (currentSlide < 0) currentSlide = 0;
-            if (currentSlide >= slides.length) currentSlide = slides.length - 1;
-
-            slides[currentSlide].classList.add('active');
-
-            slideCounter.textContent = `${currentSlide + 1} / ${slides.length}`;
-            prevBtn.disabled = currentSlide === 0;
-            nextBtn.disabled = currentSlide === slides.length - 1;
-
-            // Diapositivas de Quiz de acuerdo al nuevo índice (11 y 12)
-            if (currentSlide === 11 || currentSlide === 12) loadQuiz();
-        }
-
-        function loadQuiz() {
-            const currentSlideEl = slides[currentSlide];
-            const questionEl = currentSlideEl.querySelector('.quiz-question');
-            const optionsEl = currentSlideEl.querySelector('.quiz-options');
-            const feedbackEl = currentSlideEl.querySelector('.quiz-feedback');
-
-            if (!questionEl) return;
-
-            if (currentQuiz >= quizData.length) {
-                questionEl.textContent = "¡Cuestionario completado!";
-                optionsEl.innerHTML = "";
-                feedbackEl.textContent = "Has respondido todas las preguntas basadas en la lectura.";
-                return;
-            }
-
-            if (currentQuiz < 5 && currentSlide === 12) { showSlide(11); return; }
-            if (currentQuiz >= 5 && currentSlide === 11) { showSlide(12); return; }
-
-            const data = quizData[currentQuiz];
-            questionEl.textContent = `${currentQuiz + 1}. ${data.q}`;
-            optionsEl.innerHTML = "";
-            feedbackEl.textContent = "";
-
-            data.options.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.textContent = opt;
-                btn.className = "quiz-option";
-                btn.onclick = (e) => {
-                    e.stopPropagation(); 
-                    const btns = optionsEl.querySelectorAll('button');
-                    btns.forEach(b => b.disabled = true);
-                    if (opt === data.a) {
-                        btn.classList.add('correct');
-                        feedbackEl.textContent = "¡Correcto!";
-                        feedbackEl.style.color = "#16a34a";
-                    } else {
-                        btn.classList.add('incorrect');
-                        feedbackEl.textContent = `Incorrecto. Según el PDF: ${data.a}`;
-                        feedbackEl.style.color = "#dc2626";
-                    }
-                    setTimeout(() => {
-                        currentQuiz++;
-                        if (currentQuiz === 5 && currentSlide === 11) {
-                            showSlide(12);
-                        } else {
-                            loadQuiz();
-                        }
-                    }, 2000);
-                };
-                optionsEl.appendChild(btn);
-            });
-        }
-
-        nextBtn.onclick = (e) => { e.stopPropagation(); if (currentSlide < slides.length - 1) showSlide(currentSlide + 1); };
-        prevBtn.onclick = (e) => { e.stopPropagation(); if (currentSlide > 0) showSlide(currentSlide - 1); };
-
-        /* =======================================================
-           SISTEMA DE NAVEGACIÓN GLOBAL MULTIDISPOSITIVO
-           ======================================================= */
-
-        // 1. Navegación por teclado (Flechas y Espacio)
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight' && currentSlide < slides.length - 1) showSlide(currentSlide + 1);
-            if (e.key === 'ArrowLeft' && currentSlide > 0) showSlide(currentSlide - 1);
-            if (e.key === ' ' && currentSlide < slides.length - 1) { 
-                e.preventDefault(); 
-                showSlide(currentSlide + 1); 
-            }
-        });
-
-        // 2. Gestión unificada de clics de ratón / Toques simples móviles por zonas
-        container.addEventListener('click', (e) => {
-            if (e.target.closest('.quiz-option') || e.target.closest('a') || e.target.closest('.concept-box')) {
-                return;
-            }
-
-            const currentTime = new Date().getTime();
-            if (currentTime - lastClickTime < 300) {
-                return;
-            }
-            lastClickTime = currentTime;
-
-            const width = container.clientWidth;
-            const clickX = e.clientX || (e.touches && e.touches[0].clientX);
-
-            if (window.innerWidth <= 768) {
-                // Toque lado izquierdo (retroceder)
-                if (clickX < (width * 0.30)) {
-                    if (currentSlide > 0) showSlide(currentSlide - 1);
-                } else {
-                    // Toque lado derecho (avanzar)
-                    if (currentSlide < slides.length - 1) showSlide(currentSlide + 1);
-                }
-            } else {
-                if (currentSlide < slides.length - 1) showSlide(currentSlide + 1);
-            }
-        });
-
-        // 3. Soporte para Desplazamientos Táctiles en Móviles (Swipe Gestures)
-        let touchStartX = 0;
-        let touchStartY = 0;
-
-        container.addEventListener('touchstart', (e) => {
-            touchStartX = e.changedTouches[0].screenX;
-            touchStartY = e.changedTouches[0].screenY;
-        }, { passive: true });
-
-        container.addEventListener('touchend', (e) => {
-            const touchEndX = e.changedTouches[0].screenX;
-            const touchEndY = e.changedTouches[0].screenY;
-            
-            const diffX = touchStartX - touchEndX;
-            const diffY = touchStartY - touchEndY;
-
-            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
-                if (diffX > 0) {
-                    if (currentSlide < slides.length - 1) showSlide(currentSlide + 1);
-                } else {
-                    if (currentSlide > 0) showSlide(currentSlide - 1);
-                }
-            }
-        }, { passive: true });
-
-        /* =======================================================
-           LÓGICA HÍBRIDA DE PANTALLA COMPLETA CON CONTROL DE BOTONES
-           ======================================================= */
-
-        function checkFullscreenMetrics() {
-            const isWindowFull = (window.innerHeight >= (screen.height - 15));
-            const isNativeFull = !!document.fullscreenElement;
-
-            if (isWindowFull || isNativeFull) {
-                header.classList.add('hide-element');
-                footer.classList.add('hide-element');
-                controlsWrapper.classList.add('hide-element');
-            } else {
-                header.classList.remove('hide-element');
-                footer.classList.remove('hide-element');
-                controlsWrapper.classList.remove('hide-element');
-            }
-        }
-
-        container.addEventListener('dblclick', (e) => {
-            if (e.target.closest('.quiz-option') || e.target.closest('a')) return;
-
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().then(() => {
-                    header.classList.add('hide-element');
-                    footer.classList.add('hide-element');
-                    controlsWrapper.classList.add('hide-element');
-                }).catch(err => {
-                    console.log(`Uso de fallback métrico: ${err.message}`);
-                    checkFullscreenMetrics();
-                });
-            } else {
-                document.exitFullscreen();
-            }
-        });
-
-        window.addEventListener('resize', () => {
-            setTimeout(checkFullscreenMetrics, 100);
-        });
-
-        document.addEventListener('fullscreenchange', checkFullscreenMetrics);
-
-        // Inicialización de la app
-        slides.forEach((slide, index) => {
-            if(index !== 0) slide.classList.remove('active');
-        });
-        showSlide(0);
-        checkFullscreenMetrics();
+        window.presentationMetadata = {
+            grado: "Undecimo",
+            asignatura: "Programacion",
+            tema: "Lenguajes_Imperativos_y_Procedurales",
+            nivel: "BTP",
+            questions: [
+          {
+                    "question": "¿Cómo le indica un lenguaje imperativo a la computadora realizar una tarea?",
+                    "options": [
+                              "Describiendo únicamente el problema",
+                              "Siguiendo una serie de pasos o instrucciones",
+                              "Mediante la inferencia de reglas lógicas",
+                              "Ocultando los datos del sistema"
+                    ],
+                    "answer": "Siguiendo una serie de pasos o instrucciones",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿En qué se basan los lenguajes de programación imperativos?",
+                    "options": [
+                              "En árboles lógicos invertidos",
+                              "En tablas, filas y columnas",
+                              "En comandos u órdenes",
+                              "En objetos autónomos y encapsulados"
+                    ],
+                    "answer": "En comandos u órdenes",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿De qué forma se realiza la ejecución de comandos en la mayoría de estos lenguajes?",
+                    "options": [
+                              "De forma desordenada",
+                              "De forma secuencial",
+                              "De forma simultánea e imprevista",
+                              "De forma puramente aleatoria"
+                    ],
+                    "answer": "De forma secuencial",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "Si un comando de un lenguaje imperativo no ha sido ejecutado...",
+                    "options": [
+                              "Se cancela todo el programa",
+                              "Se lee el siguiente comando de inmediato",
+                              "No se lee el siguiente comando",
+                              "El procesador se destruye de la memoria"
+                    ],
+                    "answer": "No se lee el siguiente comando",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿Cuál de los siguientes lenguajes es mencionado en el texto como imperativo?",
+                    "options": [
+                              "PROLOG",
+                              "SQL",
+                              "C++",
+                              "HTML"
+                    ],
+                    "answer": "C++",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "En los lenguajes tradicionales o procedurales, ¿quién controla qué porciones de código se ejecutan?",
+                    "options": [
+                              "El usuario final de forma manual",
+                              "El sistema operativo del disco",
+                              "La aplicación misma",
+                              "Un intérprete declarativo"
+                    ],
+                    "answer": "La aplicación misma",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿En qué están fundamentados principalmente los lenguajes procedurales?",
+                    "options": [
+                              "En el uso de variables para almacenar valores",
+                              "En bases de datos de solo lectura",
+                              "En la eliminación de celdas de memoria",
+                              "En la construcción exclusiva de páginas web"
+                    ],
+                    "answer": "En el uso de variables para almacenar valores",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿De qué celdas consta la arquitectura de un lenguaje procedural?",
+                    "options": [
+                              "Llamadas registros bibliográficos",
+                              "Llamadas memoria",
+                              "Llamadas tuplas de datos",
+                              "Llamadas nodos hijos"
+                    ],
+                    "answer": "Llamadas memoria",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "El programador de lenguajes procedurales debe traducir la solución a términos...",
+                    "options": [
+                              "Muy complejos para el usuario común",
+                              "Muy abstractos y lejanos al sistema",
+                              "Muy primitivos, cercanos a la máquina",
+                              "Totalmente independientes de la memoria"
+                    ],
+                    "answer": "Muy primitivos, cercanos a la máquina",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          },
+          {
+                    "question": "¿Cómo acceden y procesan la información los lenguajes procedurales?",
+                    "options": [
+                              "Acceden a un registro, lo procesan y pasan a otro",
+                              "Procesan toda la base de datos de un solo golpe",
+                              "Ignoran los registros individuales",
+                              "Mediante consultas declarativas estándar SQL"
+                    ],
+                    "answer": "Acceden a un registro, lo procesan y pasan a otro",
+                    "tema": "Lenguajes_Imperativos_y_Procedurales",
+                    "asignatura": "Programacion",
+                    "grado": "Undecimo",
+                    "nivel": "Básico"
+          }
+]
+        };
     </script>
 </body>
 </html>
