@@ -11,6 +11,14 @@ const declarative = read("II_BTP_A/Programacion/lenguajes_declarativos_mientras.
 const compiled = read("II_BTP_A/Programacion/lenguajes_compilados_interpretados.html");
 const logical = read("II_BTP_A/Programacion/prog_logica_repetir.html");
 const database = read("II_BTP_A/Programacion/prog_bd_modelos.html");
+const analysis = read("II_BTP_A/Programacion/analisis_diseno_algoritmos.html");
+const classification = read("II_BTP_A/Programacion/clasificacion_etapas_algoritmos.html");
+const flowcharts = read("II_BTP_A/Programacion/diagramas_flujo.html");
+const strategies = read("II_BTP_A/Programacion/estrategias_solucion_problemas.html");
+const introLanguages = read("II_BTP_A/Programacion/intro_lenguajes_programacion.html");
+const introProgramming = read("II_BTP_A/Programacion/introduccion_programacion.html");
+const representation = read("II_BTP_A/Programacion/programacion_representacion.html");
+const pseudocode = read("II_BTP_A/Programacion/pseudocodigo_ordenacion.html");
 const reference = read("II_BTP_A/Programacion/Imperativa_vs_POO.html");
 const engine = read("js/presentation-engine.js");
 const norm = read("Normas_Desarollo.md");
@@ -182,6 +190,44 @@ test("las presentaciones heredadas de bucles y bases de datos usan el motor com�
     assert.match(slides[15], /¡Fin del tema!/);
     assert.match(item.source, /presentation-engine\.js/);
     assert.doesNotMatch(item.source, /const quizData|function showSlide/);
+    const metadata = metadataFrom(item.source);
+    assert.equal(metadata.questions.length, 10);
+    const required = ["answer","asignatura","grado","nivel","options","question","tema"];
+    for (const question of metadata.questions) {
+      assert.deepEqual(Object.keys(question).sort(), required);
+      assert.equal(question.tema, metadata.tema);
+      assert.equal(question.asignatura, metadata.asignatura);
+      assert.equal(question.grado, metadata.grado);
+      assert.ok(question.nivel);
+      assert.equal(question.options.length, 4);
+      assert.ok(question.options.includes(question.answer));
+    }
+  }
+});
+
+test("las ocho presentaciones heredadas restantes cumplen la secuencia institucional", () => {
+  const cases = [
+    { source: analysis, guided: /Ejercicio guiado: calcular el perímetro/ },
+    { source: classification, guided: /Ejercicio guiado: identificar si un número es par/ },
+    { source: flowcharts, guided: /Ejercicio guiado: decidir si un número es positivo/ },
+    { source: strategies, guided: /Ejercicio guiado: calcular el total de una compra/ },
+    { source: introLanguages, guided: /Ejemplo: El Juego de Ajedrez/ },
+    { source: introProgramming, guided: /Ejercicio guiado: calcular el doble/ },
+    { source: representation, guided: /Ejercicio guiado: representar la suma/ },
+    { source: pseudocode, guided: /Ejercicio guiado: calcular el costo/ }
+  ];
+  for (const item of cases) {
+    const slides = slideBlocks(item.source);
+    assert.equal(slides.length, 16);
+    assert.match(slides[11], item.guided);
+    assert.match(slides[12], /Actividad en clase/);
+    assert.match(slides[13], /Transición a la evaluación|Transición a evaluación/);
+    assert.match(slides[14], /quiz-question-text/);
+    assert.match(slides[14], /quiz-options-grid/);
+    assert.match(slides[14], /quiz-feedback/);
+    assert.match(slides[15], /¡Fin del tema!/);
+    assert.match(item.source, /presentation-engine\.js/);
+    assert.doesNotMatch(item.source, /const quizQuestions|function showSlide/);
     const metadata = metadataFrom(item.source);
     assert.equal(metadata.questions.length, 10);
     const required = ["answer","asignatura","grado","nivel","options","question","tema"];
