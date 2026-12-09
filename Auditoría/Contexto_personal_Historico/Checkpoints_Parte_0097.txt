@@ -1,0 +1,49 @@
+# Checkpoint C4-003-P89 — IMA-ITER-20261208-009
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada:** 8e90ea64c3e12feaa6f099dc82ae19d8f7ad9e55
+**Commit documental:** 44ea7170951f51831d3ec4112884307be93e3e0b
+**HEAD antes de checkpoint:** 44ea7170951f51831d3ec4112884307be93e3e0b
+**Estado:** TASK-683 y TASK-684 completadas documentalmente; sin cambios de código ni beta funcional.
+
+## Tareas y resultado
+
+### TASK-683 — Duplicación histórica de PLAN-IMA-004
+- Se verificaron dos entradas en `legacy/changueslogs/Parte_001.txt`, líneas 18 y 25, ambas con la misma fecha, título y HEAD de partida `2522203e4bac9984bbfa68100497065f9d42edcc`.
+- Se concluye que son dos registros del mismo cambio, no dos implementaciones.
+- La primera entrada se fija como referencia canónica del cambio central; la segunda es una ampliación duplicada.
+- La afirmación de la segunda entrada sobre eliminar la excepción de corrección durante auditoría es incorrecta: `legacy/METODOLOGIA_DESARROLLO/Parte_007.md` §19.2.1 conserva una excepción estricta de dos commits A/B bajo condiciones verificables.
+- La separación entre backlog de producto y `tareas_auditoria.txt` sí es consistente con §3.4.
+- Se añadió una nota correctiva append-only al final de `changueslogs.txt`; no se modificaron los 42 segmentos originales ni commits históricos.
+
+### TASK-684 — Checkpoints C1.286/C1.287
+- C1.286: publicado en `a77e9a6dc373a66e243d6287743139cea67e4c26`; el índice del commit siguiente lo registra como Publicado con ese SHA.
+- C1.287: contenido y reporte añadidos en `e255ee616e3d82394243e2d924ab7c52d17a17d1`, cuyo padre directo es a77e9. El índice histórico decía «Publicado en este commit» sin copiar SHA; esta reconciliación fija el SHA exacto e255ee.
+- C1.286 body: `Auditoría/Contexto_personal.txt`, líneas 1547–1587 en commit a77e9.
+- C1.287 body: mismo archivo, líneas 1590–1632 en commit e255ee.
+- Reporte C1.287: `Auditoría/AUDITORIA_TASK-637_C1.287.md`, blob SHA `08ebbb1cbc9f013cac038e220bb3683e96b6c64b`.
+- El índice vigente C4 es rotativo y no vuelve a listar checkpoints C1 históricos; se conserva así, sin mezclar ciclos.
+
+## Archivos modificados
+- `changueslogs.txt` (addendum append-only).
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_009.md` (TASK-683/TASK-684 completadas).
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md` (Parte 123).
+- `Auditoría/INDICE_CHECKPOINTS.md` (últimos diez: P80–P89).
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_123.md`.
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0097.txt`.
+
+## Verificación
+- PASS: entradas históricas comparadas por texto, fecha, HEAD de partida y contenido.
+- PASS: metodología §3.2, §3.4 y §19.2.1 verificada; contradicción corregida mediante nota append-only.
+- PASS: commits a77e9 y e255ee consultados en Git; parent, archivos, blob SHAs, índice y líneas del contexto cotejados.
+- PASS: el índice activo conserva exactamente diez checkpoints C4: P80–P89.
+- No aplica Node/CLI/GitHub Actions: tareas documentales sin cambios de código.
+- No se ejecutó beta funcional porque no aplica a este alcance.
+
+## Continuidad
+- TASK-683/TASK-684 quedan cerradas.
+- TASK-691 permanece bloqueada por TASK-685; TASK-693 por TASK-691/TASK-692.
+- Continuar con la siguiente tarea técnica independiente de prioridad alta, revalidando TASK-685 antes de intentar desbloquear TASK-691.
