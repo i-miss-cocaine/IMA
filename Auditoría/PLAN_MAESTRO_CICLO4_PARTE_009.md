@@ -133,7 +133,7 @@ Este registro normaliza tareas nuevas detectadas en el archivo de hallazgos. Sus
 - **Duplicado unificado:** Parte 077 solo contenía el encabezado/origen; Parte 078 contenía la definición completa. Se conserva un único ID y la procedencia de ambos.
 
 ## AUD-NG-231 — Hacer fail-safe y trazable la auto-reconciliación de identidades
-- **Estado Ciclo 4:** PENDIENTE · **Prioridad:** P1 · **Área:** Otros/Integridad/Seguridad.
+- **Estado Ciclo 4:** EN CURSO · **Prioridad:** P1 · **Área:** Otros/Integridad/Seguridad.
 - **Origen:** pendientes/Otros/Original_legacy/Parte_078.md, C1.92 / TAREA-F4-P3-03.
 - **Objetivo:** evitar revocaciones/desactivaciones destructivas cuando la hoja maestra Usuarios está ausente/vacía y hacer la reconciliación segura, concurrente y auditable.
 - **Requisitos técnicos:** abortar sin mutaciones si Usuarios no existe, no tiene esquema válido, está vacía o cae bajo umbral de seguridad; modo diagnóstico por defecto; mutar solo con autoFix === true booleano; lock/compare-and-set y finally; prevalidar candidatos; fallos parciales explícitos y recuperación; delegaciones por ruta de dominio que invalide cache y registre motivo/actor/fecha; adscripciones con actor/motivo/fecha de cierre; evidencia por fila con ID, referencia, estado anterior/nuevo, motivo, actor, timestamp y resultado; validar userId, delegante/delegado, deptId y cargoId contra catálogos/estados.

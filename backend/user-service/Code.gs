@@ -5424,38 +5424,39 @@ function revokeSecurityDelegation(payload) {
   const request = auth.request;
   const callerRole = auth.role;
   const callerId = auth.userId;
-  const { delegacionId, motivo } = request;
+  const delegacionId = String(request.delegacionId || "").trim();
+  const motivo = String(request.motivo || "").trim();
   if (!delegacionId) throw new Error("delegacionId es requerido.");
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("DelegacionesSeguridad");
-    if (!sheet) throw new Error("Delegación no encontrada.");
+    if (!sheet || sheet.getLastRow() <= 1) throw new Error("Delegación no encontrada.");
     const data = sheet.getDataRange().getValues();
+    const headers = (data[0] || []).map(function(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); });
+    const columns = {
+      delegacionId: headers.findIndex(function(value) { return value === "delegacionid"; }),
+      deleganteUserId: headers.findIndex(function(value) { return value === "deleganteuserid" || value === "delegante"; }),
+      delegadoUserId: headers.findIndex(function(value) { return value === "delegadouserid" || value === "delegado"; }),
+      estado: headers.findIndex(function(value) { return value === "estado" || value === "status"; }),
+      motivo: headers.findIndex(function(value) { return value === "motivo"; })
+    };
+    if ([columns.delegacionId, columns.deleganteUserId, columns.delegadoUserId, columns.estado].some(function(value) { return value < 0; })) {
+      throw new Error("DELEGATION_SCHEMA_INVALID");
+    }
     const matches = [];
-    for (let i = 1; i < data.length; i++) if (String(data[i][0] || "").trim() === String(delegacionId).trim()) matches.push(i);
+    for (let i = 1; i < data.length; i++) if (String(data[i][columns.delegacionId] || "").trim() === delegacionId) matches.push(i);
     if (matches.length !== 1) throw new Error(matches.length ? "Identificador de delegación ambiguo." : "Delegación no encontrada.");
     const targetIndex = matches[0], previousRow = data[targetIndex].slice();
-    const delegadoId = String(previousRow[2] || "").trim();
-    if (callerRole !== "Administrador" && callerRole !== "Director" && String(previousRow[1] || "").trim() !== callerId) {
+    if (callerRole !== "Administrador" && callerRole !== "Director" && String(previousRow[columns.deleganteUserId] || "").trim() !== callerId) {
       throw new Error("Acceso denegado: Únicamente el delegante titular o un administrador pueden revocar la delegación.");
     }
-    if (String(previousRow[7] || "").trim() === "Revocada") return { status: "success", delegacionId: delegacionId, idempotent: true, message: "La delegación ya estaba revocada." };
-    sheet.getRange(targetIndex + 1, 8).setValue("Revocada");
-    if (delegadoId && incrementSecurityVersionLocked_("USER_DELEGATION:" + delegadoId, callerId) === false) {
-      try { sheet.getRange(targetIndex + 1, 1, 1, previousRow.length).setValues([previousRow]); }
-      catch (compensationError) { throw new Error("DELEGATION_VERSION_COMPENSATION_REQUIRED"); }
-      throw new Error("DELEGATION_VERSION_INVALIDATION_FAILED");
-    }
-    try { CacheService.getScriptCache().remove("active_delegations_" + delegadoId); } catch (cacheError) {}
-    logStructuredEvent("USER", "revokeSecurityDelegation", "WARN", "DELEGATION_REVOKED",
-      "Delegación " + delegacionId + " revocada por " + callerId + ". Motivo: " + (motivo || "N/A"),
-      { delegacionId: delegacionId, motivo: motivo, revocadaPor: callerId }, callerRole);
-    return { status: "success", delegacionId: delegacionId, message: "Delegación de seguridad revocada exitosamente." };
+    const result = revokeSecurityDelegationRecordLocked_(sheet, targetIndex + 1, previousRow, columns, callerId, callerRole, motivo);
+    return { status: "success", delegacionId: delegacionId, idempotent: result.idempotent === true,
+      message: result.idempotent ? "La delegación ya estaba revocada." : "Delegación de seguridad revocada exitosamente." };
   } finally { lock.releaseLock(); }
 }
-
 // [TAREA-F4-P0-03] [Fase 4: Revocación de Sesiones] - Cambios de estado, revocación explícita de sesiones e invalidación en tiempo real
 function revokeUserSession(payload) {
   var auth = getSignedUserRequestContext_(payload);
@@ -11079,130 +11080,319 @@ function auditIdentityMappingConsistency_(ss) {
   return issues;
 }
 
+function revokeSecurityDelegationRecordLocked_(sheet, rowNumber, previousRow, columns, actorId, actorRole, reason) {
+  if (!sheet || !previousRow || !columns || columns.delegacionId < 0 || columns.delegadoUserId < 0 || columns.estado < 0) {
+    throw new Error("DELEGATION_SCHEMA_INVALID");
+  }
+  const delegationId = String(previousRow[columns.delegacionId] || "").trim();
+  const delegatedUserId = String(previousRow[columns.delegadoUserId] || "").trim();
+  if (!delegationId || !delegatedUserId) throw new Error("DELEGATION_RECORD_INVALID");
+  if (String(previousRow[columns.estado] || "").trim().toLowerCase() === "revocada") {
+    return { status: "success", delegacionId: delegationId, idempotent: true };
+  }
+  const nextRow = previousRow.slice();
+  nextRow[columns.estado] = "Revocada";
+  if (columns.motivo >= 0 && reason) nextRow[columns.motivo] = reason;
+  sheet.getRange(rowNumber, 1, 1, nextRow.length).setValues([nextRow]);
+  if (incrementSecurityVersionLocked_("USER_DELEGATION:" + delegatedUserId, actorId) === false) {
+    try {
+      sheet.getRange(rowNumber, 1, 1, previousRow.length).setValues([previousRow]);
+    } catch (compensationError) {
+      throw new Error("DELEGATION_VERSION_COMPENSATION_REQUIRED");
+    }
+    throw new Error("DELEGATION_VERSION_INVALIDATION_FAILED");
+  }
+  try { CacheService.getScriptCache().remove("active_delegations_" + delegatedUserId); } catch (cacheError) {}
+  logStructuredEvent("USER", "revokeSecurityDelegation", "WARN", "DELEGATION_REVOKED",
+    "Delegación " + delegationId + " revocada por " + actorId + ". Motivo: " + (reason || "N/A"),
+    { delegacionId: delegationId, motivo: reason || "", revocadaPor: actorId }, actorRole);
+  if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+  return { status: "success", delegacionId: delegationId, idempotent: false };
+}
+
 function auditAndReconcileIdentityInconsistencies(payload) {
-  const request = payload || {};
+  const request = payload && typeof payload === "object" ? payload : {};
   const autoFix = request.autoFix === true;
   let lock = null;
   let lockAcquired = false;
+  const executionId = Utilities.getUuid();
+  const now = new Date();
+  const activeStates = ["activa", "activo", "active", "enabled", "vigente"];
+  const normalize = function(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  const active = function(value) { return activeStates.indexOf(String(value || "").trim().toLowerCase()) !== -1; };
+  const resultError = function(code) { return { status: "error", code: code, service: "USER", resumen: { modoAutoCorreccion: autoFix, ejecucionId: executionId, inconsistenciasCorregidas: 0 } }; };
+
   try {
     let access = getVerifiedInstitutionWideAuditContext_(request);
-    if (!access || access.authorized !== true) {
-      return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
-    }
+    if (!access || access.authorized !== true) return resultError(access && access.code || "INSTITUTION_SCOPE_REQUIRED");
+    const actorId = String(access.userId || "").trim();
+    if (autoFix && !actorId) return resultError("VERIFIED_ACTOR_REQUIRED");
+
     if (autoFix) {
       lock = LockService.getScriptLock();
       try {
         lock.waitLock(30000);
         lockAcquired = true;
       } catch (_) {
-        return { status: "error", code: "IDENTITY_RECONCILIATION_LOCK_TIMEOUT" };
+        return resultError("IDENTITY_RECONCILIATION_LOCK_TIMEOUT");
       }
-      // Revalida el ámbito después de adquirir el lock, antes de leer o modificar filas.
       access = getVerifiedInstitutionWideAuditContext_(request);
-      if (!access || access.authorized !== true) {
-        return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED" };
-      }
+      if (!access || access.authorized !== true) return resultError(access && access.code || "INSTITUTION_SCOPE_REQUIRED");
+      if (String(access.userId || "").trim() !== actorId) return resultError("VERIFIED_ACTOR_CHANGED");
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const usersSheet = ss.getSheetByName("Usuarios");
-    const usersData = usersSheet ? usersSheet.getDataRange().getValues() : [];
-    const validUserIds = new Set();
-    if (usersData.length > 1) {
-      for (let i = 1; i < usersData.length; i++) {
-        const uid = String(usersData[i][0] || "").trim();
-        if (uid) validUserIds.add(uid);
-      }
+    if (!usersSheet || usersSheet.getLastRow() < 2 || usersSheet.getLastColumn() < 2) return resultError("IDENTITY_MASTER_UNAVAILABLE");
+
+    const usersData = usersSheet.getDataRange().getValues();
+    if (!usersData || usersData.length < 2 || !usersData[0]) return resultError("IDENTITY_MASTER_EMPTY");
+    const userHeaders = usersData[0].map(normalize);
+    const userIdColumns = userHeaders.map(function(value, index) { return value === "userid" || value === "idusuario" ? index : -1; }).filter(function(index) { return index >= 0; });
+    const userStateColumns = userHeaders.map(function(value, index) { return value === "estadocuenta" || value === "estado" ? index : -1; }).filter(function(index) { return index >= 0; });
+    if (userIdColumns.length !== 1 || userStateColumns.length !== 1 || userIdColumns[0] === userStateColumns[0]) return resultError("IDENTITY_MASTER_SCHEMA_INVALID");
+    const userIdColumn = userIdColumns[0];
+    const userStateColumn = userStateColumns[0];
+
+    const userRecords = new Map();
+    let populatedIdentityRows = 0;
+    let duplicateUserIds = 0;
+    for (let i = 1; i < usersData.length; i++) {
+      const row = usersData[i] || [];
+      if (!row.some(function(value) { return String(value === null || value === undefined ? "" : value).trim() !== ""; })) continue;
+      populatedIdentityRows++;
+      const userId = String(row[userIdColumn] || "").trim();
+      if (!userId) continue;
+      if (userRecords.has(userId)) { duplicateUserIds++; continue; }
+      userRecords.set(userId, { active: active(row[userStateColumn]), state: String(row[userStateColumn] || "").trim() });
     }
+    const activeUserIds = new Set();
+    userRecords.forEach(function(record, userId) { if (record.active) activeUserIds.add(userId); });
+    const minimumValidIdentities = Math.max(1, Math.ceil(populatedIdentityRows * 0.5));
+    if (duplicateUserIds) return resultError("IDENTITY_MASTER_DUPLICATE_USER_IDS");
+    if (userRecords.size < minimumValidIdentities || activeUserIds.size < 1) return resultError("IDENTITY_MASTER_BELOW_SAFETY_THRESHOLD");
 
     const issuesFound = [];
     const fixes = [];
-    let fixedCount = 0;
-    const identityMappingIssues = auditIdentityMappingConsistency_(ss);
+    const identityMappingIssues = auditIdentityMappingConsistency_(ss) || [];
     issuesFound.push.apply(issuesFound, identityMappingIssues);
 
-    const delSheet = ss.getSheetByName("DelegacionesSeguridad");
-    if (delSheet) {
-      const delData = delSheet.getDataRange().getValues();
-      for (let d = 1; d < delData.length; d++) {
-        const row = delData[d];
-        const delId = String(row[0] || "").trim();
-        const delegante = String(row[1] || "").trim();
-        const delegado = String(row[2] || "").trim();
-        const estado = String(row[7] || "").trim();
-        if (estado === "Activa" && (!validUserIds.has(delegante) || !validUserIds.has(delegado))) {
-          const issue = {
-            type: "ORPHAN_DELEGATION",
-            id: delId,
-            description: "Delegación " + delId + " hace referencia a usuario inexistente (Delegante: " + delegante + ", Delegado: " + delegado + ")",
-            status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE"
-          };
+    const delegationSheet = ss.getSheetByName("DelegacionesSeguridad");
+    let delegationData = [];
+    let delegationColumns = null;
+    if (delegationSheet && delegationSheet.getLastRow() > 0) {
+      delegationData = delegationSheet.getDataRange().getValues();
+      const headers = (delegationData[0] || []).map(normalize);
+      delegationColumns = {
+        delegacionId: headers.findIndex(function(v) { return v === "delegacionid"; }),
+        deleganteUserId: headers.findIndex(function(v) { return v === "deleganteuserid" || v === "delegante"; }),
+        delegadoUserId: headers.findIndex(function(v) { return v === "delegadouserid".replace(" ", "") || v === "delegado"; }),
+        estado: headers.findIndex(function(v) { return v === "estado" || v === "status"; }),
+        motivo: headers.findIndex(function(v) { return v === "motivo"; })
+      };
+      if ([delegationColumns.delegacionId, delegationColumns.deleganteUserId, delegationColumns.delegadoUserId, delegationColumns.estado].some(function(v) { return v < 0; })) {
+        return resultError("DELEGATION_SCHEMA_INVALID");
+      }
+      const seenDelegationIds = new Set();
+      for (let d = 1; d < delegationData.length; d++) {
+        const row = delegationData[d] || [];
+        const delegationId = String(row[delegationColumns.delegacionId] || "").trim();
+        if (delegationId && seenDelegationIds.has(delegationId)) return resultError("DELEGATION_ID_AMBIGUOUS");
+        if (delegationId) seenDelegationIds.add(delegationId);
+        if (String(row[delegationColumns.estado] || "").trim().toLowerCase() !== "activa") continue;
+        const delegante = String(row[delegationColumns.deleganteUserId] || "").trim();
+        const delegado = String(row[delegationColumns.delegadoUserId] || "").trim();
+        const deleganteRecord = userRecords.get(delegante);
+        const delegadoRecord = userRecords.get(delegado);
+        const reasons = [];
+        if (!delegationId) reasons.push("DELEGATION_ID_MISSING");
+        if (deleganteRecord === undefined || !deleganteRecord.active) reasons.push("DELEGANTE_MISSING_OR_INACTIVE");
+        if (delegadoRecord === undefined || !delegadoRecord.active) reasons.push("DELEGADO_MISSING_OR_INACTIVE");
+        if (reasons.length) {
+          if (autoFix && !delegationId) return resultError("DELEGATION_ID_REQUIRED");
+          const issue = { type: "ORPHAN_DELEGATION", id: delegationId, description: "Delegación con referencias de identidad inexistentes o inactivas: " + reasons.join(","), status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE" };
           issuesFound.push(issue);
-          if (autoFix) fixes.push({ sheet: delSheet, row: d + 1, column: 8, value: "Revocada", issue: issue });
+          if (autoFix) fixes.push({ entityType: "DELEGACION", sheet: delegationSheet, rowNumber: d + 1, row: row.slice(), columns: delegationColumns, id: delegationId, reference: { deleganteUserId: delegante, delegadoUserId: delegado }, previousState: String(row[delegationColumns.estado] || ""), newState: "Revocada", reason: reasons.join(","), issue: issue });
         }
       }
     }
 
-    const adsSheet = ss.getSheetByName("HistorialAdscripciones");
-    if (adsSheet) {
-      const adsData = adsSheet.getDataRange().getValues();
-      for (let a = 1; a < adsData.length; a++) {
-        const row = adsData[a];
-        const adsId = String(row[0] || "").trim();
-        const userId = String(row[1] || "").trim();
-        const estado = String(row[6] || "").trim();
-        if (estado === "Activa" && !validUserIds.has(userId)) {
-          const issue = {
-            type: "ORPHAN_AFFILIATION",
-            id: adsId,
-            description: "Adscripción " + adsId + " vinculada a usuario inexistente " + userId,
-            status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE"
-          };
-          issuesFound.push(issue);
-          if (autoFix) fixes.push({ sheet: adsSheet, row: a + 1, column: 7, value: "Inactiva", issue: issue });
+    const affiliationSheet = ss.getSheetByName("HistorialAdscripciones");
+    let affiliationData = [];
+    let affiliationColumns = null;
+    let departmentRecords = new Map();
+    let cargoRecords = new Map();
+    if (affiliationSheet && affiliationSheet.getLastRow() > 0) {
+      affiliationData = affiliationSheet.getDataRange().getValues();
+      const headers = (affiliationData[0] || []).map(normalize);
+      affiliationColumns = {
+        adscripcionId: headers.findIndex(function(v) { return v === "adscripcionid"; }),
+        userId: headers.findIndex(function(v) { return v === "userid" || v === "idusuario"; }),
+        deptId: headers.findIndex(function(v) { return v === "deptid" || v === "departamentoid"; }),
+        cargoId: headers.findIndex(function(v) { return v === "cargoid"; }),
+        fechaFin: headers.findIndex(function(v) { return v === "fechafin"; }),
+        estado: headers.findIndex(function(v) { return v === "estado" || v === "status"; }),
+        motivo: headers.findIndex(function(v) { return v === "motivo"; }),
+        autorizadoPor: headers.findIndex(function(v) { return v === "autorizadopor"; })
+      };
+      if ([affiliationColumns.adscripcionId, affiliationColumns.userId, affiliationColumns.deptId, affiliationColumns.cargoId, affiliationColumns.fechaFin, affiliationColumns.estado].some(function(v) { return v < 0; })) {
+        return resultError("AFFILIATION_SCHEMA_INVALID");
+      }
+      const activeAffiliations = affiliationData.slice(1).filter(function(row) { return String(row[affiliationColumns.estado] || "").trim().toLowerCase() === "activa"; });
+      if (activeAffiliations.length) {
+        if (affiliationColumns.motivo < 0 || affiliationColumns.autorizadoPor < 0) return resultError("AFFILIATION_AUDIT_COLUMNS_REQUIRED");
+        const departmentSheet = ss.getSheetByName("CatalogoDepartamentos");
+        const cargoSheet = ss.getSheetByName("CatalogoCargos");
+        if (!departmentSheet || departmentSheet.getLastRow() < 2 || departmentSheet.getLastColumn() < 2) return resultError("DEPARTMENT_CATALOG_UNAVAILABLE");
+        if (!cargoSheet || cargoSheet.getLastRow() < 2 || cargoSheet.getLastColumn() < 2) return resultError("CARGO_CATALOG_UNAVAILABLE");
+        const departmentRows = departmentSheet.getDataRange().getValues();
+        const departmentHeaders = (departmentRows[0] || []).map(normalize);
+        const deptIdColumn = departmentHeaders.findIndex(function(v) { return v === "deptid" || v === "departamentoid"; });
+        const deptStateColumn = departmentHeaders.findIndex(function(v) { return v === "estado" || v === "status"; });
+        if (deptIdColumn < 0 || deptStateColumn < 0) return resultError("DEPARTMENT_CATALOG_SCHEMA_INVALID");
+        for (let i = 1; i < departmentRows.length; i++) {
+          const id = String(departmentRows[i][deptIdColumn] || "").trim().toUpperCase();
+          if (id && departmentRecords.has(id)) return resultError("DEPARTMENT_ID_AMBIGUOUS");
+          if (id) departmentRecords.set(id, active(departmentRows[i][deptStateColumn]));
+        }
+        const cargoRows = cargoSheet.getDataRange().getValues();
+        const cargoHeaders = (cargoRows[0] || []).map(normalize);
+        const cargoIdColumn = cargoHeaders.findIndex(function(v) { return v === "cargoid" || v === "idcargo"; });
+        const cargoDeptColumn = cargoHeaders.findIndex(function(v) { return v === "deptid" || v === "departamentoid"; });
+        const cargoStateColumn = cargoHeaders.findIndex(function(v) { return v === "estado" || v === "status"; });
+        if (cargoIdColumn < 0 || cargoDeptColumn < 0 || cargoStateColumn < 0) return resultError("CARGO_CATALOG_SCHEMA_INVALID");
+        for (let i = 1; i < cargoRows.length; i++) {
+          const id = String(cargoRows[i][cargoIdColumn] || "").trim().toUpperCase();
+          if (id && cargoRecords.has(id)) return resultError("CARGO_ID_AMBIGUOUS");
+          if (id) cargoRecords.set(id, { active: active(cargoRows[i][cargoStateColumn]), deptId: String(cargoRows[i][cargoDeptColumn] || "").trim().toUpperCase() });
+        }
+        const seenAffiliationIds = new Set();
+        for (let a = 1; a < affiliationData.length; a++) {
+          const row = affiliationData[a] || [];
+          const affiliationId = String(row[affiliationColumns.adscripcionId] || "").trim();
+          if (affiliationId && seenAffiliationIds.has(affiliationId)) return resultError("AFFILIATION_ID_AMBIGUOUS");
+          if (affiliationId) seenAffiliationIds.add(affiliationId);
+          if (String(row[affiliationColumns.estado] || "").trim().toLowerCase() !== "activa") continue;
+          const userId = String(row[affiliationColumns.userId] || "").trim();
+          const deptId = String(row[affiliationColumns.deptId] || "").trim().toUpperCase();
+          const cargoId = String(row[affiliationColumns.cargoId] || "").trim().toUpperCase();
+          const reasons = [];
+          const userRecord = userRecords.get(userId);
+          const departmentActive = departmentRecords.get(deptId);
+          const cargoRecord = cargoRecords.get(cargoId);
+          if (!affiliationId) reasons.push("AFFILIATION_ID_MISSING");
+          if (userRecord === undefined || !userRecord.active) reasons.push("USER_MISSING_OR_INACTIVE");
+          if (!deptId || departmentActive !== true) reasons.push("DEPARTMENT_MISSING_OR_INACTIVE");
+          if (!cargoId || !cargoRecord || !cargoRecord.active) reasons.push("POSITION_MISSING_OR_INACTIVE");
+          else if (cargoRecord.deptId && cargoRecord.deptId !== deptId) reasons.push("POSITION_DEPARTMENT_MISMATCH");
+          if (reasons.length) {
+            if (autoFix && !affiliationId) return resultError("AFFILIATION_ID_REQUIRED");
+            const issue = { type: "ORPHAN_AFFILIATION", id: affiliationId, description: "Adscripción con referencias institucionales inexistentes o inactivas: " + reasons.join(","), status: autoFix ? "PENDIENTE_CORRECCION" : "PENDIENTE" };
+            issuesFound.push(issue);
+            if (autoFix) fixes.push({ entityType: "ADSCRIPCION", sheet: affiliationSheet, rowNumber: a + 1, row: row.slice(), columns: affiliationColumns, id: affiliationId, reference: { userId: userId, deptId: deptId, cargoId: cargoId }, previousState: String(row[affiliationColumns.estado] || ""), newState: "Inactiva", reason: reasons.join(","), issue: issue });
+          }
         }
       }
     }
 
-    for (let i = 0; i < fixes.length; i++) {
-      const fix = fixes[i];
-      try {
-        fix.sheet.getRange(fix.row, fix.column).setValue(fix.value);
-        fix.issue.status = "CORREGIDO";
-        fixedCount++;
-      } catch (_) {
-        fix.issue.status = "ERROR_CORRECCION";
+    if (autoFix && fixes.length) {
+      const auditHeaders = ["AuditId", "ExecutionId", "Timestamp", "EntityType", "RecordId", "Reference", "PreviousState", "NewState", "Reason", "ActorId", "Result", "ErrorCode"];
+      let auditSheet = ss.getSheetByName("AuditoriaReconciliacionIdentidades");
+      if (!auditSheet) auditSheet = ss.insertSheet("AuditoriaReconciliacionIdentidades");
+      if (auditSheet.getLastRow() === 0) auditSheet.appendRow(auditHeaders);
+      const storedHeaders = auditSheet.getRange(1, 1, 1, auditSheet.getLastColumn()).getValues()[0].map(String);
+      if (JSON.stringify(storedHeaders.slice(0, auditHeaders.length)) !== JSON.stringify(auditHeaders)) return resultError("IDENTITY_RECONCILIATION_AUDIT_SCHEMA_INVALID");
+
+      let fixedCount = 0;
+      let auditFailureCount = 0;
+      const timestamp = new Date().toISOString();
+      for (let i = 0; i < fixes.length; i++) {
+        const fix = fixes[i];
+        const auditRow = [Utilities.getUuid(), executionId, timestamp, fix.entityType, fix.id, JSON.stringify(fix.reference), fix.previousState, fix.newState, fix.reason, actorId, "PENDING", ""];
+        let auditRowNumber;
+        try {
+          auditSheet.appendRow(auditRow);
+          auditRowNumber = auditSheet.getLastRow();
+        } catch (auditWriteError) {
+          fix.issue.status = "ERROR_EVIDENCIA";
+          auditFailureCount++;
+          continue;
+        }
+
+        let mutationError = null;
+        try {
+          if (fix.entityType === "DELEGACION") {
+            revokeSecurityDelegationRecordLocked_(fix.sheet, fix.rowNumber, fix.row, fix.columns, actorId, access.role, "Auto-reconciliación: " + fix.reason);
+          } else {
+            const nextRow = fix.row.slice();
+            nextRow[fix.columns.fechaFin] = now;
+            nextRow[fix.columns.estado] = "Inactiva";
+            nextRow[fix.columns.motivo] = "Auto-reconciliación: " + fix.reason;
+            nextRow[fix.columns.autorizadoPor] = actorId;
+            try {
+              fix.sheet.getRange(fix.rowNumber, 1, 1, nextRow.length).setValues([nextRow]);
+              const verifyRow = fix.sheet.getDataRange().getValues()[fix.rowNumber - 1] || [];
+              if (String(verifyRow[fix.columns.estado] || "").trim().toLowerCase() !== "inactiva" ||
+                  String(verifyRow[fix.columns.autorizadoPor] || "").trim() !== actorId ||
+                  String(verifyRow[fix.columns.motivo] || "").trim() !== "Auto-reconciliación: " + fix.reason) {
+                throw new Error("AFFILIATION_WRITE_VERIFY_FAILED");
+              }
+            } catch (writeError) {
+              try { fix.sheet.getRange(fix.rowNumber, 1, 1, fix.row.length).setValues([fix.row]); }
+              catch (rollbackError) { throw new Error("AFFILIATION_REPAIR_REQUIRED"); }
+              throw writeError;
+            }
+          }
+          fix.issue.status = "CORREGIDO";
+          fixedCount++;
+        } catch (fixError) {
+          mutationError = String(fixError && fixError.message || "RECONCILIATION_WRITE_FAILED").slice(0, 180);
+          fix.issue.status = "ERROR_CORRECCION";
+          auditFailureCount++;
+        }
+        try {
+          auditSheet.getRange(auditRowNumber, 11).setValue(mutationError ? "ERROR" : "APPLIED");
+          auditSheet.getRange(auditRowNumber, 12).setValue(mutationError || "");
+        } catch (auditUpdateError) {
+          fix.issue.status = mutationError ? "ERROR_EVIDENCIA_PENDIENTE" : "CORREGIDO_EVIDENCIA_PENDIENTE";
+          auditFailureCount++;
+        }
       }
+
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+      logStructuredEvent("USER", "auditAndReconcileIdentityInconsistencies", "WARN",
+        "IDENTITY_INCONSISTENCIES_RECONCILED",
+        "Auto-reconciliación finalizada. Detectados: " + issuesFound.length + ", corregidos: " + fixedCount + ", fallos: " + auditFailureCount,
+        { executionId: executionId, issuesCount: issuesFound.length, fixedCount: fixedCount, failures: auditFailureCount, autoFix: true }, access.role);
+      return {
+        status: auditFailureCount ? "partial" : "success",
+        service: "USER",
+        resumen: { totalUsuariosRegistrados: userRecords.size, identidadesActivas: activeUserIds.size, inconsistenciasDetectadas: issuesFound.length,
+          inconsistenciasCorregidas: fixedCount, fallosCorreccion: auditFailureCount, modoAutoCorreccion: true, ejecucionId: executionId, fechaEscaner: timestamp },
+        inconsistencias: issuesFound, inconsistenciasIdentidad: identityMappingIssues, timestamp: timestamp
+      };
     }
 
+    const timestamp = new Date().toISOString();
     logStructuredEvent("USER", "auditAndReconcileIdentityInconsistencies", "WARN",
       "IDENTITY_INCONSISTENCIES_AUDITED",
-      "Escáner de coherencia ejecutado. Detectados: " + issuesFound.length + ", Corregidos: " + fixedCount,
-      { issuesCount: issuesFound.length, fixedCount, autoFix }, access.role);
-
+      "Escáner de coherencia ejecutado. Detectados: " + issuesFound.length + ", Corregidos: 0",
+      { executionId: executionId, issuesCount: issuesFound.length, fixedCount: 0, autoFix: false }, access.role);
     return {
-      status: fixes.some(function(fix) { return fix.issue.status === "ERROR_CORRECCION"; }) ? "partial" : "success",
-      service: "USER",
-      resumen: {
-        totalUsuariosRegistrados: validUserIds.size,
-        inconsistenciasDetectadas: issuesFound.length,
-        inconsistenciasCorregidas: fixedCount,
-        modoAutoCorreccion: autoFix,
-        fechaEscaner: new Date().toISOString()
-      },
-      inconsistencias: issuesFound,
-      inconsistenciasIdentidad: identityMappingIssues,
-      timestamp: new Date().toISOString()
+      status: "success", service: "USER",
+      resumen: { totalUsuariosRegistrados: userRecords.size, identidadesActivas: activeUserIds.size, inconsistenciasDetectadas: issuesFound.length,
+        inconsistenciasCorregidas: 0, modoAutoCorreccion: false, ejecucionId: executionId, fechaEscaner: timestamp },
+      inconsistencias: issuesFound, inconsistenciasIdentidad: identityMappingIssues, timestamp: timestamp
     };
   } catch (error) {
     return { status: "error", code: "IDENTITY_RECONCILIATION_FAILED", message: "No fue posible completar la auditoría de identidades." };
   } finally {
     if (lockAcquired && lock) {
+      try { SpreadsheetApp.flush(); } catch (_) {}
       try { lock.releaseLock(); } catch (_) {}
     }
   }
 }
-
 // [TAREA-F4-P3-02] [Fase 4: Paginación de Auditoría] - Paginación eficiente en servidor para consultas masivas sobre BitacoraEventos y BitacoraTraceability
 function getVerifiedInstitutionWideAuditContext_(payload) {
   const role = getUserVerifiedRole(payload);
