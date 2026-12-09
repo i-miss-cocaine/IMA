@@ -1,0 +1,51 @@
+# Checkpoint C4-003-P85 — IMA-ITER-20261208-005
+
+**Fecha:** 2026-12-08
+**Repositorio:** i-miss-cocaine/IMA
+**Rama autorizada:** NG_beta_0.0.0.1_work
+**Rama base (solo lectura):** NG_beta_0.0.0.1
+**HEAD de entrada:** f41c6530692c518239192a6c5c09be64895447f5
+**Commits funcionales y de corrección:**
+- `e40b558f97f8bdea82c7a52c69d0dd75c1f3f779` — fail-closed, prevalidación y evidencia por registro.
+- `8610370ecb6cd58985ee7b7df80619fbbb539825` — flush bajo lock antes de liberarlo.
+- `bb50dfefb87effbdaec8a7f502f1c0546cfbd085` — limitar escrituras a columnas afectadas, sin reescribir el resto de filas.
+**HEAD antes de checkpoint:** bb50dfefb87effbdaec8a7f502f1c0546cfbd085
+**Estado:** implementación en rama; beta manual pendiente. AUD-NG-231 no se declara cerrada.
+
+## Tarea y resultado
+AUD-NG-231 — Hacer fail-safe y trazable la auto-reconciliación de identidades (P1).
+- Se reforzó la fuente maestra Usuarios: esquema obligatorio, IDs únicos, umbral de integridad del 50% de filas pobladas y al menos una identidad activa; ausencia, encabezado solo, esquema inválido o fuente degradada abortan sin mutaciones.
+- Diagnóstico por defecto y mutación exclusivamente con autoFix booleano estricto true.
+- AutoFix exige actor verificado, ámbito institucional y revalidación de actor/ámbito después del ScriptLock.
+- Prevalidación de referencias de delegaciones y adscripciones contra usuarios activos, departamentos activos y cargos activos/asignados al departamento.
+- Helper de dominio `revokeSecurityDelegationRecordLocked_` compartido por revocación manual y reconciliación; actualiza solo columnas de estado/motivo, incrementa versión de seguridad e invalida caché.
+- Cierre de adscripciones actualiza solo fechaFin, estado, motivo y actor; verifica lectura posterior y compensa los campos modificados. No reescribe columnas no relacionadas.
+- Evidencia por registro en `AuditoriaReconciliacionIdentidades`: PENDING antes de mutación, APPLIED/ERROR después; resultado partial cuando falla una fila o su evidencia.
+
+## Archivos modificados
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-identity-reconciliation-scope.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_009.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_119.md`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0093.txt`
+
+## Verificación
+- PASS (inspección estática): guardas de fuente maestra, esquema, umbral, actor, alcance, lock y finally presentes.
+- PASS (inspección estática): prevalidación de catálogos y referencias antes de entrar al bucle de mutaciones.
+- PASS (inspección estática): revocación de delegación usa helper compartido y versiona/invalida caché.
+- PASS (inspección estática): evidencia por registro se escribe como PENDING antes del cambio; resultado APPLIED/ERROR y partial ante fallo.
+- PASS (inspección estática): revisión de diff de los commits y conteo de declaraciones de función; no se detectaron declaraciones duplicadas del nuevo helper ni de la función objetivo.
+- NOT RUN: pruebas automatizadas/Node CLI y GitHub Actions; NDASC 1.12 §2.3 establece verificación manual ordinaria y no permite ejecutar suites generales por rutina.
+- BLOCKED: beta manual con Sheets/Apps Script y datos sintéticos; especialmente ausencia/vacío de Usuarios, catálogos inactivos, escritura intermedia, concurrencia real, caché activa y registros de auditoría.
+- El contrato fuente se amplió con fixtures para esos casos, pero no se ejecutó. No se declara PASS funcional ni cierre de tarea.
+
+## Investigación comparativa
+- Google Apps Script Lock Service: https://developers.google.com/apps-script/reference/lock/
+- Google Apps Script Class Lock: https://developers.google.com/apps-script/reference/lock/lock.html
+- Google Apps Script Range: https://developers.google.com/apps-script/reference/spreadsheet/range.html
+- ScriptLock serializa secciones críticas; flush antes de releaseLock confirma escrituras pendientes.
+
+## Continuidad
+Continuar con la siguiente tarea P1/P2 independiente elegible. La beta de AUD-NG-231 no bloquea trabajo independiente.
