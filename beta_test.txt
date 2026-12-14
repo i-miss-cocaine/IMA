@@ -79,3 +79,4 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 - **BETA-688-09 — ZIP académico no implementado:** comprobar que generateAcademicArchiveZip no aparece en catálogo TASK ni dispatcher/handler y que no hay acción UI activa. Esperado: ninguna concesión de permiso ni descarga ficticia. Observado: inspección estática PASS; NOT RUN. Estado: BLOCKED.
 
 **Contrato fuente:** \`tests/contracts/security-dispatcher-outbox-integrity.contract.test.js\` (11 casos); no ejecutado conforme NDASC 1.12 §2.3.
+9. [Parte_009.txt](legacy/beta_test/Parte_009.txt) — Reutilización de identidad en entrega documental USER; BETA-153-AUTH-001.
