@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P101 — Cierre TASK-153-GTOP-001
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-GTOP-001  
+**HEAD de entrada:** 3fe106aa9ed601c6abd827313d8a0d463f91a24c  
+**Commit funcional:** 3906a2afd7aa9582936cd0ca8a9d54eed4d92c9a  
+**Commit contrato:** c9786d2b403cca27bed3ce7b1092ac43e26b2970  
+**Commit plan:** 32d116e995439153ad5359cd027954ac20f7727d  
+**Commit beta:** 22e5ddcfd7d84c64482783e2f773bf73a79631c3
+
+## Hallazgo y solución
+
+getGlobalTop recalculaba XP por usuario mediante logRows.filter(...).reduce(...), repitiendo el recorrido del historial. Se introdujo userXPById, agregado durante la pasada que ya filtraba targetGame. El ranking consulta el mapa en tiempo constante.
+
+Complejidad del agregado de XP: de O(U × L) a O(L + U). No se agregaron lecturas ni llamadas externas.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-global-leaderboard-scope.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_128.md
+- legacy/beta_test/Parte_011.txt
+- beta_test.txt
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- índices de Plan Maestro y checkpoints
+
+## Revisión
+
+- STATIC_REVIEW_PASS: equivalencia de filtro de juego, UserID, columna XP, conversión numérica, estudiantes autorizados e InstitutionID.
+- Permisos, roles, scope departamental/institucional, ranking, promedios y subjectTops sin cambios.
+- Contrato actualizado para validar XP de dos usuarios y prohibir logRows.filter en el ranking.
+- RUNTIME_NOT_RUN: no se ejecutaron pruebas dinámicas, Node.js, npm/npx, CLI, Codespaces ni Actions.
+- PENDIENTE_BETA: medición con dataset desplegado, no bloqueante.
+
+## Cierre
+
+TASK-153-GTOP-001: COMPLETADA. La unidad de código queda cerrada en este ciclo sin esperar beta. El frente macro TASK-153 continúa por otras brechas pendientes de criterios 3 y 6.
