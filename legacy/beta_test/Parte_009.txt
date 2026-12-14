@@ -1,0 +1,12 @@
+# Verificaciones beta — Parte 009
+
+### BETA-153-AUTH-001 — Reutilización de identidad en entrega documental USER
+
+**Tarea de implementación:** TASK-153-AUTH-001 — COMPLETADA con STATIC_REVIEW_PASS (NDASC 1.15).  
+**Estado beta:** PENDIENTE_BETA — requiere entorno Apps Script/Sheets/Drive/Mail desplegado.
+
+- Enviar registro, reintento, revocación y despacho con usuario autenticado; verificar que la sesión se autentica al inicio de cada request y no se vuelve a autenticar dentro del mismo request al cruzar ScriptLock.
+- Verificar que permisos de acción, actor/rol y ámbito institucional siguen aplicándose después del lock y antes/después de efectos externos según corresponda.
+- Comprobar rechazo de identidad ausente/no verificada, actor/rol discrepantes, rol no permitido y ámbito institucional distinto.
+- Esperado: menos validaciones/token round-trips dentro de la ejecución; ninguna ampliación de permisos ni entrega cruzada.
+- Evidencia: trazas/telemetría de llamadas y resultados por acción; ejecución real NOT RUN hasta beta disponible.
