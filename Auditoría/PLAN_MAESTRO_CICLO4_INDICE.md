@@ -146,3 +146,5 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 127](PLAN_MAESTRO_CICLO4_PARTE_127.md) | TASK-153-OMNI-001: índice de usuarios únicos en búsqueda global; tarea cerrada por revisión estática |
 
 | [Parte 128](PLAN_MAESTRO_CICLO4_PARTE_128.md) | TASK-153-GTOP-001: agregación XP del ranking global en una sola pasada; tarea cerrada por revisión estática |
+
+| [Parte 129](PLAN_MAESTRO_CICLO4_PARTE_129.md) | TASK-153-ROLE-001: índice lazy de usuarios legacy en consulta de asignaciones internas; tarea cerrada por revisión estática |
