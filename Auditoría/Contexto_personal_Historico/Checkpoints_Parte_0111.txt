@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P103 — Cierre TASK-153-ROLE-002
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-ROLE-002  
+**HEAD de entrada:** ec1a35421d00ac20046b98c1aae648c89bd5ba0f  
+**Commit funcional:** 0603a867e0f0888df20455f9b8bb03697a6cec86  
+**Commit contrato:** 2185d3db47e326e17ddfb031c7fee17dae2defaf  
+**Commit plan:** 0851926ea8bfb8de37eb741b22dd83c9f12f6765  
+**Commit beta:** 98dc79221d74ef409777b72aec318c3a7467f763
+
+## Hallazgo y solución
+
+_getInternalRoleAssignmentsData_ resolvía y leía CatalogoRolesInternos por cada asignación, aunque múltiples filas compartieran ResponsibilityID. Se añadió responsibilityCache local por solicitud, con clave compuesta por ID y modo ACTIVE/HISTORY. Se cachean también resultados null mediante hasOwnProperty.
+
+La resolución se limita a una vez por combinación ID/modo, sin alterar el helper común ni las reglas de vigencia, unicidad, estado o vínculo institucional.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-internal-role-assignments-legacy-read.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_130.md
+- legacy/beta_test/Parte_013.txt
+- beta_test.txt
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- índices de Plan Maestro y checkpoints
+
+## Revisión
+
+- STATIC_REVIEW_PASS: clave compuesta, caché local, memoización de null y argumentos idénticos del helper.
+- No se altera autorización, institución, roles, membresía, ámbito ni filtros de asignación.
+- Se evitan lecturas de catálogo repetidas para asignaciones con la misma responsabilidad/modo.
+- RUNTIME_NOT_RUN: no se ejecutaron pruebas dinámicas, Node.js, npm/npx, CLI, Codespaces ni Actions.
+- PENDIENTE_BETA: medir lecturas y comparar resultados en despliegue, no bloqueante.
+
+## Cierre
+
+TASK-153-ROLE-002: COMPLETADA. La unidad de código queda cerrada en este ciclo sin esperar beta. El frente macro TASK-153 continúa por otras brechas pendientes de criterios 3 y 6.
