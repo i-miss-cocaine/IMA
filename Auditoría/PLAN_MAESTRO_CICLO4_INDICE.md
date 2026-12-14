@@ -1,6 +1,6 @@
 # Plan Maestro IMA — índice operativo Ciclo 4
 
-**Fuente normativa única:** Normas_Desarollo.md 1.12  
+**Fuente normativa única:** Normas_Desarollo.md 1.13  
 **Plan Maestro principal:** PLAN_MAESTRO_IMPLEMENTACION.md  
 **Rama:** NG_beta_0.0.0.1_work
 
@@ -140,3 +140,5 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 122](PLAN_MAESTRO_CICLO4_PARTE_122.md) | C4-003 / TASK-688: integridad de dispatchers y outbox de seguridad |
 | [Parte 123](PLAN_MAESTRO_CICLO4_PARTE_123.md) | C4-003 / TASK-683–684: reconciliación de PLAN-IMA-004 y checkpoints históricos C1.286–C1.287 |
 | [Parte 124](PLAN_MAESTRO_CICLO4_PARTE_124.md) | C4-005: reconciliación de estándares, plantilla de 16 diapositivas y motor de evaluación |
+
+| [Parte 125](PLAN_MAESTRO_CICLO4_PARTE_125.md) | RESTART-001: reinicio del método, revisión estática local, límites Codespaces/CLI/Node/Actions y cola macro |
