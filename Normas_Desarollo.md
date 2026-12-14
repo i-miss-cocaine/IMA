@@ -1,13 +1,13 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.12  
-**Vigencia:** 2026-12-05  
+**Versión:** 1.13  
+**Vigencia:** 2026-12-14  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
 **Rama base:** `NG_beta_0.0.0.1` (solo lectura)
 
 ## 1. Autoridad normativa
-Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.11.
+Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.13.
 
 ## 2. Ciclo obligatorio de implementación por tarea
 El orden es obligatorio y no puede invertirse ni omitirse:
@@ -17,8 +17,8 @@ El orden es obligatorio y no puede invertirse ni omitirse:
 4. **Auditoría integrada única:** comparar requisitos + investigación + código actual en una sola revisión focalizada. Identificar brechas comprobadas, riesgos, duplicidades, dependencias y criterios de aceptación. No abrir auditorías sucesivas del mismo alcance.
 5. **Registrar hallazgos y plan en el Plan Maestro:** convertir cada hallazgo accionable en una acción concreta dentro de la tarea oficial correspondiente; registrar evidencia y mapear requisito → hallazgo → cambio → prueba. No dejar tareas ejecutables únicamente en documentos de auditoría ni crear un backlog paralelo.
 6. **Implementar inmediatamente:** iniciar los cambios al terminar el plan. No esperar confirmaciones para decisiones técnicas ordinarias dentro del alcance autorizado. Completar todos los requisitos de la tarea y no detenerse después de documentar el diagnóstico.
-7. **Verificar y corregir:** ejecutar pruebas locales pertinentes, contratos, sintaxis, concurrencia, seguridad, regresión y revisión de diff. Corregir fallos y repetir las pruebas afectadas.
-8. **Cerrar solo con evidencia:** marcar la tarea como completada únicamente cuando todos los criterios técnicos aplicables estén satisfechos y las pruebas locales ejecutables pertinentes hayan pasado. Los escenarios que por naturaleza requieran despliegue real se mantienen como Pendiente beta y no se presentan como PASS.
+7. **Revisión local estática y corrección:** inspeccionar sintaxis, diff, preservación de código ajeno, flujo lógico, condiciones límite, permisos, efectos secundarios y posibles condiciones de carrera sin ejecutar suites, CLI, Node.js ni CI. Corregir los defectos demostrables y repetir únicamente la inspección del área afectada.
+8. **Cierre por evidencia proporcional:** cerrar la implementación cuando los criterios de código estén satisfechos mediante revisión estática documentada. Clasificar el resultado como STATIC_REVIEW_PASS; no confundirlo con prueba de ejecución ni con aceptación beta. Los escenarios que requieran navegador, Apps Script, Sheets, Drive u otro entorno real se registran separadamente como PENDIENTE_BETA o BLOCKED, sin detener tareas independientes.
 9. **Checkpoint, commit y continuidad:** registrar evidencia, estado, commit y checkpoint; verificar el HEAD; comenzar automáticamente la siguiente tarea elegible en la misma iteración, sin esperar una nueva instrucción del usuario.
 
 ### 2.1 Investigación comparativa obligatoria por tarea
@@ -36,19 +36,80 @@ El orden es obligatorio y no puede invertirse ni omitirse:
 - Un fallo de prueba no autoriza otra auditoría general; se corrige la causa y se repiten las pruebas afectadas.
 - La falta de acceso a un entorno se registra como BLOCKED/NOT RUN y no detiene trabajo independiente ejecutable.
 - La prioridad es terminar tareas mediante cambios y pruebas; la documentación es soporte de la implementación, nunca su sustituto.
-### 2.3 Política obligatoria de verificación manual y prioridad de implementación
+### 2.3 Política obligatoria de revisión local estática del código
 
-Esta política es obligatoria y prevalece sobre cualquier instrucción histórica incompatible de este documento, incluidos ejemplos o registros anteriores que describan suites automatizadas como paso rutinario.
+Esta sección sustituye cualquier regla anterior que convierta la ejecución de Node.js, CLI, suites automatizadas o GitHub Actions en paso ordinario de cada tarea.
 
-- **Método ordinario:** la verificación funcional será manual, focalizada y basada en escenarios reales del flujo modificado. No ejecutar suites completas de Node.js, CLI, CI/GitHub Actions ni baterías E2E por rutina.
-- **Alcance mínimo:** antes de implementar, definir los escenarios manuales directamente relacionados con los criterios de aceptación y riesgos del cambio. Después de implementar, recorrer esos escenarios en la interfaz o entorno disponible, incluidos al menos el caso positivo principal, validaciones/errores relevantes y permisos/aislamiento cuando el cambio los afecte.
-- **Evidencia:** registrar por escenario el entorno, versión/commit, precondiciones, pasos realizados, resultado esperado, resultado observado y evidencia concreta. Clasificar cada resultado como PASS, FAIL, BLOCKED o NOT RUN. Nunca declarar PASS por inspección de código ni inventar una ejecución.
-- **Pruebas automatizadas existentes:** conservar los archivos fuente de pruebas como evidencia y recurso de diagnóstico, salvo que se demuestre que un archivo es obsoleto o un artefacto generado. No ejecutarlos ni mantener workflows de ejecución automática como rutina. Una prueba automatizada puntual solo se permite si es el medio más corto para aclarar un defecto concreto que no pueda verificarse manualmente; debe limitarse al caso afectado y no convertirse en una suite recurrente.
-- **Bloqueos de entorno:** si la interfaz, credenciales, despliegue o servicio real no están disponibles, registrar BLOCKED/NOT RUN y continuar con implementación independiente. No sustituir una prueba real por una afirmación de éxito; separar claramente la inspección estática de la verificación funcional.
-- **Prioridad de trabajo:** tras entender los requisitos y hacer una auditoría integrada única, implementar inmediatamente. No invertir iteraciones en auditorías repetidas, reorganización documental o suites generales cuando exista una tarea funcional elegible. Los cambios documentales se limitan a lo necesario para especificar, trazar y cerrar la implementación.
-- **Cierre:** una tarea solo se cierra si sus criterios funcionales están implementados y los escenarios manuales ejecutables pertinentes pasan. Los escenarios que dependan de despliegue real quedan Pendiente beta, sin bloquear tareas independientes.
-- **Continuidad:** cada tarea cerrada recibe commit y checkpoint con evidencia manual; a continuación se inicia la siguiente tarea funcional elegible sin esperar otra instrucción.
+**Método obligatorio y predeterminado:** toda implementación se revisa localmente mediante lectura e inspección del código y del diff. No se ejecutan comandos de prueba, suites, scripts, compiladores, linters, CLI, Node.js, npm/npx, ni workflows de GitHub Actions como rutina. La revisión estática no se describe como prueba de runtime.
 
+La revisión mínima de cada cambio debe documentar estos controles:
+
+1. **Sintaxis visible:** revisar delimitadores, llaves, paréntesis, corchetes, comillas, plantillas, comas, terminadores, bloques, declaraciones, imports/exports, nombres y referencias; comprobar que el cambio no deje fragmentos incompletos ni estructuras mal cerradas. Si la sintaxis no puede confirmarse por inspección, marcar STATIC_REVIEW_BLOCKED; no afirmar que un parser se ejecutó.
+2. **Integridad del diff:** comparar HEAD de entrada con el cambio; leer cada línea añadida, modificada y eliminada. Confirmar que no se eliminó, reemplazó, renombró ni alteró código ajeno al objetivo. Toda eliminación debe estar justificada por requisito y rastreada a un consumidor; de lo contrario, restaurarla.
+3. **Preservación de contratos y consumidores:** revisar funciones llamadoras/llamadas, rutas, eventos, selectores, claves de datos, esquemas, nombres públicos, exports, permisos, formatos de respuesta y compatibilidad histórica. No cambiar interfaces compartidas por conveniencia.
+4. **Lógica y condiciones:** recorrer mentalmente los caminos positivo, negativo, alternos, vacíos/nulos, límites, duplicados, errores, reintentos, expiración, cancelación y retornos anticipados. Revisar precondiciones, postcondiciones, orden de operaciones y consistencia de estados.
+5. **Concurrencia y carreras:** buscar operaciones read-modify-write, escrituras concurrentes, doble envío, doble clic, callbacks tardíos, temporizadores, eventos fuera de orden, promesas pendientes, reintentos simultáneos, estado obsoleto, expiración/revocación durante efectos externos, idempotencia y liberación de locks. Verificar que el lock cubra solo la sección crítica necesaria, que se libere en todos los caminos y que las llamadas externas no queden dentro del lock salvo requisito explícito ya demostrado.
+6. **Seguridad e integridad:** revisar identidad, autorización, aislamiento institucional/departamental, validación de entradas, exposición de PII/secretos/URLs, ownership, límites de escritura y efectos externos. Una optimización no puede quitar una protección necesaria.
+7. **Regresión focalizada:** inspeccionar únicamente consumidores y módulos con relación demostrable al cambio; no abrir una auditoría general ni recorrer suites completas por rutina.
+8. **Registro:** anotar archivos y símbolos revisados, líneas eliminadas/modificadas, riesgos analizados, correcciones, dudas no resueltas y estado de cada control.
+
+Estados permitidos de revisión:
+- STATIC_REVIEW_PASS: inspección local completada; no significa que el código se haya ejecutado.
+- STATIC_REVIEW_FAIL: defecto encontrado y pendiente de corregir.
+- STATIC_REVIEW_BLOCKED: falta contexto o fuente para concluir una revisión estática.
+- RUNTIME_NOT_RUN: no se ejecutó código; estado ordinario.
+- PENDIENTE_BETA: requiere navegador, dispositivo, Apps Script, Sheets, Drive, servicio externo o entorno desplegado.
+- BLOCKED: existe un impedimento concreto que impide incluso la revisión o implementación local.
+
+No utilizar PASS sin calificador para una inspección estática. No inventar resultados de ejecución.
+
+### 2.4 Política estricta antiabuso de Codespaces, CLI, Node.js y GitHub Actions
+
+El objetivo es evitar consumo de tiempo, cuota y recursos por ciclos de pruebas repetitivos. La política predeterminada es **cero ejecuciones** de Codespaces, CLI, Node.js y GitHub Actions por tarea.
+
+- **Codespaces:** no crear, iniciar, reanudar, reconstruir ni reinstalar un Codespace para una revisión de código que pueda realizarse leyendo el repositorio y su diff. No usarlo como terminal de pruebas rutinarias. Solo puede solicitarse para una validación visual/manual que requiera de verdad un navegador o entorno desplegado no disponible por otro medio. Como máximo una sesión de Codespaces por unidad funcional; no repetir intentos ni reconstrucciones. Si falla, registrar el error exacto y continuar con tareas locales independientes.
+- **GitHub Actions:** prohibido ejecutar manualmente, despachar, reintentar o volver a ejecutar workflows para validar cada commit o tarea. No crear workflows de prueba nuevos ni convertir suites en checks obligatorios de rutina. Las ejecuciones automáticas preexistentes que GitHub dispare por configuración se registran, pero no se provocan ni se reintentan. No modificar ni borrar workflows existentes sin una tarea específica y una justificación de impacto.
+- **Node.js, npm/npx y CLI:** no ejecutar node, npm, npx, comandos de test, linters, compiladores ni scripts para verificar tareas ordinarias. No instalar dependencias para conseguir una prueba que no sea necesaria para la revisión estática.
+- **Excepción extraordinaria:** solo ante un defecto crítico, ambiguo y no resoluble mediante inspección estática, cuando la ejecución sea el único medio razonable para discriminar entre dos comportamientos relevantes. Antes de ejecutarla debe registrarse el defecto concreto, hipótesis, comando mínimo, archivos/alcance, costo esperado y por qué no basta la revisión local; requiere autorización explícita del usuario. Una autorización cubre únicamente esa ejecución focalizada, no una suite completa ni futuros commits.
+- **Prohibición de repetición:** un fallo de entorno no autoriza ciclos de reintentos. Se realiza un intento, se captura el error, se clasifica y se continúa sin entorno. Solo un cambio material de las condiciones y nueva autorización permiten reconsiderarlo.
+- **Conservación:** mantener los archivos de pruebas y workflows existentes como material de referencia; no borrarlos, reescribirlos ni ampliarlos por el mero hecho de no ejecutarlos.
+- **No bloquear la cola:** la falta de Codespaces, Actions o runtime nunca detiene la implementación local que pueda avanzar con seguridad. Las validaciones dependientes del entorno quedan en beta, con sus límites claramente registrados.
+
+### 2.5 Registro de reestructura y seguimiento en hoja de cálculo
+
+La hoja de cálculo de seguimiento del proyecto será el reflejo tabular del Plan Maestro, nunca una fuente paralela que contradiga sus requisitos. Después de cada unidad funcional o cambio de estructura se actualizará el registro tabular con, como mínimo:
+
+- ID canónico y aliases preservados.
+- Nombre breve de tarea, módulo/departamento y prioridad.
+- Estado anterior y estado nuevo, sin cambiar estados históricos por inferencia.
+- Dependencias, bloqueos y siguiente tarea elegible.
+- Alcance incluido y exclusiones.
+- Archivos/componentes afectados.
+- Criterios de aceptación y controles de revisión estática.
+- Estado de revisión (STATIC_REVIEW_PASS/FAIL/BLOCKED) y runtime (RUNTIME_NOT_RUN/PENDIENTE_BETA/BLOCKED).
+- Riesgos de regresión/concurrencia y medidas.
+- HEAD/commit de entrada y salida, checkpoint y fecha.
+- Referencia al Plan Maestro y evidencia asociada.
+
+Una fila representa una tarea canónica; los aliases se guardan en la misma fila o en una relación explícita, sin borrar procedencia. Las tareas relacionadas pero independientes conservan filas distintas. No marcar completado por tener un commit ni por una revisión estática si quedan criterios de código pendientes.
+
+**Integridad del registro:** identificar el archivo y pestaña oficiales antes de editar una hoja existente. No alterar libros académicos, listas de estudiantes ni plantillas SACE como si fueran el backlog de desarrollo. Si la hoja oficial no está identificada o no puede editarse con las herramientas disponibles, crear un CSV compatible con hojas de cálculo como registro auxiliar versionado, declarar esa limitación y solicitar la ubicación exacta para sincronizar la hoja oficial. No afirmar que un XLSX o Google Sheet fue actualizado si no se modificó y verificó.
+
+### 2.6 Reinicio ordenado de implementaciones
+
+"Reiniciar" significa reiniciar el método y la secuencia de ejecución, no borrar ni reinicializar el repositorio. Quedan prohibidos el reset de rama, force-push, rebase destructivo, eliminación masiva de archivos, recreación de IDs o reapertura/cierre masivo de tareas sin auditoría y autorización.
+
+El reinicio se realiza así:
+1. Fijar la rama autorizada y registrar HEAD de entrada; confirmar que la rama base sigue siendo solo lectura.
+2. Preservar historial, commits, checkpoints, IDs, aliases, requisitos y evidencia anterior.
+3. Revalidar los estados macro activos y sus dependencias, sin heredar cierres históricos automáticamente.
+4. Conciliar el Plan Maestro y el registro tabular; marcar explícitamente discrepancias y conteos no confirmados.
+5. Ordenar la cola por seguridad/integridad P0, dependencias bloqueantes, funcionalidad P1 y mejoras P2; respetar dependencias reales, no solo el número de ID.
+6. Implementar una unidad acotada de extremo a extremo; no iniciar otra auditoría general ni abrir tareas duplicadas.
+7. Aplicar la revisión estática de §2.3; actualizar Plan Maestro, hoja/CSV y checkpoint en el mismo ciclo.
+8. Crear un commit coherente en la rama de trabajo; verificar el nuevo HEAD y comenzar la siguiente tarea elegible.
+
+La primera iteración de reinicio se dedica a normalizar el gobierno y la cola; después se retoma la tarea P0 de seguridad/entrega documental y se continúa con la deduplicación/normalización que habilita un conteo fiable. Las tareas independientes pueden avanzar en paralelo lógico, pero no se deben mezclar cambios de archivos o criterios sin trazabilidad.
 ## 3. Preservación de requisitos
 La auditoría, el plan, la optimización o la migración documental nunca pueden eliminar, omitir, simplificar ni debilitar requisitos técnicos, funcionales, seguridad, privacidad, integridad, compatibilidad, accesibilidad o aceptación. Si un requisito no está claro, se registra como pendiente; no se reemplaza por una suposición.
 
