@@ -143,3 +143,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 
 | [Parte 125](PLAN_MAESTRO_CICLO4_PARTE_125.md) | RESTART-001: reinicio del método, revisión estática local, límites Codespaces/CLI/Node/Actions y cola macro |
 | [Parte 126](PLAN_MAESTRO_CICLO4_PARTE_126.md) | C4-002 / TASK-153: autenticación única por ejecución y reutilización de identidad en USER document delivery |
+| [Parte 127](PLAN_MAESTRO_CICLO4_PARTE_127.md) | TASK-153-OMNI-001: índice de usuarios únicos en búsqueda global; tarea cerrada por revisión estática |
