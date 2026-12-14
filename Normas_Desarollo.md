@@ -1,13 +1,13 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.14  
+**Versión:** 1.15  
 **Vigencia:** 2026-12-14  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
 **Rama base:** `NG_beta_0.0.0.1` (solo lectura)
 
 ## 1. Autoridad normativa
-Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.13.
+Este archivo es la única fuente normativa operativa y de gobierno del proyecto. Las reglas de proceso que antes estaban repetidas en metodología, instrucciones, auditorías y anexos quedan subordinadas a este documento; no se mantienen reglamentos paralelos. Los anexos históricos de Auditoría/legacy son evidencia de procedencia, no documentos normativos operativos independientes. Si existe contradicción, prevalece esta versión 1.15.
 
 ## 2. Ciclo obligatorio de implementación por tarea
 El orden es obligatorio y no puede invertirse ni omitirse:
@@ -18,8 +18,8 @@ El orden es obligatorio y no puede invertirse ni omitirse:
 5. **Registrar hallazgos y plan en el Plan Maestro:** convertir cada hallazgo accionable en una acción concreta dentro de la tarea oficial correspondiente; registrar evidencia y mapear requisito → hallazgo → cambio → prueba. No dejar tareas ejecutables únicamente en documentos de auditoría ni crear un backlog paralelo.
 6. **Implementar inmediatamente:** iniciar los cambios al terminar el plan. No esperar confirmaciones para decisiones técnicas ordinarias dentro del alcance autorizado. Completar todos los requisitos de la tarea y no detenerse después de documentar el diagnóstico.
 7. **Revisión local estática y corrección:** inspeccionar sintaxis, diff, preservación de código ajeno, flujo lógico, condiciones límite, permisos, efectos secundarios y posibles condiciones de carrera sin ejecutar suites, CLI, Node.js ni CI. Corregir los defectos demostrables y repetir únicamente la inspección del área afectada.
-8. **Cierre por evidencia proporcional:** cerrar la implementación cuando los criterios de código estén satisfechos mediante revisión estática documentada. Clasificar el resultado como STATIC_REVIEW_PASS; no confundirlo con prueba de ejecución ni con aceptación beta. Los escenarios que requieran navegador, Apps Script, Sheets, Drive u otro entorno real se registran separadamente como PENDIENTE_BETA o BLOCKED, sin detener tareas independientes.
-9. **Checkpoint, commit y continuidad:** registrar evidencia, estado, commit y checkpoint; verificar el HEAD; comenzar automáticamente la siguiente tarea elegible en la misma iteración, sin esperar una nueva instrucción del usuario.
+8. **Cierre obligatorio sin espera beta:** cuando la implementación y todas las verificaciones locales pertinentes estén PASS, cerrar la tarea de código en ese ciclo. La ejecución, despliegue y verificación visual se separan en un registro beta independiente; nunca mantienen abierta ni bloquean la tarea de implementación. Si la revisión estática encuentra defectos, corregirlos antes del cierre.
+9. **Checkpoint y continuidad inmediata:** registrar cierre, commit y checkpoint; verificar HEAD y comenzar la siguiente tarea elegible sin esperar nueva instrucción.
 
 ### 2.1 Investigación comparativa obligatoria por tarea
 - La ficha de investigación forma parte de la tarea del Plan Maestro, no de un expediente aislado. Registrar fecha de consulta, producto/versión/mercado, URL, función comparada, comportamiento observado, detalle técnico documentado, límites/licencias, fortalezas, problemas reportados, respuesta del proveedor, sugerencias recurrentes y decisión aplicable a IMA.
@@ -91,7 +91,7 @@ La hoja de cálculo de seguimiento del proyecto será el reflejo tabular del Pla
 - HEAD/commit de entrada y salida, checkpoint y fecha.
 - Referencia al Plan Maestro y evidencia asociada.
 
-Una fila representa una tarea canónica; los aliases se guardan en la misma fila o en una relación explícita, sin borrar procedencia. Las tareas relacionadas pero independientes conservan filas distintas. No marcar completado por tener un commit ni por una revisión estática si quedan criterios de código pendientes.
+Una fila representa una tarea canónica; los aliases se guardan en la misma fila o en una relación explícita, sin borrar procedencia. Las tareas relacionadas pero independientes conservan filas distintas. Cerrar cada tarea de código al cumplir sus criterios locales con STATIC_REVIEW_PASS. No esperar runtime, despliegue ni verificación visual: se registran en beta y la siguiente tarea comienza de inmediato. El frente macro/épica permanece en curso solo mientras tenga otras tareas de código pendientes.
 
 **Integridad del registro:** identificar el archivo y pestaña oficiales antes de editar una hoja existente. No alterar libros académicos, listas de estudiantes ni plantillas SACE como si fueran el backlog de desarrollo. Si la hoja oficial no está identificada o no puede editarse con las herramientas disponibles, crear un CSV compatible con hojas de cálculo como registro auxiliar versionado, declarar esa limitación y solicitar la ubicación exacta para sincronizar la hoja oficial. No afirmar que un XLSX o Google Sheet fue actualizado si no se modificó y verificó.
 
@@ -113,16 +113,14 @@ La primera iteración de reinicio se dedica a normalizar el gobierno y la cola; 
 ## 3. Preservación de requisitos
 La auditoría, el plan, la optimización o la migración documental nunca pueden eliminar, omitir, simplificar ni debilitar requisitos técnicos, funcionales, seguridad, privacidad, integridad, compatibilidad, accesibilidad o aceptación. Si un requisito no está claro, se registra como pendiente; no se reemplaza por una suposición.
 
-## 4. Prioridad de latencia, sesión y economía de llamadas
-**Prioridad arquitectónica principal: rapidez de respuesta.** IMA debe minimizar el tiempo entre la solicitud del usuario y la respuesta del servidor, reduciendo llamadas, viajes de red, lecturas/escrituras repetidas, validaciones duplicadas y procesamiento bloqueante.
+## 4. Latencia primero y llamadas mínimas
+**Prioridad principal: responder al usuario lo más rápido posible.** Minimizar viajes de red, consultas, escrituras, aperturas de recursos, validaciones duplicadas y trabajo bloqueante.
 
-- **Autenticación una vez por ejecución:** validar identidad y sesión en el límite de entrada (doPost). Durante esa misma ejecución, todos los handlers, helpers y fases del flujo reutilizan el contexto autenticado (__identityVerified, actor, rol, institución y claims). No borrar ese contexto ni volver a ejecutar la verificación del token/session para la misma solicitud, incluso al entrar o salir de un ScriptLock.
-- Una nueva solicitud HTTP constituye una nueva ejecución y sigue el mecanismo normal de autenticación de entrada. No convertir la autenticación inicial en una validación repetida por cada subfunción o consulta.
-- **Autorización proporcional:** comprobar que la acción solicitada está permitida y mantener el aislamiento institucional/departamental y la propiedad del recurso. Cuando un efecto externo requiera una comprobación posterior, reevaluar el permiso/contexto necesario usando la identidad ya autenticada; no volver a autenticar la sesión.
-- **Menos llamadas:** reutilizar Spreadsheet/servicios, actores, ámbitos, resultados y snapshots válidos; agrupar lecturas/escrituras compatibles; evitar abrir el mismo recurso varias veces y eliminar llamadas interservicio o consultas duplicadas.
-- **Respuesta rápida:** devolver primero una confirmación precisa de recepción/aceptación cuando el trabajo secundario pueda continuar de forma segura en segundo plano. No presentar aceptación como entrega/recepción final; conservar estados, correlación, idempotencia y recuperación.
-- Preferir caché con invalidación clara, operaciones por lotes y paralelismo de tareas independientes cuando no cambien el orden requerido ni creen carreras. Evitar esperas, locks prolongados y llamadas externas dentro de secciones críticas.
-- No añadir rondas, protocolos, capas o validaciones avanzadas sin una amenaza concreta o requisito verificable. La optimización no puede eliminar autorización de acciones distintas, aislamiento multiinstitucional, consentimiento, privacidad ni integridad.
+- Autenticar sesión/identidad una vez al entrar por doPost. Reutilizar durante esa ejecución __identityVerified, actor, rol, institución y claims; nunca borrar el contexto ni revalidar el token desde helpers o al cruzar ScriptLock.
+- Cada nueva solicitud HTTP se autentica en su propia entrada. En la misma ejecución solo se reevalúan permisos/propiedad/ámbito necesarios, usando la identidad ya autenticada.
+- Reutilizar servicios, datos y snapshots válidos; agrupar operaciones; usar caché con invalidación clara; paralelizar solo tareas independientes y evitar locks prolongados o llamadas externas dentro de ellos.
+- Responder pronto con aceptación inequívoca si el trabajo secundario puede continuar de forma segura. No confundir aceptación con entrega final; preservar estado, correlación, idempotencia y recuperación.
+- Optimizar no elimina autorización, aislamiento institucional, consentimiento, privacidad ni integridad. No añadir rondas o capas sin amenaza o requisito verificable.
 
 ## 5. Límite documental obligatorio
 Ningún archivo de documentación, tareas, auditoría o checkpoint puede superar **20,000 caracteres Unicode**, incluidos los archivos de `legacy`. **Excepción única:** este archivo Normas_Desarollo.md es el documento normativo unificado y puede superar 20,000 caracteres hasta un máximo de 120,000; ningún otro reglamento paralelo puede crearse. El conteo es por puntos de código Unicode, no por bytes. El objetivo de rollover es 16,000 caracteres.
