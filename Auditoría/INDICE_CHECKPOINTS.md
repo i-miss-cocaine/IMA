@@ -37,3 +37,5 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P10
 | C4-003-P98 | IMA-RESTART-20261214-001 | NDASC 1.14 y primera unidad TASK-153: reutilizar identidad autenticada dentro del mismo request | Implementación estática registrada; runtime no ejecutado; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0106.txt |
 | C4-003-P99 | IMA-RESTART-20261214-001 | Cierre atómico TASK-153-AUTH-001; ejecución/despliegue/visual pasan a beta independiente | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0107.txt |
 | C4-003-P100 | IMA-RESTART-20261214-001 | TASK-153-OMNI-001: índice de usuarios únicos en búsqueda omnibox | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0108.txt |
+
+| C4-003-P101 | IMA-RESTART-20261214-001 | TASK-153-GTOP-001: agregación XP del ranking global en una sola pasada | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0109.txt |
