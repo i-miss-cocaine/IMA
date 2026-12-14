@@ -84,3 +84,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 
 11. [Parte_011.txt](legacy/beta_test/Parte_011.txt) — Medición de rendimiento y equivalencia del ranking global; BETA-153-GTOP-001.
 12. [Parte_012.txt](legacy/beta_test/Parte_012.txt) — Verificación de lectura única de Usuarios en asignaciones legacy; BETA-153-ROLE-001.
+
+13. [Parte_013.txt](legacy/beta_test/Parte_013.txt) — Medición de caché de responsabilidades internas; BETA-153-ROLE-002.
