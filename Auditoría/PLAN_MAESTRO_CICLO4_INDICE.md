@@ -1,6 +1,6 @@
 # Plan Maestro IMA — índice operativo Ciclo 4
 
-**Fuente normativa única:** Normas_Desarollo.md 1.14  
+**Fuente normativa única:** Normas_Desarollo.md 1.15  
 **Plan Maestro principal:** PLAN_MAESTRO_IMPLEMENTACION.md  
 **Rama:** NG_beta_0.0.0.1_work
 
