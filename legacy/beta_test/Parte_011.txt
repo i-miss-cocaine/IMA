@@ -1,0 +1,12 @@
+# Verificaciones beta — Parte 011
+
+### BETA-153-GTOP-001 — Ranking global y agregación XP en una pasada
+
+**Tarea de implementación:** TASK-153-GTOP-001 — COMPLETADA con STATIC_REVIEW_PASS (NDASC 1.15).  
+**Estado beta:** PENDIENTE_BETA; no bloquea el cierre de implementación.
+
+- Preparar dataset institucional representativo con múltiples estudiantes, asignaturas y registros de Logros.
+- Comparar XP por estudiante antes/después para varios juegos, valores numéricos, celdas vacías y registros sin XP.
+- Confirmar que solo se agregan filas del targetGame y que el ranking departamental/institucional mantiene el mismo conjunto autorizado.
+- Medir crecimiento del tiempo de procesamiento con L registros y U usuarios; verificar que el agregado es una pasada O(L) más lookups O(U), sin lecturas adicionales de Sheets.
+- Evidencia: dataset anonimizado, resultados comparativos, tiempo y conteo de lecturas. Ejecutar únicamente en beta desplegada.
