@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P98 (NDASC 1.14, prioridad de latencia y primera optimización de autenticación única por ejecución en C4-002/TASK-153). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P99 (NDASC 1.15; TASK-153-AUTH-001 cerrada por STATIC_REVIEW_PASS; BETA-153-AUTH-001 separada y sin bloqueo). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -35,3 +35,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P98
 | C4-003-P96 | IMA-ITER-20261209-001 | C4-005: migración de las 14 presentaciones de Programación a 16 diapositivas y motor común | Implementación en fuente / verificación manual beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0104.txt |
 | C4-003-P97 | IMA-RESTART-20261214-001 | Reinicio metodológico: NDASC 1.13, revisión estática local, control de recursos y nueva cola macro | Reestructura registrada / tareas funcionales preservadas | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0105.txt |
 | C4-003-P98 | IMA-RESTART-20261214-001 | NDASC 1.14 y primera unidad TASK-153: reutilizar identidad autenticada dentro del mismo request | Implementación estática registrada; runtime no ejecutado; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0106.txt |
+| C4-003-P99 | IMA-RESTART-20261214-001 | Cierre atómico TASK-153-AUTH-001; ejecución/despliegue/visual pasan a beta independiente | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0107.txt |
