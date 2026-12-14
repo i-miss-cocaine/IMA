@@ -86,3 +86,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 12. [Parte_012.txt](legacy/beta_test/Parte_012.txt) — Verificación de lectura única de Usuarios en asignaciones legacy; BETA-153-ROLE-001.
 
 13. [Parte_013.txt](legacy/beta_test/Parte_013.txt) — Medición de caché de responsabilidades internas; BETA-153-ROLE-002.
+
+14. [Parte_014.txt](legacy/beta_test/Parte_014.txt) — Verificación de lectura única de MatrizPermisosRoles; BETA-153-RBAC-001.
