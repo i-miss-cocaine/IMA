@@ -81,3 +81,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 **Contrato fuente:** \`tests/contracts/security-dispatcher-outbox-integrity.contract.test.js\` (11 casos); no ejecutado conforme NDASC 1.12 §2.3.
 9. [Parte_009.txt](legacy/beta_test/Parte_009.txt) — Reutilización de identidad en entrega documental USER; BETA-153-AUTH-001.
 10. [Parte_010.txt](legacy/beta_test/Parte_010.txt) — Medición de rendimiento de búsqueda global omnibox; BETA-153-OMNI-001.
+
+11. [Parte_011.txt](legacy/beta_test/Parte_011.txt) — Medición de rendimiento y equivalencia del ranking global; BETA-153-GTOP-001.
