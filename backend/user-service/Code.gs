@@ -7224,10 +7224,11 @@ function getGlobalTop(payload) {
       return activeStudentIds[String(row[1] || "").trim()] === true && String(row[9] || "").trim() === institutionId;
     });
 
-    var stats = {}, subjectTops = {};
+    var stats = {}, subjectTops = {}, userXPById = Object.create(null);
     logRows.forEach(function(row) {
       if (normalizeString(row[3]) !== targetGame) return;
       var userId = String(row[1] || "").trim();
+      userXPById[userId] = (userXPById[userId] || 0) + (parseFloat(row[8]) || 0);
       var subject = normalizeSubjectInBackend(row[4]);
       var score = parseFloat(row[5] || 0);
       var grade = String(row[7] || "");
@@ -7250,9 +7251,7 @@ function getGlobalTop(payload) {
           subjectTops[grade][subject].push({ nombre: profile.nombre, promedio: average });
         }
       }
-      var userXP = logRows.filter(function(row) {
-        return String(row[1] || "").trim() === userId && normalizeString(row[3]) === targetGame;
-      }).reduce(function(sum, row) { return sum + (parseFloat(row[8]) || 0); }, 0);
+      var userXP = userXPById[userId] || 0;
       return {
         nombre: profile.nombre, grado: profile.grado,
         promedio: Math.round(subjectCount > 0 ? totalSubjectSum / subjectCount : 0), xp: userXP
