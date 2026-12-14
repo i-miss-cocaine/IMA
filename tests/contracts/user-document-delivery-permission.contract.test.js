@@ -125,3 +125,11 @@ test("dispatchDocumentDelivery marca expiración observada al confirmar el efect
  assert.equal(events,1);
  assert.equal(ctx.getStats().releases,1);
 });
+
+test("la revalidación post-lock reutiliza la identidad autenticada y solo reevalúa permiso/scope",()=>{
+ const helper=extract("revalidateDocumentDeliverySenderAfterLock_");
+ assert.match(helper,/request\.__identityVerified !== true/);
+ assert.match(helper,/validateRolePermission\(action, request\)/);
+ assert.match(helper,/_getUserContextScope_\(request\)/);
+ assert.doesNotMatch(helper,/revalidateSignatureActionAfterLock_/);
+});
