@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P104 — Cierre TASK-153-RBAC-001
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-001  
+**HEAD de entrada:** 8d8cb5826f9711c3f5dade2dafff832204f911e3  
+**Commit funcional:** 2220f782d135036e8fd800f2a476ca6a1907a45a  
+**Commit contrato:** 8d6d18c2dd83f7ee675085f67d31971e76de4d05  
+**Commit plan:** c7b23e786b96966fc79a12a82246cae03a2abc23  
+**Commit beta:** c08fd56db9190e6bbc8b6282cef7a0726dea3589
+
+## Hallazgo y solución
+
+getUserRoleMembershipState_ llamaba isConfiguredRbacRole_ por cada fila de membresía; para roles dinámicos el helper leía MatrizPermisosRoles cada vez. Se añadió un set lazy por solicitud y un cache de decisiones por RoleID. La matriz se consulta como máximo una vez, y ROLE_PERMISSIONS conserva prioridad.
+
+La condición de rol configurado mantiene la misma semántica: propiedad propia de ROLE_PERMISSIONS o presencia del ID en la primera columna de MatrizPermisosRoles.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-role-membership-matrix-read.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_131.md
+- legacy/beta_test/Parte_014.txt
+- beta_test.txt
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- índices de Plan Maestro y checkpoints
+
+## Revisión
+
+- STATIC_REVIEW_PASS: carga lazy, indexación de roles dinámicos, prioridad de ROLE_PERMISSIONS y cache local.
+- Se mantienen tenant, MembershipID único, estado, fechas, y roles no configurados rechazados.
+- No se añaden permisos, llamadas externas ni caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron pruebas dinámicas, Node.js, npm/npx, CLI, Codespaces ni Actions.
+- PENDIENTE_BETA: comparación de membresías y conteo de lecturas, no bloqueante.
+
+## Cierre
+
+TASK-153-RBAC-001: COMPLETADA. La unidad de código queda cerrada en este ciclo sin esperar beta. El frente macro TASK-153 continúa por otras brechas pendientes de criterios 3 y 6.
