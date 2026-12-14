@@ -130,3 +130,18 @@ test("el ranking exige identidad verificada", () => {
   assert.equal(result.status, "error");
   assert.equal(result.code, "VERIFIED_IDENTITY_REQUIRED");
 });
+
+test("el XP se agrega en una sola pasada sin volver a filtrar el historial por usuario", () => {
+  const h = makeHarness({ role: "Administrador", scope: {
+    status: "success", authorized: true, userId: "ADMIN-1",
+    institutionId: "INST-1", departmentIds: [], institutionWide: true
+  } });
+  const result = h.context.getGlobalTop({ _verifiedUserId: "ADMIN-1", gameId: "QuizPro" });
+  assert.equal(result.status, "success");
+  assert.equal(result.global.find(item => item.nombre === "Estudiante Uno").xp, 20);
+  assert.equal(result.global.find(item => item.nombre === "Estudiante Dos").xp, 30);
+  const body = extractFunction(source, "getGlobalTop");
+  assert.match(body, /userXPById\[userId\]\s*=\s*\(userXPById\[userId\]\s*\|\|\s*0\)/);
+  assert.match(body, /var userXP = userXPById\[userId\] \|\| 0/);
+  assert.doesNotMatch(body, /logRows\.filter\s*\(/);
+});
