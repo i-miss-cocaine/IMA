@@ -1,0 +1,13 @@
+# Verificaciones beta — Parte 013
+
+### BETA-153-ROLE-002 — Cache local de responsabilidades en consulta de asignaciones
+
+**Tarea de implementación:** TASK-153-ROLE-002 — COMPLETADA con STATIC_REVIEW_PASS (NDASC 1.15).  
+**Estado beta:** PENDIENTE_BETA; no bloquea el cierre de implementación.
+
+- Preparar varias asignaciones vigentes que compartan ResponsibilityID y otras con IDs diferentes.
+- Medir llamadas/lecturas a CatalogoRolesInternos antes/después; esperar una resolución por ID/modo y no por fila.
+- Probar mismo ID en modo ACTIVE y HISTORY; comprobar que el modo HISTORY puede incluir responsabilidad inactiva sin contaminar ACTIVE.
+- Probar responsabilidad inexistente, ID duplicado, esquema inválido y responsabilidad institucional vinculada no disponible.
+- Confirmar igualdad de asignaciones devueltas, estados y filtros departamentales/académicos.
+- Evidencia: resultados comparativos y conteo de lecturas en Apps Script desplegado; ejecutar solo en beta.
