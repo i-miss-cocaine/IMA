@@ -1,10 +1,10 @@
-# Plan Maestro IMA — Ciclo 4, parte activa 126
+# Plan Maestro IMA — Ciclo 4, unidad cerrada 126
 
 **Fecha:** 2026-12-14  
 **Sesión:** IMA-RESTART-20261214-001  
 **Tarea:** C4-002 / TASK-153  
 **Prioridad:** P0  
-**Norma:** NDASC 1.14  
+**Norma:** NDASC 1.15  
 **HEAD de entrada:** 90d8f0bc50b093a2393966dc71b9b26242cbc63a  
 **HEAD de salida de implementación:** 3ed71cd906bdf883fc5dd3e019f00f60bad2e328
 
@@ -46,10 +46,17 @@ Archivo de contrato estático: tests/contracts/user-document-delivery-permission
 **Runtime:** RUNTIME_NOT_RUN; no se ejecutaron Node.js, npm/npx, CLI ni GitHub Actions.  
 **Beta:** PENDIENTE_BETA para Apps Script/Sheets/Drive/Mail desplegados.
 
-## 5. Estado de TASK-153
+## 5. Cierre de la tarea de implementación
 
-Esta unidad optimiza la autenticación dentro de la ejecución, pero no cierra C4-002/TASK-153. La matriz original de seis criterios permanece vigente; los escenarios E2E/beta y las brechas globales de búsquedas/listados y roles globales siguen sujetos a sus criterios y evidencia respectivos.
+**Tarea atómica:** TASK-153-AUTH-001 — Reutilización de identidad autenticada dentro de una ejecución.  
+**Estado de implementación:** COMPLETADA.  
+**Revisión:** STATIC_REVIEW_PASS.  
+**Cierre:** realizado en el ciclo actual conforme a NDASC 1.15. No queda abierta esperando runtime, despliegue o inspección visual.
 
-## 6. Siguiente acción
+La verificación real de Apps Script/Sheets/Drive/Mail queda separada como BETA-153-AUTH-001 en beta_test.txt. Mantenerla pendiente no reabre ni bloquea esta tarea.
 
-Continuar C4-002 con la siguiente brecha de código comprobable en registro/reintento/revocación/despacho, priorizando reducción de llamadas repetidas y tiempo de respuesta sin debilitar idempotencia, autorización, consentimiento, snapshot ni recuperación de efectos externos.
+El frente macro C4-002/TASK-153 sigue en curso únicamente porque contiene otras tareas de código pendientes. La matriz de seis criterios globales no se declara cerrada.
+
+## 6. Continuidad
+
+La siguiente tarea de código se selecciona de las brechas pendientes de los criterios 3 (búsquedas/listados) y 6 (roles globales), priorizando la primera brecha demostrable y el menor costo de latencia. No esperar beta para iniciarla.
