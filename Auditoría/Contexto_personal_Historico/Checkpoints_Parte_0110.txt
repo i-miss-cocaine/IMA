@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P102 — Cierre TASK-153-ROLE-001
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-ROLE-001  
+**HEAD de entrada:** 76e14e0117669b3ddcad5a6edd883b397678bd89  
+**Commit funcional:** 1d23755d62d87cc20a1ec07fa47453b295fa92d4  
+**Commit contrato:** 4bcabae02ae5e8c4de2f827c0eb96c46c3ee091f  
+**Commit plan:** 94e50a3f658948ffccb57027bef5fbc51d49f43d  
+**Commit beta:** fdafb9becc5605e6923b548c077e270897800612
+
+## Hallazgo y solución
+
+_getInternalRoleAssignmentsData_ leía y filtraba la hoja Usuarios por cada asignación del esquema actual que no tenía MembershipID. Se sustituyó por un índice local lazy, construido una sola vez por invocación cuando la ruta legacy realmente se necesita.
+
+El índice conserva el conteo de filas por UserID. Las asignaciones vigentes siguen exigiendo una coincidencia única, rol coincidente y cuenta activa. El historial conserva LEGACY_ROLE o LEGACY_USER_MISSING según el conteo.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-internal-role-assignments-legacy-read.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_129.md
+- legacy/beta_test/Parte_012.txt
+- beta_test.txt
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- índices de Plan Maestro y checkpoints
+
+## Revisión
+
+- STATIC_REVIEW_PASS: índice null-prototype, claves prefijadas, conteo de duplicados, lookup directo y lectura lazy.
+- No se altera autorización, identidad, institución, roles, membership FK, scope ni criterios de vigencia.
+- La lectura de Usuarios pasa de hasta una por asignación a como máximo una por solicitud.
+- RUNTIME_NOT_RUN: no se ejecutaron pruebas dinámicas, Node.js, npm/npx, CLI, Codespaces ni Actions.
+- PENDIENTE_BETA: comparación de resultados y conteo real de lecturas, no bloqueante.
+
+## Cierre
+
+TASK-153-ROLE-001: COMPLETADA. La unidad de código queda cerrada en este ciclo sin esperar beta. El frente macro TASK-153 continúa por otras brechas pendientes de criterios 3 y 6.
