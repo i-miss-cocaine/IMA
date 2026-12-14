@@ -1,0 +1,60 @@
+# Checkpoint C4-003-P97 — Reinicio del método de implementación IMA
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**HEAD de entrada:** b1254f84eddd9a21671471e2e81f299ecc44b947  
+**HEAD de salida:** 13da1e51a2ee6b66152eb90a6fd25262e592bd06  
+**Rama base:** NG_beta_0.0.0.1 — solo lectura, sin cambios.
+
+## Objetivo
+
+Preparar el reinicio ordenado de las implementaciones desde una metodología nueva que evite consumo improductivo de Codespaces, Node.js, CLI y GitHub Actions y centre la verificación en revisión estática local del código.
+
+## Cambios documentales realizados
+
+1. Normas_Desarollo.md actualizada a NDASC 1.13:
+   - Sustituye la verificación rutinaria de ejecución por revisión estática local.
+   - Exige inspección de sintaxis visible, diff, código no relacionado, contratos/consumidores, lógica, condiciones límite, seguridad, concurrencia y regresiones.
+   - Define estados STATIC_REVIEW_PASS/FAIL/BLOCKED, RUNTIME_NOT_RUN y PENDIENTE_BETA.
+   - Establece política predeterminada de cero ejecuciones de Codespaces, CLI, Node.js y GitHub Actions por tarea.
+   - Limita excepciones a defectos críticos/ambiguos, con justificación previa y autorización explícita.
+   - Conserva pruebas/workflows existentes; prohíbe reintentos repetitivos.
+   - Define registro tabular y reinicio ordenado sin reset ni pérdida de historia.
+2. Creada Auditoría/PLAN_MAESTRO_CICLO4_PARTE_125.md con orden de reinicio y cola macro.
+3. Actualizado Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md con la parte 125 y autoridad NDASC 1.13.
+4. Creado Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv como registro auxiliar compatible con Excel/Sheets.
+5. Actualizado este checkpoint y el índice operativo de checkpoints.
+
+## Orden macro preservado
+
+- RESTART-001: registrado.
+- C4-002 / TASK-153: P0, siguiente tarea elegible para retomar criterios de seguridad/entrega documental aún incompletos.
+- C4-001: EN EJECUCIÓN, migración verificable de hallazgos/documentación.
+- C4-003: EN EJECUCIÓN, reconciliación y deduplicación global.
+- C4-004: PENDIENTE, normalización de formato/estados después de reconciliar IDs.
+- C4-005: ABIERTA, 14/14 presentaciones migradas en fuente; beta manual continúa pendiente.
+
+No se cambió el estado funcional de estas tareas. No se inventó un conteo global de tareas restantes.
+
+## Registro de herramienta de verificación
+
+- Revisión estática documental: PASS; los cambios revisados corresponden a las rutas autorizadas y el contenido mantiene la regla de preservar historial y requisitos.
+- Código de aplicación: no modificado.
+- Node.js / npm / npx / CLI: NOT RUN, conforme a NDASC 1.13.
+- GitHub Actions: NOT RUN; no se despacharon ni reintentaron workflows.
+- Codespaces: NOT CREATED/STARTED/REBUILT.
+- Runtime / beta: NOT RUN.
+- Hoja oficial XLSX/Google Sheets: no actualizada. El único libro tabular encontrado en el repositorio es backend/Spreadsheet/AREA DE INFORMATICA IMA.xlsx; no se asumió que fuera el tracker de desarrollo porque su nombre/ruta indican uso académico. Se creó un CSV auxiliar versionado y queda pendiente sincronizar la hoja oficial cuando se identifique su ruta y pestaña.
+
+## Commits
+
+- NDASC 1.13: ab57dc20f85daf890e215ed244ad2a13c05243f0
+- Plan Maestro parte 125: 05fc54ee1e4d00d008dfc46462eb5fcdadb36d56
+- Índice Plan Maestro: 25fec2cc2a57d4c4accd8209ed243e914cba0e72
+- Registro CSV: 13da1e51a2ee6b66152eb90a6fd25262e592bd06
+
+## Límites y siguiente tarea
+
+Esta unidad es preparación metodológica/documental; no implementa ni cierra TASK-153 ni otras tareas funcionales. Siguiente tarea elegible: C4-002 / TASK-153, revalidar el criterio original incompleto y comenzar implementación focalizada con revisión estática local. No ejecutar suites ni herramientas de runtime.
