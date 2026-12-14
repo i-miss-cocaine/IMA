@@ -32,3 +32,12 @@ test("el índice legacy conserva detección de UserID duplicados y no introduce 
   assert.match(body, /legacyUserIndex\["\$" \+ userId\]/);
   assert.match(body, /legacyUserIndex\[legacyUserKey\]\.count\+\+/);
 });
+
+test("las responsabilidades internas se resuelven una vez por ID y modo de vigencia", () => {
+  const body = extractFunction("_getInternalRoleAssignmentsData_");
+  assert.match(body, /responsibilityCache = Object\.create\(null\)/);
+  assert.match(body, /responsibilityCacheKey = "\$" \+ responsibilityId/);
+  assert.match(body, /Object\.prototype\.hasOwnProperty\.call\(responsibilityCache, responsibilityCacheKey\)/);
+  assert.match(body, /responsibilityCache\[responsibilityCacheKey\] = resolveActiveInternalResponsibility_\(/);
+  assert.match(body, /responsibility = responsibilityCache\[responsibilityCacheKey\]/);
+});
