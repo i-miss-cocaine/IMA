@@ -1,0 +1,63 @@
+# Checkpoint C4-003-P98 — Primera unidad de TASK-153 bajo prioridad de latencia
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**HEAD de entrada:** 90d8f0bc50b093a2393966dc71b9b26242cbc63a  
+**HEAD de salida funcional:** 3ed71cd906bdf883fc5dd3e019f00f60bad2e328  
+**HEAD documental previo a este checkpoint:** f51b4e46c3eca6399579db2b2f15e7ea8fbacd8e  
+**Rama base:** NG_beta_0.0.0.1 — solo lectura.
+
+## Objetivo
+
+Registrar la prioridad de latencia y comenzar C4-002 / TASK-153 con una optimización concreta de autenticación dentro de la misma ejecución USER.
+
+## Cambios realizados
+
+1. Normas_Desarollo.md actualizada a NDASC 1.14:
+   - Prioridad arquitectónica principal: rapidez de respuesta y reducción de latencia.
+   - Autenticación de sesión/identidad una vez en el límite de entrada doPost.
+   - Reutilización del contexto autenticado en handlers/helpers y fases del mismo request, incluso al cruzar ScriptLock.
+   - Autorización de acción y ámbito institucional/departamental se conservan; después de un efecto externo se reevalúa permiso/contexto usando la identidad ya autenticada.
+   - Menos aperturas, lecturas/escrituras, viajes de red y llamadas interservicio duplicadas; respuesta de aceptación rápida sin confundirla con entrega final.
+2. backend/user-service/Code.gs:
+   - revalidateDocumentDeliverySenderAfterLock_ deja de llamar revalidateSignatureActionAfterLock_, que eliminaba los claims cacheados y provocaba una nueva verificación del token.
+   - El helper comprueba la identidad ya verificada, actor y rol; reevalúa validateRolePermission usando el mismo payload y refresca el ámbito institucional.
+3. tests/contracts/user-document-delivery-permission.contract.test.js:
+   - Se añadió una aserción estática para asegurar que el helper reutiliza identidad y no reintroduce la reautenticación.
+4. Auditoría/PLAN_MAESTRO_CICLO4_PARTE_126.md registra requisito, hallazgo, cambio, revisión y siguiente acción.
+5. Índice Plan Maestro actualizado a NDASC 1.14 y parte 126.
+
+## Revisión estática
+
+- STATIC_REVIEW_PASS para la sustitución focalizada del helper y el contrato estático añadido.
+- Se revisaron getUserVerifiedRole, validateRolePermission y el helper post-lock.
+- Se preserva el rechazo de identidad ausente/no verificada, actor/rol discrepantes y permisos denegados.
+- Se mantiene la consulta de ámbito institucional/departamental después del lock.
+- No se eliminaron otros handlers ni contratos.
+- No se ejecutó parser, Node.js, npm/npx, CLI, suite ni GitHub Actions.
+- Runtime: RUNTIME_NOT_RUN. Beta Apps Script/Sheets/Drive/Mail: PENDIENTE_BETA.
+
+## Estado de la tarea
+
+C4-002 / TASK-153 continúa ABIERTA y EN EJECUCIÓN. Este cambio es una unidad de optimización; no satisface por sí solo la matriz original de seis criterios ni cierra la aceptación beta.
+
+## Commits
+
+- NDASC 1.14: e78c064e3dbc26363c023e644b1f4bf1db4e1082
+- Reutilización de identidad USER: 08c8aeb1b699778ac1ef7edc66b7f9b9052a29ff
+- Contrato estático: 3ed71cd906bdf883fc5dd3e019f00f60bad2e328
+- Plan Maestro parte 126: 00b91f802fa0d30142126eec1010512549fa5a8c
+- Índice Plan Maestro: f51b4e46c3eca6399579db2b2f15e7ea8fbacd8e
+
+## Límites de herramientas
+
+- Codespaces: no iniciado.
+- Node.js/CLI/npm/npx: no ejecutados.
+- GitHub Actions: no despachado ni reintentado.
+- Rama base: sin cambios.
+
+## Siguiente acción
+
+Continuar C4-002/TASK-153 con la siguiente brecha de código verificable en register/retry/revoke/dispatch, manteniendo la regla de latencia primero y la autorización/aislamiento necesarios.
