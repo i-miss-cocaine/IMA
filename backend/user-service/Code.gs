@@ -24819,7 +24819,7 @@ function _getInternalRoleAssignmentsData_(payload) {
         return { status: "error", code: "LEGACY_ROLE_SCOPE_MEMBERSHIP_AMBIGUOUS", data: [] };
       }
     }
-    var now = new Date(), out = [], membershipCache = {}, idCounts = {}, legacyUserIndex = null;
+    var now = new Date(), out = [], membershipCache = {}, responsibilityCache = Object.create(null), idCounts = {}, legacyUserIndex = null;
     data.slice(1).forEach(function(row) {
       var id = String((row || [])[0] || "").trim();
       if (id) idCounts[id] = (idCounts[id] || 0) + 1;
@@ -24892,8 +24892,14 @@ function _getInternalRoleAssignmentsData_(payload) {
       var start = parseInternalRoleAssignmentDate_(row[8], false), end = parseInternalRoleAssignmentDate_(row[9], true);
       if (!start.valid || !end.valid) continue;
       if (f.soloVigentes !== false && ((start.date && start.date.getTime() > now.getTime()) || (end.date && end.date.getTime() < now.getTime()))) continue;
-      var responsibility = responsibilityId && schema === "current" ?
-        resolveActiveInternalResponsibility_(ss, responsibilityId, f.soloVigentes === false) : null;
+      var responsibility = null;
+      if (responsibilityId && schema === "current") {
+        var responsibilityCacheKey = "$" + responsibilityId + "|" + (f.soloVigentes === false ? "HISTORY" : "ACTIVE");
+        if (!Object.prototype.hasOwnProperty.call(responsibilityCache, responsibilityCacheKey)) {
+          responsibilityCache[responsibilityCacheKey] = resolveActiveInternalResponsibility_(ss, responsibilityId, f.soloVigentes === false);
+        }
+        responsibility = responsibilityCache[responsibilityCacheKey];
+      }
       if (schema === "current" && !responsibility && f.soloVigentes !== false) continue;
       var responsibilityStatus = responsibility ? "LINKED" : "LEGACY_UNLINKED";
       if (f.departamento && (!responsibility || normalizeString(responsibility.department) !== normalizeString(f.departamento))) continue;
