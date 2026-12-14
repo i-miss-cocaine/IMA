@@ -1,6 +1,6 @@
 # IMA — Norma de Desarrollo Ágil, Seguro y Continuo (NDASC)
 
-**Versión:** 1.13  
+**Versión:** 1.14  
 **Vigencia:** 2026-12-14  
 **Repositorio:** `i-miss-cocaine/IMA`  
 **Rama exclusiva de trabajo:** `NG_beta_0.0.0.1_work`  
@@ -113,12 +113,16 @@ La primera iteración de reinicio se dedica a normalizar el gobierno y la cola; 
 ## 3. Preservación de requisitos
 La auditoría, el plan, la optimización o la migración documental nunca pueden eliminar, omitir, simplificar ni debilitar requisitos técnicos, funcionales, seguridad, privacidad, integridad, compatibilidad, accesibilidad o aceptación. Si un requisito no está claro, se registra como pendiente; no se reemplaza por una suposición.
 
-## 4. Sesión, seguridad proporcional y economía de llamadas
-- Verificar identidad y autorización en el límite de la acción. Reutilizar el actor/contexto autenticado durante la misma operación.
-- No revalidar sesión, identidad ni permiso en cada helper, subfunción o dentro del lock de una misma operación, salvo requisito técnico explícito y verificable.
-- Mantener las comprobaciones necesarias para acciones distintas y los controles mínimos de autenticación, autorización, aislamiento institucional, privacidad e integridad.
-- Reutilizar resultados y objetos de servicio; agrupar lecturas/escrituras compatibles y evitar consultas, aperturas y llamadas interservicio duplicadas.
-- No introducir protocolos personalizados, rondas adicionales ni capas avanzadas sin amenaza concreta, obligación normativa o requisito verificable.
+## 4. Prioridad de latencia, sesión y economía de llamadas
+**Prioridad arquitectónica principal: rapidez de respuesta.** IMA debe minimizar el tiempo entre la solicitud del usuario y la respuesta del servidor, reduciendo llamadas, viajes de red, lecturas/escrituras repetidas, validaciones duplicadas y procesamiento bloqueante.
+
+- **Autenticación una vez por ejecución:** validar identidad y sesión en el límite de entrada (doPost). Durante esa misma ejecución, todos los handlers, helpers y fases del flujo reutilizan el contexto autenticado (__identityVerified, actor, rol, institución y claims). No borrar ese contexto ni volver a ejecutar la verificación del token/session para la misma solicitud, incluso al entrar o salir de un ScriptLock.
+- Una nueva solicitud HTTP constituye una nueva ejecución y sigue el mecanismo normal de autenticación de entrada. No convertir la autenticación inicial en una validación repetida por cada subfunción o consulta.
+- **Autorización proporcional:** comprobar que la acción solicitada está permitida y mantener el aislamiento institucional/departamental y la propiedad del recurso. Cuando un efecto externo requiera una comprobación posterior, reevaluar el permiso/contexto necesario usando la identidad ya autenticada; no volver a autenticar la sesión.
+- **Menos llamadas:** reutilizar Spreadsheet/servicios, actores, ámbitos, resultados y snapshots válidos; agrupar lecturas/escrituras compatibles; evitar abrir el mismo recurso varias veces y eliminar llamadas interservicio o consultas duplicadas.
+- **Respuesta rápida:** devolver primero una confirmación precisa de recepción/aceptación cuando el trabajo secundario pueda continuar de forma segura en segundo plano. No presentar aceptación como entrega/recepción final; conservar estados, correlación, idempotencia y recuperación.
+- Preferir caché con invalidación clara, operaciones por lotes y paralelismo de tareas independientes cuando no cambien el orden requerido ni creen carreras. Evitar esperas, locks prolongados y llamadas externas dentro de secciones críticas.
+- No añadir rondas, protocolos, capas o validaciones avanzadas sin una amenaza concreta o requisito verificable. La optimización no puede eliminar autorización de acciones distintas, aislamiento multiinstitucional, consentimiento, privacidad ni integridad.
 
 ## 5. Límite documental obligatorio
 Ningún archivo de documentación, tareas, auditoría o checkpoint puede superar **20,000 caracteres Unicode**, incluidos los archivos de `legacy`. **Excepción única:** este archivo Normas_Desarollo.md es el documento normativo unificado y puede superar 20,000 caracteres hasta un máximo de 120,000; ningún otro reglamento paralelo puede crearse. El conteo es por puntos de código Unicode, no por bytes. El objetivo de rollover es 16,000 caracteres.
