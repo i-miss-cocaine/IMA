@@ -1,0 +1,13 @@
+# Verificaciones beta — Parte 012
+
+### BETA-153-ROLE-001 — Directorio legacy de usuarios en asignaciones internas
+
+**Tarea de implementación:** TASK-153-ROLE-001 — COMPLETADA con STATIC_REVIEW_PASS (NDASC 1.15).  
+**Estado beta:** PENDIENTE_BETA; no bloquea el cierre de implementación.
+
+- Preparar esquema actual de AsignacionesAmbitosRoles con múltiples filas sin MembershipID y varios usuarios.
+- Confirmar que Usuarios se lee una sola vez por consulta, incluso con muchas asignaciones legacy.
+- Probar UserID único, duplicado, vacío, ausente, rol no coincidente y cuenta activa/inactiva.
+- Probar soloVigentes=true y soloVigentes=false; comparar membershipsStatus y filas devueltas con el comportamiento previo.
+- Confirmar que esquemas legacy/intermedio y filas con MembershipID no disparan la lectura del índice de Usuarios.
+- Evidencia: resultados comparativos y conteo de lecturas; ejecutar solo en beta desplegada.
