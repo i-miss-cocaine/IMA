@@ -1,0 +1,37 @@
+# Checkpoint C4-003-P100 — Cierre TASK-153-OMNI-001
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-OMNI-001  
+**HEAD de entrada:** 81b5c144bafe91833a0c949ab4a2f91b04d71731  
+**Commit funcional:** 80d2cf2ce8d6f5987f9509e98ddd54565f441a00  
+**Commit contrato:** 38f224f084a19a56429a133819956eab58809599  
+**Commit Plan Maestro:** c867552c997bc647543a416e1e26133407361e87  
+**Commit registro CSV:** 849ceeb0f1c3309e0ddc56a47fc53a7e007243f0  
+**Commit beta:** 27ae65e6d03b9ae3edb03f4e815f74f25d91ee76; índice beta 404570da59895288963261958f07b9ae4461bfe9
+
+## Trabajo
+
+En searchGlobalOmnibox, se reemplazó la búsqueda uData.find por expediente con un índice único uniqueUserById. Los IDs duplicados no se indexan. El lookup pasó de O(E×U) a O(U+E), sin lecturas adicionales de hojas ni cambios de permisos, ownership, scope, filtros o resultados.
+
+Se añadió contrato estático que exige el índice y prohíbe la búsqueda lineal anterior.
+
+## Revisión
+
+- STATIC_REVIEW_PASS: bloques, diff, equivalencia de unicidad, permisos, ownership, condiciones límite y estado local revisados.
+- No se ejecutó parser ni suite.
+- Runtime: RUNTIME_NOT_RUN.
+- Beta: BETA-153-OMNI-001 registra medición de rendimiento con dataset representativo, pendiente y no bloqueante.
+- No se usaron Codespaces, Node.js, CLI, npm/npx ni Actions.
+
+## Estado
+
+TASK-153-OMNI-001: COMPLETADA. No queda abierta por runtime o beta.
+
+El frente macro TASK-153 continúa únicamente por otras brechas de los criterios 3 y 6.
+
+## Siguiente paso
+
+Iniciar la siguiente tarea atómica de criterios 3/6, priorizando eliminación de llamadas al servidor repetidas y optimización de procesamiento.
