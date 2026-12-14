@@ -1,0 +1,12 @@
+# Verificaciones beta — Parte 010
+
+### BETA-153-OMNI-001 — Medición de búsqueda global con dataset representativo
+
+**Tarea de implementación:** TASK-153-OMNI-001 — COMPLETADA con STATIC_REVIEW_PASS (NDASC 1.15).  
+**Estado beta:** PENDIENTE_BETA; no bloquea el cierre de implementación.
+
+- Preparar dataset representativo y creciente de expedientes/usuarios en entorno de prueba desplegado.
+- Medir tiempo y lecturas de la operación antes/después, sin cambiar filtros, permisos ni resultados.
+- Comparar crecimiento con el número de expedientes y usuarios; confirmar que el lookup de perfil ya no realiza recorridos completos de Usuarios por expediente.
+- Verificar resultados idénticos para IDs únicos, duplicados, ausentes y ownership de otro departamento.
+- Evidencia: métricas de tiempo, tamaño del dataset y conteo de lecturas; no ejecutar hasta que beta esté disponible.
