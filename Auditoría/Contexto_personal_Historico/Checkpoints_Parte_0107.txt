@@ -1,0 +1,35 @@
+# Checkpoint C4-003-P99 — Cierre atómico y beta independiente
+
+**Fecha:** 2026-12-14  
+**Sesión:** IMA-RESTART-20261214-001  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma vigente:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-AUTH-001  
+**HEAD funcional de la tarea:** 81b5c144bafe91833a0c949ab4a2f91b04d71731
+
+## Regla operativa incorporada
+
+Ninguna tarea de implementación permanece abierta esperando ejecución, despliegue o inspección visual. Cuando el alcance de código y las verificaciones locales aplicables obtienen STATIC_REVIEW_PASS, la tarea se cierra en ese ciclo. Las comprobaciones que dependan de Apps Script, Sheets, Drive, servicios desplegados, navegador o dispositivo se registran como tareas/casos beta independientes. Beta pendiente no reabre ni bloquea una tarea de código cerrada.
+
+El frente macro/épica puede permanecer en curso únicamente si contiene otras tareas de implementación aún no completadas. No se confunde una épica con una tarea atómica.
+
+## Cierre registrado
+
+- TASK-153-AUTH-001: COMPLETADA.
+- STATIC_REVIEW_PASS: inspección estática focalizada del helper post-lock y contrato.
+- Runtime: RUNTIME_NOT_RUN; no es condición de cierre.
+- BETA-153-AUTH-001: registrada por separado en legacy/beta_test/Parte_009.txt e indexada desde beta_test.txt.
+- Registro CSV: fila atómica añadida; 20 columnas verificadas.
+- Plan Maestro parte 126: actualizado para reflejar cierre de la unidad y continuidad.
+
+## Commits relevantes
+
+- NDASC 1.15: 5b64901b81c525e4ef496366a6ff649099480f0a
+- Cierre parte 126: c26707d2f1de303195391a91a903025ae491fefa
+- Caso beta parte 009: d2968581ee4045dc569a416ecd72176319b43633
+- Índice beta: 6e44301c21f7a34b56555229e1bd39aa9bb7cc4c
+- Registro CSV: 98c5c9db76c70d3c61910866867c2ae6995471b6
+
+## Siguiente tarea
+
+Iniciar una tarea atómica del criterio 3 o 6 de TASK-153, comenzando por la primera brecha concreta que pueda cerrarse mediante cambios de código y revisión estática. No esperar beta.
