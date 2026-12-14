@@ -150,3 +150,5 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 129](PLAN_MAESTRO_CICLO4_PARTE_129.md) | TASK-153-ROLE-001: índice lazy de usuarios legacy en consulta de asignaciones internas; tarea cerrada por revisión estática |
 
 | [Parte 130](PLAN_MAESTRO_CICLO4_PARTE_130.md) | TASK-153-ROLE-002: caché local de responsabilidades por ID/modo en asignaciones; tarea cerrada por revisión estática |
+
+| [Parte 131](PLAN_MAESTRO_CICLO4_PARTE_131.md) | TASK-153-RBAC-001: índice lazy del catálogo de roles dinámicos en consulta de membresías; tarea cerrada por revisión estática |
