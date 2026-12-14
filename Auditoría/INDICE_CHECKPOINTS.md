@@ -41,3 +41,5 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P10
 | C4-003-P101 | IMA-RESTART-20261214-001 | TASK-153-GTOP-001: agregación XP del ranking global en una sola pasada | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0109.txt |
 
 | C4-003-P102 | IMA-RESTART-20261214-001 | TASK-153-ROLE-001: índice lazy de usuarios legacy en consulta de asignaciones internas | Implementación completada; verificación beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0110.txt |
+
+| C4-003-P103 | IMA-RESTART-20261214-001 | TASK-153-ROLE-002: caché local de responsabilidades por ID/modo en asignaciones | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0111.txt |
