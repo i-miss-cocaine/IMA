@@ -97,3 +97,13 @@ test("searchGlobalOmnibox no revela expedientes con ownership de otro departamen
  assert.equal(result.status,"success");
  assert.equal(result.results.some(item=>item.expedienteId==="EXP-B"),false);
 });
+
+test("searchGlobalOmnibox construye un índice de usuarios únicos y evita búsquedas lineales por expediente",()=>{
+ const start=source.indexOf("function searchGlobalOmnibox(");
+ const end=source.indexOf("\nfunction getLegalDocumentVersions(",start);
+ const fn=source.slice(start,end);
+ assert.match(fn,/const uniqueUserById = Object\.create\(null\)/);
+ assert.match(fn,/userIdCounts\[id\] === 1\) uniqueUserById\[id\] = row/);
+ assert.match(fn,/uniqueUserById\[studentUserId\]/);
+ assert.doesNotMatch(fn,/uData\.find\(/);
+});
