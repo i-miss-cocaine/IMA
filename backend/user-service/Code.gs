@@ -9727,13 +9727,22 @@ function getDocumentDeliverySenderContext_(payload, action) {
 
 function revalidateDocumentDeliverySenderAfterLock_(payload, action, sender) {
   try {
-    var identity = revalidateSignatureActionAfterLock_(action, payload, sender.actorId, sender.role);
-    var context = _getUserContextScope_(payload);
+    var request = payload && typeof payload === "object" ? payload : {};
+    var actorId = String(request._verifiedUserId || "").trim();
+    var role = String(request._verifiedRole || "").trim();
+    if (request.__identityVerified !== true || !actorId || actorId !== String(sender.actorId || "").trim() ||
+        !role || role !== String(sender.role || "").trim() || role === "NO_ACCESS") {
+      return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+    }
+    // validateRolePermission reutiliza __identityVerified; no vuelve a verificar el token en esta ejecución.
+    var permission = validateRolePermission(action, request);
+    if (!permission || permission.authorized !== true) return { status: "error", code: "AUTH_PERMISSION_DENIED" };
+    var context = _getUserContextScope_(request);
     if (!context || context.status !== "success" ||
         String(context.institutionId || "").trim() !== String(sender.context && sender.context.institutionId || "").trim()) {
       return { status: "error", code: "DEPARTMENT_SCOPE_NOT_ASSIGNED" };
     }
-    return { status: "success", actorId: identity.userId, role: identity.role, context: context };
+    return { status: "success", actorId: actorId, role: role, context: context };
   } catch (error) {
     return { status: "error", code: error.message || "AUTH_PERMISSION_DENIED" };
   }
