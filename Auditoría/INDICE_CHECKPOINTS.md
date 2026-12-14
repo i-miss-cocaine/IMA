@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P96 (C4-005: inventario de 14 presentaciones de Programación migrado a 16 diapositivas y motor común; verificación manual beta pendiente). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P97 (reinicio metodológico, NDASC 1.13, revisión estática local y límites estrictos de Codespaces/CLI/Node/Actions; C4-002/TASK-153 es la siguiente tarea elegible). Los checkpoints anteriores se conservan en sus archivos históricos. La regla de cierre por tarea y continuidad inmediata está vigente en `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -24,7 +24,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P96
 
 
 
-| C4-003-P87 | IMA-ITER-20261208-007 | TASK-687: reparar contratos API activos del panel de desarrollador | Implementación verificada en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0095.txt |
 | C4-003-P88 | IMA-ITER-20261208-008 | TASK-688: reparar handlers inexistentes y hacer reanudable manageAccountState | Implementación en rama / beta manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0096.txt |
 | C4-003-P89 | IMA-ITER-20261208-009 | TASK-683/684: reconciliar PLAN-IMA-004 y checkpoints C1.286/C1.287 | Documentación histórica verificada y nota append-only | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0097.txt |
 | C4-003-P90 | IMA-ITER-20261208-010 | C4-005: reconciliación de estructura, evaluación y motor de presentaciones | Implementación en rama / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0098.txt |
@@ -34,3 +33,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P96
 | C4-003-P94 | IMA-ITER-20261209-001 | C4-005: cancelar avance diferido de portada ante teclado/controles | Cambio implementado / verificación manual pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0102.txt |
 | C4-003-P95 | IMA-ITER-20261209-001 | C4-005: migración de cuatro presentaciones heredadas al motor común; cinco páginas alineadas | Implementación estática / ocho migraciones y beta manual pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0103.txt |
 | C4-003-P96 | IMA-ITER-20261209-001 | C4-005: migración de las 14 presentaciones de Programación a 16 diapositivas y motor común | Implementación en fuente / verificación manual beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0104.txt |
+| C4-003-P97 | IMA-RESTART-20261214-001 | Reinicio metodológico: NDASC 1.13, revisión estática local, control de recursos y nueva cola macro | Reestructura registrada / tareas funcionales preservadas | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0105.txt |
