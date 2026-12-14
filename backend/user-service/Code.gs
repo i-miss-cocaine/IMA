@@ -1789,13 +1789,34 @@ function getUserRoleMembershipState_(userId, institutionId, nowValue) {
     var id = String(row[0] || "").trim();
     if (id) membershipIdCounts[id] = (membershipIdCounts[id] || 0) + 1;
   });
-  var candidates = [];
+  var candidates = [], permissionMatrixRoleSet = null, configuredRoleCache = Object.create(null);
   userRows.forEach(function(row) {
     var membershipId = String(row[0] || "").trim();
     var roleId = String(row[2] || "").trim();
     var rowInstitution = String(row[3] || "").trim();
     var state = String(row[4] || "").trim().toUpperCase();
-    if (!membershipId || !roleId || rowInstitution !== institutionKey || membershipIdCounts[membershipId] !== 1 || !isConfiguredRbacRole_(ss, roleId)) return;
+    if (!membershipId || !roleId || rowInstitution !== institutionKey || membershipIdCounts[membershipId] !== 1) return;
+    var roleCacheKey = "$" + roleId;
+    if (!Object.prototype.hasOwnProperty.call(configuredRoleCache, roleCacheKey)) {
+      var configured = typeof ROLE_PERMISSIONS !== "undefined" &&
+        Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, roleId);
+      if (!configured) {
+        if (permissionMatrixRoleSet === null) {
+          permissionMatrixRoleSet = Object.create(null);
+          var roleMatrixSheet = ss.getSheetByName("MatrizPermisosRoles");
+          if (roleMatrixSheet && roleMatrixSheet.getLastRow() > 1) {
+            var roleMatrixValues = roleMatrixSheet.getDataRange().getValues();
+            for (var roleMatrixIndex = 1; roleMatrixIndex < roleMatrixValues.length; roleMatrixIndex++) {
+              var configuredRoleId = String((roleMatrixValues[roleMatrixIndex] || [])[0] || "").trim();
+              if (configuredRoleId) permissionMatrixRoleSet["$" + configuredRoleId] = true;
+            }
+          }
+        }
+        configured = permissionMatrixRoleSet[roleCacheKey] === true;
+      }
+      configuredRoleCache[roleCacheKey] = configured;
+    }
+    if (configuredRoleCache[roleCacheKey] !== true) return;
     if (["ACTIVE", "ACTIVA", "ACTIVO"].indexOf(state) === -1) return;
     var start = parseUserRoleMembershipDate_(row[5]);
     var end = parseUserRoleMembershipDate_(row[6]);
