@@ -24819,7 +24819,7 @@ function _getInternalRoleAssignmentsData_(payload) {
         return { status: "error", code: "LEGACY_ROLE_SCOPE_MEMBERSHIP_AMBIGUOUS", data: [] };
       }
     }
-    var now = new Date(), out = [], membershipCache = {}, idCounts = {};
+    var now = new Date(), out = [], membershipCache = {}, idCounts = {}, legacyUserIndex = null;
     data.slice(1).forEach(function(row) {
       var id = String((row || [])[0] || "").trim();
       if (id) idCounts[id] = (idCounts[id] || 0) + 1;
@@ -24841,17 +24841,28 @@ function _getInternalRoleAssignmentsData_(payload) {
       if (schema === "current" && !responsibilityId && f.soloVigentes !== false) continue;
       var membershipStatus = "";
       if (schema === "current" && !membershipId) {
-        var legacyUserSheet = ss.getSheetByName("Usuarios");
-        var legacyUserRows = legacyUserSheet ? legacyUserSheet.getDataRange().getValues().slice(1).filter(function(item) {
-          return String(item[0] || "").trim() === userId;
-        }) : [];
+        if (legacyUserIndex === null) {
+          legacyUserIndex = Object.create(null);
+          var legacyUserSheet = ss.getSheetByName("Usuarios");
+          if (legacyUserSheet) {
+            var legacyUserData = legacyUserSheet.getDataRange().getValues();
+            for (var legacyUserIndexRow = 1; legacyUserIndexRow < legacyUserData.length; legacyUserIndexRow++) {
+              var legacyUserRow = legacyUserData[legacyUserIndexRow] || [];
+              var legacyUserId = String(legacyUserRow[0] || "").trim();
+              var legacyUserKey = "$" + legacyUserId;
+              if (!legacyUserIndex[legacyUserKey]) legacyUserIndex[legacyUserKey] = { count: 0, row: legacyUserRow };
+              legacyUserIndex[legacyUserKey].count++;
+            }
+          }
+        }
+        var legacyUserEntry = legacyUserIndex["$" + userId] || { count: 0, row: null };
         if (f.soloVigentes !== false) {
-          if (legacyUserRows.length !== 1) continue;
-          var legacyUser = legacyUserRows[0];
+          if (legacyUserEntry.count !== 1) continue;
+          var legacyUser = legacyUserEntry.row;
           if (String(legacyUser[6] || "").trim() !== roleId ||
               ["ACTIVA","ACTIVO","ACTIVE"].indexOf(String(legacyUser[10] || "Activa").trim().toUpperCase()) === -1) continue;
         }
-        membershipStatus = legacyUserRows.length === 1 ? "LEGACY_ROLE" : "LEGACY_USER_MISSING";
+        membershipStatus = legacyUserEntry.count === 1 ? "LEGACY_ROLE" : "LEGACY_USER_MISSING";
       } else if (schema !== "legacy" && f.soloVigentes === false) {
         var membershipSheet = ss.getSheetByName("MembresiasRolesRBAC");
         var membershipRows = membershipSheet ? membershipSheet.getDataRange().getValues().slice(1).filter(function(item) {
