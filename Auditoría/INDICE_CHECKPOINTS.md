@@ -39,3 +39,5 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P10
 | C4-003-P100 | IMA-RESTART-20261214-001 | TASK-153-OMNI-001: índice de usuarios únicos en búsqueda omnibox | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0108.txt |
 
 | C4-003-P101 | IMA-RESTART-20261214-001 | TASK-153-GTOP-001: agregación XP del ranking global en una sola pasada | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0109.txt |
+
+| C4-003-P102 | IMA-RESTART-20261214-001 | TASK-153-ROLE-001: índice lazy de usuarios legacy en consulta de asignaciones internas | Implementación completada; verificación beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0110.txt |
