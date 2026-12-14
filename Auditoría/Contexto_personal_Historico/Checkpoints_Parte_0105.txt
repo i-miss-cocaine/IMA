@@ -5,7 +5,7 @@
 **Repositorio:** i-miss-cocaine/IMA  
 **Rama:** NG_beta_0.0.0.1_work  
 **HEAD de entrada:** b1254f84eddd9a21671471e2e81f299ecc44b947  
-**HEAD de salida:** 13da1e51a2ee6b66152eb90a6fd25262e592bd06  
+**HEAD de salida de los artefactos de reestructura:** 6e37ea9b96b5cef7d9a657ba2bf0dc1d3b83dba9  
 **Rama base:** NG_beta_0.0.0.1 — solo lectura, sin cambios.
 
 ## Objetivo
@@ -25,7 +25,7 @@ Preparar el reinicio ordenado de las implementaciones desde una metodología nue
 2. Creada Auditoría/PLAN_MAESTRO_CICLO4_PARTE_125.md con orden de reinicio y cola macro.
 3. Actualizado Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md con la parte 125 y autoridad NDASC 1.13.
 4. Creado Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv como registro auxiliar compatible con Excel/Sheets.
-5. Actualizado este checkpoint y el índice operativo de checkpoints.
+5. Actualizado este checkpoint y el índice operativo de checkpoints. El CSV fue normalizado con comillas en todos los campos para preservar columnas al abrirlo en Excel/Sheets.
 
 ## Orden macro preservado
 
@@ -54,6 +54,7 @@ No se cambió el estado funcional de estas tareas. No se inventó un conteo glob
 - Plan Maestro parte 125: 05fc54ee1e4d00d008dfc46462eb5fcdadb36d56
 - Índice Plan Maestro: 25fec2cc2a57d4c4accd8209ed243e914cba0e72
 - Registro CSV: 13da1e51a2ee6b66152eb90a6fd25262e592bd06
+- Corrección de formato CSV: 6e37ea9b96b5cef7d9a657ba2bf0dc1d3b83dba9
 
 ## Límites y siguiente tarea
 
