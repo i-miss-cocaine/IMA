@@ -20889,6 +20889,11 @@ function searchGlobalOmnibox(payload) {
     const expedienteIdCounts = Object.create(null), userIdCounts = Object.create(null), matriculasByUserId = Object.create(null);
     expData.forEach(row => { const id = String(row[0] || "").trim(); if (id) expedienteIdCounts[id] = (expedienteIdCounts[id] || 0) + 1; });
     uData.forEach(row => { const id = String(row[0] || "").trim(); if (id) userIdCounts[id] = (userIdCounts[id] || 0) + 1; });
+    const uniqueUserById = Object.create(null);
+    uData.forEach(row => {
+      const id = String(row[0] || "").trim();
+      if (id && userIdCounts[id] === 1) uniqueUserById[id] = row;
+    });
     matData.forEach(row => {
       const id = String(row[2] || "").trim();
       if (id) (matriculasByUserId[id] || (matriculasByUserId[id] = [])).push(row);
@@ -20927,7 +20932,7 @@ function searchGlobalOmnibox(payload) {
 
         const codigoInst = String(expRow[2] || "");
         const estadoExp = String(expRow[7] || "Activo");
-        const uMatch = uData.find(u => String(u[0] || "").trim() === studentUserId);
+        const uMatch = uniqueUserById[studentUserId] || null;
         const nombreComp = uMatch ? String(uMatch[1] || "") : "";
         const dniVal = uMatch ? String(uMatch[8] || "") : "";
         const normDni = normalizeString(dniVal);
