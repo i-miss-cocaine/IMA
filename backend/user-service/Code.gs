@@ -22657,13 +22657,8 @@ function getUserScopeConfig(payload) {
           membership=matches[0];
         }else if(activeMemberships.length===1)membership=activeMemberships[0];
         else return {status:"error",code:"ROLE_MEMBERSHIP_SELECTION_REQUIRED",message:"Seleccione una membresía para consultar sus ámbitos."};
-      }else{
-        var ss=SpreadsheetApp.openById(SPREADSHEET_ID),membershipSheet=ss.getSheetByName("MembresiasRolesRBAC");
-        if(membershipSheet){
-          var membershipRows=membershipSheet.getDataRange().getValues().slice(1);
-          var hasOtherTenantMembership=membershipRows.some(function(row){return String(row[1]||"").trim()===targetUserId&&String(row[3]||"").trim()!==institutionId;});
-          if(hasOtherTenantMembership)return {status:"error",code:"ROLE_MEMBERSHIP_INSTITUTION_MISMATCH",message:"El usuario tiene membresías en otra institución; no se permite fallback de ámbitos legacy."};
-        }
+      }else if(membershipState && membershipState.hasAnyRecords === true){
+        return {status:"error",code:"ROLE_MEMBERSHIP_INSTITUTION_MISMATCH",message:"El usuario tiene membresías en otra institución; no se permite fallback de ámbitos legacy."};
       }
       var list=_getInternalRoleAssignmentsData_({userId:targetUserId,roleId:membership?membership.roleId:undefined,membershipId:membership?membership.membershipId:undefined,soloVigentes:true});
       if(!list||list.status!=="success")return {status:"error",code:list&&list.code||"USER_SCOPE_LIST_FAILED",message:"No fue posible consultar las asignaciones efectivas."};

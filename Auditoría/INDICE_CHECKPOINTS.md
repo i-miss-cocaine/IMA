@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P106 (NDASC 1.15; TASK-153-RBAC-SIGNER-001 cerrada por STATIC_REVIEW_PASS; beta separada y no bloqueante). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P107 (NDASC 1.15; TASK-153-RBAC-SCOPE-001 cerrada por STATIC_REVIEW_PASS; beta separada y no bloqueante). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -24,7 +24,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P10
 
 
 
-| C4-003-P97 | IMA-RESTART-20261214-001 | Reinicio metodológico: NDASC 1.13, revisión estática local, control de recursos y nueva cola macro | Reestructura registrada / tareas funcionales preservadas | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0105.txt |
 | C4-003-P98 | IMA-RESTART-20261214-001 | NDASC 1.14 y primera unidad TASK-153: reutilizar identidad autenticada dentro del mismo request | Implementación estática registrada; runtime no ejecutado; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0106.txt |
 | C4-003-P99 | IMA-RESTART-20261214-001 | Cierre atómico TASK-153-AUTH-001; ejecución/despliegue/visual pasan a beta independiente | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0107.txt |
 | C4-003-P100 | IMA-RESTART-20261214-001 | TASK-153-OMNI-001: índice de usuarios únicos en búsqueda omnibox | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0108.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P10
 | C4-003-P104 | IMA-RESTART-20261214-001 | TASK-153-RBAC-001: índice lazy del catálogo de roles dinámicos en consulta de membresías | Implementación completada; verificación beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0112.txt |
 | C4-003-P105 | IMA-ITER-20261215-001 | TASK-153-RBAC-ASSIGN-001: reutilizar snapshot RBAC al asignar ámbitos | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0113.txt |
 | C4-003-P106 | IMA-ITER-20261215-001 | TASK-153-RBAC-SIGNER-001: reutilizar snapshot de membresías del firmante | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0114.txt |
+| C4-003-P107 | IMA-ITER-20261215-001 | TASK-153-RBAC-SCOPE-001: reutilizar snapshot RBAC en fallback legacy de ámbitos | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0115.txt |

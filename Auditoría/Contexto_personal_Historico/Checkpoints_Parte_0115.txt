@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P107 — Cierre TASK-153-RBAC-SCOPE-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-SCOPE-001  
+**HEAD de entrada:** 0d7e6143d85a586c9e7291ad67dd938c66f38c07
+
+## Hallazgo y solución
+
+`getUserScopeConfig` consultaba `getUserRoleMembershipState_` y, cuando no había registros del usuario en el tenant actual, volvía a leer la hoja para detectar membresías de otros tenants. Se reutilizó `membershipState.hasAnyRecords`, añadido en P106, para conservar la denegación cross-tenant sin una segunda lectura.
+
+La rama con membresías locales y su selección única/ambigua permanecen intactas. El fallback legacy solo procede cuando no hay registros en ningún tenant.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-scope-config-membership-snapshot.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_134.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0115.txt
+- beta_test.txt
+- legacy/beta_test/Parte_017.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: selección local y mismatch cross-tenant reutilizan snapshot.
+- Integridad: cambio focalizado; sin borrado de controles ni alteración de respuestas.
+- Lógica: tenant local, solo otros tenants, sin filas y membresías múltiples revisados.
+- Seguridad: se conservan permisos, scope institucional y bloqueo cross-tenant.
+- Concurrencia: snapshot local; sin caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: escenarios multiinstitucionales reales; no bloqueante.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.

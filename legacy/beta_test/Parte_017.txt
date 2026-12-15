@@ -1,0 +1,17 @@
+# BETA-153-RBAC-SCOPE-001 — fallback legacy de consulta de ámbitos
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-SCOPE-001 · checkpoint C4-003-P107.
+
+1. Usuario con una membresía activa local única: devolver ámbitos ligados a esa membresía.
+2. Usuario con varias membresías activas locales: exigir selección; no usar fallback legacy.
+3. Usuario con registros locales, pero todos inactivos/vencidos: denegar ROLE_MEMBERSHIP_NOT_ACTIVE.
+4. Usuario sin registros locales y con membresías en otro tenant: denegar ROLE_MEMBERSHIP_INSTITUTION_MISMATCH.
+5. Usuario con registros de otro tenant inactivos, vencidos o futuros: mantener la denegación cross-tenant.
+6. Usuario sin registros de membresía en ningún tenant: permitir solo el fallback legacy existente, sujeto a los controles actuales.
+7. Hoja ausente: hasAnyRecords=false; el fallback conserva el comportamiento anterior.
+8. InstitutionID vacío en una fila del usuario: cuenta como registro fuera del tenant actual y bloquea el fallback.
+9. Verificar que el flujo no realiza una segunda lectura de MembresiasRolesRBAC.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.
