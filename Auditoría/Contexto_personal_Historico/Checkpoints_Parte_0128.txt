@@ -28,4 +28,4 @@ Añadida suite E2E fuente para la lectura institucional de auditoría de notific
 
 ## Commit y continuidad
 
-Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar revisión focalizada de endpoints USER institucionales/globales.
+Commit funcional y HEAD de salida verificados: `e72d1421cc2c765de835a01b98ceee57295d3d95`. Siguiente tarea: continuar revisión focalizada de endpoints USER institucionales/globales.
