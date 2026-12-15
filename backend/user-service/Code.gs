@@ -5960,8 +5960,11 @@ function loginUser(payload) {
             var membershipState = getUserRoleMembershipState_(String(row[0]), membershipInstitutionId);
             availableMemberships = membershipState.memberships;
             if (selectedRoleId) {
-              selectedMembership = resolveUserRoleMembership_(String(row[0]), selectedRoleId, membershipInstitutionId);
-              if (!selectedMembership) return { status: "error", code: "ROLE_MEMBERSHIP_NOT_ACTIVE", message: "El rol solicitado no está asignado o vigente para esta cuenta." };
+              var selectedMembershipMatches = (availableMemberships || []).filter(function(item) {
+                return item.roleId === selectedRoleId;
+              });
+              if (selectedMembershipMatches.length !== 1) return { status: "error", code: "ROLE_MEMBERSHIP_NOT_ACTIVE", message: "El rol solicitado no está asignado o vigente para esta cuenta." };
+              selectedMembership = selectedMembershipMatches[0];
             } else if (membershipState.initialized && membershipState.hasRecords) {
               if (availableMemberships.length > 1) {
                 return { status: "error", code: "ACTIVE_ROLE_SELECTION_REQUIRED", message: "Seleccione el rol con el que desea iniciar sesión.", availableRoles: availableMemberships.map(function(item) { return { roleId: item.roleId, membershipId: item.membershipId }; }) };

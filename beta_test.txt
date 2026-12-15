@@ -94,3 +94,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 16. [Parte_016.txt](legacy/beta_test/Parte_016.txt) — Snapshot de membresías al validar firmantes; BETA-153-RBAC-SIGNER-001.
 
 17. [Parte_017.txt](legacy/beta_test/Parte_017.txt) — Reutilización de snapshot en fallback legacy de ámbitos; BETA-153-RBAC-SCOPE-001.
+
+18. [Parte_018.txt](legacy/beta_test/Parte_018.txt) — Selección de rol durante login desde snapshot RBAC; BETA-153-RBAC-LOGIN-001.

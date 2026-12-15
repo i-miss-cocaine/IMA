@@ -1,0 +1,17 @@
+# BETA-153-RBAC-LOGIN-001 — selección de rol durante login
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-LOGIN-001 · checkpoint C4-003-P108.
+
+1. Cuenta con un único rol activo: login selecciona ese rol sin pedir elección.
+2. Cuenta con varios roles activos: login exige activeRoleId y presenta opciones disponibles.
+3. activeRoleId coincide con una membresía activa única: sesión usa ese rol y MembershipID.
+4. activeRoleId no asignado, inactivo, vencido o futuro: denegar ROLE_MEMBERSHIP_NOT_ACTIVE.
+5. activeRoleId ambiguo por membresías duplicadas: denegar; no seleccionar arbitrariamente.
+6. Cuenta con hoja RBAC presente y sin membresías activas: denegar NO_ACTIVE_ROLE_MEMBERSHIPS.
+7. Hoja RBAC ausente y sin activeRoleId: conservar compatibilidad legacy.
+8. activeRoleId enviado con hoja RBAC ausente: no autorizar un rol sin membresía vigente.
+9. Confirmar que la selección usa el snapshot ya leído y no realiza una segunda consulta de estado.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.

@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P108 — Cierre TASK-153-RBAC-LOGIN-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-LOGIN-001  
+**HEAD de entrada:** b92d9318480da0be22a47155e45090c231d30ef6
+
+## Hallazgo y solución
+
+`loginUser` ya leía `membershipState` y disponía de `availableMemberships`, pero al recibir un `activeRoleId` volvía a invocar `resolveUserRoleMembership_`, repitiendo la consulta de membresías. Se sustituyó por filtrado del snapshot local, con coincidencia exactamente única.
+
+Se conservan la denegación del rol no vigente, la selección obligatoria cuando hay varios roles y el rechazo cuando no hay roles activos.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-login-role-membership-snapshot.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_135.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0116.txt
+- beta_test.txt
+- legacy/beta_test/Parte_018.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: selección del rol desde snapshot y coincidencia única.
+- Integridad: cambio focalizado; sin alteración de la autenticación ni del contrato de respuesta.
+- Lógica: selección explícita, lista vacía, rol ausente y selección múltiple revisados.
+- Seguridad: tenant, rol configurado, estado, vigencia y unicidad siguen derivados del helper.
+- Concurrencia: snapshot local; sin caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: autenticación real y selección de rol; no bloqueante.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.

@@ -155,3 +155,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 132](PLAN_MAESTRO_CICLO4_PARTE_132.md) | C4-003: TASK-153-RBAC-ASSIGN-001: reutilización del snapshot de membresías en assignRoleScope; cierre estático |
 | [Parte 133](PLAN_MAESTRO_CICLO4_PARTE_133.md) | C4-003: TASK-153-RBAC-SIGNER-001: reutilización de snapshot en validación de firmante; cierre estático |
 | [Parte 134](PLAN_MAESTRO_CICLO4_PARTE_134.md) | C4-003: TASK-153-RBAC-SCOPE-001: reutilización de hasAnyRecords en getUserScopeConfig; cierre estático |
+| [Parte 135](PLAN_MAESTRO_CICLO4_PARTE_135.md) | C4-003: TASK-153-RBAC-LOGIN-001: reutilización del snapshot en selección de rol durante login; cierre estático |
