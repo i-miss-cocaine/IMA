@@ -29,4 +29,4 @@ El historial de cambios de entidades ajenas ahora requiere, además del permiso 
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
+Commit funcional verificado: `6fa483ba73f87011d396eafb1640c0424e4de35d`. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
