@@ -1,0 +1,31 @@
+# Checkpoint C4-003-P121 — TASK-153-USER-HEALTH-REPORT-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 7f987575fbaf6cf7d1d65bcc3d205c5a5908a4f0
+
+## Resultado
+
+Añadida suite E2E fuente para el informe institucional de salud operativa mediante `doPost` y handler real. Cubre permiso explícito y scope institucional, scope departamental insuficiente y ausencia de permiso antes de leer LogsSistema.
+
+## Archivos
+
+- `tests/e2e/user-service-health-report-explicit-permission.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_148.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0129.txt`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: router, handler, matriz, scope y asserts inspeccionados. Sin cambios productivos.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar endpoints USER institucionales/globales restantes.
