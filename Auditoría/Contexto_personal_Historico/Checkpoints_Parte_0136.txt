@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
+Commit funcional verificado: `0de01284c5106ae263917fb1f36cd52036fd98ee`. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
