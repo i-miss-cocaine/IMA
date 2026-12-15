@@ -110,3 +110,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 24. [Parte_024.txt](legacy/beta_test/Parte_024.txt) — E2E de listado de admisiones ACADEMIC por doPost; BETA-153-ACADEMIC-ADMISSION-E2E-001.
 
 25. [Parte_025.txt](legacy/beta_test/Parte_025.txt) — E2E de métricas operativas ACCOUNTING por doPost; BETA-153-ACCOUNTING-DASHBOARD-E2E-001.
+
+26. [Parte_026.txt](legacy/beta_test/Parte_026.txt) — E2E de búsqueda global USER por doPost; BETA-153-USER-OMNIBOX-E2E-001.

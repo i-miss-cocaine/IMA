@@ -9,3 +9,4 @@
 | [Parte 140](PLAN_MAESTRO_CICLO4_PARTE_140.md) | TASK-153-USER-DIRECTORY-E2E-001: suite doPost USER con dataset departamental, IDOR y ownership duplicado; runtime pendiente |
 | [Parte 141](PLAN_MAESTRO_CICLO4_PARTE_141.md) | TASK-153-ACADEMIC-ADMISSION-E2E-001: suite doPost ACADEMIC para admisiones, IDOR, ownership y auditoría; runtime pendiente |
 | [Parte 142](PLAN_MAESTRO_CICLO4_PARTE_142.md) | TASK-153-ACCOUNTING-DASHBOARD-E2E-001: suite doPost ACCOUNTING para métricas multi-departamento/tenant; runtime pendiente |
+| [Parte 143](PLAN_MAESTRO_CICLO4_PARTE_143.md) | TASK-153-USER-OMNIBOX-E2E-001: suite doPost USER para búsqueda global, permisos y ownership; runtime pendiente |

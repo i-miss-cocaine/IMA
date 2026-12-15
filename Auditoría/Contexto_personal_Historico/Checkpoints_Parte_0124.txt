@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P116 — TASK-153-USER-OMNIBOX-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-USER-OMNIBOX-E2E-001  
+**HEAD de entrada:** 80dbc9603229634a47691bff78ed903356879147
+
+## Resultado
+
+Se añadió suite E2E que ejecuta el router USER `doPost`, `searchGlobalOmnibox` y `getDepartmentScopedUserIds_` reales. Cubre consulta exacta de otro departamento, búsqueda permitida, scope institucional, permiso ausente y ownership duplicado.
+
+La fixture inyecta actor/scope verificados; no acredita autenticación externa ni despliegue Apps Script.
+
+## Archivos
+
+- tests/e2e/user-global-omnibox-departmental-isolation.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_143.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0124.txt
+- beta_test.txt
+- legacy/beta_test/Parte_026.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: router, handler, helper y casos revisados.
+- Integridad: sin cambios productivos.
+- Seguridad: claims falsificados no gobiernan el actor; permiso y scope se comprueban server-side.
+- Lógica: departamento, institución, tenant, ownership duplicado y ausencia de permiso.
+- Runtime: RUNTIME_NOT_RUN; no se ejecutó Node.js, CLI ni GitHub Actions.
+- Beta: autenticación real y Sheets/Apps Script desplegados pendientes.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: revisar rutas USER globales restantes y completar la matriz E2E por servicio.

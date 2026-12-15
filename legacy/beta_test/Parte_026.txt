@@ -1,0 +1,16 @@
+# BETA-153-USER-OMNIBOX-E2E-001 — búsqueda global USER
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script/Sheets desplegado y router USER.
+
+1. Profesor DEP-A consulta COD-B de DEP-B: no se revela expediente ni PII.
+2. Profesor DEP-A consulta COD-A: expediente visible.
+3. Director con scope institucional: búsqueda en ambos departamentos del mismo tenant.
+4. Scope institucional de otro tenant: denegar.
+5. Permiso searchGlobalOmnibox ausente: AUTH_PERMISSION_DENIED sin abrir Sheets.
+6. Ownership duplicado de expediente: excluir.
+7. UserID o ExpedienteID duplicado: excluir identidad/recurso ambiguo.
+8. Payload con _verifiedUserId/_verifiedRole falsos: ignorar.
+9. Confirmar resultados reales con getStudentDocuments/getUserInfo y permisos por módulo.
+
+**Resultado observado:** NOT RUN. La suite fuente no equivale a beta desplegada.
