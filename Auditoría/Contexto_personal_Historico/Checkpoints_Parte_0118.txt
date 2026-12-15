@@ -38,4 +38,4 @@ Se conserva el rechazo por hoja ausente, el mismatch para cualquier fila de otro
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
+Commit funcional y HEAD de salida verificados: `07d86053171dff6bf96f5812d001de7619b27afb`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
