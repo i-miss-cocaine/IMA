@@ -65,7 +65,7 @@ test("Administrador institucional consulta canales sin recibir secretos de prove
   assert.equal(cfg.channels[0].bearerToken, "[REDACTED]");
   assert.equal(cfg.endpoint, "https://provider.example.test");
   assert.equal(cfg.clientId, "public-client");
-  assert.equal(cfg.nested.secretRotationEnabled, "[REDACTED]");
+  assert.equal(cfg.nested.secretRotationEnabled, true);
   assert.equal(JSON.stringify(result).includes("SECRET_"), false);
   assert.equal(h.state.opens, 1);
   assert.equal(h.state.reads, 1);

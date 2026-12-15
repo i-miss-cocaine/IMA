@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: revisar configuración y operaciones de escritura de canales de notificación.
+Commit funcional verificado: `c12cf4cf1f05b8ea2620a73018675589cb5cfa79`. Siguiente tarea: revisar configuración y operaciones de escritura de canales de notificación.

@@ -20314,7 +20314,7 @@ function sanitizeNotificationProviderConfig_(value, depth) {
   Object.keys(value).forEach(function(key) {
     const normalized = String(key).toLowerCase().replace(/[^a-z0-9]/g, "");
     const sensitive = ["apikey","accesskey","accesstoken","refreshtoken","clientsecret","secret",
-      "secretkey","password","passwd","passphrase","privatekey","signingkey","encryptionkey",
+      "secretkey","apisecretkey","secretaccesskey","password","passwd","passphrase","privatekey","signingkey","encryptionkey",
       "authorization","credential","credentials","token","bearertoken"].indexOf(normalized) !== -1 ||
       /(?:apikey|accesskey|accesstoken|refreshtoken|secret|password|passwd|passphrase|privatekey|signingkey|encryptionkey|authorization|credential|credentials|token)$/.test(normalized);
     const item = value[key];
