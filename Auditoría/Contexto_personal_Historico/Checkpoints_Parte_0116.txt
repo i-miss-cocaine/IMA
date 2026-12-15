@@ -38,4 +38,4 @@ Se conservan la denegación del rol no vigente, la selección obligatoria cuando
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
+Commit funcional y HEAD de salida verificados: `a82a5f70cfb2068e34038793e883ab707f12a325`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
