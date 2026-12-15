@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P124 (TASK-153-USER-SECURITY-EVENT-QUEUE-PAGINATION-001; implementación y revisión estática completadas; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P125 (TASK-153-USER-PRIVILEGE-AUDIT-REPORT-BOUNDED-READ-001; implementación y revisión estática completadas; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -28,7 +28,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P12
 
 
 
-| C4-003-P115 | IMA-ITER-20261215-001 | TASK-153-ACCOUNTING-DASHBOARD-E2E-001: E2E de métricas operativas ACCOUNTING | Suite fuente completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0123.txt |
 | C4-003-P116 | IMA-ITER-20261215-001 | TASK-153-USER-OMNIBOX-E2E-001: E2E de búsqueda global USER | Suite fuente completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0124.txt |
 | C4-003-P117 | IMA-ITER-20261215-001 | TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001: scope institucional de Administrador y E2E de ranking | Implementación completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0125.txt |
 | C4-003-P118 | IMA-ITER-20261215-001 | TASK-153-USER-DELEGATION-EXPIRY-LOCK-001: serializar expiración y revocación de delegaciones | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0126.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P12
 | C4-003-P122 | IMA-ITER-20261215-001 | TASK-153-USER-AUDIT-LOG-REPORT-E2E-001: E2E de permiso y scope institucional de bitácoras paginadas | Suite fuente completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0130.txt |
 | C4-003-P123 | IMA-ITER-20261215-001 | TASK-153-USER-SECURITY-DASHBOARD-COMPONENT-INTEGRITY-001: integridad de fuentes y métricas parciales del tablero de seguridad | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0131.txt |
 | C4-003-P124 | IMA-ITER-20261215-001 | TASK-153-USER-SECURITY-EVENT-QUEUE-PAGINATION-001: lectura acotada de la cola de eventos de seguridad | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0132.txt |
+| C4-003-P125 | IMA-ITER-20261215-001 | TASK-153-USER-PRIVILEGE-AUDIT-REPORT-BOUNDED-READ-001: lectura acotada de reportes de privilegios | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0133.txt |

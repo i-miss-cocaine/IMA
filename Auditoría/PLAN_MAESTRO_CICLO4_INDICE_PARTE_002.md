@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P124
+**Último checkpoint:** C4-003-P125
 
 | Parte | Referencia |
 |---|---|
@@ -25,3 +25,5 @@
 | [Parte 150](PLAN_MAESTRO_CICLO4_PARTE_150.md) | TASK-153-USER-SECURITY-DASHBOARD-COMPONENT-INTEGRITY-001: integridad de fuentes y métricas parciales del tablero de seguridad |
 
 | [Parte 151](PLAN_MAESTRO_CICLO4_PARTE_151.md) | TASK-153-USER-SECURITY-EVENT-QUEUE-PAGINATION-001: lectura acotada y paginación de cola de eventos de seguridad |
+
+| [Parte 152](PLAN_MAESTRO_CICLO4_PARTE_152.md) | TASK-153-USER-PRIVILEGE-AUDIT-REPORT-BOUNDED-READ-001: consulta acotada y sincronizada de reportes de privilegios |

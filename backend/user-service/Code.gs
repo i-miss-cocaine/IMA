@@ -11559,7 +11559,10 @@ function getPrivilegeAuditReportSheet_(ss, createIfMissing) {
   if (!sheet && createIfMissing) sheet = ss.insertSheet("ReportesRevisionPrivilegios");
   if (!sheet) return null;
   const expected = getPrivilegeAuditReportHeaders_();
-  if (sheet.getLastRow() === 0) sheet.appendRow(expected);
+  if (sheet.getLastRow() === 0) {
+    if (!createIfMissing) return sheet;
+    sheet.appendRow(expected);
+  }
   if (sheet.getLastColumn() < expected.length) throw new Error("PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID");
   const actual = sheet.getRange(1, 1, 1, expected.length).getValues()[0].map(String);
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error("PRIVILEGE_AUDIT_REPORT_SCHEMA_INVALID");
@@ -11930,12 +11933,19 @@ function getPrivilegeAuditReports(payload) {
   if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
   const access = getVerifiedInstitutionWideAuditContext_(auth.request);
   if (!access || access.authorized !== true) return { status: "error", code: access && access.code || "INSTITUTION_SCOPE_REQUIRED", data: [] };
+  const limit = Math.min(50, Math.max(1, parseInt(auth.request.limit, 10) || 12));
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "PRIVILEGE_AUDIT_REPORT_LOCK_TIMEOUT", retryable: true, data: [] };
   try {
-    const sheet = getPrivilegeAuditReportSheet_(SpreadsheetApp.openById(SPREADSHEET_ID), false);
-    if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [] };
-    const columns = getPrivilegeAuditReportColumns_(), rows = sheet.getDataRange().getValues();
-    const limit = Math.min(50, Math.max(1, parseInt(auth.request.limit, 10) || 12));
-    const data = rows.slice(1).reverse().slice(0, limit).map(function(row) {
+    const sheet = getPrivilegeAuditReportSheet_(ss, false);
+    if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [], total: 0 };
+    const columns = getPrivilegeAuditReportColumns_(), lastRow = Number(sheet.getLastRow()) || 0;
+    const total = Math.max(0, lastRow - 1);
+    if (!total) return { status: "success", data: [], total: 0 };
+    const firstRow = Math.max(2, lastRow - limit + 1);
+    const rows = sheet.getRange(firstRow, 1, lastRow - firstRow + 1, getPrivilegeAuditReportHeaders_().length).getValues();
+    const data = rows.reverse().map(function(row) {
       let metrics = {}, details = {};
       try { metrics = JSON.parse(String(row[columns.MetricsJSON] || "{}")); } catch (_) {}
       try { details = JSON.parse(String(row[columns.DetailsJSON] || "{}")); } catch (_) {}
@@ -11949,9 +11959,11 @@ function getPrivilegeAuditReports(payload) {
         lastError: row[columns.LastError], attemptCount: Number(row[columns.AttemptCount] || 0)
       };
     });
-    return { status: "success", data: data, total: rows.length - 1 };
+    return { status: "success", data: data, total: total };
   } catch (error) {
     return { status: "error", code: String(error && error.message || "PRIVILEGE_AUDIT_REPORT_READ_FAILED"), data: [] };
+  } finally {
+    lock.releaseLock();
   }
 }
 
