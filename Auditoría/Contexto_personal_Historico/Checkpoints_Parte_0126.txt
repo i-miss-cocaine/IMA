@@ -30,4 +30,4 @@ Corregida la carrera entre expiración automática y revocación de delegaciones
 
 ## Commit y continuidad
 
-Commit funcional y documental: pendiente de creación/verificación en esta operación. Siguiente tarea: continuar auditoría focalizada de endpoints USER con acceso institucional/global explícito.
+Commit funcional verificado: `2f693bd47728a28cf07bdd31274abef51acfb77b`. HEAD de salida del cierre de tarea: `2f693bd47728a28cf07bdd31274abef51acfb77b`. Siguiente tarea: continuar auditoría focalizada de endpoints USER con acceso institucional/global explícito.
