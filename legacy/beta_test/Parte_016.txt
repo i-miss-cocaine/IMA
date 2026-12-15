@@ -1,0 +1,17 @@
+# BETA-153-RBAC-SIGNER-001 — snapshot de membresías del firmante
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-SIGNER-001 · checkpoint C4-003-P106.
+
+1. Hoja MembresiasRolesRBAC ausente: hasAnyRecords=false; no se produce mismatch por registros inexistentes.
+2. Hoja presente solo con encabezado: hasAnyRecords=false.
+3. Firmante con registros en la institución solicitada y membresía activa única: se conserva selección y autorización.
+4. Firmante con registros en la institución solicitada pero sin membresías activas: denegar SIGNATURE_SIGNER_MEMBERSHIP_NOT_ACTIVE.
+5. Firmante con registros únicamente en otra institución: denegar SIGNATURE_SIGNER_MEMBERSHIP_INSTITUTION_MISMATCH.
+6. Registros de otro tenant inactivos, vencidos o futuros: siguen contando para mismatch, igual que antes.
+7. Registros de otro tenant más una membresía válida en el tenant actual: se conserva la selección local sin cruzar instituciones.
+8. IDs de membresía duplicados o selección ambigua: denegar; no ampliar ámbito.
+9. Confirmar en instrumentación de prueba que el flujo lee MembresiasRolesRBAC una sola vez.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.

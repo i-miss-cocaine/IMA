@@ -1775,7 +1775,7 @@ function getUserRoleMembershipState_(userId, institutionId, nowValue) {
   if (!userKey || !institutionKey) throw new Error("ROLE_MEMBERSHIP_IDENTITY_REQUIRED");
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("MembresiasRolesRBAC");
-  if (!sheet) return { initialized: false, hasRecords: false, memberships: [] };
+  if (!sheet) return { initialized: false, hasRecords: false, hasAnyRecords: false, memberships: [] };
   var values = sheet.getDataRange().getValues();
   if (!values.length || values[0].length !== USER_ROLE_MEMBERSHIP_HEADERS_.length || JSON.stringify(values[0].map(String)) !== JSON.stringify(USER_ROLE_MEMBERSHIP_HEADERS_)) {
     throw new Error("ROLE_MEMBERSHIP_SCHEMA_MISMATCH");
@@ -1836,7 +1836,7 @@ function getUserRoleMembershipState_(userId, institutionId, nowValue) {
   var roleCounts = {};
   candidates.forEach(function(item) { roleCounts[item.roleId] = (roleCounts[item.roleId] || 0) + 1; });
   var memberships = candidates.filter(function(item) { return roleCounts[item.roleId] === 1; });
-  return { initialized: true, hasRecords: userRows.some(function(row) { return String(row[3] || "").trim() === institutionKey; }), memberships: memberships };
+  return { initialized: true, hasRecords: userRows.some(function(row) { return String(row[3] || "").trim() === institutionKey; }), hasAnyRecords: userRows.length > 0, memberships: memberships };
 }
 
 function resolveUserRoleMembership_(userId, roleId, institutionId, membershipId) {
@@ -19322,9 +19322,7 @@ function assertAdvancedSignatureSignerScope_(ss, documentAccess, firmanteId, sig
       }
     }else{
       const membershipState=getUserRoleMembershipState_(signerId,institutionId)||{},activeMemberships=membershipState.memberships||[];
-      const membershipSheet=ss.getSheetByName("MembresiasRolesRBAC");
-      const membershipRows=membershipSheet?membershipSheet.getDataRange().getValues().slice(1):[];
-      const hasAnyMembershipRecord=membershipRows.some(function(row){return String(row[1]||"").trim()===signerId;});
+      const hasAnyMembershipRecord=membershipState.hasAnyRecords === true;
       let selectedMembership=null;
       if(membershipState.hasRecords){
         if(!activeMemberships.length)return deny("SIGNATURE_SIGNER_MEMBERSHIP_NOT_ACTIVE");

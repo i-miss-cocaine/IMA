@@ -90,3 +90,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 14. [Parte_014.txt](legacy/beta_test/Parte_014.txt) — Verificación de lectura única de MatrizPermisosRoles; BETA-153-RBAC-001.
 
 15. [Parte_015.txt](legacy/beta_test/Parte_015.txt) — Reutilización del snapshot RBAC en asignación de ámbitos; BETA-153-RBAC-ASSIGN-001.
+
+16. [Parte_016.txt](legacy/beta_test/Parte_016.txt) — Snapshot de membresías al validar firmantes; BETA-153-RBAC-SIGNER-001.

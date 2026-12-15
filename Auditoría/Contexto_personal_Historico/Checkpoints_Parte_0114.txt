@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P106 — Cierre TASK-153-RBAC-SIGNER-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-SIGNER-001  
+**HEAD de entrada:** 34b9d42223348ca1276ac4658807a116df11d468
+
+## Hallazgo y solución
+
+`assertAdvancedSignatureSignerScope_` consultaba `getUserRoleMembershipState_` y volvía a leer `MembresiasRolesRBAC` para detectar registros del mismo firmante en cualquier institución. El helper ya había cargado todas las filas del usuario. Se añadió el indicador aditivo `hasAnyRecords` y el consumidor reutiliza ese snapshot.
+
+`hasRecords` mantiene su significado institucional; la comprobación cross-tenant conserva los registros inactivos/no vigentes porque `hasAnyRecords` se calcula sobre todas las filas del usuario.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-signature-membership-snapshot.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_133.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0114.txt
+- beta_test.txt
+- legacy/beta_test/Parte_016.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: indicadores hasRecords/hasAnyRecords y reutilización en firmante.
+- Integridad: cambio aditivo y focalizado; no se eliminaron requisitos ni controles.
+- Lógica: ausencia de hoja, cero filas, tenant actual y solo otros tenants revisados.
+- Seguridad: mismatch cross-tenant y selección de membresía activa conservados.
+- Concurrencia: snapshot local; sin caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: escenarios de firma avanzada y tenants separados; no bloqueante.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
