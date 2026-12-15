@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P138 — TASK-153-USER-SESSION-RETENTION-PERIOD-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** fc5902edc4cff0f83421167c978a880bf0b5f18e
+
+## Resultado
+
+USER_SESSIONS purga solo cuando ExpiresAt + diasRetencion ya venció. Fechas inválidas/ausentes y futuras se preservan. Se conserva schema check, orden descendente y ScriptLock.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/e2e/user-retention-session-retention-period.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_165.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0146.txt
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: esquema, deadline, fechas inválidas y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente tarea elegible de retención/seguridad.

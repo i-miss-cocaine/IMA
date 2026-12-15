@@ -5489,7 +5489,8 @@ function executeDataRetentionPolicyCheck(payload) {
             for (let k = 1; k < sessionRows.length; k++) {
               itemsEvaluated++;
               const expiry = new Date(sessionRows[k][3]).getTime();
-              if (Number.isFinite(expiry) && expiry <= nowMs) expiredSessionRows.push(k + 1);
+              const retentionDeadline = Number.isFinite(expiry) ? expiry + (days * 86400000) : NaN;
+              if (Number.isFinite(retentionDeadline) && retentionDeadline <= nowMs) expiredSessionRows.push(k + 1);
             }
             expiredSessionRows.sort(function(a, b) { return b - a; });
             expiredSessionRows.forEach(function(rowNumber) {
