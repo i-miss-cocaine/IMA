@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P113 (NDASC 1.15; TASK-153-USER-DIRECTORY-E2E-001 cerrada por STATIC_REVIEW_PASS; beta desplegada pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P114 (NDASC 1.15; TASK-153-ACADEMIC-ADMISSION-E2E-001 cerrada por STATIC_REVIEW_PASS; beta desplegada pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -28,7 +28,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 
 
 
-| C4-003-P104 | IMA-RESTART-20261214-001 | TASK-153-RBAC-001: índice lazy del catálogo de roles dinámicos en consulta de membresías | Implementación completada; verificación beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0112.txt |
 | C4-003-P105 | IMA-ITER-20261215-001 | TASK-153-RBAC-ASSIGN-001: reutilizar snapshot RBAC al asignar ámbitos | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0113.txt |
 | C4-003-P106 | IMA-ITER-20261215-001 | TASK-153-RBAC-SIGNER-001: reutilizar snapshot de membresías del firmante | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0114.txt |
 | C4-003-P107 | IMA-ITER-20261215-001 | TASK-153-RBAC-SCOPE-001: reutilizar snapshot RBAC en fallback legacy de ámbitos | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0115.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 | C4-003-P111 | IMA-ITER-20261215-001 | TASK-153-RBAC-HISTORY-001: indexar membresías en consulta histórica | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0119.txt |
 | C4-003-P112 | IMA-ITER-20261215-001 | TASK-153-RBAC-GLOBAL-MATRIX-001: contrato de matriz explícita positiva/negativa | Contrato estático completado; E2E pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0120.txt |
 | C4-003-P113 | IMA-ITER-20261215-001 | TASK-153-USER-DIRECTORY-E2E-001: E2E de directorio USER por doPost | Suite fuente completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0121.txt |
+| C4-003-P114 | IMA-ITER-20261215-001 | TASK-153-ACADEMIC-ADMISSION-E2E-001: E2E de admisiones ACADEMIC por doPost | Suite fuente completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0122.txt |

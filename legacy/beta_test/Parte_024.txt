@@ -1,0 +1,15 @@
+# BETA-153-ACADEMIC-ADMISSION-E2E-001 — listado de admisiones
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script/Sheets desplegado y router ACADEMIC.
+
+1. Secretaría de DEP-A lista ADM-A, no ADM-B.
+2. SolicitudID exacto de ADM-B desde DEP-A: no revela datos; RESOURCE_NOT_FOUND.
+3. Director con scope institucional verificado: lista ambos IDs del mismo tenant.
+4. Ownership duplicado de ADM-A: RESOURCE_SCOPE_DENIED.
+5. Ownership solo en INST-2: RESOURCE_SCOPE_DENIED.
+6. ID de solicitud duplicado: excluir filas ambiguas y registrar ADMISSION_REQUEST_ID_AMBIGUOUS.
+7. Fallo al persistir AuditoriaAccesoDepartamental: denegar la lista.
+8. Verificar que los registros de auditoría no incluyan datos personales no requeridos.
+
+**Resultado observado:** NOT RUN. La suite fuente no equivale a beta desplegada.

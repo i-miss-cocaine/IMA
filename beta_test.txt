@@ -106,3 +106,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 22. [Parte_022.txt](legacy/beta_test/Parte_022.txt) — Matriz explícita de permisos globales; BETA-153-RBAC-GLOBAL-MATRIX-001.
 
 23. [Parte_023.txt](legacy/beta_test/Parte_023.txt) — E2E de directorio USER por doPost; BETA-153-USER-DIRECTORY-E2E-001.
+
+24. [Parte_024.txt](legacy/beta_test/Parte_024.txt) — E2E de listado de admisiones ACADEMIC por doPost; BETA-153-ACADEMIC-ADMISSION-E2E-001.

@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P114 — TASK-153-ACADEMIC-ADMISSION-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-ACADEMIC-ADMISSION-E2E-001  
+**HEAD de entrada:** 247000f44e6d6b87376a276c3471af675a98c779
+
+## Resultado
+
+Se añadió suite E2E que ejecuta el `doPost` real, `getAdmissionRequests`, filtro departamental, ownership y persistencia de auditoría con dataset de dos departamentos. Cubre lista departamental, IDOR por ID exacto, scope institucional, ownership duplicado/externo e IDs de solicitud duplicados.
+
+La fixture inyecta actor y scope verificados; no acredita autenticación externa ni despliegue Apps Script.
+
+## Archivos
+
+- tests/e2e/academic-admission-departmental-isolation.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_141.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_INDICE.md
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0122.txt
+- beta_test.txt
+- legacy/beta_test/Parte_024.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: router, handler, filtro, ownership y auditoría revisados.
+- Integridad: sin cambios productivos.
+- Seguridad: scope del actor no depende del payload; no se revelan IDs ajenos.
+- Lógica: lista departamental/institucional, IDOR, duplicados, tenant y auditoría.
+- Runtime: RUNTIME_NOT_RUN; no se ejecutó Node.js, CLI ni GitHub Actions.
+- Beta: autenticación real y Sheets/Apps Script desplegados pendientes.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: E2E de búsquedas/listados ACCOUNTING/TASK/EXAM y otros routers según criterio 3.
