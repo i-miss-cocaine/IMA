@@ -20254,55 +20254,72 @@ function recordWorkflowDecisionCorrection(payload) {
 // ---------------------------------------------------------------------------
 
 function configureNotificationChannel(payload) {
-  const {
-    canalId,
-    nombreCanal,
-    proveedor,
-    estadoHabilitado,
-    configuracionJSON,
-    actualizadoPor
-  } = payload || {};
-
-  if (!canalId || !nombreCanal) {
-    throw new Error("canalId y nombreCanal son requeridos para configurar un canal de comunicación.");
+  const auth = getVerifiedUserActionContext_(payload, "configureNotificationChannel");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
   }
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "CanalesProveedoresConfig");
-  const data = sheet.getDataRange().getValues();
+  const canalId = String(request.canalId || "").trim().toUpperCase();
+  const nombreCanal = String(request.nombreCanal || "").trim();
+  const proveedor = String(request.proveedor || "AdaptadorNativo").trim();
+  const configuracionJSON = request.configuracionJSON;
+  if (!canalId || !nombreCanal) return { status: "error", code: "NOTIFICATION_CHANNEL_FIELDS_REQUIRED" };
+  if (!/^[A-Z0-9_-]{2,40}$/.test(canalId)) return { status: "error", code: "NOTIFICATION_CHANNEL_ID_INVALID" };
 
-  const now = new Date();
-  const configStr = typeof configuracionJSON === "object" ? JSON.stringify(configuracionJSON) : (configuracionJSON || "{}");
-  const isEnabled = estadoHabilitado === true || String(estadoHabilitado).toLowerCase() === "true";
-
-  let idx = -1;
-  if (data.length > 1) {
-    idx = data.findIndex(r => String(r[0]).trim().toUpperCase() === String(canalId).trim().toUpperCase());
+  let configObject = {};
+  try {
+    configObject = typeof configuracionJSON === "string"
+      ? JSON.parse(configuracionJSON || "{}")
+      : (configuracionJSON || {});
+  } catch (_) {
+    return { status: "error", code: "NOTIFICATION_CHANNEL_CONFIG_INVALID" };
   }
-
-  const rowData = [
-    canalId.toUpperCase(),
-    nombreCanal,
-    proveedor || "AdaptadorNativo",
-    isEnabled,
-    configStr,
-    "HASH_CONFIG_PROTECTED",
-    now.toISOString(),
-    actualizadoPor || "Administrador"
-  ];
-
-  if (idx !== -1) {
-    sheet.getRange(idx + 1, 1, 1, rowData.length).setValues([rowData]);
-  } else {
-    sheet.appendRow(rowData);
+  if (!configObject || typeof configObject !== "object" || Array.isArray(configObject)) {
+    return { status: "error", code: "NOTIFICATION_CHANNEL_CONFIG_INVALID" };
   }
+  const configStr = JSON.stringify(configObject);
+  if (configStr.length > 30000) return { status: "error", code: "NOTIFICATION_CHANNEL_CONFIG_TOO_LARGE" };
+  const isEnabled = request.estadoHabilitado === true || String(request.estadoHabilitado).toLowerCase() === "true";
 
-  return {
-    status: "success",
-    canalId: canalId.toUpperCase(),
-    estadoHabilitado: isEnabled,
-    message: `Canal de comunicación '${nombreCanal}' configurado exitosamente.`
-  };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "NOTIFICATION_CHANNEL_CONFIG_LOCK_TIMEOUT", retryable: true };
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = getOrCreateSheet(ss, "CanalesProveedoresConfig");
+    const data = sheet.getDataRange().getValues();
+    const matches = [];
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim().toUpperCase() === canalId) matches.push(i + 1);
+    }
+    if (matches.length > 1) return { status: "error", code: "NOTIFICATION_CHANNEL_ID_AMBIGUOUS" };
+
+    const now = new Date();
+    const rowData = [
+      canalId, nombreCanal, proveedor || "AdaptadorNativo", isEnabled, configStr,
+      "HASH_CONFIG_PROTECTED", now.toISOString(), auth.userId
+    ];
+    if (matches.length === 1) {
+      sheet.getRange(matches[0], 1, 1, rowData.length).setValues([rowData]);
+    } else {
+      sheet.appendRow(rowData);
+    }
+    SpreadsheetApp.flush();
+    logStructuredEvent("USER", "configureNotificationChannel", "INFO", "NOTIFICATION_CHANNEL_CONFIGURED",
+      "Configuración de canal de notificación actualizada.", { canalId: canalId, estadoHabilitado: isEnabled }, auth.role);
+    return {
+      status: "success",
+      canalId: canalId,
+      estadoHabilitado: isEnabled,
+      message: `Canal de comunicación '${nombreCanal}' configurado exitosamente.`
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function sanitizeNotificationProviderConfig_(value, depth) {

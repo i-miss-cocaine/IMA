@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P130
+**Último checkpoint:** C4-003-P131
 
 | Parte | Referencia |
 |---|---|
@@ -37,3 +37,5 @@
 | [Parte 156](PLAN_MAESTRO_CICLO4_PARTE_156.md) | TASK-153-USER-ENTITY-AUDIT-INSTITUTION-SCOPE-001: exigir scope institucional para historial de entidades ajenas |
 
 | [Parte 157](PLAN_MAESTRO_CICLO4_PARTE_157.md) | TASK-153-USER-NOTIFICATION-CONFIG-SECRET-REDACTION-001: autorización, scope institucional y redacción de secretos de proveedores |
+
+| [Parte 158](PLAN_MAESTRO_CICLO4_PARTE_158.md) | TASK-153-USER-NOTIFICATION-CHANNEL-WRITE-AUTH-001: autorización, identidad verificada y lock en configuración de canales |
