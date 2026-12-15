@@ -11781,7 +11781,7 @@ function dispatchPrivilegeAuditReportEmail_(ss, rowNumber, report, allowQuotaRet
     if (deliveryStatus === "SENDING" || deliveryStatus === "UNKNOWN") return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RESULT_UNKNOWN" };
     if (deliveryStatus === "FAILED" && allowQuotaRetry !== true) return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RETRY_NOT_AUTHORIZED" };
     if (deliveryStatus !== "PENDING" && deliveryStatus !== "FAILED") return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_STATE_INVALID" };
-    if (deliveryStatus === "FAILED" && String(row[columns.LastError] || "") !== "EMAIL_QUOTA_EXHAUSTED") {
+    if (deliveryStatus === "FAILED" && ["EMAIL_QUOTA_EXHAUSTED","EMAIL_QUOTA_CHECK_FAILED"].indexOf(String(row[columns.LastError] || "")) === -1) {
       return { status: "error", code: "PRIVILEGE_AUDIT_DELIVERY_RETRY_NOT_SAFE" };
     }
     let remaining = 0;

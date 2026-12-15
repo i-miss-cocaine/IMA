@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P126 — TASK-153-USER-PRIVILEGE-AUDIT-QUOTA-RETRY-CONSISTENCY-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 26d0c87fff363cc33e6d1f896321a85cebd25709
+
+## Resultado
+
+Alineada la allowlist del dispatcher con la del endpoint de reintento. Los fallos de comprobación de cuota y cuota agotada pueden reintentarse porque ocurren antes del envío; errores de resultado desconocido y estado SENDING siguen sin reintento. La revalidación bajo lock permanece intacta.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/e2e/user-privilege-audit-quota-retry.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_153.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0134.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: allowlist, dispatcher, locks, estados y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/MailApp real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
