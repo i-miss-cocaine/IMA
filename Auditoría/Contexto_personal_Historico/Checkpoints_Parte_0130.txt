@@ -28,4 +28,4 @@ Añadida suite E2E fuente para `getPaginatedAuditLogReport` mediante `doPost`. C
 
 ## Commit y continuidad
 
-Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar endpoints USER institucionales/globales.
+Commit funcional y HEAD de salida verificados: `82f984e5ac4bff30c9984277f9fc97adc106fee9`. Siguiente tarea: continuar endpoints USER institucionales/globales.
