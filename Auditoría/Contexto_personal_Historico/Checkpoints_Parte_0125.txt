@@ -35,4 +35,4 @@ PENDIENTE_BETA: matriz real y entorno desplegado.
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: revisar otros endpoints USER globales.
+Commit funcional y HEAD de salida verificados: `7393e89f636b2e38d5f23a6eb13f11c259fbf059`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: revisar otros endpoints USER globales.
