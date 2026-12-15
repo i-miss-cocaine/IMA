@@ -29,4 +29,4 @@ El validador rechaza hojas/filas de backup que no sean matrices. Antes de cualqu
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente tarea elegible de retención/seguridad.
+Commit funcional verificado: `fd8174092eb425eb1226e8c6f38737b8b78ae6fc`. Siguiente tarea: siguiente tarea elegible de retención/seguridad.
