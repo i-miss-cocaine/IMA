@@ -22309,8 +22309,11 @@ function assignRoleScope(payload) {
     if (["ACTIVA","ACTIVO","ACTIVE"].indexOf(targetState) === -1) return { status: "error", code: "ROLE_SCOPE_TARGET_USER_INACTIVE" };
     var membershipState = getUserRoleMembershipState_(userId, institutionId), targetMembership = null;
     if (membershipState.hasRecords) {
-      targetMembership = resolveUserRoleMembership_(userId, roleId, institutionId);
-      if (!targetMembership) return { status: "error", code: "ROLE_MEMBERSHIP_NOT_ACTIVE" };
+      var targetMembershipMatches = (membershipState.memberships || []).filter(function(item) {
+        return item.roleId === roleId;
+      });
+      if (targetMembershipMatches.length !== 1) return { status: "error", code: "ROLE_MEMBERSHIP_NOT_ACTIVE" };
+      targetMembership = targetMembershipMatches[0];
     } else if (String(targetUser[6] || "").trim() !== roleId) {
       return { status: "error", code: "ROLE_MEMBERSHIP_NOT_ACTIVE" };
     }

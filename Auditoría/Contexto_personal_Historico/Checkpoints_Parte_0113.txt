@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P105 — Cierre TASK-153-RBAC-ASSIGN-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-ASSIGN-001  
+**HEAD de entrada:** fb6330c035cfcf5e2c186dbcf923c4bab316831d
+
+## Hallazgo y solución
+
+`assignRoleScope` leía MembresiasRolesRBAC al obtener el estado de membresías y volvía a leerla indirectamente mediante `resolveUserRoleMembership_` para seleccionar el mismo rol. Se reemplazó la segunda consulta por un filtro sobre `membershipState.memberships`, exigiendo exactamente una coincidencia.
+
+Se conserva la comprobación previa de rol configurado, el fallback legacy y la lectura independiente de membresía del suplente. No se modifican permisos ni controles de institución, vigencia, unicidad o estado.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-assign-role-scope-membership-snapshot.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_132.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0113.txt
+- beta_test.txt
+- legacy/beta_test/Parte_015.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: snapshot reutilizado, coincidencia única, fallback legacy y suplente separados.
+- Integridad: cambio focalizado; sin borrado de líneas ajenas.
+- Concurrencia: snapshot local dentro del ScriptLock existente; sin caché compartida.
+- Seguridad: institución, rol configurado, estado, vigencia, MembershipID y scope preservados.
+- RUNTIME_NOT_RUN: no se ejecutaron pruebas dinámicas, Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: casos RBAC, legacy, duplicados y suplencia; no bloqueante.
+
+## Commit y continuidad
+
+El commit y HEAD de salida se registran al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153, criterios 3 y 6.

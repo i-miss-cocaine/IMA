@@ -152,3 +152,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 130](PLAN_MAESTRO_CICLO4_PARTE_130.md) | TASK-153-ROLE-002: caché local de responsabilidades por ID/modo en asignaciones; tarea cerrada por revisión estática |
 
 | [Parte 131](PLAN_MAESTRO_CICLO4_PARTE_131.md) | TASK-153-RBAC-001: índice lazy del catálogo de roles dinámicos en consulta de membresías; tarea cerrada por revisión estática |
+| [Parte 132](PLAN_MAESTRO_CICLO4_PARTE_132.md) | C4-003: TASK-153-RBAC-ASSIGN-001: reutilización del snapshot de membresías en assignRoleScope; cierre estático |

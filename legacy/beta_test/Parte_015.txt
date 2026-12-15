@@ -1,0 +1,18 @@
+# BETA-153-RBAC-ASSIGN-001 — asignación de ámbitos y snapshot RBAC
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-ASSIGN-001 · checkpoint C4-003-P105.
+
+1. Usuario con membresía activa única del rol solicitado: conservar RoleID, InstitutionID y MembershipID.
+2. Varias membresías activas de roles distintos: seleccionar solo la coincidencia del RoleID solicitado.
+3. Membresía del rol solicitado inactiva, vencida o futura: denegar con ROLE_MEMBERSHIP_NOT_ACTIVE.
+4. MembershipID duplicado o más de una membresía vigente del mismo rol: denegar sin escribir.
+5. Sin registros RBAC en la institución y rol de perfil coincidente: conservar fallback legacy y MembershipID vacío.
+6. Sin registros RBAC y rol de perfil distinto: denegar con ROLE_MEMBERSHIP_NOT_ACTIVE.
+7. Rol no configurado: conservar RBAC_ROLE_NOT_CONFIGURED.
+8. Suplente con membresía única del rol: validar de forma independiente.
+9. Suplente sin membresía válida o de otra institución: denegar sin escribir.
+10. Dos asignaciones concurrentes: ScriptLock serializa read-modify-write y no crea duplicados.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.
