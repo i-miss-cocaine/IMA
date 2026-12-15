@@ -28,4 +28,4 @@ Añadida suite E2E fuente para el informe institucional de salud operativa media
 
 ## Commit y continuidad
 
-Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar endpoints USER institucionales/globales restantes.
+Commit funcional y HEAD de salida verificados: `03b011ef8ff19b14a45a7f224b5a30c18ee5379b`. Siguiente tarea: continuar endpoints USER institucionales/globales restantes.
