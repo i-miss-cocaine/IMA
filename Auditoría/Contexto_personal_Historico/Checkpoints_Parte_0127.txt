@@ -28,4 +28,4 @@ Añadida suite E2E fuente que atraviesa `doPost` y ejecuta `getSecurityDelegatio
 
 ## Commit y continuidad
 
-Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar revisión focalizada de endpoints USER con alcance institucional/global.
+Commit funcional y HEAD de salida verificados: `d1b3b3436db04c56375059bebaa63996047410f6`. Siguiente tarea: continuar revisión focalizada de endpoints USER con alcance institucional/global.
