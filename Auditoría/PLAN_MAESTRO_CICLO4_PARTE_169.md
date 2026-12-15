@@ -9,6 +9,7 @@
 **Rama exclusiva:** NG_beta_0.0.0.1_work  
 **HEAD de entrada:** d0332ed9dd292e6756e678da43e4c044c953b174
 **Commit funcional:** 0b660826cecff513d7624a8f53c9f667f38fa5a4
+**Commit funcional:** 0b660826cecff513d7624a8f53c9f667f38fa5a4
 
 ## Objetivo
 
@@ -18,7 +19,7 @@ Evitar que una fecha histórica inválida en `HistorialCambiosEntidad` interrump
 
 Consulta: 2026-12-15.
 
-- OWASP Logging Cheat Sheet: la disponibilidad de los registros de auditoría debe mantenerse aun ante datos malformados; los datos de registro se validan al procesarse. https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet_Cheat_Sheet.html
+- OWASP Logging Cheat Sheet: la disponibilidad de los registros de auditoría debe mantenerse aun ante datos malformados; los datos de registro se validan al procesarse. https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 - Normas_Desarollo.md §17.4–17.5: reutilizar identidad verificada por doPost, sin revalidación del token.
 
 ## Auditoría integrada
