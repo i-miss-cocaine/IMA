@@ -8,6 +8,7 @@
 **Norma:** NDASC 1.15  
 **Rama exclusiva:** NG_beta_0.0.0.1_work  
 **HEAD de entrada:** 01e65ce0dc961512c54e5312c2391e6aaf4920d4
+**Commit funcional:** 0e2241e1a7d108b578bb92224840a102f392248f
 
 ## Objetivo
 

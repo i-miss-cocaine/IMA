@@ -32,6 +32,7 @@ function harness(actor, scope, allowed, options = {}) {
     getSignedUserRequestContext_: payload => ({ authorized: true,
       request: Object.assign({}, payload || {}), userId: actor.userId, role: actor.role }),
     validateRolePermission: action => ({ authorized: allowed && action === "sendChannelNotificationTest", role: actor.role }),
+    checkAndRegisterIdempotencyKey: () => null,
     logStructuredEvent: (service, action, severity, code, message, details, role) => {
       state.audits++; assert.equal(details.actorUserId, actor.userId); assert.equal(role, actor.role);
     },
