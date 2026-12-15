@@ -1,0 +1,15 @@
+# BETA-153-USER-DIRECTORY-E2E-001 — directorio USER
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script/Sheets desplegado y router USER real.
+
+1. Personal de DEP-A lista solo estudiantes con ownership único DEP-A.
+2. Payload con _verifiedUserId, _verifiedRole, _verifiedInstitutionId y departmentId falsificados: ignorar.
+3. Consulta directa por ID de DEP-B desde actor DEP-A: no revelar nombre, correo ni datos personales.
+4. Director institucional con scope institucional explícito: puede listar ambos departamentos del mismo tenant.
+5. Ownership duplicado del expediente: excluir recurso y registrar denegación si aplica.
+6. Ownership de otro tenant: excluir recurso.
+7. Usuario duplicado en Usuarios: excluir identidad ambigua.
+8. Confirmar en entorno real el resultado de getStudents/getStudentsByGradoSeccion/getUserInfo.
+
+**Resultado observado:** NOT RUN. La suite E2E fuente no equivale a beta desplegada.

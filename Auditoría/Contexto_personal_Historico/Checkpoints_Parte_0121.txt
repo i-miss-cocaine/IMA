@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P113 — TASK-153-USER-DIRECTORY-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-USER-DIRECTORY-E2E-001  
+**HEAD de entrada:** ebca560be6cef9a5eaf5cbd437334c6d7e6f1cc0
+
+## Resultado
+
+Se añadió suite E2E local que ejecuta el `doPost` real, los handlers reales de directorio USER y `getDepartmentScopedUserIds_` sobre fixtures de dos departamentos. Cubre claims falsificados, listados, filtro grado/sección, consulta IDOR, scope institucional y ownership duplicado.
+
+La fixture inyecta identidad verificada para aislar el dominio de directorio; no acredita autenticación real ni despliegue.
+
+## Archivos
+
+- tests/e2e/user-directory-departmental-isolation.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_140.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_INDICE.md
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0121.txt
+- beta_test.txt
+- legacy/beta_test/Parte_023.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: router, handlers, scope y escenarios revisados.
+- Integridad: sin cambios productivos.
+- Seguridad: el payload falsificado se elimina en doPost y la fixture aporta actor confiable; PII de otro departamento no se devuelve.
+- Lógica: lista departamental/institucional, IDOR y ownership duplicado.
+- Runtime: RUNTIME_NOT_RUN; no se ejecutó Node.js, CLI ni GitHub Actions.
+- Beta: autenticación externa, Apps Script/Sheets real y CI pendientes.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: crear cobertura E2E de búsqueda/listado para ACADEMIC/ACCOUNTING/TASK/EXAM conforme a la matriz original.

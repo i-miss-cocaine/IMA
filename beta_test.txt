@@ -104,3 +104,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 21. [Parte_021.txt](legacy/beta_test/Parte_021.txt) — Índice local de membresías para consulta histórica; BETA-153-RBAC-HISTORY-001.
 
 22. [Parte_022.txt](legacy/beta_test/Parte_022.txt) — Matriz explícita de permisos globales; BETA-153-RBAC-GLOBAL-MATRIX-001.
+
+23. [Parte_023.txt](legacy/beta_test/Parte_023.txt) — E2E de directorio USER por doPost; BETA-153-USER-DIRECTORY-E2E-001.

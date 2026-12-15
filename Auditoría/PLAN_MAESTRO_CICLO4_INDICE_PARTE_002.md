@@ -6,3 +6,4 @@
 | Parte | Referencia |
 |---|---|
 | [Parte 139](PLAN_MAESTRO_CICLO4_PARTE_139.md) | TASK-153-RBAC-GLOBAL-MATRIX-001: contrato positivo/negativo de permisos explícitos globales; cierre estático, E2E pendiente |
+| [Parte 140](PLAN_MAESTRO_CICLO4_PARTE_140.md) | TASK-153-USER-DIRECTORY-E2E-001: suite doPost USER con dataset departamental, IDOR y ownership duplicado; runtime pendiente |
