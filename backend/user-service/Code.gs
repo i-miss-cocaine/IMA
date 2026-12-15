@@ -6856,7 +6856,7 @@ function getEntityAuditHistory(payload) {
         valoresAnteriores: prevObj,
         valoresNuevos: newObj,
         ejecutadoPor: row[6],
-        fechaCambio: row[7] ? new Date(row[7]).toISOString() : "",
+        fechaCambio: row[7] && Number.isFinite(new Date(row[7]).getTime()) ? new Date(row[7]).toISOString() : "",
         correlationId: row[8] || ""
       });
 

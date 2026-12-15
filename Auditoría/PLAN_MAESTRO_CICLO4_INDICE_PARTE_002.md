@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P141
+**Último checkpoint:** C4-003-P142
 
 | Parte | Referencia |
 |---|---|
@@ -59,3 +59,5 @@
 | [Parte 167](PLAN_MAESTRO_CICLO4_PARTE_167.md) | TASK-153-USER-ROUTE-CONTEXT-REUSE-001: reutilizar contexto verificado por doPost y evitar revalidación de sesión |
 
 | [Parte 168](PLAN_MAESTRO_CICLO4_PARTE_168.md) | TASK-153-USER-SECURITY-COMPLIANCE-DASHBOARD-E2E-001: E2E del dashboard institucional de seguridad y cumplimiento |
+
+| [Parte 169](PLAN_MAESTRO_CICLO4_PARTE_169.md) | TASK-153-USER-ENTITY-AUDIT-HISTORY-DATE-SAFETY-001: robustecer fechas del historial de cambios |

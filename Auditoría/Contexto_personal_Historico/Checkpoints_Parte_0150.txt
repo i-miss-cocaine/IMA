@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P142 — TASK-153-USER-ENTITY-AUDIT-HISTORY-DATE-SAFETY-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15 §17.4–17.5  
+**HEAD de entrada:** d0332ed9dd292e6756e678da43e4c044c953b174
+
+## Resultado
+
+`getEntityAuditHistory` ya no falla por fechas inválidas: devuelve cadena vacía para `fechaCambio` no válida. Se conservan fallbacks para JSON corrupto, acceso propio y requisito de scope institucional para consultar otras entidades. Se añade E2E por doPost.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/e2e/user-entity-audit-history-date-safety.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_169.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0150.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: fecha, JSON, scope, identidad y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional elegible.
