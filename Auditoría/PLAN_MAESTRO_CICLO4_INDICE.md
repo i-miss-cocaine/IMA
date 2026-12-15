@@ -158,3 +158,4 @@ Las partes 002–008 preservan íntegramente el contenido de origen y se convier
 | [Parte 135](PLAN_MAESTRO_CICLO4_PARTE_135.md) | C4-003: TASK-153-RBAC-LOGIN-001: reutilización del snapshot en selección de rol durante login; cierre estático |
 | [Parte 136](PLAN_MAESTRO_CICLO4_PARTE_136.md) | C4-003: TASK-153-RBAC-SESSION-001: reutilización del snapshot en verificación de sesión legacy; cierre estático |
 | [Parte 137](PLAN_MAESTRO_CICLO4_PARTE_137.md) | C4-003: TASK-153-RBAC-LEGACY-SCOPE-001: snapshot cross-tenant para asignaciones legacy; cierre estático |
+| [Parte 138](PLAN_MAESTRO_CICLO4_PARTE_138.md) | C4-003: TASK-153-RBAC-HISTORY-001: índice local lazy de membresías históricas; cierre estático |

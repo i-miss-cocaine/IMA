@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P110 (NDASC 1.15; TASK-153-RBAC-LEGACY-SCOPE-001 cerrada por STATIC_REVIEW_PASS; beta separada y no bloqueante). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P111 (NDASC 1.15; TASK-153-RBAC-HISTORY-001 cerrada por STATIC_REVIEW_PASS; beta separada y no bloqueante). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -25,7 +25,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 
 
 
-| C4-003-P101 | IMA-RESTART-20261214-001 | TASK-153-GTOP-001: agregación XP del ranking global en una sola pasada | Implementación completada; medición beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0109.txt |
 
 | C4-003-P102 | IMA-RESTART-20261214-001 | TASK-153-ROLE-001: índice lazy de usuarios legacy en consulta de asignaciones internas | Implementación completada; verificación beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0110.txt |
 
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 | C4-003-P108 | IMA-ITER-20261215-001 | TASK-153-RBAC-LOGIN-001: reutilizar snapshot RBAC al seleccionar rol en login | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0116.txt |
 | C4-003-P109 | IMA-ITER-20261215-001 | TASK-153-RBAC-SESSION-001: reutilizar snapshot en validación de sesiones legacy | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0117.txt |
 | C4-003-P110 | IMA-ITER-20261215-001 | TASK-153-RBAC-LEGACY-SCOPE-001: reutilizar snapshot en asignaciones legacy | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0118.txt |
+| C4-003-P111 | IMA-ITER-20261215-001 | TASK-153-RBAC-HISTORY-001: indexar membresías en consulta histórica | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0119.txt |

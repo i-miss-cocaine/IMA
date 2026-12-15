@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P111 — Cierre TASK-153-RBAC-HISTORY-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-HISTORY-001  
+**HEAD de entrada:** b412aefd6f2314963889a485ff5a660ac4471a8f
+
+## Hallazgo y solución
+
+En el modo histórico de `_getInternalRoleAssignmentsData_`, cada asignación leía y filtraba la hoja RBAC. Se sustituyó por un índice local lazy de clave compuesta MembershipID/UserID/RoleID/InstitutionID, que conserva el estado literal y cuenta duplicados.
+
+Cero coincidencias siguen siendo MISSING; una conserva el estado; varias siguen siendo AMBIGUOUS. El modo vigente no se modificó.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-role-assignment-history-membership-index.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_138.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0119.txt
+- beta_test.txt
+- legacy/beta_test/Parte_021.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: índice local, clave completa y conteo de duplicados.
+- Integridad: solo se sustituyó la rama histórica.
+- Lógica: MISSING, única, AMBIGUOUS y hoja ausente revisados.
+- Seguridad: tenant y ownership forman parte de la clave.
+- Concurrencia: estado local; sin caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: equivalencia histórica y medición con varias asignaciones; no bloqueante.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.

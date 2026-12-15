@@ -1,0 +1,17 @@
+# BETA-153-RBAC-HISTORY-001 — índice de membresías en consulta histórica
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-HISTORY-001 · checkpoint C4-003-P111.
+
+1. Una asignación histórica con membresía única: devolver el estado literal almacenado.
+2. Membresía ausente: devolver MISSING.
+3. Dos filas con la misma clave compuesta: devolver AMBIGUOUS.
+4. Mismo MembershipID en otro usuario: no coincidir.
+5. Mismo MembershipID/usuario/rol en otra institución: no coincidir.
+6. Estado Revocada, Inactiva o vencida: conservar el texto de estado original.
+7. Hoja RBAC ausente: devolver MISSING.
+8. Muchas asignaciones históricas: confirmar una sola lectura de MembresiasRolesRBAC.
+9. Modo soloVigentes=true: conservar la validación actual de membresías activas y vigentes.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.

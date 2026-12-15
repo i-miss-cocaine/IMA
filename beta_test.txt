@@ -100,3 +100,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 19. [Parte_019.txt](legacy/beta_test/Parte_019.txt) — Reutilización de snapshot en validación de sesiones legacy; BETA-153-RBAC-SESSION-001.
 
 20. [Parte_020.txt](legacy/beta_test/Parte_020.txt) — Snapshot cross-tenant para asignaciones legacy; BETA-153-RBAC-LEGACY-SCOPE-001.
+
+21. [Parte_021.txt](legacy/beta_test/Parte_021.txt) — Índice local de membresías para consulta histórica; BETA-153-RBAC-HISTORY-001.

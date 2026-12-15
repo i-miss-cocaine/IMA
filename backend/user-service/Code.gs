@@ -24842,7 +24842,7 @@ function _getInternalRoleAssignmentsData_(payload) {
         return { status: "error", code: "LEGACY_ROLE_SCOPE_MEMBERSHIP_AMBIGUOUS", data: [] };
       }
     }
-    var now = new Date(), out = [], membershipCache = {}, responsibilityCache = Object.create(null), idCounts = {}, legacyUserIndex = null;
+    var now = new Date(), out = [], membershipCache = {}, responsibilityCache = Object.create(null), idCounts = {}, legacyUserIndex = null, historicalMembershipIndex = null;
     data.slice(1).forEach(function(row) {
       var id = String((row || [])[0] || "").trim();
       if (id) idCounts[id] = (idCounts[id] || 0) + 1;
@@ -24887,15 +24887,29 @@ function _getInternalRoleAssignmentsData_(payload) {
         }
         membershipStatus = legacyUserEntry.count === 1 ? "LEGACY_ROLE" : "LEGACY_USER_MISSING";
       } else if (schema !== "legacy" && f.soloVigentes === false) {
-        var membershipSheet = ss.getSheetByName("MembresiasRolesRBAC");
-        var membershipRows = membershipSheet ? membershipSheet.getDataRange().getValues().slice(1).filter(function(item) {
-          return String(item[0] || "").trim() === membershipId &&
-            String(item[1] || "").trim() === userId &&
-            String(item[2] || "").trim() === roleId &&
-            String(item[3] || "").trim() === institutionId;
-        }) : [];
-        membershipStatus = membershipRows.length === 1 ? String(membershipRows[0][4] || "").trim() :
-          (membershipRows.length ? "AMBIGUOUS" : "MISSING");
+        if (historicalMembershipIndex === null) {
+          historicalMembershipIndex = Object.create(null);
+          var historicalMembershipSheet = ss.getSheetByName("MembresiasRolesRBAC");
+          if (historicalMembershipSheet) {
+            var historicalMembershipRows = historicalMembershipSheet.getDataRange().getValues().slice(1);
+            for (var historyRowIndex = 0; historyRowIndex < historicalMembershipRows.length; historyRowIndex++) {
+              var historyRow = historicalMembershipRows[historyRowIndex] || [];
+              var historyKey = JSON.stringify([
+                String(historyRow[0] || "").trim(),
+                String(historyRow[1] || "").trim(),
+                String(historyRow[2] || "").trim(),
+                String(historyRow[3] || "").trim()
+              ]);
+              if (!Object.prototype.hasOwnProperty.call(historicalMembershipIndex, historyKey)) {
+                historicalMembershipIndex[historyKey] = { count: 0, status: String(historyRow[4] || "").trim() };
+              }
+              historicalMembershipIndex[historyKey].count++;
+            }
+          }
+        }
+        var requestedHistoryKey = JSON.stringify([membershipId, userId, roleId, institutionId]);
+        var historicalMembership = historicalMembershipIndex[requestedHistoryKey];
+        membershipStatus = historicalMembership ? (historicalMembership.count === 1 ? historicalMembership.status : "AMBIGUOUS") : "MISSING";
       } else if (schema !== "legacy") {
         var membershipKey = userId + "|" + institutionId;
         if (!Object.prototype.hasOwnProperty.call(membershipCache, membershipKey)) {
