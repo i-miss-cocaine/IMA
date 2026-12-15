@@ -6290,9 +6290,38 @@ function getSignedUserRequestContext_(payload) {
 }
 
 function getVerifiedUserActionContext_(payload, action) {
+  const request = payload && typeof payload === "object" ? payload : {};
+  const actionName = String(action || "").trim();
+  const routeAction = String(request.__imaRouteAuthorizedAction || "").trim();
+  const userId = String(request._verifiedUserId || "").trim();
+  const role = String(request._verifiedRole || "").trim();
+
+  // doPost ya autenticó la identidad y autorizó routeAction. Reutilizar ese contexto evita
+  // verificar otra vez el token o repetir el permiso de la misma acción dentro de la operación.
+  if (routeAction && request.__identityVerified === true && userId && role) {
+    if (routeAction === actionName) {
+      return {
+        authorized: true, request: request, userId: userId, role: role,
+        permission: { authorized: true, userId: userId, role: role },
+        reusedRouteContext: true
+      };
+    }
+    // Una acción interna distinta puede requerir su propio permiso, pero reutiliza la identidad
+    // ya verificada por doPost y no vuelve a validar la sesión.
+    const nestedPermission = validateRolePermission(actionName, request);
+    if (!nestedPermission || nestedPermission.authorized !== true) {
+      return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
+    }
+    return {
+      authorized: true, request: request, userId: userId, role: role,
+      permission: nestedPermission, reusedRouteContext: true
+    };
+  }
+
+  // Compatibilidad para invocaciones directas heredadas fuera del límite doPost.
   const auth = getSignedUserRequestContext_(payload);
   if (!auth.authorized) return auth;
-  const permission = validateRolePermission(action, auth.request);
+  const permission = validateRolePermission(actionName, auth.request);
   if (!permission || permission.authorized !== true) {
     return { authorized: false, code: "AUTH_PERMISSION_DENIED" };
   }

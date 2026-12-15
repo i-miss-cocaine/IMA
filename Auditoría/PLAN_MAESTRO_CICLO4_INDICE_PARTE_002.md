@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P139
+**Último checkpoint:** C4-003-P140
 
 | Parte | Referencia |
 |---|---|
@@ -55,3 +55,5 @@
 | [Parte 165](PLAN_MAESTRO_CICLO4_PARTE_165.md) | TASK-153-USER-SESSION-RETENTION-PERIOD-001: respetar días de retención de registros de revocación |
 
 | [Parte 166](PLAN_MAESTRO_CICLO4_PARTE_166.md) | TASK-153-USER-RETENTION-BACKUP-COVERAGE-PREFLIGHT-001: validar integridad y cobertura del backup previo a purga/archivo |
+
+| [Parte 167](PLAN_MAESTRO_CICLO4_PARTE_167.md) | TASK-153-USER-ROUTE-CONTEXT-REUSE-001: reutilizar contexto verificado por doPost y evitar revalidación de sesión |

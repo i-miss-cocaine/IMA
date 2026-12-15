@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P140 — TASK-153-USER-ROUTE-CONTEXT-REUSE-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** Normas_Desarollo.md §17.4–17.5  
+**HEAD de entrada:** 1ce0744b6a74f3955b0feea07e78ccd626d83f56
+
+## Resultado
+
+`getVerifiedUserActionContext_` reutiliza el contexto autenticado/autorizado por `doPost`. No vuelve a verificar token ni repetir permiso para la misma acción. Para una acción interna distinta, valida únicamente ese permiso con la identidad ya verificada. Se conserva fallback de compatibilidad para invocaciones directas sin contexto de ruta.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-route-context-reuse.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_167.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0148.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: ruta, claims, acción igual/distinta, fallback y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: revisar handlers que autentican o autorizan fuera del límite doPost y sus dependencias.
