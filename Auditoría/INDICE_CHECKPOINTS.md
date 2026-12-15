@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P122 (NDASC 1.15; TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001 cerrada por STATIC_REVIEW_PASS; beta desplegada pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P122 (TASK-153-USER-AUDIT-LOG-REPORT-E2E-001; suite fuente completada por STATIC_REVIEW_PASS; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
