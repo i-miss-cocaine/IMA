@@ -1,0 +1,31 @@
+# Checkpoint C4-003-P122 — TASK-153-USER-AUDIT-LOG-REPORT-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 31a809222a8fe77a1cf6d65f775c99041db7f99a
+
+## Resultado
+
+Añadida suite E2E fuente para `getPaginatedAuditLogReport` mediante `doPost`. Cubre permiso explícito con scope institucional, scope departamental insuficiente y ausencia de permiso antes de leer las hojas de bitácora.
+
+## Archivos
+
+- `tests/e2e/user-audit-log-report-explicit-permission.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_149.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0130.txt`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: router, handler, scope, matriz y assertions inspeccionados. Sin cambios productivos.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar endpoints USER institucionales/globales.

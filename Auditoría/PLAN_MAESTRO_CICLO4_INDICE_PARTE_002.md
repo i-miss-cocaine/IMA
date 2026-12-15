@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P121
+**Último checkpoint:** C4-003-P122
 
 | Parte | Referencia |
 |---|---|
@@ -19,3 +19,5 @@
 | [Parte 147](PLAN_MAESTRO_CICLO4_PARTE_147.md) | TASK-153-USER-NOTIFICATION-AUDIT-E2E-001: E2E de permiso y scope institucional en auditoría de notificaciones |
 
 | [Parte 148](PLAN_MAESTRO_CICLO4_PARTE_148.md) | TASK-153-USER-HEALTH-REPORT-E2E-001: E2E de permiso y scope institucional de métricas de salud |
+
+| [Parte 149](PLAN_MAESTRO_CICLO4_PARTE_149.md) | TASK-153-USER-AUDIT-LOG-REPORT-E2E-001: E2E de permisos y scope institucional en bitácoras paginadas |
