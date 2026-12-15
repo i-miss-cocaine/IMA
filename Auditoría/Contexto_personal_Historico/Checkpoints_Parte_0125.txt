@@ -1,0 +1,38 @@
+# Checkpoint C4-003-P117 — TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea:** TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001  
+**HEAD de entrada:** 4fbecbc49953e5a496f143ea09b4898ab6947667
+
+## Hallazgo y solución
+
+El scope institucional de Administrador carecía de `authorized`, `userId` e `institutionId` requeridos por `getDepartmentScopedUserIds_`. Se completó el scope localmente en `getGlobalTop` con actor autenticado e institución configurada. No se cambió el helper compartido.
+
+Suite añadida con doPost, matriz real, scope, directorio y ranking: Administrador institucional, Profesor departamental, permiso ausente y Global solo Desarrollador.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/e2e/user-global-leaderboard-explicit-permission.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_144.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0125.txt
+- beta_test.txt
+- legacy/beta_test/Parte_027.txt
+
+## Revisión
+
+STATIC_REVIEW_PASS: scope y suite inspeccionados. Integridad: cambio localizado a getGlobalTop. Lógica: roles/ámbitos y gate antes de lock/datos. Seguridad: permiso explícito, tenant, actor verificado, ownership único. Concurrencia: lock después del permiso.
+RUNTIME_NOT_RUN: no se ejecutó Node.js, CLI ni GitHub Actions.
+PENDIENTE_BETA: matriz real y entorno desplegado.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: revisar otros endpoints USER globales.

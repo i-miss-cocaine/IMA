@@ -1,0 +1,14 @@
+# BETA-153-RBAC-GLOBAL-LEADERBOARD-E2E-001
+
+**Estado:** PENDIENTE_BETA / NOT RUN
+
+1. Administrador con permiso true en INST-1: ranking institucional.
+2. Profesor con permiso true en INST-1: ranking solo DEP-A.
+3. Sin regla explícita o regla false: denegar antes de lock y lectura de Logros.
+4. Global para Profesor: denegar.
+5. Global para Desarrollador: permitir scope institucional autorizado.
+6. Institución de claims distinta: denegar.
+7. Ownership duplicado/inactivo/otro tenant: excluir.
+8. No devolver estudiantes de otra institución.
+
+**Resultado:** NOT RUN.

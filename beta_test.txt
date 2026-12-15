@@ -112,3 +112,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 25. [Parte_025.txt](legacy/beta_test/Parte_025.txt) — E2E de métricas operativas ACCOUNTING por doPost; BETA-153-ACCOUNTING-DASHBOARD-E2E-001.
 
 26. [Parte_026.txt](legacy/beta_test/Parte_026.txt) — E2E de búsqueda global USER por doPost; BETA-153-USER-OMNIBOX-E2E-001.
+
+27. [Parte_027.txt](legacy/beta_test/Parte_027.txt) — Scope institucional de Administrador y E2E de ranking; BETA-153-RBAC-GLOBAL-LEADERBOARD-E2E-001.

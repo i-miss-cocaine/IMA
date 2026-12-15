@@ -7226,6 +7226,13 @@ function getGlobalTop(payload) {
       };
     } else {
       scope = getInstitutionalDepartmentScope_(p, role);
+      if (scope && scope.status === "success" && scope.institutionWide === true) {
+        scope = Object.assign({}, scope, {
+          authorized: scope.authorized === true || scope.status === "success",
+          userId: String(scope.userId || actorId).trim(),
+          institutionId: String(scope.institutionId || getIdentityInstitutionId_() || "").trim()
+        });
+      }
     }
     var directory = getDepartmentScopedUserIds_(p, ss, scope);
     if (!directory || directory.authorized !== true || !directory.studentUserIds) {
