@@ -40,10 +40,11 @@ Hallazgos:
 ## Implementación inmediata
 
 - Nombre => `Usuario Anonimizado`.
-- Email => `anon_<UserId>@example.invalid` (dominio reservado no enrutable).
+- Email => `anon_<UUID>@example.invalid` (dominio reservado no enrutable); UUID aleatorio evita derivarlo del identificador de cuenta.
 - Limpiar Grado, Seccion, PasswordHash, Telefono, NumeroLista y PersonaID.
 - Preservar UserId, Rol, EstadoCuenta, FechaCreacion y UltimoAcceso.
 - Mantener la relectura del registro y la comprobación de que sigue inactivo antes de actualizar.
+- Detectar registros ya anonimizados para que la operación sea idempotente y no rote el correo ficticio en cada ejecución.
 
 Suite fuente: `tests/e2e/user-retention-inactive-user-anonymization-fields.e2e.test.js`.
 
@@ -54,6 +55,7 @@ Suite fuente: `tests/e2e/user-retention-inactive-user-anonymization-fields.e2e.t
 3. El email utiliza `.invalid`.
 4. UserId, rol, estado y timestamps se conservan.
 5. Una cuenta reactivada entre lectura inicial y escritura no se anonimiza.
+6. Una cuenta ya anonimizada no vuelve a escribirse ni genera otro UUID.
 6. La operación permanece dentro del lock del mantenimiento.
 
 ## Revisión estática

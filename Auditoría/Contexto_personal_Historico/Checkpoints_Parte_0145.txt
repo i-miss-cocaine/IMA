@@ -9,7 +9,7 @@
 
 ## Resultado
 
-La anonimización de cuentas inactivas ahora elimina PasswordHash, Nombre, Email real, Teléfono, Grado, Sección, NúmeroLista y PersonaID. El correo usa el dominio reservado `.invalid`. UserId, Rol, EstadoCuenta y timestamps se conservan. Se mantiene relectura/revalidación para no anonimizar una cuenta reactivada concurrentemente.
+La anonimización de cuentas inactivas ahora elimina PasswordHash, Nombre, Email real, Teléfono, Grado, Sección, NúmeroLista y PersonaID. El correo ficticio usa UUID no derivado del UserId y la operación es idempotente. El correo usa el dominio reservado `.invalid`. UserId, Rol, EstadoCuenta y timestamps se conservan. Se mantiene relectura/revalidación para no anonimizar una cuenta reactivada concurrentemente.
 
 ## Archivos
 

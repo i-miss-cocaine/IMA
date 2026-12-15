@@ -5456,17 +5456,23 @@ function executeDataRetentionPolicyCheck(payload) {
               const currentLastAccess = new Date(currentRow[12] || currentRow[11]).getTime();
               if ((currentState === "Desactivada" || currentState === "Inactiva") &&
                   Number.isFinite(currentLastAccess) && currentLastAccess < limitMs) {
-                const anonymizedRow = currentRow.slice();
-                anonymizedRow[1] = "Usuario Anonimizado";
-                anonymizedRow[2] = "";
-                anonymizedRow[3] = "";
-                anonymizedRow[4] = "anon_" + String(currentRow[0] || "user") + "@example.invalid";
-                anonymizedRow[5] = "";
-                anonymizedRow[7] = "";
-                anonymizedRow[8] = "";
-                anonymizedRow[9] = "";
-                userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
-                itemsAnonymized++;
+                const alreadyAnonymized = String(currentRow[1] || "") === "Usuario Anonimizado" &&
+                  /@example\.invalid$/i.test(String(currentRow[4] || "")) &&
+                  !String(currentRow[5] || "") && !String(currentRow[7] || "") &&
+                  !String(currentRow[8] || "") && !String(currentRow[9] || "");
+                if (!alreadyAnonymized) {
+                  const anonymizedRow = currentRow.slice();
+                  anonymizedRow[1] = "Usuario Anonimizado";
+                  anonymizedRow[2] = "";
+                  anonymizedRow[3] = "";
+                  anonymizedRow[4] = "anon_" + Utilities.getUuid() + "@example.invalid";
+                  anonymizedRow[5] = "";
+                  anonymizedRow[7] = "";
+                  anonymizedRow[8] = "";
+                  anonymizedRow[9] = "";
+                  userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
+                  itemsAnonymized++;
+                }
               }
             }
           }

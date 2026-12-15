@@ -15,7 +15,7 @@ function extract(name) {
   return source.slice(start, match ? match.index : source.length);
 }
 function harness(options = {}) {
-  const state = { writes: 0, deleted: 0, releases: 0 };
+  const state = { writes: 0, deleted: 0, releases: 0, uuidCalls: 0 };
   const users = [
     ["UserId", "Nombre", "Grado", "Seccion", "Email", "PasswordHash", "Rol", "Telefono",
       "NumeroLista", "PersonaID", "EstadoCuenta", "FechaCreacion", "UltimoAcceso"],
@@ -44,6 +44,9 @@ function harness(options = {}) {
     getRetentionPoliciesData_: () => [{ categoria: "INACTIVE_USERS", diasRetencion: 1,
       accion: "ANONYMIZE", preservacionLegal: false }],
     SpreadsheetApp: { openById: () => ss },
+    Utilities: { getUuid: () => { state.uuidCalls++; return "UUID-ANON-1"; } },
+    validateRolePermission: () => ({ authorized: true, role: "Administrador" }),
+    checkAndRegisterIdempotencyKey: () => null,
     LockService: { getScriptLock: () => ({
       tryLock: () => true, releaseLock: () => { state.releases++; }
     }) },
@@ -80,6 +83,7 @@ test("la anonimización elimina PII, enlaces personales y hash de contraseña", 
   assert.equal(row[11], "2020-01-01T00:00:00Z");
   assert.equal(row[12], "2020-02-01T00:00:00Z");
   assert.equal(h.state.writes, 1);
+  assert.equal(h.state.uuidCalls, 1);
   assert.equal(h.state.releases, 1);
 });
 
@@ -91,4 +95,16 @@ test("la revalidación inmediatamente antes de escribir evita anonimizar una cue
   assert.equal(h.users[1][10], "Activa");
   assert.equal(h.state.writes, 0);
   assert.equal(h.state.releases, 1);
+});
+
+test("la anonimización es idempotente y no vuelve a rotar el identificador ficticio", () => {
+  const h = harness();
+  const first = invoke(h);
+  const email = h.users[1][4];
+  const second = invoke(h);
+  assert.equal(first.metrics.itemsAnonymized, 1);
+  assert.equal(second.metrics.itemsAnonymized, 0);
+  assert.equal(h.users[1][4], email);
+  assert.equal(h.state.writes, 1);
+  assert.equal(h.state.uuidCalls, 1);
 });
