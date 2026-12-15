@@ -29,4 +29,4 @@ La consulta de reportes de privilegios lee únicamente las últimas N filas (má
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
+Commit funcional verificado: `feb5e447ce96cae1a6caaaf45e04602d95bb1893`. Siguiente tarea: siguiente endpoint USER institucional/global elegible.

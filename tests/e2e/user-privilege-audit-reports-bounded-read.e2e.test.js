@@ -130,3 +130,34 @@ test("el lock se libera cuando falla la lectura acotada", () => {
   assert.equal(result.code, "REPORT_RANGE_READ_FAILED");
   assert.equal(h.state.releases, 1);
 });
+
+test("una hoja vacía consultada no recibe encabezados", () => {
+  let appended = 0;
+  const sheet = {
+    getLastRow: () => 0,
+    appendRow: () => { appended++; },
+    getLastColumn: () => 22,
+    getRange: () => ({ getValues: () => [Array(22).fill("header")] })
+  };
+  const context = { getPrivilegeAuditReportHeaders_: () => Array(22).fill("header") };
+  vm.runInNewContext(extract("getPrivilegeAuditReportSheet_"), context, { timeout: 3000 });
+  const result = context.getPrivilegeAuditReportSheet_({ getSheetByName: () => sheet }, false);
+  assert.equal(result, sheet);
+  assert.equal(appended, 0);
+});
+
+test("la operación de escritura sí inicializa encabezados cuando se solicita", () => {
+  let lastRow = 0, appended = 0;
+  const headers = Array(22).fill("header");
+  const sheet = {
+    getLastRow: () => lastRow,
+    appendRow: row => { appended++; lastRow = 1; assert.equal(JSON.stringify(row), JSON.stringify(headers)); },
+    getLastColumn: () => 22,
+    getRange: () => ({ getValues: () => [headers] })
+  };
+  const context = { getPrivilegeAuditReportHeaders_: () => headers };
+  vm.runInNewContext(extract("getPrivilegeAuditReportSheet_"), context, { timeout: 3000 });
+  const result = context.getPrivilegeAuditReportSheet_({ getSheetByName: () => sheet }, true);
+  assert.equal(result, sheet);
+  assert.equal(appended, 1);
+});
