@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice raíz del Ciclo 4
 
 **Última actualización:** 2026-12-15  
-**Último checkpoint:** C4-003-P126  
+**Último checkpoint:** C4-003-P127  
 **Sesión:** IMA-ITER-20261215-001  
 **Rama exclusiva:** `NG_beta_0.0.0.1_work`
 

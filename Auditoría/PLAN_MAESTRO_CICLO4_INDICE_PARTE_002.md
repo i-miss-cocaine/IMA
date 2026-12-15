@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P126
+**Último checkpoint:** C4-003-P127
 
 | Parte | Referencia |
 |---|---|
@@ -29,3 +29,5 @@
 | [Parte 152](PLAN_MAESTRO_CICLO4_PARTE_152.md) | TASK-153-USER-PRIVILEGE-AUDIT-REPORT-BOUNDED-READ-001: consulta acotada y sincronizada de reportes de privilegios |
 
 | [Parte 153](PLAN_MAESTRO_CICLO4_PARTE_153.md) | TASK-153-USER-PRIVILEGE-AUDIT-QUOTA-RETRY-CONSISTENCY-001: alinear reintentos seguros ante fallos de cuota MailApp |
+
+| [Parte 154](PLAN_MAESTRO_CICLO4_PARTE_154.md) | TASK-153-USER-STRUCTURED-LOGS-INSTITUTION-SCOPE-001: exigir scope institucional para consulta de logs estructurados |

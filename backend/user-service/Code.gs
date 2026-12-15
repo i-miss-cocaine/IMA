@@ -398,6 +398,13 @@ function getStructuredLogs(payload) {
   if (!auth.authorized) return { status: "error", code: auth.code, logs: [] };
   const request = auth.request;
   try {
+    let scope;
+    try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+    catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", logs: [] }; }
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", logs: [] };
+    }
+
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName("LogsSistema");
     if (!sheet) return { status: "success", logs: [] };
