@@ -20305,13 +20305,51 @@ function configureNotificationChannel(payload) {
   };
 }
 
-function getNotificationChannelConfigs(payload) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "CanalesProveedoresConfig");
-  const data = sheet.getDataRange().getValues();
+function sanitizeNotificationProviderConfig_(value, depth) {
+  const level = Number(depth) || 0;
+  if (level > 12) return null;
+  if (Array.isArray(value)) return value.map(function(item) { return sanitizeNotificationProviderConfig_(item, level + 1); });
+  if (!value || typeof value !== "object") return value;
+  const sanitized = {};
+  Object.keys(value).forEach(function(key) {
+    const normalized = String(key).toLowerCase().replace(/[^a-z0-9]/g, "");
+    const sensitive = ["apikey","accesskey","accesstoken","refreshtoken","clientsecret","secret",
+      "secretkey","password","passwd","passphrase","privatekey","signingkey","encryptionkey",
+      "authorization","credential","credentials","token","bearertoken"].indexOf(normalized) !== -1 ||
+      /(?:apikey|accesskey|accesstoken|refreshtoken|secret|password|passwd|passphrase|privatekey|signingkey|encryptionkey|authorization|credential|credentials|token)$/.test(normalized);
+    const item = value[key];
+    sanitized[key] = sensitive && item !== "" && item !== null && item !== undefined ? "[REDACTED]" :
+      sanitizeNotificationProviderConfig_(item, level + 1);
+  });
+  return sanitized;
+}
 
+function getNotificationChannelConfigs(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "getNotificationChannelConfigs");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", data: [] }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", data: [] };
+  }
+
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName("CanalesProveedoresConfig");
+  if (!sheet) {
+    return {
+      status: "success",
+      data: [
+        { canalId: "SMS", nombreCanal: "SMS Mensajería Corta", proveedor: "Twilio / SMS Gateway", estadoHabilitado: false, configuracion: {} },
+        { canalId: "WHATSAPP", nombreCanal: "WhatsApp Business API", proveedor: "Meta Cloud API", estadoHabilitado: false, configuracion: {} },
+        { canalId: "MESSENGER", nombreCanal: "Facebook Messenger API", proveedor: "Meta Messenger", estadoHabilitado: false, configuracion: {} },
+        { canalId: "EMAIL", nombreCanal: "Correo Electrónico Institucional", proveedor: "Gmail / SMTP", estadoHabilitado: true, configuracion: {} }
+      ]
+    };
+  }
+  const data = sheet.getDataRange().getValues();
   if (data.length <= 1) {
-    // Retornar lista por defecto si la hoja está vacía
     return {
       status: "success",
       data: [
@@ -20331,7 +20369,7 @@ function getNotificationChannelConfigs(payload) {
       nombreCanal: r[1],
       proveedor: r[2],
       estadoHabilitado: r[3] === true || String(r[3]).toLowerCase() === "true",
-      configuracion: cfg,
+      configuracion: sanitizeNotificationProviderConfig_(cfg, 0),
       ultimaPrueba: r[6] ? new Date(r[6]).toISOString() : null,
       actualizadoPor: r[7] || "Sistema"
     };

@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P129
+**Último checkpoint:** C4-003-P130
 
 | Parte | Referencia |
 |---|---|
@@ -35,3 +35,5 @@
 | [Parte 155](PLAN_MAESTRO_CICLO4_PARTE_155.md) | TASK-153-USER-TRACEABILITY-LOGS-INSTITUTION-SCOPE-001: proteger consulta de trazabilidad, lectura no mutante y límite 1..200 |
 
 | [Parte 156](PLAN_MAESTRO_CICLO4_PARTE_156.md) | TASK-153-USER-ENTITY-AUDIT-INSTITUTION-SCOPE-001: exigir scope institucional para historial de entidades ajenas |
+
+| [Parte 157](PLAN_MAESTRO_CICLO4_PARTE_157.md) | TASK-153-USER-NOTIFICATION-CONFIG-SECRET-REDACTION-001: autorización, scope institucional y redacción de secretos de proveedores |
