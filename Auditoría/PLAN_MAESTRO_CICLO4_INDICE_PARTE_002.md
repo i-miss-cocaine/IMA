@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P112
+**Último checkpoint:** C4-003-P118
 
 | Parte | Referencia |
 |---|---|
@@ -11,3 +11,5 @@
 | [Parte 142](PLAN_MAESTRO_CICLO4_PARTE_142.md) | TASK-153-ACCOUNTING-DASHBOARD-E2E-001: suite doPost ACCOUNTING para métricas multi-departamento/tenant; runtime pendiente |
 | [Parte 143](PLAN_MAESTRO_CICLO4_PARTE_143.md) | TASK-153-USER-OMNIBOX-E2E-001: suite doPost USER para búsqueda global, permisos y ownership; runtime pendiente |
 | [Parte 144](PLAN_MAESTRO_CICLO4_PARTE_144.md) | TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001: scope institucional de Administrador y prueba de matriz por doPost; runtime pendiente |
+
+| [Parte 145](PLAN_MAESTRO_CICLO4_PARTE_145.md) | TASK-153-USER-DELEGATION-EXPIRY-LOCK-001: serialización de expiración automática y revocación concurrente |

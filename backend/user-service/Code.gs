@@ -4355,12 +4355,47 @@ function getSecurityDelegations(payload) {
   const sheet = ss.getSheetByName("DelegacionesSeguridad");
   if (!sheet) return { status: "success", data: [] };
 
-  const data = sheet.getDataRange().getValues();
+  let data = sheet.getDataRange().getValues();
   if (data.length <= 1) return { status: "success", data: [] };
 
-  const now = new Date().getTime();
-  const list = [];
+  const hasVisibleExpiredDelegation = data.slice(1).some(function(row) {
+    const delegante = String(row[1] || "");
+    const delegado = String(row[2] || "");
+    const canAccessDelegation = globalScopeAllowed || delegante === callerId || delegado === callerId;
+    const expiresAt = new Date(row[6]).getTime();
+    return String(row[7] || "") === "Activa" && canAccessDelegation &&
+      Number.isFinite(expiresAt) && Date.now() > expiresAt;
+  });
 
+  if (hasVisibleExpiredDelegation) {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) {
+      return { status: "error", code: "DELEGATION_EXPIRY_LOCK_TIMEOUT", retryable: true, data: [] };
+    }
+    try {
+      // Re-read under the same lock used by create/revoke before changing any state.
+      // A concurrent revocation must never be overwritten by an expiry observation.
+      data = sheet.getDataRange().getValues();
+      const now = Date.now();
+      for (let i = 1; i < data.length; i++) {
+        const row = data[i];
+        const delegante = String(row[1] || "");
+        const delegado = String(row[2] || "");
+        const canAccessDelegation = globalScopeAllowed || delegante === callerId || delegado === callerId;
+        const expiresAt = new Date(row[6]).getTime();
+        if (String(row[7] || "") !== "Activa" || !canAccessDelegation ||
+            !Number.isFinite(expiresAt) || now <= expiresAt) continue;
+        sheet.getRange(i + 1, 8).setValue("Expirada");
+        row[7] = "Expirada";
+      }
+      if (typeof SpreadsheetApp.flush === "function") SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  const now = Date.now();
+  const list = [];
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const delId = String(row[0] || "");
@@ -4370,13 +4405,7 @@ function getSecurityDelegations(payload) {
     const amb = String(row[4] || "");
     const fIni = new Date(row[5]);
     const fFin = new Date(row[6]);
-    let st = String(row[7] || "Activa");
-
-    const canAccessDelegation = globalScopeAllowed || delegante === callerId || delegado === callerId;
-    if (st === "Activa" && now > fFin.getTime() && canAccessDelegation) {
-      st = "Expirada";
-      sheet.getRange(i + 1, 8).setValue("Expirada");
-    }
+    const st = String(row[7] || "Activa");
 
     let matches = true;
     if (!globalScopeAllowed && delegante !== callerId && delegado !== callerId) matches = false;

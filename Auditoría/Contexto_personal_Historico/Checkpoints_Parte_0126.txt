@@ -1,0 +1,33 @@
+# Checkpoint C4-003-P118 — TASK-153-USER-DELEGATION-EXPIRY-LOCK-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 4a22e346e854f6a854616cc401a6ad19898528d3
+
+## Resultado
+
+Corregida la carrera entre expiración automática y revocación de delegaciones. `getSecurityDelegations` detecta candidatas vencidas visibles, adquiere el mismo ScriptLock de la revocación, relee la hoja dentro del bloqueo y solo cambia a `Expirada` si el estado continúa siendo `Activa` y el vencimiento está confirmado. Ante timeout devuelve error retryable. Ejecuta flush antes de liberar el lock.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/contracts/user-security-delegation-expiry-lock.contract.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_145.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0126.txt`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: cuerpo de función y contrato fuente inspeccionados. Integridad: cambio confinado a expiración automática. Lógica: solo registros vencidos y visibles; estado/fecha releídos bajo lock. Concurrencia: misma exclusión mutua que revocación; sin escritura obsoleta; finally libera; flush previo. Autorización: matriz dinámica y scope conservados.
+
+**RUNTIME_NOT_RUN**: no se ejecutaron Node.js, CLI ni GitHub Actions conforme NDASC 1.15.  
+**PENDIENTE_BETA**: carrera real Apps Script/Sheets no ejecutada.
+
+## Commit y continuidad
+
+Commit funcional y documental: pendiente de creación/verificación en esta operación. Siguiente tarea: continuar auditoría focalizada de endpoints USER con acceso institucional/global explícito.
