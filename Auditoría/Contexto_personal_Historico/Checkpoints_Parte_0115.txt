@@ -38,4 +38,4 @@ La rama con membresías locales y su selección única/ambigua permanecen intact
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
+Commit funcional y HEAD de salida verificados: `8e08a9d98ec4c44ada41cd5c72d9718898fefaa8`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
