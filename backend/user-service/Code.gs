@@ -5357,13 +5357,19 @@ function validatePreMaintenanceBackup_(fileId) {
   const file = DriveApp.getFileById(id);
   if (file.isTrashed() || !/^NGCA_Backup_.*\.json$/i.test(file.getName())) throw new Error("RETENTION_PRE_BACKUP_INVALID");
   const parsed = JSON.parse(file.getBlob().getDataAsString());
-  if (!parsed || !parsed.metadata || !parsed.sheets || typeof parsed.sheets !== "object" ||
+  if (!parsed || !parsed.metadata || !parsed.sheets || typeof parsed.sheets !== "object" || Array.isArray(parsed.sheets) ||
       String(parsed.metadata.spreadsheetId || "") !== String(SPREADSHEET_ID) ||
       String(parsed.metadata.checksumAlgorithm || "") !== "SHA-256" ||
       String(parsed.metadata.backupType || "") !== "PRE_MAINTENANCE" || String(parsed.metadata.serviceScope || "") !== "CENTRAL" ||
       !parsed.metadata.createdById || !parsed.metadata.createdByRole || !parsed.metadata.timestamp) {
     throw new Error("RETENTION_PRE_BACKUP_METADATA_INVALID");
   }
+  Object.keys(parsed.sheets).forEach(function(name) {
+    const rows = parsed.sheets[name];
+    if (!Array.isArray(rows) || rows.some(function(row) { return !Array.isArray(row); })) {
+      throw new Error("RETENTION_PRE_BACKUP_SHEET_INVALID:" + name);
+    }
+  });
   const storedChecksum = String(parsed.metadata.checksum || "");
   delete parsed.metadata.checksum;
   const computedChecksum = computePreMaintenanceBackupHash_(JSON.stringify(parsed));
@@ -5373,7 +5379,7 @@ function validatePreMaintenanceBackup_(fileId) {
   const sheetRowCounts = {};
   Object.keys(parsed.sheets).forEach(function(name) {
     const rows = parsed.sheets[name];
-    sheetRowCounts[name] = Array.isArray(rows) ? Math.max(0, rows.length - 1) : 0;
+    sheetRowCounts[name] = Math.max(0, rows.length - 1);
   });
   return { fileId: id, fileName: file.getName(), checksum: storedChecksum, sheetRowCounts: sheetRowCounts };
 }
@@ -5412,6 +5418,35 @@ function executeDataRetentionPolicyCheck(payload) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const policies = getRetentionPoliciesData_(ss);
     if (!Array.isArray(policies)) throw new Error("RETENTION_POLICIES_UNAVAILABLE");
+    const archiveSheetMap = {
+      STUDENT_EXPEDIENTS: ["ExpedientesEstudiantes", "DocumentosEstudiante", "MovimientosEstudiante", "HistorialAcademico", "Matriculas"],
+      FINANCIAL_RECORDS: ["CargosEstudiante", "PagosAbonos", "ComprobantesPago", "AsientosContables", "PlanCuentas"]
+    };
+    const requiredArchiveSheets = [];
+    policies.forEach(function(policy) {
+      if (policy && policy.accion === "ARCHIVE" && policy.preservacionLegal === true &&
+          archiveSheetMap[policy.categoria]) {
+        archiveSheetMap[policy.categoria].forEach(function(name) {
+          if (requiredArchiveSheets.indexOf(name) === -1) requiredArchiveSheets.push(name);
+        });
+      }
+    });
+    const backupCounts = preBackup.sheetRowCounts || {};
+    const missingBackupSheets = [], insufficientBackupSheets = [];
+    requiredArchiveSheets.forEach(function(name) {
+      const liveSheet = ss.getSheetByName(name);
+      const liveRows = liveSheet ? Math.max(0, Number(liveSheet.getLastRow()) - 1) : 0;
+      const hasBackupSheet = Object.prototype.hasOwnProperty.call(backupCounts, name);
+      const backupRows = hasBackupSheet ? Number(backupCounts[name]) : 0;
+      if (liveRows > 0 && !hasBackupSheet) missingBackupSheets.push(name);
+      else if (liveRows > backupRows) insufficientBackupSheets.push(name);
+    });
+    if (missingBackupSheets.length) {
+      return { status: "error", code: "RETENTION_BACKUP_COVERAGE_INCOMPLETE", missingSheets: missingBackupSheets };
+    }
+    if (insufficientBackupSheets.length) {
+      return { status: "error", code: "RETENTION_BACKUP_COVERAGE_MISMATCH", insufficientSheets: insufficientBackupSheets };
+    }
     const nowMs = new Date().getTime();
     let itemsEvaluated = 0, itemsPreservedInBackup = 0, itemsPreservedInPlace = 0, itemsPurged = 0, itemsAnonymized = 0;
     const unsupportedPolicies = [];
@@ -5501,9 +5536,7 @@ function executeDataRetentionPolicyCheck(payload) {
         }
       } else if ((pol.categoria === "STUDENT_EXPEDIENTS" || pol.categoria === "FINANCIAL_RECORDS") &&
           pol.accion === "ARCHIVE" && pol.preservacionLegal) {
-        const archiveSheets = pol.categoria === "STUDENT_EXPEDIENTS"
-          ? ["ExpedientesEstudiantes", "DocumentosEstudiante", "MovimientosEstudiante", "HistorialAcademico", "Matriculas"]
-          : ["CargosEstudiante", "PagosAbonos", "ComprobantesPago", "AsientosContables", "PlanCuentas"];
+        const archiveSheets = archiveSheetMap[pol.categoria] || [];
         let archivedRows = 0;
         archiveSheets.forEach(function(sheetName) {
           archivedRows += Number(preBackup.sheetRowCounts[sheetName]) || 0;

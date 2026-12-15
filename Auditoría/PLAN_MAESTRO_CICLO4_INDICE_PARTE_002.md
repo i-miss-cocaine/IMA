@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P138
+**Último checkpoint:** C4-003-P139
 
 | Parte | Referencia |
 |---|---|
@@ -53,3 +53,5 @@
 | [Parte 164](PLAN_MAESTRO_CICLO4_PARTE_164.md) | TASK-153-USER-INACTIVE-ACCOUNT-ANONYMIZATION-PII-001: corregir anonimización de cuentas inactivas y retirar credenciales/enlaces personales |
 
 | [Parte 165](PLAN_MAESTRO_CICLO4_PARTE_165.md) | TASK-153-USER-SESSION-RETENTION-PERIOD-001: respetar días de retención de registros de revocación |
+
+| [Parte 166](PLAN_MAESTRO_CICLO4_PARTE_166.md) | TASK-153-USER-RETENTION-BACKUP-COVERAGE-PREFLIGHT-001: validar integridad y cobertura del backup previo a purga/archivo |
