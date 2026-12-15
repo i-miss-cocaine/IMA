@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P129 — TASK-153-USER-ENTITY-AUDIT-INSTITUTION-SCOPE-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** c90359f14c79e5533f38165d09a5f9da52204188
+
+## Resultado
+
+El historial de cambios de entidades ajenas ahora requiere, además del permiso explícito y rol administrativo permitido, scope institucional completo. La consulta propia permanece disponible para cualquier actor autenticado con permiso. Se limita el resultado a 500 registros.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/e2e/user-entity-audit-institution-scope.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_156.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0137.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: router, ownership, roles, scope, límites y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.

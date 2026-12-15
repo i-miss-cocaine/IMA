@@ -6680,10 +6680,17 @@ function getEntityAuditHistory(payload) {
   const { entityType, entityId, limit } = request;
 
   if (!entityId) throw new Error("entityId es requerido.");
-
-  if (callerRole !== "Administrador" && callerRole !== "Secretaría" && callerRole !== "Secretaria" && callerRole !== "Director") {
-    if (String(entityId).trim() !== String(callerId).trim()) {
-      throw new Error("Acceso denegado: Únicamente personal autorizado de Administración, Dirección o Secretaría puede consultar la trazabilidad de otras entidades.");
+  const isSelf = String(entityId).trim() === String(callerId).trim();
+  const auditRoles = ["Administrador", "Secretaría", "Secretaria", "Director"];
+  if (!isSelf && auditRoles.indexOf(callerRole) === -1) {
+    throw new Error("Acceso denegado: Únicamente personal autorizado de Administración, Dirección o Secretaría puede consultar la trazabilidad de otras entidades.");
+  }
+  if (!isSelf) {
+    let scope;
+    try { scope = getInstitutionalDepartmentScope_(request, callerRole); }
+    catch (_) { throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED"); }
+    if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+      throw new Error("INSTITUTION_WIDE_SCOPE_REQUIRED");
     }
   }
 
@@ -6692,7 +6699,7 @@ function getEntityAuditHistory(payload) {
   if (!sheet || sheet.getLastRow() <= 1) return { status: "success", data: [] };
 
   const data = sheet.getDataRange().getValues().slice(1);
-  const maxLimit = parseInt(limit || 100, 10);
+  const maxLimit = Math.max(1, Math.min(500, parseInt(limit, 10) || 100));
   const history = [];
 
   for (let i = data.length - 1; i >= 0; i--) {
