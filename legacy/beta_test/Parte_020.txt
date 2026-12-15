@@ -1,0 +1,17 @@
+# BETA-153-RBAC-LEGACY-SCOPE-001 — aislamiento en consulta legacy de ámbitos
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-LEGACY-SCOPE-001 · checkpoint C4-003-P110.
+
+1. Esquema legacy y hoja RBAC ausente: devolver LEGACY_ROLE_SCOPE_TENANT_UNVERIFIED.
+2. Hoja presente, usuario sin filas RBAC: conservar validación de membresía legacy única y no marcar mismatch.
+3. Usuario con solo membresías del tenant actual: permitir la consulta si hay una membresía activa única que coincida.
+4. Usuario con filas de otro tenant: denegar ROLE_MEMBERSHIP_INSTITUTION_MISMATCH.
+5. Usuario con filas locales y externas simultáneas: denegar mismatch, igual que antes.
+6. Usuario con filas externas inactivas, vencidas o futuras: denegar mismatch.
+7. Usuario con InstitutionID vacío: tratarlo como registro externo y denegar mismatch.
+8. Membresía local ausente, duplicada o ambigua: denegar LEGACY_ROLE_SCOPE_MEMBERSHIP_AMBIGUOUS.
+9. Verificar que el bloque legacy realiza una sola lectura de MembresiasRolesRBAC.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.

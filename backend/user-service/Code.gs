@@ -1775,7 +1775,7 @@ function getUserRoleMembershipState_(userId, institutionId, nowValue) {
   if (!userKey || !institutionKey) throw new Error("ROLE_MEMBERSHIP_IDENTITY_REQUIRED");
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var sheet = ss.getSheetByName("MembresiasRolesRBAC");
-  if (!sheet) return { initialized: false, hasRecords: false, hasAnyRecords: false, memberships: [] };
+  if (!sheet) return { initialized: false, hasRecords: false, hasAnyRecords: false, hasOtherTenantRecords: false, memberships: [] };
   var values = sheet.getDataRange().getValues();
   if (!values.length || values[0].length !== USER_ROLE_MEMBERSHIP_HEADERS_.length || JSON.stringify(values[0].map(String)) !== JSON.stringify(USER_ROLE_MEMBERSHIP_HEADERS_)) {
     throw new Error("ROLE_MEMBERSHIP_SCHEMA_MISMATCH");
@@ -1836,7 +1836,13 @@ function getUserRoleMembershipState_(userId, institutionId, nowValue) {
   var roleCounts = {};
   candidates.forEach(function(item) { roleCounts[item.roleId] = (roleCounts[item.roleId] || 0) + 1; });
   var memberships = candidates.filter(function(item) { return roleCounts[item.roleId] === 1; });
-  return { initialized: true, hasRecords: userRows.some(function(row) { return String(row[3] || "").trim() === institutionKey; }), hasAnyRecords: userRows.length > 0, memberships: memberships };
+  return {
+    initialized: true,
+    hasRecords: userRows.some(function(row) { return String(row[3] || "").trim() === institutionKey; }),
+    hasAnyRecords: userRows.length > 0,
+    hasOtherTenantRecords: userRows.some(function(row) { return String(row[3] || "").trim() !== institutionKey; }),
+    memberships: memberships
+  };
 }
 
 function resolveUserRoleMembership_(userId, roleId, institutionId, membershipId) {
@@ -24826,15 +24832,9 @@ function _getInternalRoleAssignmentsData_(payload) {
     if (schema === "legacy") {
       var legacyTargetUserId = String(f.userId || "").trim();
       if (!legacyTargetUserId) return { status: "error", code: "LEGACY_ROLE_SCOPE_TARGET_REQUIRED", data: [] };
-      var legacyMembershipSheet = ss.getSheetByName("MembresiasRolesRBAC");
-      if (!legacyMembershipSheet) return { status: "error", code: "LEGACY_ROLE_SCOPE_TENANT_UNVERIFIED", data: [] };
-      var legacyMembershipRows = legacyMembershipSheet.getDataRange().getValues().slice(1);
-      var hasOtherTenantMembership = legacyMembershipRows.some(function(row) {
-        return String(row[1] || "").trim() === legacyTargetUserId &&
-          String(row[3] || "").trim() !== institutionId;
-      });
-      if (hasOtherTenantMembership) return { status: "error", code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH", data: [] };
       var legacyMembershipState = getUserRoleMembershipState_(legacyTargetUserId, institutionId);
+      if (!legacyMembershipState.initialized) return { status: "error", code: "LEGACY_ROLE_SCOPE_TENANT_UNVERIFIED", data: [] };
+      if (legacyMembershipState.hasOtherTenantRecords === true) return { status: "error", code: "ROLE_MEMBERSHIP_INSTITUTION_MISMATCH", data: [] };
       var matchingLegacyMemberships = (legacyMembershipState.memberships || []).filter(function(item) {
         return !f.roleId || String(item.roleId || "").trim() === String(f.roleId || "").trim();
       });

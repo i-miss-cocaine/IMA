@@ -98,3 +98,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 18. [Parte_018.txt](legacy/beta_test/Parte_018.txt) — Selección de rol durante login desde snapshot RBAC; BETA-153-RBAC-LOGIN-001.
 
 19. [Parte_019.txt](legacy/beta_test/Parte_019.txt) — Reutilización de snapshot en validación de sesiones legacy; BETA-153-RBAC-SESSION-001.
+
+20. [Parte_020.txt](legacy/beta_test/Parte_020.txt) — Snapshot cross-tenant para asignaciones legacy; BETA-153-RBAC-LEGACY-SCOPE-001.
