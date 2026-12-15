@@ -36,6 +36,8 @@ function harness() {
     getVerifiedUserActionContext_: () => ({ authorized: true,
       request: { confirmed: true, confirmationCode: "RUN_RETENTION_MAINTENANCE", preMaintenanceBackupFileId: "BACKUP-1" },
       userId: "ADMIN-1", role: "Administrador" }),
+    validateRolePermission: () => ({ authorized: true, role: "Administrador" }),
+    checkAndRegisterIdempotencyKey: () => null,
     getInstitutionalDepartmentScope_: () => ({ status: "success", institutionWide: true }),
     validatePreMaintenanceBackup_: () => ({ status: "success", fileId: "BACKUP-1", fileName: "backup.zip",
       checksum: "sha256", sheetRowCounts: {} }),

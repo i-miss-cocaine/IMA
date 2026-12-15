@@ -29,4 +29,4 @@ USER_SESSIONS purga solo cuando ExpiresAt + diasRetencion ya venció. Fechas inv
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente tarea elegible de retención/seguridad.
+Commit funcional verificado: `90bfdfe2d9ed1f921d0147ef6d4317c9d959f9e4`. Siguiente tarea: siguiente tarea elegible de retención/seguridad.

@@ -41,6 +41,8 @@ function harness(options = {}) {
             confirmationCode: options.confirmationCode || "RUN_RETENTION_MAINTENANCE",
             preMaintenanceBackupFileId: "BACKUP-1" }, userId: "ADMIN-1", role: options.role || "Administrador" };
     },
+    validateRolePermission: () => ({ authorized: true, role: "Administrador" }),
+    checkAndRegisterIdempotencyKey: () => null,
     getInstitutionalDepartmentScope_: () => {
       state.scope++;
       return options.scope === false
