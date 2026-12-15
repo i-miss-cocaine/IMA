@@ -38,4 +38,4 @@ La fixture inyecta actor y scope verificados; no acredita autenticación externa
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: E2E de búsquedas/listados ACCOUNTING/TASK/EXAM y otros routers según criterio 3.
+Commit funcional y HEAD de salida verificados: `d81618ba271d16567feb94419af2d830a615aba4`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: E2E de búsquedas/listados ACCOUNTING/TASK/EXAM y otros routers según criterio 3.
