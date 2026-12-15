@@ -5458,8 +5458,13 @@ function executeDataRetentionPolicyCheck(payload) {
                   Number.isFinite(currentLastAccess) && currentLastAccess < limitMs) {
                 const anonymizedRow = currentRow.slice();
                 anonymizedRow[1] = "Usuario Anonimizado";
-                anonymizedRow[4] = "anon_" + currentRow[0] + "@ngca.edu";
-                anonymizedRow[7] = "00000000";
+                anonymizedRow[2] = "";
+                anonymizedRow[3] = "";
+                anonymizedRow[4] = "anon_" + String(currentRow[0] || "user") + "@example.invalid";
+                anonymizedRow[5] = "";
+                anonymizedRow[7] = "";
+                anonymizedRow[8] = "";
+                anonymizedRow[9] = "";
                 userSheet.getRange(j + 1, 1, 1, anonymizedRow.length).setValues([anonymizedRow]);
                 itemsAnonymized++;
               }

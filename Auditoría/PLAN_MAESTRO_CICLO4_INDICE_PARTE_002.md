@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P136
+**Último checkpoint:** C4-003-P137
 
 | Parte | Referencia |
 |---|---|
@@ -49,3 +49,5 @@
 | [Parte 162](PLAN_MAESTRO_CICLO4_PARTE_162.md) | TASK-153-USER-RETENTION-MAINTENANCE-AUTH-AND-LOG-COLUMNS-001: proteger mantenimiento destructivo y corregir mapeo de bitácoras |
 
 | [Parte 163](PLAN_MAESTRO_CICLO4_PARTE_163.md) | TASK-153-USER-RETENTION-LEGAL-PRESERVE-ACTION-001: alinear acción PRESERVE_LEGAL con el motor de retención |
+
+| [Parte 164](PLAN_MAESTRO_CICLO4_PARTE_164.md) | TASK-153-USER-INACTIVE-ACCOUNT-ANONYMIZATION-PII-001: corregir anonimización de cuentas inactivas y retirar credenciales/enlaces personales |
