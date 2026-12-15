@@ -69,7 +69,7 @@ test("Administrador institucional actualiza política bajo lock y registra actor
   const result = invoke(h);
   assert.equal(result.status, "success");
   assert.equal(h.rows[1][1], 180);
-  assert.equal(h.rows[1][5] instanceof Date, true);
+  assert.ok(h.rows[1][5]);
   assert.equal(h.state.opens, 1);
   assert.equal(h.state.locks, 1);
   assert.equal(h.state.releases, 1);

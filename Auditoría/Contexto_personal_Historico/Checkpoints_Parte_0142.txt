@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: auditar el ejecutor destructivo de mantenimiento de retención.
+Commit funcional verificado: `d3cb7a558846bbdc20910766ad85647f0fab67ea`. Siguiente tarea: auditar el ejecutor destructivo de mantenimiento de retención.
