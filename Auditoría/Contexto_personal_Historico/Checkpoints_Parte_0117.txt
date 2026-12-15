@@ -1,0 +1,41 @@
+# Checkpoint C4-003-P109 — Cierre TASK-153-RBAC-SESSION-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-SESSION-001  
+**HEAD de entrada:** bba7ca55b1a92360e033461a1adbe8156417f70e
+
+## Hallazgo y solución
+
+`verifySessionToken` en la rama legacy obtenía `membershipStateForLegacy` y volvía a consultar el mismo estado mediante `resolveUserRoleMembership_`. Se sustituyó la segunda consulta por el filtro de `membershipStateForLegacy.memberships`, con coincidencia única por rol.
+
+La rama moderna de claims con MembershipID permanece intacta. Se conservan la comprobación de existencia de la hoja, el fallback de perfil y todos los controles de firma, expiración, revocación, versión de rol y estado de cuenta.
+
+## Archivos
+
+- backend/user-service/Code.gs
+- tests/contracts/user-session-legacy-membership-snapshot.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_136.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0117.txt
+- beta_test.txt
+- legacy/beta_test/Parte_019.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: snapshot legacy y rama moderna preservados.
+- Integridad: cambio focalizado en rama legacy.
+- Lógica: rol único, ausente, múltiple, hoja ausente y fallback revisados.
+- Seguridad: firma, expiración, revocación, tenant, rol y estado sin cambios.
+- Concurrencia: snapshot local; sin caché compartida.
+- RUNTIME_NOT_RUN: no se ejecutaron Node.js, npm/npx, CLI, Codespaces ni GitHub Actions.
+- PENDIENTE_BETA: tokens legacy/modernos; no bloqueante.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.

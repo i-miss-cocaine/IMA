@@ -1991,7 +1991,10 @@ function verifySessionToken(tokenString) {
         var institutionIdForLegacy = String(getIdentityInstitutionId_() || "").trim();
         var membershipStateForLegacy = getUserRoleMembershipState_(claims.userId, institutionIdForLegacy);
         if (membershipStateForLegacy.hasRecords) {
-          if (!resolveUserRoleMembership_(claims.userId, claims.role.trim(), institutionIdForLegacy)) return null;
+          var legacyRoleMemberships = (membershipStateForLegacy.memberships || []).filter(function(item) {
+            return item.roleId === claims.role.trim();
+          });
+          if (legacyRoleMemberships.length !== 1) return null;
         } else if (!currentRole || currentRole !== claims.role.trim()) {
           return null;
         }

@@ -96,3 +96,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 17. [Parte_017.txt](legacy/beta_test/Parte_017.txt) — Reutilización de snapshot en fallback legacy de ámbitos; BETA-153-RBAC-SCOPE-001.
 
 18. [Parte_018.txt](legacy/beta_test/Parte_018.txt) — Selección de rol durante login desde snapshot RBAC; BETA-153-RBAC-LOGIN-001.
+
+19. [Parte_019.txt](legacy/beta_test/Parte_019.txt) — Reutilización de snapshot en validación de sesiones legacy; BETA-153-RBAC-SESSION-001.

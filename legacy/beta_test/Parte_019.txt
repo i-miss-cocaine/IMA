@@ -1,0 +1,17 @@
+# BETA-153-RBAC-SESSION-001 — validación de sesiones legacy
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado con Spreadsheet sintético.  
+**Código:** TASK-153-RBAC-SESSION-001 · checkpoint C4-003-P109.
+
+1. Token legacy, hoja RBAC presente y rol con membresía activa única: validar sesión.
+2. Token legacy, membresía inactiva, vencida o futura: rechazar sesión.
+3. Token legacy, más de una membresía vigente del mismo rol: rechazar sesión.
+4. Token legacy, membresía solo en otra institución: conservar fallback de perfil según comportamiento previo de esta rama.
+5. Token legacy, hoja RBAC ausente: conservar fallback de perfil.
+6. Token moderno con MembershipID e InstitutionID correctos: validar por el helper actual.
+7. Token moderno con MembershipID, rol o institución incorrectos: rechazar.
+8. Token expirado, revocado o con roleVersion obsoleta: rechazar sin cambiar comportamiento.
+9. Confirmar que la rama legacy no relee MembresiasRolesRBAC después del snapshot.
+
+**Resultado observado:** NOT RUN. No se afirma verificación funcional ni despliegue.
