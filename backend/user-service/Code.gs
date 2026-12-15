@@ -20396,33 +20396,49 @@ function getNotificationChannelConfigs(payload) {
 }
 
 function sendChannelNotificationTest(payload) {
-  const { canalId, destinatarioPrueba, mensajePrueba } = payload || {};
-  if (!canalId || !destinatarioPrueba) {
-    throw new Error("canalId y destinatarioPrueba son requeridos para la prueba de envío.");
+  const auth = getVerifiedUserActionContext_(payload, "sendChannelNotificationTest");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
+  }
+
+  const canalId = String(request.canalId || "").trim().toUpperCase();
+  const destinatarioPrueba = String(request.destinatarioPrueba || "").trim();
+  if (!canalId || !destinatarioPrueba) return { status: "error", code: "NOTIFICATION_TEST_FIELDS_REQUIRED" };
+  if (!/^[A-Z0-9_-]{2,40}$/.test(canalId)) return { status: "error", code: "NOTIFICATION_CHANNEL_ID_INVALID" };
+  if (destinatarioPrueba.length > 254 || /[\r\n\u0000-\u001f]/.test(destinatarioPrueba)) {
+    return { status: "error", code: "NOTIFICATION_TEST_RECIPIENT_INVALID" };
   }
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const regSheet = getOrCreateSheet(ss, "RegistroEnviosExternos");
-  const envId = "ENV-TEST-" + Date.now();
+  const envId = "ENV-TEST-" + Utilities.getUuid();
   const now = new Date();
 
-  // Simulación segura de adaptador multicanal (sin cargos ni dependencias duras)
+  // Simulación segura de adaptador multicanal (sin cargos ni dependencias duras).
   regSheet.appendRow([
     envId,
     "NOTIF-TEST-001",
-    canalId.toUpperCase(),
+    canalId,
     destinatarioPrueba,
     "ACEPTADO_PROVEEDOR_SIMULADO",
     JSON.stringify({ status: 200, response: "Mock response successfully verified" }),
     1,
     now.toISOString()
   ]);
+  logStructuredEvent("USER", "sendChannelNotificationTest", "INFO", "NOTIFICATION_CHANNEL_TESTED",
+    "Prueba simulada de canal de notificación registrada.", { envioId: envId, canalId: canalId, actorUserId: auth.userId }, auth.role);
 
   return {
     status: "success",
     envioId: envId,
-    canalId: canalId.toUpperCase(),
+    canalId: canalId,
     destinatario: destinatarioPrueba,
+    simulated: true,
     message: `Prueba de envío simulada correctamente a través del adaptador '${canalId}'.`
   };
 }

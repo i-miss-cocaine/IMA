@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P131
+**Último checkpoint:** C4-003-P132
 
 | Parte | Referencia |
 |---|---|
@@ -39,3 +39,5 @@
 | [Parte 157](PLAN_MAESTRO_CICLO4_PARTE_157.md) | TASK-153-USER-NOTIFICATION-CONFIG-SECRET-REDACTION-001: autorización, scope institucional y redacción de secretos de proveedores |
 
 | [Parte 158](PLAN_MAESTRO_CICLO4_PARTE_158.md) | TASK-153-USER-NOTIFICATION-CHANNEL-WRITE-AUTH-001: autorización, identidad verificada y lock en configuración de canales |
+
+| [Parte 159](PLAN_MAESTRO_CICLO4_PARTE_159.md) | TASK-153-USER-NOTIFICATION-CHANNEL-TEST-AUTH-001: autorizar y validar pruebas simuladas de canales |
