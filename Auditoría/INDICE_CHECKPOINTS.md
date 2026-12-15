@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P134 (TASK-153-USER-RETENTION-POLICY-WRITE-AUTH-001; implementación y revisión estática completadas; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P135 (TASK-153-USER-RETENTION-MAINTENANCE-AUTH-AND-LOG-COLUMNS-001; implementación y revisión estática completadas; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -28,7 +28,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P13
 
 
 
-| C4-003-P125 | IMA-ITER-20261215-001 | TASK-153-USER-PRIVILEGE-AUDIT-REPORT-BOUNDED-READ-001: lectura acotada de reportes de privilegios | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0133.txt |
 | C4-003-P126 | IMA-ITER-20261215-001 | TASK-153-USER-PRIVILEGE-AUDIT-QUOTA-RETRY-CONSISTENCY-001: alinear reintentos seguros de entrega por cuota | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0134.txt |
 | C4-003-P127 | IMA-ITER-20261215-001 | TASK-153-USER-STRUCTURED-LOGS-INSTITUTION-SCOPE-001: scope institucional obligatorio para logs estructurados | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0135.txt |
 | C4-003-P128 | IMA-ITER-20261215-001 | TASK-153-USER-TRACEABILITY-LOGS-INSTITUTION-SCOPE-001: permiso y scope institucional en consulta de trazabilidad | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0136.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P13
 | C4-003-P132 | IMA-ITER-20261215-001 | TASK-153-USER-NOTIFICATION-CHANNEL-TEST-AUTH-001: autorización y validación de pruebas simuladas de canales | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0140.txt |
 | C4-003-P133 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-POLICY-READ-SCOPE-001: permiso/scope y lectura no mutante de políticas de retención | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0141.txt |
 | C4-003-P134 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-POLICY-WRITE-AUTH-001: autorización, validación y concurrencia en escritura de políticas | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0142.txt |
+| C4-003-P135 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-MAINTENANCE-AUTH-AND-LOG-COLUMNS-001: autorización del mantenimiento y corrección de columnas de purga | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0143.txt |

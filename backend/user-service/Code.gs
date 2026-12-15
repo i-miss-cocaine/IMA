@@ -5378,11 +5378,23 @@ function validatePreMaintenanceBackup_(fileId) {
 }
 
 function executeDataRetentionPolicyCheck(payload) {
-  const input = payload || {};
-  const callerRole = getUserVerifiedRole(input);
-  const callerId = String(input._verifiedUserId || "").trim();
+  const auth = getVerifiedUserActionContext_(payload, "executeDataRetentionPolicyCheck");
+  if (!auth.authorized) {
+    return { status: "error", code: auth.code || "AUTH_PERMISSION_DENIED", message: "Se requiere permiso explícito para ejecutar mantenimiento de retención." };
+  }
+  const input = auth.request;
+  const callerRole = auth.role;
+  const callerId = String(auth.userId || "").trim();
   if (!callerId || callerRole !== "Administrador") {
     return { status: "error", code: "RETENTION_ADMIN_REQUIRED", message: "Se requiere una sesión administrativa autorizada." };
+  }
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(input, callerRole); }
+  catch (_) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", message: "Se requiere alcance institucional verificado." };
+  }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", message: "Se requiere alcance institucional verificado." };
   }
   if (input.confirmed !== true || String(input.confirmationCode || "") !== "RUN_RETENTION_MAINTENANCE") {
     return { status: "error", code: "RETENTION_CONFIRMATION_REQUIRED", message: "La ejecución requiere confirmación explícita." };
@@ -5415,9 +5427,10 @@ function executeDataRetentionPolicyCheck(payload) {
             const expiredRowNumbers = [];
             for (let i = 1; i < rows.length; i++) {
               itemsEvaluated++;
-              const rowDate = new Date(rows[i][0] || rows[i][1]).getTime();
-              const eventSeverity = String(rows[i][2] || "");
-              if (Number.isFinite(rowDate) && rowDate < limitMs && eventSeverity !== "CRITICAL" && eventSeverity !== "WARN") {
+              const rowDate = new Date(rows[i][1]).getTime();
+              const eventSeverity = String(rows[i][4] || "").trim().toUpperCase();
+              const preserveSeverity = ["CRITICAL", "WARN", "WARNING"].indexOf(eventSeverity) !== -1;
+              if (Number.isFinite(rowDate) && rowDate < limitMs && !preserveSeverity) {
                 expiredRowNumbers.push(i + 1);
               }
             }
