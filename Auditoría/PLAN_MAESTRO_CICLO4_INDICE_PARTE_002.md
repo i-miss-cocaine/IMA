@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P133
+**Último checkpoint:** C4-003-P134
 
 | Parte | Referencia |
 |---|---|
@@ -43,3 +43,5 @@
 | [Parte 159](PLAN_MAESTRO_CICLO4_PARTE_159.md) | TASK-153-USER-NOTIFICATION-CHANNEL-TEST-AUTH-001: autorizar y validar pruebas simuladas de canales |
 
 | [Parte 160](PLAN_MAESTRO_CICLO4_PARTE_160.md) | TASK-153-USER-RETENTION-POLICY-READ-SCOPE-001: proteger lectura institucional y evitar mutaciones en GET |
+
+| [Parte 161](PLAN_MAESTRO_CICLO4_PARTE_161.md) | TASK-153-USER-RETENTION-POLICY-WRITE-AUTH-001: proteger escritura y concurrencia de políticas de retención |

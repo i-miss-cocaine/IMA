@@ -5288,55 +5288,63 @@ function getRetentionPolicies(payload) {
 
 // [TAREA-F4-P1-02] [Fase 4: Motor de Retención y Archivo de Datos] - Creación/Edición de políticas de retención
 function saveRetentionPolicy(payload) {
-  const callerRole = getUserVerifiedRole(payload);
-  const { categoria, diasRetencion, accion, preservacionLegal, descripcion } = payload || {};
-
-  if (!categoria || !diasRetencion || !accion) {
-    throw new Error("categoria, diasRetencion y accion son requeridos.");
+  const auth = getVerifiedUserActionContext_(payload, "saveRetentionPolicy");
+  if (!auth.authorized) return { status: "error", code: auth.code };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
   }
 
+  const categoria = String(request.categoria || "").trim().toUpperCase();
+  const diasRetencion = Number(request.diasRetencion);
+  const accion = String(request.accion || "").trim().toUpperCase();
+  const preservacionLegal = request.preservacionLegal === true || String(request.preservacionLegal).toLowerCase() === "true";
+  const descripcion = String(request.descripcion || "Política de retención institucional").trim();
+  if (!categoria || !accion || !Number.isInteger(diasRetencion) || diasRetencion < 1 || diasRetencion > 36500) {
+    return { status: "error", code: "RETENTION_POLICY_FIELDS_INVALID" };
+  }
+  if (!/^[A-Z0-9_]{2,64}$/.test(categoria)) return { status: "error", code: "RETENTION_POLICY_CATEGORY_INVALID" };
   const validActions = ["PURGE", "ARCHIVE", "ANONYMIZE", "PRESERVE_LEGAL"];
-  if (validActions.indexOf(accion) === -1) {
-    throw new Error(`Acción inválida. Debe ser una de: ${validActions.join(", ")}`);
-  }
+  if (validActions.indexOf(accion) === -1) return { status: "error", code: "RETENTION_POLICY_ACTION_INVALID" };
+  if (descripcion.length > 500) return { status: "error", code: "RETENTION_POLICY_DESCRIPTION_TOO_LONG" };
 
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PoliticasRetencionDatos");
-  const data = sheet.getDataRange().getValues();
-
-  let foundIndex = -1;
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][0]).trim().toUpperCase() === String(categoria).trim().toUpperCase()) {
-      foundIndex = i;
-      break;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: "error", code: "RETENTION_POLICY_LOCK_TIMEOUT", retryable: true };
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = getOrCreateSheet(ss, "PoliticasRetencionDatos");
+    let data = sheet.getDataRange().getValues();
+    if (!data.length) {
+      const headers = ["categoria", "diasRetencion", "accion", "preservacionLegal", "descripcion", "ultimaActualizacion"];
+      sheet.appendRow(headers);
+      data = [headers];
     }
-  }
 
-  const now = new Date();
-  const rowData = [
-    String(categoria).trim().toUpperCase(),
-    parseInt(diasRetencion, 10),
-    String(accion).trim().toUpperCase(),
-    preservacionLegal === true || String(preservacionLegal).toLowerCase() === "true",
-    descripcion || "Política de retención institucional",
-    now
-  ];
-
-  if (foundIndex !== -1) {
-    sheet.getRange(foundIndex + 1, 1, 1, 6).setValues([rowData]);
-  } else {
-    if (data.length === 0) {
-      sheet.appendRow(["categoria", "diasRetencion", "accion", "preservacionLegal", "descripcion", "ultimaActualizacion"]);
+    const matches = [];
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim().toUpperCase() === categoria) matches.push(i + 1);
     }
-    sheet.appendRow(rowData);
+    if (matches.length > 1) return { status: "error", code: "RETENTION_POLICY_CATEGORY_AMBIGUOUS" };
+
+    const now = new Date();
+    const rowData = [categoria, diasRetencion, accion, preservacionLegal, descripcion, now];
+    if (matches.length === 1) sheet.getRange(matches[0], 1, 1, 6).setValues([rowData]);
+    else sheet.appendRow(rowData);
+
+    SpreadsheetApp.flush();
+    logStructuredEvent("USER", "saveRetentionPolicy", "INFO", "RETENTION_POLICY_SAVED",
+      "Política de retención guardada.", { categoria: categoria, diasRetencion: diasRetencion,
+        accion: accion, preservacionLegal: preservacionLegal, actorUserId: auth.userId }, auth.role);
+    return { status: "success", categoria: categoria,
+      message: `Política de retención para '${categoria}' guardada correctamente.` };
+  } finally {
+    lock.releaseLock();
   }
-
-  logStructuredEvent("USER", "saveRetentionPolicy", "INFO", "RETENTION_POLICY_SAVED", `Política de retención guardada para categoría ${categoria}`, { categoria, diasRetencion, accion, preservacionLegal }, callerRole);
-
-  return { status: "success", categoria, message: `Política de retención para '${categoria}' guardada correctamente.` };
 }
 
-// [TAREA-F4-P1-02] [Fase 4: Motor de Retención y Archivo de Datos] - Ejecución programada de evaluación de plazos vencidos
 function computePreMaintenanceBackupHash_(value) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value === null || value === undefined ? "" : value));
   return bytes.map(function(byte) { return ("0" + (byte & 255).toString(16)).slice(-2); }).join("");
