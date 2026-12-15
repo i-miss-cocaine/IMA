@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P115 — TASK-153-ACCOUNTING-DASHBOARD-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-ACCOUNTING-DASHBOARD-E2E-001  
+**HEAD de entrada:** f5cc465106307675c2efd1810ba3024b127ac20d
+
+## Resultado
+
+Se añadió suite E2E de router ACCOUNTING que ejecuta `doPost`, `getAdvancedDashboardAnalytics` y `assertResourceOwnershipForScope_` reales. Dataset con tres expedientes distribuidos en dos departamentos y dos instituciones; cubre permiso previo a lectura, métricas acotadas, payload falsificado, ausencia de ownership, ownership duplicado y expediente ambiguo.
+
+La fixture inyecta actor/scope verificados; no acredita autenticación externa ni despliegue real.
+
+## Archivos
+
+- tests/e2e/accounting-operational-read-departmental-isolation.e2e.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_142.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0123.txt
+- beta_test.txt
+- legacy/beta_test/Parte_025.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: router, handler, ownership y scope revisados.
+- Integridad: sin cambios productivos.
+- Seguridad: scope actor verificado; payload no determina tenant/departamento; métricas no incluyen recursos ajenos.
+- Lógica: permiso, ausencia, duplicados y datasets de varios departamentos/tenants.
+- Runtime: RUNTIME_NOT_RUN; no se ejecutó Node.js, CLI ni GitHub Actions.
+- Beta: autenticación real y Sheets/Apps Script desplegados pendientes.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: E2E de búsquedas/listados TASK/EXAM conforme al criterio 3.

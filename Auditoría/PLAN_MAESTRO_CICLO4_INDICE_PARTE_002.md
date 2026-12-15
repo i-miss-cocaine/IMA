@@ -8,3 +8,4 @@
 | [Parte 139](PLAN_MAESTRO_CICLO4_PARTE_139.md) | TASK-153-RBAC-GLOBAL-MATRIX-001: contrato positivo/negativo de permisos explícitos globales; cierre estático, E2E pendiente |
 | [Parte 140](PLAN_MAESTRO_CICLO4_PARTE_140.md) | TASK-153-USER-DIRECTORY-E2E-001: suite doPost USER con dataset departamental, IDOR y ownership duplicado; runtime pendiente |
 | [Parte 141](PLAN_MAESTRO_CICLO4_PARTE_141.md) | TASK-153-ACADEMIC-ADMISSION-E2E-001: suite doPost ACADEMIC para admisiones, IDOR, ownership y auditoría; runtime pendiente |
+| [Parte 142](PLAN_MAESTRO_CICLO4_PARTE_142.md) | TASK-153-ACCOUNTING-DASHBOARD-E2E-001: suite doPost ACCOUNTING para métricas multi-departamento/tenant; runtime pendiente |

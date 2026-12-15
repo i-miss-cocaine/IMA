@@ -1,0 +1,15 @@
+# BETA-153-ACCOUNTING-DASHBOARD-E2E-001 — métricas operativas ACCOUNTING
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script/Sheets desplegado y router ACCOUNTING.
+
+1. Recursos Humanos de DEP-A: métricas solo de empleados con ownership único DEP-A.
+2. Empleado de DEP-B y expediente de INST-2: no afectan métricas del actor DEP-A/INST-1.
+3. Permiso denegado: no abrir hojas.
+4. ResourceOwnership ausente: RESOURCE_OWNERSHIP_NOT_CONFIGURED.
+5. Ownership duplicado o expediente duplicado: excluir el recurso.
+6. Payload con institución/departamento falsos: ignorar; usar scope verificado.
+7. Datos de vacaciones, asistencia y contratos deben filtrarse por el mismo conjunto de empleados autorizados.
+8. Confirmar en entorno real los valores de métricas con dataset completo.
+
+**Resultado observado:** NOT RUN. La suite fuente no equivale a beta desplegada.
