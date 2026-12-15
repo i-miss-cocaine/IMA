@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: revisar `sendChannelNotificationTest` y otros escritores de configuración/proveedores.
+Commit funcional verificado: `4fe3d9a0ec9a739c6fb8d2eaa780266b51b7abba`. Siguiente tarea: revisar `sendChannelNotificationTest` y otros escritores de configuración/proveedores.

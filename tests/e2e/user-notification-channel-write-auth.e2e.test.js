@@ -40,6 +40,11 @@ function harness(actor, scope, allowed, options = {}) {
     getSignedUserRequestContext_: payload => ({ authorized: true,
       request: Object.assign({}, payload || {}), userId: actor.userId, role: actor.role }),
     validateRolePermission: action => ({ authorized: allowed && action === "configureNotificationChannel", role: actor.role }),
+    LockService: { getScriptLock: () => ({
+      tryLock: () => { state.locks++; return true; },
+      releaseLock: () => { state.releases++; }
+    }) },
+    checkAndRegisterIdempotencyKey: () => null,
     logStructuredEvent: () => { state.audits++; },
     textResponse: value => value, sanitizePayloadForLog: () => "safe"
   };
