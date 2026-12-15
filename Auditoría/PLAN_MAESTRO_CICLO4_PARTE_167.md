@@ -7,6 +7,7 @@
 **Prioridad:** P0  
 **Rama exclusiva:** NG_beta_0.0.0.1_work  
 **HEAD de entrada:** 1ce0744b6a74f3955b0feea07e78ccd626d83f56
+**Commit funcional:** 84b5eaf4887d548934dbe46fedf76272c209e2fc
 
 ## Objetivo
 

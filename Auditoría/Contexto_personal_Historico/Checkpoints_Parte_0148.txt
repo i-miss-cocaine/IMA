@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: revisar handlers que autentican o autorizan fuera del límite doPost y sus dependencias.
+Commit funcional verificado: `84b5eaf4887d548934dbe46fedf76272c209e2fc`. Siguiente tarea: revisar handlers que autentican o autorizan fuera del límite doPost y sus dependencias.
