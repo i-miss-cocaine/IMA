@@ -38,4 +38,4 @@ La fixture inyecta identidad verificada para aislar el dominio de directorio; no
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: crear cobertura E2E de búsqueda/listado para ACADEMIC/ACCOUNTING/TASK/EXAM conforme a la matriz original.
+Commit funcional y HEAD de salida verificados: `fc06c9add2b6b8c354913164b365656ed6a2f535`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: crear cobertura E2E de búsqueda/listado para ACADEMIC/ACCOUNTING/TASK/EXAM conforme a la matriz original.
