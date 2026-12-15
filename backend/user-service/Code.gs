@@ -5234,36 +5234,56 @@ function updatePrivacyRightsRequestStatus(payload) {
 }
 
 // [TAREA-F4-P1-02] [Fase 4: Motor de Retención y Archivo de Datos] - Catálogo y gestión de políticas de retención
-function getRetentionPolicies(payload) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "PoliticasRetencionDatos");
-  let data = sheet.getDataRange().getValues();
-
-  if (data.length <= 1) {
-    if (data.length === 0) {
-      sheet.appendRow(["categoria", "diasRetencion", "accion", "preservacionLegal", "descripcion", "ultimaActualizacion"]);
+function getRetentionPoliciesData_(ss) {
+  const defaults = [
+    { categoria: "AUDIT_LOGS", diasRetencion: 365, accion: "PURGE", preservacionLegal: false,
+      descripcion: "Bitácoras de eventos operativos ordinarios", ultimaActualizacion: "" },
+    { categoria: "USER_SESSIONS", diasRetencion: 90, accion: "PURGE", preservacionLegal: false,
+      descripcion: "Registros de sesiones inactivas y expiradas", ultimaActualizacion: "" },
+    { categoria: "STUDENT_EXPEDIENTS", diasRetencion: 3650, accion: "ARCHIVE", preservacionLegal: true,
+      descripcion: "Expedientes académicos con conservación obligatoria legal (10 años)", ultimaActualizacion: "" },
+    { categoria: "FINANCIAL_RECORDS", diasRetencion: 2555, accion: "ARCHIVE", preservacionLegal: true,
+      descripcion: "Registros contables y financieros con conservación legal (7 años)", ultimaActualizacion: "" },
+    { categoria: "INACTIVE_USERS", diasRetencion: 730, accion: "ANONYMIZE", preservacionLegal: false,
+      descripcion: "Cuentas inactivas por más de 2 años (anonimización de datos sensibles)", ultimaActualizacion: "" }
+  ];
+  const sheet = ss.getSheetByName("PoliticasRetencionDatos");
+  if (!sheet || sheet.getLastRow() <= 1) return defaults;
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return defaults;
+  return data.slice(1).filter(function(row) { return String(row[0] || "").trim(); }).map(function(row) {
+    let updatedAt = "";
+    if (row[5]) {
+      const parsedDate = new Date(row[5]);
+      if (Number.isFinite(parsedDate.getTime())) updatedAt = parsedDate.toISOString();
     }
-    const defaults = [
-      ["AUDIT_LOGS", 365, "PURGE", false, "Bitácoras de eventos operativos ordinarios", new Date()],
-      ["USER_SESSIONS", 90, "PURGE", false, "Registros de sesiones inactivas y expiradas", new Date()],
-      ["STUDENT_EXPEDIENTS", 3650, "ARCHIVE", true, "Expedientes académicos con conservación obligatoria legal (10 años)", new Date()],
-      ["FINANCIAL_RECORDS", 2555, "ARCHIVE", true, "Registros contables y financieros con conservación legal (7 años)", new Date()],
-      ["INACTIVE_USERS", 730, "ANONYMIZE", false, "Cuentas inactivas por más de 2 años (anonimización de datos sensibles)", new Date()]
-    ];
-    defaults.forEach(r => sheet.appendRow(r));
-    data = sheet.getDataRange().getValues();
+    return {
+      categoria: String(row[0] || "").trim(),
+      diasRetencion: parseInt(row[1] || 365, 10),
+      accion: String(row[2] || "ARCHIVE").trim(),
+      preservacionLegal: row[3] === true || String(row[3]).toLowerCase() === "true",
+      descripcion: String(row[4] || "").trim(),
+      ultimaActualizacion: updatedAt
+    };
+  });
+}
+
+function getRetentionPolicies(payload) {
+  const auth = getVerifiedUserActionContext_(payload, "getRetentionPolicies");
+  if (!auth.authorized) return { status: "error", code: auth.code, data: [] };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", data: [] }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", data: [] };
   }
-
-  const policies = data.slice(1).map(r => ({
-    categoria: String(r[0] || "").trim(),
-    diasRetencion: parseInt(r[1] || 365, 10),
-    accion: String(r[2] || "ARCHIVE").trim(),
-    preservacionLegal: r[3] === true || String(r[3]).toLowerCase() === "true",
-    descripcion: String(r[4] || "").trim(),
-    ultimaActualizacion: r[5] ? new Date(r[5]).toISOString() : ""
-  }));
-
-  return { status: "success", data: policies };
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    return { status: "success", data: getRetentionPoliciesData_(ss) };
+  } catch (error) {
+    return { status: "error", code: String(error && error.message || "RETENTION_POLICIES_READ_FAILED"), data: [] };
+  }
 }
 
 // [TAREA-F4-P1-02] [Fase 4: Motor de Retención y Archivo de Datos] - Creación/Edición de políticas de retención
@@ -5368,12 +5388,9 @@ function executeDataRetentionPolicyCheck(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { status: "error", code: "RETENTION_MAINTENANCE_BUSY" };
   try {
-    const policiesRes = getRetentionPolicies(input);
-    if (!policiesRes || policiesRes.status !== "success" || !Array.isArray(policiesRes.data)) {
-      throw new Error("RETENTION_POLICIES_UNAVAILABLE");
-    }
-    const policies = policiesRes.data;
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const policies = getRetentionPoliciesData_(ss);
+    if (!Array.isArray(policies)) throw new Error("RETENTION_POLICIES_UNAVAILABLE");
     const nowMs = new Date().getTime();
     let itemsEvaluated = 0, itemsPreservedInBackup = 0, itemsPurged = 0, itemsAnonymized = 0;
     const unsupportedPolicies = [];
