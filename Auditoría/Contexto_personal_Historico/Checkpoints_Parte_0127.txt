@@ -1,0 +1,31 @@
+# Checkpoint C4-003-P119 — TASK-153-USER-DELEGATIONS-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 5eee7d69111a41c6ca82b8e188fe30fb67aecb10
+
+## Resultado
+
+Añadida suite E2E fuente que atraviesa `doPost` y ejecuta `getSecurityDelegations` con matriz dinámica, scope institucional y contexto de identidad confiable. Cubre Administrador institucional, lectura personal, permiso ausente antes de abrir la hoja y claims falsificados.
+
+## Archivos
+
+- `tests/e2e/user-security-delegations-explicit-permission.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_146.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0127.txt`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: router, handler, helper de permiso, scope y assertions inspeccionados. Sin cambios productivos; se preservan filtros y contrato.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: runtime y Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar revisión focalizada de endpoints USER con alcance institucional/global.

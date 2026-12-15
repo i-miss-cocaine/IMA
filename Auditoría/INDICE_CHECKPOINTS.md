@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P118 (NDASC 1.15; TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001 cerrada por STATIC_REVIEW_PASS; beta desplegada pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P119 (NDASC 1.15; TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001 cerrada por STATIC_REVIEW_PASS; beta desplegada pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -28,7 +28,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 
 
 
-| C4-003-P109 | IMA-ITER-20261215-001 | TASK-153-RBAC-SESSION-001: reutilizar snapshot en validación de sesiones legacy | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0117.txt |
 | C4-003-P110 | IMA-ITER-20261215-001 | TASK-153-RBAC-LEGACY-SCOPE-001: reutilizar snapshot en asignaciones legacy | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0118.txt |
 | C4-003-P111 | IMA-ITER-20261215-001 | TASK-153-RBAC-HISTORY-001: indexar membresías en consulta histórica | Implementación completada; beta pendiente independiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0119.txt |
 | C4-003-P112 | IMA-ITER-20261215-001 | TASK-153-RBAC-GLOBAL-MATRIX-001: contrato de matriz explícita positiva/negativa | Contrato estático completado; E2E pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0120.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P11
 | C4-003-P116 | IMA-ITER-20261215-001 | TASK-153-USER-OMNIBOX-E2E-001: E2E de búsqueda global USER | Suite fuente completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0124.txt |
 | C4-003-P117 | IMA-ITER-20261215-001 | TASK-153-RBAC-GLOBAL-LEADERBOARD-E2E-001: scope institucional de Administrador y E2E de ranking | Implementación completada; runtime/beta pendientes | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0125.txt |
 | C4-003-P118 | IMA-ITER-20261215-001 | TASK-153-USER-DELEGATION-EXPIRY-LOCK-001: serializar expiración y revocación de delegaciones | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0126.txt |
+| C4-003-P119 | IMA-ITER-20261215-001 | TASK-153-USER-DELEGATIONS-E2E-001: E2E de permisos y scope en consulta de delegaciones | Suite fuente completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0127.txt |
