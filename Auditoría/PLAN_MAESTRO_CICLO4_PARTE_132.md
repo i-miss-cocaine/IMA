@@ -7,7 +7,9 @@
 **Prioridad:** P0  
 **Norma:** NDASC 1.15  
 **Rama:** NG_beta_0.0.0.1_work  
-**HEAD de entrada:** fb6330c035cfcf5e2c186dbcf923c4bab316831d
+**HEAD de entrada:** fb6330c035cfcf5e2c186dbcf923c4bab316831d  
+**Commit funcional:** 286302c866f2ce916ae27cd0c651c8f057c96c0c  
+**HEAD de salida de la tarea:** 286302c866f2ce916ae27cd0c651c8f057c96c0c
 
 ## Objetivo y hallazgo
 

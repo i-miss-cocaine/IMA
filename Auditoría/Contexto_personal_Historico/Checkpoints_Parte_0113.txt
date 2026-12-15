@@ -6,7 +6,9 @@
 **Rama:** NG_beta_0.0.0.1_work  
 **Norma:** NDASC 1.15  
 **Tarea cerrada:** TASK-153-RBAC-ASSIGN-001  
-**HEAD de entrada:** fb6330c035cfcf5e2c186dbcf923c4bab316831d
+**HEAD de entrada:** fb6330c035cfcf5e2c186dbcf923c4bab316831d  
+**Commit funcional:** 286302c866f2ce916ae27cd0c651c8f057c96c0c  
+**HEAD de salida de la tarea:** 286302c866f2ce916ae27cd0c651c8f057c96c0c
 
 ## Hallazgo y solución
 
@@ -37,4 +39,4 @@ Se conserva la comprobación previa de rol configurado, el fallback legacy y la 
 
 ## Commit y continuidad
 
-El commit y HEAD de salida se registran al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153, criterios 3 y 6.
+Commit funcional y HEAD de salida verificados: `286302c866f2ce916ae27cd0c651c8f057c96c0c`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153, criterios 3 y 6.
