@@ -5309,6 +5309,7 @@ function saveRetentionPolicy(payload) {
   if (!/^[A-Z0-9_]{2,64}$/.test(categoria)) return { status: "error", code: "RETENTION_POLICY_CATEGORY_INVALID" };
   const validActions = ["PURGE", "ARCHIVE", "ANONYMIZE", "PRESERVE_LEGAL"];
   if (validActions.indexOf(accion) === -1) return { status: "error", code: "RETENTION_POLICY_ACTION_INVALID" };
+  if (accion === "PRESERVE_LEGAL" && !preservacionLegal) return { status: "error", code: "RETENTION_POLICY_LEGAL_FLAG_REQUIRED" };
   if (descripcion.length > 500) return { status: "error", code: "RETENTION_POLICY_DESCRIPTION_TOO_LONG" };
 
   const lock = LockService.getScriptLock();
@@ -5412,7 +5413,7 @@ function executeDataRetentionPolicyCheck(payload) {
     const policies = getRetentionPoliciesData_(ss);
     if (!Array.isArray(policies)) throw new Error("RETENTION_POLICIES_UNAVAILABLE");
     const nowMs = new Date().getTime();
-    let itemsEvaluated = 0, itemsPreservedInBackup = 0, itemsPurged = 0, itemsAnonymized = 0;
+    let itemsEvaluated = 0, itemsPreservedInBackup = 0, itemsPreservedInPlace = 0, itemsPurged = 0, itemsAnonymized = 0;
     const unsupportedPolicies = [];
 
     policies.forEach(pol => {
@@ -5497,12 +5498,29 @@ function executeDataRetentionPolicyCheck(payload) {
         });
         itemsEvaluated += archivedRows;
         itemsPreservedInBackup += archivedRows;
+      } else if (pol.accion === "PRESERVE_LEGAL" && pol.preservacionLegal) {
+        const legalPreservationSheets = {
+          AUDIT_LOGS: ["BitacoraEventos", "LogsSistema", "BitacoraTrazabilidad"],
+          USER_SESSIONS: ["SesionesRevocadas"],
+          STUDENT_EXPEDIENTS: ["ExpedientesEstudiantes", "DocumentosEstudiante", "MovimientosEstudiante", "HistorialAcademico", "Matriculas"],
+          FINANCIAL_RECORDS: ["CargosEstudiante", "PagosAbonos", "ComprobantesPago", "AsientosContables", "PlanCuentas"],
+          INACTIVE_USERS: ["Usuarios"]
+        };
+        const preserveSheets = legalPreservationSheets[pol.categoria];
+        if (!preserveSheets) {
+          unsupportedPolicies.push({ categoria: String(pol.categoria || ""), accion: String(pol.accion || "") });
+        } else {
+          preserveSheets.forEach(function(sheetName) {
+            const preserveSheet = ss.getSheetByName(sheetName);
+            if (preserveSheet) itemsPreservedInPlace += Math.max(0, Number(preserveSheet.getLastRow()) - 1);
+          });
+        }
       } else {
         unsupportedPolicies.push({ categoria: String(pol.categoria || ""), accion: String(pol.accion || "") });
       }
     });
 
-    const metrics = { itemsEvaluated, itemsArchived: 0, itemsPreservedInBackup, itemsPurged, itemsAnonymized };
+    const metrics = { itemsEvaluated, itemsArchived: 0, itemsPreservedInBackup, itemsPreservedInPlace, itemsPurged, itemsAnonymized };
     logStructuredEvent("USER", "executeDataRetentionPolicyCheck", "INFO", "RETENTION_CHECK_EXECUTED",
       "Políticas de retención ejecutadas con respaldo preventivo verificado.", {
         actorUserId: callerId, actorRole: callerRole, preMaintenanceBackupFileId: preBackup.fileId,

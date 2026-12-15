@@ -129,3 +129,12 @@ test("timeout de lock es retryable y no abre Sheets", () => {
   assert.equal(result.retryable, true);
   assert.equal(h.state.opens, 0);
 });
+
+test("PRESERVE_LEGAL requiere preservacionLegal=true", () => {
+  const h = harness({ userId: "ADMIN-1", role: "Administrador" }, { institutionWide: true }, true);
+  const result = invoke(h, { accion: "PRESERVE_LEGAL", preservacionLegal: false });
+  assert.equal(result.status, "error");
+  assert.equal(result.code, "RETENTION_POLICY_LEGAL_FLAG_REQUIRED");
+  assert.equal(h.state.opens, 0);
+  assert.equal(h.state.locks, 0);
+});

@@ -26,6 +26,7 @@ function harness(options = {}) {
     ["LOG-6", "2099-01-01T00:00:00Z", "USER", "f6", "INFO", "", "recent info", "{}", "Profesor"]
   ];
   const sheet = {
+    getLastRow: () => rows.length,
     getDataRange: () => ({ getValues: () => rows.map(row => row.slice()) }),
     deleteRow: rowNumber => { state.deleted.push(rowNumber); rows.splice(rowNumber - 1, 1); }
   };
@@ -52,7 +53,7 @@ function harness(options = {}) {
       return { status: "success", fileId: "BACKUP-1", fileName: "backup.zip",
         checksum: "sha256", sheetRowCounts: {} };
     },
-    getRetentionPoliciesData_: () => [{ categoria: "AUDIT_LOGS", diasRetencion: 1,
+    getRetentionPoliciesData_: () => [options.policy || { categoria: "AUDIT_LOGS", diasRetencion: 1,
       accion: "PURGE", preservacionLegal: false }],
     SpreadsheetApp: { openById: id => { state.opens++; assert.equal(id, "SS-1"); return ss; } },
     LockService: { getScriptLock: () => ({
@@ -141,4 +142,15 @@ test("timeout del lock no abre Sheets ni elimina registros", () => {
   assert.equal(result.code, "RETENTION_MAINTENANCE_BUSY");
   assert.equal(h.state.opens, 0);
   assert.equal(h.state.deleted.length, 0);
+});
+
+test("PRESERVE_LEGAL conserva registros en sitio y no los purga", () => {
+  const h = harness({ policy: { categoria: "AUDIT_LOGS", diasRetencion: 1,
+    accion: "PRESERVE_LEGAL", preservacionLegal: true } });
+  const result = invoke(h);
+  assert.equal(result.status, "success");
+  assert.equal(result.metrics.itemsPreservedInPlace, 6);
+  assert.equal(result.metrics.itemsPurged, 0);
+  assert.equal(h.state.deleted.length, 0);
+  assert.equal(result.unsupportedPolicies.length, 0);
 });

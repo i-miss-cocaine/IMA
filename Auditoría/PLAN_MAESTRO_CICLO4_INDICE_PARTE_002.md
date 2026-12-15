@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P135
+**Último checkpoint:** C4-003-P136
 
 | Parte | Referencia |
 |---|---|
@@ -47,3 +47,5 @@
 | [Parte 161](PLAN_MAESTRO_CICLO4_PARTE_161.md) | TASK-153-USER-RETENTION-POLICY-WRITE-AUTH-001: proteger escritura y concurrencia de políticas de retención |
 
 | [Parte 162](PLAN_MAESTRO_CICLO4_PARTE_162.md) | TASK-153-USER-RETENTION-MAINTENANCE-AUTH-AND-LOG-COLUMNS-001: proteger mantenimiento destructivo y corregir mapeo de bitácoras |
+
+| [Parte 163](PLAN_MAESTRO_CICLO4_PARTE_163.md) | TASK-153-USER-RETENTION-LEGAL-PRESERVE-ACTION-001: alinear acción PRESERVE_LEGAL con el motor de retención |
