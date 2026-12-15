@@ -38,4 +38,4 @@ La rama moderna de claims con MembershipID permanece intacta. Se conservan la co
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
+Commit funcional y HEAD de salida verificados: `b80dd585443ac3ad32996b26aa182a7a66f871e5`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
