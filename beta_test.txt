@@ -102,3 +102,5 @@ El registro original se preservó íntegramente en 8 segmentos contiguos bajo `l
 20. [Parte_020.txt](legacy/beta_test/Parte_020.txt) — Snapshot cross-tenant para asignaciones legacy; BETA-153-RBAC-LEGACY-SCOPE-001.
 
 21. [Parte_021.txt](legacy/beta_test/Parte_021.txt) — Índice local de membresías para consulta histórica; BETA-153-RBAC-HISTORY-001.
+
+22. [Parte_022.txt](legacy/beta_test/Parte_022.txt) — Matriz explícita de permisos globales; BETA-153-RBAC-GLOBAL-MATRIX-001.

@@ -1,0 +1,17 @@
+# BETA-153-RBAC-GLOBAL-MATRIX-001 — permisos globales explícitos
+
+**Estado:** PENDIENTE_BETA / NOT RUN  
+**Entorno:** Apps Script desplegado y routers USER/ACADEMIC/ACCOUNTING/TASK/EXAM.
+
+1. Rol con permiso explícito true en su institución: permitir solo la acción y módulo definidos.
+2. Rol sin fila explícita: denegar.
+3. Fila explícita false: denegar.
+4. Fila de otro tenant: denegar.
+5. Fila Global para Desarrollador: permitir únicamente las operaciones globales declaradas.
+6. Fila Global para Director/Administrador u otro rol: denegar.
+7. Filas duplicadas para misma clave de permiso: denegar.
+8. Matriz ausente, esquema incorrecto o versión de seguridad no disponible: denegar.
+9. Invocar getGlobalTop y endpoints de auditoría por doPost con roles positivos y negativos; comprobar que no hay lecturas ni efectos antes del gate.
+10. Confirmar resultados por módulo/acción/tenant en el entorno real.
+
+**Resultado observado:** NOT RUN. El contrato fuente no se presenta como E2E.

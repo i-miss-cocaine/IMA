@@ -1,0 +1,40 @@
+# Checkpoint C4-003-P112 — TASK-153-RBAC-GLOBAL-MATRIX-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**Tarea cerrada:** TASK-153-RBAC-GLOBAL-MATRIX-001  
+**HEAD de entrada:** f8c18e2e848b032fe506c46f69ada494e60345a6
+
+## Resultado
+
+La inspección confirmó que `getGlobalTop` ya exige `getDynamicPermissionsForRole(role, "getGlobalTop") === true` y rechaza antes de adquirir el lock o abrir Sheets. La matriz no concede ante ausencia de regla, exige coincidencia de rol/módulo/acción/ámbito y restringe Global a Desarrollador. No se modificó código productivo.
+
+Se añadió un contrato que cubre permiso explícito positivo, ausencia de regla, denegación, otro tenant, scope Global, duplicados y orden del gate.
+
+## Archivos
+
+- tests/contracts/user-global-explicit-permission-matrix.contract.test.js
+- Auditoría/PLAN_MAESTRO_CICLO4_PARTE_139.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_001.md
+- Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md
+- Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION.csv
+- Auditoría/INDICE_CHECKPOINTS.md
+- Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0120.txt
+- beta_test.txt
+- legacy/beta_test/Parte_022.txt
+
+## Revisión
+
+- STATIC_REVIEW_PASS: contrato y gate fuente revisados.
+- Integridad: sin cambios productivos; la prueba cubre la lógica existente.
+- Seguridad: ausencia/denegación/configuración ambigua fail-closed; Global restringido a Desarrollador.
+- Runtime: RUNTIME_NOT_RUN; no se ejecutó suite ni GitHub Actions.
+- E2E: pendiente para routers reales y entorno Apps Script; no bloquea el cierre del contrato.
+
+## Commit y continuidad
+
+El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar criterios 3 y 6 de TASK-153 sin repetir la cobertura de esta matriz.

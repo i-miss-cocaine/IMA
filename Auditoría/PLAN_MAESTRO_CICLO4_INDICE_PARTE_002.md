@@ -1,0 +1,8 @@
+# Plan Maestro IMA — índice, continuación parte 002
+
+**Desde:** Plan Maestro Ciclo 4, parte 139  
+**Último checkpoint:** C4-003-P112
+
+| Parte | Referencia |
+|---|---|
+| [Parte 139](PLAN_MAESTRO_CICLO4_PARTE_139.md) | TASK-153-RBAC-GLOBAL-MATRIX-001: contrato positivo/negativo de permisos explícitos globales; cierre estático, E2E pendiente |
