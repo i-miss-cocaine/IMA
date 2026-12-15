@@ -29,4 +29,4 @@ Corregida la integridad de resultados del tablero de seguridad: distingue fuente
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER global/institucional elegible del criterio 6.
+Commit funcional verificado: `e4d10e38fa385326ae92ced2f4234de56084d9b1`. Siguiente tarea: siguiente endpoint USER global/institucional elegible del criterio 6.
