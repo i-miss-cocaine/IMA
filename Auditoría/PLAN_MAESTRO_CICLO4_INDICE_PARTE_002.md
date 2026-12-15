@@ -1,7 +1,7 @@
 # Plan Maestro IMA — índice, continuación parte 002
 
 **Desde:** Plan Maestro Ciclo 4, parte 139  
-**Último checkpoint:** C4-003-P119
+**Último checkpoint:** C4-003-P120
 
 | Parte | Referencia |
 |---|---|
@@ -15,3 +15,5 @@
 | [Parte 145](PLAN_MAESTRO_CICLO4_PARTE_145.md) | TASK-153-USER-DELEGATION-EXPIRY-LOCK-001: serialización de expiración automática y revocación concurrente |
 
 | [Parte 146](PLAN_MAESTRO_CICLO4_PARTE_146.md) | TASK-153-USER-DELEGATIONS-E2E-001: E2E de permisos explícitos, scope institucional y aislamiento personal de delegaciones |
+
+| [Parte 147](PLAN_MAESTRO_CICLO4_PARTE_147.md) | TASK-153-USER-NOTIFICATION-AUDIT-E2E-001: E2E de permiso y scope institucional en auditoría de notificaciones |

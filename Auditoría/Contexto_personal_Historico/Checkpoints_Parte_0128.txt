@@ -1,0 +1,31 @@
+# Checkpoint C4-003-P120 — TASK-153-USER-NOTIFICATION-AUDIT-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** cf1c66f1fafc050d0a5c3e3c4c711133d1bcfba8
+
+## Resultado
+
+Añadida suite E2E fuente para la lectura institucional de auditoría de notificaciones mediante `doPost` y el handler real. Cubre permiso explícito con scope institucional, permiso explícito sin scope institucional y ausencia de permiso antes de leer la hoja.
+
+## Archivos
+
+- `tests/e2e/user-notification-audit-explicit-permission.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_147.md`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0128.txt`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: router, handler, matriz, scope y assertions inspeccionados. No se modifica producción.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: ejecución Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar revisión focalizada de endpoints USER institucionales/globales.
