@@ -30,4 +30,4 @@ La acción `PRESERVE_LEGAL` ahora exige `preservacionLegal=true` y el motor la e
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente tarea elegible de retención y seguridad USER.
+Commit funcional verificado: `04225ffc52d904e604d34fa2063960d0bd8237d9`. Siguiente tarea: siguiente tarea elegible de retención y seguridad USER.
