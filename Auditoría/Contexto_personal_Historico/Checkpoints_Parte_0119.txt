@@ -38,4 +38,4 @@ Cero coincidencias siguen siendo MISSING; una conserva el estado; varias siguen 
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
+Commit funcional y HEAD de salida verificados: `3a197af78ec2cb797cd76373370b539bea42c467`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar inspección focalizada de consumidores globales de membresías/permisos TASK-153.
