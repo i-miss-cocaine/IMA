@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P123 — TASK-153-USER-SECURITY-DASHBOARD-COMPONENT-INTEGRITY-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15  
+**HEAD de entrada:** 57614e0f1b5394902431efaa6ff64632e18f9182
+
+## Resultado
+
+Corregida la integridad de resultados del tablero de seguridad: distingue fuente de eventos ausente, delegaciones no disponibles y métricas de salud no disponibles. Evita informar contadores cero cuando no se pudo consultar su fuente. Se conserva el gate de permiso explícito y scope institucional, y las autorizaciones independientes de delegaciones/salud.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/e2e/user-security-dashboard-component-integrity.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_150.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0131.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: handler, autorización, scope, fuentes y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: validar consumidores visuales de valores `null` y el comportamiento Apps Script/Sheets.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER global/institucional elegible del criterio 6.

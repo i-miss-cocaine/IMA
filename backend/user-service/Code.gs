@@ -12060,6 +12060,9 @@ function getSecurityAndComplianceDashboardData(payload) {
   const request = auth.request;
   const actorRole = auth.role;
   const actorId = auth.userId;
+  if (!actorId || !actorRole || actorRole === "NO_ACCESS") {
+    return { status: "error", code: "VERIFIED_IDENTITY_REQUIRED" };
+  }
   const scope = getInstitutionalDepartmentScope_(request, actorRole);
   if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
     return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED" };
@@ -12068,6 +12071,7 @@ function getSecurityAndComplianceDashboardData(payload) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
 
   const bitacoraSheet = ss.getSheetByName("BitacoraEventos");
+  const eventsSourceAvailable = !!bitacoraSheet;
   const bitacoraData = bitacoraSheet ? bitacoraSheet.getDataRange().getValues() : [];
 
   let eventsList = [];
@@ -12123,10 +12127,21 @@ function getSecurityAndComplianceDashboardData(payload) {
   const paginatedEvents = eventsList.slice(0, 200);
 
   let activeDelegations = [];
+  let delegationsStatus = "success";
+  let delegationsErrorCode = "";
   try {
     const delRes = getSecurityDelegations(Object.assign({}, request, { estado: "Activa" }));
-    if (delRes) activeDelegations = delRes.delegations || delRes.data || [];
+    if (!delRes || delRes.status !== "success") {
+      delegationsStatus = "unavailable";
+      delegationsErrorCode = delRes && delRes.code ? String(delRes.code) : "DELEGATIONS_SOURCE_UNAVAILABLE";
+    } else {
+      const records = Array.isArray(delRes.delegations) ? delRes.delegations :
+        (Array.isArray(delRes.data) ? delRes.data : []);
+      activeDelegations = records;
+    }
   } catch (e) {
+    delegationsStatus = "unavailable";
+    delegationsErrorCode = "DELEGATIONS_QUERY_FAILED";
     console.warn("No se pudieron obtener delegaciones activas", e);
   }
 
@@ -12134,20 +12149,39 @@ function getSecurityAndComplianceDashboardData(payload) {
   try {
     healthRes = getOperationalCapacityMetrics(request);
   } catch (e) {
+    healthRes = { status: "error", code: "OPERATIONAL_HEALTH_QUERY_FAILED" };
     console.warn("No se pudieron obtener métricas de salud", e);
   }
+
+  const components = {
+    events: {
+      status: eventsSourceAvailable ? "success" : "unavailable",
+      code: eventsSourceAvailable ? "" : "SECURITY_EVENT_LOG_SOURCE_UNAVAILABLE"
+    },
+    delegations: { status: delegationsStatus, code: delegationsErrorCode },
+    health: {
+      status: healthRes && healthRes.status === "success" ? "success" : "unavailable",
+      code: healthRes && healthRes.status === "success" ? "" :
+        (healthRes && healthRes.code ? String(healthRes.code) : "OPERATIONAL_HEALTH_SOURCE_UNAVAILABLE")
+    }
+  };
+  const dashboardComplete = Object.keys(components).every(function(key) {
+    return components[key].status === "success";
+  });
 
   logStructuredEvent("USER", "getSecurityAndComplianceDashboardData", "INFO", "SECURITY_DASHBOARD_CONSULTED", "Consulta de tablero de seguridad y cumplimiento", null, actorRole);
 
   return {
     status: "success",
+    completeness: dashboardComplete ? "complete" : "partial",
+    components: components,
     service: "USER",
     metrics: {
-      failedLoginsCount: failedLogins,
-      successfulLoginsCount: successfulLogins,
-      revokedSessionsCount: revokedSessions,
-      activeDelegationsCount: activeDelegations.length,
-      totalEventsAudited: eventsList.length
+      failedLoginsCount: eventsSourceAvailable ? failedLogins : null,
+      successfulLoginsCount: eventsSourceAvailable ? successfulLogins : null,
+      revokedSessionsCount: eventsSourceAvailable ? revokedSessions : null,
+      activeDelegationsCount: delegationsStatus === "success" ? activeDelegations.length : null,
+      totalEventsAudited: eventsSourceAvailable ? eventsList.length : null
     },
     events: paginatedEvents,
     activeDelegations: activeDelegations,
