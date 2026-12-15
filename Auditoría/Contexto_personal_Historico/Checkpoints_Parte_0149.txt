@@ -29,4 +29,4 @@ El dashboard institucional de seguridad tiene cobertura E2E por doPost con permi
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar con endpoints USER institucionales restantes.
+Commit funcional verificado: `9bec5d30847e25245970246943d5df90b9368a94`. Siguiente tarea: continuar con endpoints USER institucionales restantes.
