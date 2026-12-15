@@ -4427,12 +4427,13 @@ function getSecurityDelegations(payload) {
         delegadoUserId: delegado,
         accionesAutorizadas: acciones,
         ambito: amb,
-        fechaInicio: fIni.toISOString(),
-        fechaFin: fFin.toISOString(),
+        fechaInicio: Number.isFinite(fIni.getTime()) ? fIni.toISOString() : "",
+        fechaFin: Number.isFinite(fFin.getTime()) ? fFin.toISOString() : "",
         estado: st,
         motivo: row[8] || "",
         creadoPor: row[9] || "",
-        fechaCreacion: row[10] ? new Date(row[10]).toISOString() : ""
+        fechaCreacion: row[10] && Number.isFinite(new Date(row[10]).getTime())
+          ? new Date(row[10]).toISOString() : ""
       });
     }
   }

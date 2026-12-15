@@ -1,0 +1,32 @@
+# Checkpoint C4-003-P141 — TASK-153-USER-SECURITY-COMPLIANCE-DASHBOARD-E2E-001
+
+**Fecha:** 2026-12-15  
+**Sesión:** IMA-ITER-20261215-001  
+**Repositorio:** i-miss-cocaine/IMA  
+**Rama:** NG_beta_0.0.0.1_work  
+**Norma:** NDASC 1.15 §§17.4–17.5  
+**HEAD de entrada:** 7f7cd4a1d96bc57cb7bff42ca867f19d42505ce5
+
+## Resultado
+
+El dashboard institucional de seguridad tiene cobertura E2E por doPost con permisos de acciones internas, scope institucional, agregación de eventos/delegaciones/salud y respuesta parcial. Las fechas corruptas de delegaciones se serializan como cadenas vacías sin romper el tablero. El contexto de identidad se reutiliza sin revalidar token.
+
+## Archivos
+
+- `backend/user-service/Code.gs`
+- `tests/e2e/user-security-compliance-dashboard.e2e.test.js`
+- `Auditoría/PLAN_MAESTRO_CICLO4_PARTE_168.md`
+- `Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0149.txt`
+- `Auditoría/PLAN_MAESTRO_CICLO4_INDICE_PARTE_002.md`
+- `Auditoría/REGISTRO_REESTRUCTURA_IMPLEMENTACION_PARTE_002.csv`
+- `Auditoría/INDICE_CHECKPOINTS.md`
+
+## Revisión
+
+**STATIC_REVIEW_PASS**: dashboard, delegaciones, capacidad, permisos anidados y assertions inspeccionados.  
+**RUNTIME_NOT_RUN**: Node.js/CLI/Actions no ejecutados conforme NDASC 1.15.  
+**PENDIENTE_BETA**: Apps Script/Sheets real.
+
+## Commit y continuidad
+
+Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: continuar con endpoints USER institucionales restantes.

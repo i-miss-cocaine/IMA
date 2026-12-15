@@ -2,7 +2,7 @@
 
 Política: conservar como máximo los diez checkpoints más recientes en este índice y en el árbol de trabajo. Al registrar el undécimo, retirar el más antiguo. No reescribir el historial Git.
 
-Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P140 (TASK-153-USER-ROUTE-CONTEXT-REUSE-001; reutilización de contexto verificado implementada; runtime pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
+Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P141 (TASK-153-USER-SECURITY-COMPLIANCE-DASHBOARD-E2E-001; implementación y revisión estática completadas; beta pendiente). La continuidad se verifica contra HEAD y checkpoints históricos; rige `Normas_Desarollo.md` §2.1.
 
 | Checkpoint | Sesión | Objetivo | Estado | Archivo |
 |---|---|---|---|---|
@@ -28,7 +28,6 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P14
 
 
 
-| C4-003-P131 | IMA-ITER-20261215-001 | TASK-153-USER-NOTIFICATION-CHANNEL-WRITE-AUTH-001: autorización y concurrencia al configurar canales | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0139.txt |
 | C4-003-P132 | IMA-ITER-20261215-001 | TASK-153-USER-NOTIFICATION-CHANNEL-TEST-AUTH-001: autorización y validación de pruebas simuladas de canales | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0140.txt |
 | C4-003-P133 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-POLICY-READ-SCOPE-001: permiso/scope y lectura no mutante de políticas de retención | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0141.txt |
 | C4-003-P134 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-POLICY-WRITE-AUTH-001: autorización, validación y concurrencia en escritura de políticas | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0142.txt |
@@ -38,3 +37,4 @@ Estado operativo: Ciclo 4 en ejecución continua. Último checkpoint: C4-003-P14
 | C4-003-P138 | IMA-ITER-20261215-001 | TASK-153-USER-SESSION-RETENTION-PERIOD-001: aplicar periodo de retención posterior a ExpiresAt | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0146.txt |
 | C4-003-P139 | IMA-ITER-20261215-001 | TASK-153-USER-RETENTION-BACKUP-COVERAGE-PREFLIGHT-001: validar cobertura de backup antes de cualquier modificación | Implementación completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0147.txt |
 | C4-003-P140 | IMA-ITER-20261215-001 | TASK-153-USER-ROUTE-CONTEXT-REUSE-001: reutilizar identidad y permiso ya verificados en doPost | Implementación completada; runtime pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0148.txt |
+| C4-003-P141 | IMA-ITER-20261215-001 | TASK-153-USER-SECURITY-COMPLIANCE-DASHBOARD-E2E-001: E2E de dashboard, permisos internos y fechas corruptas | Suite fuente completada; beta pendiente | Auditoría/Contexto_personal_Historico/Checkpoints_Parte_0149.txt |
