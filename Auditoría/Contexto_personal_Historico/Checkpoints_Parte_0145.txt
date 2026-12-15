@@ -29,4 +29,4 @@ La anonimización de cuentas inactivas ahora elimina PasswordHash, Nombre, Email
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente tarea elegible de retención/seguridad.
+Commits funcionales verificados: `bb1b521de1d37520c691159addd79e7163616261` (anonimización completa) y `36fa38eb484c2b3892c67a28a9d9877291acc3b5` (UUID no derivado e idempotencia). Siguiente tarea: siguiente tarea elegible de retención/seguridad.
