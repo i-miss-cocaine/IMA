@@ -29,4 +29,4 @@
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: proteger `saveRetentionPolicy` y revisar mantenimiento destructivo.
+Commit funcional verificado: `b6c50852e816118b9b588c418be17857a495b423`. Siguiente tarea: proteger `saveRetentionPolicy` y revisar mantenimiento destructivo.
