@@ -29,4 +29,4 @@ Alineada la allowlist del dispatcher con la del endpoint de reintento. Los fallo
 
 ## Commit y continuidad
 
-Commit funcional y HEAD de salida: pendientes de creación/verificación. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
+Commit funcional verificado: `bf1573e756c8958d4a368d71f0e34171331c1675`. Siguiente tarea: siguiente endpoint USER institucional/global elegible.
