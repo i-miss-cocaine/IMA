@@ -37,4 +37,4 @@ Se añadió un contrato que cubre permiso explícito positivo, ausencia de regla
 
 ## Commit y continuidad
 
-El commit funcional y HEAD de salida se registrarán al completar esta unidad. Siguiente tarea: continuar criterios 3 y 6 de TASK-153 sin repetir la cobertura de esta matriz.
+Commit funcional y HEAD de salida verificados: `f52d2f5fbebe71f8573157a9dbeb5488e03867c9`. El commit de seguimiento documental posterior solo completa los metadatos del checkpoint. Siguiente tarea: continuar criterios 3 y 6 de TASK-153 sin repetir la cobertura de esta matriz.
