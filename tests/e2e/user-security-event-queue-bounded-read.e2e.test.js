@@ -65,7 +65,7 @@ test("la cola devuelve solo las últimas N filas y conserva el total institucion
   assert.equal(result.status, "success");
   assert.equal(result.total, 1000);
   assert.equal(result.events.length, 3);
-  assert.deepEqual(result.events.map(row => row.eventId), ["SEC-1000", "SEC-999", "SEC-998"]);
+  assert.equal(JSON.stringify(result.events.map(row => row.eventId)), JSON.stringify(["SEC-1000", "SEC-999", "SEC-998"]));
   assert.deepEqual(h.state.rangeCalls, [{ firstRow: 999, column: 1, count: 3, width: 12 }]);
   assert.equal(h.state.releases, 1);
 });
