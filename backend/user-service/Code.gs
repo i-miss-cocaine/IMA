@@ -12241,9 +12241,20 @@ function recordTraceabilityLog(payload) {
 }
 
 function getTraceabilityCorrelationLogs(payload) {
-  const { correlationId, status, service, limit } = payload || {};
+  const auth = getVerifiedUserActionContext_(payload, "getTraceabilityCorrelationLogs");
+  if (!auth.authorized) return { status: "error", code: auth.code, totalEncontrados: 0, registros: [] };
+  const request = auth.request;
+  let scope;
+  try { scope = getInstitutionalDepartmentScope_(request, auth.role); }
+  catch (_) { return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", totalEncontrados: 0, registros: [] }; }
+  if (!scope || scope.status !== "success" || scope.institutionWide !== true) {
+    return { status: "error", code: "INSTITUTION_WIDE_SCOPE_REQUIRED", totalEncontrados: 0, registros: [] };
+  }
+  const { correlationId, status, service } = request;
+  const maxRecords = Math.max(1, Math.min(200, parseInt(request.limit, 10) || 100));
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = getOrCreateSheet(ss, "BitacoraTrazabilidad");
+  const sheet = ss.getSheetByName("BitacoraTrazabilidad");
+  if (!sheet) return { status: "success", totalEncontrados: 0, registros: [] };
 
   const rows = sheet.getDataRange().getValues().slice(1);
   const cleanCorr = correlationId ? String(correlationId).trim().toUpperCase() : "";
@@ -12272,7 +12283,6 @@ function getTraceabilityCorrelationLogs(payload) {
     fechaRegistro: r[7]
   }));
 
-  const maxRecords = parseInt(limit) || 100;
   const result = filtered.slice(-maxRecords).reverse();
 
   return {
